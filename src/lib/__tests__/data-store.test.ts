@@ -195,4 +195,91 @@ describe("DataStore RBAC and cascade invariants", () => {
     expect(resetPlans).toHaveLength(4);
     expect(resetPlans.every((p) => !p.isCustom)).toBe(true);
   });
+
+  it("enforces Best Choice (isPopular) exclusivity and sanitizes tier accentColor", () => {
+    const store = createTestStore();
+    const initialPopular = store.getSubscriptionPlans().filter((p) => p.isPopular);
+    expect(initialPopular).toHaveLength(1);
+    expect(initialPopular[0]?.id).toBe("plan_professional");
+
+    const updated = store.updateSubscriptionPlan("plan_enterprise", {
+      isPopular: true,
+      badge: "Best Choice",
+      accentColor: "#7c3aed",
+    });
+    expect(updated?.isPopular).toBe(true);
+    expect(updated?.accentColor).toBe("#7C3AED");
+
+    const prof = store.getSubscriptionPlan("plan_professional");
+    expect(prof?.isPopular).toBe(false);
+    expect(prof?.badge).toBe("");
+
+    const created = store.createSubscriptionPlan({
+      name: "Oceanic Plus",
+      monthlyPrice: 399,
+      annualPrice: 329,
+      isPopular: true,
+      badge: "Best Choice",
+      accentColor: "not-a-hex",
+    });
+    expect(created.isPopular).toBe(true);
+    expect(created.accentColor).toBe("");
+    expect(store.getSubscriptionPlan("plan_enterprise")?.isPopular).toBe(false);
+    expect(store.getSubscriptionPlan("plan_enterprise")?.badge).toBe("");
+  });
+
+  it("supports office-scoped system & custom roles, permission updates, member cascades, and ADR-0006 principal separation", () => {
+    const store = createTestStore();
+
+    const ctgRoles = store.getOfficeRoles("off_ctg_port", "ten_sst");
+    expect(ctgRoles.map((r) => r.name)).toContain("Finance & Billing Officer");
+    expect(ctgRoles.some((r) => r.isSystem && r.key === "office_manager")).toBe(true);
+
+    const dhkRoles = store.getOfficeRoles("off_dhk_corp", "ten_apex");
+    expect(dhkRoles.map((r) => r.name)).not.toContain("Finance & Billing Officer");
+
+    expect(() =>
+      store.addOfficeStaff("off_ctg_port", { userId: "usr_sakib", officeRole: "Office Manager" })
+    ).toThrow(/ADR-0006/);
+
+    expect(() => store.updateOfficeRole("role_off_manager", { name: "Renamed Mgr" })).toThrow(
+      /System role/i
+    );
+    expect(() => store.deleteOfficeRole("role_off_manager")).toThrow(/System role/i);
+
+    const custom = store.createOfficeRole({
+      name: "Port Gate Inspector",
+      color: "#ea580c",
+      tenantId: "ten_sst",
+      officeId: "off_ctg_port",
+      permissions: ["client:view", "file:view", "file:advance_status"],
+    });
+    expect(custom.isSystem).toBe(false);
+    expect(custom.color).toBe("#EA580C");
+
+    store.addOfficeStaff("off_ctg_port", {
+      userId: "usr_fahim",
+      officeRole: "Port Gate Inspector",
+    });
+
+    const renamed = store.updateOfficeRole(custom.id, {
+      name: "Senior Gate Inspector",
+      permissions: ["client:view", "file:view", "file:advance_status", "inventory:view"],
+    });
+    expect(renamed.name).toBe("Senior Gate Inspector");
+    expect(renamed.permissions).toContain("inventory:view");
+
+    const fahimStaff = store
+      .getOfficeStaff("off_ctg_port")
+      .find((s) => s.userId === "usr_fahim");
+    expect(fahimStaff?.officeRole).toBe("Senior Gate Inspector");
+
+    const del = store.deleteOfficeRole(custom.id, "Office Staff");
+    expect(del.reassignedCount).toBe(1);
+    expect(del.fallbackRoleName).toBe("Office Staff");
+    const fahimAfter = store
+      .getOfficeStaff("off_ctg_port")
+      .find((s) => s.userId === "usr_fahim");
+    expect(fahimAfter?.officeRole).toBe("Office Staff");
+  });
 });

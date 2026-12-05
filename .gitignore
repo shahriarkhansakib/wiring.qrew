@@ -23,6 +23,7 @@
 .DS_Store
 Thumbs.db
 *.pem
+docs/
 
 # debug
 npm-debug.log*

@@ -189,7 +189,7 @@ export function PlansEntitlementsView() {
   const openCreatePlanModal = () => {
     openModal({
       title: "Add Custom Subscription Tier",
-      maxWidth: "700px",
+      maxWidth: "780px",
       className: "modal-lg",
       content: <PlanEditorModalContent existingPlan={null} onCancel={closeModal} />,
     });
@@ -203,7 +203,7 @@ export function PlansEntitlementsView() {
     }
     openModal({
       title: `Edit Subscription Plan: ${plan.name}`,
-      maxWidth: "700px",
+      maxWidth: "780px",
       className: "modal-lg",
       content: (
         <PlanEditorModalContent
@@ -741,6 +741,8 @@ export function PlansEntitlementsView() {
         <div className="pricing-tier-grid">
           {plans.map((plan) => {
             const isPop = Boolean(plan.isPopular);
+            const hasCustomColor = Boolean(plan.accentColor);
+            const tierColor = plan.accentColor || (isPop ? "var(--brand-blue)" : "");
             const price = billingCycle === "annual" ? plan.annualPrice : plan.monthlyPrice;
             const billingSuffix =
               billingCycle === "annual" ? "/mo (billed annually)" : "/mo (billed monthly)";
@@ -757,8 +759,11 @@ export function PlansEntitlementsView() {
                     width: "100%",
                     background: "var(--bg-surface)",
                     border: isPop
-                      ? "2px solid var(--brand-blue)"
+                      ? `2px solid ${tierColor}`
+                      : hasCustomColor
+                      ? `1.5px solid ${tierColor}`
                       : "1px solid var(--border-default)",
+                    borderTop: hasCustomColor || isPop ? `4px solid ${tierColor}` : undefined,
                     borderRadius: "var(--radius-lg)",
                     padding: "28px 24px",
                     position: "relative",
@@ -774,7 +779,7 @@ export function PlansEntitlementsView() {
                         top: "-13px",
                         left: "50%",
                         transform: "translateX(-50%)",
-                        background: "var(--brand-blue)",
+                        background: tierColor,
                         color: "#FFFFFF",
                         fontSize: "11px",
                         fontWeight: 700,
@@ -783,9 +788,10 @@ export function PlansEntitlementsView() {
                         padding: "3px 14px",
                         borderRadius: "var(--radius-full)",
                         boxShadow: "var(--shadow-xs)",
+                        whiteSpace: "nowrap",
                       }}
                     >
-                      {plan.badge || "Most Popular"}
+                      &#9733; {plan.badge || "Best Choice"}
                     </div>
                   ) : plan.badge ? (
                     <div
@@ -793,9 +799,11 @@ export function PlansEntitlementsView() {
                         position: "absolute",
                         top: "-12px",
                         left: "20px",
-                        background: "var(--bg-subtle)",
-                        color: "var(--text-muted)",
-                        border: "1px solid var(--border-default)",
+                        background: hasCustomColor ? `${tierColor}18` : "var(--bg-subtle)",
+                        color: hasCustomColor ? tierColor : "var(--text-muted)",
+                        border: hasCustomColor
+                          ? `1px solid ${tierColor}55`
+                          : "1px solid var(--border-default)",
                         fontSize: "10.5px",
                         fontWeight: 600,
                         textTransform: "uppercase",
@@ -1106,9 +1114,14 @@ export function PlansEntitlementsView() {
                         justifyContent: "center",
                         ...(isPop
                           ? {
-                              background: "var(--brand-blue)",
-                              borderColor: "var(--brand-blue)",
+                              background: tierColor,
+                              borderColor: tierColor,
                               color: "#ffffff",
+                            }
+                          : hasCustomColor
+                          ? {
+                              borderColor: tierColor,
+                              color: tierColor,
                             }
                           : {}),
                       }}
@@ -1390,19 +1403,29 @@ export function PlansEntitlementsView() {
                         </div>
                       </td>
                       <td style={{ padding: "12px 16px" }}>
-                        <span
-                          className="badge"
-                          style={{
-                            background: p.isPopular ? "var(--brand-blue)" : "var(--bg-subtle)",
-                            color: p.isPopular ? "#FFFFFF" : "var(--text-primary)",
-                            border: "1px solid var(--border-default)",
-                            fontWeight: 600,
-                            padding: "3px 10px",
-                            fontSize: "11.5px",
-                          }}
-                        >
-                          {p.name}
-                        </span>
+                        {(() => {
+                          const badgeColor =
+                            p.accentColor || (p.isPopular ? "var(--brand-blue)" : "");
+                          const badgeSolid = Boolean(p.isPopular || p.accentColor);
+                          return (
+                            <span
+                              className="badge"
+                              style={{
+                                background: badgeSolid ? badgeColor : "var(--bg-subtle)",
+                                color: badgeSolid ? "#FFFFFF" : "var(--text-primary)",
+                                border: badgeSolid
+                                  ? `1px solid ${badgeColor}`
+                                  : "1px solid var(--border-default)",
+                                fontWeight: 600,
+                                padding: "3px 10px",
+                                fontSize: "11.5px",
+                              }}
+                            >
+                              {p.isPopular ? "★ " : ""}
+                              {p.name}
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td style={{ padding: "12px 16px", fontWeight: 600, color: "var(--text-primary)" }}>
                         ${formatPrice(p.monthlyPrice)}/mo

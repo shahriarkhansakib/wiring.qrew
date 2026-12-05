@@ -1,10 +1,20 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { QrewIcon } from "@/components/ui/Icons";
 import type { PlanEntitlement, SubscriptionPlan } from "@/lib/types";
+
+const COLOR_PRESETS = [
+  { label: "Ocean Blue", hex: "#2563EB" },
+  { label: "Maritime Teal", hex: "#0D9488" },
+  { label: "Royal Violet", hex: "#7C3AED" },
+  { label: "Emerald", hex: "#16A34A" },
+  { label: "Amber Orange", hex: "#EA580C" },
+  { label: "Crimson Rose", hex: "#E11D48" },
+  { label: "Executive Slate", hex: "#475569" },
+] as const;
 
 function getBaselineEntitlements(plans: SubscriptionPlan[]): PlanEntitlement[] {
   const starter = plans.find((p) => p.key === "Starter") || plans[0];
@@ -39,18 +49,14 @@ export function PlanEditorModalContent({
   const canEditName = isCreate || Boolean(existingPlan?.isCustom);
   const isCustomTier = isCreate || Boolean(existingPlan?.isCustom);
 
-  const initialEntitlements = useMemo(() => {
-    if (existingPlan) {
-      return existingPlan.entitlements.map((e) => ({ name: e.name, included: Boolean(e.included) }));
-    }
-    return getBaselineEntitlements(store.getSubscriptionPlans());
-  }, [existingPlan, store]);
-
   const [name, setName] = useState(existingPlan?.name || "");
   const [tagline, setTagline] = useState(existingPlan?.tagline || "");
   const [monthlyPrice, setMonthlyPrice] = useState(String(existingPlan?.monthlyPrice ?? 249));
   const [annualPrice, setAnnualPrice] = useState(String(existingPlan?.annualPrice ?? 199));
-  const [badge, setBadge] = useState(existingPlan ? existingPlan.badge || "" : "Custom Tier");
+  const [badge, setBadge] = useState(existingPlan ? existingPlan.badge || "" : "");
+  const [accentColor, setAccentColor] = useState(
+    (existingPlan?.accentColor || (isCreate ? "#2563EB" : "")).toUpperCase()
+  );
   const [isPopular, setIsPopular] = useState(Boolean(existingPlan?.isPopular));
   const [offices, setOffices] = useState(String(existingPlan?.quotas.offices ?? 10));
   const [staff, setStaff] = useState(String(existingPlan?.quotas.staff ?? 50));
@@ -60,8 +66,35 @@ export function PlanEditorModalContent({
   );
   const [auditRetention, setAuditRetention] = useState(existingPlan?.auditRetention || "1 Year");
   const [supportSla, setSupportSla] = useState(existingPlan?.supportSla || "4h Priority");
-  const [entitlements, setEntitlements] = useState<PlanEntitlement[]>(initialEntitlements);
+  const [entitlements, setEntitlements] = useState<PlanEntitlement[]>(() => {
+    if (existingPlan) {
+      return existingPlan.entitlements.map((e) => ({ name: e.name, included: Boolean(e.included) }));
+    }
+    return getBaselineEntitlements(store.getSubscriptionPlans());
+  });
   const [newFeatureName, setNewFeatureName] = useState("");
+
+  const effectiveColor = accentColor || (isPopular ? "#0D9488" : "#2563EB");
+  const hasCustomColor = Boolean(accentColor);
+  const parsedMonthlyPreview = Number.isFinite(parseFloat(monthlyPrice))
+    ? Math.max(0, parseFloat(monthlyPrice))
+    : 0;
+  const parsedAnnualPreview = Number.isFinite(parseFloat(annualPrice))
+    ? Math.max(0, parseFloat(annualPrice))
+    : 0;
+  const savingsPct =
+    parsedMonthlyPreview > 0 && parsedAnnualPreview < parsedMonthlyPreview
+      ? Math.round(((parsedMonthlyPreview - parsedAnnualPreview) / parsedMonthlyPreview) * 100)
+      : null;
+  const includedCount = entitlements.filter((e) => e.included).length;
+  const previewPill = isPopular ? `★ ${badge.trim() || "Best Choice"}` : badge.trim();
+
+  const handleToggleBestChoice = (next: boolean) => {
+    setIsPopular(next);
+    if (next && (!badge.trim() || badge.trim() === "Custom Tier")) {
+      setBadge("Best Choice");
+    }
+  };
 
   const handleToggleEntitlement = (idx: number, checked: boolean) => {
     setEntitlements((prev) => prev.map((e, i) => (i === idx ? { ...e, included: checked } : e)));
@@ -110,6 +143,7 @@ export function PlanEditorModalContent({
             key: trimmedName,
             tagline: tagline.trim(),
             badge: badge.trim(),
+            accentColor,
             monthlyPrice: cleanMonthly,
             annualPrice: cleanAnnual,
             isPopular,
@@ -127,6 +161,7 @@ export function PlanEditorModalContent({
             ...(canEditName ? { name: trimmedName, key: trimmedName } : {}),
             tagline: tagline.trim(),
             badge: badge.trim(),
+            accentColor,
             monthlyPrice: cleanMonthly,
             annualPrice: cleanAnnual,
             isPopular,
@@ -141,8 +176,9 @@ export function PlanEditorModalContent({
           })
         );
         closeModal();
+        const displayName = canEditName ? trimmedName : existingPlan.name;
         showToast(
-          `Updated pricing, quotas & features for ${canEditName ? trimmedName : existingPlan.name} ($${cleanMonthly}/mo)`,
+          `Updated "${displayName}"${isPopular ? " as Best Choice" : ""} ($${cleanMonthly}/mo)`,
           "success"
         );
       }
@@ -157,109 +193,429 @@ export function PlanEditorModalContent({
         <form
           id="plan-editor-form"
           onSubmit={handleSave}
-          style={{ display: "flex", flexDirection: "column", gap: "18px", width: "100%", boxSizing: "border-box" }}
+          style={{ display: "flex", flexDirection: "column", gap: "16px", width: "100%", boxSizing: "border-box" }}
         >
-          {!isCreate && existingPlan ? (
-            <div
-              style={{
-                background: "var(--bg-subtle)",
-                padding: "14px 18px",
-                borderRadius: "var(--radius-sm)",
-                border: "1px solid var(--border-default)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "12px",
-                boxSizing: "border-box",
-              }}
-            >
-              <div>
-                <div
-                  style={{
-                    fontSize: "11px",
-                    fontWeight: 700,
-                    textTransform: "uppercase",
-                    color: "var(--text-muted)",
-                    letterSpacing: "0.04em",
-                  }}
-                >
-                  {existingPlan.isCustom ? "Custom Subscription Tier" : "Subscription Tier"}
-                </div>
-                <div style={{ fontSize: "17px", fontWeight: 700, color: "var(--text-primary)" }}>
-                  {existingPlan.name}
-                </div>
-              </div>
-              <span
-                className="badge"
-                style={{
-                  background: "var(--bg-subtle)",
-                  color: "var(--text-muted)",
-                  border: "1px solid var(--border-default)",
-                  fontSize: "11.5px",
-                  fontWeight: 600,
-                }}
-              >
-                ID: {existingPlan.id}
-              </span>
-            </div>
-          ) : (
-            <div
-              style={{
-                background: "var(--bg-subtle)",
-                padding: "12px 16px",
-                borderRadius: "var(--radius-sm)",
-                border: "1px solid var(--border-default)",
-                fontSize: "12.5px",
-                color: "var(--text-muted)",
-                lineHeight: 1.45,
-              }}
-            >
-              Define a custom commercial tier with its own pricing, resource limits, SLA guarantees, and unlocked feature entitlements.
-            </div>
-          )}
-
-          {/* Tier Name & Tagline */}
+          {/* Live Preview Banner */}
           <div
             style={{
-              display: "grid",
-              gridTemplateColumns: canEditName ? "1fr 1.5fr" : "1fr",
+              borderRadius: "12px",
+              border: `1.5px solid ${hasCustomColor || isPopular ? effectiveColor : "var(--border-default)"}`,
+              borderTopWidth: hasCustomColor || isPopular ? "4px" : "1.5px",
+              background: "var(--bg-surface)",
+              padding: "16px 18px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "16px",
+              boxShadow: isPopular ? `0 6px 20px ${effectiveColor}24` : "var(--shadow-xs)",
+              transition: "border-color 0.2s ease, box-shadow 0.2s ease",
+            }}
+          >
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "5px" }}>
+                <span
+                  style={{
+                    fontSize: "10.5px",
+                    fontWeight: 700,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.05em",
+                    color: "var(--text-muted)",
+                  }}
+                >
+                  {isCustomTier ? "Custom Tier" : "Core Plan"}
+                </span>
+                {previewPill ? (
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      padding: "2px 9px",
+                      borderRadius: "999px",
+                      fontSize: "10.5px",
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.04em",
+                      background: isPopular
+                        ? effectiveColor
+                        : hasCustomColor
+                        ? `${effectiveColor}18`
+                        : "var(--bg-subtle)",
+                      color: isPopular
+                        ? "#ffffff"
+                        : hasCustomColor
+                        ? effectiveColor
+                        : "var(--text-secondary)",
+                    }}
+                  >
+                    {previewPill}
+                  </span>
+                ) : null}
+                {!isCreate && existingPlan ? (
+                  <span
+                    style={{
+                      fontSize: "11px",
+                      color: "var(--text-muted)",
+                      fontFamily: "var(--font-mono, monospace)",
+                    }}
+                  >
+                    ID: {existingPlan.id}
+                  </span>
+                ) : null}
+              </div>
+              <div
+                style={{
+                  fontSize: "18px",
+                  fontWeight: 800,
+                  color: "var(--text-primary)",
+                  lineHeight: 1.25,
+                }}
+              >
+                {name.trim() || "Untitled Tier"}
+              </div>
+              <div
+                style={{
+                  fontSize: "12.5px",
+                  color: "var(--text-muted)",
+                  marginTop: "3px",
+                  lineHeight: 1.4,
+                }}
+              >
+                {tagline.trim() || "Configure target audience, quotas, and pricing below."}
+              </div>
+            </div>
+
+            <div style={{ textAlign: "right", flexShrink: 0 }}>
+              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "flex-end", gap: "2px" }}>
+                <span
+                  style={{
+                    fontSize: "24px",
+                    fontWeight: 800,
+                    letterSpacing: "-0.02em",
+                    color: hasCustomColor ? effectiveColor : "var(--text-primary)",
+                  }}
+                >
+                  ${parsedMonthlyPreview}
+                </span>
+                <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>/mo</span>
+              </div>
+              <div style={{ fontSize: "11.5px", color: "var(--text-muted)", marginTop: "2px" }}>
+                ${parsedAnnualPreview}/mo billed annually
+              </div>
+            </div>
+          </div>
+
+          {/* Section 1: Spotlight ("Best Choice") & Tier Color */}
+          <div
+            style={{
+              background: "var(--bg-subtle)",
+              border: "1px solid var(--border-default)",
+              borderRadius: "10px",
+              padding: "16px",
+              display: "flex",
+              flexDirection: "column",
               gap: "14px",
             }}
           >
-            {canEditName ? (
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px" }}>
+              <div
+                style={{
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.05em",
+                  color: "var(--text-secondary)",
+                }}
+              >
+                Spotlight &amp; Appearance
+              </div>
+              <span
+                style={{
+                  fontSize: "11.5px",
+                  fontWeight: 600,
+                  color: accentColor || "var(--text-muted)",
+                }}
+              >
+                {accentColor ? `Accent ${accentColor}` : "Theme Default"}
+              </span>
+            </div>
+
+            <label
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "14px",
+                padding: "12px 14px",
+                borderRadius: "8px",
+                background: isPopular ? `${effectiveColor}0D` : "var(--bg-surface)",
+                border: `1.5px solid ${isPopular ? effectiveColor : "var(--border-default)"}`,
+                cursor: "pointer",
+                userSelect: "none",
+                transition: "border-color 0.18s ease, background-color 0.18s ease",
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={isPopular}
+                onChange={(e) => handleToggleBestChoice(e.target.checked)}
+                style={{ position: "absolute", opacity: 0, pointerEvents: "none" }}
+              />
+              <div style={{ minWidth: 0 }}>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    fontSize: "13.5px",
+                    fontWeight: 700,
+                    color: "var(--text-primary)",
+                  }}
+                >
+                  <span>Set as &ldquo;Best Choice&rdquo; Tier</span>
+                  <span
+                    style={{
+                      fontSize: "10.5px",
+                      fontWeight: 700,
+                      padding: "2px 7px",
+                      borderRadius: "999px",
+                      background: "rgba(13,148,136,0.12)",
+                      color: "#0f766e",
+                    }}
+                  >
+                    ★ Spotlight
+                  </span>
+                </div>
+                <div style={{ fontSize: "12px", color: "var(--text-muted)", marginTop: "3px", lineHeight: 1.4 }}>
+                  Highlights this plan with the top spotlight badge across cards. Enabling it automatically moves Best Choice off any other tier.
+                </div>
+              </div>
+              <span
+                aria-hidden="true"
+                style={{
+                  position: "relative",
+                  width: "42px",
+                  height: "24px",
+                  borderRadius: "999px",
+                  background: isPopular ? effectiveColor : "#cbd5e1",
+                  transition: "background-color 0.18s ease",
+                  flexShrink: 0,
+                }}
+              >
+                <span
+                  style={{
+                    position: "absolute",
+                    top: "3px",
+                    left: "3px",
+                    width: "18px",
+                    height: "18px",
+                    borderRadius: "50%",
+                    background: "#ffffff",
+                    boxShadow: "0 1px 3px rgba(0, 0, 0, 0.22)",
+                    transform: isPopular ? "translateX(18px)" : "translateX(0)",
+                    transition: "transform 0.18s ease",
+                  }}
+                />
+              </span>
+            </label>
+
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+              {COLOR_PRESETS.map((preset) => {
+                const isSelected = accentColor === preset.hex;
+                return (
+                  <button
+                    key={preset.hex}
+                    type="button"
+                    title={`${preset.label} (${preset.hex})`}
+                    aria-label={`${preset.label} (${preset.hex})`}
+                    onClick={() => setAccentColor(preset.hex)}
+                    style={{
+                      width: "28px",
+                      height: "28px",
+                      borderRadius: "50%",
+                      border: "2px solid transparent",
+                      background: preset.hex,
+                      cursor: "pointer",
+                      padding: 0,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      boxShadow: isSelected ? `0 0 0 2px #ffffff, 0 0 0 4px ${preset.hex}` : "none",
+                      transform: isSelected ? "scale(1.06)" : "scale(1)",
+                      transition: "transform 0.15s ease, box-shadow 0.15s ease",
+                    }}
+                  >
+                    {isSelected ? (
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="#ffffff"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                    ) : null}
+                  </button>
+                );
+              })}
+
+              <label
+                title="Pick any custom hex color"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  height: "30px",
+                  padding: "0 10px 0 6px",
+                  borderRadius: "999px",
+                  border: "1px solid var(--border-default)",
+                  background: "var(--bg-surface)",
+                  fontSize: "11.5px",
+                  fontWeight: 600,
+                  color: "var(--text-secondary)",
+                  cursor: "pointer",
+                }}
+              >
+                <input
+                  type="color"
+                  value={effectiveColor}
+                  onChange={(e) => setAccentColor(e.target.value.toUpperCase())}
+                  style={{
+                    width: "20px",
+                    height: "20px",
+                    padding: 0,
+                    border: "none",
+                    borderRadius: "50%",
+                    background: "transparent",
+                    cursor: "pointer",
+                  }}
+                />
+                <span>Custom Color</span>
+              </label>
+
+              <button
+                type="button"
+                className="btn btn-ghost"
+                style={{
+                  height: "28px",
+                  fontSize: "11.5px",
+                  padding: "0 10px",
+                  opacity: accentColor ? 1 : 0.5,
+                }}
+                onClick={() => setAccentColor("")}
+              >
+                Use Default
+              </button>
+            </div>
+          </div>
+
+          {/* Section 2: Tier Identity & Commercial Pricing */}
+          <div
+            style={{
+              background: "var(--bg-subtle)",
+              border: "1px solid var(--border-default)",
+              borderRadius: "10px",
+              padding: "16px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "12px",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px" }}>
+              <div
+                style={{
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.05em",
+                  color: "var(--text-secondary)",
+                }}
+              >
+                Identity &amp; Pricing
+              </div>
+              <span
+                style={{
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  padding: "2px 8px",
+                  borderRadius: "999px",
+                  background: "rgba(22,163,74,0.12)",
+                  color: "#15803d",
+                }}
+              >
+                {savingsPct !== null ? `Annual saves ${savingsPct}%` : "Standard billing"}
+              </span>
+            </div>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: canEditName ? "1.15fr 1fr" : "1fr",
+                gap: "12px",
+              }}
+            >
+              {canEditName ? (
+                <div>
+                  <label
+                    className="form-label"
+                    style={{
+                      fontSize: "12px",
+                      fontWeight: 600,
+                      color: "var(--text-primary)",
+                      display: "block",
+                      marginBottom: "5px",
+                    }}
+                  >
+                    Tier Name <span style={{ color: "var(--status-danger)" }}>*</span>
+                  </label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. Maritime VIP, Custom Fleet"
+                    style={{ width: "100%", boxSizing: "border-box", fontSize: "13.5px", fontWeight: 600 }}
+                    required
+                  />
+                </div>
+              ) : null}
               <div>
                 <label
                   className="form-label"
                   style={{
-                    fontSize: "12.5px",
+                    fontSize: "12px",
                     fontWeight: 600,
                     color: "var(--text-primary)",
                     display: "block",
-                    marginBottom: "6px",
+                    marginBottom: "5px",
                   }}
                 >
-                  Tier Name <span style={{ color: "var(--status-danger)" }}>*</span>
+                  Badge Text (optional)
                 </label>
                 <input
                   type="text"
                   className="form-input"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Maritime VIP, Custom Fleet"
-                  style={{ width: "100%", boxSizing: "border-box", fontSize: "13.5px", fontWeight: 600 }}
-                  required
+                  value={badge}
+                  onChange={(e) => setBadge(e.target.value)}
+                  placeholder="e.g. Best Choice, Best Value, Custom Tier"
+                  style={{ width: "100%", boxSizing: "border-box", fontSize: "13px" }}
                 />
               </div>
-            ) : null}
+            </div>
+
             <div>
               <label
                 className="form-label"
                 style={{
-                  fontSize: "12.5px",
+                  fontSize: "12px",
                   fontWeight: 600,
                   color: "var(--text-primary)",
                   display: "block",
-                  marginBottom: "6px",
+                  marginBottom: "5px",
                 }}
               >
                 Tier Description &amp; Target Audience
@@ -273,173 +629,128 @@ export function PlanEditorModalContent({
                 style={{ width: "100%", boxSizing: "border-box", fontSize: "13px" }}
               />
             </div>
-          </div>
 
-          {/* Pricing Fields */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
-            <div>
-              <label
-                className="form-label"
-                style={{
-                  fontSize: "12.5px",
-                  fontWeight: 600,
-                  color: "var(--text-primary)",
-                  display: "block",
-                  marginBottom: "6px",
-                }}
-              >
-                Monthly Price (USD) <span style={{ color: "var(--status-danger)" }}>*</span>
-              </label>
-              <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
-                <span
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+              <div>
+                <label
+                  className="form-label"
                   style={{
-                    position: "absolute",
-                    left: "12px",
-                    color: "var(--text-muted)",
+                    fontSize: "12px",
                     fontWeight: 600,
-                    fontSize: "14px",
+                    color: "var(--text-primary)",
+                    display: "block",
+                    marginBottom: "5px",
                   }}
                 >
-                  $
-                </span>
-                <input
-                  type="number"
-                  className="form-input"
-                  value={monthlyPrice}
-                  onChange={(e) => setMonthlyPrice(e.target.value)}
-                  min={0}
-                  max={99999}
-                  step={1}
-                  style={{
-                    paddingLeft: "28px",
-                    width: "100%",
-                    boxSizing: "border-box",
-                    fontSize: "15px",
-                    fontWeight: 600,
-                  }}
-                  required
-                />
+                  Monthly Rate (USD) <span style={{ color: "var(--status-danger)" }}>*</span>
+                </label>
+                <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                  <span
+                    style={{
+                      position: "absolute",
+                      left: "12px",
+                      color: "var(--text-muted)",
+                      fontWeight: 600,
+                      fontSize: "14px",
+                    }}
+                  >
+                    $
+                  </span>
+                  <input
+                    type="number"
+                    className="form-input"
+                    value={monthlyPrice}
+                    onChange={(e) => setMonthlyPrice(e.target.value)}
+                    min={0}
+                    max={99999}
+                    step={1}
+                    style={{
+                      paddingLeft: "28px",
+                      width: "100%",
+                      boxSizing: "border-box",
+                      fontSize: "15px",
+                      fontWeight: 700,
+                    }}
+                    required
+                  />
+                </div>
               </div>
-              <div className="form-hint" style={{ marginTop: "4px" }}>
-                Billed every month
-              </div>
-            </div>
 
-            <div>
-              <label
-                className="form-label"
-                style={{
-                  fontSize: "12.5px",
-                  fontWeight: 600,
-                  color: "var(--text-primary)",
-                  display: "block",
-                  marginBottom: "6px",
-                }}
-              >
-                Annual Rate (USD/mo) <span style={{ color: "var(--status-danger)" }}>*</span>
-              </label>
-              <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
-                <span
+              <div>
+                <label
+                  className="form-label"
                   style={{
-                    position: "absolute",
-                    left: "12px",
-                    color: "var(--text-muted)",
+                    fontSize: "12px",
                     fontWeight: 600,
-                    fontSize: "14px",
+                    color: "var(--text-primary)",
+                    display: "block",
+                    marginBottom: "5px",
                   }}
                 >
-                  $
-                </span>
-                <input
-                  type="number"
-                  className="form-input"
-                  value={annualPrice}
-                  onChange={(e) => setAnnualPrice(e.target.value)}
-                  min={0}
-                  max={99999}
-                  step={1}
-                  style={{
-                    paddingLeft: "28px",
-                    width: "100%",
-                    boxSizing: "border-box",
-                    fontSize: "15px",
-                    fontWeight: 600,
-                  }}
-                  required
-                />
-              </div>
-              <div className="form-hint" style={{ marginTop: "4px" }}>
-                Discounted annual rate (per month)
+                  Annual Rate (USD / mo) <span style={{ color: "var(--status-danger)" }}>*</span>
+                </label>
+                <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                  <span
+                    style={{
+                      position: "absolute",
+                      left: "12px",
+                      color: "var(--text-muted)",
+                      fontWeight: 600,
+                      fontSize: "14px",
+                    }}
+                  >
+                    $
+                  </span>
+                  <input
+                    type="number"
+                    className="form-input"
+                    value={annualPrice}
+                    onChange={(e) => setAnnualPrice(e.target.value)}
+                    min={0}
+                    max={99999}
+                    step={1}
+                    style={{
+                      paddingLeft: "28px",
+                      width: "100%",
+                      boxSizing: "border-box",
+                      fontSize: "15px",
+                      fontWeight: 700,
+                    }}
+                    required
+                  />
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Badge & Popular Check */}
-          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "16px", alignItems: "center" }}>
-            <div>
-              <label
-                className="form-label"
-                style={{
-                  fontSize: "12.5px",
-                  fontWeight: 600,
-                  color: "var(--text-primary)",
-                  display: "block",
-                  marginBottom: "6px",
-                }}
-              >
-                Badge Label (optional)
-              </label>
-              <input
-                type="text"
-                className="form-input"
-                value={badge}
-                onChange={(e) => setBadge(e.target.value)}
-                placeholder="e.g. Custom Tier, Most Popular, Best Value"
-                style={{ width: "100%", boxSizing: "border-box", fontSize: "13px" }}
-              />
-            </div>
-            <div style={{ paddingTop: "22px" }}>
-              <label
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  fontSize: "13px",
-                  fontWeight: 500,
-                  cursor: "pointer",
-                  userSelect: "none",
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={isPopular}
-                  onChange={(e) => setIsPopular(e.target.checked)}
-                  style={{ width: "16px", height: "16px", cursor: "pointer" }}
-                />
-                <span>Mark Popular</span>
-              </label>
-            </div>
-          </div>
-
-          {/* Resource Quotas */}
-          <div style={{ paddingTop: "14px", borderTop: "1px solid var(--border-default)" }}>
+          {/* Section 3: Resource Limits & Quotas */}
+          <div
+            style={{
+              background: "var(--bg-subtle)",
+              border: "1px solid var(--border-default)",
+              borderRadius: "10px",
+              padding: "16px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "12px",
+            }}
+          >
             <div
               style={{
                 fontSize: "12px",
                 fontWeight: 700,
                 textTransform: "uppercase",
-                letterSpacing: "0.04em",
-                color: "var(--text-muted)",
-                marginBottom: "12px",
+                letterSpacing: "0.05em",
+                color: "var(--text-secondary)",
               }}
             >
               Resource Limits &amp; Quotas
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "12px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "10px" }}>
               <div>
                 <label
                   className="form-label"
-                  style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}
+                  style={{ fontSize: "11.5px", fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}
                 >
                   Max Offices
                 </label>
@@ -450,15 +761,15 @@ export function PlanEditorModalContent({
                   onChange={(e) => setOffices(e.target.value)}
                   min={1}
                   max={999}
-                  style={{ width: "100%", boxSizing: "border-box", fontSize: "13px" }}
+                  style={{ width: "100%", boxSizing: "border-box", fontSize: "13px", fontWeight: 600 }}
                 />
               </div>
               <div>
                 <label
                   className="form-label"
-                  style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}
+                  style={{ fontSize: "11.5px", fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}
                 >
-                  Max Staff Seats
+                  Max Staff
                 </label>
                 <input
                   type="number"
@@ -467,13 +778,13 @@ export function PlanEditorModalContent({
                   onChange={(e) => setStaff(e.target.value)}
                   min={1}
                   max={9999}
-                  style={{ width: "100%", boxSizing: "border-box", fontSize: "13px" }}
+                  style={{ width: "100%", boxSizing: "border-box", fontSize: "13px", fontWeight: 600 }}
                 />
               </div>
               <div>
                 <label
                   className="form-label"
-                  style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}
+                  style={{ fontSize: "11.5px", fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}
                 >
                   Storage (GB)
                 </label>
@@ -484,13 +795,13 @@ export function PlanEditorModalContent({
                   onChange={(e) => setStorageGB(e.target.value)}
                   min={1}
                   max={10000}
-                  style={{ width: "100%", boxSizing: "border-box", fontSize: "13px" }}
+                  style={{ width: "100%", boxSizing: "border-box", fontSize: "13px", fontWeight: 600 }}
                 />
               </div>
               <div>
                 <label
                   className="form-label"
-                  style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}
+                  style={{ fontSize: "11.5px", fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}
                 >
                   Invoices / mo
                 </label>
@@ -501,17 +812,17 @@ export function PlanEditorModalContent({
                   onChange={(e) => setInvoicesPerMonth(e.target.value)}
                   min={1}
                   max={99999}
-                  style={{ width: "100%", boxSizing: "border-box", fontSize: "13px" }}
+                  style={{ width: "100%", boxSizing: "border-box", fontSize: "13px", fontWeight: 600 }}
                 />
               </div>
             </div>
 
             {isCustomTier ? (
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginTop: "12px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                 <div>
                   <label
                     className="form-label"
-                    style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}
+                    style={{ fontSize: "11.5px", fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}
                   >
                     Audit Trail Retention
                   </label>
@@ -527,7 +838,7 @@ export function PlanEditorModalContent({
                 <div>
                   <label
                     className="form-label"
-                    style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}
+                    style={{ fontSize: "11.5px", fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}
                   >
                     Support Response SLA
                   </label>
@@ -544,50 +855,69 @@ export function PlanEditorModalContent({
             ) : null}
           </div>
 
-          {/* Feature Entitlements Checklist & Toggles */}
-          <div style={{ paddingTop: "16px", borderTop: "1px solid var(--border-default)" }}>
+          {/* Section 4: Feature & Capability Entitlements (Pill Switches) */}
+          <div
+            style={{
+              background: "var(--bg-subtle)",
+              border: "1px solid var(--border-default)",
+              borderRadius: "10px",
+              padding: "16px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "12px",
+            }}
+          >
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
-                marginBottom: "10px",
                 gap: "8px",
                 flexWrap: "wrap",
               }}
             >
-              <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                 <div
                   style={{
                     fontSize: "12px",
                     fontWeight: 700,
                     textTransform: "uppercase",
-                    letterSpacing: "0.04em",
+                    letterSpacing: "0.05em",
+                    color: "var(--text-secondary)",
+                  }}
+                >
+                  Feature Entitlements
+                </div>
+                <span
+                  style={{
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    padding: "2px 8px",
+                    borderRadius: "999px",
+                    background: "var(--bg-surface)",
+                    border: "1px solid var(--border-default)",
                     color: "var(--text-muted)",
                   }}
                 >
-                  Feature &amp; Capability Entitlements
-                </div>
-                <div style={{ fontSize: "11.5px", color: "var(--text-muted)", marginTop: "2px" }}>
-                  Toggle capabilities or add custom feature lines for this tier.
-                </div>
+                  {includedCount} / {entitlements.length} enabled
+                </span>
               </div>
               <div style={{ display: "flex", gap: "6px" }}>
                 <button
                   type="button"
                   className="btn btn-ghost"
-                  style={{ height: "26px", fontSize: "11px", padding: "0 8px" }}
+                  style={{ height: "26px", fontSize: "11px", padding: "0 9px" }}
                   onClick={() => setEntitlements((prev) => prev.map((e) => ({ ...e, included: true })))}
                 >
-                  Check All
+                  Enable All
                 </button>
                 <button
                   type="button"
                   className="btn btn-ghost"
-                  style={{ height: "26px", fontSize: "11px", padding: "0 8px" }}
+                  style={{ height: "26px", fontSize: "11px", padding: "0 9px" }}
                   onClick={() => setEntitlements((prev) => prev.map((e) => ({ ...e, included: false })))}
                 >
-                  Uncheck All
+                  Clear All
                 </button>
               </div>
             </div>
@@ -596,12 +926,8 @@ export function PlanEditorModalContent({
               style={{
                 display: "grid",
                 gridTemplateColumns: "1fr 1fr",
-                gap: "8px 14px",
-                background: "var(--bg-subtle)",
-                padding: "14px",
-                borderRadius: "var(--radius-sm)",
-                border: "1px solid var(--border-default)",
-                maxHeight: "240px",
+                gap: "8px 10px",
+                maxHeight: "220px",
                 overflowY: "auto",
               }}
             >
@@ -612,18 +938,22 @@ export function PlanEditorModalContent({
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
-                    gap: "6px",
-                    padding: "6px 8px",
-                    borderRadius: "var(--radius-xs)",
+                    gap: "8px",
+                    padding: "8px 10px",
+                    borderRadius: "7px",
                     background: "var(--bg-surface)",
-                    border: "1px solid var(--border-subtle)",
+                    border: ent.included
+                      ? `1px solid ${effectiveColor}55`
+                      : "1px solid var(--border-subtle)",
+                    opacity: ent.included ? 1 : 0.84,
                   }}
                 >
                   <label
                     style={{
                       display: "flex",
-                      alignItems: "flex-start",
-                      gap: "9px",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "10px",
                       fontSize: "12.5px",
                       color: "var(--text-primary)",
                       cursor: "pointer",
@@ -631,20 +961,49 @@ export function PlanEditorModalContent({
                       userSelect: "none",
                     }}
                   >
-                    <input
-                      type="checkbox"
-                      checked={ent.included}
-                      onChange={(e) => handleToggleEntitlement(idx, e.target.checked)}
-                      style={{
-                        width: "16px",
-                        height: "16px",
-                        cursor: "pointer",
-                        marginTop: "2px",
-                        flexShrink: 0,
-                      }}
-                    />
                     <span style={{ lineHeight: 1.35, fontWeight: ent.included ? 600 : 400 }}>
                       {ent.name}
+                    </span>
+                    <span
+                      style={{
+                        position: "relative",
+                        display: "inline-block",
+                        width: "36px",
+                        height: "20px",
+                        borderRadius: "999px",
+                        background: ent.included ? effectiveColor : "#cbd5e1",
+                        transition: "background-color 0.16s ease",
+                        flexShrink: 0,
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        checked={ent.included}
+                        onChange={(e) => handleToggleEntitlement(idx, e.target.checked)}
+                        style={{
+                          position: "absolute",
+                          opacity: 0,
+                          width: 0,
+                          height: 0,
+                          pointerEvents: "none",
+                        }}
+                      />
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          position: "absolute",
+                          top: "2px",
+                          left: "2px",
+                          width: "16px",
+                          height: "16px",
+                          borderRadius: "50%",
+                          background: "#ffffff",
+                          boxShadow: "0 1px 2px rgba(0, 0, 0, 0.22)",
+                          transform: ent.included ? "translateX(16px)" : "translateX(0)",
+                          transition: "transform 0.16s ease",
+                        }}
+                      />
                     </span>
                   </label>
                   {isCustomTier ? (
@@ -662,7 +1021,7 @@ export function PlanEditorModalContent({
               ))}
             </div>
 
-            <div style={{ display: "flex", gap: "8px", marginTop: "10px" }}>
+            <div style={{ display: "flex", gap: "8px" }}>
               <input
                 type="text"
                 className="form-input"
@@ -674,8 +1033,8 @@ export function PlanEditorModalContent({
                     handleAddFeature();
                   }
                 }}
-                placeholder="Add custom feature / entitlement (e.g. Dedicated VPN Tunnel)"
-                style={{ flex: 1, fontSize: "12.5px", height: "34px" }}
+                placeholder="Add custom capability (e.g. Dedicated VPN Tunnel)"
+                style={{ flex: 1, fontSize: "12.5px", height: "34px", background: "var(--bg-surface)" }}
               />
               <button
                 type="button"
@@ -726,8 +1085,8 @@ export function PlanEditorModalContent({
               type="button"
               className="btn btn-primary"
               style={{
-                background: "var(--brand-blue)",
-                borderColor: "var(--brand-blue)",
+                background: effectiveColor,
+                borderColor: effectiveColor,
                 color: "#ffffff",
               }}
               onClick={() => handleSave()}

@@ -8,6 +8,7 @@ import {
 import { DEFAULT_DATA, STORAGE_KEY } from "./seed-data";
 import type {
   AuditLogEntry,
+  CreateOfficeRoleInput,
   CreateSubscriptionPlanInput,
   CurrentUser,
   DeleteSubscriptionPlanResult,
@@ -35,11 +36,54 @@ import type {
   TenantStudioRole,
   TenantWithCounts,
   TenantWithDetails,
+  UpdateOfficeRoleInput,
   UpdateSubscriptionPlanInput,
   User,
   UserDetails,
   UserWithCounts,
 } from "./types";
+
+function normalizePlanHexColor(raw?: string | null): string {
+  const s = String(raw || "").trim();
+  return /^#[0-9a-f]{6}$/i.test(s) ? s.toUpperCase() : "";
+}
+
+function upgradeLegacyOfficeRoles(officeRoles?: RoleDefinition[]): RoleDefinition[] {
+  const defaults = JSON.parse(JSON.stringify(DEFAULT_DATA.roles.office || [])) as RoleDefinition[];
+  if (!Array.isArray(officeRoles) || officeRoles.length === 0) {
+    return defaults;
+  }
+
+  const hasCanonicalKeys = officeRoles.some(
+    (role) =>
+      Array.isArray(role.permissions) &&
+      role.permissions.some((perm) => typeof perm === "string" && perm.includes(":"))
+  );
+  if (!hasCanonicalKeys) {
+    return defaults;
+  }
+
+  const defaultById = new Map(defaults.map((role) => [role.id, role]));
+  return officeRoles.map((role) => {
+    const def = defaultById.get(role.id);
+    if (!def) {
+      return {
+        ...role,
+        scopeType: role.scopeType || "office",
+        isSystem: Boolean(role.isSystem),
+        color: role.color || "#5865F2",
+      };
+    }
+    return {
+      ...def,
+      ...role,
+      key: role.key || def.key,
+      scopeType: role.scopeType || def.scopeType || "office",
+      isSystem: role.isSystem !== undefined ? role.isSystem : def.isSystem,
+      color: role.color || def.color,
+    };
+  });
+}
 
 export function slugifyTenantName(value: string): string {
   return value
@@ -122,6 +166,17 @@ export class LocalStorageQrewRepository implements QrewRepository {
             parsed.tenantStudioRoles && parsed.tenantStudioRoles.length > 0
               ? parsed.tenantStudioRoles
               : clone(DEFAULT_DATA.tenantStudioRoles || []),
+          roles: {
+            platform:
+              parsed.roles?.platform && parsed.roles.platform.length > 0
+                ? parsed.roles.platform
+                : clone(DEFAULT_DATA.roles.platform),
+            tenant:
+              parsed.roles?.tenant && parsed.roles.tenant.length > 0
+                ? parsed.roles.tenant
+                : clone(DEFAULT_DATA.roles.tenant),
+            office: upgradeLegacyOfficeRoles(parsed.roles?.office),
+          },
         };
 
         // Backfill slugs and Meridian Group demo account on older v5 snapshots
@@ -724,6 +779,12 @@ export class DataStore {
       throw new Error("Staff name is required.");
     }
 
+    if (user.platformRole === "Platform Owner") {
+      throw new Error(
+        `Business Rule Violation: "${user.name}" holds a Platform Owner principal and cannot be assigned customer office roles (ADR-0006).`
+      );
+    }
+
     const isTenantMember = this.data.tenantMembers.some(
       (tm) => tm.tenantId === office.tenantId && tm.userId === user.id
     );
@@ -930,17 +991,269 @@ export class DataStore {
     return user;
   }
 
+  private ensureOfficeRolesReady(): RoleDefinition[] {
+    const current = this.data.roles.office;
+    const hasCanonicalKeys =
+      Array.isArray(current) &&
+      current.length > 0 &&
+      current.some(
+        (role) =>
+          Array.isArray(role.permissions) &&
+          role.permissions.some((perm) => typeof perm === "string" && perm.includes(":"))
+      );
+    const hasAllMetadata =
+      hasCanonicalKeys &&
+      current.every((role) => role.scopeType && role.color && role.isSystem !== undefined);
+
+    if (!hasAllMetadata) {
+      this.data.roles.office = upgradeLegacyOfficeRoles(current);
+    }
+    return this.data.roles.office;
+  }
+
   // --- Roles & Permissions ---
   getRoles(level: "platform" | "tenant" | "office"): RoleDefinition[];
   getRoles(): RolesByLevel;
   getRoles(level?: string): RoleDefinition[] | RolesByLevel {
+    if (level === "office") {
+      this.ensureOfficeRolesReady();
+    }
     if (level && this.data.roles[level]) {
       return this.data.roles[level];
     }
     return this.data.roles;
   }
 
-  getAssignedCountForRole(roleName: string, level: string): number {
+  getOfficeRoles(officeId?: string | null, tenantId?: string | null): RoleDefinition[] {
+    const roles = this.ensureOfficeRolesReady();
+    return roles.filter((role) => {
+      if (role.isSystem) return true;
+      if (tenantId && role.tenantId && role.tenantId !== tenantId) return false;
+      if (officeId && role.officeId && role.officeId !== officeId) return false;
+      return true;
+    });
+  }
+
+  getOfficeRoleById(roleId: string): RoleDefinition | null {
+    const roles = this.ensureOfficeRolesReady();
+    return roles.find((r) => r.id === roleId) || null;
+  }
+
+  createOfficeRole(input: CreateOfficeRoleInput): RoleDefinition {
+    const cleanName = (input.name || "").trim();
+    if (!cleanName) throw new Error("Role name is required.");
+
+    this.ensureOfficeRolesReady();
+
+    const existing = this.getOfficeRoles(input.officeId, input.tenantId).find(
+      (r) => r.name.toLowerCase() === cleanName.toLowerCase()
+    );
+    if (existing) {
+      throw new Error(`An office role named "${cleanName}" already exists in this workspace.`);
+    }
+
+    const cleanKey =
+      cleanName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "") || "custom_role";
+    const rawColor = (input.color || "").trim();
+    const cleanColor = /^#[0-9a-f]{6}$/i.test(rawColor) ? rawColor.toUpperCase() : "#5865F2";
+    const uniquePerms = Array.from(
+      new Set((input.permissions || []).filter((p) => typeof p === "string" && p.trim()))
+    );
+
+    const newRole: RoleDefinition = {
+      id: `role_off_${Date.now().toString(36)}_${Math.floor(Math.random() * 1000)}`,
+      key: cleanKey,
+      name: cleanName,
+      description:
+        (input.description || "").trim() ||
+        `Custom office-scoped role holding ${uniquePerms.length} permissions.`,
+      scopeType: "office",
+      isSystem: false,
+      color: cleanColor,
+      ...(input.tenantId ? { tenantId: input.tenantId } : {}),
+      ...(input.officeId ? { officeId: input.officeId } : {}),
+      permissions: uniquePerms,
+    };
+
+    this.data.roles.office.push(newRole);
+    this.addAuditLog(
+      this.data.currentUser.name,
+      "CREATE_ROLE",
+      "Office Role",
+      input.officeId || input.tenantId || "office",
+      `Created custom office role "${newRole.name}" (${newRole.key}) with ${uniquePerms.length} permissions`
+    );
+    this.save();
+    return newRole;
+  }
+
+  updateOfficeRole(roleId: string, updates: UpdateOfficeRoleInput): RoleDefinition {
+    const roles = this.ensureOfficeRolesReady();
+    const role = roles.find((r) => r.id === roleId);
+    if (!role) throw new Error("Office role not found.");
+
+    const oldName = role.name;
+    if (updates.name !== undefined) {
+      const nextName = updates.name.trim();
+      if (!nextName) throw new Error("Role name cannot be empty.");
+      if (role.isSystem && nextName !== role.name) {
+        throw new Error(`System role "${role.name}" cannot be renamed.`);
+      }
+      if (!role.isSystem && nextName.toLowerCase() !== oldName.toLowerCase()) {
+        const collision = this.getOfficeRoles(role.officeId, role.tenantId).find(
+          (r) => r.id !== role.id && r.name.toLowerCase() === nextName.toLowerCase()
+        );
+        if (collision) {
+          throw new Error(`Another office role named "${nextName}" already exists.`);
+        }
+        role.name = nextName;
+        role.key =
+          nextName
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "_")
+            .replace(/^_+|_+$/g, "") || role.key;
+
+        this.data.officeStaff.forEach((os) => {
+          const scopeMatches =
+            (!role.officeId || os.officeId === role.officeId) &&
+            (!role.tenantId || os.tenantId === role.tenantId);
+          if (scopeMatches && os.officeRole === oldName) {
+            os.officeRole = nextName;
+          }
+        });
+      }
+    }
+
+    if (updates.description !== undefined) {
+      role.description = updates.description.trim();
+    }
+
+    if (updates.color !== undefined) {
+      const rawColor = updates.color.trim();
+      if (/^#[0-9a-f]{6}$/i.test(rawColor)) {
+        role.color = rawColor.toUpperCase();
+      }
+    }
+
+    if (updates.permissions !== undefined) {
+      role.permissions = Array.from(
+        new Set(updates.permissions.filter((p) => typeof p === "string" && p.trim()))
+      );
+    }
+
+    this.addAuditLog(
+      this.data.currentUser.name,
+      "UPDATE_ROLE",
+      "Office Role",
+      role.officeId || role.tenantId || role.id,
+      `Updated office role "${role.name}" (${role.permissions.length} granted permissions)`
+    );
+    this.save();
+    return role;
+  }
+
+  duplicateOfficeRole(roleId: string, tenantId?: string, officeId?: string): RoleDefinition {
+    const source = this.getOfficeRoleById(roleId);
+    if (!source) throw new Error("Source office role not found.");
+
+    const existingNames = new Set(
+      this.getOfficeRoles(officeId || source.officeId, tenantId || source.tenantId).map((r) =>
+        r.name.toLowerCase()
+      )
+    );
+    let candidate = `${source.name} (Copy)`;
+    let suffix = 2;
+    while (existingNames.has(candidate.toLowerCase())) {
+      candidate = `${source.name} (Copy ${suffix})`;
+      suffix += 1;
+    }
+
+    return this.createOfficeRole({
+      name: candidate,
+      description: source.description,
+      color: source.color || "#5865F2",
+      tenantId: tenantId || source.tenantId,
+      officeId: officeId || source.officeId,
+      permissions: [...source.permissions],
+    });
+  }
+
+  deleteOfficeRole(
+    roleId: string,
+    fallbackRoleName = "Office Staff"
+  ): { deletedId: string; deletedName: string; reassignedCount: number; fallbackRoleName: string } {
+    const roles = this.ensureOfficeRolesReady();
+    const idx = roles.findIndex((r) => r.id === roleId);
+    if (idx === -1) throw new Error("Office role not found.");
+
+    const role = roles[idx];
+    if (role.isSystem) {
+      throw new Error(`System role "${role.name}" cannot be deleted.`);
+    }
+
+    const fallback =
+      roles.find((r) => r.id !== roleId && r.name.toLowerCase() === fallbackRoleName.toLowerCase()) ||
+      roles.find((r) => r.id !== roleId && r.isSystem);
+    const resolvedFallbackName = fallback ? fallback.name : "Office Staff";
+
+    let reassignedCount = 0;
+    this.data.officeStaff.forEach((os) => {
+      const scopeMatches =
+        (!role.officeId || os.officeId === role.officeId) &&
+        (!role.tenantId || os.tenantId === role.tenantId);
+      if (scopeMatches && os.officeRole === role.name) {
+        os.officeRole = resolvedFallbackName;
+        reassignedCount += 1;
+      }
+    });
+
+    roles.splice(idx, 1);
+    this.addAuditLog(
+      this.data.currentUser.name,
+      "DELETE_ROLE",
+      "Office Role",
+      role.officeId || role.tenantId || roleId,
+      `Deleted custom office role "${role.name}"${reassignedCount > 0 ? ` and reassigned ${reassignedCount} member(s) to ${resolvedFallbackName}` : ""}`
+    );
+    this.save();
+
+    return {
+      deletedId: roleId,
+      deletedName: role.name,
+      reassignedCount,
+      fallbackRoleName: resolvedFallbackName,
+    };
+  }
+
+  resetOfficeRoleToDefault(roleId: string): RoleDefinition {
+    const roles = this.ensureOfficeRolesReady();
+    const role = roles.find((r) => r.id === roleId);
+    if (!role) throw new Error("Office role not found.");
+
+    const defaultDef = (DEFAULT_DATA.roles.office || []).find((d) => d.id === roleId);
+    if (!defaultDef) {
+      throw new Error(`Role "${role.name}" does not have a factory baseline.`);
+    }
+
+    role.description = defaultDef.description;
+    role.color = defaultDef.color;
+    role.permissions = [...defaultDef.permissions];
+
+    this.addAuditLog(
+      this.data.currentUser.name,
+      "RESET_ROLE",
+      "Office Role",
+      roleId,
+      `Reset system office role "${role.name}" to factory baseline (${role.permissions.length} permissions)`
+    );
+    this.save();
+    return role;
+  }
+
+  getAssignedCountForRole(roleName: string, level: string, officeId?: string): number {
     if (level === "platform") {
       return this.data.users.filter((u) => u.platformRole === roleName).length;
     }
@@ -948,7 +1261,9 @@ export class DataStore {
       return this.data.tenantMembers.filter((tm) => tm.tenantRole === roleName).length;
     }
     if (level === "office") {
-      return this.data.officeStaff.filter((os) => os.officeRole === roleName).length;
+      return this.data.officeStaff.filter(
+        (os) => os.officeRole === roleName && (!officeId || os.officeId === officeId)
+      ).length;
     }
     return 0;
   }
@@ -1649,6 +1964,7 @@ export class DataStore {
       name,
       tagline: (planData.tagline || "").trim(),
       badge: (planData.badge !== undefined ? String(planData.badge) : "Custom Tier").trim(),
+      accentColor: normalizePlanHexColor(planData.accentColor),
       monthlyPrice: Math.max(0, Number(planData.monthlyPrice) || 0),
       annualPrice: Math.max(0, Number(planData.annualPrice) || 0),
       isPopular: Boolean(planData.isPopular),
@@ -1667,6 +1983,16 @@ export class DataStore {
       },
       entitlements,
     };
+
+    // Single "Best Choice" spotlight: demote other tiers if this new tier is marked popular
+    if (newPlan.isPopular) {
+      this.data.subscriptionPlans.forEach((p) => {
+        p.isPopular = false;
+        if (p.badge === "Most Popular" || p.badge === "Best Choice") {
+          p.badge = "";
+        }
+      });
+    }
 
     this.data.subscriptionPlans.push(newPlan);
     this.addAuditLog(
@@ -1724,6 +2050,22 @@ export class DataStore {
     } else {
       delete nextUpdates.name;
       delete nextUpdates.key;
+    }
+
+    if (nextUpdates.accentColor !== undefined) {
+      nextUpdates.accentColor = normalizePlanHexColor(nextUpdates.accentColor);
+    }
+
+    // Single "Best Choice" spotlight: demote all other tiers when this tier is promoted
+    if (nextUpdates.isPopular === true) {
+      this.data.subscriptionPlans.forEach((p, i) => {
+        if (i !== idx) {
+          p.isPopular = false;
+          if (p.badge === "Most Popular" || p.badge === "Best Choice") {
+            p.badge = "";
+          }
+        }
+      });
     }
 
     this.data.subscriptionPlans[idx] = {
