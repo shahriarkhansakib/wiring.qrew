@@ -154,18 +154,87 @@ export default function WorkflowPreviewModal({
                   const target = graph.nodeById.get(edge.target);
                   if (!source || !target) return null;
                   const active = edge.source === currentStateId;
-                  const sourceX = source.left + NODE_WIDTH / 2;
-                  const sourceY = source.top + NODE_HEIGHT;
-                  const targetX = target.left + NODE_WIDTH / 2;
-                  const targetY = target.top;
-                  const middleY = (sourceY + targetY) / 2;
+                  const sourceCenterX = source.left + NODE_WIDTH / 2;
+                  const sourceCenterY = source.top + NODE_HEIGHT / 2;
+                  const targetCenterX = target.left + NODE_WIDTH / 2;
+                  const targetCenterY = target.top + NODE_HEIGHT / 2;
+                  const dx = targetCenterX - sourceCenterX;
+                  const dy = targetCenterY - sourceCenterY;
+
+                  const isSameNode = edge.source === edge.target;
+                  const isSideRow = Math.abs(dy) < NODE_HEIGHT * 0.7;
+                  const isUpwardLoopSameCol = !isSameNode && dy < 0 && Math.abs(dx) < NODE_WIDTH * 0.6;
+                  const isWideDiagonalOrBack =
+                    !isSameNode &&
+                    (isSideRow ||
+                      dy < 0 ||
+                      (Math.abs(dx) >= NODE_WIDTH * 0.95 && Math.abs(dx) >= dy * 0.95));
+
+                  let sourceX = sourceCenterX;
+                  let sourceY = source.top + NODE_HEIGHT;
+                  let targetX = targetCenterX;
+                  let targetY = target.top;
+                  let c1x = sourceX;
+                  let c1y = (sourceY + targetY) / 2;
+                  let c2x = targetX;
+                  let c2y = (sourceY + targetY) / 2;
+
+                  if (isSameNode) {
+                    sourceX = source.left + NODE_WIDTH;
+                    sourceY = sourceCenterY - 10;
+                    targetX = target.left + NODE_WIDTH;
+                    targetY = sourceCenterY + 10;
+                    c1x = sourceX + 64;
+                    c1y = sourceY - 24;
+                    c2x = targetX + 64;
+                    c2y = targetY + 24;
+                  } else if (isUpwardLoopSameCol) {
+                    sourceX = source.left + NODE_WIDTH;
+                    sourceY = sourceCenterY;
+                    targetX = target.left + NODE_WIDTH;
+                    targetY = targetCenterY;
+                    const bulge = Math.max(72, Math.abs(dy) * 0.35);
+                    c1x = sourceX + bulge;
+                    c1y = sourceY;
+                    c2x = targetX + bulge;
+                    c2y = targetY;
+                  } else if (isWideDiagonalOrBack) {
+                    const targetIsRight = dx >= 0;
+                    const useSideSource = isSideRow || dy < 0 || Math.abs(dx) >= NODE_WIDTH * 1.15;
+                    sourceX = useSideSource
+                      ? targetIsRight
+                        ? source.left + NODE_WIDTH
+                        : source.left
+                      : sourceCenterX;
+                    sourceY = useSideSource ? sourceCenterY : source.top + NODE_HEIGHT;
+                    targetX = targetIsRight ? target.left : target.left + NODE_WIDTH;
+                    targetY = targetCenterY;
+
+                    const horizOffset = Math.max(48, Math.abs(targetX - sourceX) * 0.45);
+                    const vertOffset = Math.max(40, Math.abs(targetY - sourceY) * 0.45);
+                    c1x = useSideSource
+                      ? sourceX + (targetIsRight ? horizOffset : -horizOffset)
+                      : sourceX;
+                    c1y = useSideSource ? sourceY : sourceY + vertOffset;
+                    c2x = targetX + (targetIsRight ? -horizOffset : horizOffset);
+                    c2y = targetY;
+                  } else {
+                    const middleY = (sourceY + targetY) / 2;
+                    c1x = sourceX;
+                    c1y = middleY;
+                    c2x = targetX;
+                    c2y = middleY;
+                  }
+
+                  const labelX = 0.125 * sourceX + 0.375 * c1x + 0.375 * c2x + 0.125 * targetX;
+                  const labelY = 0.125 * sourceY + 0.375 * c1y + 0.375 * c2y + 0.125 * targetY;
                   const label = edge.data?.label?.trim();
                   const labelWidth = Math.max(76, Math.min(210, (label?.length ?? 0) * 6 + 22));
 
                   return (
                     <g key={edge.id}>
                       <path
-                        d={`M ${sourceX} ${sourceY} C ${sourceX} ${middleY}, ${targetX} ${middleY}, ${targetX} ${targetY}`}
+                        d={`M ${sourceX} ${sourceY} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${targetX} ${targetY}`}
                         fill="none"
                         stroke={active ? "#2563eb" : "#94a3b8"}
                         strokeWidth={active ? 3 : 2}
@@ -173,7 +242,7 @@ export default function WorkflowPreviewModal({
                         markerEnd={`url(#runner-arrow-${active ? "active" : "muted"})`}
                       />
                       {label && (
-                        <g transform={`translate(${(sourceX + targetX) / 2}, ${middleY})`}>
+                        <g transform={`translate(${labelX}, ${labelY})`}>
                           <rect
                             x={-labelWidth / 2}
                             y={-11}
