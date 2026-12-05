@@ -290,6 +290,15 @@ export const QREW_ALL_BUILTIN_PRESETS: ThemePreset[] = [
 
 export const QREW_DEFAULT_RULES: ThemeRule[] = [
   {
+    id: "qrew-ws-qrew-account",
+    label: "Qrew Account Hub",
+    matchType: "workspace",
+    pattern: "qrew-account",
+    presetId: "qrew-tenant-purple",
+    mode: "inherit",
+    enabled: true,
+  },
+  {
     id: "qrew-ws-platform",
     label: "Platform Admin",
     matchType: "workspace",

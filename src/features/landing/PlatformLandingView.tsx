@@ -7,8 +7,9 @@ import { useQrewTheme } from "@/components/providers/QrewThemeProvider";
 import { useShellLayout } from "@/components/providers/ShellLayoutProvider";
 import { HashRedirectShim } from "@/components/shell/HashRedirectShim";
 import { DEMO_PERSONAS_ENABLED, useOpenPersonaModal } from "@/components/shell/PersonaModal";
+import { WorkspaceSwitcherPills } from "@/components/shell/WorkspaceSwitcherPills";
 import { QrewIcon } from "@/components/ui/Icons";
-import { DEFAULT_CONTEXT_IDS, routes } from "@/lib/routes";
+import { routes } from "@/lib/routes";
 import { assetPath } from "@/lib/asset-path";
 
 export function PlatformLandingView() {
@@ -52,61 +53,7 @@ export function PlatformLandingView() {
             </div>
 
             <div className="landing-navbar-right">
-              <div className="workspace-tabs" role="tablist" aria-label="Workspaces">
-                <Link
-                  href={routes.platform("overview")}
-                  className="workspace-tab"
-                  role="tab"
-                  title="Platform Admin"
-                >
-                  <span className="ws-tab-indicator platform" />
-                  <span className="ws-tab-text">Platform Admin</span>
-                </Link>
-                <Link
-                  href={routes.tenant(DEFAULT_CONTEXT_IDS.tenantId, "overview")}
-                  className="workspace-tab"
-                  role="tab"
-                  title="Tenant Admin Panel"
-                >
-                  <span className="ws-tab-indicator tenant" />
-                  <span className="ws-tab-text">Tenant</span>
-                </Link>
-                <Link
-                  href={routes.office(
-                    DEFAULT_CONTEXT_IDS.tenantId,
-                    "off_ctg_port",
-                    "overview"
-                  )}
-                  className="workspace-tab"
-                  role="tab"
-                  title="Office / E-commerce"
-                >
-                  <span className="ws-tab-indicator office" />
-                  <span className="ws-tab-text">Office/E-commerce</span>
-                </Link>
-                <Link
-                  href={routes.officeConfig(
-                    DEFAULT_CONTEXT_IDS.tenantId,
-                    DEFAULT_CONTEXT_IDS.officeId,
-                    "overview"
-                  )}
-                  className="workspace-tab"
-                  role="tab"
-                  title="Office Configuration Centre"
-                >
-                  <span className="ws-tab-indicator config" />
-                  <span className="ws-tab-text">Office Config</span>
-                </Link>
-                <Link
-                  href={routes.uiComponents("table")}
-                  className="workspace-tab"
-                  role="tab"
-                  title="UI Component"
-                >
-                  <span className="ws-tab-indicator ui-components" />
-                  <span className="ws-tab-text">UI Component</span>
-                </Link>
-              </div>
+              <WorkspaceSwitcherPills mode="navigate" />
 
               <div className="landing-auth-buttons">
                 {governance.effectiveFeatures.allowModeSwitch ? (
@@ -126,12 +73,12 @@ export function PlatformLandingView() {
                     </span>
                   </button>
                 ) : null}
-                <button type="button" className="btn btn-secondary landing-auth-btn landing-signin-btn">
+                <Link href={routes.signIn()} className="btn btn-secondary landing-auth-btn landing-signin-btn">
                   Sign In
-                </button>
-                <button type="button" className="btn btn-primary landing-auth-btn landing-signup-btn">
+                </Link>
+                <Link href={routes.signUp()} className="btn btn-primary landing-auth-btn landing-signup-btn">
                   Sign Up
-                </button>
+                </Link>
               </div>
             </div>
           </div>

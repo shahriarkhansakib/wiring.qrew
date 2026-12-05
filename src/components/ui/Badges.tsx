@@ -19,8 +19,32 @@ export function StatusBadge({ status }: { status?: string }) {
   );
 }
 
-export function RoleBadge({ roleName, level = "tenant" }: { roleName: string; level?: string }) {
-  return <span className={`badge-role ${level}`}>{roleName}</span>;
+export function RoleBadge({
+  roleName,
+  level = "tenant",
+  color,
+}: {
+  roleName: string;
+  level?: string;
+  color?: string | null;
+}) {
+  return (
+    <span className={`badge-role ${level}`} style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+      {color ? (
+        <span
+          aria-hidden="true"
+          style={{
+            width: "8px",
+            height: "8px",
+            borderRadius: "9999px",
+            backgroundColor: color,
+            flexShrink: 0,
+          }}
+        />
+      ) : null}
+      <span>{roleName}</span>
+    </span>
+  );
 }
 
 export function ActionBadge({ action }: { action: string }) {

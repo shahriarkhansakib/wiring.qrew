@@ -14,6 +14,8 @@
 @import "../components/theme/theme-studio.css";
 @import "../styles/ui-components.css";
 @import "../styles/chatbot.css";
+@import "../styles/account.css";
+@import "../styles/roles-permissions.css";
 
 @import "tailwindcss/utilities.css" source("../features/qrewflow");
 @import "../features/qrewflow/qrewflow.css";

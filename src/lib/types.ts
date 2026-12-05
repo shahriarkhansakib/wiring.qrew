@@ -3,6 +3,7 @@ import type { OfficeWorkspaceConfig } from "./office-sections-config";
 export type WorkspaceId =
   | "landing"
   | "tenant-landing"
+  | "qrew-account"
   | "platform"
   | "super-admin"
   | "tenant"
@@ -46,8 +47,10 @@ export interface UserWithCounts extends User {
 export interface Tenant {
   id: string;
   name: string;
+  slug?: string;
   ownerName: string;
   ownerEmail: string;
+  qrewAccountUserId?: string;
   phone?: string;
   address?: string;
   domain?: string;
@@ -197,6 +200,21 @@ export interface RoleDefinition {
   name: string;
   description: string;
   permissions: string[];
+}
+
+export type RoleStudioScopeType = "platform" | "tenant" | "office";
+
+export interface TenantStudioRole {
+  id: string;
+  tenantId: string | null;
+  officeId: string | null;
+  scopeType: RoleStudioScopeType;
+  key: string;
+  name: string;
+  color: string | null;
+  isSystem: boolean;
+  permissions: string[];
+  createdAt: string;
 }
 
 export interface RolesByLevel {
@@ -418,6 +436,7 @@ export interface PlatformStateData {
   memberTasks: MemberTask[];
   memberActivity: MemberActivity[];
   roles: RolesByLevel;
+  tenantStudioRoles?: TenantStudioRole[];
   auditLogs: AuditLogEntry[];
   operationalFiles: OperationalFile[];
   premadeDeliverables: PremadeDeliverable[];
@@ -520,4 +539,12 @@ export type IconName =
   | "grid"
   | "list"
   | "star"
-  | "minus";
+  | "minus"
+  | "qrewAccount"
+  | "key"
+  | "externalLink"
+  | "upload"
+  | "download"
+  | "lock"
+  | "filter"
+  | "eyeOff";

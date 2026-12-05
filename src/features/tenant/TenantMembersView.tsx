@@ -21,6 +21,10 @@ export function TenantMembersView({ tenantId }: { tenantId: string }) {
   }
 
   const members = store.getTenantMembers(tenant.id);
+  const studioRoles = store.getTenantStudioRoles(tenant.id);
+  const roleColorByName = new Map(
+    studioRoles.map((r) => [r.name.toLowerCase(), r.color] as const)
+  );
 
   const handleOpenAddMember = () => {
     openModal({
@@ -104,7 +108,11 @@ export function TenantMembersView({ tenantId }: { tenantId: string }) {
                   </td>
                   <td>{m.user.email}</td>
                   <td>
-                    <RoleBadge roleName={m.tenantRole} level="tenant" />
+                    <RoleBadge
+                      roleName={m.tenantRole}
+                      level="tenant"
+                      color={roleColorByName.get(m.tenantRole.toLowerCase()) ?? null}
+                    />
                   </td>
                   <td>
                     <StatusBadge status={m.status} />

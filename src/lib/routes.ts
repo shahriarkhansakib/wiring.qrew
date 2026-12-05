@@ -124,6 +124,10 @@ export interface ProfileRouteContext {
 
 export const routes = {
   landing: () => "/",
+  signIn: () => "/sign-in",
+  signUp: () => "/sign-up",
+  account: (view: string = "hub") => `/account/${encodeURIComponent(view)}`,
+  tenantPortal: (slug: string) => `/t/${encodeURIComponent(slug)}`,
   tenantLanding: (tenantId: string = DEFAULT_CONTEXT_IDS.tenantId) =>
     `/tenant-landing/${encodeURIComponent(tenantId)}`,
   platform: (view: string = "overview") => `/platform/${encodeURIComponent(view)}`,
@@ -207,6 +211,34 @@ export function parseRouteFromPathname(
   }
 
   const root = segments[0];
+
+  if (root === "sign-in" || root === "sign-up") {
+    return {
+      workspace: "landing",
+      view: root,
+      isLanding: true,
+      isProfile: false,
+    };
+  }
+
+  if (root === "account") {
+    return {
+      workspace: "qrew-account",
+      view: segments[1] || "hub",
+      isLanding: false,
+      isProfile: false,
+    };
+  }
+
+  if (root === "t") {
+    return {
+      workspace: "tenant",
+      tenantId: segments[1] || DEFAULT_CONTEXT_IDS.tenantId,
+      view: "overview",
+      isLanding: false,
+      isProfile: false,
+    };
+  }
 
   if (root === "tenant-landing") {
     return {
@@ -367,6 +399,21 @@ export function mapHashToPath(
   const deptId = params.get("deptId") || defaults.deptId || DEFAULT_CONTEXT_IDS.deptId;
   const userId =
     params.get("userId") || params.get("memberId") || defaults.userId || DEFAULT_CONTEXT_IDS.memberId;
+
+  if (pathPart === "sign-in") {
+    return routes.signIn();
+  }
+
+  if (pathPart === "sign-up") {
+    return routes.signUp();
+  }
+
+  if (pathPart === "account" || pathPart.startsWith("account/")) {
+    const view = pathPart.startsWith("account/")
+      ? pathPart.replace("account/", "") || "hub"
+      : "hub";
+    return routes.account(view);
+  }
 
   if (pathPart === "tenant-landing" || pathPart.startsWith("tenant-landing/")) {
     return routes.tenantLanding(params.get("id") || tenantId);

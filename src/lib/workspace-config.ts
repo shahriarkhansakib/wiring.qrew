@@ -125,7 +125,25 @@ export function getPanelUserInfo(
   const { store, tenant, dept, userId } = ctx;
   let defaultInfo: PanelUserInfo;
 
-  if (workspace === "platform") {
+  if (workspace === "qrew-account") {
+    const holder = store.getAccountHolderUser();
+    const holderName = holder?.name || "Rafiqul Islam";
+    const holderEmail = holder?.email || "rafiqul.islam@meridian.com";
+    defaultInfo = {
+      name: holderName,
+      role: "Qrew Account",
+      email: holderEmail,
+      address: "Gulshan-2, Dhaka",
+      avatar:
+        holderName
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((p) => p.charAt(0).toUpperCase())
+          .join("") || "RI",
+      avatarBg: "var(--accent-default)",
+    };
+  } else if (workspace === "platform") {
     defaultInfo = {
       name: "Sakib",
       role: "Platform Admin",
@@ -238,7 +256,9 @@ export function getDomainBadge(
   if (options.isProfile) {
     const activeTab = options.profileTab || "profile";
     let domainText = `app.qrew.com/admin/setting/${activeTab}`;
-    if (workspace === "super-admin") {
+    if (workspace === "qrew-account") {
+      domainText = `app.qrew.com/account/setting/${activeTab}`;
+    } else if (workspace === "super-admin") {
       domainText = `app.qrew.com/super-admin/setting/${activeTab}`;
     } else if (workspace === "tenant" || workspace === "tenant-super-admin") {
       domainText = `app.${tenantName}.com/tenants/setting/${activeTab}`;
@@ -259,7 +279,10 @@ export function getDomainBadge(
   }
 
   let badgePath = "app.qrew.com/admin";
-  if (workspace === "platform") {
+  if (workspace === "qrew-account") {
+    const subPath = view === "tenants" ? "/tenants" : "/hub";
+    badgePath = `app.qrew.com/account${subPath}`;
+  } else if (workspace === "platform") {
     const subPath = view && view !== "overview" ? `/${view}` : "";
     badgePath = `app.qrew.com/admin${subPath}`;
   } else if (workspace === "super-admin") {
@@ -300,6 +323,19 @@ export interface SidebarNavItem {
   icon: IconName;
   active: boolean;
   dividerBefore?: boolean;
+  badge?: string | number;
+}
+
+export interface SidebarIdentityCard {
+  eyebrow: string;
+  name: string;
+  description: string;
+}
+
+export interface SidebarUserFooter {
+  initials: string;
+  name: string;
+  subtitle: string;
 }
 
 export interface SidebarFooterAction {
@@ -326,6 +362,8 @@ export interface SidebarConfig {
     emptyLabel?: string;
   } | null;
   items: SidebarNavItem[];
+  identityCard?: SidebarIdentityCard | null;
+  userFooter?: SidebarUserFooter | null;
   footerAction: SidebarFooterAction | null;
   backHref: string;
 }
@@ -334,6 +372,58 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
   const { store, workspace, view, tenantId, officeId, deptId, userId, tenant, office, dept } = ctx;
   const tenantDomain = getTenantDomain(store, tenantId);
   const tenantInitial = tenant ? tenant.name.charAt(0).toUpperCase() : "T";
+
+  if (workspace === "qrew-account") {
+    const holder = store.getAccountHolderUser();
+    const holderName = holder?.name || "Rafiqul Islam";
+    const holderEmail = holder?.email || "rafiqul.islam@meridian.com";
+    const initials =
+      holderName
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((p) => p.charAt(0).toUpperCase())
+        .join("") || "RI";
+    const orgCount = store.getTenantsForAccount(holder?.id, holderEmail).length;
+    return {
+      brandHome: "platform",
+      brandHref: routes.landing(),
+      logoImg: assetPath("/assets/logo.png"),
+      logoText: "Q",
+      logoBg: "transparent",
+      brandName: "Qrew",
+      brandBadge: "MAIN PLATFORM",
+      brandTitle: "Go to Platform Landing Page (qrew.com)",
+      picker: null,
+      identityCard: {
+        eyebrow: "PLATFORM IDENTITY",
+        name: holderName,
+        description: "Create organizations here, then open each dedicated tenant sub-platform.",
+      },
+      items: [
+        {
+          label: "Universal Hub",
+          href: routes.account("hub"),
+          icon: "overview",
+          active: view !== "tenants",
+        },
+        {
+          label: "My Tenants",
+          href: routes.account("tenants"),
+          icon: "tenants",
+          active: view === "tenants",
+          badge: orgCount,
+        },
+      ],
+      userFooter: {
+        initials,
+        name: holderName,
+        subtitle: `Signed in as ${holderEmail}`,
+      },
+      footerAction: null,
+      backHref: routes.account("hub"),
+    };
+  }
 
   if (workspace === "super-admin") {
     return {

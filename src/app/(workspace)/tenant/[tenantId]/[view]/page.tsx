@@ -6,7 +6,7 @@ import { TenantOverviewView } from "@/features/tenant/TenantOverviewView";
 import { TenantRolesView } from "@/features/tenant/TenantRolesView";
 import { TenantSettingsView } from "@/features/tenant/TenantSettingsView";
 
-const TENANT_IDS = ["ten_sst", "ten_apex"];
+const TENANT_IDS = ["ten_sst", "ten_apex", "ten_meridian"];
 const TENANT_VIEWS = ["overview", "offices", "members", "roles", "settings"];
 
 export function generateStaticParams() {

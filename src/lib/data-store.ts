@@ -32,6 +32,7 @@ import type {
   Tenant,
   TenantMember,
   TenantMemberWithUser,
+  TenantStudioRole,
   TenantWithCounts,
   TenantWithDetails,
   UpdateSubscriptionPlanInput,
@@ -39,6 +40,15 @@ import type {
   UserDetails,
   UserWithCounts,
 } from "./types";
+
+export function slugifyTenantName(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 63);
+}
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -108,7 +118,41 @@ export class LocalStorageQrewRepository implements QrewRepository {
             parsed.subscriptionPlans && parsed.subscriptionPlans.length > 0
               ? parsed.subscriptionPlans
               : clone(DEFAULT_DATA.subscriptionPlans || []),
+          tenantStudioRoles:
+            parsed.tenantStudioRoles && parsed.tenantStudioRoles.length > 0
+              ? parsed.tenantStudioRoles
+              : clone(DEFAULT_DATA.tenantStudioRoles || []),
         };
+
+        // Backfill slugs and Meridian Group demo account on older v5 snapshots
+        merged.tenants = merged.tenants.map((t) => ({
+          ...t,
+          slug:
+            t.slug ||
+            (t.id === "ten_sst"
+              ? "sst"
+              : t.id === "ten_apex"
+                ? "apex"
+                : t.id === "ten_meridian"
+                  ? "meridian-group"
+                  : slugifyTenantName(t.name)),
+        }));
+        if (!parsed.tenantStudioRoles) {
+          const hasRafiqAccount = merged.users.some((u) => u.id === "usr_rafiq_account");
+          if (!hasRafiqAccount) {
+            const seedUser = DEFAULT_DATA.users.find((u) => u.id === "usr_rafiq_account");
+            if (seedUser) merged.users.push(clone(seedUser));
+          }
+          const hasMeridian = merged.tenants.some((t) => t.id === "ten_meridian");
+          if (!hasMeridian) {
+            const seedMeridian = DEFAULT_DATA.tenants.find((t) => t.id === "ten_meridian");
+            const seedMember = DEFAULT_DATA.tenantMembers.find((tm) => tm.id === "tm_10");
+            if (seedMeridian) merged.tenants.push(clone(seedMeridian));
+            if (seedMember && !merged.tenantMembers.some((tm) => tm.id === seedMember.id)) {
+              merged.tenantMembers.push(clone(seedMember));
+            }
+          }
+        }
         return merged;
       }
     } catch (e) {
@@ -1781,5 +1825,367 @@ export class DataStore {
       "Reset all subscription plans and pricing tiers to factory defaults"
     );
     return clone(this.data.subscriptionPlans);
+  }
+
+  // --- Qrew Account Hub, Sub-Platform Slugs & Demo Auth ---
+  getTenantSlug(tenant: Pick<Tenant, "id" | "name" | "slug">): string {
+    if (tenant.slug && tenant.slug.trim()) return tenant.slug.trim().toLowerCase();
+    if (tenant.id === "ten_sst") return "sst";
+    if (tenant.id === "ten_apex") return "apex";
+    if (tenant.id === "ten_meridian") return "meridian-group";
+    return slugifyTenantName(tenant.name) || tenant.id;
+  }
+
+  getTenantBySlug(slug: string): TenantWithDetails | null {
+    const normalized = slugifyTenantName(slug || "");
+    if (!normalized) return null;
+    const match = this.data.tenants.find(
+      (t) => this.getTenantSlug(t) === normalized || t.id.toLowerCase() === normalized
+    );
+    return match ? this.getTenantById(match.id) : null;
+  }
+
+  getAccountHolderUser(): User {
+    const current = this.data.currentUser;
+    if (current && current.platformRole !== "Platform Owner") {
+      const matched = this.data.users.find(
+        (u) => u.id === current.id || u.email.toLowerCase() === current.email.toLowerCase()
+      );
+      if (matched) return matched;
+      return {
+        id: current.id,
+        name: current.name,
+        email: current.email,
+        platformRole: current.platformRole,
+        status: "Active",
+        createdAt: new Date().toISOString().split("T")[0],
+      };
+    }
+    return (
+      this.data.users.find((u) => u.id === "usr_rafiq_account") ||
+      this.data.users.find((u) => u.platformRole === "Platform User") ||
+      this.data.users[0]
+    );
+  }
+
+  getTenantsForAccount(userId?: string | null, email?: string | null): TenantWithCounts[] {
+    const holder =
+      (userId && this.data.users.find((u) => u.id === userId)) ||
+      (email && this.data.users.find((u) => u.email.toLowerCase() === email.toLowerCase())) ||
+      this.getAccountHolderUser();
+
+    const holderEmail = holder?.email?.toLowerCase() || "";
+    const memberTenantIds = new Set(
+      this.data.tenantMembers
+        .filter((tm) => tm.userId === holder?.id)
+        .map((tm) => tm.tenantId)
+    );
+
+    return this.getTenants().filter((t) => {
+      if (t.qrewAccountUserId && holder && t.qrewAccountUserId === holder.id) return true;
+      if (holderEmail && t.ownerEmail.toLowerCase() === holderEmail) return true;
+      return memberTenantIds.has(t.id);
+    });
+  }
+
+  createTenantFromAccountHub({
+    name,
+    slug,
+    ownerName,
+    ownerEmail,
+    userId,
+  }: {
+    name: string;
+    slug?: string;
+    ownerName?: string;
+    ownerEmail?: string;
+    userId?: string;
+  }): Tenant {
+    const cleanName = name.trim();
+    if (cleanName.length < 2) {
+      throw new Error("Tenant name must be at least 2 characters.");
+    }
+    const cleanSlug = slugifyTenantName(slug?.trim() || cleanName);
+    if (!cleanSlug || cleanSlug.length < 2) {
+      throw new Error("Tenant slug must contain at least 2 letters or numbers.");
+    }
+    if (this.data.tenants.some((t) => this.getTenantSlug(t) === cleanSlug)) {
+      throw new Error(`A sub-platform with slug "/t/${cleanSlug}" already exists.`);
+    }
+
+    const holder =
+      (userId && this.data.users.find((u) => u.id === userId)) || this.getAccountHolderUser();
+    const resolvedOwnerName = ownerName?.trim() || holder?.name || "Account Owner";
+    const resolvedOwnerEmail = ownerEmail?.trim() || holder?.email || "owner@qrew.io";
+
+    const created = this.createTenant({
+      name: cleanName,
+      ownerName: resolvedOwnerName,
+      ownerEmail: resolvedOwnerEmail,
+      plan: "Enterprise",
+      status: "Active",
+    });
+
+    created.slug = cleanSlug;
+    created.domain = `${cleanSlug}.qrew.com`;
+    created.qrewAccountUserId = holder?.id;
+    this.save();
+    return created;
+  }
+
+  registerDemoUser({ name, email }: { name: string; email: string }): User {
+    const cleanName = name.trim();
+    const cleanEmail = email.trim().toLowerCase();
+    if (cleanName.length < 2) {
+      throw new Error("Please enter your full name (at least 2 characters).");
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      throw new Error("Please enter a valid email address.");
+    }
+    const existing = this.data.users.find((u) => u.email.toLowerCase() === cleanEmail);
+    if (existing) {
+      throw new Error("An account with this email already exists. Please sign in instead.");
+    }
+
+    const newUser: User = {
+      id: "usr_" + Date.now().toString(36) + "_" + Math.floor(Math.random() * 1000),
+      name: cleanName,
+      email: cleanEmail,
+      platformRole: "Platform User",
+      status: "Active",
+      createdAt: new Date().toISOString().split("T")[0],
+    };
+
+    this.data.users.unshift(newUser);
+    this.data.currentUser = {
+      id: newUser.id,
+      name: newUser.name,
+      email: newUser.email,
+      platformRole: newUser.platformRole,
+      avatar: newUser.name.charAt(0).toUpperCase(),
+    };
+
+    this.addAuditLog(
+      newUser.name,
+      "SIGN_UP",
+      "Qrew Account",
+      newUser.id,
+      `Created Qrew Account for "${newUser.name}" (${newUser.email})`
+    );
+    this.save();
+    return newUser;
+  }
+
+  signInDemoUser({
+    email,
+    fallbackName,
+    fallbackRole,
+  }: {
+    email: string;
+    fallbackName?: string;
+    fallbackRole?: string;
+  }): User {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      throw new Error("Please enter a valid email address.");
+    }
+
+    let user = this.data.users.find((u) => u.email.toLowerCase() === cleanEmail);
+    if (!user) {
+      const derivedName =
+        fallbackName?.trim() ||
+        cleanEmail
+          .split("@")[0]
+          .replace(/[._-]+/g, " ")
+          .replace(/\b\w/g, (c) => c.toUpperCase());
+      user = {
+        id: "usr_" + Date.now().toString(36) + "_" + Math.floor(Math.random() * 1000),
+        name: derivedName,
+        email: cleanEmail,
+        platformRole: fallbackRole || "Platform User",
+        status: "Active",
+        createdAt: new Date().toISOString().split("T")[0],
+      };
+      this.data.users.unshift(user);
+    }
+
+    this.data.currentUser = {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      platformRole: user.platformRole,
+      avatar: user.name.charAt(0).toUpperCase(),
+    };
+    this.save();
+    return user;
+  }
+
+  // --- Tenant Studio Roles (JSON Permission Catalog) ---
+  getTenantStudioRoles(tenantId: string): TenantStudioRole[] {
+    if (!this.data.tenantStudioRoles || this.data.tenantStudioRoles.length === 0) {
+      this.data.tenantStudioRoles = clone(DEFAULT_DATA.tenantStudioRoles || []);
+    }
+    return this.data.tenantStudioRoles
+      .filter((r) => r.isSystem || r.tenantId === null || r.tenantId === tenantId)
+      .map((r) => clone(r));
+  }
+
+  createTenantStudioRole(
+    tenantId: string,
+    input: {
+      name: string;
+      key: string;
+      color: string;
+      scopeType: "tenant" | "office";
+      officeId?: string | null;
+      permissions: readonly string[];
+    }
+  ): TenantStudioRole {
+    if (!this.data.tenantStudioRoles) {
+      this.data.tenantStudioRoles = clone(DEFAULT_DATA.tenantStudioRoles || []);
+    }
+    const cleanName = input.name.trim();
+    const cleanKey = input.key.trim().toLowerCase();
+    if (cleanName.length < 2 || cleanKey.length < 2) {
+      throw new Error("Role name and role key must each be at least 2 characters.");
+    }
+    if (!/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/.test(cleanKey)) {
+      throw new Error("Role key must contain lowercase letters, numbers, hyphens, or underscores.");
+    }
+    const scopedExisting = this.getTenantStudioRoles(tenantId);
+    if (scopedExisting.some((r) => r.key.toLowerCase() === cleanKey)) {
+      throw new Error(`A role with key "${cleanKey}" already exists.`);
+    }
+
+    const created: TenantStudioRole = {
+      id: "role-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 1000),
+      tenantId,
+      officeId: input.scopeType === "office" && input.officeId ? input.officeId : null,
+      scopeType: input.scopeType,
+      key: cleanKey,
+      name: cleanName,
+      color: (input.color || "#5865f2").toLowerCase(),
+      isSystem: false,
+      permissions: [...new Set(input.permissions)],
+      createdAt: new Date().toISOString(),
+    };
+
+    this.data.tenantStudioRoles = [created, ...this.data.tenantStudioRoles];
+    this.addAuditLog(
+      this.data.currentUser.name,
+      "CREATE",
+      "Tenant Role",
+      tenantId,
+      `Created custom role "${created.name}" (${created.key}) with ${created.permissions.length} permission(s)`
+    );
+    this.save();
+    return clone(created);
+  }
+
+  updateTenantStudioRole(
+    tenantId: string,
+    roleId: string,
+    patch: {
+      name?: string;
+      color?: string;
+      permissions?: readonly string[];
+    }
+  ): TenantStudioRole | null {
+    if (!this.data.tenantStudioRoles) {
+      this.data.tenantStudioRoles = clone(DEFAULT_DATA.tenantStudioRoles || []);
+    }
+    const idx = this.data.tenantStudioRoles.findIndex(
+      (r) => r.id === roleId && (r.tenantId === null || r.tenantId === tenantId)
+    );
+    if (idx === -1) return null;
+    const existing = this.data.tenantStudioRoles[idx];
+    if (existing.isSystem) {
+      throw new Error("System preset roles are read-only.");
+    }
+
+    const oldName = existing.name;
+    const nextName = patch.name !== undefined ? patch.name.trim() : existing.name;
+    if (nextName.length < 2) {
+      throw new Error("Role name must be at least 2 characters.");
+    }
+
+    const updated: TenantStudioRole = {
+      ...existing,
+      name: nextName,
+      color: patch.color !== undefined ? patch.color.toLowerCase() : existing.color,
+      permissions:
+        patch.permissions !== undefined ? [...new Set(patch.permissions)] : existing.permissions,
+    };
+
+    this.data.tenantStudioRoles = this.data.tenantStudioRoles.map((r, i) =>
+      i === idx ? updated : r
+    );
+
+    // Keep member assignments synchronized if the custom role was renamed
+    if (oldName !== updated.name) {
+      this.data.tenantMembers.forEach((tm) => {
+        if (tm.tenantId === tenantId && tm.tenantRole === oldName) {
+          tm.tenantRole = updated.name;
+        }
+      });
+    }
+
+    this.addAuditLog(
+      this.data.currentUser.name,
+      "UPDATE",
+      "Tenant Role",
+      tenantId,
+      `Updated custom role "${updated.name}" (${updated.permissions.length} permission(s))`
+    );
+    this.save();
+    return clone(updated);
+  }
+
+  deleteTenantStudioRole(tenantId: string, roleId: string): boolean {
+    if (!this.data.tenantStudioRoles) return false;
+    const idx = this.data.tenantStudioRoles.findIndex(
+      (r) => r.id === roleId && (r.tenantId === null || r.tenantId === tenantId)
+    );
+    if (idx === -1) return false;
+    const target = this.data.tenantStudioRoles[idx];
+    if (target.isSystem) {
+      throw new Error("System preset roles cannot be deleted.");
+    }
+
+    this.data.tenantStudioRoles = this.data.tenantStudioRoles.filter((_, i) => i !== idx);
+    this.addAuditLog(
+      this.data.currentUser.name,
+      "DELETE",
+      "Tenant Role",
+      tenantId,
+      `Deleted custom role "${target.name}"`
+    );
+    this.save();
+    return true;
+  }
+
+  getAssignableTenantRoles(tenantId: string): Array<{
+    name: string;
+    isCustom: boolean;
+    color?: string | null;
+    scopeType: string;
+  }> {
+    const builtIns = [
+      { name: "Tenant Member", isCustom: false, color: null, scopeType: "tenant" },
+      { name: "Tenant Manager", isCustom: false, color: null, scopeType: "tenant" },
+      { name: "Tenant Admin", isCustom: false, color: null, scopeType: "tenant" },
+    ];
+    const builtInNames = new Set(builtIns.map((b) => b.name.toLowerCase()));
+
+    const customRoles = this.getTenantStudioRoles(tenantId)
+      .filter((r) => !r.isSystem && !builtInNames.has(r.name.toLowerCase()))
+      .map((r) => ({
+        name: r.name,
+        isCustom: true,
+        color: r.color,
+        scopeType: r.scopeType,
+      }));
+
+    return [...builtIns, ...customRoles];
   }
 }

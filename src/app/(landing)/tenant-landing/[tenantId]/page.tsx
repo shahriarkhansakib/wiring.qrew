@@ -3,7 +3,7 @@ import { TenantLandingView } from "@/features/landing/TenantLandingView";
 import { DEFAULT_CONTEXT_IDS } from "@/lib/routes";
 
 export function generateStaticParams() {
-  return [{ tenantId: "ten_sst" }, { tenantId: "ten_apex" }];
+  return [{ tenantId: "ten_sst" }, { tenantId: "ten_apex" }, { tenantId: "ten_meridian" }];
 }
 
 async function TenantLandingContent({ params }: { params: Promise<{ tenantId: string }> }) {

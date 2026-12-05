@@ -968,7 +968,10 @@ export function ProfileView({
   let backHref = routes.platform("overview");
   let workspaceTitle = "Platform Admin";
 
-  if (ws === "super-admin") {
+  if (ws === "qrew-account") {
+    backHref = routes.account("hub");
+    workspaceTitle = "Qrew Account Hub";
+  } else if (ws === "super-admin") {
     backHref = routes.superAdmin("overview");
     workspaceTitle = "Super Admin";
   } else if (ws === "tenant") {
