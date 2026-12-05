@@ -1,0 +1,41 @@
+name: Bug
+description: Something does not work as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the route (for example /office/ten_sst/off_ctg_port/files) and the persona you used.
+      value: |
+        1.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: What happened instead. Paste errors as text, not screenshots. Never paste secrets or real personal data.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser, light or dark theme, local or Vercel preview (with the URL), branch or commit.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How we know it is fixed. Agents refuse to start an issue without them.
+      value: |
+        - [ ] The steps above give the expected result
+        - [ ] A test reproduces the bug and now passes (when the bug is in logic, not styling)
+    validations:
+      required: true
