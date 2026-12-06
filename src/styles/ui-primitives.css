@@ -968,6 +968,21 @@
   max-width: min(920px, 90vw);
 }
 
+.qrew-ui-modal[style*="--qrew-modal-max-width"] {
+  max-width: min(var(--qrew-modal-max-width), 90vw);
+}
+
+.qrew-ui-modal--bare-body > .modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.qrew-ui-modal--bare-body > .modal-footer {
+  flex-shrink: 0;
+}
+
 .qrew-ui-modal[open] {
   display: flex;
   flex-direction: column;
@@ -1120,6 +1135,37 @@
   font-size: var(--type-body-size);
   line-height: var(--type-body-lh);
   color: var(--text-secondary);
+}
+
+/* ---------- Toast Helpers ---------- */
+.qrew-toast-leaving {
+  opacity: 0;
+  transform: translateY(var(--space-3));
+  transition:
+    opacity var(--motion-duration-base) var(--motion-ease-standard),
+    transform var(--motion-duration-base) var(--motion-ease-standard);
+}
+
+.qrew-toast-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.qrew-toast-action.qrew-ui-btn {
+  margin-left: auto;
+  color: inherit;
+  text-decoration: underline;
+  font-size: var(--type-sm-size);
+  font-weight: var(--weight-semibold);
+  padding: var(--space-0-5) var(--space-1-5);
+  min-height: 0;
+  height: auto;
+}
+
+.qrew-toast-action.qrew-ui-btn:hover:not(:disabled) {
+  background-color: color-mix(in oklab, var(--text-on-accent) 14%, transparent);
+  color: inherit;
 }
 
 @media (max-width: 639px) {

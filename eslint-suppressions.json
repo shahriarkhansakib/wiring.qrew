@@ -9,16 +9,6 @@
       "count": 8
     }
   },
-  "src/components/providers/UiFeedbackProvider.tsx": {
-    "no-restricted-syntax": {
-      "count": 15
-    }
-  },
-  "src/components/shell/PersonaModal.tsx": {
-    "no-restricted-syntax": {
-      "count": 11
-    }
-  },
   "src/components/shell/RouteSuspenseFallback.tsx": {
     "no-restricted-syntax": {
       "count": 1

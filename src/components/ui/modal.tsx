@@ -12,6 +12,8 @@ export interface ModalProps {
   title: string;
   description?: string;
   size?: ModalSize;
+  maxWidth?: string;
+  bareBody?: boolean;
   dismissible?: boolean;
   closeDisabled?: boolean;
   headerExtra?: React.ReactNode;
@@ -65,6 +67,8 @@ export function Modal({
   title,
   description,
   size = "md",
+  maxWidth,
+  bareBody = false,
   dismissible = true,
   closeDisabled = false,
   headerExtra,
@@ -213,10 +217,13 @@ export function Modal({
   }, [open, canDismiss]);
 
   const ariaProps = getModalAriaProps(titleId, descId, Boolean(description));
-  const classes = `qrew-ui-modal qrew-ui-modal--${size} ${className}`.trim();
+  const classes = `qrew-ui-modal qrew-ui-modal--${size}${bareBody ? " qrew-ui-modal--bare-body" : ""} ${className}`.trim();
+  const customWidthStyle = maxWidth
+    ? ({ "--qrew-modal-max-width": maxWidth } as React.CSSProperties)
+    : undefined;
 
   return (
-    <dialog ref={dialogRef} id={id} className={classes} {...ariaProps}>
+    <dialog ref={dialogRef} id={id} className={classes} style={customWidthStyle} {...ariaProps}>
       <div className="qrew-ui-modal-header">
         <div className="qrew-ui-modal-heading">
           <h2 id={titleId} className="qrew-ui-modal-title">
@@ -262,7 +269,7 @@ export function Modal({
         ) : null}
       </div>
 
-      <div className="qrew-ui-modal-body">{children}</div>
+      {bareBody ? children : <div className="qrew-ui-modal-body">{children}</div>}
 
       {footer ? <div className="qrew-ui-modal-footer">{footer}</div> : null}
     </dialog>
