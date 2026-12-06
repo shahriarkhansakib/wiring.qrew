@@ -74,7 +74,7 @@ Claude Code backs these with `permissions.deny` in `.claude/settings.json` and t
 - `task` — one issue from plan to draft PR.
 - `pre-pr-check` — the CI steps, run locally before pushing.
 - `test-suite` — where tests go and the happy / edge / error shape.
-- `modern-web-guidance`, `unslop` — third-party UI skills, pinned in `skills-lock.json`.
+- `unslop` — third-party UI skill, pinned in `skills-lock.json`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

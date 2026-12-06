@@ -14,7 +14,6 @@ This directory contains instructions and rules for AI coding agents working on t
     ├── task/                          # One issue from plan to draft PR (+ review-checklist.md)
     ├── pre-pr-check/                  # The CI `verify` steps, run locally before pushing
     ├── test-suite/                    # Where tests go; happy / edge / error sections
-    ├── modern-web-guidance/           # Third-party, pinned in skills-lock.json
     └── unslop/                        # Third-party, pinned in skills-lock.json
 ```
 
