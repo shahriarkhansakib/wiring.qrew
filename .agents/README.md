@@ -44,5 +44,6 @@ files. CI runs `pnpm agents:check` and fails when they are out of date.
 - **Office Admin Panel** (`office-admin`): `#8A6500` (Dark: `#FACC15`), Tints: `#FAF2D9` / `#EEDDA6`
 
 ## Interaction & Hover Rule (Anti-Color Breaking)
-- When an element is styled with an interface accent (e.g. `.nav-item.active`, `.footer-action-link`, `.btn-primary`), its `:hover` state **MUST** use `--panel-accent-hover` (the stronger tint) or `--color-accent-hover`.
-- **NEVER** fall back to neutral gray (`--color-surface-hover`) on accent-themed interactive elements, as this causes sudden color-breaking when hovering.
+- When an element is styled with an interface accent (e.g. `.nav-item.active`, `.footer-action-link`, `.btn-primary`), its `:hover` state **MUST** stay in the accent family: `--accent-hover` for filled accent elements (pressed: `--accent-active`), `--accent-subtle` for tinted accent backgrounds.
+- **NEVER** fall back to a neutral surface (`--bg-subtle` or other `--bg-*`) on accent-themed interactive elements, as this causes sudden color-breaking when hovering.
+- The legacy `--panel-accent*` and `--color-*` variables no longer exist; never use them (root `AGENTS.md`, Theme Token Convention).
