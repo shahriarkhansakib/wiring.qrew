@@ -3,7 +3,7 @@ import { RouteSuspenseFallback } from "@/components/shell/RouteSuspenseFallback"
 import { BlankTitledPage } from "@/components/ui/Badges";
 import { getWorkspacePageTitle, WORKSPACE_BLANK_TITLES } from "@/lib/routes";
 
-const TENANT_IDS = ["ten_sst", "ten_apex"];
+const TENANT_IDS = ["ten_sst", "ten_apex", "ten_meridian"];
 
 export function generateStaticParams() {
   return TENANT_IDS.flatMap((tenantId) =>

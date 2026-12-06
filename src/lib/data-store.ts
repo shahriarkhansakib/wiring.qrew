@@ -1,6 +1,14 @@
+import {
+  createDefaultOfficeWorkspaceConfig,
+  resolveOfficeWorkspaceConfig,
+  type OfficePageConfig,
+  type OfficePageId,
+  type OfficeWorkspaceConfig,
+} from "./office-sections-config";
 import { DEFAULT_DATA, STORAGE_KEY } from "./seed-data";
 import type {
   AuditLogEntry,
+  CreateOfficeRoleInput,
   CreateSubscriptionPlanInput,
   CurrentUser,
   DeleteSubscriptionPlanResult,
@@ -25,13 +33,66 @@ import type {
   Tenant,
   TenantMember,
   TenantMemberWithUser,
+  TenantStudioRole,
   TenantWithCounts,
   TenantWithDetails,
+  UpdateOfficeRoleInput,
   UpdateSubscriptionPlanInput,
   User,
   UserDetails,
   UserWithCounts,
 } from "./types";
+
+function normalizePlanHexColor(raw?: string | null): string {
+  const s = String(raw || "").trim();
+  return /^#[0-9a-f]{6}$/i.test(s) ? s.toUpperCase() : "";
+}
+
+function upgradeLegacyOfficeRoles(officeRoles?: RoleDefinition[]): RoleDefinition[] {
+  const defaults = JSON.parse(JSON.stringify(DEFAULT_DATA.roles.office || [])) as RoleDefinition[];
+  if (!Array.isArray(officeRoles) || officeRoles.length === 0) {
+    return defaults;
+  }
+
+  const hasCanonicalKeys = officeRoles.some(
+    (role) =>
+      Array.isArray(role.permissions) &&
+      role.permissions.some((perm) => typeof perm === "string" && perm.includes(":"))
+  );
+  if (!hasCanonicalKeys) {
+    return defaults;
+  }
+
+  const defaultById = new Map(defaults.map((role) => [role.id, role]));
+  return officeRoles.map((role) => {
+    const def = defaultById.get(role.id);
+    if (!def) {
+      return {
+        ...role,
+        scopeType: role.scopeType || "office",
+        isSystem: Boolean(role.isSystem),
+        color: role.color || "#5865F2",
+      };
+    }
+    return {
+      ...def,
+      ...role,
+      key: role.key || def.key,
+      scopeType: role.scopeType || def.scopeType || "office",
+      isSystem: role.isSystem !== undefined ? role.isSystem : def.isSystem,
+      color: role.color || def.color,
+    };
+  });
+}
+
+export function slugifyTenantName(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 63);
+}
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -101,7 +162,62 @@ export class LocalStorageQrewRepository implements QrewRepository {
             parsed.subscriptionPlans && parsed.subscriptionPlans.length > 0
               ? parsed.subscriptionPlans
               : clone(DEFAULT_DATA.subscriptionPlans || []),
+          tenantStudioRoles:
+            parsed.tenantStudioRoles && parsed.tenantStudioRoles.length > 0
+              ? parsed.tenantStudioRoles
+              : clone(DEFAULT_DATA.tenantStudioRoles || []),
+          roles: {
+            platform:
+              parsed.roles?.platform && parsed.roles.platform.length > 0
+                ? parsed.roles.platform
+                : clone(DEFAULT_DATA.roles.platform),
+            tenant:
+              parsed.roles?.tenant && parsed.roles.tenant.length > 0
+                ? parsed.roles.tenant
+                : clone(DEFAULT_DATA.roles.tenant),
+            office: upgradeLegacyOfficeRoles(parsed.roles?.office),
+          },
         };
+
+        // Backfill slugs and Meridian Group demo account on older v5 snapshots
+        merged.tenants = merged.tenants.map((t) => ({
+          ...t,
+          slug:
+            t.slug ||
+            (t.id === "ten_sst"
+              ? "sst"
+              : t.id === "ten_apex"
+                ? "apex"
+                : t.id === "ten_meridian"
+                  ? "meridian-group"
+                  : slugifyTenantName(t.name)),
+        }));
+        // Normalize legacy default SST office names on existing localStorage snapshots
+        merged.offices = merged.offices.map((o) => {
+          if (o.id === "off_ctg_port" && o.name === "Chittagong Port Office") {
+            return { ...o, name: "Chittagong Store" };
+          }
+          if (o.id === "off_mgl_port" && o.name === "Mongla Port Office") {
+            return { ...o, name: "Mongla Office" };
+          }
+          return o;
+        });
+        if (!parsed.tenantStudioRoles) {
+          const hasRafiqAccount = merged.users.some((u) => u.id === "usr_rafiq_account");
+          if (!hasRafiqAccount) {
+            const seedUser = DEFAULT_DATA.users.find((u) => u.id === "usr_rafiq_account");
+            if (seedUser) merged.users.push(clone(seedUser));
+          }
+          const hasMeridian = merged.tenants.some((t) => t.id === "ten_meridian");
+          if (!hasMeridian) {
+            const seedMeridian = DEFAULT_DATA.tenants.find((t) => t.id === "ten_meridian");
+            const seedMember = DEFAULT_DATA.tenantMembers.find((tm) => tm.id === "tm_10");
+            if (seedMeridian) merged.tenants.push(clone(seedMeridian));
+            if (seedMember && !merged.tenantMembers.some((tm) => tm.id === seedMember.id)) {
+              merged.tenantMembers.push(clone(seedMember));
+            }
+          }
+        }
         return merged;
       }
     } catch (e) {
@@ -673,6 +789,12 @@ export class DataStore {
       throw new Error("Staff name is required.");
     }
 
+    if (user.platformRole === "Platform Owner") {
+      throw new Error(
+        `Business Rule Violation: "${user.name}" holds a Platform Owner principal and cannot be assigned customer office roles (ADR-0006).`
+      );
+    }
+
     const isTenantMember = this.data.tenantMembers.some(
       (tm) => tm.tenantId === office.tenantId && tm.userId === user.id
     );
@@ -879,17 +1001,269 @@ export class DataStore {
     return user;
   }
 
+  private ensureOfficeRolesReady(): RoleDefinition[] {
+    const current = this.data.roles.office;
+    const hasCanonicalKeys =
+      Array.isArray(current) &&
+      current.length > 0 &&
+      current.some(
+        (role) =>
+          Array.isArray(role.permissions) &&
+          role.permissions.some((perm) => typeof perm === "string" && perm.includes(":"))
+      );
+    const hasAllMetadata =
+      hasCanonicalKeys &&
+      current.every((role) => role.scopeType && role.color && role.isSystem !== undefined);
+
+    if (!hasAllMetadata) {
+      this.data.roles.office = upgradeLegacyOfficeRoles(current);
+    }
+    return this.data.roles.office;
+  }
+
   // --- Roles & Permissions ---
   getRoles(level: "platform" | "tenant" | "office"): RoleDefinition[];
   getRoles(): RolesByLevel;
   getRoles(level?: string): RoleDefinition[] | RolesByLevel {
+    if (level === "office") {
+      this.ensureOfficeRolesReady();
+    }
     if (level && this.data.roles[level]) {
       return this.data.roles[level];
     }
     return this.data.roles;
   }
 
-  getAssignedCountForRole(roleName: string, level: string): number {
+  getOfficeRoles(officeId?: string | null, tenantId?: string | null): RoleDefinition[] {
+    const roles = this.ensureOfficeRolesReady();
+    return roles.filter((role) => {
+      if (role.isSystem) return true;
+      if (tenantId && role.tenantId && role.tenantId !== tenantId) return false;
+      if (officeId && role.officeId && role.officeId !== officeId) return false;
+      return true;
+    });
+  }
+
+  getOfficeRoleById(roleId: string): RoleDefinition | null {
+    const roles = this.ensureOfficeRolesReady();
+    return roles.find((r) => r.id === roleId) || null;
+  }
+
+  createOfficeRole(input: CreateOfficeRoleInput): RoleDefinition {
+    const cleanName = (input.name || "").trim();
+    if (!cleanName) throw new Error("Role name is required.");
+
+    this.ensureOfficeRolesReady();
+
+    const existing = this.getOfficeRoles(input.officeId, input.tenantId).find(
+      (r) => r.name.toLowerCase() === cleanName.toLowerCase()
+    );
+    if (existing) {
+      throw new Error(`An office role named "${cleanName}" already exists in this workspace.`);
+    }
+
+    const cleanKey =
+      cleanName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "") || "custom_role";
+    const rawColor = (input.color || "").trim();
+    const cleanColor = /^#[0-9a-f]{6}$/i.test(rawColor) ? rawColor.toUpperCase() : "#5865F2";
+    const uniquePerms = Array.from(
+      new Set((input.permissions || []).filter((p) => typeof p === "string" && p.trim()))
+    );
+
+    const newRole: RoleDefinition = {
+      id: `role_off_${Date.now().toString(36)}_${Math.floor(Math.random() * 1000)}`,
+      key: cleanKey,
+      name: cleanName,
+      description:
+        (input.description || "").trim() ||
+        `Custom office-scoped role holding ${uniquePerms.length} permissions.`,
+      scopeType: "office",
+      isSystem: false,
+      color: cleanColor,
+      ...(input.tenantId ? { tenantId: input.tenantId } : {}),
+      ...(input.officeId ? { officeId: input.officeId } : {}),
+      permissions: uniquePerms,
+    };
+
+    this.data.roles.office.push(newRole);
+    this.addAuditLog(
+      this.data.currentUser.name,
+      "CREATE_ROLE",
+      "Office Role",
+      input.officeId || input.tenantId || "office",
+      `Created custom office role "${newRole.name}" (${newRole.key}) with ${uniquePerms.length} permissions`
+    );
+    this.save();
+    return newRole;
+  }
+
+  updateOfficeRole(roleId: string, updates: UpdateOfficeRoleInput): RoleDefinition {
+    const roles = this.ensureOfficeRolesReady();
+    const role = roles.find((r) => r.id === roleId);
+    if (!role) throw new Error("Office role not found.");
+
+    const oldName = role.name;
+    if (updates.name !== undefined) {
+      const nextName = updates.name.trim();
+      if (!nextName) throw new Error("Role name cannot be empty.");
+      if (role.isSystem && nextName !== role.name) {
+        throw new Error(`System role "${role.name}" cannot be renamed.`);
+      }
+      if (!role.isSystem && nextName.toLowerCase() !== oldName.toLowerCase()) {
+        const collision = this.getOfficeRoles(role.officeId, role.tenantId).find(
+          (r) => r.id !== role.id && r.name.toLowerCase() === nextName.toLowerCase()
+        );
+        if (collision) {
+          throw new Error(`Another office role named "${nextName}" already exists.`);
+        }
+        role.name = nextName;
+        role.key =
+          nextName
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "_")
+            .replace(/^_+|_+$/g, "") || role.key;
+
+        this.data.officeStaff.forEach((os) => {
+          const scopeMatches =
+            (!role.officeId || os.officeId === role.officeId) &&
+            (!role.tenantId || os.tenantId === role.tenantId);
+          if (scopeMatches && os.officeRole === oldName) {
+            os.officeRole = nextName;
+          }
+        });
+      }
+    }
+
+    if (updates.description !== undefined) {
+      role.description = updates.description.trim();
+    }
+
+    if (updates.color !== undefined) {
+      const rawColor = updates.color.trim();
+      if (/^#[0-9a-f]{6}$/i.test(rawColor)) {
+        role.color = rawColor.toUpperCase();
+      }
+    }
+
+    if (updates.permissions !== undefined) {
+      role.permissions = Array.from(
+        new Set(updates.permissions.filter((p) => typeof p === "string" && p.trim()))
+      );
+    }
+
+    this.addAuditLog(
+      this.data.currentUser.name,
+      "UPDATE_ROLE",
+      "Office Role",
+      role.officeId || role.tenantId || role.id,
+      `Updated office role "${role.name}" (${role.permissions.length} granted permissions)`
+    );
+    this.save();
+    return role;
+  }
+
+  duplicateOfficeRole(roleId: string, tenantId?: string, officeId?: string): RoleDefinition {
+    const source = this.getOfficeRoleById(roleId);
+    if (!source) throw new Error("Source office role not found.");
+
+    const existingNames = new Set(
+      this.getOfficeRoles(officeId || source.officeId, tenantId || source.tenantId).map((r) =>
+        r.name.toLowerCase()
+      )
+    );
+    let candidate = `${source.name} (Copy)`;
+    let suffix = 2;
+    while (existingNames.has(candidate.toLowerCase())) {
+      candidate = `${source.name} (Copy ${suffix})`;
+      suffix += 1;
+    }
+
+    return this.createOfficeRole({
+      name: candidate,
+      description: source.description,
+      color: source.color || "#5865F2",
+      tenantId: tenantId || source.tenantId,
+      officeId: officeId || source.officeId,
+      permissions: [...source.permissions],
+    });
+  }
+
+  deleteOfficeRole(
+    roleId: string,
+    fallbackRoleName = "Office Staff"
+  ): { deletedId: string; deletedName: string; reassignedCount: number; fallbackRoleName: string } {
+    const roles = this.ensureOfficeRolesReady();
+    const idx = roles.findIndex((r) => r.id === roleId);
+    if (idx === -1) throw new Error("Office role not found.");
+
+    const role = roles[idx];
+    if (role.isSystem) {
+      throw new Error(`System role "${role.name}" cannot be deleted.`);
+    }
+
+    const fallback =
+      roles.find((r) => r.id !== roleId && r.name.toLowerCase() === fallbackRoleName.toLowerCase()) ||
+      roles.find((r) => r.id !== roleId && r.isSystem);
+    const resolvedFallbackName = fallback ? fallback.name : "Office Staff";
+
+    let reassignedCount = 0;
+    this.data.officeStaff.forEach((os) => {
+      const scopeMatches =
+        (!role.officeId || os.officeId === role.officeId) &&
+        (!role.tenantId || os.tenantId === role.tenantId);
+      if (scopeMatches && os.officeRole === role.name) {
+        os.officeRole = resolvedFallbackName;
+        reassignedCount += 1;
+      }
+    });
+
+    roles.splice(idx, 1);
+    this.addAuditLog(
+      this.data.currentUser.name,
+      "DELETE_ROLE",
+      "Office Role",
+      role.officeId || role.tenantId || roleId,
+      `Deleted custom office role "${role.name}"${reassignedCount > 0 ? ` and reassigned ${reassignedCount} member(s) to ${resolvedFallbackName}` : ""}`
+    );
+    this.save();
+
+    return {
+      deletedId: roleId,
+      deletedName: role.name,
+      reassignedCount,
+      fallbackRoleName: resolvedFallbackName,
+    };
+  }
+
+  resetOfficeRoleToDefault(roleId: string): RoleDefinition {
+    const roles = this.ensureOfficeRolesReady();
+    const role = roles.find((r) => r.id === roleId);
+    if (!role) throw new Error("Office role not found.");
+
+    const defaultDef = (DEFAULT_DATA.roles.office || []).find((d) => d.id === roleId);
+    if (!defaultDef) {
+      throw new Error(`Role "${role.name}" does not have a factory baseline.`);
+    }
+
+    role.description = defaultDef.description;
+    role.color = defaultDef.color;
+    role.permissions = [...defaultDef.permissions];
+
+    this.addAuditLog(
+      this.data.currentUser.name,
+      "RESET_ROLE",
+      "Office Role",
+      roleId,
+      `Reset system office role "${role.name}" to factory baseline (${role.permissions.length} permissions)`
+    );
+    this.save();
+    return role;
+  }
+
+  getAssignedCountForRole(roleName: string, level: string, officeId?: string): number {
     if (level === "platform") {
       return this.data.users.filter((u) => u.platformRole === roleName).length;
     }
@@ -897,7 +1271,9 @@ export class DataStore {
       return this.data.tenantMembers.filter((tm) => tm.tenantRole === roleName).length;
     }
     if (level === "office") {
-      return this.data.officeStaff.filter((os) => os.officeRole === roleName).length;
+      return this.data.officeStaff.filter(
+        (os) => os.officeRole === roleName && (!officeId || os.officeId === officeId)
+      ).length;
     }
     return 0;
   }
@@ -958,7 +1334,8 @@ export class DataStore {
   }
 
   // --- Office Configuration ---
-  getOfficeConfig(officeId: string): OfficeConfig {
+  getOfficeConfig(officeId: string, _version?: number): OfficeConfig {
+    void _version;
     if (!this.data.officeConfigs) this.data.officeConfigs = {};
     if (this.data.officeConfigs[officeId]) {
       return { ...this.data.officeConfigs[officeId] };
@@ -998,6 +1375,70 @@ export class DataStore {
 
     this.save();
     return this.data.officeConfigs[officeId];
+  }
+
+  getOfficeWorkspaceConfig(officeId: string, _version?: number): OfficeWorkspaceConfig {
+    const cfg = this.getOfficeConfig(officeId, _version);
+    return resolveOfficeWorkspaceConfig(officeId, cfg.workspaceConfig);
+  }
+
+  saveOfficeWorkspaceConfig(
+    officeId: string,
+    patch: Partial<OfficeWorkspaceConfig> | ((current: OfficeWorkspaceConfig) => OfficeWorkspaceConfig)
+  ): OfficeWorkspaceConfig {
+    const current = this.getOfficeWorkspaceConfig(officeId);
+    const nextRaw =
+      typeof patch === "function"
+        ? patch(clone(current))
+        : {
+            ...current,
+            ...patch,
+            pages: patch.pages ? { ...current.pages, ...patch.pages } : current.pages,
+          };
+    const next = resolveOfficeWorkspaceConfig(officeId, nextRaw);
+    this.saveOfficeConfig(officeId, { workspaceConfig: next });
+    return next;
+  }
+
+  saveOfficePageConfig(
+    officeId: string,
+    pageId: OfficePageId,
+    patch: Partial<OfficePageConfig> | ((current: OfficePageConfig) => OfficePageConfig)
+  ): OfficeWorkspaceConfig {
+    return this.saveOfficeWorkspaceConfig(officeId, (current) => {
+      const prevPage = current.pages[pageId];
+      const updatedPage =
+        typeof patch === "function"
+          ? patch(clone(prevPage))
+          : {
+              ...prevPage,
+              ...patch,
+              id: pageId,
+              actions: patch.actions ? { ...prevPage.actions, ...patch.actions } : prevPage.actions,
+              lists: patch.lists ? { ...prevPage.lists, ...patch.lists } : prevPage.lists,
+            };
+      return {
+        ...current,
+        pages: {
+          ...current.pages,
+          [pageId]: updatedPage,
+        },
+      };
+    });
+  }
+
+  resetOfficeWorkspaceConfig(officeId: string, pageId?: OfficePageId): OfficeWorkspaceConfig {
+    const defaults = createDefaultOfficeWorkspaceConfig(officeId);
+    if (!pageId) {
+      return this.saveOfficeWorkspaceConfig(officeId, defaults);
+    }
+    return this.saveOfficeWorkspaceConfig(officeId, (current) => ({
+      ...current,
+      pages: {
+        ...current.pages,
+        [pageId]: defaults.pages[pageId],
+      },
+    }));
   }
 
   // --- Departments ---
@@ -1533,6 +1974,7 @@ export class DataStore {
       name,
       tagline: (planData.tagline || "").trim(),
       badge: (planData.badge !== undefined ? String(planData.badge) : "Custom Tier").trim(),
+      accentColor: normalizePlanHexColor(planData.accentColor),
       monthlyPrice: Math.max(0, Number(planData.monthlyPrice) || 0),
       annualPrice: Math.max(0, Number(planData.annualPrice) || 0),
       isPopular: Boolean(planData.isPopular),
@@ -1551,6 +1993,16 @@ export class DataStore {
       },
       entitlements,
     };
+
+    // Single "Best Choice" spotlight: demote other tiers if this new tier is marked popular
+    if (newPlan.isPopular) {
+      this.data.subscriptionPlans.forEach((p) => {
+        p.isPopular = false;
+        if (p.badge === "Most Popular" || p.badge === "Best Choice") {
+          p.badge = "";
+        }
+      });
+    }
 
     this.data.subscriptionPlans.push(newPlan);
     this.addAuditLog(
@@ -1608,6 +2060,22 @@ export class DataStore {
     } else {
       delete nextUpdates.name;
       delete nextUpdates.key;
+    }
+
+    if (nextUpdates.accentColor !== undefined) {
+      nextUpdates.accentColor = normalizePlanHexColor(nextUpdates.accentColor);
+    }
+
+    // Single "Best Choice" spotlight: demote all other tiers when this tier is promoted
+    if (nextUpdates.isPopular === true) {
+      this.data.subscriptionPlans.forEach((p, i) => {
+        if (i !== idx) {
+          p.isPopular = false;
+          if (p.badge === "Most Popular" || p.badge === "Best Choice") {
+            p.badge = "";
+          }
+        }
+      });
     }
 
     this.data.subscriptionPlans[idx] = {
@@ -1709,5 +2177,367 @@ export class DataStore {
       "Reset all subscription plans and pricing tiers to factory defaults"
     );
     return clone(this.data.subscriptionPlans);
+  }
+
+  // --- Qrew Account Hub, Sub-Platform Slugs & Demo Auth ---
+  getTenantSlug(tenant: Pick<Tenant, "id" | "name" | "slug">): string {
+    if (tenant.slug && tenant.slug.trim()) return tenant.slug.trim().toLowerCase();
+    if (tenant.id === "ten_sst") return "sst";
+    if (tenant.id === "ten_apex") return "apex";
+    if (tenant.id === "ten_meridian") return "meridian-group";
+    return slugifyTenantName(tenant.name) || tenant.id;
+  }
+
+  getTenantBySlug(slug: string): TenantWithDetails | null {
+    const normalized = slugifyTenantName(slug || "");
+    if (!normalized) return null;
+    const match = this.data.tenants.find(
+      (t) => this.getTenantSlug(t) === normalized || t.id.toLowerCase() === normalized
+    );
+    return match ? this.getTenantById(match.id) : null;
+  }
+
+  getAccountHolderUser(): User {
+    const current = this.data.currentUser;
+    if (current && current.platformRole !== "Platform Owner") {
+      const matched = this.data.users.find(
+        (u) => u.id === current.id || u.email.toLowerCase() === current.email.toLowerCase()
+      );
+      if (matched) return matched;
+      return {
+        id: current.id,
+        name: current.name,
+        email: current.email,
+        platformRole: current.platformRole,
+        status: "Active",
+        createdAt: new Date().toISOString().split("T")[0],
+      };
+    }
+    return (
+      this.data.users.find((u) => u.id === "usr_rafiq_account") ||
+      this.data.users.find((u) => u.platformRole === "Platform User") ||
+      this.data.users[0]
+    );
+  }
+
+  getTenantsForAccount(userId?: string | null, email?: string | null): TenantWithCounts[] {
+    const holder =
+      (userId && this.data.users.find((u) => u.id === userId)) ||
+      (email && this.data.users.find((u) => u.email.toLowerCase() === email.toLowerCase())) ||
+      this.getAccountHolderUser();
+
+    const holderEmail = holder?.email?.toLowerCase() || "";
+    const memberTenantIds = new Set(
+      this.data.tenantMembers
+        .filter((tm) => tm.userId === holder?.id)
+        .map((tm) => tm.tenantId)
+    );
+
+    return this.getTenants().filter((t) => {
+      if (t.qrewAccountUserId && holder && t.qrewAccountUserId === holder.id) return true;
+      if (holderEmail && t.ownerEmail.toLowerCase() === holderEmail) return true;
+      return memberTenantIds.has(t.id);
+    });
+  }
+
+  createTenantFromAccountHub({
+    name,
+    slug,
+    ownerName,
+    ownerEmail,
+    userId,
+  }: {
+    name: string;
+    slug?: string;
+    ownerName?: string;
+    ownerEmail?: string;
+    userId?: string;
+  }): Tenant {
+    const cleanName = name.trim();
+    if (cleanName.length < 2) {
+      throw new Error("Tenant name must be at least 2 characters.");
+    }
+    const cleanSlug = slugifyTenantName(slug?.trim() || cleanName);
+    if (!cleanSlug || cleanSlug.length < 2) {
+      throw new Error("Tenant slug must contain at least 2 letters or numbers.");
+    }
+    if (this.data.tenants.some((t) => this.getTenantSlug(t) === cleanSlug)) {
+      throw new Error(`A sub-platform with slug "/t/${cleanSlug}" already exists.`);
+    }
+
+    const holder =
+      (userId && this.data.users.find((u) => u.id === userId)) || this.getAccountHolderUser();
+    const resolvedOwnerName = ownerName?.trim() || holder?.name || "Account Owner";
+    const resolvedOwnerEmail = ownerEmail?.trim() || holder?.email || "owner@qrew.io";
+
+    const created = this.createTenant({
+      name: cleanName,
+      ownerName: resolvedOwnerName,
+      ownerEmail: resolvedOwnerEmail,
+      plan: "Enterprise",
+      status: "Active",
+    });
+
+    created.slug = cleanSlug;
+    created.domain = `${cleanSlug}.qrew.com`;
+    created.qrewAccountUserId = holder?.id;
+    this.save();
+    return created;
+  }
+
+  registerDemoUser({ name, email }: { name: string; email: string }): User {
+    const cleanName = name.trim();
+    const cleanEmail = email.trim().toLowerCase();
+    if (cleanName.length < 2) {
+      throw new Error("Please enter your full name (at least 2 characters).");
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      throw new Error("Please enter a valid email address.");
+    }
+    const existing = this.data.users.find((u) => u.email.toLowerCase() === cleanEmail);
+    if (existing) {
+      throw new Error("An account with this email already exists. Please sign in instead.");
+    }
+
+    const newUser: User = {
+      id: "usr_" + Date.now().toString(36) + "_" + Math.floor(Math.random() * 1000),
+      name: cleanName,
+      email: cleanEmail,
+      platformRole: "Platform User",
+      status: "Active",
+      createdAt: new Date().toISOString().split("T")[0],
+    };
+
+    this.data.users.unshift(newUser);
+    this.data.currentUser = {
+      id: newUser.id,
+      name: newUser.name,
+      email: newUser.email,
+      platformRole: newUser.platformRole,
+      avatar: newUser.name.charAt(0).toUpperCase(),
+    };
+
+    this.addAuditLog(
+      newUser.name,
+      "SIGN_UP",
+      "Qrew Account",
+      newUser.id,
+      `Created Qrew Account for "${newUser.name}" (${newUser.email})`
+    );
+    this.save();
+    return newUser;
+  }
+
+  signInDemoUser({
+    email,
+    fallbackName,
+    fallbackRole,
+  }: {
+    email: string;
+    fallbackName?: string;
+    fallbackRole?: string;
+  }): User {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      throw new Error("Please enter a valid email address.");
+    }
+
+    let user = this.data.users.find((u) => u.email.toLowerCase() === cleanEmail);
+    if (!user) {
+      const derivedName =
+        fallbackName?.trim() ||
+        cleanEmail
+          .split("@")[0]
+          .replace(/[._-]+/g, " ")
+          .replace(/\b\w/g, (c) => c.toUpperCase());
+      user = {
+        id: "usr_" + Date.now().toString(36) + "_" + Math.floor(Math.random() * 1000),
+        name: derivedName,
+        email: cleanEmail,
+        platformRole: fallbackRole || "Platform User",
+        status: "Active",
+        createdAt: new Date().toISOString().split("T")[0],
+      };
+      this.data.users.unshift(user);
+    }
+
+    this.data.currentUser = {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      platformRole: user.platformRole,
+      avatar: user.name.charAt(0).toUpperCase(),
+    };
+    this.save();
+    return user;
+  }
+
+  // --- Tenant Studio Roles (JSON Permission Catalog) ---
+  getTenantStudioRoles(tenantId: string): TenantStudioRole[] {
+    if (!this.data.tenantStudioRoles || this.data.tenantStudioRoles.length === 0) {
+      this.data.tenantStudioRoles = clone(DEFAULT_DATA.tenantStudioRoles || []);
+    }
+    return this.data.tenantStudioRoles
+      .filter((r) => r.isSystem || r.tenantId === null || r.tenantId === tenantId)
+      .map((r) => clone(r));
+  }
+
+  createTenantStudioRole(
+    tenantId: string,
+    input: {
+      name: string;
+      key: string;
+      color: string;
+      scopeType: "tenant" | "office";
+      officeId?: string | null;
+      permissions: readonly string[];
+    }
+  ): TenantStudioRole {
+    if (!this.data.tenantStudioRoles) {
+      this.data.tenantStudioRoles = clone(DEFAULT_DATA.tenantStudioRoles || []);
+    }
+    const cleanName = input.name.trim();
+    const cleanKey = input.key.trim().toLowerCase();
+    if (cleanName.length < 2 || cleanKey.length < 2) {
+      throw new Error("Role name and role key must each be at least 2 characters.");
+    }
+    if (!/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/.test(cleanKey)) {
+      throw new Error("Role key must contain lowercase letters, numbers, hyphens, or underscores.");
+    }
+    const scopedExisting = this.getTenantStudioRoles(tenantId);
+    if (scopedExisting.some((r) => r.key.toLowerCase() === cleanKey)) {
+      throw new Error(`A role with key "${cleanKey}" already exists.`);
+    }
+
+    const created: TenantStudioRole = {
+      id: "role-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 1000),
+      tenantId,
+      officeId: input.scopeType === "office" && input.officeId ? input.officeId : null,
+      scopeType: input.scopeType,
+      key: cleanKey,
+      name: cleanName,
+      color: (input.color || "#5865f2").toLowerCase(),
+      isSystem: false,
+      permissions: [...new Set(input.permissions)],
+      createdAt: new Date().toISOString(),
+    };
+
+    this.data.tenantStudioRoles = [created, ...this.data.tenantStudioRoles];
+    this.addAuditLog(
+      this.data.currentUser.name,
+      "CREATE",
+      "Tenant Role",
+      tenantId,
+      `Created custom role "${created.name}" (${created.key}) with ${created.permissions.length} permission(s)`
+    );
+    this.save();
+    return clone(created);
+  }
+
+  updateTenantStudioRole(
+    tenantId: string,
+    roleId: string,
+    patch: {
+      name?: string;
+      color?: string;
+      permissions?: readonly string[];
+    }
+  ): TenantStudioRole | null {
+    if (!this.data.tenantStudioRoles) {
+      this.data.tenantStudioRoles = clone(DEFAULT_DATA.tenantStudioRoles || []);
+    }
+    const idx = this.data.tenantStudioRoles.findIndex(
+      (r) => r.id === roleId && (r.tenantId === null || r.tenantId === tenantId)
+    );
+    if (idx === -1) return null;
+    const existing = this.data.tenantStudioRoles[idx];
+    if (existing.isSystem) {
+      throw new Error("System preset roles are read-only.");
+    }
+
+    const oldName = existing.name;
+    const nextName = patch.name !== undefined ? patch.name.trim() : existing.name;
+    if (nextName.length < 2) {
+      throw new Error("Role name must be at least 2 characters.");
+    }
+
+    const updated: TenantStudioRole = {
+      ...existing,
+      name: nextName,
+      color: patch.color !== undefined ? patch.color.toLowerCase() : existing.color,
+      permissions:
+        patch.permissions !== undefined ? [...new Set(patch.permissions)] : existing.permissions,
+    };
+
+    this.data.tenantStudioRoles = this.data.tenantStudioRoles.map((r, i) =>
+      i === idx ? updated : r
+    );
+
+    // Keep member assignments synchronized if the custom role was renamed
+    if (oldName !== updated.name) {
+      this.data.tenantMembers.forEach((tm) => {
+        if (tm.tenantId === tenantId && tm.tenantRole === oldName) {
+          tm.tenantRole = updated.name;
+        }
+      });
+    }
+
+    this.addAuditLog(
+      this.data.currentUser.name,
+      "UPDATE",
+      "Tenant Role",
+      tenantId,
+      `Updated custom role "${updated.name}" (${updated.permissions.length} permission(s))`
+    );
+    this.save();
+    return clone(updated);
+  }
+
+  deleteTenantStudioRole(tenantId: string, roleId: string): boolean {
+    if (!this.data.tenantStudioRoles) return false;
+    const idx = this.data.tenantStudioRoles.findIndex(
+      (r) => r.id === roleId && (r.tenantId === null || r.tenantId === tenantId)
+    );
+    if (idx === -1) return false;
+    const target = this.data.tenantStudioRoles[idx];
+    if (target.isSystem) {
+      throw new Error("System preset roles cannot be deleted.");
+    }
+
+    this.data.tenantStudioRoles = this.data.tenantStudioRoles.filter((_, i) => i !== idx);
+    this.addAuditLog(
+      this.data.currentUser.name,
+      "DELETE",
+      "Tenant Role",
+      tenantId,
+      `Deleted custom role "${target.name}"`
+    );
+    this.save();
+    return true;
+  }
+
+  getAssignableTenantRoles(tenantId: string): Array<{
+    name: string;
+    isCustom: boolean;
+    color?: string | null;
+    scopeType: string;
+  }> {
+    const builtIns = [
+      { name: "Tenant Member", isCustom: false, color: null, scopeType: "tenant" },
+      { name: "Tenant Manager", isCustom: false, color: null, scopeType: "tenant" },
+      { name: "Tenant Admin", isCustom: false, color: null, scopeType: "tenant" },
+    ];
+    const builtInNames = new Set(builtIns.map((b) => b.name.toLowerCase()));
+
+    const customRoles = this.getTenantStudioRoles(tenantId)
+      .filter((r) => !r.isSystem && !builtInNames.has(r.name.toLowerCase()))
+      .map((r) => ({
+        name: r.name,
+        isCustom: true,
+        color: r.color,
+        scopeType: r.scopeType,
+      }));
+
+    return [...builtIns, ...customRoles];
   }
 }

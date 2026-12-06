@@ -765,6 +765,49 @@ body.profile-mode .topbar-profile-brand {
   background-color: var(--accent-subtle);
 }
 
+.workspace-tab.workspace-tab-split {
+  cursor: default;
+  gap: 3px;
+  padding: 3px 6px 3px 10px;
+}
+
+.workspace-tab.workspace-tab-split:hover {
+  color: var(--text-muted);
+  background-color: transparent;
+}
+
+.workspace-tab-split .ws-tab-indicator {
+  margin-right: 4px;
+}
+
+.ws-split-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 5px;
+  border-radius: var(--radius-xs);
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: var(--transition-fast);
+  cursor: pointer;
+}
+
+.ws-split-link:hover {
+  color: var(--text-primary);
+  background-color: var(--accent-subtle);
+}
+
+.ws-split-link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+  color: var(--text-primary);
+}
+
+.ws-split-sep {
+  color: var(--text-muted);
+  opacity: 0.6;
+  user-select: none;
+}
+
 .workspace-tab.active {
   background-color: var(--accent-subtle);
   color: var(--text-link);
@@ -780,12 +823,60 @@ body.profile-mode .topbar-profile-brand {
   flex-shrink: 0;
 }
 
+.ws-tab-indicator.qrew-account {
+  background-color: #6366F1;
+}
+
+html[data-mode="dark"] .ws-tab-indicator.qrew-account {
+  background-color: #A5B4FC;
+}
+
+.ws-tab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.ws-tab-icon.qrew-account {
+  color: #6366F1;
+}
+
+html[data-mode="dark"] .ws-tab-icon.qrew-account {
+  color: #A78BFA;
+}
+
 .ws-tab-indicator.platform,
 .ws-tab-indicator.super-admin {
   background-color: #2563EB;
 }
 
-html[data-mode="dark"] .ws-tab-indicator.platform,
+html[data-mode="dark"] .ws-tab-indicator.qrew-account {
+  background-color: #6366F1;
+}
+
+html[data-mode="dark"] .ws-tab-indicator.qrew-account {
+  background-color: #A5B4FC;
+}
+
+.ws-tab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.ws-tab-icon.qrew-account {
+  color: #6366F1;
+}
+
+html[data-mode="dark"] .ws-tab-icon.qrew-account {
+  color: #A78BFA;
+}
+
+.ws-tab-indicator.platform,
 html[data-mode="dark"] .ws-tab-indicator.super-admin {
   background-color: #60A5FA;
 }
@@ -1393,8 +1484,8 @@ html[data-mode="dark"] .theme-toggle-icon-moon {
   }
 }
 
-/* Medium Mobile & Narrow Screens (680px and below) */
-@media (max-width: 680px) {
+/* Narrow Desktop & Tablet Screens (960px and below): prevent centered badge colliding with topbar actions */
+@media (max-width: 960px) {
   .topbar-center {
     display: none !important;
   }
@@ -1491,4 +1582,155 @@ body.density-compact .form-select {
 
 body.density-compact .btn {
   padding: 6px 12px;
+}
+
+/* =========================================
+   Qrew Account Hub Sidebar & Topbar Extras
+   ========================================= */
+.sidebar-identity-card {
+  margin: 10px 12px 2px;
+  padding: 12px 13px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--accent-border);
+  background-color: var(--accent-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sidebar-identity-eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-link);
+}
+
+.sidebar-identity-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.sidebar-identity-desc {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.sidebar.collapsed .sidebar-identity-card,
+html[data-sidebar-collapsed="true"] .sidebar .sidebar-identity-card {
+  display: none;
+}
+
+.nav-badge {
+  margin-left: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-item.active .nav-badge {
+  background-color: var(--accent-subtle);
+  border-color: var(--accent-border);
+  color: var(--text-link);
+}
+
+.sidebar.collapsed .nav-badge,
+html[data-sidebar-collapsed="true"] .sidebar .nav-badge {
+  display: none;
+}
+
+.sidebar-user-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.sidebar-user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  background-color: var(--accent-default);
+  color: var(--text-on-accent);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sidebar-user-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.sidebar-user-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-user-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar.collapsed .sidebar-user-meta,
+html[data-sidebar-collapsed="true"] .sidebar .sidebar-user-meta {
+  display: none;
+}
+
+.topbar-account-security-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: all var(--transition-fast);
+}
+
+.topbar-account-security-btn:hover {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--accent-border);
+  color: var(--text-link);
+}
+
+@media (max-width: 639px) {
+  .topbar-account-security-btn span {
+    display: none;
+  }
+  .topbar-account-security-btn {
+    padding: 0 9px;
+  }
 }

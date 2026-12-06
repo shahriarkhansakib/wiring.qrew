@@ -1,0 +1,2402 @@
+[
+  {
+    "catalogCode": "SYS_000001",
+    "key": "platform:status:read",
+    "scopeType": "platform",
+    "moduleKey": "Platform",
+    "description": "Read platform overview status and administrator directory",
+    "isActive": true
+  },
+  {
+    "catalogCode": "SYS_000002",
+    "key": "platform:admins:manage",
+    "scopeType": "platform",
+    "moduleKey": "Platform",
+    "description": "Provision, revoke, and configure platform administrators and security policy",
+    "isActive": true
+  },
+  {
+    "catalogCode": "SYS_000009",
+    "key": "platform:tenants:read",
+    "scopeType": "platform",
+    "moduleKey": "Platform",
+    "description": "Inspect customer tenants and aggregate metrics at platform scope",
+    "isActive": true
+  },
+  {
+    "catalogCode": "SYS_000010",
+    "key": "platform:tenants:manage",
+    "scopeType": "platform",
+    "moduleKey": "Platform",
+    "description": "Suspend or reactivate customer tenants at platform scope",
+    "isActive": true
+  },
+  {
+    "catalogCode": "SYS_000011",
+    "key": "platform:office_config_team:manage",
+    "scopeType": "platform",
+    "moduleKey": "Platform",
+    "description": "Invite, revoke, and assign platform office configuration team members to customer offices",
+    "isActive": true
+  },
+  {
+    "catalogCode": "SYS_000012",
+    "key": "platform:office_config:read",
+    "scopeType": "platform",
+    "moduleKey": "Platform",
+    "description": "View assigned offices in the platform Office Configuration Centre",
+    "isActive": true
+  },
+  {
+    "catalogCode": "SYS_000013",
+    "key": "platform:office_config:manage",
+    "scopeType": "platform",
+    "moduleKey": "Platform",
+    "description": "Configure settings and office roles in the platform Office Configuration Centre",
+    "isActive": true
+  },
+  {
+    "catalogCode": "SYS_000003",
+    "key": "tenant:read",
+    "scopeType": "tenant",
+    "moduleKey": "Tenancy",
+    "description": "Read tenant profile and membership context",
+    "isActive": true
+  },
+  {
+    "catalogCode": "SYS_000004",
+    "key": "tenant:manage",
+    "scopeType": "tenant",
+    "moduleKey": "Tenancy",
+    "description": "Manage tenant-wide settings and configuration",
+    "isActive": true
+  },
+  {
+    "catalogCode": "SYS_000005",
+    "key": "office:create",
+    "scopeType": "tenant",
+    "moduleKey": "Tenancy",
+    "description": "Create an office inside a tenant",
+    "isActive": true
+  },
+  {
+    "catalogCode": "SYS_000006",
+    "key": "office:list",
+    "scopeType": "tenant",
+    "moduleKey": "Tenancy",
+    "description": "List offices belonging to a tenant",
+    "isActive": true
+  },
+  {
+    "catalogCode": "SYS_000007",
+    "key": "office:read",
+    "scopeType": "office",
+    "moduleKey": "Tenancy",
+    "description": "Read office profile and operational context",
+    "isActive": true
+  },
+  {
+    "catalogCode": "SYS_000008",
+    "key": "office:manage",
+    "scopeType": "office",
+    "moduleKey": "Tenancy",
+    "description": "Manage office settings and resources",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000001",
+    "key": "tenant.create",
+    "scopeType": "platform",
+    "moduleKey": "Tenancy",
+    "description": "Create a tenant and start its onboarding.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000002",
+    "key": "tenant.delete",
+    "scopeType": "platform",
+    "moduleKey": "Tenancy",
+    "description": "Delete the selected tenant through its lifecycle process.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000003",
+    "key": "tenant.read",
+    "scopeType": "tenant",
+    "moduleKey": "Tenancy",
+    "description": "View a tenant profile within the scope of the assigned role.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000004",
+    "key": "tenant.update",
+    "scopeType": "tenant",
+    "moduleKey": "Tenancy",
+    "description": "Edit tenant profile fields such as its display name.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000005",
+    "key": "office.create",
+    "scopeType": "tenant",
+    "moduleKey": "Tenancy",
+    "description": "Create an office under the current tenant.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000006",
+    "key": "office.delete",
+    "scopeType": "tenant",
+    "moduleKey": "Tenancy",
+    "description": "Delete an office belonging to the current tenant.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000007",
+    "key": "office.read",
+    "scopeType": "tenant",
+    "moduleKey": "Tenancy",
+    "description": "List offices and view office profiles in the current tenant.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000008",
+    "key": "office.update",
+    "scopeType": "tenant",
+    "moduleKey": "Tenancy",
+    "description": "Edit the profile of an office in the current tenant.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000009",
+    "key": "office.member.add",
+    "scopeType": "office",
+    "moduleKey": "Access control",
+    "description": "Add an existing member of the parent tenant to this office within the allowed role-assignment policy.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000010",
+    "key": "office.member.remove",
+    "scopeType": "office",
+    "moduleKey": "Access control",
+    "description": "Remove a member from this office while retaining their tenant membership.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000011",
+    "key": "office.member.update",
+    "scopeType": "office",
+    "moduleKey": "Access control",
+    "description": "Edit an office membership. A role change also requires office.member.assign_role.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000012",
+    "key": "office.member.read",
+    "scopeType": "office",
+    "moduleKey": "Access control",
+    "description": "View the members of this office and their assigned office roles.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000013",
+    "key": "platform.read",
+    "scopeType": "platform",
+    "moduleKey": "Platform",
+    "description": "View the platform overview and its operational status.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000014",
+    "key": "platform.legacy.crud",
+    "scopeType": "platform",
+    "moduleKey": "Platform",
+    "description": "Legacy broad CRUD hold until its operations are defined.",
+    "isActive": false
+  },
+  {
+    "catalogCode": "PER_000015",
+    "key": "platform.setting.read",
+    "scopeType": "platform",
+    "moduleKey": "Platform",
+    "description": "View the list of platform configuration settings and their public values.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000016",
+    "key": "platform.setting.create",
+    "scopeType": "platform",
+    "moduleKey": "Platform",
+    "description": "Add a supported platform configuration entry.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000017",
+    "key": "platform.setting.update",
+    "scopeType": "platform",
+    "moduleKey": "Platform",
+    "description": "Change a supported platform configuration value.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000018",
+    "key": "platform.setting.delete",
+    "scopeType": "platform",
+    "moduleKey": "Platform",
+    "description": "Remove a supported platform configuration entry.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000019",
+    "key": "platform.identity.user.create",
+    "scopeType": "platform",
+    "moduleKey": "Identity",
+    "description": "Create a global user account.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000020",
+    "key": "platform.identity.user.read",
+    "scopeType": "platform",
+    "moduleKey": "Identity",
+    "description": "Look up a global account and its account status.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000021",
+    "key": "platform.identity.user.update",
+    "scopeType": "platform",
+    "moduleKey": "Identity",
+    "description": "Edit a global user profile.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000022",
+    "key": "platform.identity.user.suspend",
+    "scopeType": "platform",
+    "moduleKey": "Identity",
+    "description": "Block the account from starting or continuing sessions.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000023",
+    "key": "platform.identity.user.reactivate",
+    "scopeType": "platform",
+    "moduleKey": "Identity",
+    "description": "Restore a suspended account.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000024",
+    "key": "platform.identity.session.read",
+    "scopeType": "platform",
+    "moduleKey": "Identity",
+    "description": "View session metadata for an account.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000025",
+    "key": "platform.identity.session.revoke",
+    "scopeType": "platform",
+    "moduleKey": "Identity",
+    "description": "End a selected user session.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000026",
+    "key": "platform.member.read",
+    "scopeType": "platform",
+    "moduleKey": "Access control",
+    "description": "List platform memberships and assigned roles.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000027",
+    "key": "platform.member.add",
+    "scopeType": "platform",
+    "moduleKey": "Access control",
+    "description": "Assign a user an eligible platform role.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000028",
+    "key": "platform.member.assign_role",
+    "scopeType": "platform",
+    "moduleKey": "Access control",
+    "description": "Change a platform member role within delegation limits.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000029",
+    "key": "platform.member.remove",
+    "scopeType": "platform",
+    "moduleKey": "Access control",
+    "description": "Revoke a platform membership.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000030",
+    "key": "platform.role.read",
+    "scopeType": "platform",
+    "moduleKey": "Access control",
+    "description": "View platform role definitions and permission mappings.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000031",
+    "key": "platform.role.create",
+    "scopeType": "platform",
+    "moduleKey": "Access control",
+    "description": "Create a platform role definition.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000032",
+    "key": "platform.role.update",
+    "scopeType": "platform",
+    "moduleKey": "Access control",
+    "description": "Edit a platform role name or description.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000033",
+    "key": "platform.role.delete",
+    "scopeType": "platform",
+    "moduleKey": "Access control",
+    "description": "Remove an unused platform role.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000034",
+    "key": "platform.role.grant_permission",
+    "scopeType": "platform",
+    "moduleKey": "Access control",
+    "description": "Attach an eligible permission to a platform role.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000035",
+    "key": "platform.role.revoke_permission",
+    "scopeType": "platform",
+    "moduleKey": "Access control",
+    "description": "Remove a permission from a platform role.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000036",
+    "key": "platform.permission.read",
+    "scopeType": "platform",
+    "moduleKey": "Access control",
+    "description": "View the shared permission catalog.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000037",
+    "key": "platform.permission.create",
+    "scopeType": "platform",
+    "moduleKey": "Access control",
+    "description": "Register a new permission key and allowed scope.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000038",
+    "key": "platform.permission.update",
+    "scopeType": "platform",
+    "moduleKey": "Access control",
+    "description": "Edit permission metadata under change control.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000039",
+    "key": "platform.permission.retire",
+    "scopeType": "platform",
+    "moduleKey": "Access control",
+    "description": "Deactivate a permission and prevent new grants.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000040",
+    "key": "platform.plan.read",
+    "scopeType": "platform",
+    "moduleKey": "Subscriptions",
+    "description": "View available plans and terms.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000041",
+    "key": "platform.plan.create",
+    "scopeType": "platform",
+    "moduleKey": "Subscriptions",
+    "description": "Define a subscription plan.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000042",
+    "key": "platform.plan.update",
+    "scopeType": "platform",
+    "moduleKey": "Subscriptions",
+    "description": "Change plan terms or quotas.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000043",
+    "key": "platform.plan.retire",
+    "scopeType": "platform",
+    "moduleKey": "Subscriptions",
+    "description": "Close a plan to new subscriptions.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000044",
+    "key": "platform.feature.read",
+    "scopeType": "platform",
+    "moduleKey": "Subscriptions",
+    "description": "View the module and feature catalog.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000045",
+    "key": "platform.feature.register",
+    "scopeType": "platform",
+    "moduleKey": "Subscriptions",
+    "description": "Register a supported product feature under its module.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000046",
+    "key": "platform.feature.retire",
+    "scopeType": "platform",
+    "moduleKey": "Subscriptions",
+    "description": "Retire a feature from new assignments.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000047",
+    "key": "platform.plan.feature.assign",
+    "scopeType": "platform",
+    "moduleKey": "Subscriptions",
+    "description": "Include a feature in a plan.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000048",
+    "key": "platform.plan.feature.remove",
+    "scopeType": "platform",
+    "moduleKey": "Subscriptions",
+    "description": "Remove a feature from future plan entitlement rules.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000049",
+    "key": "platform.subscription.read",
+    "scopeType": "platform",
+    "moduleKey": "Subscriptions",
+    "description": "View a tenant subscription status from platform administration.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000050",
+    "key": "platform.subscription.assign",
+    "scopeType": "platform",
+    "moduleKey": "Subscriptions",
+    "description": "Provision an eligible plan to a tenant.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000051",
+    "key": "platform.subscription.change",
+    "scopeType": "platform",
+    "moduleKey": "Subscriptions",
+    "description": "Change a tenant plan as a platform administrator.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000052",
+    "key": "platform.subscription.cancel",
+    "scopeType": "platform",
+    "moduleKey": "Subscriptions",
+    "description": "Process a tenant subscription cancellation.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000053",
+    "key": "platform.quota.read",
+    "scopeType": "platform",
+    "moduleKey": "Subscriptions",
+    "description": "Inspect unit limits and usage for a tenant.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000054",
+    "key": "platform.quota.update",
+    "scopeType": "platform",
+    "moduleKey": "Subscriptions",
+    "description": "Change the permitted quota for a tenant.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000055",
+    "key": "tenant.member.read",
+    "scopeType": "tenant",
+    "moduleKey": "Access control",
+    "description": "View memberships in the current tenant.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000056",
+    "key": "tenant.member.invite",
+    "scopeType": "tenant",
+    "moduleKey": "Access control",
+    "description": "Invite a user to join this tenant with an eligible role.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000057",
+    "key": "tenant.member.revoke_invite",
+    "scopeType": "tenant",
+    "moduleKey": "Access control",
+    "description": "Withdraw a pending tenant invitation.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000058",
+    "key": "tenant.member.add",
+    "scopeType": "tenant",
+    "moduleKey": "Access control",
+    "description": "Add an existing user to the current tenant.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000059",
+    "key": "tenant.member.assign_role",
+    "scopeType": "tenant",
+    "moduleKey": "Access control",
+    "description": "Change a tenant member role within delegation limits.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000060",
+    "key": "tenant.member.remove",
+    "scopeType": "tenant",
+    "moduleKey": "Access control",
+    "description": "Remove or suspend a tenant membership and invalidate dependent office access.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000061",
+    "key": "tenant.role.read",
+    "scopeType": "tenant",
+    "moduleKey": "Access control",
+    "description": "View this tenant role definitions and permission mappings.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000062",
+    "key": "tenant.role.create",
+    "scopeType": "tenant",
+    "moduleKey": "Access control",
+    "description": "Create a role owned by this tenant.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000063",
+    "key": "tenant.role.update",
+    "scopeType": "tenant",
+    "moduleKey": "Access control",
+    "description": "Edit a tenant role name or description.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000064",
+    "key": "tenant.role.delete",
+    "scopeType": "tenant",
+    "moduleKey": "Access control",
+    "description": "Remove an unused role from this tenant.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000065",
+    "key": "tenant.role.grant_permission",
+    "scopeType": "tenant",
+    "moduleKey": "Access control",
+    "description": "Attach an eligible permission to a role within this tenant.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000066",
+    "key": "tenant.role.revoke_permission",
+    "scopeType": "tenant",
+    "moduleKey": "Access control",
+    "description": "Remove a permission from a role within this tenant.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000067",
+    "key": "office.member.assign_role",
+    "scopeType": "office",
+    "moduleKey": "Access control",
+    "description": "Assign an eligible office role to a member of this office.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000068",
+    "key": "office.role.read",
+    "scopeType": "office",
+    "moduleKey": "Access control",
+    "description": "View office role definitions and permission mappings.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000069",
+    "key": "office.role.create",
+    "scopeType": "office",
+    "moduleKey": "Access control",
+    "description": "Create a role owned by this office.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000070",
+    "key": "office.role.update",
+    "scopeType": "office",
+    "moduleKey": "Access control",
+    "description": "Edit an office role name or description.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000071",
+    "key": "office.role.delete",
+    "scopeType": "office",
+    "moduleKey": "Access control",
+    "description": "Remove an unused role from this office.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000072",
+    "key": "office.role.grant_permission",
+    "scopeType": "office",
+    "moduleKey": "Access control",
+    "description": "Attach an eligible permission to a role within this office.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000073",
+    "key": "office.role.revoke_permission",
+    "scopeType": "office",
+    "moduleKey": "Access control",
+    "description": "Remove a permission from a role within this office.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000074",
+    "key": "tenant.brand.read",
+    "scopeType": "tenant",
+    "moduleKey": "Tenant settings",
+    "description": "View this tenant branding settings.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000075",
+    "key": "tenant.brand.update",
+    "scopeType": "tenant",
+    "moduleKey": "Tenant settings",
+    "description": "Change tenant logo, theme colors, and branding assets.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000076",
+    "key": "tenant.domain.read",
+    "scopeType": "tenant",
+    "moduleKey": "Tenant settings",
+    "description": "View custom domains and verification status.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000077",
+    "key": "tenant.domain.add",
+    "scopeType": "tenant",
+    "moduleKey": "Tenant settings",
+    "description": "Register a domain for this tenant.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000078",
+    "key": "tenant.domain.verify",
+    "scopeType": "tenant",
+    "moduleKey": "Tenant settings",
+    "description": "Initiate verification of tenant domain control.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000079",
+    "key": "tenant.domain.remove",
+    "scopeType": "tenant",
+    "moduleKey": "Tenant settings",
+    "description": "Disconnect a custom domain from this tenant.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000080",
+    "key": "tenant.subscription.read",
+    "scopeType": "tenant",
+    "moduleKey": "Subscriptions",
+    "description": "View the current tenant plan, status, and renewal details.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000081",
+    "key": "tenant.subscription.change",
+    "scopeType": "tenant",
+    "moduleKey": "Subscriptions",
+    "description": "Request an available plan change for this tenant.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000082",
+    "key": "tenant.subscription.cancel",
+    "scopeType": "tenant",
+    "moduleKey": "Subscriptions",
+    "description": "Request cancellation of the current tenant subscription.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000083",
+    "key": "tenant.quota.read",
+    "scopeType": "tenant",
+    "moduleKey": "Subscriptions",
+    "description": "View this tenant usage against its quotas.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000084",
+    "key": "office.package.read",
+    "scopeType": "tenant",
+    "moduleKey": "Office features",
+    "description": "View the base package assigned to an office in the tenant.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000085",
+    "key": "office.package.assign",
+    "scopeType": "tenant",
+    "moduleKey": "Office features",
+    "description": "Assign or change an office base package within tenant entitlements.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000086",
+    "key": "office.module.read",
+    "scopeType": "tenant",
+    "moduleKey": "Office features",
+    "description": "View modules available and enabled for an office.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000087",
+    "key": "office.module.enable",
+    "scopeType": "tenant",
+    "moduleKey": "Office features",
+    "description": "Enable a subscribed module for an office.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000088",
+    "key": "office.module.disable",
+    "scopeType": "tenant",
+    "moduleKey": "Office features",
+    "description": "Disable a module for an office.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000089",
+    "key": "office.feature.read",
+    "scopeType": "tenant",
+    "moduleKey": "Office features",
+    "description": "View features an office receives from its package and add-ons.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000090",
+    "key": "office.feature.grant_addon",
+    "scopeType": "tenant",
+    "moduleKey": "Office features",
+    "description": "Give an office an additional feature entitled to its tenant.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000091",
+    "key": "office.feature.revoke_addon",
+    "scopeType": "tenant",
+    "moduleKey": "Office features",
+    "description": "Remove an individual add-on grant while preserving package access.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000092",
+    "key": "office.profile.read",
+    "scopeType": "office",
+    "moduleKey": "Office settings",
+    "description": "View the active office profile.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000093",
+    "key": "shared.audit.event.read",
+    "scopeType": "shared",
+    "moduleKey": "Audit",
+    "description": "Read audit events visible at the role scope.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000094",
+    "key": "shared.audit.event.export",
+    "scopeType": "shared",
+    "moduleKey": "Audit",
+    "description": "Export audit events visible at the role scope.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000095",
+    "key": "office.custom_field.read",
+    "scopeType": "office",
+    "moduleKey": "Custom data",
+    "description": "View field definitions for an entity in this office.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000096",
+    "key": "office.custom_field.create",
+    "scopeType": "office",
+    "moduleKey": "Custom data",
+    "description": "Define a custom field for contacts, orders, or another supported entity.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000097",
+    "key": "office.custom_field.update",
+    "scopeType": "office",
+    "moduleKey": "Custom data",
+    "description": "Edit custom field label, type, choices, or validation settings.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000098",
+    "key": "office.custom_field.retire",
+    "scopeType": "office",
+    "moduleKey": "Custom data",
+    "description": "Retire a field definition from future data entry.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000099",
+    "key": "office.file.read",
+    "scopeType": "office",
+    "moduleKey": "Files",
+    "description": "View metadata or download a file attached to an accessible record.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000100",
+    "key": "office.file.upload",
+    "scopeType": "office",
+    "moduleKey": "Files",
+    "description": "Attach a file to an accessible record.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000101",
+    "key": "office.file.delete",
+    "scopeType": "office",
+    "moduleKey": "Files",
+    "description": "Remove an attachment from an accessible record.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000102",
+    "key": "office.crm.contact.read",
+    "scopeType": "office",
+    "moduleKey": "CRM",
+    "description": "View office contacts and profiles.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000103",
+    "key": "office.crm.contact.create",
+    "scopeType": "office",
+    "moduleKey": "CRM",
+    "description": "Create a contact in the office.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000104",
+    "key": "office.crm.contact.update",
+    "scopeType": "office",
+    "moduleKey": "CRM",
+    "description": "Edit a contact profile and permitted custom fields.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000105",
+    "key": "office.crm.contact.archive",
+    "scopeType": "office",
+    "moduleKey": "CRM",
+    "description": "Archive a contact.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000106",
+    "key": "office.crm.contact.import",
+    "scopeType": "office",
+    "moduleKey": "CRM",
+    "description": "Import contact records in bulk.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000107",
+    "key": "office.crm.contact.export",
+    "scopeType": "office",
+    "moduleKey": "CRM",
+    "description": "Export contact data visible to this role.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000108",
+    "key": "office.crm.activity.read",
+    "scopeType": "office",
+    "moduleKey": "CRM",
+    "description": "View activity timeline of an accessible contact.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000109",
+    "key": "office.crm.activity.log",
+    "scopeType": "office",
+    "moduleKey": "CRM",
+    "description": "Add a call, meeting, or note to a contact timeline.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000110",
+    "key": "office.crm.pipeline.read",
+    "scopeType": "office",
+    "moduleKey": "CRM",
+    "description": "View lead pipelines and stages.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000111",
+    "key": "office.crm.pipeline.create",
+    "scopeType": "office",
+    "moduleKey": "CRM",
+    "description": "Create a lead pipeline.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000112",
+    "key": "office.crm.pipeline.update",
+    "scopeType": "office",
+    "moduleKey": "CRM",
+    "description": "Edit pipeline settings or stage definitions.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000113",
+    "key": "office.crm.pipeline.archive",
+    "scopeType": "office",
+    "moduleKey": "CRM",
+    "description": "Archive a pipeline.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000114",
+    "key": "office.crm.deal.read",
+    "scopeType": "office",
+    "moduleKey": "CRM",
+    "description": "View leads or deals in a pipeline.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000115",
+    "key": "office.crm.deal.create",
+    "scopeType": "office",
+    "moduleKey": "CRM",
+    "description": "Add a lead or deal to a pipeline.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000116",
+    "key": "office.crm.deal.update",
+    "scopeType": "office",
+    "moduleKey": "CRM",
+    "description": "Edit a deal title, value, or linked contact.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000117",
+    "key": "office.crm.deal.move_stage",
+    "scopeType": "office",
+    "moduleKey": "CRM",
+    "description": "Move a deal to another stage.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000118",
+    "key": "office.crm.deal.assign",
+    "scopeType": "office",
+    "moduleKey": "CRM",
+    "description": "Assign responsibility for a deal.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000119",
+    "key": "office.crm.deal.archive",
+    "scopeType": "office",
+    "moduleKey": "CRM",
+    "description": "Archive a pipeline item.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000120",
+    "key": "office.inbox.conversation.read",
+    "scopeType": "office",
+    "moduleKey": "Unified inbox",
+    "description": "Open an accessible conversation and message history.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000121",
+    "key": "office.inbox.conversation.assign",
+    "scopeType": "office",
+    "moduleKey": "Unified inbox",
+    "description": "Assign a conversation to a teammate.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000122",
+    "key": "office.inbox.conversation.close",
+    "scopeType": "office",
+    "moduleKey": "Unified inbox",
+    "description": "Close an active conversation.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000123",
+    "key": "office.inbox.conversation.reopen",
+    "scopeType": "office",
+    "moduleKey": "Unified inbox",
+    "description": "Reopen a closed conversation.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000124",
+    "key": "office.inbox.conversation.add_note",
+    "scopeType": "office",
+    "moduleKey": "Unified inbox",
+    "description": "Add a team-only note to a conversation.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000125",
+    "key": "office.inbox.email.send",
+    "scopeType": "office",
+    "moduleKey": "Unified inbox",
+    "description": "Send an email from a configured office inbox.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000126",
+    "key": "office.inbox.sms.send",
+    "scopeType": "office",
+    "moduleKey": "Unified inbox",
+    "description": "Send an SMS from a configured office number.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000127",
+    "key": "office.inbox.whatsapp.send",
+    "scopeType": "office",
+    "moduleKey": "Unified inbox",
+    "description": "Send a WhatsApp message from a configured office channel.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000128",
+    "key": "office.inbox.web_chat.reply",
+    "scopeType": "office",
+    "moduleKey": "Unified inbox",
+    "description": "Reply to a web chat conversation.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000129",
+    "key": "office.inbox.channel.read",
+    "scopeType": "office",
+    "moduleKey": "Unified inbox",
+    "description": "View channel configuration and connection status.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000130",
+    "key": "office.inbox.channel.connect",
+    "scopeType": "office",
+    "moduleKey": "Unified inbox",
+    "description": "Connect an email, SMS, WhatsApp, or web chat channel.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000131",
+    "key": "office.inbox.channel.update",
+    "scopeType": "office",
+    "moduleKey": "Unified inbox",
+    "description": "Edit routing and channel settings.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000132",
+    "key": "office.inbox.channel.disconnect",
+    "scopeType": "office",
+    "moduleKey": "Unified inbox",
+    "description": "Disconnect an office communications channel.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000133",
+    "key": "office.ops.board.read",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "Open a project board in Kanban, list, or Gantt view.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000134",
+    "key": "office.ops.board.create",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "Create a project board.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000135",
+    "key": "office.ops.board.update",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "Edit board settings, columns, or milestones.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000136",
+    "key": "office.ops.board.archive",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "Archive a project board.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000137",
+    "key": "office.ops.task.read",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "View accessible tasks on office boards.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000138",
+    "key": "office.ops.task.create",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "Add a task to a board.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000139",
+    "key": "office.ops.task.update",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "Edit task content, schedule, or priority.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000140",
+    "key": "office.ops.task.assign",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "Assign a task to a team member.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000141",
+    "key": "office.ops.task.complete",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "Mark a task as completed.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000142",
+    "key": "office.ops.task.reopen",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "Reopen a completed task.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000143",
+    "key": "office.ops.task.archive",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "Archive a task.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000144",
+    "key": "office.ops.chat.read",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "Read messages in accessible team channels.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000145",
+    "key": "office.ops.chat.send",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "Post a message to a team channel.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000146",
+    "key": "office.ops.chat.edit_own",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "Edit a message authored by the current user.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000147",
+    "key": "office.ops.chat.delete_own",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "Remove a message authored by the current user.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000148",
+    "key": "office.ops.sop.read",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "Read published procedures accessible to this role.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000149",
+    "key": "office.ops.sop.create",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "Draft an internal procedure.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000150",
+    "key": "office.ops.sop.update",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "Edit a procedure draft.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000151",
+    "key": "office.ops.sop.publish",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "Publish a procedure to the office wiki.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000152",
+    "key": "office.ops.sop.archive",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "Retire a published procedure.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000153",
+    "key": "office.ops.time.clock_in",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "Start the current user time entry.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000154",
+    "key": "office.ops.time.clock_out",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "End the current user open time entry.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000155",
+    "key": "office.ops.time.read_own",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "View the current user time entries.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000156",
+    "key": "office.ops.time.read_team",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "View team time records within the authorized office.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000157",
+    "key": "office.ops.time.correct",
+    "scopeType": "office",
+    "moduleKey": "Operations",
+    "description": "Correct a recorded entry and retain audit history.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000158",
+    "key": "office.finance.quote.read",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "View customer quotes.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000159",
+    "key": "office.finance.quote.create",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Prepare a new quote.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000160",
+    "key": "office.finance.quote.update",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Edit a draft quote.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000161",
+    "key": "office.finance.quote.send",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Send a quote to its customer.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000162",
+    "key": "office.finance.quote.convert_invoice",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Convert an eligible quote to a draft invoice.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000163",
+    "key": "office.finance.quote.void",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Withdraw a quote.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000164",
+    "key": "office.finance.invoice.read",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "View an invoice and line items.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000165",
+    "key": "office.finance.invoice.create",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Create a draft invoice.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000166",
+    "key": "office.finance.invoice.update",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Edit a draft invoice.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000167",
+    "key": "office.finance.invoice.issue",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Finalize an invoice for the customer.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000168",
+    "key": "office.finance.invoice.send",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Deliver an issued invoice to its customer.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000169",
+    "key": "office.finance.invoice.download",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Download the invoice PDF.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000170",
+    "key": "office.finance.invoice.void",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Void an eligible invoice.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000171",
+    "key": "office.finance.recurring_invoice.read",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "View recurring invoice schedules.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000172",
+    "key": "office.finance.recurring_invoice.create",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Create a recurring invoice schedule.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000173",
+    "key": "office.finance.recurring_invoice.update",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Change a schedule frequency or template.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000174",
+    "key": "office.finance.recurring_invoice.pause",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Pause future billing runs on a schedule.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000175",
+    "key": "office.finance.recurring_invoice.resume",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Resume a paused billing schedule.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000176",
+    "key": "office.finance.recurring_invoice.cancel",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "End an active recurring invoice schedule.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000177",
+    "key": "office.finance.payment.read",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "View recorded customer payments and status.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000178",
+    "key": "office.finance.payment.record",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Record a confirmed payment against an invoice.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000179",
+    "key": "office.finance.payment.refund",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Initiate a refund for an eligible payment.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000180",
+    "key": "office.finance.expense.read",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "View expense records.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000181",
+    "key": "office.finance.expense.create",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Record an expense.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000182",
+    "key": "office.finance.expense.update",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Edit an eligible expense.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000183",
+    "key": "office.finance.expense.approve",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Approve a submitted expense.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000184",
+    "key": "office.finance.expense.void",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Void an eligible expense with an audit trail.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000185",
+    "key": "office.finance.currency.read",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "View supported currencies for this office.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000186",
+    "key": "office.finance.currency.configure",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Configure office currencies and default currency.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000187",
+    "key": "office.finance.gateway.read",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "View configured payment providers and status.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000188",
+    "key": "office.finance.gateway.connect",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Connect a supported payment provider.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000189",
+    "key": "office.finance.gateway.update",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Change a payment provider settings.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000190",
+    "key": "office.finance.gateway.disconnect",
+    "scopeType": "office",
+    "moduleKey": "Finance",
+    "description": "Disconnect a payment provider.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000191",
+    "key": "tenant.agency.client_account.read",
+    "scopeType": "tenant",
+    "moduleKey": "Agency pack",
+    "description": "View client account metadata for agency offices.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000192",
+    "key": "tenant.agency.client_account.create",
+    "scopeType": "tenant",
+    "moduleKey": "Agency pack",
+    "description": "Provision a client office with agency defaults.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000193",
+    "key": "tenant.agency.client_account.update",
+    "scopeType": "tenant",
+    "moduleKey": "Agency pack",
+    "description": "Edit agency-specific client account settings.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000194",
+    "key": "tenant.agency.client_account.suspend",
+    "scopeType": "tenant",
+    "moduleKey": "Agency pack",
+    "description": "Suspend portal access for a client account.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000195",
+    "key": "tenant.agency.client_account.reactivate",
+    "scopeType": "tenant",
+    "moduleKey": "Agency pack",
+    "description": "Restore portal access for a client account.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000196",
+    "key": "office.agency.portal.configure",
+    "scopeType": "office",
+    "moduleKey": "Agency pack",
+    "description": "Configure the client portal dashboard and published sections.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000197",
+    "key": "office.agency.portal.read_own",
+    "scopeType": "office",
+    "moduleKey": "Agency pack",
+    "description": "View the dashboard for the signed-in client account.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000198",
+    "key": "office.agency.calendar.read",
+    "scopeType": "office",
+    "moduleKey": "Agency pack",
+    "description": "View booking calendars and availability.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000199",
+    "key": "office.agency.calendar.create",
+    "scopeType": "office",
+    "moduleKey": "Agency pack",
+    "description": "Create an appointment calendar.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000200",
+    "key": "office.agency.calendar.update",
+    "scopeType": "office",
+    "moduleKey": "Agency pack",
+    "description": "Edit availability or booking rules.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000201",
+    "key": "office.agency.calendar.archive",
+    "scopeType": "office",
+    "moduleKey": "Agency pack",
+    "description": "Retire a booking calendar.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000202",
+    "key": "office.agency.appointment.read",
+    "scopeType": "office",
+    "moduleKey": "Agency pack",
+    "description": "View bookings available to the office role.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000203",
+    "key": "office.agency.appointment.book",
+    "scopeType": "office",
+    "moduleKey": "Agency pack",
+    "description": "Book an appointment in an eligible time slot.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000204",
+    "key": "office.agency.appointment.reschedule",
+    "scopeType": "office",
+    "moduleKey": "Agency pack",
+    "description": "Reschedule an existing appointment.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000205",
+    "key": "office.agency.appointment.cancel",
+    "scopeType": "office",
+    "moduleKey": "Agency pack",
+    "description": "Cancel an appointment.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000206",
+    "key": "office.agency.funnel.read",
+    "scopeType": "office",
+    "moduleKey": "Agency pack",
+    "description": "View a funnel and its steps.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000207",
+    "key": "office.agency.funnel.create",
+    "scopeType": "office",
+    "moduleKey": "Agency pack",
+    "description": "Draft a funnel.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000208",
+    "key": "office.agency.funnel.update",
+    "scopeType": "office",
+    "moduleKey": "Agency pack",
+    "description": "Edit funnel steps and content.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000209",
+    "key": "office.agency.funnel.publish",
+    "scopeType": "office",
+    "moduleKey": "Agency pack",
+    "description": "Publish a funnel.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000210",
+    "key": "office.agency.funnel.unpublish",
+    "scopeType": "office",
+    "moduleKey": "Agency pack",
+    "description": "Take a published funnel offline.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000211",
+    "key": "office.agency.form.read",
+    "scopeType": "office",
+    "moduleKey": "Agency pack",
+    "description": "View form definitions.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000212",
+    "key": "office.agency.form.create",
+    "scopeType": "office",
+    "moduleKey": "Agency pack",
+    "description": "Create a client-facing form.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000213",
+    "key": "office.agency.form.update",
+    "scopeType": "office",
+    "moduleKey": "Agency pack",
+    "description": "Edit form fields and submission settings.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000214",
+    "key": "office.agency.form.publish",
+    "scopeType": "office",
+    "moduleKey": "Agency pack",
+    "description": "Publish a form.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000215",
+    "key": "office.agency.form.unpublish",
+    "scopeType": "office",
+    "moduleKey": "Agency pack",
+    "description": "Withdraw a published form.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000216",
+    "key": "office.agency.form.read_submissions",
+    "scopeType": "office",
+    "moduleKey": "Agency pack",
+    "description": "Read submissions received for accessible forms.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000217",
+    "key": "office.agency.form.export_submissions",
+    "scopeType": "office",
+    "moduleKey": "Agency pack",
+    "description": "Export submissions received for accessible forms.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000218",
+    "key": "office.commerce.product.read",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "View the product catalog.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000219",
+    "key": "office.commerce.product.create",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Create a parent product.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000220",
+    "key": "office.commerce.product.update",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Edit parent product description, pricing defaults, or media.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000221",
+    "key": "office.commerce.product.archive",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Retire a parent product.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000222",
+    "key": "office.commerce.variant.read",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "View product variants, SKU attributes, and barcodes.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000223",
+    "key": "office.commerce.variant.create",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Create a sellable variant and assign its SKU.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000224",
+    "key": "office.commerce.variant.update",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Edit variant attributes, dimensions, or barcode.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000225",
+    "key": "office.commerce.variant.set_price",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Set or change a variant selling price.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000226",
+    "key": "office.commerce.variant.archive",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Retire a sellable variant.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000227",
+    "key": "office.commerce.warehouse.read",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "View this office warehouses.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000228",
+    "key": "office.commerce.warehouse.create",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Add a warehouse.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000229",
+    "key": "office.commerce.warehouse.update",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Edit warehouse details.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000230",
+    "key": "office.commerce.warehouse.archive",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Retire a warehouse.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000231",
+    "key": "office.commerce.stock.read",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "View available and reserved stock per warehouse and SKU.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000232",
+    "key": "office.commerce.stock.receive",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Record inbound stock for a warehouse.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000233",
+    "key": "office.commerce.stock.adjust",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Post a stock-count correction with reason.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000234",
+    "key": "office.commerce.stock.transfer",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Move stock between eligible warehouses in this office.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000235",
+    "key": "office.commerce.stock.read_movements",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "View the movement history of a SKU.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000236",
+    "key": "office.commerce.stock_alert.read",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "View low-stock alerts.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000237",
+    "key": "office.commerce.stock_alert.set_threshold",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Set the reorder threshold for a stocked item.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000238",
+    "key": "office.commerce.stock_alert.acknowledge",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Acknowledge a low-stock alert.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000239",
+    "key": "office.commerce.purchase_order.read",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "View supplier purchase orders or generated drafts.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000240",
+    "key": "office.commerce.purchase_order.create_draft",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Prepare a supplier purchase order draft.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000241",
+    "key": "office.commerce.purchase_order.update_draft",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Edit a draft supplier purchase order.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000242",
+    "key": "office.commerce.purchase_order.approve",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Approve a draft for supplier ordering.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000243",
+    "key": "office.commerce.purchase_order.send",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Send an approved purchase order to its supplier.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000244",
+    "key": "office.commerce.order.read",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "View orders and line items.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000245",
+    "key": "office.commerce.order.create",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Enter a new order.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000246",
+    "key": "office.commerce.order.update",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Edit an order while status allows changes.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000247",
+    "key": "office.commerce.order.cancel",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Cancel an eligible order.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000248",
+    "key": "office.commerce.order.export",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Export accessible orders.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000249",
+    "key": "office.commerce.fulfillment.read",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "View order fulfillment progress.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000250",
+    "key": "office.commerce.fulfillment.pick",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Mark order items as picked.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000251",
+    "key": "office.commerce.fulfillment.pack",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Mark a shipment as packed.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000252",
+    "key": "office.commerce.fulfillment.dispatch",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Release a packed shipment for dispatch.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000253",
+    "key": "office.commerce.courier.read",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "View courier connections and shipment tracking.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000254",
+    "key": "office.commerce.courier.configure",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Configure an office courier integration.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000255",
+    "key": "office.commerce.courier.book",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Book a courier collection for a shipment.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000256",
+    "key": "office.commerce.courier.cancel_booking",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Cancel an eligible courier booking.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000257",
+    "key": "office.commerce.channel.read",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "View sales-channel connections and sync status.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000258",
+    "key": "office.commerce.channel.connect",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Connect a Shopify or WooCommerce store.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000259",
+    "key": "office.commerce.channel.disconnect",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Disconnect a store.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000260",
+    "key": "office.commerce.channel.map_sku",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Map an external variant to an internal office SKU.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000261",
+    "key": "office.commerce.channel.sync",
+    "scopeType": "office",
+    "moduleKey": "E-commerce",
+    "description": "Trigger a sync for the selected store.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000262",
+    "key": "office.automation.workflow.read",
+    "scopeType": "office",
+    "moduleKey": "Automation",
+    "description": "View workflow definitions for the office.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000263",
+    "key": "office.automation.workflow.create",
+    "scopeType": "office",
+    "moduleKey": "Automation",
+    "description": "Create a draft workflow.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000264",
+    "key": "office.automation.workflow.update",
+    "scopeType": "office",
+    "moduleKey": "Automation",
+    "description": "Edit workflow triggers, conditions, and actions.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000265",
+    "key": "office.automation.workflow.activate",
+    "scopeType": "office",
+    "moduleKey": "Automation",
+    "description": "Activate a validated workflow with approved action permissions.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000266",
+    "key": "office.automation.workflow.deactivate",
+    "scopeType": "office",
+    "moduleKey": "Automation",
+    "description": "Stop future triggers for a workflow.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000267",
+    "key": "office.automation.workflow.delete_draft",
+    "scopeType": "office",
+    "moduleKey": "Automation",
+    "description": "Delete an unused workflow draft.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000268",
+    "key": "office.automation.workflow.run",
+    "scopeType": "office",
+    "moduleKey": "Automation",
+    "description": "Trigger an eligible workflow manually with an authorized identity.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000269",
+    "key": "office.automation.run.read",
+    "scopeType": "office",
+    "moduleKey": "Automation",
+    "description": "Inspect a workflow run and outcome.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000270",
+    "key": "office.automation.run.retry",
+    "scopeType": "office",
+    "moduleKey": "Automation",
+    "description": "Retry an eligible failed run with duplicate-action protection.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000271",
+    "key": "office.automation.run.cancel",
+    "scopeType": "office",
+    "moduleKey": "Automation",
+    "description": "Stop an eligible pending or running workflow.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000272",
+    "key": "office.automation.webhook.read",
+    "scopeType": "office",
+    "moduleKey": "Automation",
+    "description": "View webhook endpoints and delivery metadata.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000273",
+    "key": "office.automation.webhook.create",
+    "scopeType": "office",
+    "moduleKey": "Automation",
+    "description": "Register an outgoing webhook destination.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000274",
+    "key": "office.automation.webhook.update",
+    "scopeType": "office",
+    "moduleKey": "Automation",
+    "description": "Edit webhook events or destination settings.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000275",
+    "key": "office.automation.webhook.disable",
+    "scopeType": "office",
+    "moduleKey": "Automation",
+    "description": "Stop future deliveries to a webhook.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000276",
+    "key": "office.automation.webhook.delete",
+    "scopeType": "office",
+    "moduleKey": "Automation",
+    "description": "Remove a webhook configuration.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000277",
+    "key": "office.automation.webhook.redeliver",
+    "scopeType": "office",
+    "moduleKey": "Automation",
+    "description": "Retry an eligible webhook delivery.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000278",
+    "key": "tenant.owner.invite",
+    "scopeType": "platform",
+    "moduleKey": "Tenancy",
+    "description": "Invite the initial owner of a newly provisioned tenant.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000279",
+    "key": "tenant.owner.revoke_invite",
+    "scopeType": "platform",
+    "moduleKey": "Tenancy",
+    "description": "Withdraw a pending initial owner invitation.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000280",
+    "key": "tenant.owner.transfer",
+    "scopeType": "tenant",
+    "moduleKey": "Tenancy",
+    "description": "Transfer tenant ownership to an eligible member through the ownership workflow.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000281",
+    "key": "office.owner.transfer",
+    "scopeType": "office",
+    "moduleKey": "Access control",
+    "description": "Transfer office ownership to an eligible member of this office.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000282",
+    "key": "office.record.view",
+    "scopeType": "office",
+    "moduleKey": "Office feature example",
+    "description": "View office records.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000283",
+    "key": "office.record.create",
+    "scopeType": "office",
+    "moduleKey": "Office feature example",
+    "description": "Create an office record.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000284",
+    "key": "office.record.update",
+    "scopeType": "office",
+    "moduleKey": "Office feature example",
+    "description": "Update an office record.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000285",
+    "key": "office.record.delete",
+    "scopeType": "office",
+    "moduleKey": "Office feature example",
+    "description": "Delete an office record.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000286",
+    "key": "office.report.export",
+    "scopeType": "office",
+    "moduleKey": "Office feature example",
+    "description": "Export a report for this office.",
+    "isActive": true
+  },
+  {
+    "catalogCode": "PER_000287",
+    "key": "office.audit.view",
+    "scopeType": "office",
+    "moduleKey": "Office feature example",
+    "description": "View business audit history in this office under the Office audit feature.",
+    "isActive": true
+  }
+]

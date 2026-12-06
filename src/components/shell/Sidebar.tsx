@@ -375,6 +375,15 @@ export function Sidebar({
         ) : null}
       </div>
 
+      {/* Platform Identity Card (Qrew Account Hub) */}
+      {config.identityCard ? (
+        <div className="sidebar-identity-card">
+          <span className="sidebar-identity-eyebrow">{config.identityCard.eyebrow}</span>
+          <strong className="sidebar-identity-name">{config.identityCard.name}</strong>
+          <p className="sidebar-identity-desc">{config.identityCard.description}</p>
+        </div>
+      ) : null}
+
       <nav className="sidebar-nav" id="sidebar-nav">
         <div className="nav-section">
           {config.items.map((item) => (
@@ -393,6 +402,9 @@ export function Sidebar({
                   <QrewIcon name={item.icon} />
                 </span>
                 <span className="nav-label">{item.label}</span>
+                {item.badge !== undefined ? (
+                  <span className="nav-badge">{item.badge}</span>
+                ) : null}
               </Link>
             </React.Fragment>
           ))}
@@ -402,9 +414,19 @@ export function Sidebar({
       <div
         className="sidebar-footer"
         id="sidebar-footer"
-        style={{ display: config.footerAction ? "flex" : "none" }}
+        style={{ display: config.footerAction || config.userFooter ? "flex" : "none" }}
       >
-        {config.footerAction ? (
+        {config.userFooter ? (
+          <div className="sidebar-user-footer">
+            <div className="sidebar-user-avatar" aria-hidden="true">
+              {config.userFooter.initials}
+            </div>
+            <div className="sidebar-user-meta">
+              <strong className="sidebar-user-name">{config.userFooter.name}</strong>
+              <span className="sidebar-user-sub">{config.userFooter.subtitle}</span>
+            </div>
+          </div>
+        ) : config.footerAction ? (
           <Link
             href={config.footerAction.href}
             prefetch={true}

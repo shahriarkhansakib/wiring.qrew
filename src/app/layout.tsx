@@ -17,6 +17,7 @@ import { UiFeedbackProvider } from "@/components/providers/UiFeedbackProvider";
 import { QREW_THEME_CONFIG } from "@/lib/theme-config";
 import { getBlockingThemeInitScript } from "@/theme";
 import "./globals.css";
+import { assetPath } from "@/lib/asset-path";
 
 const optGeist = Geist({
   subsets: ["latin"],
@@ -78,7 +79,7 @@ export const metadata: Metadata = {
   description:
     "Enterprise multi-tenant management and hierarchical access-control platform.",
   icons: {
-    icon: "/assets/logo.png",
+    icon: assetPath("/assets/logo.png"),
   },
 };
 

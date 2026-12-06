@@ -138,6 +138,7 @@ export function ShellLayoutProvider({ children }: { children: React.ReactNode })
     const body = document.body;
     body.setAttribute("data-workspace", shellFlags.workspace);
     body.classList.remove(
+      "ws-qrew-account",
       "ws-platform",
       "ws-super-admin",
       "ws-tenant",

@@ -102,12 +102,12 @@ export function TenantLandingView({ tenantId }: { tenantId: string }) {
                   </span>
                 </button>
               ) : null}
-              <button type="button" className="btn btn-secondary landing-auth-btn landing-signin-btn">
+              <Link href={routes.signIn()} className="btn btn-secondary landing-auth-btn landing-signin-btn">
                 Sign In
-              </button>
-              <button type="button" className="btn btn-primary landing-auth-btn landing-signup-btn">
+              </Link>
+              <Link href={routes.signUp()} className="btn btn-primary landing-auth-btn landing-signup-btn">
                 Sign Up
-              </button>
+              </Link>
             </div>
           </div>
         </div>

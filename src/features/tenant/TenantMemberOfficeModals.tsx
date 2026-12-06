@@ -108,6 +108,7 @@ export function AddTenantMemberModalContent({
 
   const selectedUser = nonMemberUsers.find((u) => u.id === selectedUserId);
   const isPlatformOwner = selectedUser?.platformRole === "Platform Owner";
+  const assignableRoles = store.getAssignableTenantRoles(tenantId);
 
   const handleUserChange = (nextId: string) => {
     setSelectedUserId(nextId);
@@ -231,11 +232,16 @@ export function AddTenantMemberModalContent({
             value={tenantRole}
             onChange={(e) => setTenantRole(e.target.value)}
           >
-            <option value="Tenant Member">Tenant Member</option>
-            <option value="Tenant Manager">Tenant Manager</option>
-            <option value="Tenant Admin" disabled={isPlatformOwner}>
-              Tenant Admin
-            </option>
+            {assignableRoles.map((r) => {
+              const restricted = isPlatformOwner && r.name === "Tenant Admin";
+              return (
+                <option key={r.name} value={r.name} disabled={restricted}>
+                  {r.name}
+                  {r.isCustom ? ` (Custom · ${r.scopeType})` : ""}
+                  {restricted ? " (Restricted for Platform Owner)" : ""}
+                </option>
+              );
+            })}
           </select>
           {isPlatformOwner ? (
             <span className="form-hint" style={{ color: "var(--status-warning)" }}>
@@ -272,6 +278,8 @@ export function ChangeTenantRoleModalContent({
 
   const user = store.data.users.find((u) => u.id === userId);
   const isPlatformOwner = Boolean(user && user.platformRole === "Platform Owner");
+  const assignableRoles = store.getAssignableTenantRoles(tenantId);
+  const hasCurrentInList = assignableRoles.some((r) => r.name === currentRole);
 
   const [newRole, setNewRole] = useState(currentRole);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -322,11 +330,19 @@ export function ChangeTenantRoleModalContent({
             value={newRole}
             onChange={(e) => setNewRole(e.target.value)}
           >
-            <option value="Tenant Member">Tenant Member</option>
-            <option value="Tenant Manager">Tenant Manager</option>
-            <option value="Tenant Admin" disabled={isPlatformOwner}>
-              Tenant Admin {isPlatformOwner ? "(Restricted for Platform Owner)" : ""}
-            </option>
+            {!hasCurrentInList && currentRole ? (
+              <option value={currentRole}>{currentRole}</option>
+            ) : null}
+            {assignableRoles.map((r) => {
+              const restricted = isPlatformOwner && r.name === "Tenant Admin";
+              return (
+                <option key={r.name} value={r.name} disabled={restricted}>
+                  {r.name}
+                  {r.isCustom ? ` (Custom · ${r.scopeType})` : ""}
+                  {restricted ? " (Restricted for Platform Owner)" : ""}
+                </option>
+              );
+            })}
           </select>
           <span className="form-hint">Applies scoped access control inside this tenant.</span>
         </div>

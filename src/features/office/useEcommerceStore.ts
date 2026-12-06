@@ -1,13 +1,16 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { OfficePageId } from "@/lib/office-sections-config";
 import {
   buildSeedEcommerceState,
   loadEcommerceState,
   nextEcommerceId,
   productAvailable,
   saveEcommerceState,
+  type CustomFieldValues,
   type EcommerceCustomer,
+  type EcommerceOrder,
   type EcommerceProduct,
   type EcommerceState,
   type EcommerceSupplier,
@@ -192,9 +195,11 @@ class EcommerceController {
   ): ActionResult {
     const draft = structuredClone(this.getSnapshot());
     const email = values.email.trim();
-    const duplicate = draft.customers
-      .filter((c) => !c.archived)
-      .some((c) => c.id !== customerId && c.email.toLowerCase() === email.toLowerCase());
+    const duplicate = email
+      ? draft.customers
+          .filter((c) => !c.archived)
+          .some((c) => c.id !== customerId && c.email.toLowerCase() === email.toLowerCase())
+      : false;
     if (duplicate) {
       return { ok: false, tone: "warning", message: "A customer with this email already exists." };
     }
@@ -241,14 +246,17 @@ class EcommerceController {
       description: string;
       minimum: number;
       initialStock?: number;
+      customFields?: CustomFieldValues;
     },
     performedBy = "Current User"
   ): ActionResult {
     const draft = structuredClone(this.getSnapshot());
     const sku = values.sku.trim();
-    const duplicateSku = draft.products.some(
-      (item) => item.id !== productId && item.sku.toLowerCase() === sku.toLowerCase()
-    );
+    const duplicateSku = sku
+      ? draft.products.some(
+          (item) => item.id !== productId && item.sku.toLowerCase() === sku.toLowerCase()
+        )
+      : false;
     if (duplicateSku) {
       return { ok: false, tone: "warning", message: "A product with this SKU already exists." };
     }
@@ -263,6 +271,7 @@ class EcommerceController {
         image: values.image,
         description: values.description,
         minimum: values.minimum,
+        customFields: { ...(existing.customFields || {}), ...(values.customFields || {}) },
         archived: false,
       });
     } else {
@@ -281,6 +290,7 @@ class EcommerceController {
         unavailable: 0,
         incoming: 0,
         archived: false,
+        customFields: values.customFields || {},
       };
       draft.products.push(added);
       if (initialStock > 0) {
@@ -488,6 +498,72 @@ class EcommerceController {
     };
   }
 
+  createOrder(
+    values: {
+      customerName: string;
+      email: string;
+      phone: string;
+      address: string;
+      productId: string;
+      quantity: number;
+      paymentStatus: string;
+      shippingMethod: string;
+      status: OrderStatus;
+      customFields?: CustomFieldValues;
+    },
+    performedBy = "Current User"
+  ): ActionResult {
+    const draft = structuredClone(this.getSnapshot());
+    const product = draft.products.find((p) => p.id === values.productId && !p.archived);
+    if (!product) {
+      return { ok: false, tone: "danger", message: "Select a valid product." };
+    }
+    const qty = Math.max(1, Math.floor(Number(values.quantity) || 1));
+    const existingCustomer = draft.customers.find(
+      (c) => !c.archived && c.email.toLowerCase() === values.email.trim().toLowerCase()
+    );
+    const id = nextEcommerceId(draft.orders, "ORD");
+    const newOrder: EcommerceOrder = {
+      id,
+      customer: values.customerName.trim() || existingCustomer?.name || "Walk-in Customer",
+      customerId: existingCustomer?.id,
+      email: values.email.trim() || existingCustomer?.email || "",
+      phone: values.phone.trim() || existingCustomer?.phone || "",
+      date: new Date().toISOString().slice(0, 10),
+      items: [
+        {
+          product: product.name,
+          productId: product.id,
+          quantity: qty,
+          unitPrice: product.price,
+        },
+      ],
+      total: (Number(product.price) || 0) * qty,
+      paymentStatus: values.paymentStatus || "Payment due",
+      paymentReference: id,
+      status: values.status || "Pending",
+      address: values.address.trim() || existingCustomer?.address || "",
+      shippingMethod: values.shippingMethod || "Standard courier",
+      shippingReference: "Awaiting dispatch",
+      customFields: values.customFields || {},
+    };
+    draft.orders.unshift(newOrder);
+    this.commit(draft);
+    if (values.status === "Pending" || values.status === "Processing") {
+      this.changeOrderStatus(id, values.status, performedBy);
+    }
+    return { ok: true, tone: "success", message: `Order ${id} created.` };
+  }
+
+  updateOrderCustomFields(orderId: string, customFields: CustomFieldValues): ActionResult {
+    const draft = structuredClone(this.getSnapshot());
+    const order = draft.orders.find((o) => o.id === orderId);
+    if (!order) return { ok: false, tone: "danger", message: "Order not found." };
+    order.customFields = { ...(order.customFields || {}), ...customFields };
+    this.commit(draft);
+    return { ok: true, tone: "success", message: `Order ${orderId} updated.` };
+  }
+
   toggleSupplierStatus(supplierId: string): ActionResult {
     const draft = structuredClone(this.getSnapshot());
     const supplier = draft.suppliers.find((s) => s.id === supplierId);
@@ -513,6 +589,56 @@ class EcommerceController {
     supplier.archived = true;
     this.commit(draft);
     return { ok: true, tone: "success", message: "Supplier deleted." };
+  }
+
+  clearRenamedFieldData(pageId: OfficePageId, fieldKeys: string[]): void {
+    if (fieldKeys.length === 0) return;
+    const draft = structuredClone(this.getSnapshot());
+    const clearCustom = (cf?: CustomFieldValues) => {
+      if (!cf) return;
+      fieldKeys.forEach((k) => {
+        delete cf[k];
+      });
+    };
+
+    if (pageId === "customers") {
+      draft.customers.forEach((c) => {
+        clearCustom(c.customFields);
+        if (fieldKeys.includes("name")) c.name = "";
+        if (fieldKeys.includes("email")) c.email = "";
+        if (fieldKeys.includes("phone")) c.phone = "";
+        if (fieldKeys.includes("address")) c.address = "";
+      });
+    } else if (pageId === "products" || pageId === "inventory") {
+      draft.products.forEach((p) => {
+        clearCustom(p.customFields);
+        if (fieldKeys.includes("name")) p.name = "";
+        if (fieldKeys.includes("sku")) p.sku = "";
+        if (fieldKeys.includes("category")) p.category = "";
+        if (fieldKeys.includes("description")) p.description = "";
+        if (fieldKeys.includes("price")) p.price = 0;
+        if (fieldKeys.includes("minimum")) p.minimum = 0;
+      });
+    } else if (pageId === "suppliers") {
+      draft.suppliers.forEach((s) => {
+        clearCustom(s.customFields);
+        if (fieldKeys.includes("name")) s.name = "";
+        if (fieldKeys.includes("contactPerson")) s.contactPerson = "";
+        if (fieldKeys.includes("email")) s.email = "";
+        if (fieldKeys.includes("phone")) s.phone = "";
+        if (fieldKeys.includes("address")) s.address = "";
+        if (fieldKeys.includes("website")) s.website = "";
+        if (fieldKeys.includes("notes")) s.notes = "";
+      });
+    } else if (pageId === "orders") {
+      draft.orders.forEach((o) => {
+        clearCustom(o.customFields);
+        if (fieldKeys.includes("customer")) o.customer = "";
+        if (fieldKeys.includes("shippingMethod")) o.shippingMethod = "";
+      });
+    }
+
+    this.commit(draft);
   }
 }
 

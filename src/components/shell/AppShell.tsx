@@ -150,15 +150,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     [pathname, syntheticParams, fallbackWs]
   );
 
-  const ctx = useMemo(() => {
-    void version;
-    return buildWorkspaceContext(store, parsed.workspace, parsed.view, {
-      tenantId: parsed.tenantId ?? (parsed.isProfile ? fallbackContext.tenantId : undefined),
-      officeId: parsed.officeId ?? (parsed.isProfile ? fallbackContext.officeId : undefined),
-      deptId: parsed.deptId ?? (parsed.isProfile ? fallbackContext.deptId : undefined),
-      userId: parsed.userId ?? (parsed.isProfile ? fallbackContext.userId : undefined),
-    });
-  }, [store, version, parsed, fallbackContext]);
+  const ctx = useMemo(
+    () => ({
+      ...buildWorkspaceContext(store, parsed.workspace, parsed.view, {
+        tenantId: parsed.tenantId ?? (parsed.isProfile ? fallbackContext.tenantId : undefined),
+        officeId: parsed.officeId ?? (parsed.isProfile ? fallbackContext.officeId : undefined),
+        deptId: parsed.deptId ?? (parsed.isProfile ? fallbackContext.deptId : undefined),
+        userId: parsed.userId ?? (parsed.isProfile ? fallbackContext.userId : undefined),
+      }),
+      version,
+    }),
+    [store, version, parsed, fallbackContext]
+  );
 
   const sidebarConfig = useMemo(() => getSidebarConfig(ctx), [ctx]);
 

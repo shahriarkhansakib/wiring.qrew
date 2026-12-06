@@ -1,3 +1,7 @@
+@layer theme, base, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+
 @import "../theme/styles/styles.css";
 @import "../styles/tokens.css";
 @import "../styles/shell.css";
@@ -12,3 +16,8 @@
 @import "../components/theme/theme-studio.css";
 @import "../styles/ui-components.css";
 @import "../styles/chatbot.css";
+@import "../styles/account.css";
+@import "../styles/roles-permissions.css";
+
+@import "tailwindcss/utilities.css" source("../features/qrewflow");
+@import "../features/qrewflow/qrewflow.css";

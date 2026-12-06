@@ -1,6 +1,9 @@
+import type { OfficeWorkspaceConfig } from "./office-sections-config";
+
 export type WorkspaceId =
   | "landing"
   | "tenant-landing"
+  | "qrew-account"
   | "platform"
   | "super-admin"
   | "tenant"
@@ -44,8 +47,10 @@ export interface UserWithCounts extends User {
 export interface Tenant {
   id: string;
   name: string;
+  slug?: string;
   ownerName: string;
   ownerEmail: string;
+  qrewAccountUserId?: string;
   phone?: string;
   address?: string;
   domain?: string;
@@ -167,6 +172,7 @@ export interface OfficeConfig {
   shifts: string[];
   checkInGrace: string;
   accessControlMode: string;
+  workspaceConfig?: OfficeWorkspaceConfig;
 }
 
 export interface MemberTask {
@@ -191,9 +197,46 @@ export interface MemberActivity {
 
 export interface RoleDefinition {
   id: string;
+  key?: string;
   name: string;
   description: string;
+  scopeType?: "platform" | "tenant" | "office" | string;
+  isSystem?: boolean;
+  color?: string;
+  tenantId?: string;
+  officeId?: string;
   permissions: string[];
+}
+
+export interface CreateOfficeRoleInput {
+  name: string;
+  description?: string;
+  color?: string;
+  tenantId?: string;
+  officeId?: string;
+  permissions?: string[];
+}
+
+export interface UpdateOfficeRoleInput {
+  name?: string;
+  description?: string;
+  color?: string;
+  permissions?: string[];
+}
+
+export type RoleStudioScopeType = "platform" | "tenant" | "office";
+
+export interface TenantStudioRole {
+  id: string;
+  tenantId: string | null;
+  officeId: string | null;
+  scopeType: RoleStudioScopeType;
+  key: string;
+  name: string;
+  color: string | null;
+  isSystem: boolean;
+  permissions: string[];
+  createdAt: string;
 }
 
 export interface RolesByLevel {
@@ -358,6 +401,7 @@ export interface SubscriptionPlan {
   name: string;
   tagline: string;
   badge: string;
+  accentColor?: string;
   monthlyPrice: number;
   annualPrice: number;
   isPopular: boolean;
@@ -373,6 +417,7 @@ export interface CreateSubscriptionPlanInput {
   name: string;
   tagline?: string;
   badge?: string;
+  accentColor?: string;
   monthlyPrice?: number;
   annualPrice?: number;
   isPopular?: boolean;
@@ -387,6 +432,7 @@ export interface UpdateSubscriptionPlanInput {
   name?: string;
   tagline?: string;
   badge?: string;
+  accentColor?: string;
   monthlyPrice?: number;
   annualPrice?: number;
   isPopular?: boolean;
@@ -415,6 +461,7 @@ export interface PlatformStateData {
   memberTasks: MemberTask[];
   memberActivity: MemberActivity[];
   roles: RolesByLevel;
+  tenantStudioRoles?: TenantStudioRole[];
   auditLogs: AuditLogEntry[];
   operationalFiles: OperationalFile[];
   premadeDeliverables: PremadeDeliverable[];
@@ -518,4 +565,12 @@ export type IconName =
   | "grid"
   | "list"
   | "star"
-  | "minus";
+  | "minus"
+  | "qrewAccount"
+  | "key"
+  | "externalLink"
+  | "upload"
+  | "download"
+  | "lock"
+  | "filter"
+  | "eyeOff";

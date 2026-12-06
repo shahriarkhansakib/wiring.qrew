@@ -15,8 +15,10 @@ import {
   productStockStatus,
   productUnitsSold,
   reviewMetrics,
+  type CustomFieldValues,
   type OrderStatus,
 } from "./ecommerce-data";
+import { CustomFieldsDetailsGrid, CustomFieldsFormInputs } from "./DynamicFields";
 import {
   RatingStars,
   ReviewCard,
@@ -51,20 +53,31 @@ const REDUCE_REASONS = [
   "Other",
 ];
 
-function OrderDetailsModalBody({ orderId }: { orderId: string }) {
+function OrderDetailsModalBody({ orderId, officeId }: { orderId: string; officeId: string }) {
   const { state, controller } = useEcommerceStore();
   const { store } = useQrewStore();
   const { showToast } = useUiFeedback();
   const order = state.orders.find((o) => o.id === orderId);
+  const wsConfig = store.getOfficeWorkspaceConfig(officeId);
+  const ordersPage = wsConfig.pages.orders;
+  const customersPage = wsConfig.pages.customers;
+  const [customDraft, setCustomDraft] = useState<CustomFieldValues>(() => ({
+    ...(order?.customFields || {}),
+  }));
   if (!order) return null;
 
+  const orderStatuses = ordersPage.lists.orderStatuses?.length
+    ? ordersPage.lists.orderStatuses
+    : [...ORDER_STATUSES];
+  const canUpdateStatus = ordersPage.actions.updateStatus !== false;
+  const customOrderFields = ordersPage.fields.filter((f) => !f.isSystem && f.showInForm);
   const orderReviews = state.reviews.filter((r) => r.orderId === order.id);
 
   return (
     <>
       <div className="ec-detail-grid">
         <section className="ec-detail-section">
-          <h4>Customer</h4>
+          <h4>{customersPage.singularName}</h4>
           <strong>{order.customer}</strong>
           <span>{order.email}</span>
           <span>{order.phone}</span>
@@ -87,6 +100,34 @@ function OrderDetailsModalBody({ orderId }: { orderId: string }) {
         </section>
       </div>
 
+      <CustomFieldsDetailsGrid fields={ordersPage.fields} values={order.customFields} />
+
+      {customOrderFields.length > 0 ? (
+        <section className="ec-detail-section ec-detail-items" style={{ marginTop: "12px" }}>
+          <h4>Edit Custom {ordersPage.singularName} Fields</h4>
+          <div className="ec-form-grid" style={{ marginTop: "8px" }}>
+            <CustomFieldsFormInputs
+              fields={ordersPage.fields}
+              values={customDraft}
+              idPrefix={`order-${order.id}`}
+              onChange={(key, val) => setCustomDraft((prev) => ({ ...prev, [key]: val }))}
+            />
+          </div>
+          <div style={{ marginTop: "10px" }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => {
+                const res = controller.updateOrderCustomFields(order.id, customDraft);
+                showToast(res.message, res.tone);
+              }}
+            >
+              Save {ordersPage.singularName} Fields
+            </button>
+          </div>
+        </section>
+      ) : null}
+
       <section className="ec-detail-section ec-detail-items">
         <h4>Items</h4>
         {order.items.map((item, idx) => (
@@ -98,14 +139,14 @@ function OrderDetailsModalBody({ orderId }: { orderId: string }) {
         ))}
         <div className="ec-detail-total">
           <span>Total</span>
-          <strong>{formatMoney(order.total)}</strong>
+          <strong>{formatMoney(order.total, wsConfig.currencySymbol)}</strong>
         </div>
       </section>
 
       <section className="ec-detail-section ec-review-section">
         <div className="ec-review-section-heading">
           <div>
-            <h3>Customer Reviews</h3>
+            <h3>{customersPage.singularName} Reviews</h3>
             <p>Feedback for items in this order</p>
           </div>
         </div>
@@ -130,16 +171,17 @@ function OrderDetailsModalBody({ orderId }: { orderId: string }) {
         ) : (
           <div className="ec-review-empty">
             <strong>No reviews yet</strong>
-            <span>Customer feedback for this order will appear here.</span>
+            <span>Feedback for this order will appear here.</span>
           </div>
         )}
       </section>
 
       <label className="ec-status-control ec-modal-status">
-        <span>Order status</span>
+        <span>{ordersPage.singularName} status</span>
         <select
           className="ec-status-select"
           value={order.status}
+          disabled={!canUpdateStatus}
           aria-label={`Update status for ${order.id}`}
           onChange={(event) => {
             const res = controller.changeOrderStatus(
@@ -150,7 +192,7 @@ function OrderDetailsModalBody({ orderId }: { orderId: string }) {
             showToast(res.message, res.tone);
           }}
         >
-          {ORDER_STATUSES.map((status) => (
+          {orderStatuses.map((status) => (
             <option key={status} value={status}>
               {status}
             </option>
@@ -164,14 +206,19 @@ function OrderDetailsModalBody({ orderId }: { orderId: string }) {
 
 function ProductDetailsModalBody({
   productId,
+  officeId,
   onInspectTransaction,
 }: {
   productId: string;
+  officeId: string;
   onInspectTransaction: (transactionId: string) => void;
 }) {
   const { state } = useEcommerceStore();
+  const { store } = useQrewStore();
   const [tab, setTab] = useState<"details" | "reviews" | "analytics">("details");
 
+  const wsConfig = store.getOfficeWorkspaceConfig(officeId);
+  const productsPage = wsConfig.pages.products;
   const product = state.products.find((p) => p.id === productId);
   if (!product) return null;
 
@@ -223,7 +270,7 @@ function ProductDetailsModalBody({
                 <h3>{product.name}</h3>
                 <span className="ec-product-sku">SKU {product.sku}</span>
                 <div className="ec-product-meta">
-                  <strong>{formatMoney(product.price)}</strong>
+                  <strong>{formatMoney(product.price, wsConfig.currencySymbol)}</strong>
                   <span>{product.stock} in stock</span>
                 </div>
               </div>
@@ -248,6 +295,7 @@ function ProductDetailsModalBody({
                 <span>{product.id}</span>
               </section>
             </div>
+            <CustomFieldsDetailsGrid fields={productsPage.fields} values={product.customFields} />
           </div>
         ) : null}
 
@@ -323,7 +371,7 @@ function ProductDetailsModalBody({
               </section>
               <section className="ec-detail-section">
                 <h4>Sales performance</h4>
-                <strong>{formatMoney(productRevenue(product.id, state.orders))}</strong>
+                <strong>{formatMoney(productRevenue(product.id, state.orders), wsConfig.currencySymbol)}</strong>
                 <span>Revenue from shipped and delivered orders</span>
               </section>
             </div>
@@ -351,7 +399,7 @@ function ProductDetailsModalBody({
                           <td>{order.id}</td>
                           <td>{formatDate(order.date)}</td>
                           <td>{item.quantity}</td>
-                          <td>{formatMoney((item.unitPrice || 0) * item.quantity)}</td>
+                          <td>{formatMoney((item.unitPrice || 0) * item.quantity, wsConfig.currencySymbol)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -383,22 +431,43 @@ function ProductDetailsModalBody({
   );
 }
 
-function CustomerFormModalContent({ customerId }: { customerId?: string }) {
+function CustomerFormModalContent({
+  customerId,
+  officeId,
+}: {
+  customerId?: string;
+  officeId: string;
+}) {
   const { state, controller } = useEcommerceStore();
+  const { store } = useQrewStore();
   const { closeModal, showToast } = useUiFeedback();
   const customer = customerId ? state.customers.find((c) => c.id === customerId) : undefined;
   const isEditing = Boolean(customer);
+
+  const customersPage = store.getOfficeWorkspaceConfig(officeId).pages.customers;
+  const fieldByKey = (key: string) => customersPage.fields.find((f) => f.key === key);
+  const nameField = fieldByKey("name");
+  const emailField = fieldByKey("email");
+  const phoneField = fieldByKey("phone");
+  const addressField = fieldByKey("address");
 
   const [name, setName] = useState(customer?.name || "");
   const [email, setEmail] = useState(customer?.email || "");
   const [phone, setPhone] = useState(customer?.phone || "");
   const [address, setAddress] = useState(customer?.address || "");
+  const [customFields, setCustomFields] = useState<CustomFieldValues>(
+    () => ({ ...(customer?.customFields || {}) })
+  );
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!event.currentTarget.reportValidity()) return;
-    if (!name.trim() || !phone.trim() || !address.trim()) {
-      showToast("Complete all required customer fields.", "warning");
+    if (
+      (nameField?.showInForm !== false && nameField?.required && !name.trim()) ||
+      (phoneField?.showInForm !== false && phoneField?.required && !phone.trim()) ||
+      (addressField?.showInForm !== false && addressField?.required && !address.trim())
+    ) {
+      showToast(`Complete all required ${customersPage.singularName.toLowerCase()} fields.`, "warning");
       return;
     }
     const res = controller.saveCustomer(customerId || null, {
@@ -406,6 +475,7 @@ function CustomerFormModalContent({ customerId }: { customerId?: string }) {
       email: email.trim(),
       phone: phone.trim(),
       address: address.trim(),
+      customFields,
     });
     showToast(res.message, res.tone);
     if (res.ok) closeModal();
@@ -415,57 +485,75 @@ function CustomerFormModalContent({ customerId }: { customerId?: string }) {
     <>
       <div className="modal-body" id="modal-body">
         <form id="ec-customer-form" className="ec-form-grid" onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label className="form-label" htmlFor="ec-customer-name">
-              Customer name
-            </label>
-            <input
-              className="form-input"
-              id="ec-customer-name"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-          <div className="form-group">
-            <label className="form-label" htmlFor="ec-customer-email">
-              Email
-            </label>
-            <input
-              className="form-input"
-              id="ec-customer-email"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-          <div className="form-group">
-            <label className="form-label" htmlFor="ec-customer-phone">
-              Phone
-            </label>
-            <input
-              className="form-input"
-              id="ec-customer-phone"
-              type="tel"
-              required
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-            />
-          </div>
-          <div className="form-group ec-form-full">
-            <label className="form-label" htmlFor="ec-customer-address">
-              Address
-            </label>
-            <textarea
-              className="form-textarea"
-              id="ec-customer-address"
-              required
-              rows={3}
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-            />
-          </div>
+          {nameField?.showInForm !== false ? (
+            <div className="form-group">
+              <label className="form-label" htmlFor="ec-customer-name">
+                {nameField?.label || `${customersPage.singularName} name`}
+              </label>
+              <input
+                className="form-input"
+                id="ec-customer-name"
+                required={nameField?.required ?? true}
+                placeholder={nameField?.placeholder || ""}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+          ) : null}
+          {emailField?.showInForm !== false ? (
+            <div className="form-group">
+              <label className="form-label" htmlFor="ec-customer-email">
+                {emailField?.label || "Email"}
+              </label>
+              <input
+                className="form-input"
+                id="ec-customer-email"
+                type="email"
+                required={emailField?.required ?? true}
+                placeholder={emailField?.placeholder || ""}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+          ) : null}
+          {phoneField?.showInForm !== false ? (
+            <div className="form-group">
+              <label className="form-label" htmlFor="ec-customer-phone">
+                {phoneField?.label || "Phone"}
+              </label>
+              <input
+                className="form-input"
+                id="ec-customer-phone"
+                type="tel"
+                required={phoneField?.required ?? true}
+                placeholder={phoneField?.placeholder || ""}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+              />
+            </div>
+          ) : null}
+          {addressField?.showInForm !== false ? (
+            <div className="form-group ec-form-full">
+              <label className="form-label" htmlFor="ec-customer-address">
+                {addressField?.label || "Address"}
+              </label>
+              <textarea
+                className="form-textarea"
+                id="ec-customer-address"
+                required={addressField?.required ?? true}
+                placeholder={addressField?.placeholder || ""}
+                rows={3}
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+              />
+            </div>
+          ) : null}
+          <CustomFieldsFormInputs
+            fields={customersPage.fields}
+            values={customFields}
+            idPrefix="customer"
+            onChange={(key, val) => setCustomFields((prev) => ({ ...prev, [key]: val }))}
+          />
         </form>
       </div>
       <div className="modal-footer">
@@ -473,22 +561,41 @@ function CustomerFormModalContent({ customerId }: { customerId?: string }) {
           Cancel
         </button>
         <button type="submit" form="ec-customer-form" className="btn btn-primary">
-          {isEditing ? "Save customer" : "Add customer"}
+          {isEditing ? `Save ${customersPage.singularName}` : `Add ${customersPage.singularName}`}
         </button>
       </div>
     </>
   );
 }
 
-function ProductFormModalContent({ productId }: { productId?: string }) {
+function ProductFormModalContent({
+  productId,
+  officeId,
+}: {
+  productId?: string;
+  officeId: string;
+}) {
   const { state, controller } = useEcommerceStore();
   const { store } = useQrewStore();
   const { closeModal, showToast } = useUiFeedback();
   const product = productId ? state.products.find((p) => p.id === productId) : undefined;
   const isEditing = Boolean(product);
 
-  const initialCategory = product ? product.category : PRODUCT_CATEGORIES[0];
-  const initialIsCustom = Boolean(product && !PRODUCT_CATEGORIES.includes(initialCategory));
+  const wsConfig = store.getOfficeWorkspaceConfig(officeId);
+  const productsPage = wsConfig.pages.products;
+  const categories = productsPage.lists.categories?.length
+    ? productsPage.lists.categories
+    : PRODUCT_CATEGORIES;
+  const fieldByKey = (key: string) => productsPage.fields.find((f) => f.key === key);
+  const nameField = fieldByKey("name");
+  const catField = fieldByKey("category");
+  const skuField = fieldByKey("sku");
+  const priceField = fieldByKey("price");
+  const minField = fieldByKey("minimum");
+  const descField = fieldByKey("description");
+
+  const initialCategory = product ? product.category : categories[0] || PRODUCT_CATEGORIES[0];
+  const initialIsCustom = Boolean(product && !categories.includes(initialCategory));
 
   const [name, setName] = useState(product?.name || "");
   const [categorySelect, setCategorySelect] = useState(
@@ -502,6 +609,9 @@ function ProductFormModalContent({ productId }: { productId?: string }) {
   const [description, setDescription] = useState(product?.description || "");
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [customFields, setCustomFields] = useState<CustomFieldValues>(
+    () => ({ ...(product?.customFields || {}) })
+  );
 
   const previewSrc = uploadedImage || (product?.image ? productImage(product.image) : "");
   const isCustom = categorySelect === CUSTOM_CATEGORY_VALUE;
@@ -533,8 +643,13 @@ function ProductFormModalContent({ productId }: { productId?: string }) {
     event.preventDefault();
     if (!event.currentTarget.reportValidity()) return;
     const resolvedCategory = isCustom ? customCategory.trim() : categorySelect;
-    if (!name.trim() || !sku.trim() || !resolvedCategory || !description.trim()) {
-      showToast("Complete all required product fields.", "warning");
+    if (
+      (nameField?.showInForm !== false && nameField?.required && !name.trim()) ||
+      (skuField?.showInForm !== false && skuField?.required && !sku.trim()) ||
+      (catField?.showInForm !== false && catField?.required && !resolvedCategory) ||
+      (descField?.showInForm !== false && descField?.required && !description.trim())
+    ) {
+      showToast(`Complete all required ${productsPage.singularName.toLowerCase()} fields.`, "warning");
       return;
     }
     const res = controller.saveProduct(
@@ -542,12 +657,13 @@ function ProductFormModalContent({ productId }: { productId?: string }) {
       {
         name: name.trim(),
         sku: sku.trim(),
-        price: Number(price),
-        category: resolvedCategory,
+        price: Number(price || 0),
+        category: resolvedCategory || categories[0] || "Other",
         image: uploadedImage || product?.image || null,
         description: description.trim(),
-        minimum: Number(minimum),
+        minimum: Number(minimum || 0),
         initialStock: isEditing ? undefined : Number(initialStock),
+        customFields,
       },
       store.data.currentUser?.name
     );
@@ -620,38 +736,43 @@ function ProductFormModalContent({ productId }: { productId?: string }) {
                 </div>
               </div>
               <div className="ec-product-core-fields">
-                <div className="form-group">
-                  <label className="form-label" htmlFor="ec-product-name">
-                    Product name
-                  </label>
-                  <input
-                    className="form-input"
-                    id="ec-product-name"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label" htmlFor="ec-product-category">
-                    Category
-                  </label>
-                  <select
-                    className="form-select"
-                    id="ec-product-category"
-                    required
-                    value={categorySelect}
-                    onChange={(e) => setCategorySelect(e.target.value)}
-                  >
-                    {PRODUCT_CATEGORIES.map((category) => (
-                      <option key={category} value={category}>
-                        {category}
-                      </option>
-                    ))}
-                    <option value={CUSTOM_CATEGORY_VALUE}>Write a custom category…</option>
-                  </select>
-                </div>
-                {isCustom ? (
+                {nameField?.showInForm !== false ? (
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="ec-product-name">
+                      {nameField?.label || `${productsPage.singularName} name`}
+                    </label>
+                    <input
+                      className="form-input"
+                      id="ec-product-name"
+                      required={nameField?.required ?? true}
+                      placeholder={nameField?.placeholder || ""}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                  </div>
+                ) : null}
+                {catField?.showInForm !== false ? (
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="ec-product-category">
+                      {catField?.label || "Category"}
+                    </label>
+                    <select
+                      className="form-select"
+                      id="ec-product-category"
+                      required={catField?.required ?? true}
+                      value={categorySelect}
+                      onChange={(e) => setCategorySelect(e.target.value)}
+                    >
+                      {categories.map((category) => (
+                        <option key={category} value={category}>
+                          {category}
+                        </option>
+                      ))}
+                      <option value={CUSTOM_CATEGORY_VALUE}>Write a custom category…</option>
+                    </select>
+                  </div>
+                ) : null}
+                {isCustom && catField?.showInForm !== false ? (
                   <div className="form-group" id="ec-custom-category-group">
                     <label className="form-label" htmlFor="ec-product-custom-category">
                       Custom category
@@ -680,38 +801,43 @@ function ProductFormModalContent({ productId }: { productId?: string }) {
               Inventory &amp; pricing
             </h4>
             <div className="ec-product-inventory-grid">
-              <div className="form-group">
-                <label className="form-label" htmlFor="ec-product-sku">
-                  SKU
-                </label>
-                <input
-                  className="form-input"
-                  id="ec-product-sku"
-                  required
-                  value={sku}
-                  onChange={(e) => setSku(e.target.value)}
-                />
-              </div>
-              <div className="form-group">
-                <label className="form-label" htmlFor="ec-product-price">
-                  Price
-                </label>
-                <div className="ec-currency-input">
-                  <span className="ec-currency-prefix" aria-hidden="true">
-                    BDT
-                  </span>
+              {skuField?.showInForm !== false ? (
+                <div className="form-group">
+                  <label className="form-label" htmlFor="ec-product-sku">
+                    {skuField?.label || "SKU"}
+                  </label>
                   <input
-                    className="form-input ec-numeric-input"
-                    id="ec-product-price"
-                    type="number"
-                    min="0"
-                    step="1"
-                    required
-                    value={price}
-                    onChange={(e) => setPrice(e.target.value)}
+                    className="form-input"
+                    id="ec-product-sku"
+                    required={skuField?.required ?? true}
+                    placeholder={skuField?.placeholder || ""}
+                    value={sku}
+                    onChange={(e) => setSku(e.target.value)}
                   />
                 </div>
-              </div>
+              ) : null}
+              {priceField?.showInForm !== false ? (
+                <div className="form-group">
+                  <label className="form-label" htmlFor="ec-product-price">
+                    {priceField?.label || "Price"}
+                  </label>
+                  <div className="ec-currency-input">
+                    <span className="ec-currency-prefix" aria-hidden="true">
+                      {wsConfig.currencyCode}
+                    </span>
+                    <input
+                      className="form-input ec-numeric-input"
+                      id="ec-product-price"
+                      type="number"
+                      min="0"
+                      step="1"
+                      required={priceField?.required ?? true}
+                      value={price}
+                      onChange={(e) => setPrice(e.target.value)}
+                    />
+                  </div>
+                </div>
+              ) : null}
               {!isEditing ? (
                 <div className="form-group">
                   <label className="form-label" htmlFor="ec-product-initial-stock">
@@ -729,38 +855,52 @@ function ProductFormModalContent({ productId }: { productId?: string }) {
                   />
                 </div>
               ) : null}
-              <div className="form-group">
-                <label className="form-label" htmlFor="ec-product-minimum">
-                  Low stock threshold
-                </label>
-                <input
-                  className="form-input ec-numeric-input"
-                  id="ec-product-minimum"
-                  type="number"
-                  min="0"
-                  step="1"
-                  required
-                  value={minimum}
-                  onChange={(e) => setMinimum(e.target.value)}
-                />
-              </div>
+              {minField?.showInForm !== false ? (
+                <div className="form-group">
+                  <label className="form-label" htmlFor="ec-product-minimum">
+                    {minField?.label || "Low stock threshold"}
+                  </label>
+                  <input
+                    className="form-input ec-numeric-input"
+                    id="ec-product-minimum"
+                    type="number"
+                    min="0"
+                    step="1"
+                    required={minField?.required ?? true}
+                    value={minimum}
+                    onChange={(e) => setMinimum(e.target.value)}
+                  />
+                </div>
+              ) : null}
             </div>
             {isEditing ? (
               <p className="ec-form-hint">Manage available stock from Inventory.</p>
             ) : null}
           </section>
 
-          <div className="form-group ec-product-description">
-            <label className="form-label" htmlFor="ec-product-description">
-              Description
-            </label>
-            <textarea
-              className="form-textarea"
-              id="ec-product-description"
-              rows={3}
-              required
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
+          {descField?.showInForm !== false ? (
+            <div className="form-group ec-product-description">
+              <label className="form-label" htmlFor="ec-product-description">
+                {descField?.label || "Description"}
+              </label>
+              <textarea
+                className="form-textarea"
+                id="ec-product-description"
+                rows={3}
+                required={descField?.required ?? true}
+                placeholder={descField?.placeholder || ""}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </div>
+          ) : null}
+
+          <div className="ec-form-grid">
+            <CustomFieldsFormInputs
+              fields={productsPage.fields}
+              values={customFields}
+              idPrefix="product"
+              onChange={(key, val) => setCustomFields((prev) => ({ ...prev, [key]: val }))}
             />
           </div>
         </form>
@@ -774,7 +914,7 @@ function ProductFormModalContent({ productId }: { productId?: string }) {
           Cancel
         </button>
         <button type="submit" form="ec-product-form" className="btn btn-primary">
-          {isEditing ? "Save product" : "Add product"}
+          {isEditing ? `Save ${productsPage.singularName}` : `Add ${productsPage.singularName}`}
         </button>
       </div>
     </>
@@ -784,9 +924,11 @@ function ProductFormModalContent({ productId }: { productId?: string }) {
 function StockFormModalContent({
   initialProductId,
   action,
+  officeId,
 }: {
   initialProductId: string;
   action: "add" | "reduce";
+  officeId: string;
 }) {
   const { state, controller } = useEcommerceStore();
   const { store } = useQrewStore();
@@ -794,9 +936,17 @@ function StockFormModalContent({
   const isAdd = action !== "reduce";
   const actionLabel = isAdd ? "Add stock" : "Reduce stock";
 
+  const wsConfig = store.getOfficeWorkspaceConfig(officeId);
+  const invPage = wsConfig.pages.inventory;
   const activeProducts = state.products.filter((p) => !p.archived);
   const activeSuppliers = state.suppliers.filter((s) => !s.archived && s.status !== "Inactive");
-  const reasons = isAdd ? ADD_REASONS : REDUCE_REASONS;
+  const reasons = isAdd
+    ? invPage.lists.addReasons?.length
+      ? invPage.lists.addReasons
+      : ADD_REASONS
+    : invPage.lists.reduceReasons?.length
+      ? invPage.lists.reduceReasons
+      : REDUCE_REASONS;
 
   const [productId, setProductId] = useState(initialProductId);
   const [quantity, setQuantity] = useState("");
@@ -1000,7 +1150,7 @@ function StockFormModalContent({
               ) : null}
               <div className="form-group">
                 <label className="form-label" htmlFor="ec-stock-cost">
-                  Purchase cost per unit (BDT)
+                  Purchase cost per unit ({wsConfig.currencyCode})
                 </label>
                 <input
                   className="form-input"
@@ -1064,11 +1214,32 @@ function StockFormModalContent({
   );
 }
 
-function SupplierFormModalContent({ supplierId }: { supplierId?: string }) {
+function SupplierFormModalContent({
+  supplierId,
+  officeId,
+}: {
+  supplierId?: string;
+  officeId: string;
+}) {
   const { state, controller } = useEcommerceStore();
+  const { store } = useQrewStore();
   const { closeModal, showToast } = useUiFeedback();
   const supplier = supplierId ? state.suppliers.find((s) => s.id === supplierId) : undefined;
   const isEditing = Boolean(supplier);
+
+  const suppliersPage = store.getOfficeWorkspaceConfig(officeId).pages.suppliers;
+  const statusOptions = suppliersPage.lists.statuses?.length
+    ? suppliersPage.lists.statuses
+    : ["Active", "Inactive"];
+  const fieldByKey = (key: string) => suppliersPage.fields.find((f) => f.key === key);
+  const nameField = fieldByKey("name");
+  const contactField = fieldByKey("contactPerson");
+  const emailField = fieldByKey("email");
+  const phoneField = fieldByKey("phone");
+  const addressField = fieldByKey("address");
+  const websiteField = fieldByKey("website");
+  const statusField = fieldByKey("status");
+  const notesField = fieldByKey("notes");
 
   const [name, setName] = useState(supplier?.name || "");
   const [contactPerson, setContactPerson] = useState(supplier?.contactPerson || "");
@@ -1076,8 +1247,11 @@ function SupplierFormModalContent({ supplierId }: { supplierId?: string }) {
   const [phone, setPhone] = useState(supplier?.phone || "");
   const [address, setAddress] = useState(supplier?.address || "");
   const [website, setWebsite] = useState(supplier?.website || "");
-  const [status, setStatus] = useState<"Active" | "Inactive">(supplier?.status || "Active");
+  const [status, setStatus] = useState<string>(supplier?.status || statusOptions[0] || "Active");
   const [notes, setNotes] = useState(supplier?.notes || "");
+  const [customFields, setCustomFields] = useState<CustomFieldValues>(
+    () => ({ ...(supplier?.customFields || {}) })
+  );
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -1091,6 +1265,7 @@ function SupplierFormModalContent({ supplierId }: { supplierId?: string }) {
       website,
       status,
       notes,
+      customFields,
     });
     showToast(res.message, res.tone);
     if (res.ok) closeModal();
@@ -1100,110 +1275,155 @@ function SupplierFormModalContent({ supplierId }: { supplierId?: string }) {
     <>
       <div className="modal-body" id="modal-body">
         <form id="ec-supplier-form" className="ec-form-grid" onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label className="form-label" htmlFor="ec-supplier-name">
-              Supplier name *
-            </label>
-            <input
-              className="form-input"
-              id="ec-supplier-name"
-              required
-              maxLength={120}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-          <div className="form-group">
-            <label className="form-label" htmlFor="ec-supplier-contact">
-              Contact person
-            </label>
-            <input
-              className="form-input"
-              id="ec-supplier-contact"
-              maxLength={120}
-              value={contactPerson}
-              onChange={(e) => setContactPerson(e.target.value)}
-            />
-          </div>
-          <div className="form-group">
-            <label className="form-label" htmlFor="ec-supplier-email">
-              Email
-            </label>
-            <input
-              className="form-input"
-              id="ec-supplier-email"
-              type="email"
-              maxLength={180}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-          <div className="form-group">
-            <label className="form-label" htmlFor="ec-supplier-phone">
-              Phone
-            </label>
-            <input
-              className="form-input"
-              id="ec-supplier-phone"
-              type="tel"
-              maxLength={40}
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-            />
-          </div>
-          <div className="form-group ec-form-full">
-            <label className="form-label" htmlFor="ec-supplier-address">
-              Address
-            </label>
-            <textarea
-              className="form-textarea"
-              id="ec-supplier-address"
-              rows={3}
-              maxLength={300}
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-            />
-          </div>
-          <div className="form-group">
-            <label className="form-label" htmlFor="ec-supplier-website">
-              Company website
-            </label>
-            <input
-              className="form-input"
-              id="ec-supplier-website"
-              type="url"
-              maxLength={300}
-              value={website}
-              onChange={(e) => setWebsite(e.target.value)}
-            />
-          </div>
-          <div className="form-group">
-            <label className="form-label" htmlFor="ec-supplier-status">
-              Status
-            </label>
-            <select
-              className="form-select"
-              id="ec-supplier-status"
-              value={status}
-              onChange={(e) => setStatus(e.target.value as "Active" | "Inactive")}
-            >
-              <option value="Active">Active</option>
-              <option value="Inactive">Inactive</option>
-            </select>
-          </div>
-          <div className="form-group ec-form-full">
-            <label className="form-label" htmlFor="ec-supplier-notes">
-              Notes
-            </label>
-            <textarea
-              className="form-textarea"
-              id="ec-supplier-notes"
-              rows={3}
-              maxLength={500}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-            />
-          </div>
+          {nameField?.showInForm !== false ? (
+            <div className="form-group">
+              <label className="form-label" htmlFor="ec-supplier-name">
+                {nameField?.label || `${suppliersPage.singularName} name`}
+                {nameField?.required ? " *" : ""}
+              </label>
+              <input
+                className="form-input"
+                id="ec-supplier-name"
+                required={nameField?.required ?? true}
+                placeholder={nameField?.placeholder || ""}
+                maxLength={120}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+          ) : null}
+          {contactField?.showInForm !== false ? (
+            <div className="form-group">
+              <label className="form-label" htmlFor="ec-supplier-contact">
+                {contactField?.label || "Contact person"}
+                {contactField?.required ? " *" : ""}
+              </label>
+              <input
+                className="form-input"
+                id="ec-supplier-contact"
+                required={contactField?.required ?? false}
+                placeholder={contactField?.placeholder || ""}
+                maxLength={120}
+                value={contactPerson}
+                onChange={(e) => setContactPerson(e.target.value)}
+              />
+            </div>
+          ) : null}
+          {emailField?.showInForm !== false ? (
+            <div className="form-group">
+              <label className="form-label" htmlFor="ec-supplier-email">
+                {emailField?.label || "Email"}
+                {emailField?.required ? " *" : ""}
+              </label>
+              <input
+                className="form-input"
+                id="ec-supplier-email"
+                type="email"
+                required={emailField?.required ?? false}
+                placeholder={emailField?.placeholder || ""}
+                maxLength={180}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+          ) : null}
+          {phoneField?.showInForm !== false ? (
+            <div className="form-group">
+              <label className="form-label" htmlFor="ec-supplier-phone">
+                {phoneField?.label || "Phone"}
+                {phoneField?.required ? " *" : ""}
+              </label>
+              <input
+                className="form-input"
+                id="ec-supplier-phone"
+                type="tel"
+                required={phoneField?.required ?? false}
+                placeholder={phoneField?.placeholder || ""}
+                maxLength={40}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+              />
+            </div>
+          ) : null}
+          {addressField?.showInForm !== false ? (
+            <div className="form-group ec-form-full">
+              <label className="form-label" htmlFor="ec-supplier-address">
+                {addressField?.label || "Address"}
+                {addressField?.required ? " *" : ""}
+              </label>
+              <textarea
+                className="form-textarea"
+                id="ec-supplier-address"
+                required={addressField?.required ?? false}
+                placeholder={addressField?.placeholder || ""}
+                rows={3}
+                maxLength={300}
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+              />
+            </div>
+          ) : null}
+          {websiteField?.showInForm !== false ? (
+            <div className="form-group">
+              <label className="form-label" htmlFor="ec-supplier-website">
+                {websiteField?.label || "Company website"}
+                {websiteField?.required ? " *" : ""}
+              </label>
+              <input
+                className="form-input"
+                id="ec-supplier-website"
+                type="url"
+                required={websiteField?.required ?? false}
+                placeholder={websiteField?.placeholder || ""}
+                maxLength={300}
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+              />
+            </div>
+          ) : null}
+          {statusField?.showInForm !== false ? (
+            <div className="form-group">
+              <label className="form-label" htmlFor="ec-supplier-status">
+                {statusField?.label || "Status"}
+              </label>
+              <select
+                className="form-select"
+                id="ec-supplier-status"
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+              >
+                {statusOptions.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+          {notesField?.showInForm !== false ? (
+            <div className="form-group ec-form-full">
+              <label className="form-label" htmlFor="ec-supplier-notes">
+                {notesField?.label || "Notes"}
+                {notesField?.required ? " *" : ""}
+              </label>
+              <textarea
+                className="form-textarea"
+                id="ec-supplier-notes"
+                required={notesField?.required ?? false}
+                placeholder={notesField?.placeholder || ""}
+                rows={3}
+                maxLength={500}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
+            </div>
+          ) : null}
+          <CustomFieldsFormInputs
+            fields={suppliersPage.fields}
+            values={customFields}
+            idPrefix="supplier"
+            onChange={(key, val) => setCustomFields((prev) => ({ ...prev, [key]: val }))}
+          />
         </form>
       </div>
       <div className="modal-footer">
@@ -1211,25 +1431,269 @@ function SupplierFormModalContent({ supplierId }: { supplierId?: string }) {
           Cancel
         </button>
         <button type="submit" form="ec-supplier-form" className="btn btn-primary">
-          {isEditing ? "Save supplier" : "Add supplier"}
+          {isEditing ? `Save ${suppliersPage.singularName}` : `Add ${suppliersPage.singularName}`}
         </button>
       </div>
     </>
   );
 }
 
-export function useEcommerceModals() {
+function CreateOrderModalContent({ officeId }: { officeId: string }) {
+  const { state, controller } = useEcommerceStore();
+  const { store } = useQrewStore();
+  const { closeModal, showToast } = useUiFeedback();
+
+  const wsConfig = store.getOfficeWorkspaceConfig(officeId);
+  const ordersPage = wsConfig.pages.orders;
+  const customersPage = wsConfig.pages.customers;
+  const activeProducts = state.products.filter((p) => !p.archived);
+  const activeCustomers = state.customers.filter((c) => !c.archived);
+
+  const orderStatuses = ordersPage.lists.orderStatuses?.length
+    ? ordersPage.lists.orderStatuses
+    : [...ORDER_STATUSES];
+  const paymentStatuses = ordersPage.lists.paymentStatuses?.length
+    ? ordersPage.lists.paymentStatuses
+    : ["Paid", "Cash on delivery", "Payment due"];
+  const shippingMethods = ordersPage.lists.shippingMethods?.length
+    ? ordersPage.lists.shippingMethods
+    : ["Standard courier", "Express courier"];
+
+  const [customerName, setCustomerName] = useState(activeCustomers[0]?.name || "");
+  const [email, setEmail] = useState(activeCustomers[0]?.email || "");
+  const [phone, setPhone] = useState(activeCustomers[0]?.phone || "");
+  const [address, setAddress] = useState(activeCustomers[0]?.address || "");
+  const [productId, setProductId] = useState(activeProducts[0]?.id || "");
+  const [quantity, setQuantity] = useState("1");
+  const [paymentStatus, setPaymentStatus] = useState(paymentStatuses[0] || "Payment due");
+  const [shippingMethod, setShippingMethod] = useState(shippingMethods[0] || "Standard courier");
+  const [status, setStatus] = useState<string>(orderStatuses[0] || "Pending");
+  const [customFields, setCustomFields] = useState<CustomFieldValues>({});
+
+  const handleSelectCustomer = (custId: string) => {
+    const match = activeCustomers.find((c) => c.id === custId);
+    if (!match) return;
+    setCustomerName(match.name);
+    setEmail(match.email);
+    setPhone(match.phone);
+    setAddress(match.address);
+  };
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!event.currentTarget.reportValidity()) return;
+    const res = controller.createOrder(
+      {
+        customerName,
+        email,
+        phone,
+        address,
+        productId,
+        quantity: Number(quantity) || 1,
+        paymentStatus,
+        shippingMethod,
+        status,
+        customFields,
+      },
+      store.data.currentUser?.name
+    );
+    showToast(res.message, res.tone);
+    if (res.ok) closeModal();
+  };
+
+  return (
+    <>
+      <div className="modal-body" id="modal-body">
+        <form id="ec-create-order-form" className="ec-form-grid" onSubmit={handleSubmit}>
+          {activeCustomers.length > 0 ? (
+            <div className="form-group ec-form-full">
+              <label className="form-label" htmlFor="ec-order-existing-customer">
+                Prefill from {customersPage.singularName}
+              </label>
+              <select
+                id="ec-order-existing-customer"
+                className="form-select"
+                defaultValue={activeCustomers[0]?.id || ""}
+                onChange={(e) => handleSelectCustomer(e.target.value)}
+              >
+                {activeCustomers.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.email})
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+          <div className="form-group">
+            <label className="form-label" htmlFor="ec-order-cust-name">
+              {customersPage.singularName} Name *
+            </label>
+            <input
+              id="ec-order-cust-name"
+              className="form-input"
+              required
+              value={customerName}
+              onChange={(e) => setCustomerName(e.target.value)}
+            />
+          </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="ec-order-email">
+              Email
+            </label>
+            <input
+              id="ec-order-email"
+              className="form-input"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="ec-order-phone">
+              Phone
+            </label>
+            <input
+              id="ec-order-phone"
+              className="form-input"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="ec-order-product">
+              Product *
+            </label>
+            <select
+              id="ec-order-product"
+              className="form-select"
+              required
+              value={productId}
+              onChange={(e) => setProductId(e.target.value)}
+            >
+              {activeProducts.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({formatMoney(p.price, wsConfig.currencySymbol)})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="ec-order-qty">
+              Quantity *
+            </label>
+            <input
+              id="ec-order-qty"
+              className="form-input"
+              type="number"
+              min={1}
+              required
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+            />
+          </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="ec-order-payment">
+              Payment Status
+            </label>
+            <select
+              id="ec-order-payment"
+              className="form-select"
+              value={paymentStatus}
+              onChange={(e) => setPaymentStatus(e.target.value)}
+            >
+              {paymentStatuses.map((ps) => (
+                <option key={ps} value={ps}>
+                  {ps}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="ec-order-shipping">
+              Shipping Method
+            </label>
+            <select
+              id="ec-order-shipping"
+              className="form-select"
+              value={shippingMethod}
+              onChange={(e) => setShippingMethod(e.target.value)}
+            >
+              {shippingMethods.map((sm) => (
+                <option key={sm} value={sm}>
+                  {sm}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="ec-order-status">
+              Initial Status
+            </label>
+            <select
+              id="ec-order-status"
+              className="form-select"
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+            >
+              {orderStatuses.map((st) => (
+                <option key={st} value={st}>
+                  {st}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="form-group ec-form-full">
+            <label className="form-label" htmlFor="ec-order-address">
+              Delivery Address *
+            </label>
+            <textarea
+              id="ec-order-address"
+              className="form-textarea"
+              rows={2}
+              required
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+            />
+          </div>
+          <CustomFieldsFormInputs
+            fields={ordersPage.fields}
+            values={customFields}
+            idPrefix="new-order"
+            onChange={(key, val) => setCustomFields((prev) => ({ ...prev, [key]: val }))}
+          />
+        </form>
+      </div>
+      <div className="modal-footer">
+        <button type="button" className="btn btn-secondary" onClick={closeModal}>
+          Cancel
+        </button>
+        <button type="submit" form="ec-create-order-form" className="btn btn-primary">
+          Create {ordersPage.singularName}
+        </button>
+      </div>
+    </>
+  );
+}
+
+export function useEcommerceModals(officeId = "off_ctg_port") {
   const { state } = useEcommerceStore();
+  const { store } = useQrewStore();
   const { openModal, closeModal } = useUiFeedback();
+
+  const wsConfig = store.getOfficeWorkspaceConfig(officeId);
+  const ordersPage = wsConfig.pages.orders;
+  const productsPage = wsConfig.pages.products;
+  const customersPage = wsConfig.pages.customers;
+  const suppliersPage = wsConfig.pages.suppliers;
 
   const openOrderDetails = useCallback(
     (orderId: string) => {
       const order = state.orders.find((o) => o.id === orderId);
       if (!order) return;
       openModal({
-        title: `Order ${order.id}`,
+        title: `${ordersPage.singularName} ${order.id}`,
         size: "lg",
-        body: <OrderDetailsModalBody orderId={order.id} />,
+        body: <OrderDetailsModalBody orderId={order.id} officeId={officeId} />,
         footer: (
           <button type="button" className="btn btn-secondary" onClick={closeModal}>
             Close
@@ -1237,8 +1701,16 @@ export function useEcommerceModals() {
         ),
       });
     },
-    [state.orders, openModal, closeModal]
+    [state.orders, openModal, closeModal, officeId, ordersPage.singularName]
   );
+
+  const openCreateOrder = useCallback(() => {
+    openModal({
+      title: `Create ${ordersPage.singularName}`,
+      size: "lg",
+      content: <CreateOrderModalContent officeId={officeId} />,
+    });
+  }, [openModal, officeId, ordersPage.singularName]);
 
   const openStockTransaction = useCallback(
     (transactionId: string) => {
@@ -1251,7 +1723,7 @@ export function useEcommerceModals() {
           <>
             <div className="ec-detail-grid">
               <section className="ec-detail-section">
-                <h4>Product</h4>
+                <h4>{productsPage.singularName}</h4>
                 <strong>{entry.productName || "Archived product"}</strong>
                 <span>{entry.sku || "—"}</span>
               </section>
@@ -1271,7 +1743,7 @@ export function useEcommerceModals() {
                 </span>
               </section>
               <section className="ec-detail-section">
-                <h4>Supplier</h4>
+                <h4>{suppliersPage.singularName}</h4>
                 <strong>{entry.supplierName || "—"}</strong>
                 <span>Reference: {entry.referenceNumber || "—"}</span>
               </section>
@@ -1283,7 +1755,7 @@ export function useEcommerceModals() {
               {entry.purchaseCost !== undefined ? (
                 <section className="ec-detail-section">
                   <h4>Purchase cost</h4>
-                  <strong>{formatMoney(entry.purchaseCost)}</strong>
+                  <strong>{formatMoney(entry.purchaseCost, wsConfig.currencySymbol)}</strong>
                   <span>Per unit</span>
                 </section>
               ) : null}
@@ -1301,7 +1773,14 @@ export function useEcommerceModals() {
         ),
       });
     },
-    [state.stockHistory, openModal, closeModal]
+    [
+      state.stockHistory,
+      openModal,
+      closeModal,
+      productsPage.singularName,
+      suppliersPage.singularName,
+      wsConfig.currencySymbol,
+    ]
   );
 
   const openProductDetails = useCallback(
@@ -1314,6 +1793,7 @@ export function useEcommerceModals() {
         body: (
           <ProductDetailsModalBody
             productId={product.id}
+            officeId={officeId}
             onInspectTransaction={openStockTransaction}
           />
         ),
@@ -1324,30 +1804,32 @@ export function useEcommerceModals() {
         ),
       });
     },
-    [state.products, openModal, closeModal, openStockTransaction]
+    [state.products, openModal, closeModal, openStockTransaction, officeId]
   );
 
   const openProductForm = useCallback(
     (productId?: string) => {
       const isEditing = Boolean(productId && state.products.some((p) => p.id === productId));
       openModal({
-        title: isEditing ? "Edit product" : "Add product",
+        title: isEditing ? `Edit ${productsPage.singularName}` : `Add ${productsPage.singularName}`,
         containerClassName: "ec-product-modal",
-        content: <ProductFormModalContent productId={productId} />,
+        content: <ProductFormModalContent productId={productId} officeId={officeId} />,
       });
     },
-    [state.products, openModal]
+    [state.products, openModal, officeId, productsPage.singularName]
   );
 
   const openCustomerForm = useCallback(
     (customerId?: string) => {
       const isEditing = Boolean(customerId && state.customers.some((c) => c.id === customerId));
       openModal({
-        title: isEditing ? "Edit customer" : "Add customer",
-        content: <CustomerFormModalContent customerId={customerId} />,
+        title: isEditing
+          ? `Edit ${customersPage.singularName}`
+          : `Add ${customersPage.singularName}`,
+        content: <CustomerFormModalContent customerId={customerId} officeId={officeId} />,
       });
     },
-    [state.customers, openModal]
+    [state.customers, openModal, officeId, customersPage.singularName]
   );
 
   const openCustomerDetails = useCallback(
@@ -1355,6 +1837,7 @@ export function useEcommerceModals() {
       const customer = state.customers.find((c) => c.id === customerId);
       if (!customer) return;
       const relatedOrders = state.orders.filter((o) => o.customerId === customer.id);
+      const canEdit = customersPage.actions.edit !== false;
       openModal({
         title: `${customer.name} details`,
         body: (
@@ -1373,17 +1856,18 @@ export function useEcommerceModals() {
                 <span>{customer.address}</span>
               </section>
               <section className="ec-detail-section">
-                <h4>Customer ID</h4>
+                <h4>{customersPage.singularName} ID</h4>
                 <span>{customer.id}</span>
               </section>
             </div>
+            <CustomFieldsDetailsGrid fields={customersPage.fields} values={customer.customFields} />
             <section className="ec-product-reviews ec-detail-items">
               <div className="ec-review-section-heading">
                 <div>
-                  <h3>Order history</h3>
+                  <h3>{ordersPage.singularName} history</h3>
                   <p>
                     {relatedOrders.length} {relatedOrders.length === 1 ? "order" : "orders"}{" "}
-                    associated with this customer.
+                    associated with this {customersPage.singularName.toLowerCase()}.
                   </p>
                 </div>
               </div>
@@ -1393,15 +1877,15 @@ export function useEcommerceModals() {
                     <div key={order.id} className="ec-review-card ec-customer-order">
                       <strong>{order.id}</strong>
                       <span>{formatDate(order.date)}</span>
-                      <span>{formatMoney(order.total)}</span>
+                      <span>{formatMoney(order.total, wsConfig.currencySymbol)}</span>
                       <StatusPill status={order.status} />
                     </div>
                   ))}
                 </div>
               ) : (
                 <div className="ec-review-empty">
-                  <strong>No orders yet</strong>
-                  <span>Future orders will appear here.</span>
+                  <strong>No {ordersPage.pluralName.toLowerCase()} yet</strong>
+                  <span>Future {ordersPage.pluralName.toLowerCase()} will appear here.</span>
                 </div>
               )}
             </section>
@@ -1412,18 +1896,29 @@ export function useEcommerceModals() {
             <button type="button" className="btn btn-secondary" onClick={closeModal}>
               Close
             </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => openCustomerForm(customer.id)}
-            >
-              Edit customer
-            </button>
+            {canEdit ? (
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => openCustomerForm(customer.id)}
+              >
+                Edit {customersPage.singularName}
+              </button>
+            ) : null}
           </>
         ),
       });
     },
-    [state.customers, state.orders, openModal, closeModal, openCustomerForm]
+    [
+      state.customers,
+      state.orders,
+      openModal,
+      closeModal,
+      openCustomerForm,
+      customersPage,
+      ordersPage,
+      wsConfig.currencySymbol,
+    ]
   );
 
   const openStockForm = useCallback(
@@ -1433,10 +1928,12 @@ export function useEcommerceModals() {
       openModal({
         title: `${action === "add" ? "Add stock" : "Reduce stock"} · ${product.name}`,
         size: "lg",
-        content: <StockFormModalContent initialProductId={product.id} action={action} />,
+        content: (
+          <StockFormModalContent initialProductId={product.id} action={action} officeId={officeId} />
+        ),
       });
     },
-    [state.products, openModal]
+    [state.products, openModal, officeId]
   );
 
   const openStockHistory = useCallback(
@@ -1470,12 +1967,14 @@ export function useEcommerceModals() {
     (supplierId?: string) => {
       const isEditing = Boolean(supplierId && state.suppliers.some((s) => s.id === supplierId));
       openModal({
-        title: isEditing ? "Edit supplier" : "Add supplier",
+        title: isEditing
+          ? `Edit ${suppliersPage.singularName}`
+          : `Add ${suppliersPage.singularName}`,
         size: "lg",
-        content: <SupplierFormModalContent supplierId={supplierId} />,
+        content: <SupplierFormModalContent supplierId={supplierId} officeId={officeId} />,
       });
     },
-    [state.suppliers, openModal]
+    [state.suppliers, openModal, officeId, suppliersPage.singularName]
   );
 
   const openSupplierDetails = useCallback(
@@ -1493,15 +1992,16 @@ export function useEcommerceModals() {
         (sum, entry) => sum + (entry.purchaseCost || 0) * Math.max(0, entry.change),
         0
       );
+      const canEdit = suppliersPage.actions.edit !== false;
 
       openModal({
-        title: `${supplier.name} supplier details`,
+        title: `${supplier.name} details`,
         size: "lg",
         body: (
           <>
             <div className="ec-detail-grid">
               <section className="ec-detail-section">
-                <h4>Supplier information</h4>
+                <h4>{suppliersPage.singularName} information</h4>
                 <strong>{supplier.name}</strong>
                 <span>
                   <StatusPill status={supplier.status} />
@@ -1516,13 +2016,13 @@ export function useEcommerceModals() {
               </section>
               <section className="ec-detail-section">
                 <h4>Purchase summary</h4>
-                <strong>{formatMoney(totalPurchases)}</strong>
+                <strong>{formatMoney(totalPurchases, wsConfig.currencySymbol)}</strong>
                 <span>
                   {receipts.length} stock receipt{receipts.length === 1 ? "" : "s"}
                 </span>
               </section>
               <section className="ec-detail-section">
-                <h4>Supplied products</h4>
+                <h4>Supplied {productsPage.pluralName.toLowerCase()}</h4>
                 <strong>{suppliedProducts.length}</strong>
                 <span>
                   {suppliedProducts.map((p) => p?.name).filter(Boolean).join(", ") ||
@@ -1534,6 +2034,7 @@ export function useEcommerceModals() {
               <h4>Notes</h4>
               <span>{supplier.notes || "No notes"}</span>
             </section>
+            <CustomFieldsDetailsGrid fields={suppliersPage.fields} values={supplier.customFields} />
             <section className="ec-detail-section ec-detail-items">
               <h4>Recent stock receipts</h4>
               {receipts.length ? (
@@ -1542,7 +2043,7 @@ export function useEcommerceModals() {
                     <thead>
                       <tr>
                         <th>Reference</th>
-                        <th>Product</th>
+                        <th>{productsPage.singularName}</th>
                         <th>Quantity</th>
                         <th>Date</th>
                       </tr>
@@ -1570,22 +2071,35 @@ export function useEcommerceModals() {
             <button type="button" className="btn btn-secondary" onClick={closeModal}>
               Close
             </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => openSupplierForm(supplier.id)}
-            >
-              Edit supplier
-            </button>
+            {canEdit ? (
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => openSupplierForm(supplier.id)}
+              >
+                Edit {suppliersPage.singularName}
+              </button>
+            ) : null}
           </>
         ),
       });
     },
-    [state.suppliers, state.stockHistory, state.products, openModal, closeModal, openSupplierForm]
+    [
+      state.suppliers,
+      state.stockHistory,
+      state.products,
+      openModal,
+      closeModal,
+      openSupplierForm,
+      suppliersPage,
+      productsPage,
+      wsConfig.currencySymbol,
+    ]
   );
 
   return {
     openOrderDetails,
+    openCreateOrder,
     openProductDetails,
     openProductForm,
     openCustomerDetails,

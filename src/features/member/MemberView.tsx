@@ -27,7 +27,7 @@ export function MemberView({ userId }: { userId: string }) {
   };
   const office = store.getOfficeById(officeStaffEntry.officeId) || {
     id: "off_ctg_port",
-    name: "Chittagong Port Office",
+    name: "Chittagong Store",
   };
   const tenant = store.getTenantById(officeStaffEntry.tenantId) || {
     id: "ten_sst",

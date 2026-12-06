@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { mapHashToPath, parseRouteFromPathname, routes } from "../routes";
+import { DataStore } from "../data-store";
+import { getWorkspacePageTitle, mapHashToPath, parseRouteFromPathname, routes } from "../routes";
+import { buildWorkspaceContext, getSidebarConfig } from "../workspace-config";
 
 describe("App Router paths & legacy hash mapping", () => {
   it("parses workspace, context IDs, and view names from Next.js pathnames", () => {
@@ -48,6 +50,10 @@ describe("App Router paths & legacy hash mapping", () => {
     expect(mapHashToPath("#office-config/invoice-templates")).toBe(
       routes.officeConfig("ten_sst", "off_ctg_port", "invoice-templates")
     );
+    expect(mapHashToPath("#office-config/workflows")).toBe(
+      routes.officeConfig("ten_sst", "off_ctg_port", "workflows")
+    );
+    expect(getWorkspacePageTitle("office-config", "workflows")).toBeNull();
     expect(mapHashToPath("#profile?tab=security&ws=tenant")).toBe(
       routes.profile("security", "tenant")
     );
@@ -77,5 +83,51 @@ describe("App Router paths & legacy hash mapping", () => {
       deptId: "dept_mgl",
       userId: "usr_karim",
     });
+  });
+
+  it("mirrors office sidebar items into office-config and hides customize-fields and plans", () => {
+    const store = new DataStore();
+
+    const ecomCtx = buildWorkspaceContext(store, "office-config", "customers-config", {
+      tenantId: "ten_sst",
+      officeId: "off_ctg_port",
+    });
+    const ecomLabels = getSidebarConfig(ecomCtx).items.map((i) => i.label);
+    expect(ecomLabels).toEqual([
+      "Overview",
+      "Workflows",
+      "Invoice Templates",
+      "Roles and Permissions",
+      "Dashboard Config",
+      "Customers Config",
+      "Products Config",
+      "Inventory Config",
+      "Suppliers Config",
+      "Orders Config",
+      "Staffs Config",
+    ]);
+    expect(ecomLabels).not.toContain("Customize fields");
+    expect(ecomLabels).not.toContain("Plans and Entitlement");
+
+    const stdCtx = buildWorkspaceContext(store, "office-config", "clients-config", {
+      tenantId: "ten_sst",
+      officeId: "off_mgl_port",
+    });
+    const stdLabels = getSidebarConfig(stdCtx).items.map((i) => i.label);
+    expect(stdLabels).toEqual([
+      "Overview",
+      "Workflows",
+      "Invoice Templates",
+      "Roles and Permissions",
+      "Dashboard Config",
+      "Clients Config",
+      "Files Config",
+      "Financials Config",
+      "Staffs Config",
+    ]);
+
+    expect(getWorkspacePageTitle("office-config", "customers-config")).toBe("Customers Config");
+    expect(getWorkspacePageTitle("office-config", "inventory-config")).toBe("Inventory Config");
+    expect(getWorkspacePageTitle("office-config", "staffs-config")).toBe("Staffs Config");
   });
 });

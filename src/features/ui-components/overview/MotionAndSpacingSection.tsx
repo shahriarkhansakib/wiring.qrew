@@ -3,8 +3,11 @@
 import React, { useState } from "react";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Button, QrewIcon } from "@/components/ui";
+import { BREAKPOINTS } from "@/lib/breakpoints";
 import {
   CONTROL_SIZE_TOKENS,
+  ICON_SIZE_TOKENS,
+  LAYER_Z_TOKENS,
   MOTION_DURATION_TOKENS,
   MOTION_EASE_TOKENS,
   SPACING_TOKENS,
@@ -94,8 +97,8 @@ export function MotionAndSpacingSection({
   onResetUiToken,
 }: MotionAndSpacingSectionProps) {
   const { showToast } = useUiFeedback();
-  const [selectedDurationKey, setSelectedDurationKey] = useState("--duration-slow");
-  const [selectedEaseKey, setSelectedEaseKey] = useState("--ease-standard");
+  const [selectedDurationKey, setSelectedDurationKey] = useState("--motion-duration-slow");
+  const [selectedEaseKey, setSelectedEaseKey] = useState("--motion-ease-standard");
   const [motionAtEnd, setMotionAtEnd] = useState(false);
 
   const selectedDuration =
@@ -227,12 +230,12 @@ export function MotionAndSpacingSection({
         </div>
       </section>
 
-      {/* Spacing & Control Sizing */}
+      {/* Spacing, Sizing, Layers & Breakpoints */}
       <section id="spacing" className="design-ref-section" aria-labelledby="spacing-heading">
         <SectionHeading
           id="spacing-heading"
-          title="Spacing & Control Sizing"
-          info="4px rhythm spacing scale and standardized interactive control heights applied across Button, Input, and Select."
+          title="Spacing, Sizing & Layers"
+          info="4px rhythm spacing, interactive control heights (44px on coarse pointers), icon sizes, z-index layer stack, and responsive breakpoints."
         />
 
         <div className="design-token-groups">
@@ -259,6 +262,24 @@ export function MotionAndSpacingSection({
 
           <div className="design-token-group">
             <div className="design-token-group-head">
+              <h3 className="design-token-group-title">Icon Sizes</h3>
+              <span className="design-token-group-count">{ICON_SIZE_TOKENS.length}</span>
+            </div>
+            <TokenTileGrid
+              items={ICON_SIZE_TOKENS}
+              uiTokenOverrides={uiTokenOverrides}
+              onChangeUiToken={onChangeUiToken}
+              onResetUiToken={onResetUiToken}
+              onCopyToken={(k) => void copyToken(k)}
+              renderPreview={(item) => {
+                const px = parseInt(item.defaultValue, 10) || 16;
+                return <QrewIcon name="settings" size={px} />;
+              }}
+            />
+          </div>
+
+          <div className="design-token-group">
+            <div className="design-token-group-head">
               <h3 className="design-token-group-title">Spacing Scale</h3>
               <span className="design-token-group-count">{SPACING_TOKENS.length}</span>
             </div>
@@ -277,6 +298,39 @@ export function MotionAndSpacingSection({
                 </span>
               )}
             />
+          </div>
+
+          <div className="design-token-group">
+            <div className="design-token-group-head">
+              <h3 className="design-token-group-title">Layers (Z-Index)</h3>
+              <span className="design-token-group-count">{LAYER_Z_TOKENS.length}</span>
+            </div>
+            <TokenTileGrid
+              items={LAYER_Z_TOKENS}
+              uiTokenOverrides={uiTokenOverrides}
+              onChangeUiToken={onChangeUiToken}
+              onResetUiToken={onResetUiToken}
+              onCopyToken={(k) => void copyToken(k)}
+            />
+          </div>
+
+          <div className="design-token-group">
+            <div className="design-token-group-head">
+              <h3 className="design-token-group-title">Breakpoints</h3>
+              <span className="design-token-group-count">{Object.keys(BREAKPOINTS).length}</span>
+            </div>
+            <ul className="design-token-grid">
+              {Object.entries(BREAKPOINTS).map(([key, px]) => (
+                <li key={key} className="design-token-item">
+                  <div className="design-token-info">
+                    <div className="design-token-top-row">
+                      <code className="design-mono-code">BREAKPOINTS.{key}</code>
+                    </div>
+                    <span className="design-muted-meta">&gt;= {px}px</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>

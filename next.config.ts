@@ -1,27 +1,58 @@
 import type { NextConfig } from "next";
 
+/**
+ * Static export for GitHub Pages is opt-in via STATIC_EXPORT=true so local
+ * `pnpm dev` / `pnpm build` keep server redirects and the root base path.
+ * NEXT_PUBLIC_BASE_PATH is the repo sub-path, e.g. "/wiring.qrew".
+ */
+const isStaticExport = process.env.STATIC_EXPORT === "true";
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || undefined;
+
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Cache Components and partial prefetching enable PPR, which `output: "export"`
+  // rejects. The app uses no "use cache" APIs, so export loses nothing here.
+  cacheComponents: !isStaticExport,
+  partialPrefetching: !isStaticExport,
   reactCompiler: true,
-  async redirects() {
-    return [
-      { source: "/platform", destination: "/platform/overview", permanent: false },
-      { source: "/super-admin", destination: "/super-admin/overview", permanent: false },
-      { source: "/tenant", destination: "/tenant/ten_sst/overview", permanent: false },
-      { source: "/tenant/:tenantId", destination: "/tenant/:tenantId/overview", permanent: false },
-      { source: "/tenant-super-admin", destination: "/tenant-super-admin/ten_sst/overview", permanent: false },
-      {
-        source: "/tenant-super-admin/:tenantId",
-        destination: "/tenant-super-admin/:tenantId/overview",
-        permanent: false,
+  turbopack: {
+    root: process.cwd(),
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
       },
-      { source: "/tenant-landing", destination: "/tenant-landing/ten_sst", permanent: false },
-      { source: "/ui-components", destination: "/ui-components/design-system", permanent: false },
-      { source: "/ui-components/overview", destination: "/ui-components/design-system", permanent: false },
-    ];
+    },
   },
+  ...(isStaticExport
+    ? {
+        output: "export" as const,
+        basePath,
+        trailingSlash: true,
+        images: { unoptimized: true },
+      }
+    : {
+        async redirects() {
+          return [
+            { source: "/platform", destination: "/platform/overview", permanent: false },
+            { source: "/super-admin", destination: "/super-admin/overview", permanent: false },
+            { source: "/tenant", destination: "/tenant/ten_sst/overview", permanent: false },
+            { source: "/tenant/:tenantId", destination: "/tenant/:tenantId/overview", permanent: false },
+            {
+              source: "/tenant-super-admin",
+              destination: "/tenant-super-admin/ten_sst/overview",
+              permanent: false,
+            },
+            {
+              source: "/tenant-super-admin/:tenantId",
+              destination: "/tenant-super-admin/:tenantId/overview",
+              permanent: false,
+            },
+            { source: "/tenant-landing", destination: "/tenant-landing/ten_sst", permanent: false },
+            { source: "/ui-components", destination: "/ui-components/design-system", permanent: false },
+            { source: "/ui-components/overview", destination: "/ui-components/design-system", permanent: false },
+          ];
+        },
+      }),
 };
 
 export default nextConfig;

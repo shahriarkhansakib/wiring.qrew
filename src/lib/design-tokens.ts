@@ -106,6 +106,18 @@ export const TYPE_ROLE_SPECS: TypeRoleSpec[] = [
     defaultTracking: "0em",
   },
   {
+    id: "table",
+    label: "Table / Dense",
+    sizeToken: "--type-table-size",
+    lhToken: "--type-table-lh",
+    weightToken: "--type-table-weight",
+    trackingToken: "--type-table-tracking",
+    defaultSize: "13px",
+    defaultLh: "1.4",
+    defaultWeight: "400",
+    defaultTracking: "0em",
+  },
+  {
     id: "body",
     label: "Body",
     sizeToken: "--type-body-size",
@@ -181,22 +193,31 @@ export const TYPE_ROLE_SPECS: TypeRoleSpec[] = [
 ];
 
 export const MOTION_DURATION_TOKENS: UiTokenMeta[] = [
-  { key: "--duration-instant", label: "Instant", defaultValue: "80ms" },
-  { key: "--duration-fast", label: "Fast", defaultValue: "150ms" },
-  { key: "--duration-normal", label: "Normal", defaultValue: "220ms" },
-  { key: "--duration-slow", label: "Slow", defaultValue: "320ms" },
+  { key: "--motion-duration-fast", label: "Fast", defaultValue: "120ms" },
+  { key: "--motion-duration-base", label: "Base", defaultValue: "200ms" },
+  { key: "--motion-duration-slow", label: "Slow", defaultValue: "280ms" },
 ];
 
 export const MOTION_EASE_TOKENS: UiTokenMeta[] = [
-  { key: "--ease-standard", label: "Standard", defaultValue: "cubic-bezier(0.2, 0, 0, 1)" },
-  { key: "--ease-out", label: "Decelerate (Out)", defaultValue: "cubic-bezier(0.16, 1, 0.3, 1)" },
-  { key: "--ease-in", label: "Accelerate (In)", defaultValue: "cubic-bezier(0.4, 0, 1, 1)" },
-  { key: "--ease-spring", label: "Spring", defaultValue: "cubic-bezier(0.34, 1.56, 0.64, 1)" },
+  {
+    key: "--motion-ease-standard",
+    label: "Standard",
+    defaultValue: "cubic-bezier(0.2, 0, 0, 1)",
+  },
+  {
+    key: "--motion-ease-emphasized",
+    label: "Emphasized",
+    defaultValue: "cubic-bezier(0.16, 1, 0.3, 1)",
+  },
 ];
 
 export const SPACING_TOKENS: UiTokenMeta[] = [
+  { key: "--space-0", label: "0 · 0", defaultValue: "0" },
+  { key: "--space-0-5", label: "0.5 · 2px", defaultValue: "2px" },
   { key: "--space-1", label: "1 · 4px", defaultValue: "4px" },
+  { key: "--space-1-5", label: "1.5 · 6px", defaultValue: "6px" },
   { key: "--space-2", label: "2 · 8px", defaultValue: "8px" },
+  { key: "--space-2-5", label: "2.5 · 10px", defaultValue: "10px" },
   { key: "--space-3", label: "3 · 12px", defaultValue: "12px" },
   { key: "--space-4", label: "4 · 16px", defaultValue: "16px" },
   { key: "--space-5", label: "5 · 20px", defaultValue: "20px" },
@@ -204,10 +225,28 @@ export const SPACING_TOKENS: UiTokenMeta[] = [
   { key: "--space-8", label: "8 · 32px", defaultValue: "32px" },
   { key: "--space-10", label: "10 · 40px", defaultValue: "40px" },
   { key: "--space-12", label: "12 · 48px", defaultValue: "48px" },
+  { key: "--space-16", label: "16 · 64px", defaultValue: "64px" },
 ];
 
 export const CONTROL_SIZE_TOKENS: UiTokenMeta[] = [
-  { key: "--control-h-sm", label: "Small Height", defaultValue: "30px" },
-  { key: "--control-h-md", label: "Medium Height", defaultValue: "36px" },
-  { key: "--control-h-lg", label: "Large Height", defaultValue: "42px" },
+  { key: "--control-h-sm", label: "Small Height", defaultValue: "28px" },
+  { key: "--control-h-md", label: "Medium Height", defaultValue: "32px" },
+  { key: "--control-h-lg", label: "Large Height", defaultValue: "40px" },
+];
+
+export const ICON_SIZE_TOKENS: UiTokenMeta[] = [
+  { key: "--icon-sm", label: "Small Icon", defaultValue: "14px" },
+  { key: "--icon-md", label: "Medium Icon", defaultValue: "16px" },
+  { key: "--icon-lg", label: "Large Icon", defaultValue: "20px" },
+];
+
+export const LAYER_Z_TOKENS: UiTokenMeta[] = [
+  { key: "--z-raised", label: "Raised", defaultValue: "10" },
+  { key: "--z-sticky", label: "Sticky", defaultValue: "100" },
+  { key: "--z-dropdown", label: "Dropdown", defaultValue: "1000" },
+  { key: "--z-drawer", label: "Drawer", defaultValue: "1100" },
+  { key: "--z-modal", label: "Modal", defaultValue: "1200" },
+  { key: "--z-popover", label: "Popover", defaultValue: "1300" },
+  { key: "--z-toast", label: "Toast", defaultValue: "1400" },
+  { key: "--z-tooltip", label: "Tooltip", defaultValue: "1500" },
 ];

@@ -1,3 +1,4 @@
+import { assetPath } from "@/lib/asset-path";
 import type { DataStore } from "./data-store";
 import { DEFAULT_CONTEXT_IDS, routes } from "./routes";
 import type {
@@ -39,6 +40,7 @@ export function isTenantContextWorkspace(workspace: WorkspaceId): boolean {
 
 export interface WorkspaceRuntimeContext {
   store: DataStore;
+  version?: number;
   workspace: WorkspaceId;
   view: string;
   tenantId: string;
@@ -123,7 +125,25 @@ export function getPanelUserInfo(
   const { store, tenant, dept, userId } = ctx;
   let defaultInfo: PanelUserInfo;
 
-  if (workspace === "platform") {
+  if (workspace === "qrew-account") {
+    const holder = store.getAccountHolderUser();
+    const holderName = holder?.name || "Rafiqul Islam";
+    const holderEmail = holder?.email || "rafiqul.islam@meridian.com";
+    defaultInfo = {
+      name: holderName,
+      role: "Qrew Account",
+      email: holderEmail,
+      address: "Gulshan-2, Dhaka",
+      avatar:
+        holderName
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((p) => p.charAt(0).toUpperCase())
+          .join("") || "RI",
+      avatarBg: "var(--accent-default)",
+    };
+  } else if (workspace === "platform") {
     defaultInfo = {
       name: "Sakib",
       role: "Platform Admin",
@@ -236,7 +256,9 @@ export function getDomainBadge(
   if (options.isProfile) {
     const activeTab = options.profileTab || "profile";
     let domainText = `app.qrew.com/admin/setting/${activeTab}`;
-    if (workspace === "super-admin") {
+    if (workspace === "qrew-account") {
+      domainText = `app.qrew.com/account/setting/${activeTab}`;
+    } else if (workspace === "super-admin") {
       domainText = `app.qrew.com/super-admin/setting/${activeTab}`;
     } else if (workspace === "tenant" || workspace === "tenant-super-admin") {
       domainText = `app.${tenantName}.com/tenants/setting/${activeTab}`;
@@ -257,7 +279,10 @@ export function getDomainBadge(
   }
 
   let badgePath = "app.qrew.com/admin";
-  if (workspace === "platform") {
+  if (workspace === "qrew-account") {
+    const subPath = view === "tenants" ? "/tenants" : "/hub";
+    badgePath = `app.qrew.com/account${subPath}`;
+  } else if (workspace === "platform") {
     const subPath = view && view !== "overview" ? `/${view}` : "";
     badgePath = `app.qrew.com/admin${subPath}`;
   } else if (workspace === "super-admin") {
@@ -298,6 +323,19 @@ export interface SidebarNavItem {
   icon: IconName;
   active: boolean;
   dividerBefore?: boolean;
+  badge?: string | number;
+}
+
+export interface SidebarIdentityCard {
+  eyebrow: string;
+  name: string;
+  description: string;
+}
+
+export interface SidebarUserFooter {
+  initials: string;
+  name: string;
+  subtitle: string;
 }
 
 export interface SidebarFooterAction {
@@ -324,6 +362,8 @@ export interface SidebarConfig {
     emptyLabel?: string;
   } | null;
   items: SidebarNavItem[];
+  identityCard?: SidebarIdentityCard | null;
+  userFooter?: SidebarUserFooter | null;
   footerAction: SidebarFooterAction | null;
   backHref: string;
 }
@@ -333,11 +373,63 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
   const tenantDomain = getTenantDomain(store, tenantId);
   const tenantInitial = tenant ? tenant.name.charAt(0).toUpperCase() : "T";
 
+  if (workspace === "qrew-account") {
+    const holder = store.getAccountHolderUser();
+    const holderName = holder?.name || "Rafiqul Islam";
+    const holderEmail = holder?.email || "rafiqul.islam@meridian.com";
+    const initials =
+      holderName
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((p) => p.charAt(0).toUpperCase())
+        .join("") || "RI";
+    const orgCount = store.getTenantsForAccount(holder?.id, holderEmail).length;
+    return {
+      brandHome: "platform",
+      brandHref: routes.landing(),
+      logoImg: assetPath("/assets/logo.png"),
+      logoText: "Q",
+      logoBg: "transparent",
+      brandName: "Qrew",
+      brandBadge: "MAIN PLATFORM",
+      brandTitle: "Go to Platform Landing Page (qrew.com)",
+      picker: null,
+      identityCard: {
+        eyebrow: "PLATFORM IDENTITY",
+        name: holderName,
+        description: "Create organizations here, then open each dedicated tenant sub-platform.",
+      },
+      items: [
+        {
+          label: "Universal Hub",
+          href: routes.account("hub"),
+          icon: "overview",
+          active: view !== "tenants",
+        },
+        {
+          label: "My Tenants",
+          href: routes.account("tenants"),
+          icon: "tenants",
+          active: view === "tenants",
+          badge: orgCount,
+        },
+      ],
+      userFooter: {
+        initials,
+        name: holderName,
+        subtitle: `Signed in as ${holderEmail}`,
+      },
+      footerAction: null,
+      backHref: routes.account("hub"),
+    };
+  }
+
   if (workspace === "super-admin") {
     return {
       brandHome: "platform",
       brandHref: routes.landing(),
-      logoImg: "/assets/logo.png",
+      logoImg: assetPath("/assets/logo.png"),
       logoText: "Q",
       logoBg: "transparent",
       brandName: "Qrew",
@@ -455,22 +547,24 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           active: view === "qrew-profile",
         },
         {
-          label: "Setting",
-          href: routes.tenantSuperAdmin(tenantId, "setting"),
-          icon: "settings",
-          active: view === "setting" || view === "settings",
-        },
-        {
           label: "Domain Config",
           href: routes.tenantSuperAdmin(tenantId, "domain-config"),
           icon: "globe",
           active: view === "domain-config",
+          dividerBefore: true,
         },
         {
           label: "Company Profile",
           href: routes.tenantSuperAdmin(tenantId, "company-profile"),
           icon: "building",
           active: view === "company-profile",
+        },
+        {
+          label: "Setting",
+          href: routes.tenantSuperAdmin(tenantId, "setting"),
+          icon: "settings",
+          active: view === "setting" || view === "settings",
+          dividerBefore: true,
         },
       ],
       footerAction: {
@@ -490,6 +584,89 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
         allOffices.push({ value: o.id, label: o.name });
       });
     });
+
+    const wsConfig = store.getOfficeWorkspaceConfig(officeId, ctx.version);
+    const isEcommerceOffice = wsConfig.mode === "ecommerce";
+    const pages = wsConfig.pages;
+    const mirroredOfficeConfigItems: SidebarNavItem[] = isEcommerceOffice
+      ? [
+          {
+            label: `${pages.dashboard.sidebarLabel} Config`,
+            href: routes.officeConfig(tenantId, officeId, "dashboard-config"),
+            icon: "overview",
+            active: view === "dashboard-config",
+            dividerBefore: true,
+          },
+          {
+            label: `${pages.customers.sidebarLabel} Config`,
+            href: routes.officeConfig(tenantId, officeId, "customers-config"),
+            icon: "users",
+            active: view === "customers-config" || view === "clients-config",
+          },
+          {
+            label: `${pages.products.sidebarLabel} Config`,
+            href: routes.officeConfig(tenantId, officeId, "products-config"),
+            icon: "layers",
+            active: view === "products-config",
+          },
+          {
+            label: `${pages.inventory.sidebarLabel} Config`,
+            href: routes.officeConfig(tenantId, officeId, "inventory-config"),
+            icon: "archive",
+            active: view === "inventory-config",
+          },
+          {
+            label: `${pages.suppliers.sidebarLabel} Config`,
+            href: routes.officeConfig(tenantId, officeId, "suppliers-config"),
+            icon: "building",
+            active: view === "suppliers-config",
+          },
+          {
+            label: `${pages.orders.sidebarLabel} Config`,
+            href: routes.officeConfig(tenantId, officeId, "orders-config"),
+            icon: "invoice",
+            active: view === "orders-config",
+          },
+          {
+            label: `${pages.staffs.sidebarLabel} Config`,
+            href: routes.officeConfig(tenantId, officeId, "staffs-config"),
+            icon: "users",
+            active: view === "staffs-config",
+          },
+        ]
+      : [
+          {
+            label: `${pages.dashboard.sidebarLabel} Config`,
+            href: routes.officeConfig(tenantId, officeId, "dashboard-config"),
+            icon: "overview",
+            active: view === "dashboard-config",
+            dividerBefore: true,
+          },
+          {
+            label: `${pages.customers.sidebarLabel} Config`,
+            href: routes.officeConfig(tenantId, officeId, "clients-config"),
+            icon: "users",
+            active: view === "clients-config" || view === "customers-config",
+          },
+          {
+            label: `${pages.files.sidebarLabel} Config`,
+            href: routes.officeConfig(tenantId, officeId, "files-config"),
+            icon: "file",
+            active: view === "files-config",
+          },
+          {
+            label: `${pages.financials.sidebarLabel} Config`,
+            href: routes.officeConfig(tenantId, officeId, "financials-config"),
+            icon: "dollar",
+            active: view === "financials-config",
+          },
+          {
+            label: `${pages.staffs.sidebarLabel} Config`,
+            href: routes.officeConfig(tenantId, officeId, "staffs-config"),
+            icon: "users",
+            active: view === "staffs-config",
+          },
+        ];
 
     return {
       brandHome: "platform",
@@ -513,6 +690,12 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           active: view === "overview",
         },
         {
+          label: "Workflows",
+          href: routes.officeConfig(tenantId, officeId, "workflows"),
+          icon: "layers",
+          active: view === "workflows" || view === "qrewflow",
+        },
+        {
           label: "Invoice Templates",
           href: routes.officeConfig(tenantId, officeId, "invoice-templates"),
           icon: "invoice",
@@ -525,19 +708,7 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           icon: "shield",
           active: view === "roles-permissions" || view === "roles",
         },
-        {
-          label: "Customize fields",
-          href: routes.officeConfig(tenantId, officeId, "customize-fields"),
-          icon: "settings",
-          active: view === "customize-fields",
-          dividerBefore: true,
-        },
-        {
-          label: "Plans and Entitlement",
-          href: routes.officeConfig(tenantId, officeId, "plans-entitlements"),
-          icon: "layers",
-          active: view === "plans-entitlements" || view === "plans",
-        },
+        ...mirroredOfficeConfigItems,
       ],
       footerAction: {
         label: "← Platform Admin",
@@ -551,7 +722,114 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
 
   if (workspace === "office") {
     const officesInTenant = tenant ? store.getOfficesByTenant(tenant.id) : [];
-    const isEcommerceOffice = office?.id === "off_ctg_port";
+    const wsConfig = store.getOfficeWorkspaceConfig(officeId, ctx.version);
+    const isEcommerceOffice = wsConfig.mode === "ecommerce";
+    const pages = wsConfig.pages;
+
+    const rawOfficeItems: Array<SidebarNavItem & { enabled: boolean }> = isEcommerceOffice
+      ? [
+          {
+            enabled: pages.dashboard.enabled,
+            label: pages.dashboard.sidebarLabel,
+            href: routes.office(tenantId, officeId, "dashboard"),
+            icon: "overview",
+            active: view === "dashboard" || view === "overview",
+          },
+          {
+            enabled: pages.customers.enabled,
+            label: pages.customers.sidebarLabel,
+            href: routes.office(tenantId, officeId, "clients"),
+            icon: "users",
+            active: view === "clients",
+            dividerBefore: true,
+          },
+          {
+            enabled: pages.products.enabled,
+            label: pages.products.sidebarLabel,
+            href: routes.office(tenantId, officeId, "products"),
+            icon: "layers",
+            active: view === "products",
+          },
+          {
+            enabled: pages.inventory.enabled,
+            label: pages.inventory.sidebarLabel,
+            href: routes.office(tenantId, officeId, "inventory"),
+            icon: "archive",
+            active: view === "inventory",
+          },
+          {
+            enabled: pages.suppliers.enabled,
+            label: pages.suppliers.sidebarLabel,
+            href: routes.office(tenantId, officeId, "suppliers"),
+            icon: "building",
+            active: view === "suppliers",
+          },
+          {
+            enabled: pages.orders.enabled,
+            label: pages.orders.sidebarLabel,
+            href: routes.office(tenantId, officeId, "orders"),
+            icon: "invoice",
+            active: view === "orders",
+          },
+          {
+            enabled: pages.staffs.enabled,
+            label: pages.staffs.sidebarLabel,
+            href: routes.office(tenantId, officeId, "staffs"),
+            icon: "users",
+            active: view === "staffs" || view === "staff",
+            dividerBefore: true,
+          },
+        ]
+      : [
+          {
+            enabled: pages.dashboard.enabled,
+            label: pages.dashboard.sidebarLabel,
+            href: routes.office(tenantId, officeId, "dashboard"),
+            icon: "overview",
+            active: view === "dashboard" || view === "overview",
+          },
+          {
+            enabled: pages.customers.enabled,
+            label: pages.customers.sidebarLabel,
+            href: routes.office(tenantId, officeId, "clients"),
+            icon: "users",
+            active: view === "clients",
+            dividerBefore: true,
+          },
+          {
+            enabled: pages.files.enabled,
+            label: pages.files.sidebarLabel,
+            href: routes.office(tenantId, officeId, "files"),
+            icon: "file",
+            active: view === "files",
+          },
+          {
+            enabled: pages.financials.enabled,
+            label: pages.financials.sidebarLabel,
+            href: routes.office(tenantId, officeId, "financials"),
+            icon: "dollar",
+            active: view === "financials",
+          },
+          {
+            enabled: pages.staffs.enabled,
+            label: pages.staffs.sidebarLabel,
+            href: routes.office(tenantId, officeId, "staffs"),
+            icon: "users",
+            active: view === "staffs" || view === "staff",
+            dividerBefore: true,
+          },
+        ];
+
+    const visibleItems: SidebarNavItem[] = rawOfficeItems
+      .filter((item) => item.enabled)
+      .map((item) => ({
+        label: item.label,
+        href: item.href,
+        icon: item.icon,
+        active: item.active,
+        ...(item.dividerBefore ? { dividerBefore: true } : {}),
+      }));
+
     return {
       brandHome: "tenant",
       brandHref: routes.tenantLanding(tenantId),
@@ -559,7 +837,7 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
       logoText: tenant ? tenant.name.charAt(0).toUpperCase() : "S",
       logoBg: "var(--accent-default)",
       brandName: tenant ? tenant.name : "SST",
-      brandBadge: office ? office.name : "Chittagong Port Office",
+      brandBadge: office ? office.name : "Chittagong Store",
       brandTitle: `Go to ${tenant ? tenant.name : "Tenant"} Landing Page (${tenantDomain})`,
       picker: {
         label: "",
@@ -567,87 +845,7 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
         options: officesInTenant.map((o) => ({ value: o.id, label: o.name })),
         emptyLabel: "No offices created",
       },
-      items: isEcommerceOffice
-        ? [
-            {
-              label: "Dashboard",
-              href: routes.office(tenantId, officeId, "dashboard"),
-              icon: "overview",
-              active: view === "dashboard" || view === "overview",
-            },
-            {
-              label: "Customers",
-              href: routes.office(tenantId, officeId, "clients"),
-              icon: "users",
-              active: view === "clients",
-              dividerBefore: true,
-            },
-            {
-              label: "Products",
-              href: routes.office(tenantId, officeId, "products"),
-              icon: "layers",
-              active: view === "products",
-            },
-            {
-              label: "Inventory",
-              href: routes.office(tenantId, officeId, "inventory"),
-              icon: "archive",
-              active: view === "inventory",
-            },
-            {
-              label: "Suppliers",
-              href: routes.office(tenantId, officeId, "suppliers"),
-              icon: "building",
-              active: view === "suppliers",
-            },
-            {
-              label: "Orders",
-              href: routes.office(tenantId, officeId, "orders"),
-              icon: "invoice",
-              active: view === "orders",
-            },
-            {
-              label: "Staffs",
-              href: routes.office(tenantId, officeId, "staffs"),
-              icon: "users",
-              active: view === "staffs" || view === "staff",
-              dividerBefore: true,
-            },
-          ]
-        : [
-            {
-              label: "Dashboard",
-              href: routes.office(tenantId, officeId, "dashboard"),
-              icon: "overview",
-              active: view === "dashboard" || view === "overview",
-            },
-            {
-              label: "Clients",
-              href: routes.office(tenantId, officeId, "clients"),
-              icon: "users",
-              active: view === "clients",
-              dividerBefore: true,
-            },
-            {
-              label: "Files",
-              href: routes.office(tenantId, officeId, "files"),
-              icon: "file",
-              active: view === "files",
-            },
-            {
-              label: "Financials",
-              href: routes.office(tenantId, officeId, "financials"),
-              icon: "dollar",
-              active: view === "financials",
-            },
-            {
-              label: "Staffs",
-              href: routes.office(tenantId, officeId, "staffs"),
-              icon: "users",
-              active: view === "staffs" || view === "staff",
-              dividerBefore: true,
-            },
-          ],
+      items: visibleItems,
       footerAction: isEcommerceOffice
         ? null
         : {
@@ -663,7 +861,7 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
 
   if (workspace === "office-admin") {
     const officesInTenant = tenant ? store.getOfficesByTenant(tenant.id) : [];
-    const officeName = office ? office.name : "Chittagong Port Office";
+    const officeName = office ? office.name : "Chittagong Store";
     return {
       brandHome: "tenant",
       brandHref: routes.tenantLanding(tenantId),
@@ -784,7 +982,7 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
     return {
       brandHome: "platform",
       brandHref: routes.landing(),
-      logoImg: "/assets/logo.png",
+      logoImg: assetPath("/assets/logo.png"),
       logoText: "Q",
       logoBg: "transparent",
       brandName: "Qrew",
@@ -814,7 +1012,7 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
   return {
     brandHome: "platform",
     brandHref: routes.landing(),
-    logoImg: "/assets/logo.png",
+    logoImg: assetPath("/assets/logo.png"),
     logoText: "Q",
     logoBg: "transparent",
     brandName: "Qrew",

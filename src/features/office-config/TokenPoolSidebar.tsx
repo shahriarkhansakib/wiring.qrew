@@ -1,11 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { formatCurrency, type EvaluatedToken } from "@/lib/dag-formula-engine";
-import { routes } from "@/lib/routes";
 import type { InvoiceTemplate, PremadeDeliverable } from "@/lib/types";
 import { applyOperationalFileToTemplate, cloneTemplate } from "./header-grid";
 import { AddConstantModalContent } from "./StudioModals";
@@ -34,7 +32,6 @@ const EXPENSE_CATEGORY_TOKENS = [
 
 export function TokenPoolSidebar({
   officeId,
-  tenantId,
   template,
   evaluatedTokens,
   sidebarOpen,
@@ -266,14 +263,6 @@ export function TokenPoolSidebar({
                     <span className="token-pill-val">{cat.label}</span>
                   </button>
                 ))}
-              </div>
-              <div style={{ marginTop: 6, fontSize: 11, color: "var(--text-muted)" }}>
-                <Link
-                  href={routes.officeConfig(tenantId, officeId, "customize-fields")}
-                  style={{ color: "var(--text-link)", textDecoration: "none" }}
-                >
-                  Manage categories in Customize Fields &nearr;
-                </Link>
               </div>
             </div>
 

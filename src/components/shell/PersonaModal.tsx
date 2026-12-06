@@ -50,7 +50,7 @@ const DEMO_PERSONAS: DemoPersona[] = [
     roleLabel: "Office Supervisor",
     badgeClass: "persona-role-badge badge-role office",
     avatarBg: "var(--status-info)",
-    description: "Chittagong Port Office, departments, and on-site staff deployment.",
+    description: "Chittagong Store, departments, and on-site staff deployment.",
     buttonLabel: "Enter as Office Admin",
     href: routes.office("ten_sst", "off_ctg_port", "overview"),
   },

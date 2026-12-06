@@ -19,8 +19,32 @@ export function StatusBadge({ status }: { status?: string }) {
   );
 }
 
-export function RoleBadge({ roleName, level = "tenant" }: { roleName: string; level?: string }) {
-  return <span className={`badge-role ${level}`}>{roleName}</span>;
+export function RoleBadge({
+  roleName,
+  level = "tenant",
+  color,
+}: {
+  roleName: string;
+  level?: string;
+  color?: string | null;
+}) {
+  return (
+    <span className={`badge-role ${level}`} style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-1-5)" }}>
+      {color ? (
+        <span
+          aria-hidden="true"
+          style={{
+            width: "var(--space-2)",
+            height: "var(--space-2)",
+            borderRadius: "var(--radius-full)",
+            backgroundColor: color,
+            flexShrink: 0,
+          }}
+        />
+      ) : null}
+      <span>{roleName}</span>
+    </span>
+  );
 }
 
 export function ActionBadge({ action }: { action: string }) {
@@ -48,18 +72,24 @@ export function EmptyState({
       </div>
       <div className="empty-title">{title}</div>
       <div className="empty-desc">{description}</div>
-      {action ? <div style={{ marginTop: "6px" }}>{action}</div> : null}
+      {action ? <div style={{ marginTop: "var(--space-1-5)" }}>{action}</div> : null}
     </div>
   );
 }
 
 export function BlankTitledPage({ title }: { title: string }) {
   return (
-    <div className="page-header" style={{ marginBottom: "24px" }}>
+    <div className="page-header" style={{ marginBottom: "var(--space-6)" }}>
       <div className="page-title-group">
         <h1
           className="page-title"
-          style={{ fontSize: "24px", fontWeight: 700, color: "var(--text-primary)", margin: 0 }}
+          style={{
+            fontSize: "var(--type-h1-size)",
+            lineHeight: "var(--type-h1-lh)",
+            fontWeight: "var(--weight-bold)",
+            color: "var(--text-primary)",
+            margin: 0,
+          }}
         >
           {title}
         </h1>

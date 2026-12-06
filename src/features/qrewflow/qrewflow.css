@@ -1,0 +1,536 @@
+.qrewflow-root {
+  color-scheme: light;
+  --background: #f7f8fb;
+  --foreground: #1e293b;
+  --surface: #ffffff;
+  --surface-muted: #f8fafc;
+  --border: #e2e8f0;
+  --font-sans: Arial, Helvetica, sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --radius-xs: 0.125rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+html[data-mode="dark"] .qrewflow-root,
+.qrewflow-root[data-qrewflow-theme="dark"] {
+  color-scheme: dark;
+  --background: #0c111a;
+  --foreground: #e2e8f0;
+  --surface: #151d29;
+  --surface-muted: #101722;
+  --border: #2b3646;
+}
+
+@layer base {
+  .qrewflow-root *,
+  .qrewflow-root ::after,
+  .qrewflow-root ::before,
+  .qrewflow-root ::backdrop,
+  .qrewflow-root ::file-selector-button {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+  }
+
+  .qrewflow-root h1,
+  .qrewflow-root h2,
+  .qrewflow-root h3,
+  .qrewflow-root h4,
+  .qrewflow-root h5,
+  .qrewflow-root h6 {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+
+  .qrewflow-root a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .qrewflow-root ol,
+  .qrewflow-root ul {
+    list-style: none;
+  }
+
+  .qrewflow-root table {
+    text-indent: 0;
+    border-color: inherit;
+    border-collapse: collapse;
+  }
+
+  .qrewflow-root img,
+  .qrewflow-root svg {
+    display: block;
+    vertical-align: middle;
+  }
+
+  .qrewflow-root button,
+  .qrewflow-root input,
+  .qrewflow-root select {
+    font: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border-radius: 0;
+    background-color: transparent;
+  }
+
+  .qrewflow-root button {
+    cursor: pointer;
+  }
+
+  .qrewflow-root button:disabled {
+    cursor: not-allowed;
+  }
+
+  .qrewflow-root ::placeholder {
+    opacity: 1;
+    color: color-mix(in oklab, currentcolor 50%, transparent);
+  }
+}
+
+.qrewflow-root,
+.qrewflow-root header,
+.qrewflow-root aside,
+.qrewflow-root footer,
+.qrewflow-root .state-node,
+.qrewflow-root .workflow-canvas .react-flow__controls {
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease;
+}
+
+.qrewflow-root .icon-button {
+  display: flex;
+  height: 30px;
+  width: 30px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: #64748b;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.qrewflow-root .icon-button:hover {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.qrewflow-root .theme-icon-dark {
+  display: none;
+}
+
+html[data-mode="dark"] .qrewflow-root .theme-icon-light,
+.qrewflow-root[data-qrewflow-theme="dark"] .theme-icon-light {
+  display: none;
+}
+
+html[data-mode="dark"] .qrewflow-root .theme-icon-dark,
+.qrewflow-root[data-qrewflow-theme="dark"] .theme-icon-dark {
+  display: block;
+}
+
+.qrewflow-root .workflow-canvas .react-flow__controls {
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: white;
+  box-shadow: 0 2px 8px rgb(15 23 42 / 7%);
+}
+
+.qrewflow-root .workflow-canvas .react-flow__controls-button {
+  width: 28px;
+  height: 28px;
+  border-bottom-color: #f1f5f9;
+  background: white;
+  fill: #64748b;
+}
+
+.qrewflow-root .workflow-canvas .react-flow__controls-button:hover {
+  background: #f8fafc;
+}
+
+.qrewflow-root .workflow-canvas .react-flow__node {
+  border-radius: 12px;
+}
+
+.qrewflow-root .workflow-canvas .state-node[data-state-type="initial"] {
+  border-color: #10b981;
+  background-color: #ecfdf5;
+  color: #064e3b;
+}
+
+.qrewflow-root .workflow-canvas .state-node[data-state-type="intermediate"] {
+  border-color: #3b82f6;
+  background-color: #eff6ff;
+  color: #1e3a8a;
+}
+
+.qrewflow-root .workflow-canvas .state-node[data-state-type="final"] {
+  border-color: #8b5cf6;
+  background-color: #f5f3ff;
+  color: #4c1d95;
+}
+
+.qrewflow-root .workflow-canvas .state-node[data-selected="true"] {
+  border-width: 4px;
+}
+
+.qrewflow-root .workflow-canvas .react-flow__edge-path {
+  transition: stroke 140ms ease;
+}
+
+.qrewflow-root .workflow-canvas .react-flow__handle {
+  transform-origin: center;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.qrewflow-root .workflow-canvas .react-flow__handle-top:hover,
+.qrewflow-root .workflow-canvas .react-flow__handle-left:hover {
+  transform: translate(-50%, -50%) scale(1.35);
+  background: #3b82f6 !important;
+}
+
+.qrewflow-root .workflow-canvas .react-flow__handle-bottom:hover {
+  transform: translate(-50%, 50%) scale(1.35);
+  background: #3b82f6 !important;
+}
+
+.qrewflow-root .workflow-canvas .react-flow__handle-right:hover {
+  transform: translate(50%, -50%) scale(1.35);
+  background: #3b82f6 !important;
+}
+
+html[data-mode="light"] .qrewflow-root .workflow-canvas .react-flow,
+.qrewflow-root[data-qrewflow-theme="light"] .workflow-canvas .react-flow {
+  color-scheme: light;
+}
+
+html[data-mode="dark"] .qrewflow-root .bg-white,
+html[data-mode="dark"] .qrewflow-root [class~="bg-white/90"],
+.qrewflow-root[data-qrewflow-theme="dark"] .bg-white,
+.qrewflow-root[data-qrewflow-theme="dark"] [class~="bg-white/90"] {
+  background-color: var(--surface) !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .bg-slate-50,
+html[data-mode="dark"] .qrewflow-root [class~="bg-slate-50/70"],
+html[data-mode="dark"] .qrewflow-root [class~="bg-[#f7f8fb]"],
+.qrewflow-root[data-qrewflow-theme="dark"] .bg-slate-50,
+.qrewflow-root[data-qrewflow-theme="dark"] [class~="bg-slate-50/70"],
+.qrewflow-root[data-qrewflow-theme="dark"] [class~="bg-[#f7f8fb]"] {
+  background-color: var(--surface-muted) !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .bg-slate-100,
+html[data-mode="dark"] .qrewflow-root [class~="bg-slate-100/80"],
+.qrewflow-root[data-qrewflow-theme="dark"] .bg-slate-100,
+.qrewflow-root[data-qrewflow-theme="dark"] [class~="bg-slate-100/80"] {
+  background-color: #202b39 !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .bg-blue-50,
+html[data-mode="dark"] .qrewflow-root [class~="bg-blue-50/60"],
+.qrewflow-root[data-qrewflow-theme="dark"] .bg-blue-50,
+.qrewflow-root[data-qrewflow-theme="dark"] [class~="bg-blue-50/60"] {
+  background-color: #162a43 !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .bg-emerald-50,
+.qrewflow-root[data-qrewflow-theme="dark"] .bg-emerald-50 {
+  background-color: #142a24 !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .bg-violet-50,
+.qrewflow-root[data-qrewflow-theme="dark"] .bg-violet-50 {
+  background-color: #241e38 !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .bg-amber-50,
+.qrewflow-root[data-qrewflow-theme="dark"] .bg-amber-50 {
+  background-color: #302515 !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .bg-indigo-100,
+.qrewflow-root[data-qrewflow-theme="dark"] .bg-indigo-100 {
+  background-color: #262744 !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .bg-rose-50,
+.qrewflow-root[data-qrewflow-theme="dark"] .bg-rose-50 {
+  background-color: #321b25 !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .text-slate-800,
+.qrewflow-root[data-qrewflow-theme="dark"] .text-slate-800 {
+  color: #e5ebf3 !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .text-slate-700,
+.qrewflow-root[data-qrewflow-theme="dark"] .text-slate-700 {
+  color: #d3dce8 !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .text-slate-600,
+.qrewflow-root[data-qrewflow-theme="dark"] .text-slate-600 {
+  color: #b6c2d1 !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .text-slate-500,
+.qrewflow-root[data-qrewflow-theme="dark"] .text-slate-500 {
+  color: #9aa9bc !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .text-slate-400,
+.qrewflow-root[data-qrewflow-theme="dark"] .text-slate-400 {
+  color: #8493a7 !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .text-slate-300,
+.qrewflow-root[data-qrewflow-theme="dark"] .text-slate-300 {
+  color: #718096 !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .text-blue-700,
+.qrewflow-root[data-qrewflow-theme="dark"] .text-blue-700 {
+  color: #93c5fd !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .text-emerald-700,
+.qrewflow-root[data-qrewflow-theme="dark"] .text-emerald-700 {
+  color: #86efac !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .text-violet-700,
+.qrewflow-root[data-qrewflow-theme="dark"] .text-violet-700 {
+  color: #c4b5fd !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .text-amber-700,
+.qrewflow-root[data-qrewflow-theme="dark"] .text-amber-700 {
+  color: #fcd34d !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .text-rose-600,
+.qrewflow-root[data-qrewflow-theme="dark"] .text-rose-600 {
+  color: #fda4af !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .border-slate-100,
+.qrewflow-root[data-qrewflow-theme="dark"] .border-slate-100 {
+  border-color: #222d3b !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .border-slate-200,
+html[data-mode="dark"] .qrewflow-root [class~="border-slate-200/80"],
+.qrewflow-root[data-qrewflow-theme="dark"] .border-slate-200,
+.qrewflow-root[data-qrewflow-theme="dark"] [class~="border-slate-200/80"] {
+  border-color: var(--border) !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .border-slate-300,
+.qrewflow-root[data-qrewflow-theme="dark"] .border-slate-300 {
+  border-color: #435267 !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .border-blue-100,
+html[data-mode="dark"] .qrewflow-root .border-blue-200,
+.qrewflow-root[data-qrewflow-theme="dark"] .border-blue-100,
+.qrewflow-root[data-qrewflow-theme="dark"] .border-blue-200 {
+  border-color: #2b4c73 !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .border-emerald-100,
+html[data-mode="dark"] .qrewflow-root .border-emerald-200,
+.qrewflow-root[data-qrewflow-theme="dark"] .border-emerald-100,
+.qrewflow-root[data-qrewflow-theme="dark"] .border-emerald-200 {
+  border-color: #285542 !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .border-violet-200,
+.qrewflow-root[data-qrewflow-theme="dark"] .border-violet-200 {
+  border-color: #55427e !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .border-rose-200,
+.qrewflow-root[data-qrewflow-theme="dark"] .border-rose-200 {
+  border-color: #6b3542 !important;
+}
+
+html[data-mode="dark"] .qrewflow-root [class~="hover:bg-slate-50"]:hover,
+html[data-mode="dark"] .qrewflow-root [class~="hover:bg-slate-100"]:hover,
+html[data-mode="dark"] .qrewflow-root [class~="hover:bg-slate-100/80"]:hover,
+html[data-mode="dark"] .qrewflow-root [class~="hover:bg-white"]:hover,
+.qrewflow-root[data-qrewflow-theme="dark"] [class~="hover:bg-slate-50"]:hover,
+.qrewflow-root[data-qrewflow-theme="dark"] [class~="hover:bg-slate-100"]:hover,
+.qrewflow-root[data-qrewflow-theme="dark"] [class~="hover:bg-slate-100/80"]:hover,
+.qrewflow-root[data-qrewflow-theme="dark"] [class~="hover:bg-white"]:hover {
+  background-color: #202b39 !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .workflow-canvas .react-flow,
+.qrewflow-root[data-qrewflow-theme="dark"] .workflow-canvas .react-flow {
+  color-scheme: dark;
+  background-color: #0f151f !important;
+  --xy-background-color: #0f151f;
+  --xy-minimap-background-color: #151d29;
+}
+
+html[data-mode="dark"] .qrewflow-root .workflow-canvas .react-flow__background pattern circle,
+.qrewflow-root[data-qrewflow-theme="dark"] .workflow-canvas .react-flow__background pattern circle {
+  fill: #344154 !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .workflow-canvas .react-flow__controls,
+.qrewflow-root[data-qrewflow-theme="dark"] .workflow-canvas .react-flow__controls {
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+html[data-mode="dark"] .qrewflow-root .workflow-canvas .react-flow__controls-button,
+.qrewflow-root[data-qrewflow-theme="dark"] .workflow-canvas .react-flow__controls-button {
+  border-bottom-color: #222d3b;
+  background: var(--surface);
+  fill: #b6c2d1;
+}
+
+html[data-mode="dark"] .qrewflow-root .workflow-canvas .react-flow__controls-button:hover,
+.qrewflow-root[data-qrewflow-theme="dark"] .workflow-canvas .react-flow__controls-button:hover {
+  background: #202b39;
+}
+
+html[data-mode="dark"] .qrewflow-root .workflow-canvas .react-flow__edge-path,
+.qrewflow-root[data-qrewflow-theme="dark"] .workflow-canvas .react-flow__edge-path {
+  stroke: #94a3b8 !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .workflow-canvas .react-flow__edge.selected .react-flow__edge-path,
+.qrewflow-root[data-qrewflow-theme="dark"] .workflow-canvas .react-flow__edge.selected .react-flow__edge-path {
+  stroke: #4f7ff0 !important;
+}
+
+html[data-mode="dark"] .qrewflow-root input,
+html[data-mode="dark"] .qrewflow-root select,
+.qrewflow-root[data-qrewflow-theme="dark"] input,
+.qrewflow-root[data-qrewflow-theme="dark"] select {
+  color-scheme: dark;
+}
+
+html[data-mode="dark"] .qrewflow-root input::placeholder,
+.qrewflow-root[data-qrewflow-theme="dark"] input::placeholder {
+  color: #8493a7;
+}
+
+html[data-mode="dark"] .qrewflow-root .state-node,
+.qrewflow-root[data-qrewflow-theme="dark"] .state-node {
+  --tw-ring-offset-color: #0f151f;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 24%);
+}
+
+html[data-mode="dark"] .qrewflow-root .state-node[data-state-type="initial"],
+.qrewflow-root[data-qrewflow-theme="dark"] .state-node[data-state-type="initial"] {
+  border-color: #34d399;
+  background-color: #12251f !important;
+  color: #d1fae5;
+}
+
+html[data-mode="dark"] .qrewflow-root .state-node[data-state-type="intermediate"],
+.qrewflow-root[data-qrewflow-theme="dark"] .state-node[data-state-type="intermediate"] {
+  border-color: #60a5fa;
+  background-color: #142237 !important;
+  color: #dbeafe;
+}
+
+html[data-mode="dark"] .qrewflow-root .state-node[data-state-type="final"],
+.qrewflow-root[data-qrewflow-theme="dark"] .state-node[data-state-type="final"] {
+  border-color: #a78bfa;
+  background-color: #211b32 !important;
+  color: #ede9fe;
+}
+
+html[data-mode="dark"] .qrewflow-root .workflow-run-modal .run-node-current,
+.qrewflow-root[data-qrewflow-theme="dark"] .workflow-run-modal .run-node-current {
+  border-color: #60a5fa !important;
+  background-color: #172554 !important;
+  color: #f8fafc !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .workflow-run-modal .run-node-next,
+.qrewflow-root[data-qrewflow-theme="dark"] .workflow-run-modal .run-node-next {
+  border-color: #f59e0b !important;
+  background-color: #422006 !important;
+  color: #fffbeb !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .workflow-run-modal .run-node-future,
+.qrewflow-root[data-qrewflow-theme="dark"] .workflow-run-modal .run-node-future {
+  border-color: #64748b !important;
+  background-color: #1e293b !important;
+  color: #f1f5f9 !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .workflow-run-modal .run-status-pill-future,
+.qrewflow-root[data-qrewflow-theme="dark"] .workflow-run-modal .run-status-pill-future {
+  background-color: #475569 !important;
+  color: #f8fafc !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .workflow-run-modal #workflow-run-title,
+.qrewflow-root[data-qrewflow-theme="dark"] .workflow-run-modal #workflow-run-title {
+  color: #f8fafc !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .run-graph-button,
+.qrewflow-root[data-qrewflow-theme="dark"] .run-graph-button {
+  border-color: #3b82f6 !important;
+  background-color: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .run-graph-button:hover,
+.qrewflow-root[data-qrewflow-theme="dark"] .run-graph-button:hover {
+  background-color: #1e40af !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .workflow-run-warning .text-slate-900,
+.qrewflow-root[data-qrewflow-theme="dark"] .workflow-run-warning .text-slate-900 {
+  color: #f8fafc !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .workflow-run-warning .text-slate-700,
+html[data-mode="dark"] .qrewflow-root .workflow-run-warning .text-slate-600,
+.qrewflow-root[data-qrewflow-theme="dark"] .workflow-run-warning .text-slate-700,
+.qrewflow-root[data-qrewflow-theme="dark"] .workflow-run-warning .text-slate-600 {
+  color: #e2e8f0 !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .workflow-run-warning .bg-amber-50,
+.qrewflow-root[data-qrewflow-theme="dark"] .workflow-run-warning .bg-amber-50 {
+  background-color: #422006 !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .workflow-run-warning .text-amber-900,
+.qrewflow-root[data-qrewflow-theme="dark"] .workflow-run-warning .text-amber-900 {
+  color: #fef3c7 !important;
+}
+
+html[data-mode="dark"] .qrewflow-root .workflow-run-warning .run-warning-icon,
+.qrewflow-root[data-qrewflow-theme="dark"] .workflow-run-warning .run-warning-icon {
+  border: 1px solid #f59e0b;
+  background-color: #422006 !important;
+  color: #fde68a !important;
+}

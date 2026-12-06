@@ -231,6 +231,17 @@ export function Topbar({
 
       <div className="topbar-right">
         <div className="topbar-actions">
+          {ctx.workspace === "qrew-account" && !isProfile ? (
+            <Link
+              href={routes.profile("security", "qrew-account")}
+              className="topbar-account-security-btn"
+              title="Account & Security Settings"
+            >
+              <QrewIcon name="key" size={14} />
+              <span>Account &amp; Security</span>
+            </Link>
+          ) : null}
+
           {governance.effectiveFeatures.allowModeSwitch ? (
             <button
               type="button"
