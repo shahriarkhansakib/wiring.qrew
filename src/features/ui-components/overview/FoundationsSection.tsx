@@ -1,116 +1,33 @@
 "use client";
 
 import React from "react";
+import { QrewIcon } from "@/components/ui";
+import {
+  MONO_FONT_OPTIONS,
+  SANS_FONT_OPTIONS,
+  TYPE_ROLE_SPECS,
+} from "@/lib/design-tokens";
 import type { SemanticTokens } from "@/theme";
 import { SectionHeading } from "./SectionHeading";
 
 interface FoundationsSectionProps {
   tokens: SemanticTokens;
+  uiTokenOverrides: Record<string, string>;
+  onChangeUiToken: (key: string, value: string) => void;
+  onResetUiTokens: (keys: string[]) => void;
 }
 
 const TYPE_DEMO_TEXT = "Approve the office budget";
 
-const TYPOGRAPHY_SPECIMENS = [
-  {
-    name: "Label",
-    sample: TYPE_DEMO_TEXT,
-    size: "11px",
-    lineHeight: "1.2",
-    weight: "600",
-    tracking: "+0.06em",
-    style: {
-      fontSize: "11px",
-      lineHeight: 1.2,
-      fontWeight: 600,
-      letterSpacing: "0.06em",
-      color: "var(--text-muted)",
-    },
-  },
-  {
-    name: "Small",
-    sample: TYPE_DEMO_TEXT,
-    size: "12.5px",
-    lineHeight: "1.45",
-    weight: "400",
-    tracking: "0",
-    style: { fontSize: "12.5px", lineHeight: 1.45, fontWeight: 400, color: "var(--text-secondary)" },
-  },
-  {
-    name: "Body",
-    sample: TYPE_DEMO_TEXT,
-    size: "14px",
-    lineHeight: "1.5",
-    weight: "400",
-    tracking: "0",
-    style: { fontSize: "14px", lineHeight: 1.5, fontWeight: 400 },
-  },
-  {
-    name: "Heading 3",
-    sample: TYPE_DEMO_TEXT,
-    size: "15px",
-    lineHeight: "1.4",
-    weight: "600",
-    tracking: "0",
-    style: { fontSize: "15px", lineHeight: 1.4, fontWeight: 600 },
-  },
-  {
-    name: "Heading 2",
-    sample: TYPE_DEMO_TEXT,
-    size: "18px",
-    lineHeight: "1.35",
-    weight: "600",
-    tracking: "-0.015em",
-    style: { fontSize: "18px", lineHeight: 1.35, fontWeight: 600, letterSpacing: "-0.015em" },
-  },
-  {
-    name: "Heading 1",
-    sample: TYPE_DEMO_TEXT,
-    size: "22px",
-    lineHeight: "1.25",
-    weight: "600",
-    tracking: "-0.02em",
-    style: { fontSize: "22px", lineHeight: 1.25, fontWeight: 600, letterSpacing: "-0.02em" },
-  },
-  {
-    name: "Display",
-    sample: TYPE_DEMO_TEXT,
-    size: "28px",
-    lineHeight: "1.2",
-    weight: "700",
-    tracking: "-0.025em",
-    style: { fontSize: "28px", lineHeight: 1.2, fontWeight: 700, letterSpacing: "-0.025em" },
-  },
-  {
-    name: "Monospace",
-    sample: TYPE_DEMO_TEXT,
-    size: "12.5px",
-    lineHeight: "1.4",
-    weight: "400",
-    tracking: "0",
-    style: {
-      fontSize: "12.5px",
-      lineHeight: 1.4,
-      fontFamily: "var(--font-mono)",
-      color: "var(--text-secondary)",
-    },
-  },
-  {
-    name: "Tabular",
-    sample: "$148,920.50  ·  99.98%  ·  00:42:18",
-    size: "15px",
-    lineHeight: "1.4",
-    weight: "600",
-    tracking: "0",
-    style: {
-      fontSize: "15px",
-      lineHeight: 1.4,
-      fontWeight: 600,
-      fontVariantNumeric: "tabular-nums",
-    },
-  },
-] as const;
+export function FoundationsSection({
+  tokens,
+  uiTokenOverrides,
+  onChangeUiToken,
+  onResetUiTokens,
+}: FoundationsSectionProps) {
+  const activeSansStack = uiTokenOverrides["--font-sans"] ?? SANS_FONT_OPTIONS[0].stack;
+  const activeMonoStack = uiTokenOverrides["--font-mono"] ?? MONO_FONT_OPTIONS[0].stack;
 
-export function FoundationsSection({ tokens }: FoundationsSectionProps) {
   const radiusItems = [
     { token: "--radius-xs", value: "4px" },
     { token: "--radius-sm", value: tokens["--radius-sm"] },
@@ -139,8 +56,68 @@ export function FoundationsSection({ tokens }: FoundationsSectionProps) {
         <SectionHeading
           id="type-heading"
           title="Type"
-          info="System sans for UI copy, monospace for identifiers and token keys, and tabular numerals for aligned metrics."
+          info="Switch Sans or Mono font families and edit any role's size, line-height, weight, or tracking token live."
         />
+
+        <div className="design-font-bar">
+          <div className="design-font-row">
+            <span className="design-rail-label">Sans</span>
+            <div className="design-font-pills" role="group" aria-label="Sans font family">
+              {SANS_FONT_OPTIONS.map((font) => {
+                const isSelected =
+                  (font.id === "system" && !uiTokenOverrides["--font-sans"]) ||
+                  activeSansStack === font.stack;
+                return (
+                  <button
+                    key={font.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    className={`design-font-pill ${isSelected ? "is-active" : ""}`}
+                    style={{ fontFamily: font.stack }}
+                    onClick={() => {
+                      if (font.id === "system") {
+                        onResetUiTokens(["--font-sans"]);
+                      } else {
+                        onChangeUiToken("--font-sans", font.stack);
+                      }
+                    }}
+                  >
+                    {font.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="design-font-row">
+            <span className="design-rail-label">Mono</span>
+            <div className="design-font-pills" role="group" aria-label="Monospace font family">
+              {MONO_FONT_OPTIONS.map((font) => {
+                const isSelected =
+                  (font.id === "system-mono" && !uiTokenOverrides["--font-mono"]) ||
+                  activeMonoStack === font.stack;
+                return (
+                  <button
+                    key={font.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    className={`design-font-pill ${isSelected ? "is-active" : ""}`}
+                    style={{ fontFamily: font.stack }}
+                    onClick={() => {
+                      if (font.id === "system-mono") {
+                        onResetUiTokens(["--font-mono"]);
+                      } else {
+                        onChangeUiToken("--font-mono", font.stack);
+                      }
+                    }}
+                  >
+                    {font.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
 
         <div className="design-type-scroll">
           <table className="design-type-table">
@@ -152,21 +129,119 @@ export function FoundationsSection({ tokens }: FoundationsSectionProps) {
                 <th className="is-spec">Line-height</th>
                 <th className="is-spec">Weight</th>
                 <th className="is-spec">Tracking</th>
+                <th aria-label="Reset row" />
               </tr>
             </thead>
             <tbody>
-              {TYPOGRAPHY_SPECIMENS.map((item) => (
-                <tr key={item.name}>
-                  <td className="design-type-role">{item.name}</td>
-                  <td className="design-type-sample" style={item.style}>
-                    {item.sample}
-                  </td>
-                  <td className="is-spec">{item.size}</td>
-                  <td className="is-spec">{item.lineHeight}</td>
-                  <td className="is-spec">{item.weight}</td>
-                  <td className="is-spec">{item.tracking}</td>
-                </tr>
-              ))}
+              {TYPE_ROLE_SPECS.map((role) => {
+                const sizeVal = uiTokenOverrides[role.sizeToken] ?? role.defaultSize;
+                const lhVal = uiTokenOverrides[role.lhToken] ?? role.defaultLh;
+                const weightVal = uiTokenOverrides[role.weightToken] ?? role.defaultWeight;
+                const trackingVal = uiTokenOverrides[role.trackingToken] ?? role.defaultTracking;
+                const rowKeys = [role.sizeToken, role.lhToken, role.weightToken, role.trackingToken];
+                const isModified = rowKeys.some((k) => uiTokenOverrides[k] !== undefined);
+
+                return (
+                  <tr key={role.id}>
+                    <td className="design-type-role">{role.label}</td>
+                    <td
+                      className="design-type-sample"
+                      style={{
+                        fontSize: `var(${role.sizeToken})`,
+                        lineHeight: `var(${role.lhToken})`,
+                        fontWeight: `var(${role.weightToken})`,
+                        letterSpacing: `var(${role.trackingToken})`,
+                        fontFamily: role.isMono ? "var(--font-mono)" : undefined,
+                        color:
+                          role.id === "label"
+                            ? "var(--text-muted)"
+                            : role.id === "sm" || role.id === "mono"
+                              ? "var(--text-secondary)"
+                              : undefined,
+                      }}
+                    >
+                      {TYPE_DEMO_TEXT}
+                    </td>
+                    <td className="is-spec">
+                      <input
+                        type="text"
+                        className="design-type-input"
+                        aria-label={`${role.label} size (${role.sizeToken})`}
+                        title={role.sizeToken}
+                        value={sizeVal}
+                        spellCheck={false}
+                        onChange={(e) => onChangeUiToken(role.sizeToken, e.target.value)}
+                      />
+                    </td>
+                    <td className="is-spec">
+                      <input
+                        type="text"
+                        className="design-type-input design-type-input--narrow"
+                        aria-label={`${role.label} line height (${role.lhToken})`}
+                        title={role.lhToken}
+                        value={lhVal}
+                        spellCheck={false}
+                        onChange={(e) => onChangeUiToken(role.lhToken, e.target.value)}
+                      />
+                    </td>
+                    <td className="is-spec">
+                      <input
+                        type="text"
+                        className="design-type-input design-type-input--narrow"
+                        aria-label={`${role.label} weight (${role.weightToken})`}
+                        title={role.weightToken}
+                        value={weightVal}
+                        spellCheck={false}
+                        onChange={(e) => onChangeUiToken(role.weightToken, e.target.value)}
+                      />
+                    </td>
+                    <td className="is-spec">
+                      <input
+                        type="text"
+                        className="design-type-input"
+                        aria-label={`${role.label} tracking (${role.trackingToken})`}
+                        title={role.trackingToken}
+                        value={trackingVal}
+                        spellCheck={false}
+                        onChange={(e) => onChangeUiToken(role.trackingToken, e.target.value)}
+                      />
+                    </td>
+                    <td className="design-type-reset-cell">
+                      <button
+                        type="button"
+                        className={`design-token-reset-btn ${!isModified ? "design-token-reset-btn--hidden" : ""}`.trim()}
+                        tabIndex={isModified ? undefined : -1}
+                        aria-hidden={!isModified || undefined}
+                        onClick={() => onResetUiTokens(rowKeys)}
+                        aria-label={`Reset ${role.label} tokens`}
+                        title={`Reset ${role.label} tokens`}
+                      >
+                        <QrewIcon name="reset" size={14} />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+
+              <tr>
+                <td className="design-type-role">Tabular</td>
+                <td
+                  className="design-type-sample"
+                  style={{
+                    fontSize: "var(--type-h3-size)",
+                    lineHeight: "var(--type-h3-lh)",
+                    fontWeight: "var(--type-h3-weight)",
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
+                  $148,920.50 · 99.98% · 00:42:18
+                </td>
+                <td className="is-spec">15px</td>
+                <td className="is-spec">1.4</td>
+                <td className="is-spec">600</td>
+                <td className="is-spec">tabular</td>
+                <td className="design-type-reset-cell" />
+              </tr>
             </tbody>
           </table>
         </div>

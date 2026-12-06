@@ -13,14 +13,69 @@
   --brand-orange: #EA580C;
   --brand-dark: #0B1220;
 
-  /* Typography bridge */
+  /* Typography bridge & scale */
   --font-family: var(--font-sans);
 
-  /* Extra radius/shadow/spacing helpers used by Qrew shell & studio */
+  --type-label-size: 11px;
+  --type-label-lh: 1.2;
+  --type-label-weight: 600;
+  --type-label-tracking: 0.06em;
+
+  --type-sm-size: 12.5px;
+  --type-sm-lh: 1.45;
+  --type-sm-weight: 400;
+  --type-sm-tracking: 0em;
+
+  --type-body-size: 14px;
+  --type-body-lh: 1.5;
+  --type-body-weight: 400;
+  --type-body-tracking: 0em;
+
+  --type-h3-size: 15px;
+  --type-h3-lh: 1.4;
+  --type-h3-weight: 600;
+  --type-h3-tracking: 0em;
+
+  --type-h2-size: 18px;
+  --type-h2-lh: 1.35;
+  --type-h2-weight: 600;
+  --type-h2-tracking: -0.015em;
+
+  --type-h1-size: 22px;
+  --type-h1-lh: 1.25;
+  --type-h1-weight: 600;
+  --type-h1-tracking: -0.02em;
+
+  --type-display-size: 28px;
+  --type-display-lh: 1.2;
+  --type-display-weight: 700;
+  --type-display-tracking: -0.025em;
+
+  --type-mono-size: 12.5px;
+  --type-mono-lh: 1.4;
+  --type-mono-weight: 400;
+  --type-mono-tracking: 0em;
+
+  /* Extra radius/shadow helpers used by Qrew shell & studio */
   --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
   --radius-xs: 4px;
   --radius-full: 9999px;
+
+  /* Spacing Scale (4px rhythm) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
   --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Control Sizing */
+  --control-h-sm: 30px;
+  --control-h-md: 36px;
+  --control-h-lg: 42px;
 
   /* Layout Measurements */
   --sidebar-width: 256px;
@@ -28,7 +83,17 @@
   --topbar-height: 60px;
   --content-max-width: 1400px;
 
-  /* Transitions */
-  --transition-fast: 0.15s cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-normal: 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  /* Motion & Easing */
+  --duration-instant: 80ms;
+  --duration-fast: 150ms;
+  --duration-normal: 220ms;
+  --duration-slow: 320ms;
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --transition-fast: var(--duration-fast) var(--ease-out);
+  --transition-normal: var(--duration-normal) var(--ease-out);
 }

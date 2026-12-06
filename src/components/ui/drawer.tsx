@@ -1,7 +1,28 @@
 "use client";
 
-import React, { useEffect, useId } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { Button } from "./button";
+
+let supportsDisplayTransition: boolean | undefined;
+
+function canTransitionDisplay(): boolean {
+  if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+  if (
+    typeof window === "undefined" ||
+    !window.CSS?.supports?.("transition-behavior", "allow-discrete") ||
+    !document.body
+  ) {
+    return false;
+  }
+  const probe = document.createElement("div");
+  probe.style.cssText = "transition: display 1s allow-discrete !important; display: block;";
+  document.body.appendChild(probe);
+  getComputedStyle(probe).getPropertyValue("display");
+  probe.style.display = "none";
+  supportsDisplayTransition = getComputedStyle(probe).display === "block";
+  probe.remove();
+  return supportsDisplayTransition;
+}
 
 export interface DrawerProps {
   open: boolean;
@@ -24,6 +45,55 @@ export function Drawer({
 }: DrawerProps) {
   const titleId = useId();
   const descId = useId();
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const [initialHidden] = useState(() => !open);
+
+  useEffect(() => {
+    const el = backdropRef.current;
+    if (!el) return;
+
+    let cancelled = false;
+
+    if (open) {
+      el.removeAttribute("data-closing");
+      el.hidden = false;
+      return;
+    }
+
+    if (el.hidden) return;
+
+    if (canTransitionDisplay()) {
+      el.hidden = true;
+      return;
+    }
+
+    el.setAttribute("data-closing", "");
+    const animations =
+      typeof el.getAnimations === "function" ? el.getAnimations({ subtree: true }) : [];
+
+    const finishClose = () => {
+      if (cancelled) return;
+      if (el.hasAttribute("data-closing")) {
+        el.removeAttribute("data-closing");
+        el.hidden = true;
+      }
+    };
+
+    if (animations.length === 0) {
+      finishClose();
+    } else {
+      void Promise.race([
+        Promise.allSettled(animations.map((a) => a.finished)),
+        new Promise<void>((resolve) => {
+          window.setTimeout(resolve, 600);
+        }),
+      ]).then(finishClose);
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -42,10 +112,10 @@ export function Drawer({
     };
   }, [open, onClose]);
 
-  if (!open) return null;
-
   return (
     <div
+      ref={backdropRef}
+      hidden={initialHidden}
       className={`qrew-ui-drawer-backdrop qrew-ui-drawer-backdrop--${side}`}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
