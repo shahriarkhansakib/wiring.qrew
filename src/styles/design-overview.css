@@ -102,7 +102,10 @@
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
-  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
 }
 
 .design-preset-pill:hover {
@@ -165,7 +168,9 @@
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.14s ease, color 0.14s ease;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
 }
 
 .design-ref-mode-btn:hover {
@@ -228,7 +233,9 @@
   justify-content: center;
   cursor: help;
   flex-shrink: 0;
-  transition: color 0.14s ease, background-color 0.14s ease;
+  transition:
+    color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
 }
 
 .design-info-btn:hover,
@@ -323,7 +330,7 @@
   border-radius: var(--radius-md);
   background: transparent;
   min-width: 0;
-  transition: border-color 0.14s ease;
+  transition: border-color var(--duration-fast) var(--ease-standard);
 }
 
 .design-token-item:hover {
@@ -468,7 +475,10 @@
   border: 1px solid transparent;
   border-radius: var(--radius-xs);
   box-sizing: border-box;
-  transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+  transition:
+    border-color var(--duration-instant) var(--ease-standard),
+    background-color var(--duration-instant) var(--ease-standard),
+    color var(--duration-instant) var(--ease-standard);
 }
 
 .design-token-value-input:hover {
@@ -876,7 +886,10 @@
   color: var(--text-primary);
   cursor: pointer;
   min-width: 0;
-  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
 }
 
 .design-icon-tile:hover {
