@@ -153,7 +153,7 @@ export const routes = {
     `/department/${encodeURIComponent(deptId)}/${encodeURIComponent(view)}`,
   member: (userId: string = DEFAULT_CONTEXT_IDS.memberId, view: string = "overview") =>
     `/member/${encodeURIComponent(userId)}/${encodeURIComponent(view)}`,
-  uiComponents: (view: string = "overview") =>
+  uiComponents: (view: string = "design-system") =>
     `/ui-components/${encodeURIComponent(view)}`,
   profile: (tab?: string, ws?: string, context?: ProfileRouteContext) => {
     const params = new URLSearchParams();
@@ -320,9 +320,10 @@ export function parseRouteFromPathname(
   }
 
   if (root === "ui-components" || root === "ui-component") {
+    const rawView = segments[1] || "design-system";
     return {
       workspace: "ui-components",
-      view: segments[1] || "overview",
+      view: rawView === "overview" ? "design-system" : rawView,
       isLanding: false,
       isProfile: false,
     };
@@ -408,11 +409,14 @@ export function mapHashToPath(
     pathPart === "ui-component" ||
     pathPart.startsWith("ui-component/")
   ) {
-    let view = "overview";
+    let view = "design-system";
     if (pathPart.startsWith("ui-components/")) {
-      view = pathPart.replace("ui-components/", "") || "overview";
+      view = pathPart.replace("ui-components/", "") || "design-system";
     } else if (pathPart.startsWith("ui-component/")) {
-      view = pathPart.replace("ui-component/", "") || "overview";
+      view = pathPart.replace("ui-component/", "") || "design-system";
+    }
+    if (view === "overview") {
+      view = "design-system";
     }
     return routes.uiComponents(view);
   }

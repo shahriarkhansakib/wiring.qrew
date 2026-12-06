@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       { source: "/tenant-landing", destination: "/tenant-landing/ten_sst", permanent: false },
+      { source: "/ui-components", destination: "/ui-components/design-system", permanent: false },
+      { source: "/ui-components/overview", destination: "/ui-components/design-system", permanent: false },
     ];
   },
 };

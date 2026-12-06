@@ -987,7 +987,7 @@ export function ProfileView({
     backHref = routes.officeConfig(ctx.tenantId, ctx.officeId, "overview");
     workspaceTitle = "Office Config";
   } else if (ws === "ui-components") {
-    backHref = routes.uiComponents("overview");
+    backHref = routes.uiComponents("design-system");
     workspaceTitle = "UI Components";
   } else if (ws === "department") {
     backHref = routes.department(ctx.deptId, "overview");

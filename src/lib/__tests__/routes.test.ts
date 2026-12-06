@@ -26,10 +26,21 @@ describe("App Router paths & legacy hash mapping", () => {
       deptId: "dept_ctg_ops",
       view: "members",
     });
+
+    expect(parseRouteFromPathname("/ui-components")).toMatchObject({
+      workspace: "ui-components",
+      view: "design-system",
+    });
+
+    expect(parseRouteFromPathname("/ui-components/design-system")).toMatchObject({
+      workspace: "ui-components",
+      view: "design-system",
+    });
   });
 
   it("maps legacy hash URLs to idiomatic App Router routes", () => {
     expect(mapHashToPath("#landing")).toBe(routes.landing());
+    expect(mapHashToPath("#ui-components")).toBe(routes.uiComponents("design-system"));
     expect(mapHashToPath("#platform/tenants")).toBe(routes.platform("tenants"));
     expect(mapHashToPath("#permission-catalog")).toBe(
       routes.superAdmin("permission-catalog")

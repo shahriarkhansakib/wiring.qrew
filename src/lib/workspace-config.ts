@@ -780,7 +780,7 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
   }
 
   if (workspace === "ui-components") {
-    const activeView = view === "table" ? "table" : "overview";
+    const activeView = view === "table" ? "table" : "design-system";
     return {
       brandHome: "platform",
       brandHref: routes.landing(),
@@ -793,10 +793,10 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
       picker: null,
       items: [
         {
-          label: "Overview",
-          href: routes.uiComponents("overview"),
+          label: "Design System",
+          href: routes.uiComponents("design-system"),
           icon: "overview",
-          active: activeView === "overview",
+          active: activeView === "design-system",
         },
         {
           label: "Table",
@@ -806,7 +806,7 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
         },
       ],
       footerAction: null,
-      backHref: routes.uiComponents("overview"),
+      backHref: routes.uiComponents("design-system"),
     };
   }
 

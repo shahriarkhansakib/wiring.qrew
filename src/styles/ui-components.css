@@ -32,7 +32,7 @@
   align-items: center;
   background-color: var(--bg-subtle);
   border: 1px solid var(--border-default);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 3px 4px;
   gap: 4px;
   user-select: none;
@@ -44,7 +44,7 @@
   gap: 6px;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 5px 14px;
   font-size: 13px;
   font-weight: 500;
@@ -62,7 +62,6 @@
   background-color: var(--bg-surface);
   border: 1px solid var(--border-strong);
   color: var(--text-primary);
-  font-weight: 600;
   box-shadow: var(--shadow-xs);
 }
 
@@ -237,7 +236,7 @@ html[data-mode="dark"] .btn-clear-filter {
   gap: 8px;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-default);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 6px 11px;
   font-size: 13px;
   font-weight: 500;
@@ -247,6 +246,11 @@ html[data-mode="dark"] .btn-clear-filter {
   transition: all var(--transition-fast, 0.15s ease);
   box-shadow: var(--shadow-xs);
   min-width: 140px;
+}
+
+.btn-sort-toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .btn-sort-toggle:hover,
@@ -275,7 +279,7 @@ html[data-mode="dark"] .btn-clear-filter {
   overflow-y: auto;
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-default);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 6px;
   box-shadow: var(--shadow-lg);
   z-index: 999999;
@@ -291,7 +295,7 @@ html[data-mode="dark"] .btn-clear-filter {
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   font-size: 13.5px;
   font-weight: 500;
   color: var(--text-primary);
@@ -344,7 +348,7 @@ html[data-mode="dark"] .btn-clear-filter {
   gap: 7px;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-default);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 6px 13px;
   font-size: 13px;
   font-weight: 500;
@@ -353,6 +357,11 @@ html[data-mode="dark"] .btn-clear-filter {
   user-select: none;
   transition: all var(--transition-fast, 0.15s ease);
   box-shadow: var(--shadow-xs);
+}
+
+.btn-view-toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .btn-view-toggle:hover,
@@ -376,7 +385,7 @@ html[data-mode="dark"] .btn-clear-filter {
   width: 210px;
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-default);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 6px;
   box-shadow: var(--shadow-lg);
   z-index: 1000;
@@ -392,7 +401,7 @@ html[data-mode="dark"] .btn-clear-filter {
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   font-size: 13.5px;
   font-weight: 500;
   color: var(--text-primary);

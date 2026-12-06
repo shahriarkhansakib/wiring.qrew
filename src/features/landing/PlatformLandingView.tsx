@@ -97,7 +97,7 @@ export function PlatformLandingView() {
                   <span className="ws-tab-text">Office Config</span>
                 </Link>
                 <Link
-                  href={routes.uiComponents("table")}
+                  href={routes.uiComponents("design-system")}
                   className="workspace-tab"
                   role="tab"
                   title="UI Component"

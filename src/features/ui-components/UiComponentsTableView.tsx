@@ -185,10 +185,18 @@ function EditExpenseForm({
   );
 }
 
-export function UiComponentsTableView() {
+export function UiComponentsTableView({
+  embedded = false,
+  maxRows,
+}: {
+  embedded?: boolean;
+  maxRows?: number;
+} = {}) {
   const { openModal, closeModal, confirmDialog, showToast } = useUiFeedback();
 
-  const [expenses, setExpenses] = useState<ExpenseRecord[]>(() => INITIAL_EXPENSES.map((e) => ({ ...e })));
+  const [expenses, setExpenses] = useState<ExpenseRecord[]>(() =>
+    (maxRows ? INITIAL_EXPENSES.slice(0, maxRows) : INITIAL_EXPENSES).map((e) => ({ ...e }))
+  );
   const [currentTab, setCurrentTab] = useState<"active" | "archived">("active");
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCellFilters, setActiveCellFilters] = useState<Record<ColKey, string | null>>({
@@ -229,15 +237,15 @@ export function UiComponentsTableView() {
     dir: "desc",
     label: "Date (Newest)",
   });
-  const [columnVisibility, setColumnVisibility] = useState<Record<AllColKey, boolean>>({
+  const [columnVisibility, setColumnVisibility] = useState<Record<AllColKey, boolean>>(() => ({
     recordId: true,
     spentBy: true,
     category: true,
     amount: true,
-    date: true,
-    file: true,
+    date: !embedded,
+    file: !embedded,
     actions: true,
-  });
+  }));
   const [colWidths, setColWidths] = useState<Record<AllColKey, number>>({ ...DEFAULT_WIDTHS });
   const [resizingCol, setResizingCol] = useState<AllColKey | null>(null);
 
@@ -724,7 +732,7 @@ export function UiComponentsTableView() {
   };
 
   return (
-    <div className="ui-table-container">
+    <div className={`ui-table-container${embedded ? " ui-table-container--embedded" : ""}`}>
       {/* Toolbar */}
       <div className="ui-table-toolbar">
         <div className="ui-toolbar-left">
@@ -766,9 +774,11 @@ export function UiComponentsTableView() {
             />
           </div>
 
-          <div className="ui-table-meta-badge" id="ui-table-badge">
-            Showing {list.length} of {totalCount} {tabName} records
-          </div>
+          {!embedded ? (
+            <div className="ui-table-meta-badge" id="ui-table-badge">
+              Showing {list.length} of {totalCount} {tabName} records
+            </div>
+          ) : null}
 
           <button
             type="button"
