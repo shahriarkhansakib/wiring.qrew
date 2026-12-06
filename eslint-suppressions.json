@@ -1,0 +1,357 @@
+{
+  "src/app/layout.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/components/chatbot/QrewChatbot.tsx": {
+    "no-restricted-syntax": {
+      "count": 8
+    }
+  },
+  "src/components/providers/UiFeedbackProvider.tsx": {
+    "no-restricted-syntax": {
+      "count": 37
+    }
+  },
+  "src/components/shell/PersonaModal.tsx": {
+    "no-restricted-syntax": {
+      "count": 32
+    }
+  },
+  "src/components/shell/RouteSuspenseFallback.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/components/shell/Sidebar.tsx": {
+    "no-restricted-syntax": {
+      "count": 7
+    }
+  },
+  "src/components/shell/Topbar.tsx": {
+    "no-restricted-syntax": {
+      "count": 66
+    }
+  },
+  "src/components/shell/WorkspaceSwitcherPills.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/components/theme/ThemeCustomizer.tsx": {
+    "no-restricted-syntax": {
+      "count": 266
+    }
+  },
+  "src/features/account/AccountHubView.tsx": {
+    "no-restricted-syntax": {
+      "count": 14
+    }
+  },
+  "src/features/account/MonitoringModalContent.tsx": {
+    "no-restricted-syntax": {
+      "count": 31
+    }
+  },
+  "src/features/account/TenantSlugRedirectClient.tsx": {
+    "no-restricted-syntax": {
+      "count": 10
+    }
+  },
+  "src/features/auth/SignInView.tsx": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "src/features/auth/SignUpView.tsx": {
+    "no-restricted-syntax": {
+      "count": 6
+    }
+  },
+  "src/features/department/DepartmentModals.tsx": {
+    "no-restricted-syntax": {
+      "count": 19
+    }
+  },
+  "src/features/department/DepartmentView.tsx": {
+    "no-restricted-syntax": {
+      "count": 57
+    }
+  },
+  "src/features/landing/PlatformLandingView.tsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "src/features/landing/TenantLandingView.tsx": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "src/features/member/MemberModals.tsx": {
+    "no-restricted-syntax": {
+      "count": 13
+    }
+  },
+  "src/features/member/MemberView.tsx": {
+    "no-restricted-syntax": {
+      "count": 109
+    }
+  },
+  "src/features/office-config/FileDetailsGrid.tsx": {
+    "no-restricted-syntax": {
+      "count": 37
+    }
+  },
+  "src/features/office-config/InvoiceTemplatesView.tsx": {
+    "no-restricted-syntax": {
+      "count": 34
+    }
+  },
+  "src/features/office-config/OfficeConfigOverviewView.tsx": {
+    "no-restricted-syntax": {
+      "count": 11
+    }
+  },
+  "src/features/office-config/OfficeRolesPermissionsView.tsx": {
+    "no-restricted-syntax": {
+      "count": 384
+    }
+  },
+  "src/features/office-config/OfficeSectionConfigView.tsx": {
+    "no-restricted-syntax": {
+      "count": 49
+    }
+  },
+  "src/features/office-config/StudioModals.tsx": {
+    "no-restricted-syntax": {
+      "count": 134
+    }
+  },
+  "src/features/office-config/TemplateDirectory.tsx": {
+    "no-restricted-syntax": {
+      "count": 32
+    }
+  },
+  "src/features/office-config/TokenPoolSidebar.tsx": {
+    "no-restricted-syntax": {
+      "count": 81
+    }
+  },
+  "src/features/office/DynamicFields.tsx": {
+    "no-restricted-syntax": {
+      "count": 10
+    }
+  },
+  "src/features/office/EcommerceModals.tsx": {
+    "no-restricted-syntax": {
+      "count": 66
+    }
+  },
+  "src/features/office/EcommerceShared.tsx": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "src/features/office/OfficeEcommerceViews.tsx": {
+    "no-restricted-syntax": {
+      "count": 49
+    }
+  },
+  "src/features/office/OfficeStaffAndStandardViews.tsx": {
+    "no-restricted-syntax": {
+      "count": 26
+    }
+  },
+  "src/features/platform/PlanModals.tsx": {
+    "no-restricted-syntax": {
+      "count": 520
+    }
+  },
+  "src/features/platform/PlansEntitlementsView.tsx": {
+    "no-restricted-syntax": {
+      "count": 574
+    }
+  },
+  "src/features/platform/PlatformArchiveView.tsx": {
+    "no-restricted-syntax": {
+      "count": 103
+    }
+  },
+  "src/features/platform/PlatformTenantsView.tsx": {
+    "no-restricted-syntax": {
+      "count": 50
+    }
+  },
+  "src/features/platform/TenantModals.tsx": {
+    "no-restricted-syntax": {
+      "count": 216
+    }
+  },
+  "src/features/profile/ProfileView.tsx": {
+    "no-restricted-syntax": {
+      "count": 201
+    }
+  },
+  "src/features/profile/TwoFactorModals.tsx": {
+    "no-restricted-syntax": {
+      "count": 80
+    }
+  },
+  "src/features/qrewflow/QrewFlowView.tsx": {
+    "no-restricted-syntax": {
+      "count": 22
+    }
+  },
+  "src/features/qrewflow/components/FileExplorer.tsx": {
+    "no-restricted-syntax": {
+      "count": 16
+    }
+  },
+  "src/features/qrewflow/components/TransitionEdge.tsx": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "src/features/qrewflow/components/WorkflowCanvas.tsx": {
+    "no-restricted-syntax": {
+      "count": 22
+    }
+  },
+  "src/features/qrewflow/components/WorkflowPreviewModal.tsx": {
+    "no-restricted-syntax": {
+      "count": 20
+    }
+  },
+  "src/features/super-admin/SuperAdminPermissionCatalogView.tsx": {
+    "no-restricted-syntax": {
+      "count": 10
+    }
+  },
+  "src/features/super-admin/SuperAdminPlatformAccessView.tsx": {
+    "no-restricted-syntax": {
+      "count": 58
+    }
+  },
+  "src/features/super-admin/SuperAdminPlatformSettingsView.tsx": {
+    "no-restricted-syntax": {
+      "count": 40
+    }
+  },
+  "src/features/super-admin/SuperAdminThemeSettingsView.tsx": {
+    "no-restricted-syntax": {
+      "count": 144
+    }
+  },
+  "src/features/tenant/TenantMemberOfficeModals.tsx": {
+    "no-restricted-syntax": {
+      "count": 39
+    }
+  },
+  "src/features/tenant/TenantMembersView.tsx": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "src/features/tenant/TenantNotFoundCard.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/features/tenant/TenantOfficesView.tsx": {
+    "no-restricted-syntax": {
+      "count": 26
+    }
+  },
+  "src/features/tenant/TenantOverviewView.tsx": {
+    "no-restricted-syntax": {
+      "count": 24
+    }
+  },
+  "src/features/tenant/TenantRolesView.tsx": {
+    "no-restricted-syntax": {
+      "count": 45
+    }
+  },
+  "src/features/tenant/TenantSettingsView.tsx": {
+    "no-restricted-syntax": {
+      "count": 186
+    }
+  },
+  "src/features/tenant/role-studio-utils.ts": {
+    "no-restricted-syntax": {
+      "count": 10
+    }
+  },
+  "src/features/ui-components/UiComponentsOverviewView.tsx": {
+    "no-restricted-syntax": {
+      "count": 6
+    }
+  },
+  "src/features/ui-components/UiComponentsTableView.tsx": {
+    "no-restricted-syntax": {
+      "count": 92
+    }
+  },
+  "src/features/ui-components/overview/ComponentsShowcaseSection.tsx": {
+    "no-restricted-syntax": {
+      "count": 29
+    }
+  },
+  "src/features/ui-components/overview/FoundationsSection.tsx": {
+    "no-restricted-syntax": {
+      "count": 23
+    }
+  },
+  "src/features/ui-components/overview/IconsSection.tsx": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "src/features/ui-components/overview/MotionAndSpacingSection.tsx": {
+    "no-restricted-syntax": {
+      "count": 10
+    }
+  },
+  "src/features/ui-components/overview/SectionHeading.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/features/ui-components/overview/TokenEditorSection.tsx": {
+    "no-restricted-syntax": {
+      "count": 9
+    }
+  },
+  "src/lib/__tests__/account-and-roles.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/lib/__tests__/data-store.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "src/lib/__tests__/theme-governance.test.ts": {
+    "no-restricted-syntax": {
+      "count": 7
+    }
+  },
+  "src/lib/data-store.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "src/lib/seed-data.ts": {
+    "no-restricted-syntax": {
+      "count": 8
+    }
+  },
+  "src/lib/theme-config.ts": {
+    "no-restricted-syntax": {
+      "count": 126
+    }
+  }
+}

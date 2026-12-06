@@ -54,6 +54,8 @@ are visible.
 - Light and dark themes both work; layouts hold from 360px to wide desktop.
 - Every interactive element is keyboard-reachable, has an accessible name and a visible focus
   state; text contrast meets WCAG 2.2 AA.
+- A PR that grows `eslint-suppressions.json` or `stylelint-baseline.json` is a **blocker**; new
+  violations must be fixed, and fixed violations must prune/update the baseline.
 
 ## Tests
 

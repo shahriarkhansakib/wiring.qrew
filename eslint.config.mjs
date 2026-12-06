@@ -1,10 +1,74 @@
 import { defineConfig, globalIgnores } from "eslint/config";
+import eslintComments from "@eslint-community/eslint-plugin-eslint-comments";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+
+const STYLE_PROP_MESSAGE =
+  'Avoid inline `style` props; use a CSS class with design tokens instead. (Setting CSS custom properties via `style={{ "--custom-prop": value }}` is allowed.)';
+
+const HEX_COLOR_PATTERN =
+  "/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/components/ui/**", "src/theme/**"],
+    plugins: {
+      "@eslint-community/eslint-comments": eslintComments,
+    },
+    rules: {
+      "@eslint-community/eslint-comments/no-restricted-disable": [
+        "error",
+        "no-restricted-syntax",
+      ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "JSXOpeningElement[name.name=/^(button|input|select|textarea)$/]",
+          message:
+            'Use `Button`, `Input`, `Select`, `Textarea`, `Checkbox`, or `Switch` from "@/components/ui" instead of raw HTML form controls.',
+        },
+        {
+          selector:
+            'JSXAttribute[name.name="style"][value.type!="JSXExpressionContainer"]',
+          message: STYLE_PROP_MESSAGE,
+        },
+        {
+          selector:
+            'JSXAttribute[name.name="style"] > JSXExpressionContainer > :not(ObjectExpression)',
+          message: STYLE_PROP_MESSAGE,
+        },
+        {
+          selector:
+            'JSXAttribute[name.name="style"] > JSXExpressionContainer > ObjectExpression > SpreadElement',
+          message: STYLE_PROP_MESSAGE,
+        },
+        {
+          selector:
+            'JSXAttribute[name.name="style"] > JSXExpressionContainer > ObjectExpression > Property[computed=true]',
+          message: STYLE_PROP_MESSAGE,
+        },
+        {
+          selector:
+            'JSXAttribute[name.name="style"] > JSXExpressionContainer > ObjectExpression > Property[key.type="Identifier"]',
+          message: STYLE_PROP_MESSAGE,
+        },
+        {
+          selector:
+            'JSXAttribute[name.name="style"] > JSXExpressionContainer > ObjectExpression > Property[key.type="Literal"]:not([key.value=/^--/])',
+          message: STYLE_PROP_MESSAGE,
+        },
+        {
+          selector: `Literal[value=${HEX_COLOR_PATTERN}]`,
+          message:
+            "Avoid hard-coded hex colors; use a Tier 2 semantic CSS variable (e.g. `var(--accent-default)`, `var(--bg-surface)`, `var(--text-primary)`) instead.",
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

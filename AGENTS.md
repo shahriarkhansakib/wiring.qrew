@@ -30,13 +30,32 @@ Qrew is a multi-tenant B2B SaaS platform (`Platform → Tenant → Office → De
 ## Local Commands
 - Run commands from the repository root:
   - `pnpm dev` — development server (http://localhost:3000)
-  - `pnpm lint` — ESLint (Next.js rules)
+  - `pnpm lint` — ESLint (Next.js + design system rules, checked against `eslint-suppressions.json`)
+  - `pnpm lint:prune` — prune unused ESLint suppressions (`eslint --prune-suppressions`)
+  - `pnpm lint:css` — Stylelint design system check against `stylelint-baseline.json`
+  - `pnpm lint:css:baseline` — regenerate `stylelint-baseline.json` after fixing CSS violations
   - `pnpm typecheck` — generates Next.js route types (`next typegen`), then `tsc --noEmit`
   - `pnpm test` — Vitest unit tests (`src/**/*.test.ts`)
   - `pnpm test:scripts` — tests for the repository scripts in `scripts/`
   - `pnpm build` — production build
   - `pnpm agents:sync` / `pnpm agents:check` — regenerate / check the Claude Code files (see "Agent configuration")
 - Avoid running `next build` automatically after every edit unless explicitly requested; run it once before opening a PR (`pre-pr-check` skill).
+
+## Design system enforcement
+CI enforces the design system on all new and changed UI code while ratcheting down existing violations recorded in `eslint-suppressions.json` and `stylelint-baseline.json`:
+
+- **ESLint (`pnpm lint`)** checks every `.ts`/`.tsx` file under `src/` except `src/components/ui/**` and `src/theme/**`:
+  - No raw `<button>`, `<input>`, `<select>`, or `<textarea>` elements (use `@/components/ui` primitives).
+  - No inline `style` props (move styles into a CSS class with design tokens; setting CSS custom properties only via `style={{ "--custom-prop": value }}` is allowed).
+  - No hard-coded hex colour string literals (use Tier 2 semantic CSS variables).
+  - Disable comments cannot bypass `no-restricted-syntax` (`@eslint-community/eslint-comments/no-restricted-disable`).
+- **Stylelint (`pnpm lint:css`)** checks `src/**/*.css` except `src/theme/**` (with `ignoreDisables: true`):
+  - `color-no-hex` everywhere except `src/styles/tokens.css`.
+  - Colour properties (`color`, `background`, `background-color`, `border*-color`, `outline-color`, `fill`, `stroke`, `box-shadow`) require `var(--…)`, `currentColor`, `transparent`, `inherit` (or `none` / token-backed functions).
+  - Scale properties (`padding*`, `margin*`, `gap`, `row-gap`, `column-gap`, `font-size`, `font-weight`, `line-height`, `z-index`, `transition-duration`, `animation-duration`) require `var(--…)` or `calc()` on tokens (`0`, `1px`, `auto`, `100%`, `inherit`, `initial`, `unset` allowed); raw durations in `transition` / `animation` shorthands are disallowed.
+- **How to fix violations:** Replace raw controls with `@/components/ui` primitives, replace inline `style` props and raw CSS values with classes using Tier 2 semantic tokens (`src/theme`) and scale tokens (`src/styles/tokens.css`), and use `style={{ "--custom-prop": value }}` only for dynamic CSS custom properties.
+- **Strict ratchet rule:** **Suppressions and baselines are never added or raised by hand.** When you fix existing violations, CI fails until you prune/update the baseline (`pnpm lint:prune` / `eslint --prune-suppressions` for ESLint; `pnpm lint:css:baseline` for Stylelint).
+- **Merge conflicts:** When `eslint-suppressions.json` or `stylelint-baseline.json` conflicts between two PRs, regenerate it (`eslint --prune-suppressions` / `pnpm lint:css:baseline`) after merging `main`; never resolve it by hand.
 
 ## Purpose of this repository
 `wiring.qrew` is the **frontend prototype and the spec** for the production app (`qrew1`). Every screen here shows the backend team what to build. A screen is done only when the data it reads and writes, the rules behind each action (validation, allowed status changes, who may do it) and its loading, empty and error states are visible, in the code or in the issue. Data lives in the browser (`src/lib/data-store.ts`, `localStorage`); there is no backend and no real access control yet (see issue #3).
