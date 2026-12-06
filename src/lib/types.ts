@@ -197,9 +197,31 @@ export interface MemberActivity {
 
 export interface RoleDefinition {
   id: string;
+  key?: string;
   name: string;
   description: string;
+  scopeType?: "platform" | "tenant" | "office" | string;
+  isSystem?: boolean;
+  color?: string;
+  tenantId?: string;
+  officeId?: string;
   permissions: string[];
+}
+
+export interface CreateOfficeRoleInput {
+  name: string;
+  description?: string;
+  color?: string;
+  tenantId?: string;
+  officeId?: string;
+  permissions?: string[];
+}
+
+export interface UpdateOfficeRoleInput {
+  name?: string;
+  description?: string;
+  color?: string;
+  permissions?: string[];
 }
 
 export type RoleStudioScopeType = "platform" | "tenant" | "office";
@@ -379,6 +401,7 @@ export interface SubscriptionPlan {
   name: string;
   tagline: string;
   badge: string;
+  accentColor?: string;
   monthlyPrice: number;
   annualPrice: number;
   isPopular: boolean;
@@ -394,6 +417,7 @@ export interface CreateSubscriptionPlanInput {
   name: string;
   tagline?: string;
   badge?: string;
+  accentColor?: string;
   monthlyPrice?: number;
   annualPrice?: number;
   isPopular?: boolean;
@@ -408,6 +432,7 @@ export interface UpdateSubscriptionPlanInput {
   name?: string;
   tagline?: string;
   badge?: string;
+  accentColor?: string;
   monthlyPrice?: number;
   annualPrice?: number;
   isPopular?: boolean;

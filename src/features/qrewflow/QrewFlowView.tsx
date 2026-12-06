@@ -449,6 +449,30 @@ export function QrewFlowView() {
     setSelection(null);
   }, [onEdgesChange]);
 
+  const updateEdgeLabel = useCallback((edgeId: string, label: string) => {
+    const trimmed = label.trim();
+    if (!trimmed) return;
+    pushCanvasHistory();
+    updateActiveWorkflow((workflow) => ({
+      ...workflow,
+      published: false,
+      edges: workflow.edges.map((edge) =>
+        edge.id === edgeId
+          ? {
+              ...edge,
+              data: {
+                triggerType: "manual",
+                allowedRoles: ["tenant_owner", "office_manager", "staff"],
+                event: "",
+                ...edge.data,
+                label: trimmed,
+              },
+            }
+          : edge,
+      ),
+    }));
+  }, [pushCanvasHistory, updateActiveWorkflow]);
+
   const insertNodeOnEdge = useCallback((edgeId: string) => {
     const edge = edges.find((item) => item.id === edgeId);
     const source = nodes.find((node) => node.id === edge?.source);
@@ -944,6 +968,7 @@ export function QrewFlowView() {
                 onAddState={addStateAtPosition}
                 onRegisterAddState={registerAddState}
                 onDeleteEdge={deleteEdge}
+                onUpdateEdgeLabel={updateEdgeLabel}
                 onDeleteNode={(id) => {
                   onNodesChange(new NodeChangeset([{ id, type: "remove" }]));
                   setSelection(null);

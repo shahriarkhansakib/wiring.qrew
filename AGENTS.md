@@ -28,8 +28,53 @@ Qrew is a multi-tenant B2B SaaS platform (`Platform → Tenant → Office → De
   - Dark mode selectors must target `html[data-mode="dark"]` (never `[data-theme="dark"]`).
 
 ## Local Commands
-- Run commands from the repository root: `pnpm dev`, `pnpm test`, `pnpm lint`, `pnpm build`.
-- Avoid running `next build` automatically after every edit unless explicitly requested; share the commands for local verification when helpful.
+- Run commands from the repository root:
+  - `pnpm dev` — development server (http://localhost:3000)
+  - `pnpm lint` — ESLint (Next.js rules)
+  - `pnpm typecheck` — generates Next.js route types (`next typegen`), then `tsc --noEmit`
+  - `pnpm test` — Vitest unit tests (`src/**/*.test.ts`)
+  - `pnpm test:scripts` — tests for the repository scripts in `scripts/`
+  - `pnpm build` — production build
+  - `pnpm agents:sync` / `pnpm agents:check` — regenerate / check the Claude Code files (see "Agent configuration")
+- Avoid running `next build` automatically after every edit unless explicitly requested; run it once before opening a PR (`pre-pr-check` skill).
+
+## Purpose of this repository
+`wiring.qrew` is the **frontend prototype and the spec** for the production app (`qrew1`). Every screen here shows the backend team what to build. A screen is done only when the data it reads and writes, the rules behind each action (validation, allowed status changes, who may do it) and its loading, empty and error states are visible, in the code or in the issue. Data lives in the browser (`src/lib/data-store.ts`, `localStorage`); there is no backend and no real access control yet (see issue #3).
+
+## How to work here
+- Every change starts from a GitHub issue with **Acceptance criteria** (issue forms in `.github/ISSUE_TEMPLATE/`).
+- Plan first: read the issue and every comment, post a plan on the issue, wait for approval, then implement. Agents use the `task` skill for the whole loop.
+- Tests use **happy paths**, **edge cases**, **error cases** sections (`test-suite` skill).
+- Before pushing, run every CI step locally (`pre-pr-check` skill), then review the branch (`reviewer` subagent in Claude Code, or `.agents/skills/task/review-checklist.md` in other tools).
+
+## Git
+Trunk-based: `main` is the only long-lived branch. Every change flows **issue → branch → plan on the issue → approval → draft PR into `main` → CI `verify` → squash merge**.
+
+- Branch from an up-to-date `main` (`git switch main && git pull --ff-only`) as `<type>/<issue>-<slug>`, for example `feat/14-office-invoice-list` or `fix/22-tenant-id-alias`.
+- Conventional commits: `<type>(<scope>): <what>` (`feat(office-config): add field rename warning`). Types: `feat`, `fix`, `chore`, `docs`, `refactor`, `test`. Commit freely on the branch; the PR is squash-merged into one commit titled with the PR title.
+- Push the branch and open a **draft** PR into `main` with `Closes #<n>`, filling in the PR template. The description says **what changed and why**, and how to test it (with the Vercel preview URL).
+- `main` requires the branch to be up to date: bring in new `main` commits by merging `main` into your branch (or the **Update branch** button on the PR). Never rebase a pushed branch.
+- When a git hook fails, stop, fix the cause or ask; never skip it.
+- **No AI attribution.** Never add `Co-Authored-By` trailers for an AI, "Generated with …" lines, or similar stamps to commits, PR titles or PR descriptions.
+
+### Who merges
+People merge, following the team's agreed rules; GitHub does not require an approval. **Agents never merge.**
+
+### Hard rules (agents)
+Never merge a PR (including through `gh api`), never approve one, never mark a PR ready for review, never push to `main`, never force-push (including `+refspec`), never rebase, never `git reset --hard`, never discard someone's local work (`git restore .`, `git checkout -- .` or `-f`, `git clean -fd`, `git stash drop` or `clear`, `git switch --discard-changes` or `-f`, `git branch -D` / `-f` / `-M` / `-C`), never delete remote branches, never skip hooks (`--no-verify`, `-n`), and never read `.env*` files other than `.env.example`.
+
+Claude Code backs these with `permissions.deny` in `.claude/settings.json` and the `scripts/agent-guard.mjs` `PreToolUse` hook; the same file turns off AI attribution. They are a best-effort speed bump: a git alias, a script or a command written another way can get around them. The real enforcement is GitHub's `protect-main` ruleset: PR required, CI `verify` and Vercel must pass, branch up to date, squash only, linear history, no force push, no deletion.
+
+## Agent configuration
+- **Sources (edit these):** `AGENTS.md` files, `.agents/rules/` (always-on or glob rules), `.agents/skills/` (skills), `.agents/claude-code.md` (Claude-Code-only notes).
+- **Generated (never edit):** `CLAUDE.md` next to every `AGENTS.md`, `.claude/rules/`, `.claude/skills/` and `.claude/.generated-manifest.json`, written by `pnpm agents:sync`. CI fails when they are out of date.
+- **Hand-written Claude Code files:** `.claude/settings.json` and `.claude/agents/reviewer.md`.
+
+## Skills (in `.agents/skills/`)
+- `task` — one issue from plan to draft PR.
+- `pre-pr-check` — the CI steps, run locally before pushing.
+- `test-suite` — where tests go and the happy / edge / error shape.
+- `modern-web-guidance`, `unslop` — third-party UI skills, pinned in `skills-lock.json`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

@@ -3,6 +3,7 @@ import { RouteSuspenseFallback } from "@/components/shell/RouteSuspenseFallback"
 import { BlankTitledPage } from "@/components/ui/Badges";
 import { InvoiceTemplatesView } from "@/features/office-config/InvoiceTemplatesView";
 import { OfficeConfigOverviewView } from "@/features/office-config/OfficeConfigOverviewView";
+import { OfficeRolesPermissionsView } from "@/features/office-config/OfficeRolesPermissionsView";
 import { OfficeSectionConfigView } from "@/features/office-config/OfficeSectionConfigView";
 import { QrewFlowView } from "@/features/qrewflow/QrewFlowView";
 import { OFFICE_CONFIG_VIEW_TO_PAGE_ID } from "@/lib/office-sections-config";
@@ -42,6 +43,9 @@ async function OfficeConfigViewContent({
   }
   if (view === "invoice-templates") {
     return <InvoiceTemplatesView key={officeId} officeId={officeId} tenantId={tenantId} />;
+  }
+  if (view === "roles-permissions" || view === "roles") {
+    return <OfficeRolesPermissionsView key={officeId} officeId={officeId} tenantId={tenantId} />;
   }
 
   const mappedPageId = OFFICE_CONFIG_VIEW_TO_PAGE_ID[view];

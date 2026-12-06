@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
@@ -19,6 +19,12 @@ const ACCESS_GROUPS: Array<{
   { id: "danger", label: "Destructive" },
 ];
 
+const TYPE_LABELS: Record<PermissionAccessType, string> = {
+  read: "View",
+  write: "Modify",
+  danger: "Destructive",
+};
+
 const SCOPE_ORDER: PermissionScopeId[] = ["platform", "tenant", "office"];
 
 function slugify(value: string): string {
@@ -30,11 +36,11 @@ function CatalogSvg({
   size = 16,
   strokeWidth = 2,
 }: {
-  name: "platform" | "tenant" | "office" | "read" | "write" | "danger" | "lock" | "check" | "search";
+  name: "platform" | "tenant" | "office" | "lock" | "check" | "x" | "search";
   size?: number;
   strokeWidth?: number;
 }) {
-  const sw = name === "check" ? 3.5 : strokeWidth;
+  const sw = name === "check" || name === "x" ? 3 : strokeWidth;
   return (
     <svg
       width={size}
@@ -56,21 +62,6 @@ function CatalogSvg({
         </>
       ) : name === "office" ? (
         <path d="M3 21h18M19 21v-4M19 7V4a1 1 0 0 0-1-1H6a1 1 0 0 0-1 1v17M9 9h1M14 9h1M9 13h1M14 13h1M9 17h1M14 17h1" />
-      ) : name === "read" ? (
-        <>
-          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
-          <circle cx="12" cy="12" r="3" />
-        </>
-      ) : name === "write" ? (
-        <>
-          <path d="M12 20h9" />
-          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
-        </>
-      ) : name === "danger" ? (
-        <>
-          <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
-          <path d="M12 9v4M12 17h.01" />
-        </>
       ) : name === "lock" ? (
         <>
           <rect x="4" y="11" width="16" height="10" rx="2" />
@@ -80,6 +71,11 @@ function CatalogSvg({
         <>
           <circle cx="11" cy="11" r="8" />
           <path d="m21 21-4.35-4.35" />
+        </>
+      ) : name === "x" ? (
+        <>
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
         </>
       ) : (
         <polyline points="20 6 9 17 4 12" />
@@ -98,9 +94,6 @@ export function SuperAdminPermissionCatalogView() {
   const [activeFilter, setActiveFilter] = useState<"all" | PermissionAccessType>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set());
-  const [activeRailCategory, setActiveRailCategory] = useState<string>(() =>
-    slugify(Object.keys(PERMISSION_CATALOG_DATA.platform.categories)[0] || "")
-  );
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const curTab = PERMISSION_CATALOG_DATA[activeTab];
@@ -113,8 +106,7 @@ export function SuperAdminPermissionCatalogView() {
         const filteredPerms = perms.filter((p) => {
           const matchesType = activeFilter === "all" || p.type === activeFilter;
           const matchesSearch =
-            !q ||
-            `${p.key} ${p.title} ${p.description} ${p.scope}`.toLowerCase().includes(q);
+            !q || `${p.key} ${p.title} ${p.description}`.toLowerCase().includes(q);
           return matchesType && matchesSearch;
         });
         return {
@@ -158,34 +150,6 @@ export function SuperAdminPermissionCatalogView() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [searchQuery]);
 
-  // IntersectionObserver scroll spy for right-side category rail
-  useEffect(() => {
-    if (visibleCategories.length === 0) return;
-    if (typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const catSlug = entry.target.getAttribute("data-cat");
-            if (catSlug) setActiveRailCategory(catSlug);
-          }
-        });
-      },
-      { rootMargin: "-170px 0px -65% 0px" }
-    );
-
-    visibleCategories.forEach((c) => {
-      const el = document.getElementById(`cat-${c.slug}`);
-      if (el) observer.observe(el);
-    });
-
-    return () => observer.disconnect();
-  }, [activeTab, visibleCategories]);
-
-  const effectiveRailCategory = visibleCategories.some((c) => c.slug === activeRailCategory)
-    ? activeRailCategory
-    : visibleCategories[0]?.slug || "";
-
   const togglePermission = (key: string) => {
     setSelectedKeys((prev) => {
       const next = new Set(prev);
@@ -212,14 +176,14 @@ export function SuperAdminPermissionCatalogView() {
     const nextSelect = !allSelected;
     setPermissionsBulk(allVisiblePerms, nextSelect);
     showToast(
-      `${nextSelect ? "Selected" : "Deselected"} ${allVisiblePerms.length} permissions in ${curTab.name}`,
+      `${nextSelect ? "Enabled" : "Disabled"} ${allVisiblePerms.length} permissions in ${curTab.name}`,
       "info"
     );
   };
 
   const handleClearAll = () => {
     setSelectedKeys(new Set());
-    showToast("Selection cleared", "info");
+    showToast("Permissions cleared", "info");
   };
 
   const handleCopyKeys = async () => {
@@ -244,21 +208,21 @@ export function SuperAdminPermissionCatalogView() {
   }, [selectedKeys]);
 
   return (
-    <div className="perm-catalog-app">
-      <header className="pc-top">
-        <div className="pc-brand">
-          <div className="pc-logo" aria-hidden="true">
-            Q
+    <div className="dpc-root">
+      <header className="dpc-header">
+        <div className="dpc-title-group">
+          <div className="dpc-badge-icon" aria-hidden="true">
+            <CatalogSvg name="platform" size={20} />
           </div>
           <div>
-            <h1 className="pc-title">Permission catalog</h1>
-            <p className="pc-sub">{curTab.desc}</p>
+            <h1 className="dpc-h1">Permission Catalog</h1>
+            <p className="dpc-sub">{curTab.desc}</p>
           </div>
         </div>
       </header>
 
-      <div className="pc-chrome">
-        <div className="pc-tabs" role="tablist" aria-label="Permission scope">
+      <div className="dpc-chrome">
+        <div className="dpc-tabs" role="tablist" aria-label="Permission scope">
           {SCOPE_ORDER.map((tabId) => {
             const tab = PERMISSION_CATALOG_DATA[tabId];
             const perms = getTabPermissions(tabId);
@@ -269,7 +233,7 @@ export function SuperAdminPermissionCatalogView() {
               <button
                 key={tabId}
                 type="button"
-                className={`pc-tab${isSelectedTab ? " on" : ""}`}
+                className={`dpc-tab${isSelectedTab ? " is-active" : ""}`}
                 role="tab"
                 aria-selected={isSelectedTab}
                 tabIndex={isSelectedTab ? 0 : -1}
@@ -277,20 +241,22 @@ export function SuperAdminPermissionCatalogView() {
               >
                 <CatalogSvg name={tabId} size={16} />
                 <span>{tab.name.replace(" Permissions", "")}</span>
-                <span className="pc-tc">{perms.length}</span>
-                {selectedCount > 0 ? <span className="pc-ts">{selectedCount} selected</span> : null}
+                <span className="dpc-tab-count">{perms.length}</span>
+                {selectedCount > 0 ? (
+                  <span className="dpc-tab-sel">{selectedCount} selected</span>
+                ) : null}
               </button>
             );
           })}
         </div>
 
-        <div className="pc-toolbar">
-          <div className="pc-search">
+        <div className="dpc-controls">
+          <div className="dpc-search">
             <CatalogSvg name="search" size={15} />
             <input
               ref={searchInputRef}
               type="text"
-              placeholder="Search name, key or description"
+              placeholder="Search permissions"
               aria-label="Search permissions"
               autoComplete="off"
               value={searchQuery}
@@ -299,7 +265,7 @@ export function SuperAdminPermissionCatalogView() {
             <kbd>/</kbd>
           </div>
 
-          <div className="pc-seg" role="group" aria-label="Filter by access type">
+          <div className="dpc-seg" role="group" aria-label="Filter by access type">
             {(
               [
                 { id: "all", label: "All" },
@@ -313,7 +279,7 @@ export function SuperAdminPermissionCatalogView() {
                 <button
                   key={btn.id}
                   type="button"
-                  className={on ? "on" : undefined}
+                  className={on ? "is-active" : undefined}
                   aria-pressed={on}
                   onClick={() => setActiveFilter(btn.id)}
                 >
@@ -323,235 +289,231 @@ export function SuperAdminPermissionCatalogView() {
             })}
           </div>
 
-          <div className="pc-tb-end">
-            <span className="pc-muted">
-              {activeTabSelectedCount} of {activeTabAllPerms.length} selected
+          <div className="dpc-tb-end">
+            <span className="dpc-scope-stat">
+              {activeTabSelectedCount} of {activeTabAllPerms.length} enabled
             </span>
             <button
               type="button"
-              className="pc-btn"
+              className="dpc-bulk-btn"
               disabled={allVisiblePerms.length === 0}
               onClick={handleToggleAllVisibleInTab}
             >
               {allVisibleSelected
-                ? "Deselect all"
+                ? "Disable all"
                 : isFiltered
-                  ? `Select ${allVisiblePerms.length} shown`
-                  : `Select all ${allVisiblePerms.length}`}
+                  ? `Enable ${allVisiblePerms.length} shown`
+                  : `Enable all ${allVisiblePerms.length}`}
             </button>
           </div>
         </div>
       </div>
 
-      <div className="pc-layout" role="tabpanel">
-        {/* Left: Main Permission Content */}
-        <div>
-          {visibleCategories.length === 0 ? (
-            <div className="pc-empty">
-              <p>No permissions match your search or filter.</p>
-              <button
-                type="button"
-                className="pc-link"
-                onClick={() => {
-                  setSearchQuery("");
-                  setActiveFilter("all");
-                }}
-              >
-                Clear search and filter
-              </button>
-            </div>
-          ) : (
-            visibleCategories.map((cat) => {
-              const selectedInCat = cat.allPerms.filter((p) => selectedKeys.has(p.key)).length;
-              const allVisibleCatSelected =
-                cat.visiblePerms.length > 0 &&
-                cat.visiblePerms.every((p) => selectedKeys.has(p.key));
+      <div role="tabpanel">
+        {visibleCategories.length === 0 ? (
+          <div className="dpc-empty">
+            <div>No permissions match your search or filter.</div>
+            <button
+              type="button"
+              className="dpc-empty-clear"
+              onClick={() => {
+                setSearchQuery("");
+                setActiveFilter("all");
+              }}
+            >
+              Clear search and filter
+            </button>
+          </div>
+        ) : (
+          visibleCategories.map((cat) => {
+            const selectedInCat = cat.allPerms.filter((p) => selectedKeys.has(p.key)).length;
+            const visibleSelectedInCat = cat.visiblePerms.filter((p) =>
+              selectedKeys.has(p.key)
+            ).length;
+            const allVisibleCatSelected =
+              cat.visiblePerms.length > 0 && visibleSelectedInCat === cat.visiblePerms.length;
+            const partialVisibleCatSelected =
+              visibleSelectedInCat > 0 && visibleSelectedInCat < cat.visiblePerms.length;
 
-              return (
-                <section
-                  key={`${activeTab}-${cat.slug}`}
-                  className="pc-cat"
-                  id={`cat-${cat.slug}`}
-                  data-cat={cat.slug}
-                  aria-labelledby={`h-${cat.slug}`}
-                >
-                  <div className="pc-cat-h">
-                    <h2 id={`h-${cat.slug}`}>{cat.name}</h2>
-                    <span className={`pc-cat-s${selectedInCat > 0 ? " on" : ""}`}>
-                      {selectedInCat} of {cat.allPerms.length} selected
-                    </span>
-                    <button
-                      type="button"
-                      className="pc-link"
-                      onClick={() => {
-                        const nextOn = !allVisibleCatSelected;
-                        setPermissionsBulk(cat.visiblePerms, nextOn);
-                        showToast(
-                          `${nextOn ? "Selected" : "Deselected"} ${cat.visiblePerms.length} in ${cat.name}`,
-                          "info"
-                        );
-                      }}
+            return (
+              <section
+                key={`${activeTab}-${cat.slug}`}
+                className="dpc-cat"
+                id={`dpc-cat-${cat.slug}`}
+                aria-labelledby={`dpc-h-${cat.slug}`}
+              >
+                <div className="dpc-cat-head">
+                  <div className="dpc-cat-title-wrap">
+                    <label
+                      className="dpc-switch dpc-cat-switch"
+                      title={`Toggle all permissions in ${cat.name}`}
                     >
-                      {allVisibleCatSelected ? "Deselect all" : "Select all"}
-                    </button>
+                      <input
+                        type="checkbox"
+                        className="p-in-cat"
+                        role="switch"
+                        aria-label={`Toggle all permissions in ${cat.name}`}
+                        checked={allVisibleCatSelected}
+                        ref={(el) => {
+                          if (el) el.indeterminate = partialVisibleCatSelected;
+                        }}
+                        onChange={(e) => {
+                          setPermissionsBulk(cat.visiblePerms, e.target.checked);
+                          showToast(
+                            `${e.target.checked ? "Enabled" : "Disabled"} ${cat.visiblePerms.length} permissions in ${cat.name}`,
+                            "info"
+                          );
+                        }}
+                      />
+                      <span className="dpc-track" aria-hidden="true">
+                        <span className="dpc-thumb">
+                          <span className="dpc-icon-off">
+                            <CatalogSvg name="x" size={10} />
+                          </span>
+                          <span className="dpc-icon-partial">
+                            <i />
+                          </span>
+                          <span className="dpc-icon-on">
+                            <CatalogSvg name="check" size={10} />
+                          </span>
+                        </span>
+                      </span>
+                    </label>
+                    <h2 id={`dpc-h-${cat.slug}`}>{cat.name}</h2>
+                    <span className={`dpc-cat-stat${selectedInCat > 0 ? " is-on" : ""}`}>
+                      {selectedInCat} / {cat.allPerms.length} enabled
+                    </span>
                   </div>
 
-                  {ACCESS_GROUPS.map((groupMeta) => {
-                    const allInGroup = cat.allPerms.filter((p) => p.type === groupMeta.id);
-                    const visibleInGroup = cat.visiblePerms.filter((p) => p.type === groupMeta.id);
-                    if (visibleInGroup.length === 0) return null;
+                  <div className="dpc-cat-actions">
+                    <span className="dpc-actions-label">Quick toggle:</span>
+                    {ACCESS_GROUPS.map((groupMeta) => {
+                      const visibleInGroup = cat.visiblePerms.filter(
+                        (p) => p.type === groupMeta.id
+                      );
+                      if (visibleInGroup.length === 0) return null;
+                      const selectedInGroup = visibleInGroup.filter((p) =>
+                        selectedKeys.has(p.key)
+                      ).length;
+                      const allTypeOn =
+                        visibleInGroup.length > 0 && selectedInGroup === visibleInGroup.length;
+                      const partialTypeOn =
+                        selectedInGroup > 0 && selectedInGroup < visibleInGroup.length;
 
-                    const selectedInGroup = allInGroup.filter((p) => selectedKeys.has(p.key)).length;
-                    const allGroupOn =
-                      allInGroup.length > 0 && selectedInGroup === allInGroup.length;
-                    const indeterminateGroup =
-                      selectedInGroup > 0 && selectedInGroup < allInGroup.length;
-                    const allVisibleGroupOn = visibleInGroup.every((p) => selectedKeys.has(p.key));
+                      const btnLabel = allTypeOn
+                        ? `${groupMeta.label} (${visibleInGroup.length}/${visibleInGroup.length})`
+                        : partialTypeOn
+                          ? `${groupMeta.label} (${selectedInGroup}/${visibleInGroup.length})`
+                          : `Select ${groupMeta.label} (${visibleInGroup.length})`;
+
+                      return (
+                        <button
+                          key={groupMeta.id}
+                          type="button"
+                          className={`dpc-chip-btn ${groupMeta.id}${allTypeOn ? " is-on" : ""}${partialTypeOn ? " is-partial" : ""}`}
+                          title={`Toggle all ${groupMeta.label}-tagged permissions in ${cat.name}`}
+                          aria-pressed={allTypeOn}
+                          onClick={() => {
+                            const nextOn = !allTypeOn;
+                            setPermissionsBulk(visibleInGroup, nextOn);
+                            showToast(
+                              `${nextOn ? "Enabled" : "Disabled"} ${visibleInGroup.length} ${groupMeta.label} permissions`,
+                              "info"
+                            );
+                          }}
+                        >
+                          <span className="dpc-chip-pill" aria-hidden="true">
+                            <span className="dpc-chip-thumb">
+                              <span className="dpc-chip-off">
+                                <CatalogSvg name="x" size={8} />
+                              </span>
+                              <span className="dpc-chip-dash" />
+                              <span className="dpc-chip-check">
+                                <CatalogSvg name="check" size={8} />
+                              </span>
+                            </span>
+                          </span>
+                          <span className="dpc-chip-text">{btnLabel}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="dpc-list">
+                  {cat.visiblePerms.map((perm) => {
+                    const isChecked = selectedKeys.has(perm.key);
+                    const isSensitive = /sensitive$/.test(perm.key);
 
                     return (
-                      <div key={groupMeta.id} className={`pc-group ${groupMeta.id}`}>
-                        <div className="pc-g-h">
-                          <label
-                            style={{
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: "10px",
-                              cursor: "pointer",
-                            }}
-                          >
-                            <input
-                              type="checkbox"
-                              className="pc-g-in"
-                              aria-label={`Select all ${groupMeta.label.toLowerCase()} permissions in ${cat.name}`}
-                              checked={allGroupOn}
-                              ref={(el) => {
-                                if (el) el.indeterminate = indeterminateGroup;
-                              }}
-                              onChange={(e) => setPermissionsBulk(visibleInGroup, e.target.checked)}
-                            />
-                            <span className="pc-box">
-                              <CatalogSvg name="check" size={12} />
-                              <i />
-                            </span>
-                            <span className="pc-g-t">
-                              <CatalogSvg name={groupMeta.id} size={15} />
-                              {groupMeta.label}
-                            </span>
-                            <span className="pc-g-c">({allInGroup.length})</span>
-                          </label>
-                          <div className="pc-g-act">
-                            <span className={`pc-g-s${selectedInGroup > 0 ? " on" : ""}`}>
-                              {selectedInGroup} of {allInGroup.length} selected
-                            </span>
-                            <button
-                              type="button"
-                              className={`pc-g-btn${allGroupOn ? " on" : ""}`}
-                              onClick={() => {
-                                const nextOn = !allVisibleGroupOn;
-                                setPermissionsBulk(visibleInGroup, nextOn);
-                                showToast(
-                                  `${nextOn ? "Selected" : "Deselected"} ${visibleInGroup.length} ${groupMeta.label} permissions`,
-                                  "info"
-                                );
-                              }}
-                            >
-                              {allGroupOn
-                                ? `Deselect all ${groupMeta.label}`
-                                : `Select all ${groupMeta.label}`}
-                            </button>
+                      <label key={perm.key} className={`dpc-row${isChecked ? " is-on" : ""}`}>
+                        <div className="dpc-row-info">
+                          <div className="dpc-row-head">
+                            <span className="dpc-row-title">{perm.title}</span>
+                            {isSensitive ? (
+                              <span className="dpc-sensitive-pill">
+                                <CatalogSvg name="lock" size={11} />
+                                Sensitive
+                              </span>
+                            ) : null}
                           </div>
+                          <div className="dpc-row-desc">{perm.description}</div>
                         </div>
 
-                        {visibleInGroup.map((perm) => {
-                          const isChecked = selectedKeys.has(perm.key);
-                          const isSensitive = /sensitive$/.test(perm.key);
-
-                          return (
-                            <label
-                              key={perm.key}
-                              className={`pc-row${isChecked ? " checked" : ""}`}
-                            >
-                              <input
-                                type="checkbox"
-                                className="pc-p-in"
-                                checked={isChecked}
-                                onChange={() => togglePermission(perm.key)}
-                              />
-                              <span className="pc-box">
-                                <CatalogSvg name="check" size={12} />
-                              </span>
-                              <span className="pc-main">
-                                <span className="pc-t">
-                                  {perm.title}
-                                  {isSensitive ? (
-                                    <span className="pc-flag">
-                                      <CatalogSvg name="lock" size={11} />
-                                      Sensitive
-                                    </span>
-                                  ) : null}
+                        <div className="dpc-row-ctrl">
+                          <code className="dpc-key">{perm.key}</code>
+                          <span className={`dpc-type-pill ${perm.type}`}>
+                            {TYPE_LABELS[perm.type]}
+                          </span>
+                          <span className="dpc-switch">
+                            <input
+                              type="checkbox"
+                              className="dpc-p-in"
+                              role="switch"
+                              aria-label={perm.title}
+                              checked={isChecked}
+                              onChange={() => togglePermission(perm.key)}
+                            />
+                            <span className="dpc-track" aria-hidden="true">
+                              <span className="dpc-thumb">
+                                <span className="dpc-icon-off">
+                                  <CatalogSvg name="x" size={10} />
                                 </span>
-                                <span className="pc-d">{perm.description}</span>
+                                <span className="dpc-icon-on">
+                                  <CatalogSvg name="check" size={10} />
+                                </span>
                               </span>
-                              <span className="pc-meta">
-                                <code>{perm.key}</code>
-                                <span>{perm.scope}</span>
-                              </span>
-                            </label>
-                          );
-                        })}
-                      </div>
+                            </span>
+                          </span>
+                        </div>
+                      </label>
                     );
                   })}
-                </section>
-              );
-            })
-          )}
-        </div>
-
-        {/* Right: Category Rail Navigation */}
-        <nav className="pc-rail" aria-label="Categories">
-          {visibleCategories.map((cat) => {
-            const selectedInCat = cat.allPerms.filter((p) => selectedKeys.has(p.key)).length;
-            const isRailActive = effectiveRailCategory === cat.slug;
-            return (
-              <button
-                key={cat.slug}
-                type="button"
-                className={`pc-rail-i${isRailActive ? " on" : ""}`}
-                onClick={() => {
-                  setActiveRailCategory(cat.slug);
-                  const target = document.getElementById(`cat-${cat.slug}`);
-                  if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
-                }}
-              >
-                <span>{cat.name}</span>
-                <span className={`pc-rc${selectedInCat > 0 ? " on" : ""}`}>
-                  {selectedInCat > 0 ? `${selectedInCat}/${cat.allPerms.length}` : cat.allPerms.length}
-                </span>
-              </button>
+                </div>
+              </section>
             );
-          })}
-        </nav>
+          })
+        )}
       </div>
 
-      {/* Floating Bottom Selection Summary Bar */}
+      {/* Floating Discord Selection Dock */}
       <div
-        className={`pc-bar${selectedKeys.size > 0 ? " show" : ""}`}
+        className={`dpc-bar${selectedKeys.size > 0 ? " show" : ""}`}
         role="region"
         aria-label="Selection summary"
       >
         <span>
           <b>{selectedKeys.size}</b>{" "}
-          <span>{selectedKeys.size === 1 ? "permission selected" : "permissions selected"}</span>
+          <span>{selectedKeys.size === 1 ? "permission enabled" : "permissions enabled"}</span>
         </span>
         {destructiveSelectedCount > 0 ? (
-          <span className="pc-bar-d">{destructiveSelectedCount} destructive</span>
+          <span className="dpc-bar-danger">{destructiveSelectedCount} destructive</span>
         ) : null}
-        <button type="button" onClick={handleClearAll}>
-          Clear
+        <button type="button" className="dpc-bar-reset" onClick={handleClearAll}>
+          Reset
         </button>
-        <button type="button" className="pri" onClick={handleCopyKeys}>
-          Copy keys
+        <button type="button" className="dpc-bar-copy" onClick={handleCopyKeys}>
+          Copy Keys
         </button>
       </div>
     </div>

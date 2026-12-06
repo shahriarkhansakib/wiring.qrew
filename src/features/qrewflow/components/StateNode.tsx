@@ -26,7 +26,12 @@ const StateNode = memo(function StateNode({ id, data, selected }: NodeProps<Stat
   return (
     <div
       data-state-type={data.type}
-      className={`state-node flex min-h-14 w-[220px] items-center justify-center rounded-lg border-2 px-4 py-3 text-center shadow-[0_4px_12px_rgba(20,35,60,0.1)] transition-all ${isSelected ? "outline outline-2 outline-blue-500 outline-offset-2 ring-[4px] ring-blue-500 ring-offset-2 shadow-[0_0_26px_rgba(59,130,246,0.45)]" : ""}`}
+      data-selected={isSelected ? "true" : undefined}
+      className={`state-node flex min-h-14 w-[220px] items-center justify-center rounded-lg px-4 py-3 text-center transition-all ${
+        isSelected
+          ? "border-[4px] shadow-[0_8px_20px_rgba(15,23,42,0.18)]"
+          : "border-2 shadow-[0_4px_12px_rgba(20,35,60,0.1)]"
+      }`}
     >
       <Handle
         id="target"
@@ -39,7 +44,7 @@ const StateNode = memo(function StateNode({ id, data, selected }: NodeProps<Stat
         }}
         aria-label={`Connect to ${data.label}`}
       />
-      <p className="truncate text-[14px] font-semibold leading-5 text-current">{data.label || "Untitled state"}</p>
+      <p className={`truncate text-[14px] leading-5 text-current ${isSelected ? "font-bold" : "font-medium"}`}>{data.label || "Untitled state"}</p>
       <Handle
         id="source"
         type="source"
