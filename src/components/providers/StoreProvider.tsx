@@ -112,6 +112,29 @@ class StoreController {
 
 const sharedController = new StoreController();
 
+/**
+ * The browser's shared DataStore (hydrated from localStorage), outside React. The MSW mock
+ * backend (`src/mocks/db.ts`) uses it as its database, so API writes and old-store screens
+ * see the same data.
+ */
+export function getSharedDataStore(): DataStore {
+  sharedController.getSnapshot();
+  return sharedController.clientStore;
+}
+
+/** Re-render old-store screens after a write made outside `mutate()` (the mock backend). */
+export function notifyDataStoreChanged(): void {
+  sharedController.bump();
+}
+
+/**
+ * Called after every DataStore change: `mutate()`, a mock-backend write, a demo reset, or
+ * another tab writing localStorage. `ApiProvider` uses it to invalidate API queries.
+ */
+export function subscribeToDataStore(listener: () => void): () => void {
+  return sharedController.subscribe(listener);
+}
+
 interface StoreContextValue {
   controller: StoreController;
   mutate: <T>(fn: (store: DataStore) => T) => T;

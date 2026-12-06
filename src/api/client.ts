@@ -1,0 +1,126 @@
+import type { z } from "zod";
+import { ApiErrorSchema } from "@/contracts";
+import { getApiBaseUrl } from "./config";
+import { ApiError, CLIENT_ERROR_CODES } from "./errors";
+import { ensureMockReady } from "./mock-ready";
+
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+export type QueryValue = string | number | boolean | null | undefined;
+
+export interface ApiRequest<TSchema extends z.ZodType | undefined> {
+  method?: HttpMethod;
+  query?: Record<string, QueryValue>;
+  body?: unknown;
+  /** Contract schema for the 2xx body. Omit only for endpoints that answer 204. */
+  schema?: TSchema;
+  signal?: AbortSignal;
+}
+
+type ApiResult<TSchema> = TSchema extends z.ZodType ? z.infer<TSchema> : void;
+
+function buildUrl(path: string, query?: Record<string, QueryValue>): string {
+  const url = `${getApiBaseUrl()}${path}`;
+  if (!query) return url;
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null) params.set(key, String(value));
+  }
+  const search = params.toString();
+  return search ? `${url}?${search}` : url;
+}
+
+async function readJson(response: Response): Promise<unknown> {
+  const text = await response.text();
+  if (!text) return undefined;
+  return JSON.parse(text) as unknown;
+}
+
+/**
+ * The single way the app talks to `/api/v1`. Every response is parsed with its contract
+ * schema; every failure (HTTP error, network error, malformed body) rejects with ApiError.
+ */
+export async function apiFetch<TSchema extends z.ZodType | undefined = undefined>(
+  path: string,
+  request: ApiRequest<TSchema> = {}
+): Promise<ApiResult<TSchema>> {
+  const { method = "GET", query, body, schema, signal } = request;
+
+  try {
+    await ensureMockReady();
+  } catch (cause) {
+    throw new ApiError({
+      status: 0,
+      code: CLIENT_ERROR_CODES.mockUnavailable,
+      message: "The mock API could not start. Reload the page to try again.",
+      cause,
+    });
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(buildUrl(path, query), {
+      method,
+      signal,
+      headers: {
+        Accept: "application/json",
+        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch (cause) {
+    if (signal?.aborted) throw cause;
+    throw new ApiError({
+      status: 0,
+      code: CLIENT_ERROR_CODES.network,
+      message: "Could not reach the server. Check your connection and try again.",
+      cause,
+    });
+  }
+
+  let payload: unknown;
+  try {
+    payload = await readJson(response);
+  } catch (cause) {
+    throw new ApiError({
+      status: response.status,
+      code: CLIENT_ERROR_CODES.invalidResponse,
+      message: "The server sent a response that is not valid JSON.",
+      cause,
+    });
+  }
+
+  if (!response.ok) {
+    const envelope = ApiErrorSchema.safeParse(payload);
+    if (envelope.success) {
+      const { code, message, details, requestId } = envelope.data.error;
+      throw new ApiError({ status: response.status, code, message, details, requestId });
+    }
+    throw new ApiError({
+      status: response.status,
+      code: CLIENT_ERROR_CODES.invalidResponse,
+      message: `The server answered ${response.status} without a valid error body.`,
+      cause: envelope.error,
+    });
+  }
+
+  if (!schema) {
+    return undefined as ApiResult<TSchema>;
+  }
+
+  const parsed = schema.safeParse(payload);
+  if (!parsed.success) {
+    throw new ApiError({
+      status: response.status,
+      code: CLIENT_ERROR_CODES.invalidResponse,
+      message: "The server sent data that does not match the API contract.",
+      details: parsed.error.issues.map((issue) => ({
+        field: issue.path.join(".") || undefined,
+        message: issue.message,
+        code: issue.code,
+      })),
+      cause: parsed.error,
+    });
+  }
+  return parsed.data as ApiResult<TSchema>;
+}

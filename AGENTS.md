@@ -7,6 +7,9 @@
   - `src/features/` — Workspace-specific feature views and modals (`landing`, `platform`, `super-admin`, `tenant`, `office-config`, `department`, `member`, `ui-components`, `profile`).
   - `src/lib/` — Client data store, seed data, routes, workspace config, theme config, theme governance, and DAG formula engine.
   - `src/styles/` — Shared design tokens bridge, shell, component, and workspace stylesheets.
+  - `src/contracts/` — Zod API contracts: copied verbatim from qrew1 `@qrew/contracts`, plus marked proposed additions; see [`src/contracts/AGENTS.md`](src/contracts/AGENTS.md).
+  - `src/api/` — Typed `/api/v1` client, `ApiError` and TanStack Query hooks that screens use; see [`src/api/AGENTS.md`](src/api/AGENTS.md).
+  - `src/mocks/` — MSW mock backend answering `/api/v1` from `DataStore`, with delay and error injection; see [`src/mocks/AGENTS.md`](src/mocks/AGENTS.md).
   - `src/theme/` — Portable unified theme engine (`@earatul/theme` source copy); see [`src/theme/AGENTS.md`](src/theme/AGENTS.md) for strict boundary and token-generation rules.
 
 ## What Qrew Is
@@ -40,6 +43,11 @@ Qrew is a multi-tenant B2B SaaS platform (`Platform → Tenant → Office → De
 
 ## Purpose of this repository
 `wiring.qrew` is the **frontend prototype and the spec** for the production app (`qrew1`). Every screen here shows the backend team what to build. A screen is done only when the data it reads and writes, the rules behind each action (validation, allowed status changes, who may do it) and its loading, empty and error states are visible, in the code or in the issue. Data lives in the browser (`src/lib/data-store.ts`, `localStorage`); there is no backend and no real access control yet (see issue #3).
+
+### Data layer
+- **New and migrated screens read and write through `src/api` hooks** (`useTenants()`, ...), never `fetch`, `DataStore` or `useQrewStore`. The hooks call `/api/v1`, which a mock backend (MSW, `src/mocks/`) answers from `DataStore` in the browser; `NEXT_PUBLIC_API_MODE=http` points them at the real qrew1 API instead. Contracts live in `src/contracts/` (copied qrew1 schemas are never edited; UI needs beyond qrew1 go into marked proposed additions).
+- **Unmigrated screens keep using the old store** (`useQrewStore()` / `mutate()`) unchanged; each screen moves to the API in its own refactor issue. Both layers share one `DataStore`, so they stay in step.
+- Migrated so far: Platform → All Tenants (`/platform/tenants`).
 
 ## How to work here
 - Every change starts from a GitHub issue with **Acceptance criteria** (issue forms in `.github/ISSUE_TEMPLATE/`).
