@@ -9,6 +9,34 @@ const STYLE_PROP_MESSAGE =
 const HEX_COLOR_PATTERN =
   "/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/";
 
+const INVALID_STYLE_PROP_SELECTOR =
+  'JSXAttribute[name.name="style"]:matches(' +
+  '[value.type!="JSXExpressionContainer"], ' +
+  '[value.expression.type!="ObjectExpression"], ' +
+  ":has(JSXExpressionContainer > ObjectExpression > SpreadElement), " +
+  ":has(JSXExpressionContainer > ObjectExpression > Property[computed=true]), " +
+  ':has(JSXExpressionContainer > ObjectExpression > Property[key.type="Identifier"]), ' +
+  ':has(JSXExpressionContainer > ObjectExpression > Property[key.type="Literal"]:not([key.value=/^--/]))' +
+  ")";
+
+const JSX_AND_STYLE_RESTRICTIONS = [
+  {
+    selector: "JSXOpeningElement[name.name=/^(button|input|select|textarea)$/]",
+    message:
+      'Use `Button`, `Input`, `Select`, `Textarea`, `Checkbox`, or `Switch` from "@/components/ui" instead of raw HTML form controls.',
+  },
+  {
+    selector: INVALID_STYLE_PROP_SELECTOR,
+    message: STYLE_PROP_MESSAGE,
+  },
+];
+
+const HEX_COLOR_RESTRICTION = {
+  selector: `Literal[value=${HEX_COLOR_PATTERN}]`,
+  message:
+    "Avoid hard-coded hex colors; use a Tier 2 semantic CSS variable (e.g. `var(--accent-default)`, `var(--bg-surface)`, `var(--text-primary)`) instead.",
+};
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -25,48 +53,16 @@ const eslintConfig = defineConfig([
       ],
       "no-restricted-syntax": [
         "error",
-        {
-          selector:
-            "JSXOpeningElement[name.name=/^(button|input|select|textarea)$/]",
-          message:
-            'Use `Button`, `Input`, `Select`, `Textarea`, `Checkbox`, or `Switch` from "@/components/ui" instead of raw HTML form controls.',
-        },
-        {
-          selector:
-            'JSXAttribute[name.name="style"][value.type!="JSXExpressionContainer"]',
-          message: STYLE_PROP_MESSAGE,
-        },
-        {
-          selector:
-            'JSXAttribute[name.name="style"] > JSXExpressionContainer > :not(ObjectExpression)',
-          message: STYLE_PROP_MESSAGE,
-        },
-        {
-          selector:
-            'JSXAttribute[name.name="style"] > JSXExpressionContainer > ObjectExpression > SpreadElement',
-          message: STYLE_PROP_MESSAGE,
-        },
-        {
-          selector:
-            'JSXAttribute[name.name="style"] > JSXExpressionContainer > ObjectExpression > Property[computed=true]',
-          message: STYLE_PROP_MESSAGE,
-        },
-        {
-          selector:
-            'JSXAttribute[name.name="style"] > JSXExpressionContainer > ObjectExpression > Property[key.type="Identifier"]',
-          message: STYLE_PROP_MESSAGE,
-        },
-        {
-          selector:
-            'JSXAttribute[name.name="style"] > JSXExpressionContainer > ObjectExpression > Property[key.type="Literal"]:not([key.value=/^--/])',
-          message: STYLE_PROP_MESSAGE,
-        },
-        {
-          selector: `Literal[value=${HEX_COLOR_PATTERN}]`,
-          message:
-            "Avoid hard-coded hex colors; use a Tier 2 semantic CSS variable (e.g. `var(--accent-default)`, `var(--bg-surface)`, `var(--text-primary)`) instead.",
-        },
+        ...JSX_AND_STYLE_RESTRICTIONS,
+        HEX_COLOR_RESTRICTION,
       ],
+    },
+  },
+  {
+    files: ["src/lib/**/*.{ts,tsx}", "src/**/__tests__/**/*.{ts,tsx}"],
+    ignores: ["src/components/ui/**", "src/theme/**"],
+    rules: {
+      "no-restricted-syntax": ["error", ...JSX_AND_STYLE_RESTRICTIONS],
     },
   },
   // Override default ignores of eslint-config-next.

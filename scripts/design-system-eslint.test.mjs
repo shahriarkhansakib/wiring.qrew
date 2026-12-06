@@ -89,6 +89,20 @@ describe("design-system eslint rules", () => {
       expect(themeMessages.filter((m) => m.ruleId === "no-restricted-syntax")).toEqual([]);
     });
 
+    it("exempts src/lib/** and **/__tests__/** from the hex-colour literal rule", async () => {
+      const libMessages = await lintText(
+        ['export const WORKSPACE_BLUE = "#2563EB";', ""].join("\n"),
+        "src/lib/theme-config.ts",
+      );
+      expect(libMessages.filter((m) => m.ruleId === "no-restricted-syntax")).toEqual([]);
+
+      const testMessages = await lintText(
+        ['export const SAMPLE_HEX = "#7C3AED";', ""].join("\n"),
+        "src/features/demo/__tests__/demo.test.ts",
+      );
+      expect(testMessages.filter((m) => m.ruleId === "no-restricted-syntax")).toEqual([]);
+    });
+
     it("keeps legitimate @next/next/no-img-element disables working", async () => {
       const messages = await lintText(
         [
@@ -132,18 +146,35 @@ describe("design-system eslint rules", () => {
       expect(messages.some((m) => m.ruleId === "no-restricted-syntax")).toBe(true);
     });
 
-    it("fails on non-custom-property inline style props", async () => {
-      const messages = await lintText(
+    it("fails on non-custom-property inline style props and counts each style attribute once", async () => {
+      const multiKeyMessages = await lintText(
         [
           "export function Box() {",
-          "  return <div style={{ padding: 12 }} />;",
+          '  return <div style={{ display: "flex", gap: 8, margin: 0 }} />;',
           "}",
           "",
         ].join("\n"),
         "src/features/demo/Box.tsx",
       );
-      expect(messages.some((m) => m.ruleId === "no-restricted-syntax")).toBe(true);
-      expect(messages.some((m) => m.message.includes("CSS class"))).toBe(true);
+      const multiStyleErrors = multiKeyMessages.filter(
+        (m) => m.ruleId === "no-restricted-syntax",
+      );
+      expect(multiStyleErrors).toHaveLength(1);
+      expect(multiStyleErrors[0].message).toContain("CSS class");
+
+      const spreadMessages = await lintText(
+        [
+          "const base = {};",
+          "export function SpreadBox() {",
+          "  return <div style={{ ...base, padding: 12 }} />;",
+          "}",
+          "",
+        ].join("\n"),
+        "src/features/demo/SpreadBox.tsx",
+      );
+      expect(
+        spreadMessages.filter((m) => m.ruleId === "no-restricted-syntax"),
+      ).toHaveLength(1);
     });
 
     it("fails on bare hex colour literals in app and feature code", async () => {

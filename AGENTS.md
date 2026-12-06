@@ -47,7 +47,7 @@ CI enforces the design system on all new and changed UI code while ratcheting do
 - **ESLint (`pnpm lint`)** checks every `.ts`/`.tsx` file under `src/` except `src/components/ui/**` and `src/theme/**`:
   - No raw `<button>`, `<input>`, `<select>`, or `<textarea>` elements (use `@/components/ui` primitives).
   - No inline `style` props (move styles into a CSS class with design tokens; setting CSS custom properties only via `style={{ "--custom-prop": value }}` is allowed).
-  - No hard-coded hex colour string literals (use Tier 2 semantic CSS variables).
+  - No hard-coded hex colour string literals (use Tier 2 semantic CSS variables; `src/lib/**` and `**/__tests__/**` are exempt from the hex literal check).
   - Disable comments cannot bypass `no-restricted-syntax` (`@eslint-community/eslint-comments/no-restricted-disable`).
 - **Stylelint (`pnpm lint:css`)** checks `src/**/*.css` except `src/theme/**` (with `ignoreDisables: true`):
   - `color-no-hex` everywhere except `src/styles/tokens.css`.
