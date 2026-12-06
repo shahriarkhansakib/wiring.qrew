@@ -67,6 +67,7 @@ Claude Code backs these with `permissions.deny` in `.claude/settings.json` and t
 
 ## Agent configuration
 - **Sources (edit these):** `AGENTS.md` files, `.agents/rules/` (always-on or glob rules), `.agents/skills/` (skills), `.agents/claude-code.md` (Claude-Code-only notes).
+- **Reference documents:** `.agents/references/` (read on demand through a skill's index, not mirrored into `.claude/`).
 - **Generated (never edit):** `CLAUDE.md` next to every `AGENTS.md`, `.claude/rules/`, `.claude/skills/` and `.claude/.generated-manifest.json`, written by `pnpm agents:sync`. CI fails when they are out of date.
 - **Hand-written Claude Code files:** `.claude/settings.json` and `.claude/agents/reviewer.md`.
 
@@ -74,6 +75,7 @@ Claude Code backs these with `permissions.deny` in `.claude/settings.json` and t
 - `task` — one issue from plan to draft PR.
 - `pre-pr-check` — the CI steps, run locally before pushing.
 - `test-suite` — where tests go and the happy / edge / error shape.
+- `web-standards` — index of vetted local web-platform guides (accessibility, forms, UI components, CSS, security) in `.agents/references/web-standards/`; Qrew's rules win where they differ.
 - `unslop` — third-party UI skill, pinned in `skills-lock.json`.
 
 <!-- BEGIN:nextjs-agent-rules -->

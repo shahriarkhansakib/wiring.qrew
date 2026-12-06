@@ -74,3 +74,10 @@ Every page, table, modal, drawer, and control bar must adapt cleanly across view
   - Ensure `Tab` / `Shift+Tab`, `Enter` / `Space` activation, and `Escape` dismissal for modals, popovers, and menus.
   - Never suppress focus rings without providing a clear `:focus-visible` ring (`--focus-ring`).
   - Respect `@media (prefers-reduced-motion: reduce)`.
+
+---
+
+## 6. Web Platform Reference Guides
+
+- For standard techniques (accessible forms and error messages, dialogs and popovers, menus, modern CSS layout, safe rendering of user content), use the `web-standards` skill to open the matching guide in `.agents/references/web-standards/`.
+- This rulebook, the `src/theme` tokens and the primitives in `src/components/ui/` take precedence over those guides. Never add a dependency because a guide mentions one.

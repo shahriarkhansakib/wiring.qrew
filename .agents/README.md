@@ -8,12 +8,15 @@ This directory contains instructions and rules for AI coding agents working on t
 .agents/
 ├── README.md                          # Directory guide & priority specifications
 ├── claude-code.md                     # Claude-Code-only notes, appended to the generated root CLAUDE.md
+├── references/
+│   └── web-standards/                 # Vetted guides from modern-web-guidance (Apache-2.0), no npx
 ├── rules/
 │   └── ui-design-standards.md         # ⭐ The UI/UX rulebook (always on)
 └── skills/
     ├── task/                          # One issue from plan to draft PR (+ review-checklist.md)
     ├── pre-pr-check/                  # The CI `verify` steps, run locally before pushing
     ├── test-suite/                    # Where tests go; happy / edge / error sections
+    ├── web-standards/                 # Index of the guides in references/web-standards
     └── unslop/                        # Third-party, pinned in skills-lock.json
 ```
 
