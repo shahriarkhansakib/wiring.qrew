@@ -7,16 +7,28 @@ This directory contains instructions and rules for AI coding agents working on t
 ```
 .agents/
 ├── README.md                          # Directory guide & priority specifications
-└── rules/
-    └── master-style-rulebook.md       # ⭐ SINGLE SOURCE OF TRUTH (Active Master UI/UX Rulebook)
+├── claude-code.md                     # Claude-Code-only notes, appended to the generated root CLAUDE.md
+├── rules/
+│   └── ui-design-standards.md         # ⭐ The UI/UX rulebook (always on)
+└── skills/
+    ├── task/                          # One issue from plan to draft PR (+ review-checklist.md)
+    ├── pre-pr-check/                  # The CI `verify` steps, run locally before pushing
+    ├── test-suite/                    # Where tests go; happy / edge / error sections
+    ├── modern-web-guidance/           # Third-party, pinned in skills-lock.json
+    └── unslop/                        # Third-party, pinned in skills-lock.json
 ```
+
+These are the **sources**. `pnpm agents:sync` (`scripts/sync-agent-config.mjs`) mirrors them for
+Claude Code into `CLAUDE.md`, `.claude/rules/` and `.claude/skills/`; never edit those generated
+files. CI runs `pnpm agents:check` and fails when they are out of date.
 
 ## Rules Priority & Authority
 
 1. **Active Rulebook**:
-   - `rules/master-style-rulebook.md` is the **sole, authoritative rulebook** for UI/UX design, global neutral tokens, the 7-interface color palette, responsive design, component standards, and accessibility across Qrew.
+   - `rules/ui-design-standards.md` is the **sole, authoritative rulebook** for UI/UX design, semantic theme tokens, the 7-interface color palette, responsive design, component standards, and accessibility across Qrew.
    - All historical and draft files have been removed to prevent instruction conflicts.
-   - Any AI coding agent must strictly follow `rules/master-style-rulebook.md`.
+   - Any AI coding agent must strictly follow `rules/ui-design-standards.md`.
+   - Rules need frontmatter with `trigger: always_on`, or `trigger: glob` plus `globs: "a/**, b/**"` (one comma-separated string), or the sync fails.
 
 ## The Seven Interfaces Color Palette Quick Reference
 
@@ -32,5 +44,6 @@ This directory contains instructions and rules for AI coding agents working on t
 - **Office Admin Panel** (`office-admin`): `#8A6500` (Dark: `#FACC15`), Tints: `#FAF2D9` / `#EEDDA6`
 
 ## Interaction & Hover Rule (Anti-Color Breaking)
-- When an element is styled with an interface accent (e.g. `.nav-item.active`, `.footer-action-link`, `.btn-primary`), its `:hover` state **MUST** use `--panel-accent-hover` (the stronger tint) or `--color-accent-hover`.
-- **NEVER** fall back to neutral gray (`--color-surface-hover`) on accent-themed interactive elements, as this causes sudden color-breaking when hovering.
+- When an element is styled with an interface accent (e.g. `.nav-item.active`, `.footer-action-link`, `.btn-primary`), its `:hover` state **MUST** stay in the accent family: `--accent-hover` for filled accent elements (pressed: `--accent-active`), `--accent-subtle` for tinted accent backgrounds.
+- **NEVER** fall back to a neutral surface (`--bg-subtle` or other `--bg-*`) on accent-themed interactive elements, as this causes sudden color-breaking when hovering.
+- The legacy `--panel-accent*` and `--color-*` variables no longer exist; never use them (root `AGENTS.md`, Theme Token Convention).
