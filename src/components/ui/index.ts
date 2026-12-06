@@ -12,6 +12,12 @@ export {
   CardTitle,
 } from "./card";
 export { Checkbox, type CheckboxProps } from "./checkbox";
+export {
+  ConfirmDialog,
+  type ConfirmDialogDoNotAskAgain,
+  type ConfirmDialogProps,
+  type ConfirmDialogVariant,
+} from "./confirm-dialog";
 export { Drawer, type DrawerProps } from "./drawer";
 export {
   DropdownMenu,
@@ -20,6 +26,7 @@ export {
 } from "./dropdown-menu";
 export { QrewIcon } from "./Icons";
 export { Input, type InputProps, type InputSize } from "./input";
+export { Modal, type ModalProps, type ModalSize } from "./modal";
 export { SegmentedPills, type SegmentedPillOption } from "./SegmentedPills";
 export { Select, type SelectOption, type SelectProps } from "./select";
 export { Separator, type SeparatorProps } from "./separator";

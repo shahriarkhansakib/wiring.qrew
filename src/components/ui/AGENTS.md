@@ -24,10 +24,12 @@ Shared, presentation-first UI primitives reused across Qrew workspaces and refer
 | `Button` | [button.tsx](button.tsx) | Primary/secondary/outline/ghost/danger/danger-soft buttons across `sm`, `md`, `lg`, icon-only, and async loading states. |
 | `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter` | [card.tsx](card.tsx) | Elevated surface containers for grouped details, policies, and structured sections. |
 | `Checkbox` | [checkbox.tsx](checkbox.tsx) | Accessible binary form selection with label and optional helper description. |
+| `ConfirmDialog` | [confirm-dialog.tsx](confirm-dialog.tsx) | Confirmation dialog built on `Modal` with default/danger variants, safe Cancel focus, async loading, and optional `"Don't ask again"` toggle. |
 | `Drawer` | [drawer.tsx](drawer.tsx) | Slide-over side panel (`left` or `right`) with Escape dismissal, backdrop click close, and entry/exit transitions. |
 | `DropdownMenu` | [dropdown-menu.tsx](dropdown-menu.tsx) | Keyboard-accessible contextual action menu with separators and destructive items. |
 | `QrewIcon` | [Icons.tsx](Icons.tsx) | Workspace and action SVG icon set keyed by `IconName`. |
 | `Input` | [input.tsx](input.tsx) | Text input field with label pairing, required marker, left icon, right slot, hint, and inline validation error. |
+| `Modal` | [modal.tsx](modal.tsx) | Accessible modal built on native `<dialog>` (`showModal()`) with dimmed/blurred backdrop, pinned header/footer, scrollable middle body, and `@starting-style` transitions. |
 | `SegmentedPills` | [SegmentedPills.tsx](SegmentedPills.tsx) | Accessible `tablist` switcher with animated selection glider for mutually exclusive view or filter pills. |
 | `Select` | [select.tsx](select.tsx) | Styled native select dropdown with label, hint, and validation state. |
 | `Separator` | [separator.tsx](separator.tsx) | Horizontal (with optional centered label) or vertical hairline divider. |

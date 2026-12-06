@@ -296,7 +296,7 @@
   },
   "src/features/ui-components/overview/ComponentsShowcaseSection.tsx": {
     "no-restricted-syntax": {
-      "count": 9
+      "count": 8
     }
   },
   "src/features/ui-components/overview/FoundationsSection.tsx": {

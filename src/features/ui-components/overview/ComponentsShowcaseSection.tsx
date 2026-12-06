@@ -15,10 +15,12 @@ import {
   CardHeader,
   CardTitle,
   Checkbox,
+  ConfirmDialog,
   Drawer,
   DropdownMenu,
   EmptyState,
   Input,
+  Modal,
   QrewIcon,
   RoleBadge,
   SegmentedPills,
@@ -32,6 +34,8 @@ import {
   Textarea,
   Tooltip,
   type ButtonVariant,
+  type ConfirmDialogVariant,
+  type ModalSize,
 } from "@/components/ui";
 import { SectionHeading } from "./SectionHeading";
 
@@ -45,10 +49,11 @@ const BUTTON_VARIANTS: Array<{ variant: ButtonVariant; label: string }> = [
 ];
 
 export function ComponentsShowcaseSection() {
-  const { showToast, openModal, confirmDialog } = useUiFeedback();
+  const { showToast } = useUiFeedback();
 
   const [isLoadingBtn, setIsLoadingBtn] = useState(false);
   const loadingTimerRef = useRef<number | null>(null);
+  const confirmTimerRef = useRef<number | null>(null);
 
   const [emailValue, setEmailValue] = useState("ops@acme-logistics.io");
   const [searchValue, setSearchValue] = useState("");
@@ -61,13 +66,43 @@ export function ComponentsShowcaseSection() {
   const [activePill, setActivePill] = useState("all");
   const [drawerOpen, setDrawerOpen] = useState(false);
 
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalSize, setModalSize] = useState<ModalSize>("md");
+  const [modalScrollable, setModalScrollable] = useState(false);
+  const [modalDismissible, setModalDismissible] = useState(true);
+
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmVariant, setConfirmVariant] = useState<ConfirmDialogVariant>("default");
+  const [confirmDontAsk, setConfirmDontAsk] = useState(false);
+  const [confirmLoading, setConfirmLoading] = useState(false);
+
   useEffect(() => {
     return () => {
       if (loadingTimerRef.current !== null) {
         window.clearTimeout(loadingTimerRef.current);
       }
+      if (confirmTimerRef.current !== null) {
+        window.clearTimeout(confirmTimerRef.current);
+      }
     };
   }, []);
+
+  const triggerConfirmAction = () => {
+    if (confirmTimerRef.current !== null) {
+      window.clearTimeout(confirmTimerRef.current);
+    }
+    setConfirmLoading(true);
+    confirmTimerRef.current = window.setTimeout(() => {
+      confirmTimerRef.current = null;
+      setConfirmLoading(false);
+      setConfirmOpen(false);
+      showToast(
+        confirmVariant === "danger" ? "Session key revoked" : "Policy change confirmed",
+        confirmVariant === "danger" ? "danger" : "success",
+        2200,
+      );
+    }, 600);
+  };
 
   const triggerLoadingButton = () => {
     if (loadingTimerRef.current !== null) {
@@ -399,45 +434,51 @@ export function ComponentsShowcaseSection() {
           <Button
             variant="secondary"
             size="sm"
-            onClick={() =>
-              openModal({
-                title: "Specimen Modal Dialog",
-                body: (
-                  <p style={{ margin: 0, fontSize: "13.5px", color: "var(--text-secondary)", lineHeight: 1.55 }}>
-                    Dialogs use <code className="design-mono-code">--bg-surface</code>,{" "}
-                    <code className="design-mono-code">--bg-overlay</code>, and dismiss with{" "}
-                    <kbd>Escape</kbd> or backdrop click.
-                  </p>
-                ),
-                footer: (
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => showToast("Confirmed from modal", "success", 1800)}
-                  >
-                    Acknowledge
-                  </Button>
-                ),
-              })
-            }
+            onClick={() => {
+              setModalSize("md");
+              setModalScrollable(false);
+              setModalDismissible(true);
+              setModalOpen(true);
+            }}
           >
             Open Modal
           </Button>
 
           <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setModalSize("lg");
+              setModalScrollable(true);
+              setModalDismissible(true);
+              setModalOpen(true);
+            }}
+          >
+            Modal · Scrollable
+          </Button>
+
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setConfirmVariant("default");
+              setConfirmDontAsk(false);
+              setConfirmOpen(true);
+            }}
+          >
+            Confirm · Default
+          </Button>
+
+          <Button
             variant="danger-soft"
             size="sm"
-            onClick={() =>
-              confirmDialog({
-                title: "Revoke Session Key?",
-                message: "This immediately invalidates active API tokens for this environment.",
-                confirmText: "Revoke Key",
-                showDoNotAskAgain: false,
-                onConfirm: () => showToast("Session key revoked", "danger", 2200),
-              })
-            }
+            onClick={() => {
+              setConfirmVariant("danger");
+              setConfirmDontAsk(false);
+              setConfirmOpen(true);
+            }}
           >
-            Confirm Dialog
+            Confirm · Danger
           </Button>
 
           <Button variant="ghost" size="sm" onClick={() => showToast("Changes saved.", "success")}>
@@ -614,6 +655,114 @@ export function ComponentsShowcaseSection() {
           />
         </div>
       </Drawer>
+
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title="Native Modal Dialog"
+        description="Built on <dialog>.showModal() with dimmed & blurred backdrop and pinned header/footer."
+        size={modalSize}
+        dismissible={modalDismissible}
+        headerExtra={<Badge variant="accent">{modalSize.toUpperCase()}</Badge>}
+        footer={
+          <>
+            <Button
+              variant="danger-soft"
+              size="sm"
+              onClick={() => {
+                setConfirmVariant("danger");
+                setConfirmOpen(true);
+              }}
+            >
+              Nested Confirm
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setModalOpen(false)}>
+              Close
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                setModalOpen(false);
+                showToast("Modal changes saved", "success", 1800);
+              }}
+            >
+              Save Changes
+            </Button>
+          </>
+        }
+      >
+        <div className="design-token-groups">
+          <div className="design-token-group">
+            <span className="design-rail-label">Dialog Size</span>
+            <SegmentedPills
+              ariaLabel="Modal size"
+              activeId={modalSize}
+              onChange={(id) => setModalSize(id as ModalSize)}
+              options={[
+                { id: "sm", label: "SM" },
+                { id: "md", label: "MD" },
+                { id: "lg", label: "LG" },
+                { id: "xl", label: "XL" },
+              ]}
+            />
+          </div>
+
+          <Switch
+            label="Dismissible via Escape or backdrop"
+            description="Disable to simulate an unsaved-changes guard."
+            checked={modalDismissible}
+            onCheckedChange={setModalDismissible}
+          />
+
+          <Switch
+            label="Long scrollable middle body"
+            description="Header and footer stay pinned while only the body scrolls."
+            checked={modalScrollable}
+            onCheckedChange={setModalScrollable}
+          />
+
+          {modalScrollable ? (
+            <div className="design-token-group">
+              {Array.from({ length: 12 }, (_, idx) => (
+                <Alert
+                  key={idx}
+                  variant="info"
+                  title={`Audit Checkpoint #${idx + 1}`}
+                  description="Top-layer dialogs keep the page inert and contain scroll chaining via overscroll-behavior: contain."
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="design-ref-section-desc">
+              Uses <code className="design-mono-code">--bg-elevated</code>,{" "}
+              <code className="design-mono-code">--bg-overlay</code>, and native top-layer stacking
+              without React portals.
+            </p>
+          )}
+        </div>
+      </Modal>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={triggerConfirmAction}
+        variant={confirmVariant}
+        loading={confirmLoading}
+        icon={confirmVariant === "danger" ? "alert" : "shield"}
+        title={confirmVariant === "danger" ? "Revoke Session Key?" : "Apply Environment Policy?"}
+        description={
+          confirmVariant === "danger"
+            ? "This immediately invalidates active API tokens for this workspace. Existing integrations will stop until rotated."
+            : "This updates default retention settings across active offices in the current tenant."
+        }
+        confirmLabel={confirmVariant === "danger" ? "Revoke Key" : "Apply Policy"}
+        doNotAskAgain={{
+          label: "Don't ask me again for this session",
+          checked: confirmDontAsk,
+          onChange: setConfirmDontAsk,
+        }}
+      />
     </>
   );
 }
