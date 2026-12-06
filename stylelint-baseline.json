@@ -1,0 +1,76 @@
+{
+  "src/components/theme/theme-studio.css": {
+    "scale-unlimited/declaration-strict-value": 103
+  },
+  "src/features/office-config/office-roles.css": {
+    "color-no-hex": 22,
+    "declaration-property-value-disallowed-list": 7,
+    "scale-unlimited/declaration-strict-value": 96
+  },
+  "src/features/qrewflow/qrewflow.css": {
+    "color-no-hex": 97,
+    "declaration-property-value-disallowed-list": 4,
+    "scale-unlimited/declaration-strict-value": 89
+  },
+  "src/features/super-admin/permission-catalog.css": {
+    "color-no-hex": 36,
+    "declaration-property-value-disallowed-list": 11,
+    "scale-unlimited/declaration-strict-value": 122
+  },
+  "src/styles/account.css": {
+    "scale-unlimited/declaration-strict-value": 67
+  },
+  "src/styles/chatbot.css": {
+    "color-no-hex": 4,
+    "declaration-property-value-disallowed-list": 4,
+    "scale-unlimited/declaration-strict-value": 36
+  },
+  "src/styles/components.css": {
+    "color-no-hex": 80,
+    "declaration-property-value-disallowed-list": 5,
+    "scale-unlimited/declaration-strict-value": 461
+  },
+  "src/styles/department.css": {
+    "color-no-hex": 1,
+    "scale-unlimited/declaration-strict-value": 27
+  },
+  "src/styles/design-overview.css": {
+    "scale-unlimited/declaration-strict-value": 92
+  },
+  "src/styles/landing.css": {
+    "color-no-hex": 2,
+    "scale-unlimited/declaration-strict-value": 223
+  },
+  "src/styles/member.css": {
+    "color-no-hex": 2,
+    "scale-unlimited/declaration-strict-value": 32
+  },
+  "src/styles/office-config.css": {
+    "color-no-hex": 31,
+    "declaration-property-value-disallowed-list": 14,
+    "scale-unlimited/declaration-strict-value": 501
+  },
+  "src/styles/office.css": {
+    "color-no-hex": 15,
+    "declaration-property-value-disallowed-list": 2,
+    "scale-unlimited/declaration-strict-value": 246
+  },
+  "src/styles/roles-permissions.css": {
+    "color-no-hex": 2,
+    "declaration-property-value-disallowed-list": 11,
+    "scale-unlimited/declaration-strict-value": 121
+  },
+  "src/styles/shell.css": {
+    "color-no-hex": 19,
+    "declaration-property-value-disallowed-list": 3,
+    "scale-unlimited/declaration-strict-value": 201
+  },
+  "src/styles/ui-components.css": {
+    "color-no-hex": 20,
+    "declaration-property-value-disallowed-list": 24,
+    "scale-unlimited/declaration-strict-value": 280
+  },
+  "src/styles/ui-primitives.css": {
+    "declaration-property-value-disallowed-list": 2
+  }
+}

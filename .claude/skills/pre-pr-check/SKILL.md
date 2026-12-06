@@ -15,11 +15,12 @@ result honestly, including failures. Stop at the first failure, fix it, and star
 | --- | --- | --- |
 | 1 | Install dependencies | `pnpm install --frozen-lockfile` (if it fails, the lockfile is out of date: run `pnpm install` and commit `pnpm-lock.yaml`) |
 | 2 | Lint | `pnpm lint` |
-| 3 | Check agent config is in sync | `pnpm agents:check` (if it fails, run `pnpm agents:sync` and commit the result) |
-| 4 | Test repository scripts | `pnpm test:scripts` |
-| 5 | Typecheck | `pnpm typecheck` |
-| 6 | Run unit tests | `pnpm test` |
-| 7 | Build | `pnpm build` |
+| 3 | Lint CSS | `pnpm lint:css` |
+| 4 | Check agent config is in sync | `pnpm agents:check` (if it fails, run `pnpm agents:sync` and commit the result) |
+| 5 | Test repository scripts | `pnpm test:scripts` |
+| 6 | Typecheck | `pnpm typecheck` |
+| 7 | Run unit tests | `pnpm test` |
+| 8 | Build | `pnpm build` |
 
 ## 2. Confirm before pushing
 
