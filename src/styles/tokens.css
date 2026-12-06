@@ -13,14 +13,100 @@
   --brand-orange: #EA580C;
   --brand-dark: #0B1220;
 
-  /* Typography bridge */
+  /* Typography bridge & weights */
   --font-family: var(--font-sans);
 
-  /* Extra radius/shadow/spacing helpers used by Qrew shell & studio */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --leading-none: 1;
+
+  /* Type role scale */
+  --type-label-size: 11px;
+  --type-label-lh: 1.2;
+  --type-label-weight: var(--weight-semibold);
+  --type-label-tracking: 0.06em;
+
+  --type-sm-size: 12.5px;
+  --type-sm-lh: 1.45;
+  --type-sm-weight: var(--weight-regular);
+  --type-sm-tracking: 0em;
+
+  --type-table-size: 13px;
+  --type-table-lh: 1.4;
+  --type-table-weight: var(--weight-regular);
+  --type-table-tracking: 0em;
+
+  --type-body-size: 14px;
+  --type-body-lh: 1.5;
+  --type-body-weight: var(--weight-regular);
+  --type-body-tracking: 0em;
+
+  --type-h3-size: 15px;
+  --type-h3-lh: 1.4;
+  --type-h3-weight: var(--weight-semibold);
+  --type-h3-tracking: 0em;
+
+  --type-h2-size: 18px;
+  --type-h2-lh: 1.35;
+  --type-h2-weight: var(--weight-semibold);
+  --type-h2-tracking: -0.015em;
+
+  --type-h1-size: 22px;
+  --type-h1-lh: 1.25;
+  --type-h1-weight: var(--weight-semibold);
+  --type-h1-tracking: -0.02em;
+
+  --type-display-size: 28px;
+  --type-display-lh: 1.2;
+  --type-display-weight: var(--weight-bold);
+  --type-display-tracking: -0.025em;
+
+  --type-mono-size: 12.5px;
+  --type-mono-lh: 1.4;
+  --type-mono-weight: var(--weight-regular);
+  --type-mono-tracking: 0em;
+
+  /* Extra radius/shadow helpers used by Qrew shell & studio */
   --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
   --radius-xs: 4px;
   --radius-full: 9999px;
+
+  /* Spacing scale (4px base with 2px, 6px, 10px half steps) */
+  --space-0: 0;
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-2-5: 10px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
   --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Z-index layer scale */
+  --z-raised: 10;
+  --z-sticky: 100;
+  --z-dropdown: 1000;
+  --z-drawer: 1100;
+  --z-modal: 1200;
+  --z-popover: 1300;
+  --z-toast: 1400;
+  --z-tooltip: 1500;
+
+  /* Interactive control heights & icon sizes */
+  --control-h-sm: 28px;
+  --control-h-md: 32px;
+  --control-h-lg: 40px;
+
+  --icon-sm: 14px;
+  --icon-md: 16px;
+  --icon-lg: 20px;
 
   /* Layout Measurements */
   --sidebar-width: 256px;
@@ -28,7 +114,35 @@
   --topbar-height: 60px;
   --content-max-width: 1400px;
 
-  /* Transitions */
-  --transition-fast: 0.15s cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-normal: 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  /* Motion scale & compatibility bridges */
+  --motion-duration-fast: 120ms;
+  --motion-duration-base: 200ms;
+  --motion-duration-slow: 280ms;
+  --motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --motion-duration-overlay: var(--motion-duration-slow);
+  --motion-duration-popover: var(--motion-duration-base);
+  --motion-ease-overlay: var(--motion-ease-emphasized);
+
+  --transition-fast: var(--motion-duration-fast) var(--motion-ease-emphasized);
+  --transition-normal: var(--motion-duration-base) var(--motion-ease-emphasized);
+}
+
+@media (pointer: coarse) {
+  :root {
+    --control-h-sm: 44px;
+    --control-h-md: 44px;
+    --control-h-lg: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration-fast: 0.01ms;
+    --motion-duration-base: 0.01ms;
+    --motion-duration-slow: 0.01ms;
+    --motion-duration-overlay: 0.01ms;
+    --motion-duration-popover: 0.01ms;
+  }
 }

@@ -24,6 +24,7 @@
     ".claude/skills/unslop/scripts/story.mjs",
     ".claude/skills/web-standards/SKILL.md",
     "CLAUDE.md",
+    "src/components/ui/CLAUDE.md",
     "src/theme/CLAUDE.md"
   ]
 }

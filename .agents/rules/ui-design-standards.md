@@ -42,18 +42,50 @@ All component and workspace styles **must** integrate cleanly with the governed 
 
 ---
 
-## 3. Typography, Spacing & Layout Rhythm
+## 3. Scales (`src/styles/tokens.css` & `src/lib/breakpoints.ts`)
+
+Colour, radius, and shadow tokens come dynamically from `src/theme`. All structural scales live statically in `:root` in `src/styles/tokens.css`, stay identical across presets and in light and dark modes, and must not be duplicated with raw `px`, `rem`, `ms`, or `z-index` literals in primitives or components (`0` and `1px` hairlines excepted):
+
+- **Spacing** (4px base with 2px, 6px, and 10px half steps):
+  - `--space-0` (`0`), `--space-0-5` (`2px`), `--space-1` (`4px`), `--space-1-5` (`6px`), `--space-2` (`8px`), `--space-2-5` (`10px`), `--space-3` (`12px`), `--space-4` (`16px`), `--space-5` (`20px`), `--space-6` (`24px`), `--space-8` (`32px`), `--space-10` (`40px`), `--space-12` (`48px`), `--space-16` (`64px`).
+  - Snap legacy odd spacings (`3px`, `5px`, `7px`, `14px`, `18px`) to the nearest step (`--space-1`, `--space-1-5`, `--space-2`, `--space-3`/`--space-4`, `--space-4`/`--space-5`).
+- **Typography Roles, Weights & Leading**:
+  - Weights & leading: `--weight-regular` (`400`), `--weight-medium` (`500`), `--weight-semibold` (`600`), `--weight-bold` (`700`), `--leading-none` (`1`, for badges and icons).
+  - Role tokens (`-size`, `-lh`, `-weight`, `-tracking`):
+    - `--type-label-*` (`11px / 1.2`, semibold, `0.06em`) — replaces `10px`, `11px`, `11.5px`
+    - `--type-sm-*` (`12.5px / 1.45`, regular) — replaces `12px`, `12.5px`
+    - `--type-table-*` (`13px / 1.4`, regular) — replaces `13px`, `13.5px` (dense table cells, controls, badges)
+    - `--type-body-*` (`14px / 1.5`, regular) — replaces `14px`, `14.5px`
+    - `--type-h3-*` (`15px / 1.4`, semibold) — replaces `15px`
+    - `--type-h2-*` (`18px / 1.35`, semibold) — replaces `16px`, `18px`
+    - `--type-h1-*` (`22px / 1.25`, semibold) — replaces `20px`, `22px`, `24px`
+    - `--type-display-*` (`28px / 1.2`, bold) — replaces `28px+`
+    - `--type-mono-*` (`12.5px / 1.4`, regular) — monospace IDs, formulas, timestamps, tokens
+- **Layers (Z-Index)**:
+  - `--z-raised` (`10`), `--z-sticky` (`100`), `--z-dropdown` (`1000`), `--z-drawer` (`1100`), `--z-modal` (`1200`), `--z-popover` (`1300`), `--z-toast` (`1400`), `--z-tooltip` (`1500`).
+- **Control Heights & Icon Sizes**:
+  - Controls: `--control-h-sm` (`28px`), `--control-h-md` (`32px`), `--control-h-lg` (`40px`). Under `@media (pointer: coarse)`, all three elevate automatically to `44px`.
+  - Icons: `--icon-sm` (`14px`), `--icon-md` (`16px`), `--icon-lg` (`20px`).
+- **Motion**:
+  - Durations: `--motion-duration-fast` (`120ms`), `--motion-duration-base` (`200ms`), `--motion-duration-slow` (`280ms`), with overlay/popover tokens (`--motion-duration-overlay`, `--motion-duration-popover`) bridged to them. Under `@media (prefers-reduced-motion: reduce)`, all `--motion-duration-*` tokens drop to `0.01ms`.
+  - Easing: `--motion-ease-standard` (`cubic-bezier(0.2, 0, 0, 1)`), `--motion-ease-emphasized` (`cubic-bezier(0.16, 1, 0.3, 1)`), with `--motion-ease-overlay` bridged to `--motion-ease-emphasized`.
+- **Breakpoints**:
+  - CSS variables cannot be used inside `@media`, so JS/TS consumers import `BREAKPOINTS` (`sm: 640`, `md: 1024`, `lg: 1440`) and `MEDIA_QUERIES` from `src/lib/breakpoints.ts`, matching Section 5 below.
+
+---
+
+## 4. Typography, Spacing & Layout Rhythm
 
 - **Font Stacks**: System UI sans-serif (`var(--font-sans)`) for UI copy and monospace (`var(--font-mono)`) for IDs, tokens, formulas, timestamps, and tabular numbers.
-- **Weight Discipline**: Primarily Regular (`400`), Medium (`500`), and Semi-Bold (`600`), reserving `700` sparingly for high-density KPI numbers or key table headers.
+- **Weight Discipline**: Primarily `--weight-regular` (`400`), `--weight-medium` (`500`), and `--weight-semibold` (`600`), reserving `--weight-bold` (`700`) sparingly for high-density KPI numbers or key table headers.
 - **Spacing & Flex Safety**:
-  - Maintain consistent `4px` / `8px` spacing increments and prefer parent `gap` over child margin chains.
+  - Maintain consistent `4px` / `8px` spacing increments using `--space-*` tokens and prefer parent `gap` over child margin chains.
   - Any flex/grid child containing truncating text (`text-overflow: ellipsis`) **must** set `min-width: 0` on its flex parent/item.
   - Avoid unnecessary `!important` overrides; manage specificity via clean CSS structure and `@layer base` resets (`src/theme/styles/reset.css`).
 
 ---
 
-## 4. Universal Responsiveness
+## 5. Universal Responsiveness
 
 Every page, table, modal, drawer, and control bar must adapt cleanly across viewports:
 - **Breakpoints**: Mobile (`< 640px`), Tablet (`640px – 1023px`), Desktop (`1024px – 1439px`), Wide (`>= 1440px`).
@@ -64,7 +96,7 @@ Every page, table, modal, drawer, and control bar must adapt cleanly across view
 
 ---
 
-## 5. Interactive States & Accessibility
+## 6. Interactive States & Accessibility
 
 - **Full State Coverage**: Define clear **Rest**, **Hover**, **Active**, **Focus-Visible**, **Disabled** (`opacity: 0.5; cursor: not-allowed;`), and **Feedback** (loading, empty, inline error) states for interactive elements.
 - **Contrast & Semantics**:
@@ -77,7 +109,7 @@ Every page, table, modal, drawer, and control bar must adapt cleanly across view
 
 ---
 
-## 6. Web Platform Reference Guides
+## 7. Web Platform Reference Guides
 
 - For standard techniques (accessible forms and error messages, dialogs and popovers, menus, modern CSS layout, safe rendering of user content), use the `web-standards` skill to open the matching guide in `.agents/references/web-standards/`.
 - This rulebook, the `src/theme` tokens and the primitives in `src/components/ui/` take precedence over those guides. Never add a dependency because a guide mentions one.
