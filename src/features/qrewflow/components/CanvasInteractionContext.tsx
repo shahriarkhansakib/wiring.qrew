@@ -16,6 +16,7 @@ interface CanvasInteractionContextValue {
   onInsertNodeOnEdge: (edgeId: string) => void;
   onEdgeActionsMouseEnter: (edgeId: string) => void;
   onEdgeActionsMouseLeave: () => void;
+  onEdgeContextMenu: (event: React.MouseEvent, edgeId: string) => void;
 }
 
 export const CanvasInteractionContext = createContext<CanvasInteractionContextValue | null>(null);

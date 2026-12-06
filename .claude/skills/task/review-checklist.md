@@ -1,0 +1,67 @@
+# Review checklist
+
+Review `git diff origin/main...HEAD` (and `git log origin/main..HEAD`) against the issue. Report
+each finding as **blocker**, **should-fix** or **nit**, with `file:line` and one sentence on what
+is wrong and why. Report "no findings" for a section only after checking it.
+
+## Correctness
+
+- Does the change do what the issue's acceptance criteria say, and nothing unrelated?
+- Error paths, empty inputs, `null`/`undefined`, off-by-one, dates and time zones, repeated
+  actions (saving twice, deleting something already deleted).
+- Changes to `src/lib/types.ts` or the seed data update every view, store function and test
+  that uses them.
+- Money is handled as an integer in the smallest unit until it is displayed; no float arithmetic
+  on amounts.
+
+## The prototype as a spec
+
+This repository shows the backend team what to build, so a screen is only done when its rules
+are visible.
+
+- Every new write goes through a named store method (`s.createX(...)`, `s.updateX(...)`) inside
+  `mutate()`, not an anonymous closure that edits the store directly. The method name is the
+  future API command.
+- Validation, allowed status changes and who may perform the action are written down in the issue
+  or the PR, not only implied by the UI.
+- Loading, empty and error states exist where a real backend would make them happen.
+- Tenant and office ids come from the route; no hard-coded or aliased ids (`ten_sst`,
+  `off_ctg_port`) outside the seed data.
+
+## Security and data
+
+- No secrets, tokens, `.env` content or real personal or client data in code, seed data, tests or
+  docs. Demo data is fictional.
+- No network calls: no `fetch` to an external host or real API.
+- Output is rendered by React (no `dangerouslySetInnerHTML` with seed or user text).
+- Client-side hiding is UX, not access control; nothing claims to enforce permissions that it
+  does not (see issue #3).
+
+## Architecture (root `AGENTS.md`)
+
+- Workspace views live in `src/features/<workspace>/`; routes in `src/app/` stay thin and only
+  dispatch to a view.
+- Shared state goes through `src/lib/data-store.ts` and `StoreProvider`; no new `localStorage`
+  keys from components.
+- Server Components by default; `'use client'` only where interaction needs it.
+- Nothing edits `src/theme/` without following `src/theme/AGENTS.md`.
+
+## UI (`.agents/rules/ui-design-standards.md`)
+
+- Tier 2 semantic tokens only (`--bg-*`, `--text-*`, `--border-*`, `--accent-*`, `--status-*`,
+  `--radius-*`, `--shadow-*`, `--focus-ring`); no hard-coded colours and no legacy `--color-*` or
+  `--panel-accent*` variables. Dark mode targets `html[data-mode="dark"]`.
+- Light and dark themes both work; layouts hold from 360px to wide desktop.
+- Every interactive element is keyboard-reachable, has an accessible name and a visible focus
+  state; text contrast meets WCAG 2.2 AA.
+
+## Tests
+
+- New or changed behaviour has tests; new or changed suites use **happy paths**, **edge cases**,
+  **error cases** sections, in that order.
+
+## Docs and workflow
+
+- Every changed folder's `AGENTS.md` still describes what the code does.
+- Edits to agent instructions are in `AGENTS.md` / `.agents/`, with `pnpm agents:sync` run.
+- Commits and the PR carry no AI attribution; the PR description says what changed and why.
