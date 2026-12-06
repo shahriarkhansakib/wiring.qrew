@@ -1348,27 +1348,15 @@ html[data-mode="dark"] .modal-overlay {
   color: var(--text-muted);
 }
 
-.action-icon-btn.is-disabled {
+.action-icon-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.action-icon-btn.is-disabled:hover {
+.action-icon-btn:disabled:hover {
   background-color: transparent;
   color: var(--text-muted);
   border-color: transparent;
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
 }
 
 .tree-tenant-card {
@@ -1447,6 +1435,11 @@ html[data-mode="dark"] .modal-overlay {
   border: 1px solid rgba(227, 221, 211, 0.8);
   display: inline-block;
   width: fit-content;
+  /* UUIDv7 ids are 36 characters: truncate instead of spilling into the next column. */
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tree-tenant-meta {

@@ -1,9 +1,9 @@
 "use client";
 
-import { useQueries, useQuery } from "@tanstack/react-query";
-import type { PlatformTenantOfficeDto } from "@/contracts";
+import { useCallback } from "react";
+import { useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query";
+import type { PlatformTenantOfficeListResponse } from "@/contracts";
 import { api } from "../endpoints";
-import type { ApiError } from "../errors";
 import { queryKeys } from "../query-keys";
 
 /** All tenants for Platform → All Tenants. */
@@ -14,38 +14,48 @@ export function useTenants() {
   });
 }
 
-export interface TenantOfficesResult {
-  /** Offices per tenant id; a tenant is missing until its request succeeds. */
-  byTenant: Record<string, PlatformTenantOfficeDto[]>;
+/** The offices request of one tenant. */
+export interface TenantOfficesState {
+  /** Undefined until the first successful response. */
+  data: PlatformTenantOfficeListResponse | undefined;
+  /** The last failure of this tenant's request (an ApiError from apiFetch), or null. */
+  error: Error | null;
   isPending: boolean;
-  /** The first failed request, if any. */
-  error: ApiError | null;
+  isFetching: boolean;
   refetch: () => void;
 }
 
-/** Offices of several tenants, one request per tenant (the endpoint is per tenant). */
+export type TenantOfficesResult = Record<string, TenantOfficesState>;
+
+/**
+ * Offices of several tenants, one request per tenant (the endpoint is per tenant). Each
+ * tenant has its own data, error and Retry, so one failed tenant never marks the others.
+ */
 export function useTenantOffices(tenantIds: readonly string[]): TenantOfficesResult {
+  // A stable `combine` lets TanStack Query reuse the result while the queries are unchanged.
+  const combine = useCallback(
+    (results: UseQueryResult<PlatformTenantOfficeListResponse>[]) => {
+      const byTenant: TenantOfficesResult = {};
+      results.forEach((result, index) => {
+        byTenant[tenantIds[index]] = {
+          data: result.data,
+          error: result.error ?? null,
+          isPending: result.isPending,
+          isFetching: result.isFetching,
+          refetch: () => void result.refetch(),
+        };
+      });
+      return byTenant;
+    },
+    [tenantIds]
+  );
+
   return useQueries({
     queries: tenantIds.map((tenantId) => ({
       queryKey: queryKeys.platform.tenants.offices(tenantId),
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         api.platform.tenants.listOffices(tenantId, signal),
     })),
-    combine: (results) => {
-      const byTenant: Record<string, PlatformTenantOfficeDto[]> = {};
-      results.forEach((result, index) => {
-        if (result.data) byTenant[tenantIds[index]] = result.data;
-      });
-      return {
-        byTenant,
-        isPending: results.some((result) => result.isPending),
-        error: (results.find((result) => result.error)?.error as ApiError | undefined) ?? null,
-        refetch: () => {
-          results.forEach((result) => {
-            if (result.error) void result.refetch();
-          });
-        },
-      };
-    },
+    combine,
   });
 }

@@ -38,7 +38,7 @@ Add these to the **page** URL (handlers read `window.location.search` on each re
 
 | File | What |
 | :--- | :--- |
-| [`handlers/index.ts`](handlers/index.ts) | All handlers; the delay / error handler ([`handlers/controls.ts`](handlers/controls.ts)) must stay first |
+| [`handlers/index.ts`](handlers/index.ts) | All handlers; the delay / error handler ([`handlers/controls.ts`](handlers/controls.ts)) stays first and the 404 catch-all ([`handlers/not-found.ts`](handlers/not-found.ts)) stays last |
 | [`handlers/platform-tenants.ts`](handlers/platform-tenants.ts) | `GET /platform/tenants`, `GET /platform/tenants/{tenantId}/offices` |
 | [`http.ts`](http.ts) | `errorResponse()` (qrew1 envelope, qrew1 error codes, a `requestId`) and `validationErrorResponse()` (400, one `details[]` entry per Zod issue) |
 | [`inject.ts`](inject.ts) | Parses the `mock_*` parameters |
@@ -54,7 +54,9 @@ UUIDv7 passes through unchanged.
 
 - **It is the only module that converts ids.** Mappers use it for DTOs, handlers use it to resolve
   path ids (an unknown UUID → 404), and `src/features/platform/legacy-tenant-actions.tsx` uses it
-  so the All Tenants row actions can still open the old-store modals.
+  so the All Tenants row actions can still open the old-store modals. In `http` mode the real
+  API's UUIDs are not in the store, so those row actions only show a "not in the prototype store"
+  toast until they move to API mutations.
 - Covered by [`__tests__/ids.test.ts`](__tests__/ids.test.ts): passes `UuidV7Schema`, stable across
   loads (pinned values), converts back, unknown UUID → null (and → 404 in the contract tests).
 - **Removal:** [#21](https://github.com/shahriarkhansakib/wiring.qrew/issues/21) migrates seed

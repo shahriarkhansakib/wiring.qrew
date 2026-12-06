@@ -82,12 +82,15 @@ function TenantListSkeleton() {
   );
 }
 
-function TenantListError({
+/** Error state of a query: forbidden (403) has no Retry; anything else does. */
+function QueryErrorAlert({
   error,
+  resource,
   onRetry,
   retrying,
 }: {
   error: ApiError | Error;
+  resource: "tenants" | "offices";
   onRetry: () => void;
   retrying: boolean;
 }) {
@@ -95,15 +98,15 @@ function TenantListError({
     return (
       <Alert
         variant="warning"
-        title="You don't have access to tenants"
-        description="Viewing tenants needs the platform:tenants:read permission. Ask a platform owner to grant it."
+        title={`You don't have access to ${resource}`}
+        description="Viewing them needs the platform:tenants:read permission. Ask a platform owner to grant it."
       />
     );
   }
   return (
     <Alert
       variant="danger"
-      title="Couldn't load tenants"
+      title={`Couldn't load ${resource}`}
       description={error.message}
       action={
         <Button variant="secondary" size="sm" onClick={onRetry} loading={retrying}>
@@ -136,7 +139,7 @@ export function PlatformTenantsView() {
 
   const filteredTenants = useMemo(() => {
     return allTenants.filter((t) => {
-      const tenantOffices = offices.byTenant[t.id] ?? [];
+      const tenantOffices = offices[t.id]?.data ?? [];
       const matchesSearch =
         !filter ||
         t.name.toLowerCase().includes(filter) ||
@@ -149,7 +152,7 @@ export function PlatformTenantsView() {
           : t.lifecycleStatus === statusFilter;
       return matchesSearch && matchesStatus;
     });
-  }, [allTenants, offices.byTenant, filter, statusFilter]);
+  }, [allTenants, offices, filter, statusFilter]);
 
   const toggleTenant = (tenantId: string) => {
     setCollapsedTenants((prev) => {
@@ -167,8 +170,9 @@ export function PlatformTenantsView() {
 
     if (tenantsQuery.isError && !tenantsQuery.data) {
       return (
-        <TenantListError
+        <QueryErrorAlert
           error={tenantsQuery.error}
+          resource="tenants"
           onRetry={() => void tenantsQuery.refetch()}
           retrying={tenantsQuery.isFetching}
         />
@@ -182,22 +186,27 @@ export function PlatformTenantsView() {
           <span className="tenant-list-empty-desc">
             Create the first tenant to start delivering its workspace.
           </span>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
+          <Button
+            size="sm"
+            leftIcon={<QrewIcon name="plus" />}
             onClick={actions.openCreateTenant}
           >
-            <QrewIcon name="plus" /> Create Tenant
-          </button>
+            Create Tenant
+          </Button>
         </div>
       );
     }
 
     return (
-      <div className="tree-root-list" id="tenants-tree-list">
+      <div
+        className="tree-root-list"
+        id="tenants-tree-list"
+        aria-busy={Object.values(offices).some((state) => state.isPending)}
+      >
         {tenantsQuery.isError ? (
-          <TenantListError
+          <QueryErrorAlert
             error={tenantsQuery.error}
+            resource="tenants"
             onRetry={() => void tenantsQuery.refetch()}
             retrying={tenantsQuery.isFetching}
           />
@@ -224,27 +233,23 @@ export function PlatformTenantsView() {
   };
 
   const renderOffices = (t: PlatformTenantListItemDto) => {
-    const tenantOffices = offices.byTenant[t.id];
+    const officesState = offices[t.id];
+    const tenantOffices = officesState?.data;
 
     if (!tenantOffices) {
-      if (offices.error) {
+      if (officesState?.error) {
         return (
-          <Alert
-            variant="danger"
-            title="Couldn't load offices"
-            description={offices.error.message}
-            action={
-              <Button variant="secondary" size="sm" onClick={offices.refetch}>
-                Retry
-              </Button>
-            }
+          <QueryErrorAlert
+            error={officesState.error}
+            resource="offices"
+            onRetry={officesState.refetch}
+            retrying={officesState.isFetching}
           />
         );
       }
       return (
-        <div className="tree-office-item" role="status" aria-busy="true">
-          <span className="sr-only">Loading offices…</span>
-          <div className="tree-col-identity" aria-hidden="true">
+        <div className="tree-office-item" aria-hidden="true">
+          <div className="tree-col-identity">
             <Skeleton width="50%" />
           </div>
         </div>
@@ -300,7 +305,7 @@ export function PlatformTenantsView() {
               <span className="tree-entity-name tree-office-text" title="Branch Facility">
                 {off.name}
               </span>
-              <span className="tree-id-badge" title="Branch Office Identifier">
+              <span className="tree-id-badge" title={`Branch Office Identifier: ${off.id}`}>
                 {off.id}
               </span>
             </div>
@@ -327,7 +332,7 @@ export function PlatformTenantsView() {
           </div>
 
           <div className="tree-col-status">
-            <StatusBadge status={statusLabel(off.status)} />
+            <StatusBadge status={statusLabel(off.lifecycleStatus)} />
           </div>
 
           <div className="tree-col-date" title="Office Created Date">
@@ -345,13 +350,15 @@ export function PlatformTenantsView() {
                 <QrewIcon name="settings" />
               </Link>
             ) : (
-              <span
-                className="action-icon-btn office-config-btn is-disabled"
+              <button
+                type="button"
+                className="action-icon-btn office-config-btn"
                 title="Office Config is unavailable for this office"
-                aria-disabled="true"
+                aria-label="Office Config unavailable"
+                disabled
               >
                 <QrewIcon name="settings" />
-              </span>
+              </button>
             )}
           </div>
         </div>
@@ -402,7 +409,7 @@ export function PlatformTenantsView() {
               <span className="tree-entity-name tree-tenant-text" title={t.name}>
                 {t.name}
               </span>
-              <span className="tree-id-badge" title="Tenant Organization Identifier">
+              <span className="tree-id-badge" title={`Tenant Organization Identifier: ${t.id}`}>
                 {t.id}
               </span>
             </div>
@@ -542,6 +549,7 @@ export function PlatformTenantsView() {
                 className="tree-search-input"
                 id="tenant-tree-search"
                 placeholder="Search offices, IDs, or locations..."
+                aria-label="Search tenants, offices, IDs or locations"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -549,6 +557,7 @@ export function PlatformTenantsView() {
             <select
               className="select-filter"
               id="tenant-tree-status-filter"
+              aria-label="Filter tenants by status"
               style={{
                 minWidth: "130px",
                 height: "34px",

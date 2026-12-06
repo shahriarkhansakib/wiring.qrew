@@ -24,7 +24,6 @@ describe("apiFetch", () => {
 
     it("sends query parameters and a JSON body", async () => {
       let seen: { url: string; body: unknown; type: string | null } | null = null;
-      respondWith(async () => HttpResponse.json({ ok: true }));
       server.use(
         http.post(`${TEST_API_BASE_URL}/test/ping`, async ({ request }) => {
           seen = {

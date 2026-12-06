@@ -34,7 +34,7 @@ Proposed upstream in [qrew1#9](https://github.com/shahriarkhansakib/qrew1/issues
 | :--- | :--- | :--- |
 | Paginate `GET /api/v1/platform/tenants` (`{ items, meta }`) | The tenant list grows with every customer. | Proposed. The prototype keeps qrew1's bare array until qrew1 decides. |
 | `PlatformTenantListItemDtoSchema` = summary + `ownerName`, `planKey`, `lifecycleStatus` ([proposed/platform-tenants.ts](proposed/platform-tenants.ts)) | All Tenants shows the owner (and opens their profile), the plan, and filters by Active / Trial / Expired / Pending / Suspended / Cancelled. qrew1's `status` only has `active` / `suspended`. | Proposed; served by the mock. |
-| `GET /api/v1/platform/tenants/{tenantId}/offices` → `PlatformTenantOfficeDto[]` (`OfficeDto` + `location`, `staffCount`) | All Tenants nests each tenant's offices under it and searches office names and locations. | Proposed; served by the mock. |
+| `GET /api/v1/platform/tenants/{tenantId}/offices` → `PlatformTenantOfficeDto[]` (`OfficeDto` + `location`, `staffCount`, `lifecycleStatus`) | All Tenants nests each tenant's offices under it, searches office names and locations, and shows suspended offices as Suspended. qrew1's office `status` only has `active` / `archived`. | Proposed; served by the mock. Add `lifecycleStatus` to qrew1#9. |
 
 ## Endpoints
 
@@ -45,9 +45,15 @@ Proposed upstream in [qrew1#9](https://github.com/shahriarkhansakib/qrew1/issues
 
 Rules the backend applies (the mock implements them in [`../mocks/mappers.ts`](../mocks/mappers.ts)):
 
-- `status` is `suspended` exactly when `lifecycleStatus` is `suspended`; otherwise `active`.
+- Tenant `status` is `suspended` exactly when `lifecycleStatus` is `suspended`; otherwise `active`.
+- Office `lifecycleStatus` is `active`, `suspended` or `archived`; office `status` is `archived`
+  exactly when `lifecycleStatus` is `archived`; otherwise `active`.
 - `memberCount` and `officeCount` count every membership and office of the tenant.
-- Dates are ISO 8601 strings.
+- Dates are ISO 8601 strings. The mock turns a missing store date into the Unix epoch; the
+  backend stores `createdAt` as NOT NULL, so that never happens there.
+- Slugs are unique per scope in qrew1. The mock derives office slugs from the name (the store has
+  none), so in the prototype they are not unique and change on rename.
+- An unknown `/api/v1` route answers 404 `ROUTE_NOT_FOUND` with the error envelope.
 
 ## Re-syncing from qrew1
 

@@ -42,10 +42,20 @@ export const PlatformTenantParamsSchema = z.object({
   tenantId: UuidV7Schema,
 });
 
+/**
+ * Operational state of an office as the UI shows it. qrew1's office `status` only has
+ * `active` / `archived`; a tenant can also suspend an office. `status` is `archived` exactly
+ * when this is `archived`, otherwise `active`.
+ */
+export const OfficeLifecycleStatusSchema = z.enum(["active", "suspended", "archived"]);
+
+export type OfficeLifecycleStatus = z.infer<typeof OfficeLifecycleStatusSchema>;
+
 /** One row of the proposed `GET /api/v1/platform/tenants/{tenantId}/offices`. */
 export const PlatformTenantOfficeDtoSchema = OfficeDtoSchema.extend({
   location: z.string(),
   staffCount: z.number().int().nonnegative(),
+  lifecycleStatus: OfficeLifecycleStatusSchema,
 });
 
 export type PlatformTenantOfficeDto = z.infer<typeof PlatformTenantOfficeDtoSchema>;

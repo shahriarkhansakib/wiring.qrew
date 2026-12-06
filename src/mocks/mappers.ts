@@ -1,5 +1,7 @@
 import {
+  OfficeLifecycleStatusSchema,
   TenantLifecycleStatusSchema,
+  type OfficeLifecycleStatus,
   type PlatformTenantListItemDto,
   type PlatformTenantOfficeDto,
   type TenantLifecycleStatus,
@@ -12,9 +14,14 @@ import { legacyIdToUuid } from "./ids";
  * they are spelled out:
  * - `lifecycleStatus` is the store's tenant status lower-cased; an unknown value reads as `active`.
  * - `status` (qrew1) is `suspended` only when the lifecycle is `suspended`, else `active`.
- * - office `status` is `archived` only when the store says "Archived", else `active`.
- * - dates become ISO 8601 (a date-only `2026-09-12` becomes midnight UTC).
- * - a missing slug is derived from the name.
+ * - office `lifecycleStatus` is the store's office status lower-cased (`active`, `suspended`,
+ *   `archived`); an unknown value reads as `active`. qrew1 `status` is `archived` only when the
+ *   lifecycle is `archived`, else `active`.
+ * - dates become ISO 8601 (a date-only `2026-09-12` becomes midnight UTC). The store always sets
+ *   one; a missing or unparsable date becomes the Unix epoch (prototype-only fallback — the real
+ *   backend stores `createdAt` as NOT NULL).
+ * - a missing tenant slug, and every office slug, is derived from the name (prototype-only: the
+ *   store has no office slug, so it is not unique and changes on rename; qrew1 stores a unique slug).
  */
 
 const EPOCH_ISO = new Date(0).toISOString();
@@ -40,6 +47,11 @@ export function toLifecycleStatus(status: string | undefined | null): TenantLife
   return parsed.success ? parsed.data : "active";
 }
 
+export function toOfficeLifecycleStatus(status: string | undefined | null): OfficeLifecycleStatus {
+  const parsed = OfficeLifecycleStatusSchema.safeParse((status ?? "").toLowerCase());
+  return parsed.success ? parsed.data : "active";
+}
+
 export function toPlatformTenantListItem(tenant: TenantWithCounts): PlatformTenantListItemDto {
   const lifecycleStatus = toLifecycleStatus(tenant.status);
   return {
@@ -57,14 +69,16 @@ export function toPlatformTenantListItem(tenant: TenantWithCounts): PlatformTena
 }
 
 export function toPlatformTenantOffice(office: OfficeWithCounts): PlatformTenantOfficeDto {
+  const lifecycleStatus = toOfficeLifecycleStatus(office.status);
   return {
     id: legacyIdToUuid(office.id),
     tenantId: legacyIdToUuid(office.tenantId),
     name: office.name,
     slug: slugify(office.name),
-    status: (office.status ?? "").toLowerCase() === "archived" ? "archived" : "active",
+    status: lifecycleStatus === "archived" ? "archived" : "active",
     createdAt: toIsoTimestamp(office.createdAt),
     location: office.location ?? "",
     staffCount: office.staffCount,
+    lifecycleStatus,
   };
 }

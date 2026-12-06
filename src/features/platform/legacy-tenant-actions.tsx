@@ -19,6 +19,9 @@ import {
  * are UUIDs, so this hook resolves them back to legacy store ids through `src/mocks/ids.ts`
  * (the only id converter). Delete this file when the actions move to API mutations.
  *
+ * Mock mode only: with NEXT_PUBLIC_API_MODE=http the real API's UUIDs are not in the store,
+ * so every action here (Create Tenant aside) shows a "not in the prototype store" toast.
+ *
  * After a modal writes through `mutate()`, `ApiProvider` sees the DataStore change and
  * refreshes the tenant queries; nothing here needs to invalidate.
  */

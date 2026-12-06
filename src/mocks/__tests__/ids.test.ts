@@ -29,7 +29,6 @@ describe("legacy id bridge (src/mocks/ids.ts)", () => {
   describe("edge cases", () => {
     it("is the same across reloads: a fixed legacy id always maps to the same UUID", () => {
       // Pinned values: if these change, every bookmarked or cached UUID breaks.
-      expect(legacyIdToUuid("ten_sst")).toBe(legacyIdToUuid("ten_sst"));
       expect(legacyIdToUuid("ten_sst")).toBe("67df83d2-b145-7b69-9f54-43ab8bd6e194");
       expect(legacyIdToUuid("off_ctg_port")).toBe("e3eef246-b288-7ff1-9962-1f637f7de2b7");
     });

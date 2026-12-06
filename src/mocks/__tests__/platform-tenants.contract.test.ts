@@ -53,6 +53,17 @@ describe("GET /api/v1/platform/tenants", () => {
       });
     });
 
+    it("keeps the proposed list item a strict superset of qrew1's summary", () => {
+      const summaryKeys = Object.keys(PlatformTenantSummaryDtoSchema.shape);
+      const itemKeys = Object.keys(PlatformTenantListItemDtoSchema.shape);
+      expect(itemKeys).toEqual(expect.arrayContaining(summaryKeys));
+      expect(itemKeys.filter((k) => !summaryKeys.includes(k)).sort()).toEqual([
+        "lifecycleStatus",
+        "ownerName",
+        "planKey",
+      ]);
+    });
+
     it("reports a suspended tenant as status suspended", async () => {
       getStore().updateTenant("ten_apex", { status: "Suspended" });
       const tenants = await api.platform.tenants.list();
@@ -142,17 +153,6 @@ describe("GET /api/v1/platform/tenants", () => {
         expect.arrayContaining(["0.id", "0.name"])
       );
     });
-
-    it("keeps the proposed list item a strict superset of qrew1's summary", () => {
-      const summaryKeys = Object.keys(PlatformTenantSummaryDtoSchema.shape);
-      const itemKeys = Object.keys(PlatformTenantListItemDtoSchema.shape);
-      expect(itemKeys).toEqual(expect.arrayContaining(summaryKeys));
-      expect(itemKeys.filter((k) => !summaryKeys.includes(k)).sort()).toEqual([
-        "lifecycleStatus",
-        "ownerName",
-        "planKey",
-      ]);
-    });
   });
 });
 
@@ -185,17 +185,31 @@ describe("GET /api/v1/platform/tenants/{tenantId}/offices (proposed)", () => {
       expect(await api.platform.tenants.listOffices(SST_UUID)).toEqual([]);
     });
 
-    it("reports an archived office as archived", async () => {
-      const first = getStore().data.offices.find((o) => o.tenantId === "ten_sst");
-      if (first) first.status = "Archived";
-      const offices = await api.platform.tenants.listOffices(SST_UUID);
-      expect(offices.find((o) => o.id === legacyIdToUuid(first?.id ?? ""))?.status).toBe(
-        "archived"
-      );
-    });
+    it.each([
+      ["Archived", "archived", "archived"],
+      ["Suspended", "active", "suspended"],
+      ["Something else", "active", "active"],
+    ])(
+      "maps a store office status of %s to status %s and lifecycleStatus %s",
+      async (storeStatus, status, lifecycleStatus) => {
+        const first = getStore().data.offices.find((o) => o.tenantId === "ten_sst");
+        if (first) first.status = storeStatus;
+        const offices = await api.platform.tenants.listOffices(SST_UUID);
+        expect(offices.find((o) => o.id === legacyIdToUuid(first?.id ?? ""))).toMatchObject({
+          status,
+          lifecycleStatus,
+        });
+      }
+    );
   });
 
   describe("error cases", () => {
+    it("answers an unknown /api/v1 route with the 404 envelope, not an HTML page", async () => {
+      const { status, body } = await rawRequest("/platform/nothing-here");
+      expect(status).toBe(404);
+      expect(ApiErrorSchema.parse(body).error.code).toBe("ROUTE_NOT_FOUND");
+    });
+
     it("answers 404 TENANT_NOT_FOUND for a UUID no tenant has", async () => {
       const { status, body } = await rawRequest(`/platform/tenants/${UNKNOWN_UUID}/offices`);
       expect(status).toBe(404);
