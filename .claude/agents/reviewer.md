@@ -27,9 +27,10 @@ commands.)
 **Scope:** review hand-written code and tests. Skip `pnpm-lock.yaml`, the generated agent files
 (`CLAUDE.md`, `.claude/rules/`, `.claude/skills/`, the manifest) and the baseline/suppression
 files (`eslint-suppressions.json`, `stylelint-baseline.json`) unless the diff changes behaviour
-there; a baseline that grows does
-(`git diff origin/main...HEAD -- . ':!pnpm-lock.yaml'` keeps the lockfile out). Don't check what
-CI `verify` enforces mechanically (formatting, lint, types).
+there; a baseline that grows does. Don't check what CI `verify` enforces mechanically (formatting,
+lint, types). This keeps the lockfile out of the diff:
+
+`git diff origin/main...HEAD -- . ':!pnpm-lock.yaml'`
 
 ## What to return
 
