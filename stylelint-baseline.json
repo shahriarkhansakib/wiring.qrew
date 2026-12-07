@@ -26,9 +26,9 @@
     "scale-unlimited/declaration-strict-value": 36
   },
   "src/styles/components.css": {
-    "color-no-hex": 80,
+    "color-no-hex": 78,
     "declaration-property-value-disallowed-list": 5,
-    "scale-unlimited/declaration-strict-value": 461
+    "scale-unlimited/declaration-strict-value": 460
   },
   "src/styles/department.css": {
     "color-no-hex": 1,
@@ -60,14 +60,9 @@
     "declaration-property-value-disallowed-list": 11,
     "scale-unlimited/declaration-strict-value": 121
   },
-  "src/styles/shell.css": {
-    "color-no-hex": 19,
-    "declaration-property-value-disallowed-list": 3,
-    "scale-unlimited/declaration-strict-value": 201
-  },
   "src/styles/ui-components.css": {
     "color-no-hex": 20,
-    "declaration-property-value-disallowed-list": 24,
+    "declaration-property-value-disallowed-list": 19,
     "scale-unlimited/declaration-strict-value": 280
   },
   "src/styles/ui-primitives.css": {

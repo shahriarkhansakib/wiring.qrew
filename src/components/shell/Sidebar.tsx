@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { QrewIcon } from "@/components/ui/Icons";
+import { Button, QrewIcon, Select } from "@/components/ui";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { routes } from "@/lib/routes";
@@ -76,14 +77,32 @@ export function Sidebar({
   const { confirmDialog } = useUiFeedback();
   const sidebarRef = useRef<HTMLElement | null>(null);
   const resizerRef = useRef<HTMLDivElement | null>(null);
+  const [collapsedTooltip, setCollapsedTooltip] = useState<{ text: string; top: number } | null>(
+    null
+  );
 
   const collapsed = useSyncExternalStore(
     sidebarCollapsedController.subscribe,
     sidebarCollapsedController.getSnapshot,
     sidebarCollapsedController.getServerSnapshot
   );
+  const isCollapsedRail = collapsed && !mobileOpen;
+
+  const clearCollapsedTooltip = useCallback(() => {
+    setCollapsedTooltip(null);
+  }, []);
+
+  const showCollapsedTooltip = useCallback(
+    (e: React.MouseEvent<HTMLElement> | React.FocusEvent<HTMLElement>, text: string) => {
+      if (!isCollapsedRail || !text) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      setCollapsedTooltip({ text, top: Math.round(rect.top + rect.height / 2) });
+    },
+    [isCollapsedRail]
+  );
 
   const toggleSidebar = useCallback(() => {
+    setCollapsedTooltip(null);
     sidebarCollapsedController.setCollapsed((prev) => !prev);
   }, []);
 
@@ -171,7 +190,7 @@ export function Sidebar({
 
   const handleBrandClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (collapsed) {
+    if (isCollapsedRail) {
       toggleSidebar();
       return;
     }
@@ -230,11 +249,6 @@ export function Sidebar({
         message: "Are you sure you want to switch to Tenant Super Admin?",
         confirmText: "Continue",
         confirmClass: "btn-purple",
-        confirmStyle: {
-          backgroundColor: "var(--brand-purple)",
-          borderColor: "var(--brand-purple)",
-          color: "#FFFFFF",
-        },
         icon: "shield",
         iconColor: "var(--brand-purple)",
         showDoNotAskAgain: true,
@@ -262,28 +276,51 @@ export function Sidebar({
     }
   };
 
-  const toggleLabel = collapsed ? "Expand sidebar (Ctrl+B)" : "Collapse sidebar (Ctrl+B)";
+  const toggleLabel = isCollapsedRail ? "Expand sidebar (Ctrl+B)" : "Collapse sidebar (Ctrl+B)";
+  const activePickerOption =
+    config.picker?.options.find((opt) => opt.value === config.picker?.value)?.label ||
+    config.picker?.emptyLabel ||
+    "Switch context";
+  const pickerTooltip = config.picker
+    ? config.picker.label
+      ? `${config.picker.label}: ${activePickerOption}`
+      : activePickerOption
+    : "";
+  const pickerIcon = ctx.workspace === "department" ? "layers" : "building";
+  const identityInitials = config.identityCard
+    ? config.identityCard.name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part.charAt(0).toUpperCase())
+        .join("") || "Q"
+    : "";
+  const identityTooltip = config.identityCard
+    ? `${config.identityCard.name} — ${config.identityCard.eyebrow}`
+    : "";
 
   return (
     <aside
       ref={sidebarRef}
       className={`sidebar${collapsed ? " collapsed" : ""}${mobileOpen ? " mobile-open" : ""}`}
       id="sidebar"
+      onMouseLeave={clearCollapsedTooltip}
     >
       <div className="sidebar-header" id="sidebar-header">
         <div
           className="brand-wrapper"
           id="brand-wrapper"
-          title={collapsed ? "Expand sidebar (Ctrl+B)" : config.brandTitle}
-          data-tooltip={collapsed ? "Expand sidebar (Ctrl+B)" : undefined}
+          title={isCollapsedRail ? undefined : config.brandTitle}
           onClick={handleBrandClick}
+          onMouseEnter={(e) => showCollapsedTooltip(e, "Expand sidebar (Ctrl+B)")}
+          onMouseLeave={clearCollapsedTooltip}
+          onFocus={(e) => showCollapsedTooltip(e, "Expand sidebar (Ctrl+B)")}
+          onBlur={clearCollapsedTooltip}
         >
           <div
             className={`brand-logo${config.logoImg ? " has-img" : ""}`}
             id="sidebar-brand-logo"
-            style={{
-              backgroundColor: config.logoImg ? "transparent" : config.logoBg,
-            }}
+            style={{ "--sidebar-logo-bg": !config.logoImg ? config.logoBg : undefined }}
           >
             {config.logoImg ? (
               <Image
@@ -307,13 +344,15 @@ export function Sidebar({
             </span>
           </div>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="md"
+          iconOnly
           className="sidebar-toggle-btn"
           id="sidebar-toggle-btn"
-          title={toggleLabel}
+          title={isCollapsedRail ? undefined : toggleLabel}
           aria-label={toggleLabel}
-          data-tooltip={toggleLabel}
+          tabIndex={isCollapsedRail ? -1 : 0}
           onClick={(e) => {
             e.stopPropagation();
             toggleSidebar();
@@ -334,43 +373,65 @@ export function Sidebar({
             <line x1="9" x2="9" y1="3" y2="21" />
             <path d="m14 9-3 3 3 3" />
           </svg>
-        </button>
+        </Button>
       </div>
 
       {/* Context Selector (Tenant / Office / Department Switcher) */}
       <div
-        className="sidebar-context-picker"
+        className={`sidebar-context-picker${config.picker ? "" : " sidebar-context-picker--hidden"}`}
         id="sidebar-context-picker"
-        style={{ display: config.picker ? "flex" : "none" }}
       >
         {config.picker ? (
           <>
-            <span
-              className="sidebar-context-label"
-              id="sidebar-context-label"
-              style={{ display: config.picker.label ? "block" : "none" }}
+            <div className="sidebar-context-expanded" aria-hidden={isCollapsedRail}>
+              <span
+                className={`sidebar-context-label${config.picker.label ? "" : " sidebar-context-label--hidden"}`}
+                id="sidebar-context-label"
+              >
+                {config.picker.label}
+              </span>
+              <Select
+                size="sm"
+                className="sidebar-context-select"
+                id="sidebar-context-select"
+                aria-label="Switch organization or branch"
+                tabIndex={isCollapsedRail ? -1 : 0}
+                value={config.picker.value}
+                onChange={handlePickerChange}
+                options={
+                  config.picker.options.length > 0
+                    ? config.picker.options.map((opt) => ({
+                        value: opt.value,
+                        label: opt.label,
+                      }))
+                    : [
+                        {
+                          value: "",
+                          label: config.picker.emptyLabel || "No items available",
+                          disabled: true,
+                        },
+                      ]
+                }
+              />
+            </div>
+            <Button
+              variant="ghost"
+              size="md"
+              iconOnly
+              className="sidebar-context-indicator"
+              aria-label={`${pickerTooltip} — Expand sidebar to switch`}
+              tabIndex={isCollapsedRail ? 0 : -1}
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleSidebar();
+              }}
+              onMouseEnter={(e) => showCollapsedTooltip(e, pickerTooltip)}
+              onMouseLeave={clearCollapsedTooltip}
+              onFocus={(e) => showCollapsedTooltip(e, pickerTooltip)}
+              onBlur={clearCollapsedTooltip}
             >
-              {config.picker.label}
-            </span>
-            <select
-              className="sidebar-context-select"
-              id="sidebar-context-select"
-              aria-label="Switch organization or branch"
-              value={config.picker.value}
-              onChange={handlePickerChange}
-            >
-              {config.picker.options.length > 0 ? (
-                config.picker.options.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))
-              ) : (
-                <option disabled value="">
-                  {config.picker.emptyLabel || "No items available"}
-                </option>
-              )}
-            </select>
+              <QrewIcon name={pickerIcon} />
+            </Button>
           </>
         ) : null}
       </div>
@@ -378,46 +439,88 @@ export function Sidebar({
       {/* Platform Identity Card (Qrew Account Hub) */}
       {config.identityCard ? (
         <div className="sidebar-identity-card">
-          <span className="sidebar-identity-eyebrow">{config.identityCard.eyebrow}</span>
-          <strong className="sidebar-identity-name">{config.identityCard.name}</strong>
-          <p className="sidebar-identity-desc">{config.identityCard.description}</p>
+          <div className="sidebar-identity-expanded" aria-hidden={isCollapsedRail}>
+            <span className="sidebar-identity-eyebrow">{config.identityCard.eyebrow}</span>
+            <strong className="sidebar-identity-name">{config.identityCard.name}</strong>
+            <p className="sidebar-identity-desc">{config.identityCard.description}</p>
+          </div>
+          <Button
+            variant="ghost"
+            size="md"
+            iconOnly
+            className="sidebar-identity-indicator"
+            aria-label={`${identityTooltip} — Expand sidebar`}
+            tabIndex={isCollapsedRail ? 0 : -1}
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleSidebar();
+            }}
+            onMouseEnter={(e) => showCollapsedTooltip(e, identityTooltip)}
+            onMouseLeave={clearCollapsedTooltip}
+            onFocus={(e) => showCollapsedTooltip(e, identityTooltip)}
+            onBlur={clearCollapsedTooltip}
+          >
+            <span className="sidebar-identity-initials">{identityInitials}</span>
+          </Button>
         </div>
       ) : null}
 
-      <nav className="sidebar-nav" id="sidebar-nav">
+      <nav className="sidebar-nav" id="sidebar-nav" onScroll={clearCollapsedTooltip}>
         <div className="nav-section">
-          {config.items.map((item) => (
-            <React.Fragment key={item.href}>
-              {item.dividerBefore ? <div className="nav-divider" /> : null}
-              <Link
-                href={item.href}
-                prefetch={true}
-                className={`nav-item${item.active ? " active" : ""}`}
-                title={item.label}
-                data-tooltip={item.label}
-                aria-label={item.label}
-                onClick={onCloseMobile}
-              >
-                <span className="nav-icon">
-                  <QrewIcon name={item.icon} />
-                </span>
-                <span className="nav-label">{item.label}</span>
-                {item.badge !== undefined ? (
-                  <span className="nav-badge">{item.badge}</span>
-                ) : null}
-              </Link>
-            </React.Fragment>
-          ))}
+          {config.items.map((item) => {
+            const itemTooltip = item.badge !== undefined ? `${item.label} (${item.badge})` : item.label;
+            return (
+              <React.Fragment key={item.href}>
+                {item.dividerBefore ? <div className="nav-divider" /> : null}
+                <Link
+                  href={item.href}
+                  prefetch={true}
+                  className={`nav-item${item.active ? " active" : ""}`}
+                  title={isCollapsedRail ? undefined : item.label}
+                  aria-label={item.label}
+                  onClick={onCloseMobile}
+                  onMouseEnter={(e) => showCollapsedTooltip(e, itemTooltip)}
+                  onMouseLeave={clearCollapsedTooltip}
+                  onFocus={(e) => showCollapsedTooltip(e, itemTooltip)}
+                  onBlur={clearCollapsedTooltip}
+                >
+                  <span className="nav-icon">
+                    <QrewIcon name={item.icon} />
+                  </span>
+                  <span className="nav-label">{item.label}</span>
+                  {item.badge !== undefined ? (
+                    <span className="nav-badge">{item.badge}</span>
+                  ) : null}
+                </Link>
+              </React.Fragment>
+            );
+          })}
         </div>
       </nav>
 
       <div
-        className="sidebar-footer"
+        className={`sidebar-footer${config.userFooter ? " sidebar-footer--user" : ""}${config.footerAction || config.userFooter ? "" : " sidebar-footer--hidden"}`}
         id="sidebar-footer"
-        style={{ display: config.footerAction || config.userFooter ? "flex" : "none" }}
       >
         {config.userFooter ? (
-          <div className="sidebar-user-footer">
+          <div
+            className="sidebar-user-footer"
+            tabIndex={isCollapsedRail ? 0 : undefined}
+            onMouseEnter={(e) =>
+              showCollapsedTooltip(
+                e,
+                `${config.userFooter!.name} — ${config.userFooter!.subtitle}`
+              )
+            }
+            onMouseLeave={clearCollapsedTooltip}
+            onFocus={(e) =>
+              showCollapsedTooltip(
+                e,
+                `${config.userFooter!.name} — ${config.userFooter!.subtitle}`
+              )
+            }
+            onBlur={clearCollapsedTooltip}
+          >
             <div className="sidebar-user-avatar" aria-hidden="true">
               {config.userFooter.initials}
             </div>
@@ -431,9 +534,22 @@ export function Sidebar({
             href={config.footerAction.href}
             prefetch={true}
             className="footer-action-link"
-            title={config.footerAction.tooltip}
-            data-tooltip={config.footerAction.tooltip}
+            title={isCollapsedRail ? undefined : config.footerAction.tooltip}
             onClick={handleFooterClick}
+            onMouseEnter={(e) =>
+              showCollapsedTooltip(
+                e,
+                config.footerAction!.tooltip || config.footerAction!.label
+              )
+            }
+            onMouseLeave={clearCollapsedTooltip}
+            onFocus={(e) =>
+              showCollapsedTooltip(
+                e,
+                config.footerAction!.tooltip || config.footerAction!.label
+              )
+            }
+            onBlur={clearCollapsedTooltip}
           >
             <span className="footer-action-icon">
               <QrewIcon name={config.footerAction.icon} />
@@ -442,6 +558,19 @@ export function Sidebar({
           </Link>
         ) : null}
       </div>
+
+      {isCollapsedRail && collapsedTooltip && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              className="sidebar-collapsed-tooltip"
+              role="tooltip"
+              style={{ "--tooltip-top": `${collapsedTooltip.top}px` }}
+            >
+              {collapsedTooltip.text}
+            </div>,
+            document.body
+          )
+        : null}
 
       <div
         ref={resizerRef}

@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useQrewTheme } from "@/components/providers/QrewThemeProvider";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
-import { QrewIcon } from "@/components/ui/Icons";
+import { Button, QrewIcon } from "@/components/ui";
 import { routes } from "@/lib/routes";
 import {
   getDomainBadge,
@@ -105,8 +105,10 @@ export function Topbar({
   return (
     <header className="topbar">
       <div className="topbar-left">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="md"
+          iconOnly
           className="mobile-menu-btn"
           id="mobile-menu-btn"
           aria-label="Open sidebar menu"
@@ -116,80 +118,36 @@ export function Topbar({
           }}
         >
           <QrewIcon name="menu" />
-        </button>
+        </Button>
 
         <div className="topbar-profile-brand" id="topbar-profile-brand">
           <Link
             href={sidebarConfig.backHref}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "10px",
-              textDecoration: "none",
-              color: "inherit",
-            }}
+            className="topbar-profile-brand-link"
             title={`Return to ${sidebarConfig.brandName}`}
           >
             {sidebarConfig.logoImg ? (
-              <div
-                className="brand-logo has-img"
-                style={{
-                  width: "28px",
-                  height: "28px",
-                  borderRadius: "6px",
-                  overflow: "hidden",
-                  flexShrink: 0,
-                  background: "transparent",
-                }}
-              >
+              <div className="topbar-brand-logo has-img">
                 <Image
                   src={sidebarConfig.logoImg}
                   alt={sidebarConfig.brandName}
                   width={28}
                   height={28}
                   className="brand-logo-img"
-                  style={{ width: "100%", height: "100%", objectFit: "contain" }}
                 />
               </div>
             ) : (
               <div
-                className="brand-logo"
-                style={{
-                  width: "28px",
-                  height: "28px",
-                  fontSize: "13px",
-                  borderRadius: "6px",
-                  background: sidebarConfig.logoBg || "var(--accent-default)",
-                  color: "#fff",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontWeight: 700,
-                  flexShrink: 0,
-                }}
+                className="topbar-brand-logo"
+                style={{ "--topbar-logo-bg": sidebarConfig.logoBg }}
               >
                 {sidebarConfig.logoText || "Q"}
               </div>
             )}
-            <div
-              className="brand-info"
-              style={{ display: "flex", flexDirection: "column", lineHeight: 1.2 }}
-            >
-              <span style={{ fontWeight: 700, fontSize: "14px", color: "var(--text-primary)" }}>
-                {sidebarConfig.brandName}
-              </span>
+            <div className="topbar-brand-info">
+              <span className="topbar-brand-name">{sidebarConfig.brandName}</span>
               {sidebarConfig.brandBadge ? (
-                <span
-                  style={{
-                    fontSize: "10px",
-                    fontWeight: 600,
-                    color: "var(--text-muted)",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.5px",
-                  }}
-                >
-                  {sidebarConfig.brandBadge}
-                </span>
+                <span className="topbar-brand-badge">{sidebarConfig.brandBadge}</span>
               ) : null}
             </div>
           </Link>
@@ -197,10 +155,9 @@ export function Topbar({
 
         <Link
           href={routes.landing()}
-          className="topbar-platform-btn topbar-landing-btn"
+          className={`topbar-platform-btn topbar-landing-btn${isProfile ? " topbar-platform-btn--hidden" : ""}`}
           id="topbar-landing-btn"
           title="Go to Qrew Landing Page"
-          style={{ display: isProfile ? "none" : "inline-flex" }}
         >
           <svg
             width="14"
@@ -223,7 +180,7 @@ export function Topbar({
         <div className="topbar-domain-badge">
           <span
             className="topbar-domain-dot"
-            style={{ backgroundColor: domainBadge.dotColor }}
+            style={{ "--domain-dot-color": domainBadge.dotColor }}
           />
           <span id="topbar-domain-text">{domainBadge.text}</span>
         </div>
@@ -243,8 +200,10 @@ export function Topbar({
           ) : null}
 
           {governance.effectiveFeatures.allowModeSwitch ? (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="md"
+              iconOnly
               className="topbar-theme-toggle"
               id="topbar-theme-toggle"
               title={themeToggleLabel}
@@ -260,12 +219,14 @@ export function Topbar({
               <span className="theme-toggle-icon-moon" aria-hidden="true">
                 <QrewIcon name="moon" />
               </span>
-            </button>
+            </Button>
           ) : null}
 
-          <button
+          <Button
             ref={notificationsTriggerRef}
-            type="button"
+            variant="ghost"
+            size="md"
+            iconOnly
             className="icon-btn"
             id="notifications-trigger"
             title="Recent Activity Notifications"
@@ -281,7 +242,7 @@ export function Topbar({
           >
             <QrewIcon name="bell" />
             <span className="notification-badge" />
-          </button>
+          </Button>
 
           <div
             ref={notificationsPopoverRef}
@@ -290,7 +251,7 @@ export function Topbar({
           >
             <div className="notifications-header">
               <span className="notifications-title">System Activities</span>
-              <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>Recent Events</span>
+              <span className="notifications-subtitle">Recent Events</span>
             </div>
             <div className="notifications-list" id="notifications-list">
               {recentLogs.map((l) => (
@@ -306,8 +267,9 @@ export function Topbar({
         </div>
 
         <div className="user-profile-menu" ref={profileMenuRef}>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             className={`user-profile-trigger${profileMenuOpen ? " active" : ""}`}
             id="user-profile-trigger"
             aria-haspopup="true"
@@ -321,25 +283,13 @@ export function Topbar({
             }}
           >
             <div
-              className="user-avatar"
+              className={`user-avatar${user.photo ? " user-avatar--photo" : ""}`}
               id="topbar-user-avatar"
-              style={{
-                backgroundColor: user.photo ? "transparent" : user.avatarBg || "var(--brand-dark)",
-              }}
+              style={{ "--user-avatar-bg": !user.photo ? user.avatarBg : undefined }}
             >
               {user.photo ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={user.photo}
-                  alt={user.name}
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    objectFit: "cover",
-                    borderRadius: "inherit",
-                    display: "block",
-                  }}
-                />
+                <img src={user.photo} alt={user.name} className="user-avatar-img" />
               ) : (
                 user.avatar || user.name.charAt(0).toUpperCase()
               )}
@@ -353,16 +303,15 @@ export function Topbar({
               </span>
             </div>
             <QrewIcon name="chevronDown" />
-          </button>
+          </Button>
 
           <div
             className={`dropdown-menu${profileMenuOpen ? " show" : ""}`}
             id="user-dropdown-menu"
           >
             <div
-              className="dropdown-header"
+              className="dropdown-header dropdown-header--clickable"
               id="dropdown-header-btn"
-              style={{ cursor: "pointer" }}
               title="Click to edit profile"
               onClick={() => {
                 setOpenMenu(null);
@@ -382,25 +331,16 @@ export function Topbar({
               <div className="dropdown-user-email" id="dropdown-user-email">
                 {user.email}
               </div>
-              <div
-                className="dropdown-user-role"
-                id="dropdown-user-role"
-                style={{
-                  fontSize: "11px",
-                  color: "var(--text-link)",
-                  fontWeight: 600,
-                  marginTop: "2px",
-                }}
-              >
+              <div className="dropdown-user-role" id="dropdown-user-role">
                 {user.role}
               </div>
             </div>
 
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               className="dropdown-item"
               id="action-my-profile"
-              style={{ width: "100%", background: "none", border: "none", textAlign: "left" }}
               onClick={() => {
                 setOpenMenu(null);
                 router.push(
@@ -428,13 +368,13 @@ export function Topbar({
                 <circle cx="12" cy="7" r="4" />
               </svg>
               My Profile
-            </button>
+            </Button>
 
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               className="dropdown-item danger"
               id="action-logout"
-              style={{ width: "100%", background: "none", border: "none", textAlign: "left" }}
               onClick={handleLogout}
             >
               <svg
@@ -453,7 +393,7 @@ export function Topbar({
                 <line x1="21" x2="9" y1="12" y2="12" />
               </svg>
               Logout
-            </button>
+            </Button>
           </div>
         </div>
       </div>

@@ -43,3 +43,5 @@ Shared, presentation-first UI primitives reused across Qrew workspaces and refer
 ## Adding New Primitives
 
 - Co-locate new shared primitives under `src/components/ui/`, export them from [index.ts](index.ts), place shared styles in `src/styles/ui-primitives.css`, follow `.agents/rules/ui-design-standards.md`, and run `pnpm test` so `design-token-scales.test.ts` verifies zero raw-value violations.
+- **Smooth Size Transitions:** `tokens.css` opts `:root` into `interpolate-size: allow-keywords`. Primitives that change `width`, `max-width`, `height`, or `block-size` across states should transition those dimension properties with `--motion-duration-base` / `--motion-duration-overlay` and disable them inside `@media (prefers-reduced-motion: reduce)`.
+- **Uniform Borders:** Never use thick or colored left-border accent bars (`border-left: 3px solid ...`) on components; use uniform 1px borders and surface tints (`--accent-subtle`, `--accent-border`).

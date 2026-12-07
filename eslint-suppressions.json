@@ -9,26 +9,6 @@
       "count": 8
     }
   },
-  "src/components/shell/RouteSuspenseFallback.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "src/components/shell/Sidebar.tsx": {
-    "no-restricted-syntax": {
-      "count": 7
-    }
-  },
-  "src/components/shell/Topbar.tsx": {
-    "no-restricted-syntax": {
-      "count": 23
-    }
-  },
-  "src/components/shell/WorkspaceSwitcherPills.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "src/components/theme/ThemeCustomizer.tsx": {
     "no-restricted-syntax": {
       "count": 134
