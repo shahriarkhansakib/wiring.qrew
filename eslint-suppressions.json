@@ -243,7 +243,7 @@
   },
   "src/features/qrewflow/QrewFlowView.tsx": {
     "no-restricted-syntax": {
-      "count": 22
+      "count": 19
     }
   },
   "src/features/qrewflow/components/FileExplorer.tsx": {
@@ -258,7 +258,7 @@
   },
   "src/features/qrewflow/components/WorkflowCanvas.tsx": {
     "no-restricted-syntax": {
-      "count": 20
+      "count": 6
     }
   },
   "src/features/qrewflow/components/WorkflowPreviewModal.tsx": {

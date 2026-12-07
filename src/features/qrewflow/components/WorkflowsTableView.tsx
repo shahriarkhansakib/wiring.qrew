@@ -1,6 +1,7 @@
 "use client";
 
 import { Copy, Pencil, Workflow } from "lucide-react";
+import { Button } from "@/components/ui";
 import type { WorkflowFile, WorkflowFolder } from "@/features/qrewflow/types/workflow";
 
 interface WorkflowsTableViewProps {
@@ -43,9 +44,9 @@ export function WorkflowsTableView({
         ) : errorMessage ? (
           <div className="qrew-table-state" role="alert">
             <p>{errorMessage}</p>
-            <button type="button" onClick={onRetry} className="qrew-retry-btn">
+            <Button type="button" variant="secondary" size="sm" onClick={onRetry}>
               Retry
-            </button>
+            </Button>
           </div>
         ) : (
           <div className="qrew-table-card">
@@ -91,8 +92,11 @@ export function WorkflowsTableView({
                       <td className="qrew-td-meta">{workflow.nodes.length}</td>
                       <td className="qrew-td">
                         <div className="qrew-row-actions">
-                          <button
+                          <Button
                             type="button"
+                            iconOnly
+                            variant="secondary"
+                            size="sm"
                             title="Rename workflow"
                             aria-label={`Rename ${workflow.name}`}
                             onClick={(event) => {
@@ -100,34 +104,38 @@ export function WorkflowsTableView({
                               const name = window.prompt("Rename workflow", workflow.name)?.trim();
                               if (name) onRenameWorkflow(workflow.id, name);
                             }}
-                            className="icon-button"
                           >
                             <Pencil size={14} />
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
+                            iconOnly
+                            variant="secondary"
+                            size="sm"
                             title="Duplicate workflow"
                             aria-label={`Duplicate ${workflow.name}`}
                             onClick={(event) => {
                               event.stopPropagation();
                               onDuplicateWorkflow(workflow.id);
                             }}
-                            className="icon-button"
                           >
                             <Copy size={14} />
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
+                            iconOnly
+                            variant="secondary"
+                            size="sm"
                             title="Delete workflow"
                             aria-label={`Delete ${workflow.name}`}
                             onClick={(event) => {
                               event.stopPropagation();
                               onDeleteWorkflow(workflow.id);
                             }}
-                            className="icon-button qrew-icon-danger"
+                            className="qrew-icon-danger"
                           >
                             <span aria-hidden="true">×</span>
-                          </button>
+                          </Button>
                         </div>
                       </td>
                     </tr>

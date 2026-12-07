@@ -11,18 +11,15 @@ import {
   ArrowLeft,
   Check,
   CircleHelp,
-  Copy,
   Download,
   FileUp,
   HelpCircle,
-  Pencil,
   Play,
   Plus,
   Redo2,
   Rocket,
   Settings2,
   ShieldCheck,
-  Trash2,
   Undo2,
   Workflow,
 } from "lucide-react";
@@ -135,11 +132,32 @@ export function QrewFlowView({ officeId = "off_ctg_port" }: { officeId?: string 
   const theme: "light" | "dark" = qrewTheme.resolvedMode === "dark" ? "dark" : "light";
   const workflowsQuery = useOfficeWorkflows(officeId);
 
-  const [workspace, setWorkspace] = useState<WorkflowWorkspace>(initialWorkspace);
-  const [activeWorkflowId, setActiveWorkflowId] = useState(initialWorkspace.workflows[0]?.id ?? "");
+  const [draftWorkspace, setDraftWorkspace] = useState<WorkflowWorkspace | null>(null);
+  const workspace = useMemo(
+    () => draftWorkspace ?? (workflowsQuery.data ? dtoToWorkspace(workflowsQuery.data) : initialWorkspace),
+    [draftWorkspace, workflowsQuery.data],
+  );
+  const setWorkspace = useCallback(
+    (updater: WorkflowWorkspace | ((prev: WorkflowWorkspace) => WorkflowWorkspace)) => {
+      setDraftWorkspace((prev) => {
+        const base = prev ?? (workflowsQuery.data ? dtoToWorkspace(workflowsQuery.data) : initialWorkspace);
+        return typeof updater === "function" ? updater(base) : updater;
+      });
+    },
+    [workflowsQuery.data],
+  );
+  const [selectedWorkflowId, setSelectedWorkflowId] = useState("");
+  const activeWorkflowId = useMemo(
+    () =>
+      workspace.workflows.some((w) => w.id === selectedWorkflowId)
+        ? selectedWorkflowId
+        : (workspace.workflows[0]?.id ?? ""),
+    [selectedWorkflowId, workspace.workflows],
+  );
+  const setActiveWorkflowId = setSelectedWorkflowId;
   const [view, setView] = useState<"table" | "editor">("table");
   const [selection, setSelection] = useState<string | null>(null);
-  const [hydrated, setHydrated] = useState(false);
+  const hydrated = !workflowsQuery.isPending;
   const [notice, setNotice] = useState<{ kind: "success" | "error" | "info"; text: string } | null>(null);
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -166,15 +184,7 @@ export function QrewFlowView({ officeId = "off_ctg_port" }: { officeId?: string 
     });
   }, [activeWorkflowId, historyRevision]);
 
-  useEffect(() => {
-    if (!workflowsQuery.data) return;
-    const synced = dtoToWorkspace(workflowsQuery.data);
-    setWorkspace(synced);
-    setActiveWorkflowId((current) =>
-      synced.workflows.some((w) => w.id === current) ? current : (synced.workflows[0]?.id ?? ""),
-    );
-    setHydrated(true);
-  }, [workflowsQuery.data]);
+
 
   useEffect(() => {
     if (!hydrated) return;
@@ -218,7 +228,7 @@ export function QrewFlowView({ officeId = "off_ctg_port" }: { officeId?: string 
           : workflow,
       ),
     }));
-  }, [activeWorkflowId]);
+  }, [activeWorkflowId, setWorkspace]);
 
   const recordCanvasHistory = useCallback((workflowId: string, snapshot: CanvasSnapshot) => {
     let history = historyRef.current.get(workflowId);

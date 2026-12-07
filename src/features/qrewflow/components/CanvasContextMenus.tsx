@@ -1,7 +1,8 @@
 "use client";
 
 import { Check, Pencil, Plus, Trash2 } from "lucide-react";
-import type { RefObject } from "react";
+import { useLayoutEffect, type RefObject } from "react";
+import { Button, Input } from "@/components/ui";
 import type { StateFlowNode, StateType } from "@/features/qrewflow/types/workflow";
 
 export interface NodeContextMenuState {
@@ -45,13 +46,19 @@ export function NodeContextMenu({
 }: NodeContextMenuProps) {
   const node = nodes.find((item) => item.id === menu.nodeId);
 
+  useLayoutEffect(() => {
+    const el = menuRef.current;
+    if (!el) return;
+    el.style.setProperty("--menu-x", `${menu.x}px`);
+    el.style.setProperty("--menu-y", `${menu.y}px`);
+  }, [menu.x, menu.y, menuRef]);
+
   return (
     <div
       ref={menuRef}
       role="menu"
       aria-label="State actions"
       className="qrew-context-menu"
-      style={{ left: menu.x, top: menu.y }}
       onContextMenu={(event) => event.preventDefault()}
     >
       {isRenaming ? (
@@ -59,7 +66,7 @@ export function NodeContextMenu({
           <label className="qrew-context-label" htmlFor="rename-state-label">
             Rename state
           </label>
-          <input
+          <Input
             id="rename-state-label"
             autoFocus
             value={renameValue}
@@ -67,25 +74,27 @@ export function NodeContextMenu({
             className="qrew-context-input"
           />
           <div className="qrew-context-actions">
-            <button type="button" onClick={onCancelRename} className="qrew-context-btn">
+            <Button type="button" variant="ghost" size="sm" onClick={onCancelRename}>
               Cancel
-            </button>
-            <button type="submit" disabled={!renameValue.trim()} className="qrew-context-btn-primary">
+            </Button>
+            <Button type="submit" variant="primary" size="sm" disabled={!renameValue.trim()}>
               <Check size={11} /> Save
-            </button>
+            </Button>
           </div>
         </form>
       ) : (
         <>
-          <button type="button" role="menuitem" onClick={onStartRename} className="qrew-context-item">
+          <Button type="button" variant="ghost" size="sm" role="menuitem" onClick={onStartRename} className="qrew-context-item">
             <Pencil size={12} /> Rename state
-          </button>
+          </Button>
           <div className="qrew-context-divider" />
           <p className="qrew-context-section">State type</p>
           {(["initial", "intermediate", "final"] as const).map((type) => (
-            <button
+            <Button
               key={type}
               type="button"
+              variant="ghost"
+              size="sm"
               role="menuitemradio"
               aria-checked={node?.data.type === type}
               onClick={() => onUpdateType(type)}
@@ -93,17 +102,19 @@ export function NodeContextMenu({
             >
               <span>{type}</span>
               {node?.data.type === type && <Check size={12} />}
-            </button>
+            </Button>
           ))}
           <div className="qrew-context-divider" />
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             role="menuitem"
             onClick={() => onDeleteNode(menu.nodeId)}
             className="qrew-context-item qrew-context-item-danger"
           >
             <Trash2 size={12} /> Delete node
-          </button>
+          </Button>
         </>
       )}
     </div>
@@ -135,13 +146,19 @@ export function EdgeContextMenu({
   onInsertNode,
   onDeleteEdge,
 }: EdgeContextMenuProps) {
+  useLayoutEffect(() => {
+    const el = menuRef.current;
+    if (!el) return;
+    el.style.setProperty("--menu-x", `${menu.x}px`);
+    el.style.setProperty("--menu-y", `${menu.y}px`);
+  }, [menu.x, menu.y, menuRef]);
+
   return (
     <div
       ref={menuRef}
       role="menu"
       aria-label="Connection actions"
       className="qrew-context-menu"
-      style={{ left: menu.x, top: menu.y }}
       onContextMenu={(event) => event.preventDefault()}
     >
       {isRenaming ? (
@@ -149,7 +166,7 @@ export function EdgeContextMenu({
           <label className="qrew-context-label" htmlFor="rename-edge-label">
             Edit line name
           </label>
-          <input
+          <Input
             id="rename-edge-label"
             autoFocus
             value={renameValue}
@@ -157,36 +174,40 @@ export function EdgeContextMenu({
             className="qrew-context-input"
           />
           <div className="qrew-context-actions">
-            <button type="button" onClick={onCancelRename} className="qrew-context-btn">
+            <Button type="button" variant="ghost" size="sm" onClick={onCancelRename}>
               Cancel
-            </button>
-            <button type="submit" disabled={!renameValue.trim()} className="qrew-context-btn-primary">
+            </Button>
+            <Button type="submit" variant="primary" size="sm" disabled={!renameValue.trim()}>
               <Check size={11} /> Save
-            </button>
+            </Button>
           </div>
         </form>
       ) : (
         <>
-          <button type="button" role="menuitem" onClick={onStartRename} className="qrew-context-item">
+          <Button type="button" variant="ghost" size="sm" role="menuitem" onClick={onStartRename} className="qrew-context-item">
             <Pencil size={12} /> Edit Line Name
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             role="menuitem"
             onClick={() => onInsertNode(menu.edgeId)}
             className="qrew-context-item"
           >
             <Plus size={12} /> Add a State
-          </button>
+          </Button>
           <div className="qrew-context-divider" />
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             role="menuitem"
             onClick={() => onDeleteEdge(menu.edgeId)}
             className="qrew-context-item qrew-context-item-danger"
           >
             <Trash2 size={12} /> Delete Line
-          </button>
+          </Button>
         </>
       )}
     </div>

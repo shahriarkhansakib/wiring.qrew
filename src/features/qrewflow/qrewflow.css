@@ -712,6 +712,8 @@ html[data-mode="dark"] .qrewflow-root .workflow-run-warning .run-warning-icon,
 
 .qrewflow-root .qrew-context-menu {
   position: fixed;
+  left: var(--menu-x, 0px);
+  top: var(--menu-y, 0px);
   z-index: 10000;
   width: 224px;
   padding: 8px;
