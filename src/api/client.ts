@@ -8,12 +8,12 @@ export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 export type QueryValue = string | number | boolean | null | undefined;
 
-export interface ApiRequest<TSchema extends z.ZodType | undefined> {
+export interface ApiRequest<TSchema extends z.ZodType | null> {
   method?: HttpMethod;
   query?: Record<string, QueryValue>;
   body?: unknown;
-  /** Contract schema for the 2xx body. Omit only for endpoints that answer 204. */
-  schema?: TSchema;
+  /** Contract schema for the 2xx body; `null` only for endpoints that answer 204 (no body). */
+  schema: TSchema;
   signal?: AbortSignal;
 }
 
@@ -40,9 +40,9 @@ async function readJson(response: Response): Promise<unknown> {
  * The single way the app talks to `/api/v1`. Every response is parsed with its contract
  * schema; every failure (HTTP error, network error, malformed body) rejects with ApiError.
  */
-export async function apiFetch<TSchema extends z.ZodType | undefined = undefined>(
+export async function apiFetch<TSchema extends z.ZodType | null>(
   path: string,
-  request: ApiRequest<TSchema> = {}
+  request: ApiRequest<TSchema>
 ): Promise<ApiResult<TSchema>> {
   const { method = "GET", query, body, schema, signal } = request;
 
@@ -104,7 +104,7 @@ export async function apiFetch<TSchema extends z.ZodType | undefined = undefined
     });
   }
 
-  if (!schema) {
+  if (schema === null) {
     return undefined as ApiResult<TSchema>;
   }
 

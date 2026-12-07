@@ -57,7 +57,11 @@ export const subscriptionPlansApi = {
 
   /** DELETE /api/v1/platform/subscription-plans/{planId}?reassignTo → 204 */
   remove(planId: string, options: { reassignTo?: string } = {}): Promise<void> {
-    return apiFetch(planPath(planId), { method: "DELETE", query: { reassignTo: options.reassignTo } });
+    return apiFetch(planPath(planId), {
+      method: "DELETE",
+      query: { reassignTo: options.reassignTo },
+      schema: null,
+    });
   },
 
   /** POST /api/v1/platform/subscription-plans/reset */

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PlatformTenantListResponseSchema } from "@/contracts";
 
 const { startMockWorker } = vi.hoisted(() => ({ startMockWorker: vi.fn() }));
 
@@ -61,7 +62,7 @@ describe("ensureMockReady (mock mode)", () => {
       startMockWorker.mockRejectedValue(new Error("no service worker"));
       const { apiFetch } = await loadModules();
 
-      await expect(apiFetch("/platform/tenants")).rejects.toMatchObject({
+      await expect(apiFetch("/platform/tenants", { schema: PlatformTenantListResponseSchema })).rejects.toMatchObject({
         name: "ApiError",
         status: 0,
         code: "MOCK_UNAVAILABLE",

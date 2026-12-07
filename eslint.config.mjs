@@ -52,6 +52,12 @@ const STORE_PROVIDER_RESTRICTION = {
     "Screens must not use `useQrewStore` or the shared store; use the `@/api` hooks (types come from `@/lib/types`).",
 };
 
+const SEED_DATA_RESTRICTION = {
+  group: ["**/lib/seed-data"],
+  message:
+    "Screens must not read seed data, which skips the API; use the `@/api` hooks (types come from `@/lib/types`).",
+};
+
 // Only the typed client calls the network, so every request is checked against its contract.
 const FETCH_MESSAGE =
   "Only src/api/client.ts calls `fetch`; use the `@/api` client or hooks so the response is checked against its contract.";
@@ -144,6 +150,18 @@ const eslintConfig = defineConfig([
     rules: {
       "no-restricted-imports": [
         "error",
+        {
+          patterns: [DATA_STORE_RESTRICTION, STORE_PROVIDER_RESTRICTION, SEED_DATA_RESTRICTION],
+        },
+      ],
+    },
+  },
+  {
+    // Tests may build their fixtures from the seed data; the store stays blocked.
+    files: ["src/features/**/__tests__/**/*.{ts,tsx}", "src/features/**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
         { patterns: [DATA_STORE_RESTRICTION, STORE_PROVIDER_RESTRICTION] },
       ],
     },
@@ -159,6 +177,7 @@ const eslintConfig = defineConfig([
           patterns: [
             DATA_STORE_RESTRICTION,
             { ...STORE_PROVIDER_RESTRICTION, allowImportNames: ["useQrewStore"] },
+            SEED_DATA_RESTRICTION,
           ],
         },
       ],

@@ -34,6 +34,7 @@ async function lintImport(statement, relativeFilePath) {
 const STORE_HOOK_IMPORT =
   'export { useQrewStore } from "@/components/providers/StoreProvider";';
 const DATA_STORE_IMPORT = 'export { slugifyTenantName } from "@/lib/data-store";';
+const SEED_DATA_IMPORT = 'export { DEFAULT_DATA } from "@/lib/seed-data";';
 
 describe("design-system eslint rules", () => {
   describe("happy paths", () => {
@@ -276,10 +277,21 @@ describe("data-layer import rule", () => {
   });
 
   describe("edge cases", () => {
+    it("lets feature tests import seed data, but still not the data store", async () => {
+      for (const file of [
+        "src/features/demo/__tests__/demo.ts",
+        "src/features/demo/demo.test.tsx",
+      ]) {
+        expect(await lintImport(SEED_DATA_IMPORT, file), file).toEqual([]);
+        expect(await lintImport(DATA_STORE_IMPORT, file), file).toHaveLength(1);
+      }
+    });
+
     it("leaves code outside src/features/** alone", async () => {
       for (const file of ["src/components/shell/Shell.tsx", "src/mocks/handlers.ts"]) {
         expect(await lintImport(DATA_STORE_IMPORT, file)).toEqual([]);
         expect(await lintImport(STORE_HOOK_IMPORT, file)).toEqual([]);
+        expect(await lintImport(SEED_DATA_IMPORT, file)).toEqual([]);
       }
     });
 
@@ -321,6 +333,22 @@ describe("data-layer import rule", () => {
         const messages = await lintImport(statement, "src/features/demo/DemoView.tsx");
         expect(messages).toHaveLength(1);
         expect(messages[0].message).toContain("@/api");
+      }
+    });
+
+    it("fails on seed data, by alias or relative path, pointing to @/api", async () => {
+      for (const file of [
+        "src/features/demo/DemoView.tsx",
+        "src/features/platform/legacy-tenant-actions.tsx",
+      ]) {
+        for (const statement of [
+          SEED_DATA_IMPORT,
+          'export { DEFAULT_DATA } from "../../lib/seed-data";',
+        ]) {
+          const messages = await lintImport(statement, file);
+          expect(messages, `${file}: ${statement}`).toHaveLength(1);
+          expect(messages[0].message).toContain("@/api");
+        }
       }
     });
 

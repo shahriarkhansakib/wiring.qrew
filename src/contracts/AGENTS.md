@@ -4,6 +4,9 @@ Zod 4 schemas for every request and response the app exchanges with `/api/v1`. T
 API spec the backend team builds from: the client (`src/api/`) parses every response with
 them, and the mock backend (`src/mocks/`) validates every request with them.
 
+**Contract changes need the code owner's review** (`.github/CODEOWNERS`; the same applies to
+`src/mocks/`).
+
 ## Source of truth
 
 | Folder | What | Rule |

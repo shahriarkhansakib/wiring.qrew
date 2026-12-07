@@ -10,8 +10,9 @@ screens.
 - **Screens use hooks only** (`useTenants()`, `useTenantOffices()`, `useSubscriptionPlans()`,
   `usePlanTenants()`, `useCreatePlan()` / `useUpdatePlan()` / `useDeletePlan()` /
   `useResetPlans()`, ...), imported from `@/api`.
-  A migrated screen imports nothing from `src/lib/data-store.ts`, `StoreProvider` or `fetch`.
-- **Every response is parsed** with its contract schema from `src/contracts/`. Every failure
+  A migrated screen imports nothing from `src/lib/data-store.ts`, `src/lib/seed-data.ts`, `StoreProvider` or `fetch`.
+- **Every response is parsed** with its contract schema from `src/contracts/`: `apiFetch` requires
+  `schema`, and `schema: null` is only for responses with no body (204). Every failure
   rejects with one `ApiError` (`status`, `code`, `message`, `details[]`, `requestId`), carrying
   qrew1's error envelope. Client-side codes: `NETWORK_ERROR` (no response), `INVALID_RESPONSE`
   (bad JSON, missing envelope, or a body that breaks the contract), `MOCK_UNAVAILABLE`.
@@ -50,8 +51,8 @@ without per-modal invalidation.
 1. **Contract** — copy it from qrew1 into `src/contracts/qrew1/` if qrew1 has it; otherwise add a
    proposed schema in `src/contracts/proposed/` and a row in the proposed-changes table in
    `src/contracts/AGENTS.md`.
-2. **Endpoint function** — add it in `endpoints/<area>.ts` with `apiFetch(path, { schema })`; pass
-   the `signal` through for queries.
+2. **Endpoint function** — add it in `endpoints/<area>.ts` with `apiFetch(path, { schema })`
+   (`schema: null` for a 204); pass the `signal` through for queries.
 3. **Query key and hook** — add the key in `query-keys.ts` and the hook in `hooks/<area>.ts`.
    Mutations invalidate every key whose data they change.
 4. **Mock handler** — implement it in `src/mocks/handlers/<area>.ts`: validate params and body

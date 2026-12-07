@@ -59,7 +59,7 @@ CI enforces the design system on all new and changed UI code while ratcheting do
   - No raw `<button>`, `<input>`, `<select>`, or `<textarea>` elements (use `@/components/ui` primitives).
   - No inline `style` props (move styles into a CSS class with design tokens; setting CSS custom properties only via `style={{ "--local-name": value }}` is allowed).
   - No hard-coded hex colour string literals (use Tier 2 semantic CSS variables; `src/lib/**` and `**/__tests__/**` are exempt from the hex literal check).
-  - No `@/lib/data-store` or `StoreProvider` imports in `src/features/**` (`no-restricted-imports`; use the `@/api` hooks, see "Data layer" below).
+  - No `@/lib/data-store`, `StoreProvider` or `@/lib/seed-data` imports in `src/features/**` (`no-restricted-imports`; use the `@/api` hooks, see "Data layer" below).
   - No `fetch` (also `window.fetch` and the like) outside `src/api/client.ts`; tests are exempt. This rule covers all of `src/`, primitives and theme included.
   - Disable comments cannot bypass `no-restricted-syntax`, `no-restricted-imports`, the `fetch` rules or the import boundaries (`@eslint-community/eslint-comments/no-restricted-disable`), and inline rule-config comments (`/* eslint rule: "off" */`) are not allowed (`eslint-comments/no-use`).
 - **Stylelint (`pnpm lint:css`)** checks `src/**/*.css` except `src/theme/**` (with `ignoreDisables: true`):
@@ -80,7 +80,9 @@ CI enforces the design system on all new and changed UI code while ratcheting do
 - **New and migrated screens read and write through `src/api` hooks** (`useTenants()`, ...), never `fetch`, `DataStore` or `useQrewStore`. The hooks call `/api/v1`, which a mock backend (MSW, `src/mocks/`) answers from `DataStore` in the browser; `NEXT_PUBLIC_API_MODE=http` points them at the real qrew1 API instead. Contracts live in `src/contracts/` (copied qrew1 schemas are never edited; UI needs beyond qrew1 go into marked proposed additions).
 - **Unmigrated screens keep using the old store** (`useQrewStore()` / `mutate()`) unchanged; each screen moves to the API in its own refactor issue. Both layers share one `DataStore`, so they stay in step.
 - Migrated so far: Platform → All Tenants (`/platform/tenants`), Platform → Plans & Entitlements (`/platform/plans-entitlements`).
-- **ESLint enforces this in `src/features/**`:** `no-restricted-imports` blocks `@/lib/data-store` and `StoreProvider`, type imports included (types come from `@/lib/types`), and disable comments cannot bypass it. Unmigrated imports are baselined in `eslint-suppressions.json`; the only config exemption is the temporary All Tenants bridge (`platform/legacy-tenant-actions.tsx`, `StoreProvider` only).
+- **ESLint enforces this in `src/features/**`:** `no-restricted-imports` blocks `@/lib/data-store`, `StoreProvider` and `@/lib/seed-data` (feature tests may import seed data), type imports included (types come from `@/lib/types`), and disable comments cannot bypass it. Unmigrated imports are baselined in `eslint-suppressions.json`; the only config exemptions are feature tests (seed data) and the temporary All Tenants bridge (`platform/legacy-tenant-actions.tsx`, `StoreProvider` only).
+- **Typecheck enforces the contracts:** `apiFetch` requires a `schema`, with `schema: null` only for responses with no body (204).
+- **Contract and mock changes need the code owner's review** (`.github/CODEOWNERS`: `src/contracts/`, `src/mocks/`).
 
 ## How to work here
 - Every change starts from a GitHub issue with **Acceptance criteria** (issue forms in `.github/ISSUE_TEMPLATE/`).
@@ -100,12 +102,12 @@ Trunk-based: `main` is the only long-lived branch. Every change flows **issue �
 - **No AI attribution.** Never add `Co-Authored-By` trailers for an AI, "Generated with …" lines, or similar stamps to commits, PR titles or PR descriptions.
 
 ### Who merges
-People merge, following the team's agreed rules; GitHub does not require an approval. **Agents never merge.**
+People merge, following the team's agreed rules; GitHub requires no approval, except the code owner's review for the paths in `.github/CODEOWNERS`. **Agents never merge.**
 
 ### Hard rules (agents)
 Never merge a PR (including through `gh api`), never approve one, never mark a PR ready for review, never push to `main`, never force-push (including `+refspec`), never rebase, never `git reset --hard`, never discard someone's local work (`git restore .`, `git checkout -- .` or `-f`, `git clean -fd`, `git stash drop` or `clear`, `git switch --discard-changes` or `-f`, `git branch -D` / `-f` / `-M` / `-C`), never delete remote branches, never skip hooks (`--no-verify`, `-n`), never read `.env*` files other than `.env.example`, and never tick **"I can explain every line"** in a PR (it is the human reviewer's statement).
 
-Claude Code backs the Git and `.env` rules with `permissions.deny` in `.claude/settings.json` and the `scripts/agent-guard.mjs` `PreToolUse` hook; the same file turns off AI attribution. They are a best-effort speed bump: a git alias, a script or a command written another way can get around them. The real enforcement is GitHub's `protect-main` ruleset: PR required, CI `verify` and Vercel must pass, branch up to date, squash only, linear history, no force push, no deletion.
+Claude Code backs the Git and `.env` rules with `permissions.deny` in `.claude/settings.json` and the `scripts/agent-guard.mjs` `PreToolUse` hook; the same file turns off AI attribution. They are a best-effort speed bump: a git alias, a script or a command written another way can get around them. The real enforcement is GitHub's `protect-main` ruleset: PR required, code owner review for the paths in `.github/CODEOWNERS`, CI `verify` and Vercel must pass, branch up to date, squash only, linear history, no force push, no deletion.
 
 ## Agent configuration
 - **Sources (edit these):** `AGENTS.md` files, `.agents/rules/` (always-on or glob rules), `.agents/skills/` (skills), `.agents/claude-code.md` (Claude-Code-only notes).

@@ -30,7 +30,11 @@ are visible.
 - New and migrated screens read and write through `src/api` hooks, with their shapes in
   `src/contracts/`; never `fetch`, `DataStore` or `useQrewStore`.
 - A new `no-restricted-imports` suppression or `eslint.config.mjs` exemption that lets a feature
-  file import `data-store` or `StoreProvider` is a **blocker**.
+  file import `data-store`, `StoreProvider` or `seed-data` is a **blocker**.
+- `schema: null` on an endpoint that answers with a body is a **blocker**: the response goes
+  unchecked.
+- A change that removes or narrows the `src/contracts/` or `src/mocks/` entries in
+  `.github/CODEOWNERS` is a **blocker**.
 - On unmigrated screens, every new write goes through a named store method (`s.createX(...)`,
   `s.updateX(...)`) inside `mutate()`, not an anonymous closure that edits the store directly. The
   method name is the future API command.

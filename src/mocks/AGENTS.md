@@ -5,6 +5,9 @@ prototype runs against the same contracts as qrew1 without a server. The existin
 is the fake database, so seed data, `localStorage` persistence and the unmigrated old-store
 screens keep working, side by side with the API.
 
+**Mock changes need the code owner's review** (`.github/CODEOWNERS`): the handlers are part of
+the backend spec.
+
 ## How it runs
 
 - `NEXT_PUBLIC_API_MODE=mock` (the default, including Vercel previews) enables it.
