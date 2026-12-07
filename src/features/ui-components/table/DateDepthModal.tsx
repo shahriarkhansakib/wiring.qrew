@@ -56,7 +56,7 @@ export function DateDepthModal({
       size="md"
       bareBody
       footer={
-        <div className="amount-split-footer">
+        <div className="qrew-tbl-modal-footer">
           <Button
             type="button"
             variant="secondary"
@@ -66,7 +66,7 @@ export function DateDepthModal({
           >
             Reset (Date)
           </Button>
-          <div className="amount-split-footer-actions">
+          <div className="qrew-tbl-modal-footer-actions">
             <Button type="button" variant="secondary" onClick={onClose}>
               Cancel
             </Button>
@@ -82,35 +82,35 @@ export function DateDepthModal({
         </div>
       }
     >
-      <div id="date-depth-modal" className="amount-split-scroll">
-        <p className="amount-split-subtitle">
+      <div id="date-depth-modal" className="qrew-tbl-split-scroll">
+        <p className="qrew-tbl-split-subtitle">
           Choose the deepest date level for Tree &amp; Folder views. Expanding the selected level opens its records directly.
         </p>
 
-        <div className="amount-split-summary-grid">
-          <div className="amount-split-stat-card">
-            <span className="amount-split-stat-label">Deepest Level</span>
-            <span className="amount-split-stat-val" id="date-depth-summary-level">
+        <div className="qrew-tbl-split-summary-grid">
+          <div className="qrew-tbl-split-stat-card">
+            <span className="qrew-tbl-split-stat-label">Deepest Level</span>
+            <span className="qrew-tbl-split-stat-val" id="date-depth-summary-level">
               {selectedOpt.label}
             </span>
           </div>
-          <div className="amount-split-stat-card">
-            <span className="amount-split-stat-label">Tree Levels</span>
-            <span className="amount-split-stat-val" id="date-depth-summary-count">
+          <div className="qrew-tbl-split-stat-card">
+            <span className="qrew-tbl-split-stat-label">Tree Levels</span>
+            <span className="qrew-tbl-split-stat-val" id="date-depth-summary-count">
               {selectedOpt.levelNum} {selectedOpt.levelNum === 1 ? "Level" : "Levels"}
             </span>
           </div>
-          <div className="amount-split-stat-card is-accent">
-            <span className="amount-split-stat-label">Records Open At</span>
-            <span className="amount-split-stat-val">{selectedOpt.label}</span>
+          <div className="qrew-tbl-split-stat-card is-accent">
+            <span className="qrew-tbl-split-stat-label">Records Open At</span>
+            <span className="qrew-tbl-split-stat-val">{selectedOpt.label}</span>
           </div>
         </div>
 
-        <div className="date-depth-stepper-card">
-          <div className="date-depth-track-wrap">
-            <div className="date-depth-rail" aria-hidden="true">
+        <div className="qrew-tbl-depth-stepper-card">
+          <div className="qrew-tbl-depth-track-wrap">
+            <div className="qrew-tbl-depth-rail" aria-hidden="true">
               <div
-                className="date-depth-rail-fill"
+                className="qrew-tbl-depth-rail-fill"
                 style={{ "--local-width": `${railWidthPct}%` }}
               />
             </div>
@@ -124,12 +124,12 @@ export function DateDepthModal({
                   variant="ghost"
                   id={`btn-depth-${opt.id}`}
                   data-depth={opt.id}
-                  className={`date-depth-step-btn${isReached ? " is-reached" : ""}${isSelected ? " is-selected" : ""}`}
+                  className={`qrew-tbl-depth-step-btn${isReached ? " is-reached" : ""}${isSelected ? " is-selected" : ""}`}
                   onClick={() => setDraftDepth(opt.id)}
                 >
-                  <span className="date-depth-step-level">Level {opt.levelNum}</span>
-                  <span className="date-depth-step-name">{opt.label}</span>
-                  <span className="date-depth-step-desc">{opt.desc}</span>
+                  <span className="qrew-tbl-depth-step-level">Level {opt.levelNum}</span>
+                  <span className="qrew-tbl-depth-step-name">{opt.label}</span>
+                  <span className="qrew-tbl-depth-step-desc">{opt.desc}</span>
                 </Button>
               );
             })}
@@ -137,13 +137,13 @@ export function DateDepthModal({
         </div>
 
         <div>
-          <div className="amount-split-preview-head">Resulting Structure</div>
-          <div className="amount-split-preview-card" id="date-depth-preview-card">
-            <div className="amount-split-preview-top">
-              <span className="amount-split-preview-swatch qrew-tbl-split-color-0" />
+          <div className="qrew-tbl-split-preview-head">Resulting Structure</div>
+          <div className="qrew-tbl-split-preview-card" id="date-depth-preview-card">
+            <div className="qrew-tbl-split-preview-top">
+              <span className="qrew-tbl-split-preview-swatch qrew-tbl-split-color-0" />
               <span>{selectedOpt.pathText}</span>
             </div>
-            <div className="amount-split-preview-meta">
+            <div className="qrew-tbl-split-preview-meta">
               <span>{structureSummary}</span>
               <strong>{rows.length} records</strong>
             </div>

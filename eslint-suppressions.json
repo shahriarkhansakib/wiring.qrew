@@ -363,7 +363,7 @@
       "count": 1
     },
     "no-restricted-syntax": {
-      "count": 38
+      "count": 29
     }
   },
   "src/features/ui-components/overview/ComponentsShowcaseSection.tsx": {

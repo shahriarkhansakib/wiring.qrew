@@ -900,9 +900,9 @@ export function UiComponentsTableView({
 
   const renderNestedRecordsTable = (rows: ExpenseRecord[]) =>
     rows.length === 0 ? (
-      <div className="ui-nested-empty">No records in this amount range</div>
+      <div className="qrew-tbl-nested-empty">No records in this amount range</div>
     ) : (
-      <table className="ui-data-table ui-nested-table">
+      <table className="ui-data-table qrew-tbl-nested-table">
         <thead>
           <tr>
             {orderedColumns.map((col) => {
@@ -923,10 +923,12 @@ export function UiComponentsTableView({
 
   const renderEmptyStateCard = () =>
     currentTab === "archived" && !hasAnyFilter ? (
-      <div className="ui-tree-empty-card">
-        <div className="ui-tree-empty-icon">📦</div>
-        <div className="ui-tree-empty-title">No archived records</div>
-        <div className="ui-tree-empty-desc">
+      <div className="qrew-tbl-empty-card">
+        <div className="qrew-tbl-empty-icon">
+          <QrewIcon name="archive" size={28} />
+        </div>
+        <div className="qrew-tbl-empty-title">No archived records</div>
+        <div className="qrew-tbl-empty-desc">
           Records archived from the Active tab will appear here. You can unarchive them anytime.
         </div>
         <Button type="button" variant="secondary" size="sm" id="btn-switch-to-active" onClick={() => setCurrentTab("active")}>
@@ -934,9 +936,9 @@ export function UiComponentsTableView({
         </Button>
       </div>
     ) : (
-      <div className="ui-tree-empty-card">
-        <div className="ui-tree-empty-title">No matching records found</div>
-        <div className="ui-tree-empty-desc">Try clearing cell filters or search queries</div>
+      <div className="qrew-tbl-empty-card">
+        <div className="qrew-tbl-empty-title">No matching records found</div>
+        <div className="qrew-tbl-empty-desc">Try clearing cell filters or search queries</div>
         <Button type="button" variant="secondary" size="sm" id="btn-clear-search-empty" onClick={resetAllFilters}>
           Reset All Filters
         </Button>
@@ -1131,29 +1133,32 @@ export function UiComponentsTableView({
   };
 
   return (
-    <div className={`ui-table-container${embedded ? " ui-table-container--embedded" : ""}`}>
+    <div
+      className={`ui-table-container${embedded ? " ui-table-container--embedded" : ""} qrew-tbl-container${embedded ? " qrew-tbl-embedded" : ""}`}
+    >
       {!embedded ? (
-        <div className="ui-table-top-actions">
+        <div className="qrew-tbl-top-actions">
           {hasAnyFilter ? (
             <Button
               type="button"
               variant="secondary"
               size="sm"
               id="btn-reset-filters"
-              className="ui-reset-filters-btn"
+              className="qrew-tbl-reset-filters-btn"
               onClick={resetAllFilters}
             >
-              Reset Filters ✕
+              <span>Reset Filters</span>
+              <QrewIcon name="close" size={12} />
             </Button>
           ) : null}
 
-          <div className="ui-table-top-right">
-            <div className="ui-segmented-control" role="tablist">
+          <div className="qrew-tbl-top-right">
+            <div className="qrew-tbl-top-segmented" role="tablist">
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                className={`segmented-control-btn${currentTab === "active" ? " active" : ""}`}
+                className={`qrew-tbl-top-segmented-btn${currentTab === "active" ? " is-active" : ""}`}
                 data-tab="active"
                 id="tab-btn-active"
                 title="View Active Clients"
@@ -1168,7 +1173,7 @@ export function UiComponentsTableView({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className={`segmented-control-btn${currentTab === "archived" ? " active" : ""}`}
+                className={`qrew-tbl-top-segmented-btn${currentTab === "archived" ? " is-active" : ""}`}
                 data-tab="archived"
                 id="tab-btn-archived"
                 title="View Archived"
@@ -1185,7 +1190,7 @@ export function UiComponentsTableView({
               type="button"
               variant="primary"
               size="md"
-              className="btn-add-record"
+              className="qrew-tbl-add-record-btn"
               id="btn-add-record"
               title="Add a new expense record"
               onClick={openAddRecordModal}
@@ -1201,9 +1206,9 @@ export function UiComponentsTableView({
       ) : null}
 
       {/* Unified Single-Line Toolbar */}
-      <div className="ui-table-toolbar">
-        <div className="ui-toolbar-left">
-          <div className="ui-segmented-control ui-viewmode-control" role="tablist" aria-label="View Mode">
+      <div className="qrew-tbl-toolbar">
+        <div className="qrew-tbl-toolbar-left">
+          <div className="qrew-tbl-viewmode-control" role="tablist" aria-label="View Mode">
             {VIEW_MODE_OPTIONS.map((mode) => (
               <Button
                 key={mode.id}
@@ -1212,7 +1217,7 @@ export function UiComponentsTableView({
                 size="sm"
                 id={`mode-btn-${mode.id}`}
                 data-mode={mode.id}
-                className={`segmented-control-btn${viewMode === mode.id ? " active" : ""}`}
+                className={`qrew-tbl-viewmode-btn${viewMode === mode.id ? " is-active" : ""}`}
                 title={`${mode.label} view`}
                 onClick={() => switchViewMode(mode.id)}
               >
@@ -1242,14 +1247,14 @@ export function UiComponentsTableView({
             ))}
           </div>
 
-          <div className="ui-search-wrap">
-            <span className="ui-search-icon">
+          <div className="qrew-tbl-search-wrap">
+            <span className="qrew-tbl-search-icon">
               <QrewIcon name="search" />
             </span>
             <input
               type="text"
               id="expense-table-search"
-              className="ui-search-input"
+              className="qrew-tbl-search-input"
               placeholder="Search..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -1259,7 +1264,7 @@ export function UiComponentsTableView({
 
           {!embedded ? (
             <div
-              className="ui-table-meta-badge"
+              className="qrew-tbl-meta-badge"
               id="ui-table-badge"
               title={`Showing ${list.length} of ${totalCount} ${tabName} records`}
             >
@@ -1270,7 +1275,7 @@ export function UiComponentsTableView({
           ) : null}
         </div>
 
-        <div className="ui-toolbar-right">
+        <div className="qrew-tbl-toolbar-right">
           {viewMode === "tree" || viewMode === "folder" ? (
             <GroupByMenuControl
               wrapRef={groupByWrapRef}
@@ -1302,11 +1307,11 @@ export function UiComponentsTableView({
             />
           ) : null}
 
-          <div className="ui-sort-dropdown-wrap">
-            <span className="sort-by-label">Sort by:</span>
+          <div className="qrew-tbl-sort-dropdown-wrap">
+            <span className="qrew-tbl-sort-by-label">Sort by:</span>
             <button
               type="button"
-              className={`btn-sort-toggle${sortMenuState.open && sortMenuState.anchorKey === "toolbar-sort" ? " is-active" : ""}`}
+              className={`qrew-tbl-sort-toggle-btn${sortMenuState.open && sortMenuState.anchorKey === "toolbar-sort" ? " is-active" : ""}`}
               id="btn-sort-toggle"
               aria-expanded={sortMenuState.open && sortMenuState.anchorKey === "toolbar-sort"}
               title="Sort records"
@@ -1316,16 +1321,16 @@ export function UiComponentsTableView({
               }}
             >
               <span id="current-sort-label">{sortConfig ? sortConfig.label : "Default"}</span>
-              <svg className="sort-chevron-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg className="qrew-tbl-sort-chevron-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="6 9 12 15 18 9" />
               </svg>
             </button>
           </div>
 
-          <div className="ui-view-dropdown-wrap" ref={viewWrapRef}>
+          <div className="qrew-tbl-view-dropdown-wrap" ref={viewWrapRef}>
             <button
               type="button"
-              className={`btn-view-toggle${viewMenuOpen ? " is-active" : ""}`}
+              className={`qrew-tbl-view-toggle-btn${viewMenuOpen ? " is-active" : ""}`}
               id="btn-view-toggle"
               aria-expanded={viewMenuOpen}
               title="Customize Columns"
@@ -1337,7 +1342,7 @@ export function UiComponentsTableView({
                 setViewMenuOpen((prev) => !prev);
               }}
             >
-              <svg className="view-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="21" y1="4" x2="14" y2="4" />
                 <line x1="10" y1="4" x2="3" y2="4" />
                 <line x1="21" y1="12" x2="12" y2="12" />
@@ -1353,7 +1358,7 @@ export function UiComponentsTableView({
 
             <div
               ref={viewMenuRef}
-              className={`ui-view-menu${viewMenuOpen ? " is-open" : ""}${pointerDrag ? " is-reordering" : ""}`}
+              className={`ui-view-menu qrew-tbl-view-menu-box${viewMenuOpen ? " is-open" : ""}${pointerDrag ? " is-reordering" : ""}`}
               id="ui-view-menu"
             >
               {menuColumns.map((col, idx) => {
@@ -1422,7 +1427,7 @@ export function UiComponentsTableView({
 
       {/* Main Content Area: List Table | Tree View | Folder View */}
       {viewMode === "list" ? (
-        <div className="ui-data-table-wrapper" ref={wrapperRef}>
+        <div className="ui-data-table-wrapper qrew-tbl-table-wrapper" ref={wrapperRef}>
           <table
             ref={tableRef}
             className="ui-data-table"
@@ -1466,31 +1471,27 @@ export function UiComponentsTableView({
               {list.length === 0 ? (
                 currentTab === "archived" && !hasAnyFilter ? (
                   <tr>
-                    <td colSpan={7} style={{ textAlign: "center", padding: "48px 20px" }}>
-                      <div style={{ fontSize: "26px", marginBottom: "8px" }}>📦</div>
-                      <div style={{ fontSize: "15px", fontWeight: 600, color: "var(--text-primary)", marginBottom: "6px" }}>
-                        No archived records
+                    <td colSpan={7} className="qrew-tbl-list-empty-cell">
+                      <div className="qrew-tbl-empty-icon">
+                        <QrewIcon name="archive" size={28} />
                       </div>
-                      <div style={{ fontSize: "13px", color: "var(--text-muted)", marginBottom: "14px" }}>
+                      <div className="qrew-tbl-empty-title">No archived records</div>
+                      <div className="qrew-tbl-empty-desc">
                         Records archived from the Active tab will appear here. You can unarchive them anytime.
                       </div>
-                      <button type="button" className="btn btn-secondary btn-sm" id="btn-switch-to-active" onClick={() => setCurrentTab("active")}>
+                      <Button type="button" variant="secondary" size="sm" id="btn-switch-to-active" onClick={() => setCurrentTab("active")}>
                         Go to Active Records
-                      </button>
+                      </Button>
                     </td>
                   </tr>
                 ) : (
                   <tr>
-                    <td colSpan={7} style={{ textAlign: "center", padding: "48px 20px" }}>
-                      <div style={{ fontSize: "15px", fontWeight: 600, color: "var(--text-primary)", marginBottom: "6px" }}>
-                        No matching records found
-                      </div>
-                      <div style={{ fontSize: "13px", color: "var(--text-muted)", marginBottom: "14px" }}>
-                        Try clearing cell filters or search queries
-                      </div>
-                      <button type="button" className="btn btn-secondary btn-sm" id="btn-clear-search-empty" onClick={resetAllFilters}>
+                    <td colSpan={7} className="qrew-tbl-list-empty-cell">
+                      <div className="qrew-tbl-empty-title">No matching records found</div>
+                      <div className="qrew-tbl-empty-desc">Try clearing cell filters or search queries</div>
+                      <Button type="button" variant="secondary" size="sm" id="btn-clear-search-empty" onClick={resetAllFilters}>
                         Reset All Filters
-                      </button>
+                      </Button>
                     </td>
                   </tr>
                 )
