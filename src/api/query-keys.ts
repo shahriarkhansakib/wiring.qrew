@@ -20,4 +20,7 @@ export const queryKeys = {
         ["platform", "subscription-plans", planId, "tenants", query] as const,
     },
   },
+  offices: {
+    workflows: (officeId: string) => ["offices", officeId, "workflows"] as const,
+  },
 };

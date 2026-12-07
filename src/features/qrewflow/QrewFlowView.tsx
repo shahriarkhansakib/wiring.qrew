@@ -27,10 +27,13 @@ import {
   Workflow,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useOfficeWorkflows } from "@/api";
 import { useQrewTheme } from "@/components/providers/QrewThemeProvider";
 import { useAppShell } from "@/components/shell/AppShell";
 import WorkflowCanvas from "@/features/qrewflow/components/WorkflowCanvas";
 import WorkflowPreviewModal from "@/features/qrewflow/components/WorkflowPreviewModal";
+import { WorkflowsTableView } from "@/features/qrewflow/components/WorkflowsTableView";
+import { dtoToWorkspace } from "@/features/qrewflow/lib/mappers";
 import {
   deserializeWorkspace,
   initialWorkspace,
@@ -126,10 +129,11 @@ function newWorkflow(id: string, name: string, folderId: string): WorkflowFile {
   };
 }
 
-export function QrewFlowView() {
+export function QrewFlowView({ officeId = "off_ctg_port" }: { officeId?: string }) {
   const { theme: qrewTheme } = useQrewTheme();
   const { setStudioMode } = useAppShell();
   const theme: "light" | "dark" = qrewTheme.resolvedMode === "dark" ? "dark" : "light";
+  const workflowsQuery = useOfficeWorkflows(officeId);
 
   const [workspace, setWorkspace] = useState<WorkflowWorkspace>(initialWorkspace);
   const [activeWorkflowId, setActiveWorkflowId] = useState(initialWorkspace.workflows[0]?.id ?? "");
@@ -163,35 +167,14 @@ export function QrewFlowView() {
   }, [activeWorkflowId, historyRevision]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      try {
-        const saved =
-          window.localStorage.getItem(STORAGE_KEY) ??
-          window.localStorage.getItem(LEGACY_STORAGE_KEY);
-        if (saved) {
-          const parsed = deserializeWorkspace(JSON.parse(saved));
-          if (parsed.workflows.length) {
-            setWorkspace(parsed);
-            setActiveWorkflowId(parsed.workflows[0].id);
-          }
-        } else {
-          setWorkspace((current) => ({
-            ...current,
-            workflows: current.workflows.map((workflow) => ({
-              ...workflow,
-              updatedAt: workflow.updatedAt ?? new Date().toISOString(),
-            })),
-          }));
-        }
-      } catch (error) {
-        console.error("Could not restore the saved workflow workspace.", error);
-        setNotice({ kind: "error", text: "Saved workspace could not be loaded. The demo workspace is ready." });
-      } finally {
-        setHydrated(true);
-      }
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, []);
+    if (!workflowsQuery.data) return;
+    const synced = dtoToWorkspace(workflowsQuery.data);
+    setWorkspace(synced);
+    setActiveWorkflowId((current) =>
+      synced.workflows.some((w) => w.id === current) ? current : (synced.workflows[0]?.id ?? ""),
+    );
+    setHydrated(true);
+  }, [workflowsQuery.data]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -835,113 +818,18 @@ export function QrewFlowView() {
       </header>
 
       {view === "table" ? (
-        <section className="min-h-0 flex-1 overflow-y-auto bg-[var(--bg-canvas)] px-5 py-8">
-          <div className="mx-auto max-w-6xl">
-            <div className="mb-6">
-              <div>
-                <h1 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">Workflows</h1>
-                <p className="mt-1 text-[12px] text-[var(--text-muted)]">Manage lifecycle workflows and open a graph to edit it.</p>
-              </div>
-            </div>
-            <div className="overflow-hidden rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-sm">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[650px] border-collapse text-left">
-                  <thead>
-                    <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[length:var(--type-label-size)] font-semibold uppercase leading-[var(--type-label-line)] tracking-[var(--type-label-track)] text-[var(--text-muted)]">
-                      <th scope="col" className="px-5 py-3">Workflow</th>
-                      <th scope="col" className="px-4 py-3">Status</th>
-                      <th scope="col" className="px-4 py-3">Last updated</th>
-                      <th scope="col" className="px-4 py-3">States</th>
-                      <th scope="col" className="px-4 py-3 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--border-subtle)]">
-                    {workspace.workflows.map((workflow) => (
-                      <tr
-                        key={workflow.id}
-                        tabIndex={0}
-                        aria-label={`Open ${workflow.name}`}
-                        onClick={() => openWorkflow(workflow.id)}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter" || event.key === " ") {
-                            event.preventDefault();
-                            openWorkflow(workflow.id);
-                          }
-                        }}
-                        className="group cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)] focus:bg-[var(--bg-surface-hover)] focus:outline-none"
-                      >
-                        <th scope="row" className="px-5 py-4 text-left">
-                          <span className="block text-[12px] font-semibold text-[var(--text-primary)]">{workflow.name}</span>
-                          <span className="mt-1 block text-[10px] text-[var(--text-muted)]">
-                            {folders.find((folder) => folder.id === workflow.folderId)?.name ?? "Workspace"}
-                          </span>
-                        </th>
-                        <td className="px-4 py-4">
-                          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold ${workflow.published ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
-                            <span className={`h-1.5 w-1.5 rounded-full ${workflow.published ? "bg-emerald-500" : "bg-amber-500"}`} />
-                            {workflow.published ? "Published" : "Draft"}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4 text-[11px] text-[var(--text-muted)]">{formatLastUpdated(workflow.updatedAt)}</td>
-                        <td className="px-4 py-4 text-[11px] text-[var(--text-muted)]">{workflow.nodes.length}</td>
-                        <td className="px-4 py-4">
-                          <div className="flex justify-end gap-1.5">
-                            <button
-                              type="button"
-                              title="Rename workflow"
-                              aria-label={`Rename ${workflow.name}`}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                const name = window.prompt("Rename workflow", workflow.name)?.trim();
-                                if (name) renameWorkflow(workflow.id, name);
-                              }}
-                              className="icon-button"
-                            >
-                              <Pencil size={14} />
-                            </button>
-                            <button
-                              type="button"
-                              title="Duplicate workflow"
-                              aria-label={`Duplicate ${workflow.name}`}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                duplicateWorkflow(workflow.id);
-                              }}
-                              className="icon-button"
-                            >
-                              <Copy size={14} />
-                            </button>
-                            <button
-                              type="button"
-                              title="Delete workflow"
-                              aria-label={`Delete ${workflow.name}`}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                deleteWorkflow(workflow.id);
-                              }}
-                              className="icon-button hover:text-[var(--status-danger-text)]"
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                    {workspace.workflows.length === 0 && (
-                      <tr>
-                        <td colSpan={5} className="px-5 py-14 text-center">
-                          <Workflow size={24} className="mx-auto text-slate-300" />
-                          <p className="mt-3 text-[12px] font-semibold text-slate-600">No workflows yet</p>
-                          <p className="mt-1 text-[10px] text-slate-400">Create a workflow to start designing a lifecycle.</p>
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </section>
+        <WorkflowsTableView
+          workflows={workspace.workflows}
+          folders={folders}
+          isLoading={workflowsQuery.isPending}
+          errorMessage={workflowsQuery.error ? "Could not load office workflows." : null}
+          onRetry={() => void workflowsQuery.refetch()}
+          onOpenWorkflow={openWorkflow}
+          onRenameWorkflow={renameWorkflow}
+          onDuplicateWorkflow={duplicateWorkflow}
+          onDeleteWorkflow={deleteWorkflow}
+          formatLastUpdated={formatLastUpdated}
+        />
       ) : (
         <section className="grid min-h-0 flex-1 grid-cols-1">
           <div className="relative min-h-0 min-w-0 bg-[#f7f8fb]">

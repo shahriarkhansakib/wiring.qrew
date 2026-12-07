@@ -7,3 +7,4 @@ export * from "./qrew1/tenancy";
 export * from "./proposed/platform-tenants";
 export * from "./proposed/currency";
 export * from "./proposed/subscription-plans";
+export * from "./proposed/workflows";
