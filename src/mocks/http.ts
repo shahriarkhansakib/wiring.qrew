@@ -49,10 +49,10 @@ export function errorResponse(
   return HttpResponse.json(body, { status });
 }
 
-/** 400 VALIDATION_ERROR with one `details[]` entry per Zod issue (`field` = dotted path). */
+/** 422 VALIDATION_ERROR (as qrew1 answers a ZodError) with one `details[]` entry per Zod issue (`field` = dotted path). */
 export function validationErrorResponse(error: z.ZodError, message = "Request validation failed") {
   return errorResponse(
-    400,
+    422,
     "VALIDATION_ERROR",
     message,
     error.issues.map((issue) => ({

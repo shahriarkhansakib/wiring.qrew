@@ -78,7 +78,7 @@ function planNotFound() {
   return errorResponse(404, CODES.notFound, "Subscription plan not found");
 }
 
-/** Parses the path params, then finds the plan: a 400 / 404 response, or the plan. */
+/** Parses the path params, then finds the plan: a 422 / 404 response, or the plan. */
 function resolvePlan(
   db: DataStore,
   params: unknown
@@ -239,7 +239,7 @@ export const subscriptionPlanHandlers = [
       );
       if (missing.length > 0) {
         return errorResponse(
-          400,
+          422,
           "VALIDATION_ERROR",
           "Changing the currency needs both prices in the new currency",
           missing.map((field) => ({ field, message: `Send the price in ${currency}` }))
@@ -301,7 +301,7 @@ export const subscriptionPlanHandlers = [
           ? { message: "Choose a different plan than the one being deleted" }
           : null;
       if (problem) {
-        return errorResponse(400, "VALIDATION_ERROR", "Invalid reassignTo", [
+        return errorResponse(422, "VALIDATION_ERROR", "Invalid reassignTo", [
           { field: "reassignTo", ...problem },
         ]);
       }

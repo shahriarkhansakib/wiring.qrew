@@ -17,7 +17,7 @@ screens.
   (bad JSON, missing envelope, or a body that breaks the contract), `MOCK_UNAVAILABLE`.
 - **Every screen designs four states:** loading (Skeleton), empty, error (Alert with Retry →
   `refetch()`), forbidden (403: Alert without Retry).
-- **Forms show server errors where they belong:** map each 400 `details[].field` to its input
+- **Forms show server errors where they belong:** map each 422 `details[].field` to its input
   (inline error), and show 409 and anything unmapped as a form-level Alert. A 404 on a write means
   someone else deleted the record: close the form, toast, let the list refresh.
 - **Money** is integer minor units plus a currency in every contract. Format with
@@ -55,7 +55,8 @@ without per-modal invalidation.
 3. **Query key and hook** — add the key in `query-keys.ts` and the hook in `hooks/<area>.ts`.
    Mutations invalidate every key whose data they change.
 4. **Mock handler** — implement it in `src/mocks/handlers/<area>.ts`: validate params and body
-   with the contract (400 with `details[]`), map store errors to 404 / 409, and register it in
+   with the contract (422 `VALIDATION_ERROR` with `details[]`; 400 only for a body that is not
+   JSON), map store errors to 404 / 409, and register it in
    `src/mocks/handlers/index.ts`.
 5. **Tests** — in `src/mocks/__tests__/<area>.contract.test.ts`: parse every success and error
    response with its schema, in happy / edge / error sections.

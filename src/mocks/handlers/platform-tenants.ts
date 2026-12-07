@@ -24,7 +24,7 @@ export const platformTenantHandlers = [
     return HttpResponse.json(body);
   }),
 
-  // GET /api/v1/platform/tenants/{tenantId}/offices — proposed. 400 for a malformed id,
+  // GET /api/v1/platform/tenants/{tenantId}/offices — proposed. 422 for a malformed id,
   // 404 TENANT_NOT_FOUND for an id no tenant has.
   http.get("*/api/v1/platform/tenants/:tenantId/offices", ({ params }) => {
     const parsed = PlatformTenantParamsSchema.safeParse(params);

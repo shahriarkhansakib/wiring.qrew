@@ -129,10 +129,10 @@ describe("GET /api/v1/platform/subscription-plans", () => {
 
   describe("error cases", () => {
     it.each(["pageSize=101", "pageSize=0", "page=0", "page=abc"])(
-      "answers 400 VALIDATION_ERROR for %s",
+      "answers 422 VALIDATION_ERROR for %s",
       async (search) => {
         const { status, body } = await rawRequest(`${PLANS}?${search}`);
-        expect(status).toBe(400);
+        expect(status).toBe(422);
         const error = envelope(body);
         expect(error.code).toBe("VALIDATION_ERROR");
         expect(error.details?.[0]?.field).toMatch(/^page/);
@@ -206,9 +206,9 @@ describe("GET /api/v1/platform/subscription-plans/{planId}", () => {
       expect(envelope(body).code).toBe(CODES.notFound);
     });
 
-    it("answers 400 naming planId for a legacy id", async () => {
+    it("answers 422 naming planId for a legacy id", async () => {
       const { status, body } = await rawRequest(`${PLANS}/plan_starter`);
-      expect(status).toBe(400);
+      expect(status).toBe(422);
       expect(envelope(body).details?.[0]?.field).toBe("planId");
     });
   });
@@ -277,12 +277,12 @@ describe("POST /api/v1/platform/subscription-plans", () => {
   });
 
   describe("error cases", () => {
-    it("answers 400 with one details entry per invalid field", async () => {
+    it("answers 422 with one details entry per invalid field", async () => {
       const { status, body } = await rawRequest(PLANS, {
         method: "POST",
         body: { name: "", currency: "BDT", monthlyPriceMinor: -1, annualPriceMinor: 10, quotas: { staff: 0 } },
       });
-      expect(status).toBe(400);
+      expect(status).toBe(422);
       const error = envelope(body);
       expect(error.code).toBe("VALIDATION_ERROR");
       expect(error.details?.map((d) => d.field).sort()).toEqual([
@@ -302,17 +302,17 @@ describe("POST /api/v1/platform/subscription-plans", () => {
       ["a name over 80 characters", { name: "N".repeat(81) }, "name"],
       ["a malformed accent colour", { accentColor: "blue" }, "accentColor"],
       ["an unknown field", { monthlyPrice: 49 }, ""],
-    ])("answers 400 for %s", async (_label, overrides, field) => {
+    ])("answers 422 for %s", async (_label, overrides, field) => {
       const { status, body } = await rawRequest(PLANS, {
         method: "POST",
         body: { ...VALID_CREATE, ...overrides },
       });
-      expect(status).toBe(400);
+      expect(status).toBe(422);
       const details = envelope(body).details ?? [];
       expect(details.some((d) => (d.field ?? "") === field)).toBe(true);
     });
 
-    it("answers 400 for a duplicate entitlement name", async () => {
+    it("answers 422 for a duplicate entitlement name", async () => {
       const { status, body } = await rawRequest(PLANS, {
         method: "POST",
         body: {
@@ -323,7 +323,7 @@ describe("POST /api/v1/platform/subscription-plans", () => {
           ],
         },
       });
-      expect(status).toBe(400);
+      expect(status).toBe(422);
       expect(envelope(body).details?.[0]?.field).toBe("entitlements.1.name");
     });
 
@@ -421,17 +421,17 @@ describe("PATCH /api/v1/platform/subscription-plans/{planId}", () => {
       expect(error.details?.map((d) => d.field)).toEqual(["key"]);
     });
 
-    it("answers 400 for an empty body", async () => {
+    it("answers 422 for an empty body", async () => {
       const { status } = await rawRequest(`${PLANS}/${STARTER_UUID}`, { method: "PATCH", body: {} });
-      expect(status).toBe(400);
+      expect(status).toBe(422);
     });
 
-    it("answers 400 naming each price when the currency changes without them", async () => {
+    it("answers 422 naming each price when the currency changes without them", async () => {
       const { status, body } = await rawRequest(`${PLANS}/${STARTER_UUID}`, {
         method: "PATCH",
         body: { currency: "EUR", monthlyPriceMinor: 4_500 },
       });
-      expect(status).toBe(400);
+      expect(status).toBe(422);
       expect(envelope(body).details?.map((d) => d.field)).toEqual(["annualPriceMinor"]);
     });
 
@@ -504,13 +504,13 @@ describe("DELETE /api/v1/platform/subscription-plans/{planId}", () => {
       expect([error.status, error.code]).toEqual([409, CODES.builtIn]);
     });
 
-    it("answers 400 naming reassignTo when it is the same plan, unknown, or malformed", async () => {
+    it("answers 422 naming reassignTo when it is the same plan, unknown, or malformed", async () => {
       const plan = await createPlan();
       for (const reassignTo of [plan.id, UNKNOWN_UUID, "plan_starter"]) {
         const { status, body } = await rawRequest(`${PLANS}/${plan.id}?reassignTo=${reassignTo}`, {
           method: "DELETE",
         });
-        expect(status).toBe(400);
+        expect(status).toBe(422);
         expect(envelope(body).details?.[0]?.field).toBe("reassignTo");
       }
     });
@@ -584,8 +584,8 @@ describe("GET /api/v1/platform/subscription-plans/{planId}/tenants (proposed)", 
       expect((await rawRequest(`${PLANS}/${UNKNOWN_UUID}/tenants`)).status).toBe(404);
     });
 
-    it("answers 400 for pageSize 101", async () => {
-      expect((await rawRequest(`${PLANS}/${ENTERPRISE_UUID}/tenants?pageSize=101`)).status).toBe(400);
+    it("answers 422 for pageSize 101", async () => {
+      expect((await rawRequest(`${PLANS}/${ENTERPRISE_UUID}/tenants?pageSize=101`)).status).toBe(422);
     });
   });
 });

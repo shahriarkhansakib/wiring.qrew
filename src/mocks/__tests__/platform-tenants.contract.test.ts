@@ -216,9 +216,9 @@ describe("GET /api/v1/platform/tenants/{tenantId}/offices (proposed)", () => {
       expect(ApiErrorSchema.parse(body).error.code).toBe("TENANT_NOT_FOUND");
     });
 
-    it("answers 400 with a details entry naming tenantId for a malformed id", async () => {
+    it("answers 422 with a details entry naming tenantId for a malformed id", async () => {
       const { status, body } = await rawRequest("/platform/tenants/ten_sst/offices");
-      expect(status).toBe(400);
+      expect(status).toBe(422);
       const envelope = ApiErrorSchema.parse(body);
       expect(envelope.error.code).toBe("VALIDATION_ERROR");
       expect(envelope.error.details?.map((d) => d.field)).toEqual(["tenantId"]);

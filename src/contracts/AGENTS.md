@@ -37,25 +37,24 @@ Proposed upstream in [qrew1#9](https://github.com/shahriarkhansakib/qrew1/issues
 | `GET /api/v1/platform/tenants/{tenantId}/offices` → `PlatformTenantOfficeDto[]` (`OfficeDto` + `location`, `staffCount`, `lifecycleStatus`) | All Tenants nests each tenant's offices under it, searches office names and locations, and shows suspended offices as Suspended. qrew1's office `status` only has `active` / `archived`. | Proposed; served by the mock. Add `lifecycleStatus` to qrew1#9. |
 | The whole subscription plans API ([proposed/subscription-plans.ts](proposed/subscription-plans.ts), endpoints below) | Plans & Entitlements lists, creates, edits, deletes and resets plans, and shows the tenants on each plan. qrew1 has no plans API. | Proposed; served by the mock. Proposed upstream in [qrew1#10](https://github.com/shahriarkhansakib/qrew1/issues/10). |
 | `CurrencyCodeSchema`, `MinorAmountSchema` ([proposed/currency.ts](proposed/currency.ts)) | Every plan has its own ISO 4217 currency; amounts are integer minor units. | Proposed with the plans API. |
-| Malformed requests answer **400** `VALIDATION_ERROR` | #16 specifies 400 for invalid bodies and queries; qrew1's own `ValidationError` answers **422**. | Open in [qrew1#10](https://github.com/shahriarkhansakib/qrew1/issues/10): qrew1 picks one status; the prototype follows it. |
 
 ## Endpoints
 
 | Endpoint | Response | Errors | Permission |
 | :--- | :--- | :--- | :--- |
 | `GET /api/v1/platform/tenants` | `PlatformTenantListItemDto[]` (bare array), every tenant in store order | 403 | `platform:tenants:read` |
-| `GET /api/v1/platform/tenants/{tenantId}/offices` (proposed) | `PlatformTenantOfficeDto[]` | 400 `VALIDATION_ERROR` (`tenantId` not a UUIDv7), 403, 404 `TENANT_NOT_FOUND` | `platform:tenants:read` |
+| `GET /api/v1/platform/tenants/{tenantId}/offices` (proposed) | `PlatformTenantOfficeDto[]` | 422 `VALIDATION_ERROR` (`tenantId` not a UUIDv7), 403, 404 `TENANT_NOT_FOUND` | `platform:tenants:read` |
 
 ### Subscription plans (proposed)
 
 | Endpoint | Success | Errors | Permission |
 | :--- | :--- | :--- | :--- |
-| `GET /api/v1/platform/subscription-plans?page&pageSize` | 200 `{ items: SubscriptionPlanDto[], meta }`, catalog order (built-ins, then custom plans by creation) | 400 (qrew1 pagination: `page` ≥ 1, `pageSize` 1–100), 403 | `platform:plans:read` |
-| `GET /api/v1/platform/subscription-plans/{planId}` | 200 `SubscriptionPlanDto` | 400 (`planId` not a UUIDv7), 403, 404 `PLAN_NOT_FOUND` | `platform:plans:read` |
-| `GET /api/v1/platform/subscription-plans/{planId}/tenants?page&pageSize` | 200 `{ items: PlatformTenantListItemDto[], meta }`, store order | 400, 403, 404 `PLAN_NOT_FOUND` | `platform:plans:read` |
-| `POST /api/v1/platform/subscription-plans` | **201** `SubscriptionPlanDto` | 400 `VALIDATION_ERROR` (one `details[]` per field), 403, 409 `PLAN_NAME_TAKEN` | `platform:plans:manage` |
-| `PATCH /api/v1/platform/subscription-plans/{planId}` | 200 `SubscriptionPlanDto` | 400 (`VALIDATION_ERROR`, `PLAN_BUILT_IN_IMMUTABLE`), 403, 404, 409 `PLAN_NAME_TAKEN` | `platform:plans:manage` |
-| `DELETE /api/v1/platform/subscription-plans/{planId}?reassignTo={planId}` | **204**, no body | 400 (`reassignTo` malformed, unknown or the same plan), 403, 404 (also a second delete), 409 `PLAN_BUILT_IN`, 409 `PLAN_IN_USE` | `platform:plans:manage` |
+| `GET /api/v1/platform/subscription-plans?page&pageSize` | 200 `{ items: SubscriptionPlanDto[], meta }`, catalog order (built-ins, then custom plans by creation) | 422 (qrew1 pagination: `page` ≥ 1, `pageSize` 1–100), 403 | `platform:plans:read` |
+| `GET /api/v1/platform/subscription-plans/{planId}` | 200 `SubscriptionPlanDto` | 422 (`planId` not a UUIDv7), 403, 404 `PLAN_NOT_FOUND` | `platform:plans:read` |
+| `GET /api/v1/platform/subscription-plans/{planId}/tenants?page&pageSize` | 200 `{ items: PlatformTenantListItemDto[], meta }`, store order | 422, 403, 404 `PLAN_NOT_FOUND` | `platform:plans:read` |
+| `POST /api/v1/platform/subscription-plans` | **201** `SubscriptionPlanDto` | 422 `VALIDATION_ERROR` (one `details[]` per field; 400 for a body that is not JSON), 403, 409 `PLAN_NAME_TAKEN` | `platform:plans:manage` |
+| `PATCH /api/v1/platform/subscription-plans/{planId}` | 200 `SubscriptionPlanDto` | 422 `VALIDATION_ERROR`, 400 `PLAN_BUILT_IN_IMMUTABLE` or a body that is not JSON, 403, 404, 409 `PLAN_NAME_TAKEN` | `platform:plans:manage` |
+| `DELETE /api/v1/platform/subscription-plans/{planId}?reassignTo={planId}` | **204**, no body | 422 (`reassignTo` malformed, unknown or the same plan), 403, 404 (also a second delete), 409 `PLAN_BUILT_IN`, 409 `PLAN_IN_USE` | `platform:plans:manage` |
 | `POST /api/v1/platform/subscription-plans/reset` | 200 `{ items, meta }` (page 1, pageSize 25) | 403 | `platform:plans:manage` |
 
 Plan rules:
@@ -63,9 +62,9 @@ Plan rules:
 - **Money:** `monthlyPriceMinor` and `annualPriceMinor` are integers ≥ 0 in minor units (poisha,
   cents) of the plan's own `currency` (ISO 4217, from the table in `proposed/currency.ts`; the
   exponent says how many minor units make one major unit). At most 10^12 minor units
-  (`MAX_MINOR_AMOUNT`). Fractions, negatives, larger amounts, a missing or unknown currency → 400. `annualPriceMinor` is the price **per month** when billed annually.
+  (`MAX_MINOR_AMOUNT`). Fractions, negatives, larger amounts, a missing or unknown currency → 422. `annualPriceMinor` is the price **per month** when billed annually.
   Totals across plans are summed per currency, never converted. No float arithmetic on amounts.
-- **Create:** `name`, `currency` and both prices are required; unknown fields → 400. `name` is
+- **Create:** `name`, `currency` and both prices are required; unknown fields → 422. `name` is
   trimmed, 1–80 characters; `key` defaults to the name. `tagline` ≤ 160, `badge` ≤ 40,
   `auditRetention` / `supportSla` ≤ 40, `accentColor` `#RRGGBB` (returned upper case, null = theme
   default). Omitted text defaults: `tagline` and `badge` "", `auditRetention` "1 Year",
@@ -77,7 +76,7 @@ Plan rules:
   `details[]` entry for each clashing field (`name`, `key`).
 - **Update:** every field optional, at least one. Quotas merge; `entitlements` replaces the list.
   A built-in plan rejects `name` or `key` with 400 `PLAN_BUILT_IN_IMMUTABLE` (one detail per
-  field). Changing `currency` needs both prices in the new currency (400 naming each missing
+  field). Changing `currency` needs both prices in the new currency (422 naming each missing
   price). Renaming a key moves every tenant on the old key to the new one.
 - **Best Choice:** at most one plan has `isPopular`. Setting it demotes every other plan and clears
   their "Most Popular" / "Best Choice" badge.
