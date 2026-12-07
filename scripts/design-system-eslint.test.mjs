@@ -25,6 +25,15 @@ async function lintText(code, relativeFilePath) {
   return result.messages;
 }
 
+async function lintImport(statement, relativeFilePath) {
+  const messages = await lintText(`${statement}\n`, relativeFilePath);
+  return messages.filter((m) => m.ruleId === "no-restricted-imports");
+}
+
+const STORE_HOOK_IMPORT =
+  'export { useQrewStore } from "@/components/providers/StoreProvider";';
+const DATA_STORE_IMPORT = 'export { slugifyTenantName } from "@/lib/data-store";';
+
 describe("design-system eslint rules", () => {
   describe("happy paths", () => {
     it("allows @/components/ui primitives in features", async () => {
@@ -235,6 +244,89 @@ describe("design-system eslint rules", () => {
       } finally {
         fs.rmSync(tempDir, { recursive: true, force: true });
       }
+    });
+  });
+});
+
+describe("data-layer import rule", () => {
+  describe("happy paths", () => {
+    it("allows @/api hooks and @/lib/types in features", async () => {
+      const messages = await lintImport(
+        [
+          'export { useTenants } from "@/api";',
+          'export type { Tenant } from "@/lib/types";',
+        ].join("\n"),
+        "src/features/demo/DemoView.tsx",
+      );
+      expect(messages).toEqual([]);
+    });
+  });
+
+  describe("edge cases", () => {
+    it("leaves code outside src/features/** alone", async () => {
+      for (const file of ["src/components/shell/Shell.tsx", "src/mocks/handlers.ts"]) {
+        expect(await lintImport(DATA_STORE_IMPORT, file)).toEqual([]);
+        expect(await lintImport(STORE_HOOK_IMPORT, file)).toEqual([]);
+      }
+    });
+
+    it("lets the All Tenants bridge use the store hook but not the data store", async () => {
+      const bridge = "src/features/platform/legacy-tenant-actions.tsx";
+      expect(await lintImport(STORE_HOOK_IMPORT, bridge)).toEqual([]);
+      expect(await lintImport(DATA_STORE_IMPORT, bridge)).toHaveLength(1);
+    });
+
+    it("keeps migrated screens out of the suppressions baseline", () => {
+      const suppressions = JSON.parse(
+        fs.readFileSync(path.join(REPO_ROOT, "eslint-suppressions.json"), "utf8"),
+      );
+      const migrated = [
+        "PlatformTenantsView.tsx",
+        "legacy-tenant-actions.tsx",
+        "PlansEntitlementsView.tsx",
+        "PlanModals.tsx",
+        "PlanTenantsPanel.tsx",
+        "plans-query.ts",
+      ];
+      for (const name of migrated) {
+        const file = `src/features/platform/${name}`;
+        expect(fs.existsSync(path.join(REPO_ROOT, file)), file).toBe(true);
+        expect(suppressions[file]?.["no-restricted-imports"], file).toBeUndefined();
+      }
+    });
+  });
+
+  describe("error cases", () => {
+    it("fails on the data store and the store hook, pointing to @/api", async () => {
+      for (const statement of [DATA_STORE_IMPORT, STORE_HOOK_IMPORT]) {
+        const messages = await lintImport(statement, "src/features/demo/DemoView.tsx");
+        expect(messages).toHaveLength(1);
+        expect(messages[0].message).toContain("@/api");
+      }
+    });
+
+    it("fails on relative paths and type-only imports", async () => {
+      for (const statement of [
+        'export { slugifyTenantName } from "../../lib/data-store";',
+        'export { getSharedDataStore } from "../../components/providers/StoreProvider";',
+        'export type { DataStore } from "@/lib/data-store";',
+        'export type { QrewStoreHookResult } from "@/components/providers/StoreProvider";',
+      ]) {
+        const messages = await lintImport(statement, "src/features/demo/DemoView.tsx");
+        expect(messages, statement).toHaveLength(1);
+      }
+    });
+
+    it("forbids disabling no-restricted-imports via eslint-disable comments", async () => {
+      const messages = await lintText(
+        `// eslint-disable-next-line no-restricted-imports\n${DATA_STORE_IMPORT}\n`,
+        "src/features/demo/bypass.ts",
+      );
+      expect(
+        messages.some(
+          (m) => m.ruleId === "@eslint-community/eslint-comments/no-restricted-disable",
+        ),
+      ).toBe(true);
     });
   });
 });

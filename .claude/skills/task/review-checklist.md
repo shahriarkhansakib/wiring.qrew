@@ -29,6 +29,8 @@ are visible.
 
 - New and migrated screens read and write through `src/api` hooks, with their shapes in
   `src/contracts/`; never `fetch`, `DataStore` or `useQrewStore`.
+- A new `no-restricted-imports` suppression or `eslint.config.mjs` exemption that lets a feature
+  file import `data-store` or `StoreProvider` is a **blocker**.
 - On unmigrated screens, every new write goes through a named store method (`s.createX(...)`,
   `s.updateX(...)`) inside `mutate()`, not an anonymous closure that edits the store directly. The
   method name is the future API command.

@@ -15,36 +15,57 @@
     }
   },
   "src/features/account/AccountHubView.tsx": {
+    "no-restricted-imports": {
+      "count": 2
+    },
     "no-restricted-syntax": {
       "count": 12
     }
   },
   "src/features/account/MonitoringModalContent.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 12
     }
   },
   "src/features/account/TenantSlugRedirectClient.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 2
     }
   },
   "src/features/auth/SignInView.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 5
     }
   },
   "src/features/auth/SignUpView.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 6
     }
   },
   "src/features/department/DepartmentModals.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 13
     }
   },
   "src/features/department/DepartmentView.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 30
     }
@@ -55,16 +76,25 @@
     }
   },
   "src/features/landing/TenantLandingView.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 3
     }
   },
   "src/features/member/MemberModals.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 7
     }
   },
   "src/features/member/MemberView.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 41
     }
@@ -75,21 +105,33 @@
     }
   },
   "src/features/office-config/InvoiceTemplatesView.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 28
     }
   },
   "src/features/office-config/OfficeConfigOverviewView.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 11
     }
   },
   "src/features/office-config/OfficeRolesPermissionsView.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 148
     }
   },
   "src/features/office-config/OfficeSectionConfigView.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 49
     }
@@ -100,11 +142,17 @@
     }
   },
   "src/features/office-config/TemplateDirectory.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 20
     }
   },
   "src/features/office-config/TokenPoolSidebar.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 46
     }
@@ -115,6 +163,9 @@
     }
   },
   "src/features/office/EcommerceModals.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 66
     }
@@ -125,11 +176,17 @@
     }
   },
   "src/features/office/OfficeEcommerceViews.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 49
     }
   },
   "src/features/office/OfficeStaffAndStandardViews.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 24
     }
@@ -145,16 +202,25 @@
     }
   },
   "src/features/platform/PlatformArchiveView.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 28
     }
   },
   "src/features/platform/TenantModals.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 74
     }
   },
   "src/features/profile/ProfileView.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 89
     }
@@ -195,6 +261,9 @@
     }
   },
   "src/features/super-admin/SuperAdminPlatformAccessView.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 27
     }
@@ -210,11 +279,17 @@
     }
   },
   "src/features/tenant/TenantMemberOfficeModals.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 24
     }
   },
   "src/features/tenant/TenantMembersView.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 3
     }
@@ -225,21 +300,33 @@
     }
   },
   "src/features/tenant/TenantOfficesView.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 14
     }
   },
   "src/features/tenant/TenantOverviewView.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 10
     }
   },
   "src/features/tenant/TenantRolesView.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 38
     }
   },
   "src/features/tenant/TenantSettingsView.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 50
     }

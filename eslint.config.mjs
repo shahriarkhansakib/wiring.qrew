@@ -37,6 +37,20 @@ const HEX_COLOR_RESTRICTION = {
     "Avoid hard-coded hex colors; use a Tier 2 semantic CSS variable (e.g. `var(--accent-default)`, `var(--bg-surface)`, `var(--text-primary)`) instead.",
 };
 
+// Data layer: screens use the `@/api` hooks, never the browser store.
+// The globs match both the `@/` alias and relative paths.
+const DATA_STORE_RESTRICTION = {
+  group: ["**/lib/data-store"],
+  message:
+    "Screens must not import the data store; use the `@/api` hooks (types come from `@/lib/types`).",
+};
+
+const STORE_PROVIDER_RESTRICTION = {
+  group: ["**/providers/StoreProvider"],
+  message:
+    "Screens must not use `useQrewStore` or the shared store; use the `@/api` hooks (types come from `@/lib/types`).",
+};
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -50,6 +64,7 @@ const eslintConfig = defineConfig([
       "@eslint-community/eslint-comments/no-restricted-disable": [
         "error",
         "no-restricted-syntax",
+        "no-restricted-imports",
       ],
       "no-restricted-syntax": [
         "error",
@@ -63,6 +78,23 @@ const eslintConfig = defineConfig([
     ignores: ["src/components/ui/**", "src/theme/**"],
     rules: {
       "no-restricted-syntax": ["error", ...JSX_AND_STYLE_RESTRICTIONS],
+    },
+  },
+  {
+    files: ["src/features/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [DATA_STORE_RESTRICTION, STORE_PROVIDER_RESTRICTION] },
+      ],
+    },
+  },
+  {
+    // Temporary All Tenants bridge (#16): it may use `useQrewStore` until its actions move to
+    // API mutations. Delete this block together with the file.
+    files: ["src/features/platform/legacy-tenant-actions.tsx"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [DATA_STORE_RESTRICTION] }],
     },
   },
   // Override default ignores of eslint-config-next.
