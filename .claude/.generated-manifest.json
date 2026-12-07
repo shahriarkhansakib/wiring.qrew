@@ -1,6 +1,7 @@
 {
   "generatedBy": "scripts/sync-agent-config.mjs",
   "files": [
+    ".claude/rules/security.md",
     ".claude/rules/ui-design-standards.md",
     ".claude/skills/pre-pr-check/SKILL.md",
     ".claude/skills/task/SKILL.md",

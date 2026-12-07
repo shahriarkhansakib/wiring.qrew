@@ -42,7 +42,7 @@ Qrew is a multi-tenant B2B SaaS platform (`Platform → Tenant → Office → De
   - `pnpm test:scripts` — tests for the repository scripts in `scripts/`
   - `pnpm build` — production build
   - `pnpm agents:sync` / `pnpm agents:check` — regenerate / check the Claude Code files (see "Agent configuration")
-- Avoid running `next build` automatically after every edit unless explicitly requested; run it once before opening a PR (`pre-pr-check` skill).
+- Don't run `next build` locally: CI builds every PR. Run it only when the change touches routing, config or `next.config.ts` (`pre-pr-check` skill), or when asked.
 
 ## Design system enforcement
 CI enforces the design system on all new and changed UI code while ratcheting down existing violations recorded in `eslint-suppressions.json` and `stylelint-baseline.json`:
@@ -70,12 +70,13 @@ CI enforces the design system on all new and changed UI code while ratcheting do
 
 ## How to work here
 - Every change starts from a GitHub issue with **Acceptance criteria** (issue forms in `.github/ISSUE_TEMPLATE/`).
-- Plan first: read the issue and every comment, post a plan on the issue, wait for approval, then implement. Agents use the `task` skill for the whole loop.
+- Plan first: read the issue and every comment, post a short plan on the issue, then implement. Stop and wait only when an open question would change product behaviour (what a user sees or can do, a product decision nobody has made) or the owner asked you to wait. Agents use the `task` skill for the whole loop.
 - Tests use **happy paths**, **edge cases**, **error cases** sections (`test-suite` skill).
-- Before pushing, run every CI step locally (`pre-pr-check` skill), then review the branch (`reviewer` subagent in Claude Code, or `.agents/skills/task/review-checklist.md` in other tools).
+- Before pushing, run the quick checks locally (`pre-pr-check` skill; the full CI run is the gate), then review the branch (`reviewer` subagent in Claude Code, or `.agents/skills/task/review-checklist.md` in other tools).
+- Agents don't click through the app or take screenshots unless the issue or a reviewer asks; a person checks the Vercel preview.
 
 ## Git
-Trunk-based: `main` is the only long-lived branch. Every change flows **issue → branch → plan on the issue → approval → draft PR into `main` → CI `verify` → squash merge**.
+Trunk-based: `main` is the only long-lived branch. Every change flows **issue → branch → plan on the issue → draft PR into `main` → CI `verify` → squash merge**.
 
 - Branch from an up-to-date `main` (`git switch main && git pull --ff-only`) as `<type>/<issue>-<slug>`, for example `feat/14-office-invoice-list` or `fix/22-tenant-id-alias`.
 - Conventional commits: `<type>(<scope>): <what>` (`feat(office-config): add field rename warning`). Types: `feat`, `fix`, `chore`, `docs`, `refactor`, `test`. Commit freely on the branch; the PR is squash-merged into one commit titled with the PR title.
@@ -88,9 +89,9 @@ Trunk-based: `main` is the only long-lived branch. Every change flows **issue �
 People merge, following the team's agreed rules; GitHub does not require an approval. **Agents never merge.**
 
 ### Hard rules (agents)
-Never merge a PR (including through `gh api`), never approve one, never mark a PR ready for review, never push to `main`, never force-push (including `+refspec`), never rebase, never `git reset --hard`, never discard someone's local work (`git restore .`, `git checkout -- .` or `-f`, `git clean -fd`, `git stash drop` or `clear`, `git switch --discard-changes` or `-f`, `git branch -D` / `-f` / `-M` / `-C`), never delete remote branches, never skip hooks (`--no-verify`, `-n`), and never read `.env*` files other than `.env.example`.
+Never merge a PR (including through `gh api`), never approve one, never mark a PR ready for review, never push to `main`, never force-push (including `+refspec`), never rebase, never `git reset --hard`, never discard someone's local work (`git restore .`, `git checkout -- .` or `-f`, `git clean -fd`, `git stash drop` or `clear`, `git switch --discard-changes` or `-f`, `git branch -D` / `-f` / `-M` / `-C`), never delete remote branches, never skip hooks (`--no-verify`, `-n`), never read `.env*` files other than `.env.example`, and never tick **"I can explain every line"** in a PR (it is the human reviewer's statement).
 
-Claude Code backs these with `permissions.deny` in `.claude/settings.json` and the `scripts/agent-guard.mjs` `PreToolUse` hook; the same file turns off AI attribution. They are a best-effort speed bump: a git alias, a script or a command written another way can get around them. The real enforcement is GitHub's `protect-main` ruleset: PR required, CI `verify` and Vercel must pass, branch up to date, squash only, linear history, no force push, no deletion.
+Claude Code backs the Git and `.env` rules with `permissions.deny` in `.claude/settings.json` and the `scripts/agent-guard.mjs` `PreToolUse` hook; the same file turns off AI attribution. They are a best-effort speed bump: a git alias, a script or a command written another way can get around them. The real enforcement is GitHub's `protect-main` ruleset: PR required, CI `verify` and Vercel must pass, branch up to date, squash only, linear history, no force push, no deletion.
 
 ## Agent configuration
 - **Sources (edit these):** `AGENTS.md` files, `.agents/rules/` (always-on or glob rules), `.agents/skills/` (skills), `.agents/claude-code.md` (Claude-Code-only notes).
@@ -100,7 +101,7 @@ Claude Code backs these with `permissions.deny` in `.claude/settings.json` and t
 
 ## Skills (in `.agents/skills/`)
 - `task` — one issue from plan to draft PR.
-- `pre-pr-check` — the CI steps, run locally before pushing.
+- `pre-pr-check` — the quick CI checks, run locally before pushing.
 - `test-suite` — where tests go and the happy / edge / error shape.
 - `web-standards` — index of vetted local web-platform guides (accessibility, forms, UI components, CSS, security) in `.agents/references/web-standards/`; Qrew's rules win where they differ.
 - `unslop` — third-party UI skill, pinned in `skills-lock.json`.

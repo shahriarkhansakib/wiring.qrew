@@ -27,4 +27,4 @@ Closes #
 - [ ] Light and dark themes both checked
 - [ ] Every changed folder's `AGENTS.md` is updated
 - [ ] No secrets, real data, debug logs or unrelated changes
-- [ ] I can explain every line of this PR
+- [ ] I can explain every line of this PR *(the human reviewer ticks this; authors' agents leave it)*

@@ -11,10 +11,11 @@ This directory contains instructions and rules for AI coding agents working on t
 ├── references/
 │   └── web-standards/                 # Vetted guides from modern-web-guidance (Apache-2.0), no npx
 ├── rules/
+│   ├── security.md                    # Security rules for agents (always on)
 │   └── ui-design-standards.md         # ⭐ The UI/UX rulebook (always on)
 └── skills/
     ├── task/                          # One issue from plan to draft PR (+ review-checklist.md)
-    ├── pre-pr-check/                  # The CI `verify` steps, run locally before pushing
+    ├── pre-pr-check/                  # The quick CI checks, run locally before pushing
     ├── test-suite/                    # Where tests go; happy / edge / error sections
     ├── web-standards/                 # Index of the guides in references/web-standards
     └── unslop/                        # Third-party, pinned in skills-lock.json
@@ -23,6 +24,13 @@ This directory contains instructions and rules for AI coding agents working on t
 These are the **sources**. `pnpm agents:sync` (`scripts/sync-agent-config.mjs`) mirrors them for
 Claude Code into `CLAUDE.md`, `.claude/rules/` and `.claude/skills/`; never edit those generated
 files. CI runs `pnpm agents:check` and fails when they are out of date.
+
+## Reviewer subagent model
+
+`.claude/agents/reviewer.md` (hand-written) runs on `model: sonnet`: reviewing a bounded diff
+against a written checklist does not need the session's larger model, and it costs fewer tokens.
+If its findings get worse (real defects slip through to people or CI), set it back to
+`model: inherit`.
 
 ## Rules Priority & Authority
 

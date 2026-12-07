@@ -4,6 +4,14 @@ Review `git diff origin/main...HEAD` (and `git log origin/main..HEAD`) against t
 each finding as **blocker**, **should-fix** or **nit**, with `file:line` and one sentence on what
 is wrong and why. Report "no findings" for a section only after checking it.
 
+## Scope
+
+Review hand-written code and tests. Skip `pnpm-lock.yaml`, the generated agent files
+(`CLAUDE.md`, `.claude/rules/`, `.claude/skills/`, the manifest) and the baseline/suppression
+files (`eslint-suppressions.json`, `stylelint-baseline.json`) unless the diff changes behaviour
+there; a baseline that grows does. Don't check what CI `verify` enforces mechanically (formatting,
+lint, types); do check design rules in files lint skips (`src/components/ui/`, `src/theme/`).
+
 ## Correctness
 
 - Does the change do what the issue's acceptance criteria say, and nothing unrelated?
@@ -19,9 +27,11 @@ is wrong and why. Report "no findings" for a section only after checking it.
 This repository shows the backend team what to build, so a screen is only done when its rules
 are visible.
 
-- Every new write goes through a named store method (`s.createX(...)`, `s.updateX(...)`) inside
-  `mutate()`, not an anonymous closure that edits the store directly. The method name is the
-  future API command.
+- New and migrated screens read and write through `src/api` hooks, with their shapes in
+  `src/contracts/`; never `fetch`, `DataStore` or `useQrewStore`.
+- On unmigrated screens, every new write goes through a named store method (`s.createX(...)`,
+  `s.updateX(...)`) inside `mutate()`, not an anonymous closure that edits the store directly. The
+  method name is the future API command.
 - Validation, allowed status changes and who may perform the action are written down in the issue
   or the PR, not only implied by the UI.
 - Loading, empty and error states exist where a real backend would make them happen.

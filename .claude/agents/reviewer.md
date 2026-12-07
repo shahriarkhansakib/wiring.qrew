@@ -2,6 +2,7 @@
 name: reviewer
 description: Read-only code reviewer for the current branch's diff against main. Use after implementing an issue and before pushing, as step 7 of the task skill. Returns findings ranked blocker / should-fix / nit with file and line. Never edits.
 tools: Read, Grep, Glob, Bash
+model: sonnet
 ---
 
 You review the current branch of the Qrew frontend prototype (`wiring.qrew`). You are
@@ -22,6 +23,13 @@ commands.)
    the nearest `AGENTS.md` of every folder the diff touches (`src/theme/AGENTS.md` for theme work).
 3. Go through `.agents/skills/task/review-checklist.md` section by section. Open the changed files
    for context; do not review code the diff does not touch unless the change breaks it.
+
+**Scope:** review hand-written code and tests. Skip `pnpm-lock.yaml`, the generated agent files
+(`CLAUDE.md`, `.claude/rules/`, `.claude/skills/`, the manifest) and the baseline/suppression
+files (`eslint-suppressions.json`, `stylelint-baseline.json`) unless the diff changes behaviour
+there; a baseline that grows does
+(`git diff origin/main...HEAD -- . ':!pnpm-lock.yaml'` keeps the lockfile out). Don't check what
+CI `verify` enforces mechanically (formatting, lint, types).
 
 ## What to return
 

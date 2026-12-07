@@ -1,26 +1,28 @@
 ---
 name: pre-pr-check
-description: Run every check the CI runs, in the CI's order, then confirm the issue branch is safe to push and open as a draft pull request into main. Use before saying a task is finished, before pushing, and before opening a PR.
+description: Run the quick CI checks locally with quiet output (CI runs the full gate), then confirm the issue branch is safe to push and open as a draft pull request into main. Use before saying a task is finished, before pushing, and before opening a PR.
 ---
 
 # Pre-PR check
 
-## 1. Run the CI steps
+## 1. Run the quick checks
 
-These are the steps of the `verify` job in `.github/workflows/ci.yml`, in the same order. If CI
-changes, follow `ci.yml` and update this list. Run them from the repository root and report each
-result honestly, including failures. Stop at the first failure, fix it, and start again.
+**The full CI run is the gate:** the `verify` job in `.github/workflows/ci.yml` runs every step,
+including the build, on every pull request. Locally you run only the quick checks below, in the
+CI's order. If CI changes, follow `ci.yml` and update this list. Run them from the repository
+root, report each result honestly (failures too), stop at the first failure, fix it, and start
+again from that step. When CI fails, fix the cause and re-run locally only what failed.
 
-| # | CI step | Command |
+| CI step | Local command | When |
 | --- | --- | --- |
-| 1 | Install dependencies | `pnpm install --frozen-lockfile` (if it fails, the lockfile is out of date: run `pnpm install` and commit `pnpm-lock.yaml`) |
-| 2 | Lint | `pnpm lint` |
-| 3 | Lint CSS | `pnpm lint:css` |
-| 4 | Check agent config is in sync | `pnpm agents:check` (if it fails, run `pnpm agents:sync` and commit the result) |
-| 5 | Test repository scripts | `pnpm test:scripts` |
-| 6 | Typecheck | `pnpm typecheck` |
-| 7 | Run unit tests | `pnpm test` |
-| 8 | Build | `pnpm build` |
+| Install dependencies | `pnpm install --frozen-lockfile` (if it fails, run `pnpm install` and commit `pnpm-lock.yaml`) | `package.json` or the lockfile changed |
+| Lint | `pnpm lint` | always |
+| Lint CSS | `pnpm lint:css` | always |
+| Check agent config is in sync | `pnpm agents:check` (if it fails, run `pnpm agents:sync` and commit the result) | agent files changed (`AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`) or `scripts/` |
+| Test repository scripts | `pnpm test:scripts --reporter=dot` | agent files or `scripts/` changed |
+| Typecheck | `pnpm typecheck` | always |
+| Run unit tests | `pnpm test --reporter=dot` | always |
+| Build | `pnpm build` | only when the change touches routing (`src/app/` routes), config files or `next.config.ts`; otherwise CI covers it |
 
 ## 2. Confirm before pushing
 
@@ -41,8 +43,10 @@ git push -u origin <type>/<issue>-<slug>
 gh pr create --draft --base main --title "<type>(<scope>): <what>" --body-file <pr.md>
 ```
 
-`<pr.md>` follows `.github/pull_request_template.md` and contains `Closes #<issue>`. Report the
-PR URL, the check results from step 1, and anything left open.
+`<pr.md>` follows `.github/pull_request_template.md`, contains `Closes #<issue>` and has the short
+shape the `task` skill describes (step 8): summary, read these closely, preview link and click
+path, checks. Report the PR URL, the check results from step 1 in one line, and anything left
+open.
 
 Never push to `main`, never force-push, never rebase, amend or reset pushed commits, never skip
 hooks (`--no-verify`), never mark the PR ready for review, and never merge. If a hook fails,
