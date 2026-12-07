@@ -11,6 +11,7 @@ import {
   formatFailureReport,
   runStylelintBaseline,
 } from "./stylelint-baseline.mjs";
+import { collectKnownTokens } from "./stylelint-tokens.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CONFIG_SOURCE = path.join(REPO_ROOT, "stylelint.config.mjs");
@@ -239,6 +240,91 @@ describe("stylelint-baseline", () => {
       const res = await runOnTemp();
       expect(res.ok).toBe(false);
       expect(res.message).toContain("pnpm lint:css:baseline");
+    });
+  });
+});
+
+const AD_HOC = "qrew/no-ad-hoc-tokens";
+const KNOWN = "qrew/known-tokens";
+
+/** Rule counts for one stylesheet linted with the real config. */
+async function lintCss(css, rel = "src/features/demo/Demo.module.css") {
+  write(rel, `${css}\n`);
+  const res = await runOnTemp({ update: true });
+  return res.counts[rel] ?? {};
+}
+
+describe("design token rules", () => {
+  describe("happy paths", () => {
+    it("allows tokens from tokens.css and from the theme engine", async () => {
+      const css = ".a { padding: var(--space-3); color: var(--text-primary); width: var(--sidebar-width); }";
+      expect(await lintCss(css)).toEqual({});
+    });
+
+    it("allows --local-* definitions in a CSS Module", async () => {
+      expect(await lintCss(".a { --local-gap: var(--space-2); gap: var(--local-gap); }")).toEqual({});
+    });
+
+    it("allows definitions in src/styles/tokens.css", async () => {
+      expect(await lintCss(":root { --brand-blue: #2563EB; }", "src/styles/tokens.css")).toEqual({});
+    });
+  });
+
+  describe("edge cases", () => {
+    it("allows var(--local-*) without a definition, also in a global stylesheet", async () => {
+      expect(await lintCss(".a { width: var(--local-progress); }", "src/styles/x.css")).toEqual({});
+    });
+
+    it("allows framework variables", async () => {
+      const css = ".a { font-family: var(--font-geist-sans, sans-serif); outline-width: var(--tw-ring-width); }";
+      expect(await lintCss(css)).toEqual({});
+    });
+
+    it("reads the known tokens from the token files, imports included", () => {
+      write("src/styles/tokens.css", ":root{--space-9: 9px}\n/* --commented-out: 1px; */\n");
+      write("src/theme/styles/styles.css", "@import './tokens.css';\n");
+      write("src/theme/styles/tokens.css", ":root { --bg-new: red; }\n");
+      write("src/theme/styles/tailwind.css", "@theme inline { --color-accent: red; }\n");
+      write("src/theme/types.ts", "export interface SemanticTokens {\n  '--runtime-only': string;\n}\n");
+
+      expect([...collectKnownTokens(tempDir)].sort()).toEqual([
+        "--bg-new",
+        "--runtime-only",
+        "--space-9",
+      ]);
+    });
+  });
+
+  describe("error cases", () => {
+    it("fails on an ad-hoc token in a feature stylesheet", async () => {
+      expect(await lintCss(".a { --brand-blue: var(--accent-default); }")).toEqual({ [AD_HOC]: 1 });
+    });
+
+    it("fails on --local-* defined outside a CSS Module", async () => {
+      const css = ".a { --local-gap: var(--space-2); }";
+      expect(await lintCss(css, "src/styles/x.css")).toEqual({ [AD_HOC]: 1 });
+    });
+
+    it("fails on @property for a name that is not allowed", async () => {
+      expect(await lintCss('@property --spin { syntax: "<angle>"; inherits: false; initial-value: 0deg; }')).toEqual(
+        { [AD_HOC]: 1 },
+      );
+    });
+
+    it("fails on unknown and legacy tokens, also as a fallback", async () => {
+      const css = [
+        ".a { color: var(--color-primary); }",
+        ".b { color: var(--text-primray, var(--panel-accent)); }",
+        ".c { color: var(--color-accent); }",
+      ].join("\n");
+      expect(await lintCss(css)).toEqual({ [KNOWN]: 4 });
+    });
+
+    it("fails when the theme engine's token list cannot be read", () => {
+      write("src/styles/tokens.css", ":root {}\n");
+      write("src/theme/styles/styles.css", ":root {}\n");
+      write("src/theme/types.ts", "export type Renamed = Record<string, string>;\n");
+      expect(() => collectKnownTokens(tempDir)).toThrow("SemanticTokens");
     });
   });
 });

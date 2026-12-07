@@ -139,7 +139,7 @@ export function Topbar({
             ) : (
               <div
                 className="topbar-brand-logo"
-                style={{ "--topbar-logo-bg": sidebarConfig.logoBg }}
+                style={{ "--local-topbar-logo-bg": sidebarConfig.logoBg }}
               >
                 {sidebarConfig.logoText || "Q"}
               </div>
@@ -180,7 +180,7 @@ export function Topbar({
         <div className="topbar-domain-badge">
           <span
             className="topbar-domain-dot"
-            style={{ "--domain-dot-color": domainBadge.dotColor }}
+            style={{ "--local-domain-dot-color": domainBadge.dotColor }}
           />
           <span id="topbar-domain-text">{domainBadge.text}</span>
         </div>
@@ -285,7 +285,7 @@ export function Topbar({
             <div
               className={`user-avatar${user.photo ? " user-avatar--photo" : ""}`}
               id="topbar-user-avatar"
-              style={{ "--user-avatar-bg": !user.photo ? user.avatarBg : undefined }}
+              style={{ "--local-user-avatar-bg": !user.photo ? user.avatarBg : undefined }}
             >
               {user.photo ? (
                 /* eslint-disable-next-line @next/next/no-img-element */

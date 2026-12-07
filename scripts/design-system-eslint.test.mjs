@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ESLint } from "eslint";
+import { findInlineConfigBypasses } from "./check-eslint-inline-config.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CONFIG_PATH = path.join(REPO_ROOT, "eslint.config.mjs");
@@ -333,6 +334,139 @@ describe("data-layer import rule", () => {
           (m) => m.ruleId === "@eslint-community/eslint-comments/no-restricted-disable",
         ),
       ).toBe(true);
+    });
+  });
+});
+
+const FETCH_CALL = 'export const load = () => fetch("/api/v1/platform/tenants");\n';
+const FETCH_RULES = ["no-restricted-globals", "no-restricted-properties"];
+const NO_USE = "@eslint-community/eslint-comments/no-use";
+const NO_RESTRICTED_DISABLE = "@eslint-community/eslint-comments/no-restricted-disable";
+
+async function ruleIds(code, relativeFilePath) {
+  return (await lintText(code, relativeFilePath)).map((m) => m.ruleId);
+}
+
+describe("network access rule", () => {
+  describe("happy paths", () => {
+    it("allows fetch in the typed client", async () => {
+      expect(await ruleIds(FETCH_CALL, "src/api/client.ts")).toEqual([]);
+    });
+  });
+
+  describe("edge cases", () => {
+    it("exempts tests", async () => {
+      for (const file of ["src/mocks/__tests__/helpers.ts", "src/lib/slugs.test.ts"]) {
+        expect(await ruleIds(FETCH_CALL, file), file).toEqual([]);
+      }
+    });
+
+    it("allows a property or method that is only named fetch", async () => {
+      const code = "export const run = (repo: { fetch(): void }) => repo.fetch();\n";
+      expect(await ruleIds(code, "src/lib/repo.ts")).toEqual([]);
+    });
+  });
+
+  describe("error cases", () => {
+    it("fails on fetch anywhere else in src, primitives and theme included", async () => {
+      for (const file of [
+        "src/api/hooks.ts",
+        "src/features/demo/load.ts",
+        "src/components/ui/load.ts",
+        "src/theme/load.ts",
+      ]) {
+        const messages = await lintText(FETCH_CALL, file);
+        expect(messages.map((m) => m.ruleId), file).toEqual(["no-restricted-globals"]);
+        expect(messages[0].message).toContain("src/api/client.ts");
+      }
+    });
+
+    it("fails on window.fetch, globalThis.fetch and self.fetch", async () => {
+      for (const object of ["window", "globalThis", "self"]) {
+        const code = `export const load = () => ${object}.fetch("/api/v1/x");\n`;
+        expect(await ruleIds(code, "src/lib/load.ts"), object).toContain("no-restricted-properties");
+      }
+    });
+
+    it("forbids disabling the fetch rules", async () => {
+      for (const rule of FETCH_RULES) {
+        const code = `// eslint-disable-next-line ${rule}\n${FETCH_CALL}`;
+        expect(await ruleIds(code, "src/features/demo/bypass.ts"), rule).toContain(
+          NO_RESTRICTED_DISABLE,
+        );
+      }
+    });
+  });
+});
+
+describe("inline eslint comments", () => {
+  describe("happy paths", () => {
+    it("allows disable and enable comments for unrestricted rules", async () => {
+      const code = [
+        "/* eslint-disable @typescript-eslint/no-explicit-any */",
+        "export const a: any = 1;",
+        "/* eslint-enable @typescript-eslint/no-explicit-any */",
+        "export const b: any = 2; // eslint-disable-line @typescript-eslint/no-explicit-any",
+        "",
+      ].join("\n");
+      expect(await ruleIds(code, "src/features/demo/any.ts")).toEqual([]);
+    });
+
+    it("finds no inline configuration of eslint-comments rules in the repository", () => {
+      expect(findInlineConfigBypasses()).toEqual([]);
+    });
+  });
+
+  describe("edge cases", () => {
+    it("applies to primitives, theme and tests too", async () => {
+      for (const file of [
+        "src/components/ui/x.ts",
+        "src/theme/x.ts",
+        "src/features/demo/__tests__/x.test.ts",
+      ]) {
+        const code = '/* eslint no-var: "off" */\nexport {};\n';
+        expect(await ruleIds(code, file), file).toContain(NO_USE);
+      }
+    });
+  });
+
+  describe("error cases", () => {
+    it("fails on an inline rule config that switches off a #20 or boundary rule", async () => {
+      for (const rule of [
+        "no-restricted-syntax",
+        "no-restricted-imports",
+        "qrew/import-boundaries",
+        "no-restricted-globals",
+      ]) {
+        const code = `/* eslint ${rule}: "off" */\nexport {};\n`;
+        expect(await ruleIds(code, "src/features/demo/bypass.ts"), rule).toContain(NO_USE);
+      }
+    });
+
+    it("forbids disabling the comment rules", async () => {
+      for (const comment of [
+        `/* eslint-disable ${NO_USE} */\n/* eslint no-var: "off" */`,
+        `/* eslint-disable */\n/* eslint no-var: "off" */`,
+      ]) {
+        const ids = await ruleIds(`${comment}\nexport {};\n`, "src/features/demo/bypass.ts");
+        expect(ids, comment).toContain(NO_RESTRICTED_DISABLE);
+      }
+    });
+
+    it("catches the comment that switches no-use itself off, which ESLint cannot", () => {
+      const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "eslint-inline-"));
+      try {
+        fs.mkdirSync(path.join(tempDir, "src"));
+        fs.writeFileSync(
+          path.join(tempDir, "src/bypass.ts"),
+          `export {};\n/* eslint\n  ${NO_USE}: "off",\n  no-restricted-imports: "off" */\n`,
+        );
+        expect(findInlineConfigBypasses({ rootDir: tempDir })).toEqual([
+          expect.stringContaining("src/bypass.ts:2"),
+        ]);
+      } finally {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+      }
     });
   });
 });

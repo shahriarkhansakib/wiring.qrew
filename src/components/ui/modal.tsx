@@ -219,7 +219,7 @@ export function Modal({
   const ariaProps = getModalAriaProps(titleId, descId, Boolean(description));
   const classes = `qrew-ui-modal qrew-ui-modal--${size}${bareBody ? " qrew-ui-modal--bare-body" : ""} ${className}`.trim();
   const customWidthStyle = maxWidth
-    ? ({ "--qrew-modal-max-width": maxWidth } as React.CSSProperties)
+    ? ({ "--local-modal-max-width": maxWidth } as React.CSSProperties)
     : undefined;
 
   return (

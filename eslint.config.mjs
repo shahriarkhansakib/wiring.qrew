@@ -52,21 +52,70 @@ const STORE_PROVIDER_RESTRICTION = {
     "Screens must not use `useQrewStore` or the shared store; use the `@/api` hooks (types come from `@/lib/types`).",
 };
 
+// Only the typed client calls the network, so every request is checked against its contract.
+const FETCH_MESSAGE =
+  "Only src/api/client.ts calls `fetch`; use the `@/api` client or hooks so the response is checked against its contract.";
+
+// Disable comments cannot bypass these, anywhere in src/.
+const UNDISABLEABLE_EVERYWHERE = [
+  "qrew/import-boundaries",
+  "no-restricted-globals",
+  "no-restricted-properties",
+  "@eslint-community/eslint-comments/*",
+];
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
-    files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/components/ui/**", "src/theme/**"],
+    // Comments may only disable or enable rules: an inline `/* eslint rule: "off" */` would get
+    // round the rules below. scripts/check-eslint-inline-config.mjs covers switching this one off.
+    files: ["src/**/*.{js,jsx,mjs,ts,tsx}"],
     plugins: {
       "@eslint-community/eslint-comments": eslintComments,
     },
+    rules: {
+      "@eslint-community/eslint-comments/no-use": [
+        "error",
+        {
+          allow: [
+            "eslint-disable",
+            "eslint-disable-line",
+            "eslint-disable-next-line",
+            "eslint-enable",
+          ],
+        },
+      ],
+      "@eslint-community/eslint-comments/no-restricted-disable": [
+        "error",
+        ...UNDISABLEABLE_EVERYWHERE,
+      ],
+    },
+  },
+  {
+    files: ["src/**/*.{js,jsx,mjs,ts,tsx}"],
+    ignores: ["src/api/client.ts", "src/**/__tests__/**", "src/**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-globals": ["error", { name: "fetch", message: FETCH_MESSAGE }],
+      "no-restricted-properties": [
+        "error",
+        ...["window", "globalThis", "self"].map((object) => ({
+          object,
+          property: "fetch",
+          message: FETCH_MESSAGE,
+        })),
+      ],
+    },
+  },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/components/ui/**", "src/theme/**"],
     rules: {
       "@eslint-community/eslint-comments/no-restricted-disable": [
         "error",
         "no-restricted-syntax",
         "no-restricted-imports",
-        "qrew/import-boundaries",
+        ...UNDISABLEABLE_EVERYWHERE,
       ],
       "no-restricted-syntax": [
         "error",
@@ -81,19 +130,6 @@ const eslintConfig = defineConfig([
     plugins: { qrew },
     rules: {
       "qrew/import-boundaries": "error",
-    },
-  },
-  {
-    // The design-system block above skips the primitives; their boundary is still undisableable.
-    files: ["src/components/ui/**/*.{ts,tsx}"],
-    plugins: {
-      "@eslint-community/eslint-comments": eslintComments,
-    },
-    rules: {
-      "@eslint-community/eslint-comments/no-restricted-disable": [
-        "error",
-        "qrew/import-boundaries",
-      ],
     },
   },
   {

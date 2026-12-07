@@ -13,8 +13,13 @@ const SCALE_LITERALS = ["0", "1px", "auto", "100%", "inherit", "initial", "unset
 const stylelintConfig = {
   ignoreFiles: ["src/theme/**", ".next/**", "out/**", "build/**", "node_modules/**"],
   ignoreDisables: true,
-  plugins: [require.resolve("stylelint-declaration-strict-value")],
+  plugins: [
+    require.resolve("stylelint-declaration-strict-value"),
+    require.resolve("./scripts/stylelint-tokens.mjs"),
+  ],
   rules: {
+    "qrew/no-ad-hoc-tokens": true,
+    "qrew/known-tokens": true,
     "color-no-hex": [
       true,
       {
@@ -91,6 +96,7 @@ const stylelintConfig = {
       files: ["src/styles/tokens.css"],
       rules: {
         "color-no-hex": null,
+        "qrew/no-ad-hoc-tokens": null,
       },
     },
   ],

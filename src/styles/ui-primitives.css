@@ -985,8 +985,8 @@
   max-width: min(920px, 90vw);
 }
 
-.qrew-ui-modal[style*="--qrew-modal-max-width"] {
-  max-width: min(var(--qrew-modal-max-width), 90vw);
+.qrew-ui-modal[style*="--local-modal-max-width"] {
+  max-width: min(var(--local-modal-max-width), 90vw);
 }
 
 .qrew-ui-modal--bare-body > .modal-body {

@@ -33,7 +33,7 @@ Qrew is a multi-tenant B2B SaaS platform (`Platform → Tenant → Office → De
 ## Local Commands
 - Run commands from the repository root:
   - `pnpm dev` — development server (http://localhost:3000)
-  - `pnpm lint` — ESLint (Next.js + design system rules, checked against `eslint-suppressions.json`)
+  - `pnpm lint` — inline ESLint config guard, then ESLint (Next.js + design system rules, checked against `eslint-suppressions.json`)
   - `pnpm lint:prune` — prune unused ESLint suppressions (`eslint --prune-suppressions`)
   - `pnpm lint:css` — global stylesheet lock, then Stylelint design system check against `stylelint-baseline.json`
   - `pnpm lint:css:baseline` — regenerate `stylelint-baseline.json` after fixing CSS violations
@@ -41,6 +41,7 @@ Qrew is a multi-tenant B2B SaaS platform (`Platform → Tenant → Office → De
   - `pnpm test` — Vitest unit tests (`src/**/*.test.ts`)
   - `pnpm test:scripts` — tests for the repository scripts in `scripts/`
   - `pnpm check:size` — file size budget against `file-size-exceptions.json` (`--write` updates it)
+  - `pnpm check:contracts` — `@upstream` header on every proposed contract, and a contract test for every mock handler
   - `pnpm build` — production build
   - `pnpm agents:sync` / `pnpm agents:check` — regenerate / check the Claude Code files (see "Agent configuration"); the check also requires every feature folder's `AGENTS.md`
 - Don't run `next build` locally: CI builds every PR. Run it only when the change touches routing, config or `next.config.ts` (`pre-pr-check` skill), or when asked.
@@ -56,15 +57,18 @@ CI enforces the design system on all new and changed UI code while ratcheting do
 
 - **ESLint (`pnpm lint`)** checks every `.ts`/`.tsx` file under `src/` except `src/components/ui/**` and `src/theme/**`:
   - No raw `<button>`, `<input>`, `<select>`, or `<textarea>` elements (use `@/components/ui` primitives).
-  - No inline `style` props (move styles into a CSS class with design tokens; setting CSS custom properties only via `style={{ "--custom-prop": value }}` is allowed).
+  - No inline `style` props (move styles into a CSS class with design tokens; setting CSS custom properties only via `style={{ "--local-name": value }}` is allowed).
   - No hard-coded hex colour string literals (use Tier 2 semantic CSS variables; `src/lib/**` and `**/__tests__/**` are exempt from the hex literal check).
   - No `@/lib/data-store` or `StoreProvider` imports in `src/features/**` (`no-restricted-imports`; use the `@/api` hooks, see "Data layer" below).
-  - Disable comments cannot bypass `no-restricted-syntax` or `no-restricted-imports` (`@eslint-community/eslint-comments/no-restricted-disable`).
+  - No `fetch` (also `window.fetch` and the like) outside `src/api/client.ts`; tests are exempt. This rule covers all of `src/`, primitives and theme included.
+  - Disable comments cannot bypass `no-restricted-syntax`, `no-restricted-imports`, the `fetch` rules or the import boundaries (`@eslint-community/eslint-comments/no-restricted-disable`), and inline rule-config comments (`/* eslint rule: "off" */`) are not allowed (`eslint-comments/no-use`).
 - **Stylelint (`pnpm lint:css`)** checks `src/**/*.css` except `src/theme/**` (with `ignoreDisables: true`):
   - `color-no-hex` everywhere except `src/styles/tokens.css`.
   - Colour properties (`color`, `background`, `background-color`, `border*-color`, `outline-color`, `fill`, `stroke`, `box-shadow`) require `var(--…)`, `currentColor`, `transparent`, `inherit` (or `none` / token-backed functions).
   - Scale properties (`padding*`, `margin*`, `gap`, `row-gap`, `column-gap`, `font-size`, `font-weight`, `line-height`, `z-index`, `transition-duration`, `animation-duration`) require `var(--…)` or `calc()` on tokens (`0`, `1px`, `auto`, `100%`, `inherit`, `initial`, `unset` allowed); raw durations in `transition` / `animation` shorthands are disallowed.
-- **How to fix violations:** Replace raw controls with `@/components/ui` primitives, replace inline `style` props and raw CSS values with classes using Tier 2 semantic tokens (`src/theme`) and scale tokens (`src/styles/tokens.css`), and use `style={{ "--custom-prop": value }}` only for dynamic CSS custom properties.
+  - `qrew/no-ad-hoc-tokens`: custom properties are defined only in `src/styles/tokens.css` and `src/theme`, except `--local-*` in a CSS Module.
+  - `qrew/known-tokens`: `var(--name)` names a token declared by `src/styles/tokens.css` or the theme engine. `--local-*` (also set from JSX with no CSS definition), `--font-geist-*` and `--tw-*` are exempt.
+- **How to fix violations:** Replace raw controls with `@/components/ui` primitives, replace inline `style` props and raw CSS values with classes using Tier 2 semantic tokens (`src/theme`) and scale tokens (`src/styles/tokens.css`), and use `style={{ "--local-name": value }}` only for dynamic CSS custom properties (read it with `var(--local-name)`).
 - **Strict ratchet rule:** **Suppressions and baselines are never added or raised by hand.** When you fix existing violations, CI fails until you prune/update the baseline (`pnpm lint:prune` / `eslint --prune-suppressions` for ESLint; `pnpm lint:css:baseline` for Stylelint).
 - **Merge conflicts:** When `eslint-suppressions.json` or `stylelint-baseline.json` conflicts between two PRs, regenerate it (`eslint --prune-suppressions` / `pnpm lint:css:baseline`) after merging `main`; never resolve it by hand.
 

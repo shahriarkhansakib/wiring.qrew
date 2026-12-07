@@ -8,7 +8,7 @@ them, and the mock backend (`src/mocks/`) validates every request with them.
 
 | Folder | What | Rule |
 | :--- | :--- | :--- |
-| [`qrew1/`](qrew1) | Copied **verbatim** from qrew1 `packages/contracts/src` (`@qrew/contracts`) | **Never edit.** Re-sync from qrew1 instead. |
+| [`qrew1/`](qrew1) | Copied **verbatim** from qrew1 `packages/contracts/src` (`@qrew/contracts`) | What qrew1 implements today, so `NEXT_PUBLIC_API_MODE=http` keeps working. **Never edit by hand** (a should-fix in review); see "Contract lifecycle". |
 | [`proposed/`](proposed) | What the UI needs beyond qrew1, written here first | Only additive (`.extend()` a copied schema, or a new schema or endpoint). Listed in the table below. |
 
 - **qrew1 source commit:** `ad5229128717f59f8e0faf47c1138816d75e251e` (`shahriarkhansakib/qrew1`, zod `4.6.7`).
@@ -17,6 +17,20 @@ them, and the mock backend (`src/mocks/`) validates every request with them.
 - The rule for every screen: **copied schemas are never edited; UI needs beyond qrew1 go into
   clearly marked proposed additions.** A proposed schema extends the copied one, so a qrew1
   response stays valid against both (a test checks this for the tenant list).
+
+## Contract lifecycle
+
+Contracts are designed in this repository, then adopted by qrew1.
+
+1. **Design in `proposed/`.** A new contract, and a change to an existing qrew1 endpoint, both
+   start there. Never edit `qrew1/` for them.
+2. **Name the upstream issue.** The file's leading comment has
+   `// @upstream shahriarkhansakib/qrew1#N`, or `// @upstream pending` while no qrew1 issue
+   exists yet. `pnpm check:contracts` fails without it.
+3. **Move on adoption.** Once qrew1 implements it, copy qrew1's file into `qrew1/` and delete the
+   proposed one, in one PR ("Re-syncing from qrew1" below).
+
+Nothing in CI compares `qrew1/` with qrew1, so keeping it a faithful copy is up to review.
 
 ## Copied from qrew1
 
@@ -125,7 +139,8 @@ Rules the backend applies (the prototype implements them in `src/lib/slugs.ts`,
 
 1. Pick the qrew1 commit; diff `packages/contracts/src` against the copies here.
 2. Replace each copied export verbatim (keep the header; update the commit in it and above).
-3. If qrew1 now ships something from the proposed table, delete the proposed schema, point the
+3. If qrew1 now ships something from the proposed table, delete the proposed schema (and its file
+   once empty) in the same PR, point the
    imports at the copy, and mark the row "Adopted in qrew1 `<commit>`".
 4. Run `pnpm typecheck` and `pnpm test`: the contract tests in `src/mocks/__tests__/` fail when
    a mock no longer matches.

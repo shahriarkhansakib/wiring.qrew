@@ -41,11 +41,14 @@ are visible.
   (`src/lib/route-resolver.ts`); no hard-coded or aliased ids outside `SEED_IDS`, and an unknown
   slug or id is "not found", never another record.
 
+- A hand edit in `src/contracts/qrew1/` (anything but a re-copy from qrew1) is a **should-fix**;
+  changes go in `src/contracts/proposed/` (see `src/contracts/AGENTS.md`, "Contract lifecycle").
+
 ## Security and data
 
 - No secrets, tokens, `.env` content or real personal or client data in code, seed data, tests or
   docs. Demo data is fictional.
-- No network calls: no `fetch` to an external host or real API.
+- No network calls to an external host or real API. Lint allows `fetch` only in `src/api/client.ts`.
 - Output is rendered by React (no `dangerouslySetInnerHTML` with seed or user text).
 - Client-side hiding is UX, not access control; nothing claims to enforce permissions that it
   does not (see issue #3).
@@ -70,6 +73,8 @@ are visible.
 
 ## UI (`.agents/rules/ui-design-standards.md`)
 
+- A new component that duplicates a primitive (`src/components/ui/`) or a layout primitive is a
+  **should-fix**. Lint cannot detect this.
 - Tier 2 semantic tokens only (`--bg-*`, `--text-*`, `--border-*`, `--accent-*`, `--status-*`,
   `--radius-*`, `--shadow-*`, `--focus-ring`); no hard-coded colours and no legacy `--color-*` or
   `--panel-accent*` variables. Dark mode targets `html[data-mode="dark"]`.

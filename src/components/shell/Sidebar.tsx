@@ -325,7 +325,7 @@ export function Sidebar({
           <div
             className={`brand-logo${config.logoImg ? " has-img" : ""}`}
             id="sidebar-brand-logo"
-            style={{ "--sidebar-logo-bg": !config.logoImg ? config.logoBg : undefined }}
+            style={{ "--local-sidebar-logo-bg": !config.logoImg ? config.logoBg : undefined }}
           >
             {config.logoImg ? (
               <Image
@@ -569,7 +569,7 @@ export function Sidebar({
             <div
               className="sidebar-collapsed-tooltip"
               role="tooltip"
-              style={{ "--tooltip-top": `${collapsedTooltip.top}px` }}
+              style={{ "--local-tooltip-top": `${collapsedTooltip.top}px` }}
             >
               {collapsedTooltip.text}
             </div>,

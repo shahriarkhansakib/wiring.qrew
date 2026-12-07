@@ -47,6 +47,9 @@ jobs:
       - name: Check file size budget
         run: pnpm check:size
 
+      - name: Check API contracts
+        run: pnpm check:contracts
+
       - name: Check agent config is in sync
         run: pnpm agents:check
 

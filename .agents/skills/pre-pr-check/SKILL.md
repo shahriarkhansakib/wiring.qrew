@@ -19,6 +19,7 @@ again from that step. When CI fails, fix the cause and re-run locally only what 
 | Lint | `pnpm lint` | always |
 | Lint CSS | `pnpm lint:css` | always |
 | Check file size budget | `pnpm check:size` | always |
+| Check API contracts | `pnpm check:contracts` | always |
 | Check agent config is in sync | `pnpm agents:check` (if it fails, run `pnpm agents:sync` and commit the result) | agent files changed (`AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`), `scripts/`, or a feature folder added |
 | Test repository scripts | `pnpm test:scripts --reporter=dot` | agent files, `scripts/` or a lint config changed |
 | Typecheck | `pnpm typecheck` | always |

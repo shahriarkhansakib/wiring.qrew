@@ -5,16 +5,22 @@
   "src/features/office-config/office-roles.css": {
     "color-no-hex": 22,
     "declaration-property-value-disallowed-list": 7,
+    "qrew/known-tokens": 80,
+    "qrew/no-ad-hoc-tokens": 23,
     "scale-unlimited/declaration-strict-value": 96
   },
   "src/features/qrewflow/qrewflow.css": {
     "color-no-hex": 97,
     "declaration-property-value-disallowed-list": 4,
+    "qrew/known-tokens": 8,
+    "qrew/no-ad-hoc-tokens": 23,
     "scale-unlimited/declaration-strict-value": 89
   },
   "src/features/super-admin/permission-catalog.css": {
     "color-no-hex": 36,
     "declaration-property-value-disallowed-list": 11,
+    "qrew/known-tokens": 88,
+    "qrew/no-ad-hoc-tokens": 32,
     "scale-unlimited/declaration-strict-value": 122
   },
   "src/styles/account.css": {
@@ -23,6 +29,8 @@
   "src/styles/chatbot.css": {
     "color-no-hex": 4,
     "declaration-property-value-disallowed-list": 4,
+    "qrew/known-tokens": 1,
+    "qrew/no-ad-hoc-tokens": 1,
     "scale-unlimited/declaration-strict-value": 36
   },
   "src/styles/components.css": {

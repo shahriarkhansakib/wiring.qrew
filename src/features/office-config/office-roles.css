@@ -687,5 +687,5 @@ html[data-mode="dark"] .orp-root {
 }
 
 .orp-swatch.is-active {
-  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--swatch-ring, #5865f2);
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--local-swatch-ring, #5865f2);
 }

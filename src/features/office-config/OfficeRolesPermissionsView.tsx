@@ -401,7 +401,7 @@ function RoleDisplaySettingsPanel({
                 title={c.label}
                 style={{
                   background: c.hex,
-                  ["--swatch-ring" as string]: c.hex,
+                  ["--local-swatch-ring" as string]: c.hex,
                 }}
                 onClick={() => setColor(c.hex)}
               />

@@ -71,7 +71,7 @@
 .brand-logo {
   width: var(--control-h-md);
   height: var(--control-h-md);
-  background-color: var(--sidebar-logo-bg, var(--accent-default));
+  background-color: var(--local-sidebar-logo-bg, var(--accent-default));
   color: var(--text-on-accent);
   border-radius: var(--radius-md);
   display: flex;
@@ -509,7 +509,7 @@ html[data-sidebar-collapsed="true"] .sidebar .sidebar-footer--user {
 .sidebar-collapsed-tooltip {
   position: fixed;
   left: calc(var(--sidebar-collapsed-width) + var(--space-2-5));
-  top: var(--tooltip-top);
+  top: var(--local-tooltip-top);
   transform: translateY(-50%);
   background-color: var(--bg-elevated);
   color: var(--text-primary);
@@ -619,7 +619,7 @@ body.profile-mode .topbar-profile-brand {
   border-radius: var(--radius-sm);
   overflow: hidden;
   flex-shrink: 0;
-  background-color: var(--topbar-logo-bg, var(--accent-default));
+  background-color: var(--local-topbar-logo-bg, var(--accent-default));
   color: var(--text-on-accent);
   font-size: var(--type-table-size);
   font-weight: var(--weight-bold);
@@ -767,7 +767,7 @@ body.profile-mode .topbar-profile-brand {
   width: var(--space-2);
   height: var(--space-2);
   border-radius: var(--radius-full);
-  background-color: var(--domain-dot-color, var(--accent-default));
+  background-color: var(--local-domain-dot-color, var(--accent-default));
   transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
@@ -1197,7 +1197,7 @@ html[data-mode="dark"] .theme-toggle-icon-moon {
   width: var(--control-h-md);
   height: var(--control-h-md);
   border-radius: var(--radius-sm);
-  background-color: var(--user-avatar-bg, var(--brand-dark));
+  background-color: var(--local-user-avatar-bg, var(--brand-dark));
   color: var(--text-on-accent);
   display: flex;
   align-items: center;

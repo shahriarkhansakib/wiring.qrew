@@ -1,3 +1,4 @@
+// @upstream shahriarkhansakib/qrew1#10
 // PROPOSED ADDITIONS TO qrew1 — qrew1 has no subscription plans API yet, so this whole
 // contract is written here first. Listed in the "Proposed changes to qrew1" table in
 // src/contracts/AGENTS.md, with the rules of every endpoint under "Subscription plans".
