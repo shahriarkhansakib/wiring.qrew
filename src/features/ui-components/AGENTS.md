@@ -10,4 +10,4 @@
 A living reference of the primitives and patterns. It is not a customer screen.
 
 ## Data
-Sample data from `src/lib/seed-data.ts`; nothing is saved.
+Sample data from `src/lib/seed-data.ts`; the samples and token previews are not saved. The overview's colour mode switch does save the user's own mode (`useQrewTheme`).

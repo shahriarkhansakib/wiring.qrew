@@ -66,7 +66,7 @@ function readExceptions(rootDir) {
   if (!fs.existsSync(full)) return { entries: {} };
   let entries;
   try {
-    entries = JSON.parse(fs.readFileSync(full, "utf8").replace(/^﻿/, ""));
+    entries = JSON.parse(fs.readFileSync(full, "utf8").replace(/^\uFEFF/, ""));
   } catch (error) {
     return { error: `${EXCEPTIONS_FILE} is not valid JSON (${error.message}); fix it by hand.` };
   }

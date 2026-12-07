@@ -39,7 +39,7 @@ writes only through `src/api` hooks and shows its loading, empty and error state
 | `src/lib` imports nothing from `src/features` or `src/components`; `src/components/ui` nothing from `src/features`. | same | Shared code stays reusable and free of cycles. |
 | Features import nothing from `src/mocks`. | same | `getMockDb()` is the shared store: a way round the data-layer rule. |
 | No new file in `src/styles/` and no new `@import` in `src/app/globals.css`. | `pnpm lint:css` | Global CSS ships to every page and nobody knows what is safe to delete. |
-| Screens are built from `@/components/ui` primitives and tokens; remaining screen CSS is a CSS Module next to its component. | `pnpm lint`, `pnpm lint:css` | Scoped class names, deleted together with the component. |
+| Screens are built from `@/components/ui` primitives and tokens; remaining screen CSS is a CSS Module next to its component. | `pnpm lint`, `pnpm lint:css` check primitives and token values; review checks that new screen CSS is a module | Scoped class names, deleted together with the component. |
 
 ## Size exceptions
 

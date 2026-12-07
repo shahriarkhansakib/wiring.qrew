@@ -46,7 +46,7 @@ Qrew is a multi-tenant B2B SaaS platform (`Platform → Tenant → Office → De
 - Don't run `next build` locally: CI builds every PR. Run it only when the change touches routing, config or `next.config.ts` (`pre-pr-check` skill), or when asked.
 
 ## Feature structure
-Each folder in `src/features/` has its own `AGENTS.md` (`## What`, `## How`, `## Why`, `## Data`), keeps its files within the size budget or records why not, keeps screen-specific styles in CSS Modules and does not import another feature's internals. CI checks all of it.
+Each folder in `src/features/` has its own `AGENTS.md` (`## What`, `## How`, `## Why`, `## Data`), keeps its files within the size budget or records why not, does not import another feature's internals and keeps screen-specific styles in CSS Modules. CI checks all but the last, which review checks (CI only blocks new global stylesheets).
 
 - Layout, rules and the reason for each: [`.agents/references/feature-structure.md`](.agents/references/feature-structure.md).
 - Refactoring a screen: the [`refactor-screen`](.agents/skills/refactor-screen/SKILL.md) skill.

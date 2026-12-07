@@ -240,6 +240,11 @@ describe("global stylesheet lock", () => {
   });
 
   describe("error cases", () => {
+    it("fails a new @import written without a space", () => {
+      write("src/app/globals.css", '@import "../styles/tokens.css";\n@import"./new.css";\n');
+      expect(styles()).toEqual([expect.stringContaining("./new.css")]);
+    });
+
     it("fails a new file in src/styles, nested or not", () => {
       write("src/styles/screens/new.css", ".a {}\n");
       expect(styles()).toEqual([expect.stringContaining("src/styles/screens/new.css")]);

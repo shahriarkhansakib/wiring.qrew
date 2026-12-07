@@ -68,7 +68,7 @@ function globalImports(rootDir) {
   const full = path.join(rootDir, GLOBALS_FILE);
   if (!fs.existsSync(full)) return [];
   const css = fs.readFileSync(full, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  return [...css.matchAll(/@import\s+(?:url\(\s*)?["']?([^"')\s;]+)/g)].map((match) => match[1]);
+  return [...css.matchAll(/@import\s*(?:url\(\s*)?["']?([^"')\s;]+)/g)].map((match) => match[1]);
 }
 
 export function checkGlobalStyles({
