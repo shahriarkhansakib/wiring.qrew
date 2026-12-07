@@ -2,6 +2,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import eslintComments from "@eslint-community/eslint-plugin-eslint-comments";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import qrew from "./scripts/eslint-import-boundaries.mjs";
 
 const STYLE_PROP_MESSAGE =
   'Avoid inline `style` props; use a CSS class with design tokens instead. (Setting CSS custom properties via `style={{ "--custom-prop": value }}` is allowed.)';
@@ -65,11 +66,33 @@ const eslintConfig = defineConfig([
         "error",
         "no-restricted-syntax",
         "no-restricted-imports",
+        "qrew/import-boundaries",
       ],
       "no-restricted-syntax": [
         "error",
         ...JSX_AND_STYLE_RESTRICTIONS,
         HEX_COLOR_RESTRICTION,
+      ],
+    },
+  },
+  {
+    // Import boundaries between folders (see .agents/references/feature-structure.md).
+    files: ["src/**/*.{ts,tsx}"],
+    plugins: { qrew },
+    rules: {
+      "qrew/import-boundaries": "error",
+    },
+  },
+  {
+    // The design-system block above skips the primitives; their boundary is still undisableable.
+    files: ["src/components/ui/**/*.{ts,tsx}"],
+    plugins: {
+      "@eslint-community/eslint-comments": eslintComments,
+    },
+    rules: {
+      "@eslint-community/eslint-comments/no-restricted-disable": [
+        "error",
+        "qrew/import-boundaries",
       ],
     },
   },

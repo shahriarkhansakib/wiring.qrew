@@ -1,0 +1,277 @@
+{
+  "src/components/chatbot/QrewChatbot.tsx": {
+    "ceiling": 450,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/components/providers/QrewThemeProvider.tsx": {
+    "ceiling": 900,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/components/shell/Sidebar.tsx": {
+    "ceiling": 600,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/components/shell/Topbar.tsx": {
+    "ceiling": 450,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/components/theme/ThemeCustomizer.tsx": {
+    "ceiling": 2150,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/components/theme/theme-studio.css": {
+    "ceiling": 700,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/components/ui/Icons.tsx": {
+    "ceiling": 550,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/account/AccountHubView.tsx": {
+    "ceiling": 450,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/member/MemberView.tsx": {
+    "ceiling": 450,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/office-config/FileDetailsGrid.tsx": {
+    "ceiling": 1900,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/office-config/InvoiceTemplatesView.tsx": {
+    "ceiling": 1150,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/office-config/OfficeRolesPermissionsView.tsx": {
+    "ceiling": 1450,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/office-config/OfficeSectionConfigView.tsx": {
+    "ceiling": 1150,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/office-config/StudioModals.tsx": {
+    "ceiling": 1200,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/office-config/TokenPoolSidebar.tsx": {
+    "ceiling": 500,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/office-config/header-grid.ts": {
+    "ceiling": 1050,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/office-config/office-roles.css": {
+    "ceiling": 700,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/office/EcommerceModals.tsx": {
+    "ceiling": 2150,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/office/OfficeEcommerceViews.tsx": {
+    "ceiling": 2250,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/office/OfficeStaffAndStandardViews.tsx": {
+    "ceiling": 950,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/office/ecommerce-data.ts": {
+    "ceiling": 650,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/office/useEcommerceStore.ts": {
+    "ceiling": 700,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/platform/PlanModals.tsx": {
+    "ceiling": 1450,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/platform/PlansEntitlementsView.tsx": {
+    "ceiling": 1500,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/platform/PlatformTenantsView.tsx": {
+    "ceiling": 600,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/platform/TenantModals.tsx": {
+    "ceiling": 800,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/profile/ProfileView.tsx": {
+    "ceiling": 1150,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/qrewflow/QrewFlowView.tsx": {
+    "ceiling": 1150,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/qrewflow/components/WorkflowCanvas.tsx": {
+    "ceiling": 600,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/super-admin/SuperAdminPermissionCatalogView.tsx": {
+    "ceiling": 550,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/super-admin/SuperAdminThemeSettingsView.tsx": {
+    "ceiling": 650,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/super-admin/permission-catalog.css": {
+    "ceiling": 850,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/tenant/TenantRolesView.tsx": {
+    "ceiling": 1050,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/tenant/TenantSettingsView.tsx": {
+    "ceiling": 500,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/ui-components/UiComponentsOverviewView.tsx": {
+    "ceiling": 450,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/ui-components/UiComponentsTableView.tsx": {
+    "ceiling": 1750,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/features/ui-components/overview/ComponentsShowcaseSection.tsx": {
+    "ceiling": 800,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/lib/dag-formula-engine.ts": {
+    "ceiling": 500,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/lib/data-store.ts": {
+    "ceiling": 2550,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/lib/office-sections-config.ts": {
+    "ceiling": 600,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/lib/routes.ts": {
+    "ceiling": 700,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/lib/seed-data.ts": {
+    "ceiling": 1150,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/lib/theme-config.ts": {
+    "ceiling": 500,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/lib/theme-governance.ts": {
+    "ceiling": 800,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/lib/types.ts": {
+    "ceiling": 600,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/lib/workspace-config.ts": {
+    "ceiling": 1150,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/styles/components.css": {
+    "ceiling": 3350,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/styles/design-overview.css": {
+    "ceiling": 1000,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/styles/landing.css": {
+    "ceiling": 1250,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/styles/office-config.css": {
+    "ceiling": 3900,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/styles/office.css": {
+    "ceiling": 2200,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/styles/roles-permissions.css": {
+    "ceiling": 900,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/styles/shell.css": {
+    "ceiling": 2100,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/styles/ui-components.css": {
+    "ceiling": 1900,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  },
+  "src/styles/ui-primitives.css": {
+    "ceiling": 1550,
+    "reason": "legacy: split in its refactor issue",
+    "issue": 34
+  }
+}

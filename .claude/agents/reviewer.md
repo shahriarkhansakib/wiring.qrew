@@ -27,7 +27,8 @@ commands.)
 **Scope:** review hand-written code and tests. Skip `pnpm-lock.yaml`, the generated agent files
 (`CLAUDE.md`, `.claude/rules/`, `.claude/skills/`, the manifest) and the baseline/suppression
 files (`eslint-suppressions.json`, `stylelint-baseline.json`) unless the diff changes behaviour
-there; a baseline that grows does. Don't check what CI `verify` enforces mechanically (formatting,
+there; a baseline that grows does. Always read changes to `file-size-exceptions.json` (the reasons
+are for you to judge) and to the allowlists in `scripts/check-global-styles.mjs`. Don't check what CI `verify` enforces mechanically (formatting,
 lint, types). This keeps the lockfile out of the diff:
 
 `git diff origin/main...HEAD -- . ':!pnpm-lock.yaml'`

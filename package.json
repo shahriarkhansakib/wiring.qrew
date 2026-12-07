@@ -8,13 +8,14 @@
     "start": "next start",
     "lint": "eslint",
     "lint:prune": "eslint --prune-suppressions",
-    "lint:css": "node scripts/stylelint-baseline.mjs",
+    "lint:css": "node scripts/check-global-styles.mjs && node scripts/stylelint-baseline.mjs",
     "lint:css:baseline": "node scripts/stylelint-baseline.mjs --update",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:scripts": "vitest run --config scripts/vitest.config.mjs",
     "agents:sync": "node scripts/sync-agent-config.mjs",
-    "agents:check": "node scripts/sync-agent-config.mjs --check"
+    "agents:check": "node scripts/sync-agent-config.mjs --check && node scripts/check-feature-docs.mjs",
+    "check:size": "node scripts/file-size-budget.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.4",

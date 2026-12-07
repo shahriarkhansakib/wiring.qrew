@@ -18,8 +18,9 @@ again from that step. When CI fails, fix the cause and re-run locally only what 
 | Install dependencies | `pnpm install --frozen-lockfile` (if it fails, run `pnpm install` and commit `pnpm-lock.yaml`) | `package.json` or the lockfile changed |
 | Lint | `pnpm lint` | always |
 | Lint CSS | `pnpm lint:css` | always |
-| Check agent config is in sync | `pnpm agents:check` (if it fails, run `pnpm agents:sync` and commit the result) | agent files changed (`AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`) or `scripts/` |
-| Test repository scripts | `pnpm test:scripts --reporter=dot` | agent files or `scripts/` changed |
+| Check file size budget | `pnpm check:size` | always |
+| Check agent config is in sync | `pnpm agents:check` (if it fails, run `pnpm agents:sync` and commit the result) | agent files changed (`AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`), `scripts/`, or a feature folder added |
+| Test repository scripts | `pnpm test:scripts --reporter=dot` | agent files, `scripts/` or a lint config changed |
 | Typecheck | `pnpm typecheck` | always |
 | Run unit tests | `pnpm test --reporter=dot` | always |
 | Build | `pnpm build` | only when the change touches routing (`src/app/` routes), config files or `next.config.ts`; otherwise CI covers it |

@@ -35,14 +35,21 @@ Qrew is a multi-tenant B2B SaaS platform (`Platform → Tenant → Office → De
   - `pnpm dev` — development server (http://localhost:3000)
   - `pnpm lint` — ESLint (Next.js + design system rules, checked against `eslint-suppressions.json`)
   - `pnpm lint:prune` — prune unused ESLint suppressions (`eslint --prune-suppressions`)
-  - `pnpm lint:css` — Stylelint design system check against `stylelint-baseline.json`
+  - `pnpm lint:css` — global stylesheet lock, then Stylelint design system check against `stylelint-baseline.json`
   - `pnpm lint:css:baseline` — regenerate `stylelint-baseline.json` after fixing CSS violations
   - `pnpm typecheck` — generates Next.js route types (`next typegen`), then `tsc --noEmit`
   - `pnpm test` — Vitest unit tests (`src/**/*.test.ts`)
   - `pnpm test:scripts` — tests for the repository scripts in `scripts/`
+  - `pnpm check:size` — file size budget against `file-size-exceptions.json` (`--write` updates it)
   - `pnpm build` — production build
-  - `pnpm agents:sync` / `pnpm agents:check` — regenerate / check the Claude Code files (see "Agent configuration")
+  - `pnpm agents:sync` / `pnpm agents:check` — regenerate / check the Claude Code files (see "Agent configuration"); the check also requires every feature folder's `AGENTS.md`
 - Don't run `next build` locally: CI builds every PR. Run it only when the change touches routing, config or `next.config.ts` (`pre-pr-check` skill), or when asked.
+
+## Feature structure
+Each folder in `src/features/` has its own `AGENTS.md` (`## What`, `## How`, `## Why`, `## Data`), keeps its files within the size budget or records why not, keeps screen-specific styles in CSS Modules and does not import another feature's internals. CI checks all of it.
+
+- Layout, rules and the reason for each: [`.agents/references/feature-structure.md`](.agents/references/feature-structure.md).
+- Refactoring a screen: the [`refactor-screen`](.agents/skills/refactor-screen/SKILL.md) skill.
 
 ## Design system enforcement
 CI enforces the design system on all new and changed UI code while ratcheting down existing violations recorded in `eslint-suppressions.json` and `stylelint-baseline.json`:
@@ -105,6 +112,7 @@ Claude Code backs the Git and `.env` rules with `permissions.deny` in `.claude/s
 ## Skills (in `.agents/skills/`)
 - `task` — one issue from plan to draft PR.
 - `pre-pr-check` — the quick CI checks, run locally before pushing.
+- `refactor-screen` — the ordered recipe for refactoring one screen.
 - `test-suite` — where tests go and the happy / edge / error shape.
 - `web-standards` — index of vetted local web-platform guides (accessibility, forms, UI components, CSS, security) in `.agents/references/web-standards/`; Qrew's rules win where they differ.
 - `unslop` — third-party UI skill, pinned in `skills-lock.json`.

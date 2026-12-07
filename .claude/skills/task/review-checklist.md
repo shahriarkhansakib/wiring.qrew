@@ -59,6 +59,15 @@ are visible.
 - Server Components by default; `'use client'` only where interaction needs it.
 - Nothing edits `src/theme/` without following `src/theme/AGENTS.md`.
 
+## Feature structure (`.agents/references/feature-structure.md`)
+
+- A new entry or a raised `ceiling` in `file-size-exceptions.json` without a convincing reason is a
+  **should-fix**.
+- A new `qrew/import-boundaries` suppression, or a new allowlist entry in
+  `scripts/check-global-styles.mjs`, is a **blocker**.
+- A feature's `AGENTS.md`, `## Data` above all, matches what the changed screens do.
+- Screen-specific CSS is a CSS Module next to its component, not new rules in `src/styles/`.
+
 ## UI (`.agents/rules/ui-design-standards.md`)
 
 - Tier 2 semantic tokens only (`--bg-*`, `--text-*`, `--border-*`, `--accent-*`, `--status-*`,

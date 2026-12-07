@@ -161,6 +161,15 @@ describe("stylelint-baseline", () => {
   });
 
   describe("error cases", () => {
+    it("applies the token rules to CSS Modules next to a feature", async () => {
+      write("src/features/demo/Foo.module.css", ".foo {\n  padding: 12px;\n}\n");
+      write("stylelint-baseline.json", formatBaseline({}));
+
+      const res = await runOnTemp();
+      expect(res.ok).toBe(false);
+      expect(res.totals.total).toBe(1);
+    });
+
     it("fails on raw z-index values", async () => {
       write("src/styles/layer.css", ".overlay { z-index: 1200; }\n");
       write("stylelint-baseline.json", formatBaseline({}));

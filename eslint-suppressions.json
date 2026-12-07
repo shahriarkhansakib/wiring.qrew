@@ -120,12 +120,20 @@
       "count": 11
     }
   },
+  "src/features/office-config/OfficeConfigRouteView.tsx": {
+    "qrew/import-boundaries": {
+      "count": 1
+    }
+  },
   "src/features/office-config/OfficeRolesPermissionsView.tsx": {
     "no-restricted-imports": {
       "count": 1
     },
     "no-restricted-syntax": {
       "count": 148
+    },
+    "qrew/import-boundaries": {
+      "count": 1
     }
   },
   "src/features/office-config/OfficeSectionConfigView.tsx": {
@@ -134,6 +142,9 @@
     },
     "no-restricted-syntax": {
       "count": 49
+    },
+    "qrew/import-boundaries": {
+      "count": 2
     }
   },
   "src/features/office-config/StudioModals.tsx": {
@@ -305,6 +316,9 @@
     },
     "no-restricted-syntax": {
       "count": 14
+    },
+    "qrew/import-boundaries": {
+      "count": 1
     }
   },
   "src/features/tenant/TenantOverviewView.tsx": {
@@ -313,6 +327,9 @@
     },
     "no-restricted-syntax": {
       "count": 10
+    },
+    "qrew/import-boundaries": {
+      "count": 1
     }
   },
   "src/features/tenant/TenantRolesView.tsx": {
@@ -374,6 +391,21 @@
   "src/features/ui-components/overview/TokenEditorSection.tsx": {
     "no-restricted-syntax": {
       "count": 9
+    }
+  },
+  "src/lib/__tests__/account-and-roles.test.ts": {
+    "qrew/import-boundaries": {
+      "count": 1
+    }
+  },
+  "src/lib/__tests__/modal-and-confirm-dialog.test.ts": {
+    "qrew/import-boundaries": {
+      "count": 2
+    }
+  },
+  "src/lib/__tests__/ui-feedback-and-persona-modal.test.ts": {
+    "qrew/import-boundaries": {
+      "count": 2
     }
   }
 }
