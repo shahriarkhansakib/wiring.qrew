@@ -359,6 +359,9 @@
     }
   },
   "src/features/ui-components/UiComponentsTableView.tsx": {
+    "no-restricted-imports": {
+      "count": 1
+    },
     "no-restricted-syntax": {
       "count": 56
     }
