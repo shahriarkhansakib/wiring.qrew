@@ -42,7 +42,7 @@ export function hasUpstreamHeader(text) {
 /** True when the code, comment lines aside, declares an MSW route or names `/api/v1`. */
 export function servesApi(text) {
   const code = text.replace(/^[ \t]*(?:\/\/|\/\*|\*(?!\/)).*$/gm, "");
-  return /\bhttp\s*\.\s*(?:all|get|post|put|patch|delete)\s*\(|\/api\/v1\b/.test(code);
+  return /\bhttp\s*\.\s*(?:all|get|head|options|post|put|patch|delete)\s*\(|\/api\/v1\b/.test(code);
 }
 
 export function checkContracts({ rootDir = DEFAULT_ROOT } = {}) {

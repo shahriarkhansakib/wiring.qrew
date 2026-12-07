@@ -5,7 +5,7 @@ import nextTs from "eslint-config-next/typescript";
 import qrew from "./scripts/eslint-import-boundaries.mjs";
 
 const STYLE_PROP_MESSAGE =
-  'Avoid inline `style` props; use a CSS class with design tokens instead. (Setting CSS custom properties via `style={{ "--custom-prop": value }}` is allowed.)';
+  'Avoid inline `style` props; use a CSS class with design tokens instead. (Only dynamic values may be set, as `style={{ "--local-name": value }}`.)';
 
 const HEX_COLOR_PATTERN =
   "/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/";
@@ -17,7 +17,7 @@ const INVALID_STYLE_PROP_SELECTOR =
   ":has(JSXExpressionContainer > ObjectExpression > SpreadElement), " +
   ":has(JSXExpressionContainer > ObjectExpression > Property[computed=true]), " +
   ':has(JSXExpressionContainer > ObjectExpression > Property[key.type="Identifier"]), ' +
-  ':has(JSXExpressionContainer > ObjectExpression > Property[key.type="Literal"]:not([key.value=/^--/]))' +
+  ':has(JSXExpressionContainer > ObjectExpression > Property[key.type="Literal"]:not([key.value=/^--local-/]))' +
   ")";
 
 const JSX_AND_STYLE_RESTRICTIONS = [
@@ -70,7 +70,7 @@ const eslintConfig = defineConfig([
   {
     // Comments may only disable or enable rules: an inline `/* eslint rule: "off" */` would get
     // round the rules below. scripts/check-eslint-inline-config.mjs covers switching this one off.
-    files: ["src/**/*.{js,jsx,mjs,ts,tsx}"],
+    files: ["src/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
     plugins: {
       "@eslint-community/eslint-comments": eslintComments,
     },
@@ -93,7 +93,7 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: ["src/**/*.{js,jsx,mjs,ts,tsx}"],
+    files: ["src/**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"],
     ignores: ["src/api/client.ts", "src/**/__tests__/**", "src/**/*.test.{ts,tsx}"],
     rules: {
       "no-restricted-globals": ["error", { name: "fetch", message: FETCH_MESSAGE }],

@@ -49,4 +49,6 @@ Add these to the **page** URL (handlers read `window.location.search` on each re
 
 See "Add an endpoint" in [`src/api/AGENTS.md`](../api/AGENTS.md). Validate every request
 (params, query, body) with the contract before touching the store, and add a contract test
-that parses every response, success and error, with its schema.
+that parses every response, success and error, with its schema. Name it
+`__tests__/<handler file>.contract.test.ts`: `pnpm check:contracts` fails without it. Declare routes
+in their own file under `handlers/`, where that check looks.

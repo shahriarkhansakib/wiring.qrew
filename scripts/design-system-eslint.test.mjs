@@ -55,7 +55,7 @@ describe("design-system eslint rules", () => {
       const messages = await lintText(
         [
           "export function Progress() {",
-          '  return <div style={{ "--progress": "40%" }} />;',
+          '  return <div style={{ "--local-progress": "40%" }} />;',
           "}",
           "",
         ].join("\n"),
@@ -185,6 +185,18 @@ describe("design-system eslint rules", () => {
       expect(
         spreadMessages.filter((m) => m.ruleId === "no-restricted-syntax"),
       ).toHaveLength(1);
+    });
+
+    it("fails on a style prop that sets a custom property not named --local-*", async () => {
+      for (const name of ["--accent-default", "--progress"]) {
+        const messages = await lintText(
+          `export const Box = () => <div style={{ "${name}": "40%" }} />;
+`,
+          "src/features/demo/Box.tsx",
+        );
+        expect(messages.map((m) => m.ruleId), name).toEqual(["no-restricted-syntax"]);
+        expect(messages[0].message).toContain("--local-");
+      }
     });
 
     it("fails on bare hex colour literals in app and feature code", async () => {
