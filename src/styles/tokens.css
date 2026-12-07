@@ -1,4 +1,7 @@
 :root {
+  /* Opt in to native keyword size interpolation (0 <-> auto) where supported */
+  interpolate-size: allow-keywords;
+
   /* =========================================
      Qrew Brand Identity Palette (Static Multi-Workspace Badges & Actions)
      Note: Semantic surface/text/border/accent/status tokens are driven

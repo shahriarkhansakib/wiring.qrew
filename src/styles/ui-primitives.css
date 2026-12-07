@@ -24,7 +24,10 @@
     border-color var(--motion-duration-fast) var(--motion-ease-standard),
     color var(--motion-duration-fast) var(--motion-ease-standard),
     box-shadow var(--motion-duration-fast) var(--motion-ease-standard),
-    transform var(--motion-duration-fast) var(--motion-ease-standard);
+    transform var(--motion-duration-fast) var(--motion-ease-standard),
+    width var(--motion-duration-base) var(--motion-ease-standard),
+    height var(--motion-duration-base) var(--motion-ease-standard),
+    block-size var(--motion-duration-base) var(--motion-ease-standard);
 }
 
 .qrew-ui-btn--sm {
@@ -471,6 +474,11 @@
   box-shadow: var(--shadow-xs);
   overflow: hidden;
   min-width: 0;
+  transition:
+    width var(--motion-duration-base) var(--motion-ease-standard),
+    max-width var(--motion-duration-base) var(--motion-ease-standard),
+    height var(--motion-duration-base) var(--motion-ease-standard),
+    block-size var(--motion-duration-base) var(--motion-ease-standard);
 }
 
 .qrew-ui-card-header {
@@ -602,6 +610,10 @@
   line-height: var(--leading-none);
   border: 1px solid transparent;
   white-space: nowrap;
+  transition:
+    width var(--motion-duration-base) var(--motion-ease-standard),
+    height var(--motion-duration-base) var(--motion-ease-standard),
+    block-size var(--motion-duration-base) var(--motion-ease-standard);
 }
 
 .qrew-ui-badge-dot {
@@ -835,7 +847,9 @@
   translate: 0 0;
   transition:
     opacity var(--motion-duration-base) var(--motion-ease-emphasized),
-    translate var(--motion-duration-base) var(--motion-ease-emphasized);
+    translate var(--motion-duration-base) var(--motion-ease-emphasized),
+    width var(--motion-duration-base) var(--motion-ease-standard),
+    height var(--motion-duration-base) var(--motion-ease-standard);
 }
 
 .qrew-ui-drawer-backdrop--left .qrew-ui-drawer-panel {
@@ -944,7 +958,10 @@
     display var(--motion-duration-overlay) var(--motion-ease-overlay),
     overlay var(--motion-duration-overlay) var(--motion-ease-overlay),
     opacity var(--motion-duration-overlay) var(--motion-ease-overlay),
-    transform var(--motion-duration-overlay) var(--motion-ease-overlay);
+    transform var(--motion-duration-overlay) var(--motion-ease-overlay),
+    max-width var(--motion-duration-overlay) var(--motion-ease-overlay),
+    width var(--motion-duration-overlay) var(--motion-ease-overlay),
+    height var(--motion-duration-overlay) var(--motion-ease-overlay);
   transition-behavior: allow-discrete;
 }
 
@@ -1356,6 +1373,10 @@
   border-radius: var(--radius-md);
   border: 1px solid var(--border-default);
   min-width: 0;
+  transition:
+    width var(--motion-duration-base) var(--motion-ease-standard),
+    height var(--motion-duration-base) var(--motion-ease-standard),
+    block-size var(--motion-duration-base) var(--motion-ease-standard);
 }
 
 .qrew-ui-alert-main {
@@ -1441,7 +1462,10 @@
   .qrew-ui-switch-thumb,
   .qrew-ui-tab,
   .qrew-ui-dropdown-item,
-  .qrew-ui-tooltip {
+  .qrew-ui-tooltip,
+  .qrew-ui-card,
+  .qrew-ui-badge,
+  .qrew-ui-alert {
     transition: none;
   }
 

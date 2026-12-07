@@ -959,17 +959,17 @@ html[data-mode="dark"] .modal-overlay {
 
 .toast.toast-success {
   background-color: #1A3E2D;
-  border-left: 4px solid #48BB78;
+  border: 1px solid var(--status-success-border);
 }
 
 .toast.toast-danger {
   background-color: #4A1A1A;
-  border-left: 4px solid #F56565;
+  border: 1px solid var(--status-danger-border);
 }
 
 .toast.toast-info {
   background-color: var(--brand-dark);
-  border-left: 4px solid var(--accent-default);
+  border: 1px solid var(--accent-border);
 }
 
 @keyframes toastIn {
@@ -1521,7 +1521,6 @@ html[data-mode="dark"] .modal-overlay {
   user-select: auto;
   transition: all var(--transition-fast);
   gap: 14px;
-  border-left: 3.5px solid transparent;
   outline: none;
 }
 
@@ -1609,7 +1608,6 @@ html[data-mode="dark"] .modal-overlay {
 
 .tree-tenant-row.expanded {
   background-color: var(--accent-subtle);
-  border-left-color: var(--accent-default);
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -1632,7 +1630,6 @@ html[data-mode="dark"] .modal-overlay {
   background: transparent;
   border: none;
   border-bottom: 1px solid var(--border-subtle);
-  border-left: 3.5px solid transparent;
   border-radius: 0;
   padding: 10px 34px 10px 18px;
   display: flex;
@@ -2334,12 +2331,11 @@ html[data-mode="dark"] .modal-overlay {
 }
 
 .settings-tab-btn.active {
-  background-color: var(--bg-surface);
+  background-color: var(--accent-subtle);
   color: var(--text-link);
   font-weight: 600;
-  border-color: var(--border-default);
-  border-left: 3.5px solid var(--accent-default);
-  box-shadow: 0 1px 3px rgba(31, 29, 26, 0.04);
+  border-color: var(--accent-border);
+  box-shadow: var(--shadow-xs);
 }
 
 .settings-tab-btn .tab-icon {

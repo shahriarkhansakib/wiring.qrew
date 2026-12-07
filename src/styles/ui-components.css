@@ -104,7 +104,6 @@ html[data-mode="dark"] .segmented-control-btn.active .segmented-badge {
   border-radius: var(--radius-sm);
   font-size: 13px;
   color: var(--text-primary);
-  animation: fadeIn 0.15s ease-out;
 }
 
 .filter-badge-pill {
@@ -328,7 +327,6 @@ html[data-mode="dark"] .btn-clear-filter {
   padding: 6px;
   box-shadow: var(--shadow-lg);
   z-index: 999999;
-  animation: fadeIn 0.12s ease-out;
 }
 
 .ui-sort-menu:not(.ui-col-filter-menu) {
@@ -516,7 +514,6 @@ html[data-mode="dark"] .btn-clear-filter {
   box-shadow: var(--shadow-lg);
   z-index: 1000;
   user-select: none;
-  animation: fadeIn 0.12s ease-out;
 }
 
 .ui-view-menu.is-open {
@@ -957,7 +954,6 @@ html[data-mode="dark"] .th-tool-btn.is-active {
   flex: 1 1 auto;
   min-width: 0;
   max-width: 118px;
-  animation: fadeIn 0.15s ease-out;
 }
 
 .th-search-container.is-open .th-search-input-wrap {
@@ -1023,7 +1019,6 @@ html[data-mode="dark"] .th-tool-btn.is-active {
   padding: 10px;
   font-size: 12.5px;
   display: none;
-  animation: fadeIn 0.12s ease-out;
 }
 
 .cell-filter-dropdown.show {
@@ -1365,11 +1360,6 @@ html[data-mode="dark"] .th-tool-btn.is-active {
   padding: 2px 7px;
   border-radius: 4px;
   font-weight: 600;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(-3px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 /* =========================================

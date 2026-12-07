@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { QrewIcon } from "@/components/ui/Icons";
+import { Button, QrewIcon } from "@/components/ui";
 import { WORKSPACE_DEMO_PRESETS, type WorkspaceDemoPreset } from "@/features/auth/demo-credentials";
 
 interface WorkspaceSwitcherPillsProps {
@@ -43,9 +43,10 @@ export function WorkspaceSwitcherPills({
 
         if (mode === "select") {
           return (
-            <button
+            <Button
               key={item.id}
-              type="button"
+              variant="ghost"
+              size="sm"
               className={`workspace-tab${isSelected ? " active" : ""}`}
               title={`Fill demo credentials for ${item.label}`}
               aria-pressed={isSelected}
@@ -53,7 +54,7 @@ export function WorkspaceSwitcherPills({
               onClick={() => onSelect?.(item)}
             >
               {inner}
-            </button>
+            </Button>
           );
         }
 

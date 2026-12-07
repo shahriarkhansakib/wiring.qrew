@@ -18,5 +18,5 @@ export function RouteSuspenseFallback() {
     return <BlankTitledPage title={blankTitle} />;
   }
 
-  return <div style={{ minHeight: "160px" }} aria-busy="true" />;
+  return <div className="route-suspense-fallback" aria-busy="true" />;
 }

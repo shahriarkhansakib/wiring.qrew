@@ -13,6 +13,7 @@
   - No gratuitous purple/blue neon gradients, unprompted glassmorphism, or decorative glowing orbs.
   - No repetitive card-grid clutter when compact tables, trees, or structured lists communicate better.
   - Every badge, icon, border, and surface tint must serve an explicit functional purpose.
+  - **No colored/highlighted left borders** (`border-left: 3px solid ...`) on nav items, cards, toasts, tabs, or rows anywhere in the UI; use uniform borders (`1px solid var(--border-*)` / `--accent-border`) and clean surface tints instead.
 - **Pre-Flight Check**: Before creating or updating any UI, identify the target persona/workspace, prioritize ergonomics and keyboard/touch clarity, and verify layout behavior from `360px` mobile to ultra-wide desktop (`>= 1440px`).
 
 ---
