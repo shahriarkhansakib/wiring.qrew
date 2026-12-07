@@ -30,7 +30,7 @@ Add these to the **page** URL (handlers read `window.location.search` on each re
 | `?mock_error=500` | Fail every `/api/v1` request with that status and the qrew1 envelope (400, 401, 403, 404, 409, 422, 500, 503) |
 | `?mock_error_path=offices` | Only fail requests whose path contains the text |
 | `?mock_error_times=1` | Fail only the first N matching requests, so Retry recovers |
-| `?mock_empty=1` | List endpoints return no items, to see empty states |
+| `?mock_empty=1` | List endpoints return no items (paginated lists keep correct `meta`), to see empty states |
 
 403 comes only from `mock_error`: there is no real access control yet (#3).
 
@@ -40,14 +40,16 @@ Add these to the **page** URL (handlers read `window.location.search` on each re
 | :--- | :--- |
 | [`handlers/index.ts`](handlers/index.ts) | All handlers; the delay / error handler ([`handlers/controls.ts`](handlers/controls.ts)) stays first and the 404 catch-all ([`handlers/not-found.ts`](handlers/not-found.ts)) stays last |
 | [`handlers/platform-tenants.ts`](handlers/platform-tenants.ts) | `GET /platform/tenants`, `GET /platform/tenants/{tenantId}/offices` |
+| [`handlers/subscription-plans.ts`](handlers/subscription-plans.ts) | The plans API: list, get, tenants on a plan, create, update, delete, reset (rules in `src/contracts/AGENTS.md`) |
 | [`http.ts`](http.ts) | `errorResponse()` (qrew1 envelope, qrew1 error codes, a `requestId`) and `validationErrorResponse()` (400, one `details[]` entry per Zod issue) |
 | [`inject.ts`](inject.ts) | Parses the `mock_*` parameters |
-| [`mappers.ts`](mappers.ts) | DataStore records → DTOs; the backend rules for each field are written there |
+| [`mappers.ts`](mappers.ts) | DataStore records → DTOs; the backend rules for each field are written there. The store keeps plan prices in major units for the unmigrated screens; `toSubscriptionPlanDto` turns them into minor units of the plan's currency (`src/lib/money.ts`, through decimal strings) and the handlers convert back on writes |
 | [`ids.ts`](ids.ts) | The temporary id bridge (below) |
 
 ## ID bridge (temporary)
 
-qrew1 ids are UUIDv7; the seed data and routes still use legacy ids (`ten_sst`, `off_ctg_port`).
+qrew1 ids are UUIDv7; the seed data and routes still use legacy ids (`ten_sst`, `off_ctg_port`,
+`plan_starter`, `plan_custom_maritime_vip`).
 [`ids.ts`](ids.ts) maps them: `legacyIdToUuid()` is deterministic (the same UUID on every load),
 `uuidToLegacyId()` looks a UUID up among known legacy ids, and a legacy id that is already a
 UUIDv7 passes through unchanged.

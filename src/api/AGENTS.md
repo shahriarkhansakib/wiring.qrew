@@ -7,7 +7,9 @@ screens.
 
 ## Rules
 
-- **Screens use hooks only** (`useTenants()`, `useTenantOffices()`, ...), imported from `@/api`.
+- **Screens use hooks only** (`useTenants()`, `useTenantOffices()`, `useSubscriptionPlans()`,
+  `usePlanTenants()`, `useCreatePlan()` / `useUpdatePlan()` / `useDeletePlan()` /
+  `useResetPlans()`, ...), imported from `@/api`.
   A migrated screen imports nothing from `src/lib/data-store.ts`, `StoreProvider` or `fetch`.
 - **Every response is parsed** with its contract schema from `src/contracts/`. Every failure
   rejects with one `ApiError` (`status`, `code`, `message`, `details[]`, `requestId`), carrying
@@ -15,6 +17,15 @@ screens.
   (bad JSON, missing envelope, or a body that breaks the contract), `MOCK_UNAVAILABLE`.
 - **Every screen designs four states:** loading (Skeleton), empty, error (Alert with Retry →
   `refetch()`), forbidden (403: Alert without Retry).
+- **Forms show server errors where they belong:** map each 400 `details[].field` to its input
+  (inline error), and show 409 and anything unmapped as a form-level Alert. A 404 on a write means
+  someone else deleted the record: close the form, toast, let the list refresh.
+- **Money** is integer minor units plus a currency in every contract. Format with
+  `formatMoney()` and parse what people type with `parseMajorInput()` (`src/lib/money.ts`); never
+  multiply or divide amounts as floats, and never add amounts of different currencies.
+- **Mutations invalidate every key whose data they change.** Plan writes refresh
+  `['platform', 'subscription-plans']` and `['platform', 'tenants']`, because rename, delete with
+  reassign and reset change tenants' plans.
 
 ## Files
 
@@ -26,7 +37,7 @@ screens.
 | [`mock-ready.ts`](mock-ready.ts) | `ensureMockReady()`: in mock mode `apiFetch` awaits MSW before its first request; pages without API calls never wait |
 | [`query-client.ts`](query-client.ts) | `createQueryClient()`: `staleTime` 30 s, retry only network errors (once), no mutation retries |
 | [`query-keys.ts`](query-keys.ts) | Every query key, rooted at the resource path (`['platform', 'tenants', ...]`) |
-| [`endpoints/`](endpoints) | One function per endpoint, grouped as `api.platform.tenants.list()` |
+| [`endpoints/`](endpoints) | One function per endpoint, grouped as `api.platform.tenants.list()`, `api.platform.subscriptionPlans.create()` |
 | [`hooks/`](hooks) | Query and mutation hooks |
 
 `ApiProvider` (`src/components/providers/ApiProvider.tsx`) mounts the query client. In mock

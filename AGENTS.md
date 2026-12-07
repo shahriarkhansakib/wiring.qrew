@@ -66,7 +66,7 @@ CI enforces the design system on all new and changed UI code while ratcheting do
 ### Data layer
 - **New and migrated screens read and write through `src/api` hooks** (`useTenants()`, ...), never `fetch`, `DataStore` or `useQrewStore`. The hooks call `/api/v1`, which a mock backend (MSW, `src/mocks/`) answers from `DataStore` in the browser; `NEXT_PUBLIC_API_MODE=http` points them at the real qrew1 API instead. Contracts live in `src/contracts/` (copied qrew1 schemas are never edited; UI needs beyond qrew1 go into marked proposed additions).
 - **Unmigrated screens keep using the old store** (`useQrewStore()` / `mutate()`) unchanged; each screen moves to the API in its own refactor issue. Both layers share one `DataStore`, so they stay in step.
-- Migrated so far: Platform → All Tenants (`/platform/tenants`).
+- Migrated so far: Platform → All Tenants (`/platform/tenants`), Platform → Plans & Entitlements (`/platform/plans-entitlements`).
 
 ## How to work here
 - Every change starts from a GitHub issue with **Acceptance criteria** (issue forms in `.github/ISSUE_TEMPLATE/`).
