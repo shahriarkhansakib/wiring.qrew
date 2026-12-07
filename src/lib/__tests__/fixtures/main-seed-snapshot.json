@@ -1,0 +1,2109 @@
+{
+  "currentUser": {
+    "id": "fbba48b2-2f4b-71c2-852a-e4547b919223",
+    "name": "Sakib",
+    "email": "sakib@qrew.io",
+    "platformRole": "Platform Owner",
+    "avatar": "S"
+  },
+  "users": [
+    {
+      "id": "fbba48b2-2f4b-71c2-852a-e4547b919223",
+      "name": "Sakib",
+      "email": "sakib@qrew.io",
+      "platformRole": "Platform Owner",
+      "status": "Active",
+      "createdAt": "2026-08-01"
+    },
+    {
+      "id": "86603e95-b58f-7353-903e-3c56fcce8b26",
+      "name": "Mina Chowdhury",
+      "email": "mina@qrew.io",
+      "platformRole": "Platform Admin",
+      "status": "Active",
+      "createdAt": "2026-08-15"
+    },
+    {
+      "id": "b789b6ff-3b2b-74dd-9db4-00cdeccfc071",
+      "name": "Jack Rahman",
+      "email": "jack@qrew.io",
+      "platformRole": "Platform User",
+      "status": "Active",
+      "createdAt": "2026-09-01"
+    },
+    {
+      "id": "80fe10eb-797f-7828-b06d-91e69b1fe677",
+      "name": "Fahim Karim",
+      "email": "fahim@qrew.io",
+      "platformRole": "Platform User",
+      "status": "Active",
+      "createdAt": "2026-09-10"
+    },
+    {
+      "id": "42658f79-c3f1-798d-911d-14be717e9aa9",
+      "name": "Nusrat Jahan",
+      "email": "nusrat@qrew.io",
+      "platformRole": "Platform User",
+      "status": "Active",
+      "createdAt": "2026-09-22"
+    },
+    {
+      "id": "2e8d6fb1-8073-7972-8e25-ee7458534951",
+      "name": "Rafiqul Islam",
+      "email": "rafiq@qrew.io",
+      "phone": "+880 1711-234567",
+      "platformRole": "Platform User",
+      "status": "Active",
+      "createdAt": "2026-10-02"
+    },
+    {
+      "id": "8c290c04-5103-7124-ac0c-caddbfdf1814",
+      "name": "Rafiqul Islam",
+      "email": "rafiqul.islam@meridian.com",
+      "phone": "+880 1711-234567",
+      "platformRole": "Platform User",
+      "status": "Active",
+      "createdAt": "2026-10-05"
+    },
+    {
+      "id": "0c3da539-267f-778c-8c59-8bdc5c2daad1",
+      "name": "Tanvir Hasan",
+      "email": "tanvir@qrew.io",
+      "platformRole": "Platform User",
+      "status": "Active",
+      "createdAt": "2026-10-18"
+    },
+    {
+      "id": "57bea809-cbd3-73de-8e7d-1c09a0bb7cf7",
+      "name": "Tariqul Alam",
+      "email": "tariq@apex.com",
+      "phone": "+880 1712-987654",
+      "platformRole": "Platform User",
+      "status": "Active",
+      "createdAt": "2026-10-01"
+    }
+  ],
+  "tenants": [
+    {
+      "id": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+      "name": "SST",
+      "slug": "sst",
+      "ownerName": "Rafiqul Islam",
+      "ownerEmail": "rafiq@sst.com",
+      "phone": "+880 1711-234567",
+      "address": "Port Access Road, Agrabad C/A, Chittagong",
+      "status": "Active",
+      "plan": "Enterprise",
+      "createdAt": "2026-09-12"
+    },
+    {
+      "id": "b6c2da5d-4c9f-7b61-8cfc-f302e7894e0a",
+      "name": "Apex Logistics",
+      "slug": "apex",
+      "ownerName": "Tariqul Alam",
+      "ownerEmail": "tariq@apex.com",
+      "phone": "+880 1712-987654",
+      "address": "Gulshan Center Point, Road 90, Gulshan-2, Dhaka",
+      "status": "Active",
+      "plan": "Professional",
+      "createdAt": "2026-10-01"
+    },
+    {
+      "id": "d649bd6b-dd86-75ce-8903-d18c395a796e",
+      "name": "Meridian Group",
+      "slug": "meridian-group",
+      "ownerName": "Rafiqul Islam",
+      "ownerEmail": "rafiqul.islam@meridian.com",
+      "qrewAccountUserId": "8c290c04-5103-7124-ac0c-caddbfdf1814",
+      "phone": "+880 1711-234567",
+      "address": "Gulshan-2, Dhaka",
+      "domain": "meridian-group.qrew.com",
+      "status": "Active",
+      "plan": "Enterprise",
+      "createdAt": "2026-10-05"
+    }
+  ],
+  "offices": [
+    {
+      "id": "e3eef246-b288-7ff1-9962-1f637f7de2b7",
+      "tenantId": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+      "name": "Chittagong Store",
+      "slug": "chittagong-store",
+      "location": "Port Access Road, Chittagong",
+      "status": "Active",
+      "createdAt": "2026-09-15"
+    },
+    {
+      "id": "a3e72961-d116-7e99-ac14-28c38b8ab549",
+      "tenantId": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+      "name": "Mongla Office",
+      "slug": "mongla-office",
+      "location": "Mongla Port Area, Bagerhat, Khulna",
+      "status": "Active",
+      "createdAt": "2026-09-18"
+    },
+    {
+      "id": "53fc9e80-9d93-7f62-9a2a-90485d2df96a",
+      "tenantId": "b6c2da5d-4c9f-7b61-8cfc-f302e7894e0a",
+      "name": "Dhaka Corporate Office",
+      "slug": "dhaka-corporate-office",
+      "location": "Gulshan-2, Dhaka",
+      "status": "Active",
+      "createdAt": "2026-10-05"
+    },
+    {
+      "id": "b2660db3-0f05-745d-8aae-7a207def7727",
+      "tenantId": "b6c2da5d-4c9f-7b61-8cfc-f302e7894e0a",
+      "name": "Sylhet Regional Depot",
+      "slug": "sylhet-regional-depot",
+      "location": "Airport Road, Subidbazar, Sylhet",
+      "status": "Active",
+      "createdAt": "2026-10-12"
+    }
+  ],
+  "tenantMembers": [
+    {
+      "id": "d63f7d6b-a2ce-7ce3-a84f-28d85c34e1e9",
+      "tenantId": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+      "userId": "2e8d6fb1-8073-7972-8e25-ee7458534951",
+      "tenantRole": "Tenant Admin",
+      "status": "Active",
+      "joinedAt": "2026-09-12"
+    },
+    {
+      "id": "b151e5ab-b507-7398-a22f-9ca7b3243aa8",
+      "tenantId": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+      "userId": "b789b6ff-3b2b-74dd-9db4-00cdeccfc071",
+      "tenantRole": "Tenant Manager",
+      "status": "Active",
+      "joinedAt": "2026-09-14"
+    },
+    {
+      "id": "94efcc62-bce7-7bfa-9e48-2570afb44710",
+      "tenantId": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+      "userId": "42658f79-c3f1-798d-911d-14be717e9aa9",
+      "tenantRole": "Tenant Member",
+      "status": "Active",
+      "joinedAt": "2026-09-25"
+    },
+    {
+      "id": "32578639-131d-7bac-8ff3-3d6ff5666bf8",
+      "tenantId": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+      "userId": "0c3da539-267f-778c-8c59-8bdc5c2daad1",
+      "tenantRole": "Tenant Member",
+      "status": "Active",
+      "joinedAt": "2026-10-05"
+    },
+    {
+      "id": "062995d5-f441-7a84-adcf-2b4633f41e1f",
+      "tenantId": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+      "userId": "86603e95-b58f-7353-903e-3c56fcce8b26",
+      "tenantRole": "Tenant Member",
+      "status": "Active",
+      "joinedAt": "2026-10-10"
+    },
+    {
+      "id": "bc9a1b62-e60c-70a6-aea3-07a1dbe54ff0",
+      "tenantId": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+      "userId": "80fe10eb-797f-7828-b06d-91e69b1fe677",
+      "tenantRole": "Tenant Member",
+      "status": "Active",
+      "joinedAt": "2026-10-12"
+    },
+    {
+      "id": "bb55536f-8f91-791e-8b04-8e107689a90b",
+      "tenantId": "b6c2da5d-4c9f-7b61-8cfc-f302e7894e0a",
+      "userId": "57bea809-cbd3-73de-8e7d-1c09a0bb7cf7",
+      "tenantRole": "Tenant Admin",
+      "status": "Active",
+      "joinedAt": "2026-10-01"
+    },
+    {
+      "id": "d13ae3dc-6d74-7cd2-a8ff-cd9872aab5b4",
+      "tenantId": "b6c2da5d-4c9f-7b61-8cfc-f302e7894e0a",
+      "userId": "80fe10eb-797f-7828-b06d-91e69b1fe677",
+      "tenantRole": "Tenant Manager",
+      "status": "Active",
+      "joinedAt": "2026-10-05"
+    },
+    {
+      "id": "8d1a2b07-2d0c-764d-8b7f-94b86b52ef96",
+      "tenantId": "b6c2da5d-4c9f-7b61-8cfc-f302e7894e0a",
+      "userId": "86603e95-b58f-7353-903e-3c56fcce8b26",
+      "tenantRole": "Tenant Member",
+      "status": "Active",
+      "joinedAt": "2026-10-08"
+    },
+    {
+      "id": "fa3bf075-584e-7926-a5cd-8c074dc7306c",
+      "tenantId": "d649bd6b-dd86-75ce-8903-d18c395a796e",
+      "userId": "8c290c04-5103-7124-ac0c-caddbfdf1814",
+      "tenantRole": "Tenant Admin",
+      "status": "Active",
+      "joinedAt": "2026-10-05"
+    }
+  ],
+  "officeStaff": [
+    {
+      "id": "3a82b34e-22b7-7c19-901b-264526c99409",
+      "officeId": "e3eef246-b288-7ff1-9962-1f637f7de2b7",
+      "tenantId": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+      "userId": "2e8d6fb1-8073-7972-8e25-ee7458534951",
+      "officeRole": "Office Manager",
+      "status": "Active",
+      "assignedAt": "2026-09-15"
+    },
+    {
+      "id": "d1031b9a-ea57-7fa6-87bb-6fc22361e795",
+      "officeId": "e3eef246-b288-7ff1-9962-1f637f7de2b7",
+      "tenantId": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+      "userId": "b789b6ff-3b2b-74dd-9db4-00cdeccfc071",
+      "officeRole": "Office Supervisor",
+      "status": "Active",
+      "assignedAt": "2026-09-16"
+    },
+    {
+      "id": "e7c47714-ffe5-709c-82f7-b0e356562be2",
+      "officeId": "e3eef246-b288-7ff1-9962-1f637f7de2b7",
+      "tenantId": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+      "userId": "42658f79-c3f1-798d-911d-14be717e9aa9",
+      "officeRole": "Office Staff",
+      "status": "Active",
+      "assignedAt": "2026-09-26"
+    },
+    {
+      "id": "fd1885ae-7a07-75b5-bc5d-3372c2f00e2e",
+      "officeId": "a3e72961-d116-7e99-ac14-28c38b8ab549",
+      "tenantId": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+      "userId": "0c3da539-267f-778c-8c59-8bdc5c2daad1",
+      "officeRole": "Office Staff",
+      "status": "Active",
+      "assignedAt": "2026-10-06"
+    },
+    {
+      "id": "e1daeafb-3fad-7ecc-a319-182d0219241c",
+      "officeId": "53fc9e80-9d93-7f62-9a2a-90485d2df96a",
+      "tenantId": "b6c2da5d-4c9f-7b61-8cfc-f302e7894e0a",
+      "userId": "57bea809-cbd3-73de-8e7d-1c09a0bb7cf7",
+      "officeRole": "Office Manager",
+      "status": "Active",
+      "assignedAt": "2026-10-05"
+    },
+    {
+      "id": "277e3476-073c-74f5-8349-75fc6a9b203d",
+      "officeId": "53fc9e80-9d93-7f62-9a2a-90485d2df96a",
+      "tenantId": "b6c2da5d-4c9f-7b61-8cfc-f302e7894e0a",
+      "userId": "80fe10eb-797f-7828-b06d-91e69b1fe677",
+      "officeRole": "Operations Lead",
+      "status": "Active",
+      "assignedAt": "2026-10-06"
+    },
+    {
+      "id": "28bd8be4-4e40-793b-8760-5d6a6e319cbb",
+      "officeId": "b2660db3-0f05-745d-8aae-7a207def7727",
+      "tenantId": "b6c2da5d-4c9f-7b61-8cfc-f302e7894e0a",
+      "userId": "86603e95-b58f-7353-903e-3c56fcce8b26",
+      "officeRole": "Depot Supervisor",
+      "status": "Active",
+      "assignedAt": "2026-10-12"
+    }
+  ],
+  "departments": [
+    {
+      "id": "e94053bf-f7af-757c-9d11-d46fa446a27b",
+      "officeId": "e3eef246-b288-7ff1-9962-1f637f7de2b7",
+      "name": "Port Operations",
+      "code": "OPS",
+      "leadName": "Rafiqul Islam",
+      "capacity": 15,
+      "status": "Active",
+      "description": "Container terminal dispatch, berths, and vessel clearance"
+    },
+    {
+      "id": "6bc740c7-8590-7730-9375-01ed9b4d2f09",
+      "officeId": "e3eef246-b288-7ff1-9962-1f637f7de2b7",
+      "name": "Fleet & Logistics",
+      "code": "LOG",
+      "leadName": "Jack Rahman",
+      "capacity": 10,
+      "status": "Active",
+      "description": "Heavy transport logistics, truck fleets, and freight forwarding"
+    },
+    {
+      "id": "b69cf8a2-e0dc-75a6-9a8c-c97e77644fb8",
+      "officeId": "e3eef246-b288-7ff1-9962-1f637f7de2b7",
+      "name": "Facility Security",
+      "code": "SEC",
+      "leadName": "Nusrat Jahan",
+      "capacity": 8,
+      "status": "Active",
+      "description": "CCTV surveillance, entry-exit gate control, and safety protocols"
+    },
+    {
+      "id": "5374f1dc-7946-7289-b2f4-e69d6d460aaa",
+      "officeId": "e3eef246-b288-7ff1-9962-1f637f7de2b7",
+      "name": "Customs & Compliance",
+      "code": "CST",
+      "leadName": "Tanvir Hasan",
+      "capacity": 6,
+      "status": "Active",
+      "description": "Tariff verification, regulatory filings, and inspection oversight"
+    },
+    {
+      "id": "e1a809f7-fbef-7bdc-8ac8-0edf5444bff3",
+      "officeId": "a3e72961-d116-7e99-ac14-28c38b8ab549",
+      "name": "Maritime Cargo & Dispatch",
+      "code": "MCD",
+      "leadName": "Tanvir Hasan",
+      "capacity": 12,
+      "status": "Active",
+      "description": "Mongla jetty cargo operations, lighter vessel coordination, and customs handling"
+    },
+    {
+      "id": "9d5303f7-f2d9-7bd5-9312-4be86b580521",
+      "officeId": "53fc9e80-9d93-7f62-9a2a-90485d2df96a",
+      "name": "Central Logistics Dispatch",
+      "code": "CLD",
+      "leadName": "Tariqul Alam",
+      "capacity": 20,
+      "status": "Active",
+      "description": "National freight scheduling, supply chain routing, and vendor management"
+    },
+    {
+      "id": "41c6249f-b756-78d2-ad3c-a7d35fa49c3d",
+      "officeId": "b2660db3-0f05-745d-8aae-7a207def7727",
+      "name": "Regional Cargo & Transit",
+      "code": "RCT",
+      "leadName": "Mina Chowdhury",
+      "capacity": 10,
+      "status": "Active",
+      "description": "Northeast zone warehousing, tea and agro cargo logistics"
+    }
+  ],
+  "departmentMembers": [
+    {
+      "id": "94eb44ee-9e0f-7527-bd7a-768334a41f7e",
+      "deptId": "e94053bf-f7af-757c-9d11-d46fa446a27b",
+      "userId": "2e8d6fb1-8073-7972-8e25-ee7458534951",
+      "deptRole": "Department Lead",
+      "shift": "Morning (08:00 - 16:00)",
+      "status": "On Duty"
+    },
+    {
+      "id": "4406a777-248a-77fa-8f95-f236e39fa288",
+      "deptId": "e94053bf-f7af-757c-9d11-d46fa446a27b",
+      "userId": "42658f79-c3f1-798d-911d-14be717e9aa9",
+      "deptRole": "Operations Specialist",
+      "shift": "Morning (08:00 - 16:00)",
+      "status": "On Duty"
+    },
+    {
+      "id": "d57dcc87-ab89-7b4e-aaa2-c13d7adbafc1",
+      "deptId": "6bc740c7-8590-7730-9375-01ed9b4d2f09",
+      "userId": "b789b6ff-3b2b-74dd-9db4-00cdeccfc071",
+      "deptRole": "Logistics Supervisor",
+      "shift": "Evening (14:00 - 22:00)",
+      "status": "Upcoming"
+    },
+    {
+      "id": "14329c36-db85-7434-90ff-d09168d5f64d",
+      "deptId": "b69cf8a2-e0dc-75a6-9a8c-c97e77644fb8",
+      "userId": "0c3da539-267f-778c-8c59-8bdc5c2daad1",
+      "deptRole": "Security Officer",
+      "shift": "Night (22:00 - 06:00)",
+      "status": "Off Duty"
+    },
+    {
+      "id": "d1583295-a58a-7823-9752-a4b5f69d4d9c",
+      "deptId": "9d5303f7-f2d9-7bd5-9312-4be86b580521",
+      "userId": "57bea809-cbd3-73de-8e7d-1c09a0bb7cf7",
+      "deptRole": "Department Lead",
+      "shift": "Morning (08:00 - 16:00)",
+      "status": "On Duty"
+    },
+    {
+      "id": "97651615-2844-7a88-8cc4-be61d905914d",
+      "deptId": "41c6249f-b756-78d2-ad3c-a7d35fa49c3d",
+      "userId": "86603e95-b58f-7353-903e-3c56fcce8b26",
+      "deptRole": "Department Lead",
+      "shift": "Morning (08:00 - 16:00)",
+      "status": "On Duty"
+    }
+  ],
+  "officeConfigs": {
+    "e3eef246-b288-7ff1-9962-1f637f7de2b7": {
+      "code": "CTG-PORT-01",
+      "tier": "Tier 1 Regional Hub",
+      "floorArea": "18,500 sq ft",
+      "maxOccupancy": 120,
+      "operatingHours": "24/7 Continuous (3 Shifts)",
+      "primaryContact": "+880 31 710000",
+      "emergencyContact": "+880 31 710999",
+      "shifts": [
+        "Morning (08:00 - 16:00)",
+        "Evening (14:00 - 22:00)",
+        "Night (22:00 - 06:00)"
+      ],
+      "checkInGrace": "15 mins",
+      "accessControlMode": "Biometric + Smart Card"
+    },
+    "a3e72961-d116-7e99-ac14-28c38b8ab549": {
+      "code": "MGL-PORT-02",
+      "tier": "Tier 2 Coastal Port Facility",
+      "floorArea": "12,400 sq ft",
+      "maxOccupancy": 80,
+      "operatingHours": "24/7 Continuous Operations",
+      "primaryContact": "+880 4662 75100",
+      "emergencyContact": "+880 4662 75199",
+      "shifts": [
+        "Morning (08:00 - 16:00)",
+        "Evening (14:00 - 22:00)"
+      ],
+      "checkInGrace": "15 mins",
+      "accessControlMode": "Biometric Smart Access"
+    },
+    "53fc9e80-9d93-7f62-9a2a-90485d2df96a": {
+      "code": "DHK-CORP-01",
+      "tier": "Tier 1 Headquarters",
+      "floorArea": "14,000 sq ft",
+      "maxOccupancy": 90,
+      "operatingHours": "08:00 - 20:00 (2 Shifts)",
+      "primaryContact": "+880 2 9880001",
+      "emergencyContact": "+880 2 9880009",
+      "shifts": [
+        "Morning (08:00 - 16:00)",
+        "Evening (14:00 - 22:00)"
+      ],
+      "checkInGrace": "15 mins",
+      "accessControlMode": "Smart Card Access"
+    },
+    "b2660db3-0f05-745d-8aae-7a207def7727": {
+      "code": "SYL-DEP-02",
+      "tier": "Tier 2 Regional Facility",
+      "floorArea": "9,500 sq ft",
+      "maxOccupancy": 45,
+      "operatingHours": "24/7 Continuous Operations",
+      "primaryContact": "+880 821 710001",
+      "emergencyContact": "+880 821 710009",
+      "shifts": [
+        "Morning (08:00 - 16:00)",
+        "Night (22:00 - 06:00)"
+      ],
+      "checkInGrace": "15 mins",
+      "accessControlMode": "Biometric Access"
+    }
+  },
+  "memberTasks": [
+    {
+      "id": "80d11b1e-dcf2-7f19-9ea2-e05f1056507b",
+      "userId": "42658f79-c3f1-798d-911d-14be717e9aa9",
+      "deptId": "e94053bf-f7af-757c-9d11-d46fa446a27b",
+      "title": "Verify inbound cargo manifests for Berth 4",
+      "status": "Completed",
+      "priority": "High",
+      "dueTime": "11:00 AM",
+      "category": "Compliance"
+    },
+    {
+      "id": "98099288-22c5-7b87-a9a7-1a044b1876b5",
+      "userId": "42658f79-c3f1-798d-911d-14be717e9aa9",
+      "deptId": "e94053bf-f7af-757c-9d11-d46fa446a27b",
+      "title": "Conduct dock gantry crane equipment safety checklist",
+      "status": "In Progress",
+      "priority": "High",
+      "dueTime": "02:30 PM",
+      "category": "Inspection"
+    },
+    {
+      "id": "afe11e45-1ca3-79c2-844a-d0a80eb42740",
+      "userId": "42658f79-c3f1-798d-911d-14be717e9aa9",
+      "deptId": "e94053bf-f7af-757c-9d11-d46fa446a27b",
+      "title": "Submit end-of-shift dispatch report to Rafiqul Islam",
+      "status": "Pending",
+      "priority": "Normal",
+      "dueTime": "03:45 PM",
+      "category": "Reporting"
+    },
+    {
+      "id": "784d7002-9558-7d25-8fce-0fc482e1187f",
+      "userId": "b789b6ff-3b2b-74dd-9db4-00cdeccfc071",
+      "deptId": "6bc740c7-8590-7730-9375-01ed9b4d2f09",
+      "title": "Audit fleet fuel consumption logs for October",
+      "status": "Completed",
+      "priority": "Normal",
+      "dueTime": "04:00 PM",
+      "category": "Audit"
+    },
+    {
+      "id": "c4bb1ff9-21ca-7b1f-85b8-bc86600e5e63",
+      "userId": "b789b6ff-3b2b-74dd-9db4-00cdeccfc071",
+      "deptId": "6bc740c7-8590-7730-9375-01ed9b4d2f09",
+      "title": "Dispatch trailer convoy 12-B to Dhaka corridor",
+      "status": "In Progress",
+      "priority": "High",
+      "dueTime": "06:00 PM",
+      "category": "Dispatch"
+    },
+    {
+      "id": "c11c14c3-de29-7be5-bdf5-ddba0b9b7659",
+      "userId": "2e8d6fb1-8073-7972-8e25-ee7458534951",
+      "deptId": "e94053bf-f7af-757c-9d11-d46fa446a27b",
+      "title": "Review port authority customs clearance backlog",
+      "status": "In Progress",
+      "priority": "High",
+      "dueTime": "01:00 PM",
+      "category": "Review"
+    },
+    {
+      "id": "ad253a35-824a-7263-928d-3f7ea77c4aaf",
+      "userId": "86603e95-b58f-7353-903e-3c56fcce8b26",
+      "deptId": "9d5303f7-f2d9-7bd5-9312-4be86b580521",
+      "title": "Authorize quarterly agricultural commodity futures",
+      "status": "Pending",
+      "priority": "High",
+      "dueTime": "04:30 PM",
+      "category": "Trading"
+    },
+    {
+      "id": "ab55e023-530d-706d-868a-3ffd6182ae3f",
+      "userId": "0c3da539-267f-778c-8c59-8bdc5c2daad1",
+      "deptId": "b69cf8a2-e0dc-75a6-9a8c-c97e77644fb8",
+      "title": "Patrol Gate 3 biometric access terminals",
+      "status": "In Progress",
+      "priority": "Normal",
+      "dueTime": "11:30 PM",
+      "category": "Security"
+    }
+  ],
+  "memberActivity": [
+    {
+      "id": "3602344f-cdb8-702c-b68a-0444da923762",
+      "userId": "42658f79-c3f1-798d-911d-14be717e9aa9",
+      "title": "Shift Check-In",
+      "description": "Checked in for Morning Shift (08:00 - 16:00) at Terminal 1",
+      "timestamp": "Today, 07:54 AM",
+      "type": "checkin"
+    },
+    {
+      "id": "8bc5e5ac-ab8c-702f-bda1-b5559cbbc5ae",
+      "userId": "42658f79-c3f1-798d-911d-14be717e9aa9",
+      "title": "Task Completed",
+      "description": "Marked \"Verify inbound cargo manifests\" as Completed",
+      "timestamp": "Today, 10:48 AM",
+      "type": "task"
+    },
+    {
+      "id": "5780f6dc-5320-71a7-8f73-e8a81d484b91",
+      "userId": "42658f79-c3f1-798d-911d-14be717e9aa9",
+      "title": "Safety Protocol Acknowledged",
+      "description": "Read and acknowledged Terminal Safety Circular #402",
+      "timestamp": "Yesterday, 03:15 PM",
+      "type": "system"
+    }
+  ],
+  "roles": {
+    "platform": [
+      {
+        "id": "77ae9c7c-ea41-7b6f-a493-bc6b22753819",
+        "name": "Platform Owner",
+        "description": "Complete administrative control over the entire platform, tenants, and system-level configuration.",
+        "permissions": [
+          "platform_read",
+          "platform_crud",
+          "tenant_create",
+          "tenant_read",
+          "tenant_update",
+          "tenant_delete"
+        ]
+      },
+      {
+        "id": "60536463-e227-7999-b1c0-f7025e6587c1",
+        "name": "Platform Admin",
+        "description": "Operational administration of tenants, user accounts, and platform monitoring.",
+        "permissions": [
+          "platform_read",
+          "tenant_create",
+          "tenant_read",
+          "tenant_update"
+        ]
+      },
+      {
+        "id": "d4f8b599-1d9d-7635-abaa-522ae26cba51",
+        "name": "Platform User",
+        "description": "Base platform account with view privileges and membership access across assigned tenants.",
+        "permissions": [
+          "platform_read",
+          "tenant_read"
+        ]
+      }
+    ],
+    "tenant": [
+      {
+        "id": "fbd46e7e-4b26-76d3-9e3d-1d2fac27fc36",
+        "name": "Tenant Admin",
+        "description": "Autonomous administration within the tenant: manage tenant offices, tenant members, and tenant settings.",
+        "permissions": [
+          "tenant_read",
+          "tenant_update",
+          "office_create",
+          "office_read",
+          "office_update",
+          "office_delete"
+        ]
+      },
+      {
+        "id": "defd3da8-44c8-7f08-9d75-5189bb95ac29",
+        "name": "Tenant Manager",
+        "description": "Supervise office operations, oversee member assignments, and audit tenant activities.",
+        "permissions": [
+          "tenant_read",
+          "office_read",
+          "office_update"
+        ]
+      },
+      {
+        "id": "03130eb5-0e41-70ca-8d7a-0a0efd8b566c",
+        "name": "Tenant Member",
+        "description": "Verified organization member eligible for assignment to tenant offices.",
+        "permissions": [
+          "tenant_read",
+          "office_read"
+        ]
+      }
+    ],
+    "office": [
+      {
+        "id": "d94bb344-188f-7da9-bc03-1a9c3605760b",
+        "key": "office_manager",
+        "name": "Office Manager",
+        "scopeType": "office",
+        "isSystem": true,
+        "color": "#2563EB",
+        "description": "System role with full local office authority across clients, operational files, staff rosters, financials Maker/Checker, invoicing, workflows, and stock control.",
+        "permissions": [
+          "client:view",
+          "client:view_details",
+          "client:view_sensitive",
+          "client:view_archived",
+          "client:create",
+          "client:edit",
+          "client:restore",
+          "client:archive",
+          "file:view",
+          "file:view_details",
+          "file:view_sensitive",
+          "file:view_archived",
+          "file:create",
+          "file:edit",
+          "file:advance_status",
+          "file:restore",
+          "file:archive",
+          "staff:view",
+          "staff:view_details",
+          "staff:view_sensitive",
+          "staff:view_archived",
+          "staff:invite",
+          "staff:create",
+          "staff:edit_role",
+          "staff:revoke",
+          "finance:view",
+          "finance:view_details",
+          "finance:view_sensitive",
+          "finance:view_archived",
+          "finance:record_expense",
+          "finance:request_funds",
+          "finance:approve_funds",
+          "finance:manage_wallets",
+          "finance:manage_categories",
+          "finance:void_expense",
+          "invoice:view",
+          "invoice:view_details",
+          "invoice:view_sensitive",
+          "invoice:view_archived",
+          "invoice:create_draft",
+          "invoice:fill_values",
+          "invoice:edit_line_labels",
+          "invoice:manage_optional_rows",
+          "invoice:author_formulas",
+          "invoice:finalize",
+          "invoice:revert",
+          "invoice:void",
+          "invoice:delete",
+          "workflow:view",
+          "workflow:view_details",
+          "workflow:view_sensitive",
+          "workflow:view_archived",
+          "workflow:create",
+          "workflow:manage",
+          "inventory:view",
+          "inventory:view_details",
+          "inventory:view_sensitive",
+          "inventory:view_archived",
+          "inventory:create_product",
+          "inventory:edit_product",
+          "inventory:confirm_purchase",
+          "inventory:confirm_sale",
+          "inventory:manage_categories",
+          "inventory:cancel_purchase",
+          "inventory:cancel_sale"
+        ]
+      },
+      {
+        "id": "3436f80f-2122-7541-b641-da7a1930116a",
+        "key": "office_supervisor",
+        "name": "Office Supervisor",
+        "scopeType": "office",
+        "isSystem": true,
+        "color": "#0D9488",
+        "description": "System role supervising daily port workflows, shift rosters, checker fund approvals, invoice verification, and warehouse dispatches.",
+        "permissions": [
+          "client:view",
+          "client:view_details",
+          "client:create",
+          "client:edit",
+          "file:view",
+          "file:view_details",
+          "file:view_archived",
+          "file:create",
+          "file:edit",
+          "file:advance_status",
+          "file:restore",
+          "staff:view",
+          "staff:view_details",
+          "staff:invite",
+          "finance:view",
+          "finance:view_details",
+          "finance:view_sensitive",
+          "finance:record_expense",
+          "finance:approve_funds",
+          "invoice:view",
+          "invoice:view_details",
+          "invoice:create_draft",
+          "invoice:fill_values",
+          "invoice:edit_line_labels",
+          "invoice:manage_optional_rows",
+          "invoice:finalize",
+          "workflow:view",
+          "workflow:view_details",
+          "workflow:manage",
+          "inventory:view",
+          "inventory:view_details",
+          "inventory:confirm_purchase",
+          "inventory:confirm_sale"
+        ]
+      },
+      {
+        "id": "662b7cfd-d2b7-72a9-a0c1-385eaff970ad",
+        "key": "office_member",
+        "name": "Office Staff",
+        "scopeType": "office",
+        "isSystem": true,
+        "color": "#475569",
+        "description": "Baseline system role for branch operators: view assigned workspaces, open/advance case files, record expenses, request funds (Maker), and draft invoices.",
+        "permissions": [
+          "client:view",
+          "client:view_details",
+          "file:view",
+          "file:view_details",
+          "file:create",
+          "file:edit",
+          "file:advance_status",
+          "staff:view",
+          "staff:view_details",
+          "finance:view",
+          "finance:view_details",
+          "finance:record_expense",
+          "finance:request_funds",
+          "invoice:view",
+          "invoice:view_details",
+          "invoice:create_draft",
+          "invoice:fill_values",
+          "workflow:view",
+          "workflow:view_details",
+          "inventory:view",
+          "inventory:view_details"
+        ]
+      },
+      {
+        "id": "2a1be55b-d03c-7f29-8c02-d76553a1e4af",
+        "key": "finance_billing_officer",
+        "name": "Finance & Billing Officer",
+        "scopeType": "office",
+        "isSystem": false,
+        "tenantId": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+        "officeId": "e3eef246-b288-7ff1-9962-1f637f7de2b7",
+        "color": "#16A34A",
+        "description": "Custom Chittagong Port Office role for FinOps dual-custody approvals, staff wallet custody, invoice formula authoring, and warehouse cost auditing.",
+        "permissions": [
+          "client:view",
+          "client:view_details",
+          "client:view_sensitive",
+          "file:view",
+          "file:view_details",
+          "file:view_sensitive",
+          "file:view_archived",
+          "staff:view",
+          "finance:view",
+          "finance:view_details",
+          "finance:view_sensitive",
+          "finance:view_archived",
+          "finance:record_expense",
+          "finance:approve_funds",
+          "finance:manage_wallets",
+          "finance:manage_categories",
+          "invoice:view",
+          "invoice:view_details",
+          "invoice:view_sensitive",
+          "invoice:view_archived",
+          "invoice:create_draft",
+          "invoice:fill_values",
+          "invoice:edit_line_labels",
+          "invoice:manage_optional_rows",
+          "invoice:author_formulas",
+          "invoice:finalize",
+          "invoice:revert",
+          "inventory:view",
+          "inventory:view_sensitive"
+        ]
+      }
+    ]
+  },
+  "tenantStudioRoles": [
+    {
+      "id": "8778eeea-9ee6-7e8a-ade7-9d163d256c98",
+      "tenantId": null,
+      "officeId": null,
+      "scopeType": "tenant",
+      "key": "office-portal-user",
+      "name": "Office Portal User",
+      "color": "#57f287",
+      "isSystem": false,
+      "permissions": [
+        "office.read"
+      ],
+      "createdAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "64d25b16-6698-72ae-a0ff-f3730a745d74",
+      "tenantId": null,
+      "officeId": null,
+      "scopeType": "office",
+      "key": "office_manager",
+      "name": "Office Manager",
+      "color": "#ed4245",
+      "isSystem": true,
+      "permissions": [
+        "office:read",
+        "office:manage",
+        "office.member.read",
+        "office.member.add",
+        "office.member.update",
+        "office.member.remove",
+        "office.member.assign_role",
+        "office.role.read",
+        "shared.audit.event.read"
+      ],
+      "createdAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "e79ba49b-2dbd-733c-b178-f69eb0f5a808",
+      "tenantId": null,
+      "officeId": null,
+      "scopeType": "office",
+      "key": "office_member",
+      "name": "Office Member",
+      "color": "#57f287",
+      "isSystem": true,
+      "permissions": [
+        "office:read",
+        "office.member.read"
+      ],
+      "createdAt": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "3f20ebab-bec6-7ee5-b360-0df549f3947d",
+      "tenantId": null,
+      "officeId": null,
+      "scopeType": "tenant",
+      "key": "tenant_admin",
+      "name": "Tenant Administrator",
+      "color": "#fee75c",
+      "isSystem": true,
+      "permissions": [
+        "tenant:read",
+        "tenant.member.read",
+        "tenant.member.invite",
+        "tenant.member.revoke_invite",
+        "tenant.member.assign_role",
+        "tenant.member.remove",
+        "tenant.role.read",
+        "tenant.role.create",
+        "tenant.role.update",
+        "tenant.role.delete",
+        "tenant.role.grant_permission",
+        "tenant.role.revoke_permission",
+        "office:create",
+        "office:list",
+        "office:read",
+        "office:manage",
+        "office.member.read",
+        "office.member.add",
+        "office.member.update",
+        "office.member.remove",
+        "office.member.assign_role",
+        "office.role.read",
+        "office.role.create",
+        "office.role.update",
+        "office.role.delete",
+        "office.role.grant_permission",
+        "office.role.revoke_permission",
+        "shared.audit.event.read"
+      ],
+      "createdAt": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "auditLogs": [
+    {
+      "id": "858dfac9-d879-7d08-ba93-04e583742a0e",
+      "actor": "Sakib",
+      "action": "ASSIGN_ROLE",
+      "resourceType": "Office Staff",
+      "resourceId": "a3e72961-d116-7e99-ac14-28c38b8ab549",
+      "description": "Assigned Tanvir Hasan as Office Staff for Mongla Office",
+      "timestamp": "2026-10-18 14:15:00"
+    },
+    {
+      "id": "dfd075c8-60c1-7eba-b782-43306624e1fe",
+      "actor": "Sakib",
+      "action": "CREATE",
+      "resourceType": "Office",
+      "resourceId": "a3e72961-d116-7e99-ac14-28c38b8ab549",
+      "description": "Created office Mongla Office under SST",
+      "timestamp": "2026-09-18 11:30:00"
+    },
+    {
+      "id": "d4adcd20-dd01-755a-9e01-00c36433078b",
+      "actor": "Sakib",
+      "action": "ASSIGN_ROLE",
+      "resourceType": "Office Staff",
+      "resourceId": "e3eef246-b288-7ff1-9962-1f637f7de2b7",
+      "description": "Assigned Jack Rahman as Office Supervisor for Chittagong Store",
+      "timestamp": "2026-09-16 09:45:00"
+    },
+    {
+      "id": "c9888dbb-60cc-7be5-9349-7973d081af21",
+      "actor": "Sakib",
+      "action": "CREATE",
+      "resourceType": "Office",
+      "resourceId": "e3eef246-b288-7ff1-9962-1f637f7de2b7",
+      "description": "Created office Chittagong Store under SST",
+      "timestamp": "2026-09-15 13:00:00"
+    },
+    {
+      "id": "4bb2549a-b227-757c-8ffb-a550d868a8cf",
+      "actor": "Sakib",
+      "action": "ADD_MEMBER",
+      "resourceType": "Tenant Member",
+      "resourceId": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+      "description": "Added Jack Rahman as Tenant Manager in SST",
+      "timestamp": "2026-09-14 15:10:00"
+    },
+    {
+      "id": "1487bc0e-a94e-7539-91c4-e82a5ee06667",
+      "actor": "Sakib",
+      "action": "CREATE",
+      "resourceType": "Tenant",
+      "resourceId": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+      "description": "Provisioned organization SST for Rafiqul Islam",
+      "timestamp": "2026-09-12 09:00:00"
+    }
+  ],
+  "operationalFiles": [
+    {
+      "id": "fb1286fc-ca90-787c-ba35-b273b2d77286",
+      "type": "project",
+      "fileCode": "PRJ-CTG-0042",
+      "title": "MV Meghna Harmony - Berth 4 Discharge & Port Call",
+      "officeId": "e3eef246-b288-7ff1-9962-1f637f7de2b7",
+      "tenantId": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+      "clientName": "Apex Shipping Lines Ltd.",
+      "clientCode": "CLI-APX-88",
+      "billingTerms": "Net 30",
+      "status": "In-Progress",
+      "vesselName": "MV Meghna Harmony",
+      "portCall": "Chittagong Port",
+      "terminal": "NCT Berth 4",
+      "voyageNo": "V-2026-08",
+      "grt": 3500,
+      "nrt": 1800,
+      "arrivalDate": "2026-11-20",
+      "berthingDate": "2026-11-21",
+      "departureDate": "2026-11-25",
+      "scheduledDates": "2026-11-20 to 2026-11-25",
+      "defaultDeliverables": [
+        {
+          "name": "Harbor Pilotage & Vessel Escort",
+          "token": "PILOT_FEE",
+          "equation": "1200.00"
+        },
+        {
+          "name": "Berth Clearance & Port Authority Dues",
+          "token": "BERTH_PERMIT",
+          "equation": "800.00"
+        },
+        {
+          "name": "Gantry Crane Operations (10 hrs)",
+          "token": "CRANE_OPS",
+          "equation": "= 10 * 350"
+        },
+        {
+          "name": "Container Terminal Yard Storage",
+          "token": "TERMINAL_FEE",
+          "equation": "1500.00"
+        }
+      ]
+    },
+    {
+      "id": "107c1abf-b9f1-7a18-b660-5f8dbd889dec",
+      "type": "project",
+      "fileCode": "PRJ-CTG-0055",
+      "title": "MV Banglar Joy - Dredging Supervision & Cargo Discharge",
+      "officeId": "e3eef246-b288-7ff1-9962-1f637f7de2b7",
+      "tenantId": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+      "clientName": "Pacific Ocean Transport Inc.",
+      "clientCode": "CLI-POT-42",
+      "billingTerms": "Due on Receipt",
+      "status": "Scheduled",
+      "vesselName": "MV Banglar Joy",
+      "portCall": "Chittagong Port",
+      "terminal": "CCT Berth 2",
+      "voyageNo": "V-2026-11",
+      "grt": 4200,
+      "nrt": 2150,
+      "arrivalDate": "2026-12-01",
+      "berthingDate": "2026-12-02",
+      "departureDate": "2026-12-07",
+      "scheduledDates": "2026-12-01 to 2026-12-10",
+      "defaultDeliverables": [
+        {
+          "name": "Rapid Response Harbor Tugboat Fleet",
+          "token": "DISPATCH_BASE",
+          "equation": "3200.00"
+        },
+        {
+          "name": "Under-Hull Diving Inspection Crew",
+          "token": "DIVER_CREW",
+          "equation": "1400.00"
+        }
+      ]
+    },
+    {
+      "id": "95bc772e-ffaa-771c-b36a-27c4b9d28639",
+      "type": "project",
+      "fileCode": "PRJ-MGL-0105",
+      "title": "MV Mongla Express - Jetty Towage & Handling",
+      "officeId": "a3e72961-d116-7e99-ac14-28c38b8ab549",
+      "tenantId": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+      "clientName": "Bengal Maritime Freight Ltd.",
+      "clientCode": "CLI-BMF-10",
+      "billingTerms": "Net 15",
+      "status": "Scheduled",
+      "vesselName": "MV Mongla Express",
+      "portCall": "Mongla Port",
+      "terminal": "Jetty 5",
+      "voyageNo": "V-2026-03",
+      "grt": 2800,
+      "nrt": 1400,
+      "arrivalDate": "2026-11-28",
+      "berthingDate": "2026-11-29",
+      "departureDate": "2026-12-04",
+      "scheduledDates": "2026-11-28 to 2026-12-04",
+      "defaultDeliverables": [
+        {
+          "name": "Lighter Barge Towage & Jetty Shunting",
+          "token": "LIGHTER_TOW",
+          "equation": "1850.00"
+        },
+        {
+          "name": "Mongla Port Basin Wharfage Surcharge",
+          "token": "WHARF_CHARGE",
+          "equation": "650.00"
+        }
+      ]
+    },
+    {
+      "id": "2d15505c-e424-7734-a838-4a5eebb9ad87",
+      "type": "product",
+      "fileCode": "PROD-STEVE-20",
+      "title": "Standard 20ft Container Stevedoring",
+      "officeId": "e3eef246-b288-7ff1-9962-1f637f7de2b7",
+      "tenantId": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+      "clientName": "Apex Shipping Lines Ltd.",
+      "clientCode": "CLI-APX-88",
+      "billingTerms": "Net 30",
+      "status": "Active",
+      "sku": "SKU-STEVE-20",
+      "baseUnitPrice": 350,
+      "stockOnHand": "Unlimited Service",
+      "defaultDeliverables": [
+        {
+          "name": "Standard 20ft Container Stevedoring (Unit)",
+          "token": "UNIT_STEVEDORE",
+          "equation": "350.00"
+        },
+        {
+          "name": "Quayside Handling Tariff",
+          "token": "QUAY_TARIFF",
+          "equation": "120.00"
+        }
+      ]
+    },
+    {
+      "id": "7c7b5707-c68f-7476-bd5f-2e068a5ee622",
+      "type": "product",
+      "fileCode": "PROD-CRANE-10H",
+      "title": "Gantry Heavy-Lift Crane Block (10h Package)",
+      "officeId": "e3eef246-b288-7ff1-9962-1f637f7de2b7",
+      "tenantId": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+      "clientName": "Pacific Ocean Transport Inc.",
+      "clientCode": "CLI-POT-42",
+      "billingTerms": "Due on Receipt",
+      "status": "Active",
+      "sku": "SKU-CRANE-10H",
+      "baseUnitPrice": 3500,
+      "stockOnHand": "12 Available",
+      "defaultDeliverables": [
+        {
+          "name": "Gantry Heavy-Lift Crane Block (10h Package)",
+          "token": "CRANE_BLOCK",
+          "equation": "3500.00"
+        },
+        {
+          "name": "Operator & Rigging Certification Fee",
+          "token": "RIG_CERT",
+          "equation": "450.00"
+        }
+      ]
+    }
+  ],
+  "premadeDeliverables": [
+    {
+      "token": "PILOT_FEE",
+      "name": "Harbor Pilotage & Vessel Escort",
+      "equation": "1200.00",
+      "category": "Navigation & Port"
+    },
+    {
+      "token": "WHARFAGE_FEE",
+      "name": "Wharfage Dues & Quay Access",
+      "equation": "850.00",
+      "category": "Navigation & Port"
+    },
+    {
+      "token": "CRANE_OPS",
+      "name": "Gantry Heavy-Lift Crane (10 hrs)",
+      "equation": "= 10 * 350",
+      "category": "Stevedoring & Cargo"
+    },
+    {
+      "token": "TERMINAL_FEE",
+      "name": "Container Terminal Yard Storage",
+      "equation": "1500.00",
+      "category": "Stevedoring & Cargo"
+    },
+    {
+      "token": "CUSTOMS_CLR",
+      "name": "Customs Regulatory Document Clearance",
+      "equation": "450.00",
+      "category": "Compliance & Legal"
+    },
+    {
+      "token": "TOWAGE_DISP",
+      "name": "Emergency Harbor Towage Assistance",
+      "equation": "2200.00",
+      "category": "Emergency Services"
+    },
+    {
+      "token": "MOORING_FEE",
+      "name": "Vessel Berthing & Line Handlers",
+      "equation": "400.00",
+      "category": "Navigation & Port"
+    },
+    {
+      "token": "INSPECT_CERT",
+      "name": "Maritime Dangerous Goods Compliance Signoff",
+      "equation": "650.00",
+      "category": "Compliance & Legal"
+    }
+  ],
+  "invoiceTemplates": [
+    {
+      "id": "c83a9a64-0a8d-73db-85d9-aff0cc6fca11",
+      "officeId": "e3eef246-b288-7ff1-9962-1f637f7de2b7",
+      "tenantId": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+      "name": "PDA",
+      "description": "Proforma Disbursement Account for Chittagong Port calls",
+      "code": "PDA-2026-001",
+      "tag": "STANDARD",
+      "isDefault": true,
+      "status": "Active",
+      "currency": "USD",
+      "currencySymbol": "$",
+      "updatedAt": "Nov 19, 2026",
+      "createdAt": "2026-10-10",
+      "headerFields": [
+        {
+          "key": "NAME",
+          "label": "Name",
+          "value": "MV Banglar Samriddhi Port Call"
+        },
+        {
+          "key": "STATUS",
+          "label": "Status",
+          "value": "Active"
+        },
+        {
+          "key": "CLIENTID",
+          "label": "Client",
+          "value": "Apex Shipping Lines Ltd."
+        },
+        {
+          "key": "TERMINAL",
+          "label": "Terminal",
+          "value": "NCT Berth 4"
+        },
+        {
+          "key": "VOYAGE_NO",
+          "label": "Voyage No",
+          "value": "V-2026-08"
+        },
+        {
+          "key": "PORT",
+          "label": "Port",
+          "value": "Chittagong Port"
+        },
+        {
+          "key": "ARRIVAL",
+          "label": "Arrival",
+          "value": "2026-11-20"
+        },
+        {
+          "key": "NRT",
+          "label": "NRT",
+          "value": "1800"
+        },
+        {
+          "key": "BERTHING",
+          "label": "Berthing",
+          "value": "2026-11-21"
+        },
+        {
+          "key": "GRT",
+          "label": "GRT",
+          "value": "3500"
+        },
+        {
+          "key": "DEPARTURE",
+          "label": "Departure",
+          "value": "2026-11-25"
+        },
+        {
+          "key": "NAME_OF_VESSEL",
+          "label": "Name Of Vessel",
+          "value": "MV Banglar Samriddhi"
+        }
+      ],
+      "globalConstants": {
+        "DOLLAR_RATE": 121,
+        "PORT_DUES_PER_GRT": 0.31,
+        "IN_OUT_WARD": 2500,
+        "MMD": 1150,
+        "LEVY_FUND_BDT": 2000,
+        "LIGHT_DUES_PER_NRT": 12.5,
+        "NOC": 1150,
+        "WAIVER": 2500,
+        "SOURCE_TAX_RATE": 0.08
+      },
+      "localConstants": {
+        "AGENCY_BASE": 500
+      },
+      "sections": [
+        {
+          "id": "sec_port_tariff",
+          "title": "AS PER PORT TARIFF",
+          "color": "green",
+          "rows": [
+            {
+              "id": "r_port_1",
+              "token": "PORT_DUES",
+              "name": "PORT DUES",
+              "equation": "0",
+              "sl": 1,
+              "editable": "NOT EDITABLE"
+            },
+            {
+              "id": "r_port_2",
+              "token": "PILOT",
+              "name": "PILOT-1 UNIT MANDATORY PAY",
+              "equation": "1230",
+              "sl": 2,
+              "editable": "NOT EDITABLE"
+            },
+            {
+              "id": "r_port_3",
+              "token": "TUGBOAT",
+              "name": "PORT TUG HIRE 1 UNIT MANDATORY PAY",
+              "equation": "800",
+              "sl": 3,
+              "editable": "NOT EDITABLE"
+            }
+          ],
+          "charges": [
+            {
+              "id": "c_port_vat",
+              "token": "ON_1_VAT",
+              "name": "Vat",
+              "equation": "0",
+              "editable": "NOT EDITABLE"
+            }
+          ],
+          "subtotal": {
+            "token": "SEC_PORT_TARIFF_TOTAL",
+            "label": "Section Total",
+            "equation": "= PORT_DUES + PILOT + TUGBOAT"
+          }
+        },
+        {
+          "id": "sec_as_tariff",
+          "title": "AS PER TARIFF",
+          "color": "blue",
+          "rows": [
+            {
+              "id": "r_tar_1",
+              "token": "LEVY_FUND",
+              "name": "Levy Fund",
+              "equation": "16.53",
+              "sl": 4,
+              "editable": "NOT EDITABLE"
+            },
+            {
+              "id": "r_tar_2",
+              "token": "LIGHT_DUES",
+              "name": "Light Dues",
+              "equation": "0",
+              "sl": 5,
+              "editable": "NOT EDITABLE"
+            },
+            {
+              "id": "r_tar_3",
+              "token": "IN_OUT_MMD_NOC",
+              "name": "IN /OUT WARD AND MMD NOC CHARGE",
+              "equation": "30.17",
+              "sl": 6,
+              "editable": "NOT EDITABLE"
+            },
+            {
+              "id": "r_tar_4",
+              "token": "WAIVER_CLEARANCE",
+              "name": "Waiver Clearance",
+              "equation": "20.66",
+              "sl": 7,
+              "editable": "NOT EDITABLE"
+            }
+          ],
+          "charges": [],
+          "subtotal": {
+            "token": "SEC_AS_TARIFF_TOTAL",
+            "label": "Section Total",
+            "equation": "= LEVY_FUND + LIGHT_DUES + IN_OUT_MMD_NOC + WAIVER_CLEARANCE"
+          }
+        },
+        {
+          "id": "sec_private",
+          "title": "PRIVATE SERVICE",
+          "color": "orange",
+          "rows": [
+            {
+              "id": "r_pvt_1",
+              "token": "PRIVATE_PILOT",
+              "name": "PRIVATE PILOT IN/OUT WARD",
+              "equation": "0",
+              "sl": 8,
+              "editable": "NOT EDITABLE"
+            },
+            {
+              "id": "r_pvt_2",
+              "token": "TUG_BOAT",
+              "name": "TUG BOAT 2 UNITS 2200-2400 HP BERTHING & UNBERTHING",
+              "equation": "0",
+              "sl": 9,
+              "editable": "NOT EDITABLE"
+            },
+            {
+              "id": "r_pvt_3",
+              "token": "SOURCE_TAX",
+              "name": "Source Tax",
+              "equation": "0",
+              "sl": 10,
+              "editable": "NOT EDITABLE"
+            },
+            {
+              "id": "r_pvt_4",
+              "token": "AGENCY_FEE",
+              "name": "Agency Fee",
+              "equation": "0",
+              "sl": 11,
+              "editable": "NOT EDITABLE"
+            }
+          ],
+          "charges": [
+            {
+              "id": "c_pvt_st",
+              "token": "PVT_SOURCE_TAX",
+              "name": "Source Tax",
+              "equation": "0",
+              "editable": "NOT EDITABLE"
+            },
+            {
+              "id": "c_pvt_vat",
+              "token": "PVT_VAT",
+              "name": "Vat",
+              "equation": "0",
+              "editable": "NOT EDITABLE"
+            }
+          ],
+          "subtotal": {
+            "token": "SEC_PRIVATE_TOTAL",
+            "label": "Section Total",
+            "equation": "= PRIVATE_PILOT + TUG_BOAT + SOURCE_TAX + AGENCY_FEE"
+          }
+        }
+      ],
+      "grandTotal": {
+        "token": "TOTAL",
+        "label": "TOTAL",
+        "equation": "= SEC_PORT_TARIFF_TOTAL + SEC_AS_TARIFF_TOTAL + SEC_PRIVATE_TOTAL"
+      }
+    },
+    {
+      "id": "95b48295-1588-77fc-9485-58963f0ef16e",
+      "officeId": "e3eef246-b288-7ff1-9962-1f637f7de2b7",
+      "tenantId": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+      "name": "FDA",
+      "description": "Final Disbursement Account for completed vessel clearance",
+      "code": "FDA-2026-001",
+      "tag": "STANDARD",
+      "isDefault": false,
+      "status": "Active",
+      "currency": "USD",
+      "currencySymbol": "$",
+      "updatedAt": "Oct 22, 2026",
+      "createdAt": "2026-09-15",
+      "headerFields": [
+        {
+          "key": "NAME",
+          "label": "Name",
+          "value": "Final Disbursement Clearance"
+        },
+        {
+          "key": "STATUS",
+          "label": "Status",
+          "value": "Completed"
+        },
+        {
+          "key": "CLIENTID",
+          "label": "Client",
+          "value": "Apex Shipping Lines Ltd."
+        },
+        {
+          "key": "TERMINAL",
+          "label": "Terminal",
+          "value": "NCT Berth 4"
+        },
+        {
+          "key": "VOYAGE_NO",
+          "label": "Voyage No",
+          "value": "V-2026-07"
+        },
+        {
+          "key": "PORT",
+          "label": "Port",
+          "value": "Chittagong Port"
+        },
+        {
+          "key": "ARRIVAL",
+          "label": "Arrival",
+          "value": "2026-10-18"
+        },
+        {
+          "key": "NRT",
+          "label": "NRT",
+          "value": "2100"
+        },
+        {
+          "key": "BERTHING",
+          "label": "Berthing",
+          "value": "2026-10-19"
+        },
+        {
+          "key": "GRT",
+          "label": "GRT",
+          "value": "4200"
+        },
+        {
+          "key": "DEPARTURE",
+          "label": "Departure",
+          "value": "2026-10-22"
+        },
+        {
+          "key": "NAME_OF_VESSEL",
+          "label": "Name Of Vessel",
+          "value": "MV Banglar Agradoot"
+        }
+      ],
+      "globalConstants": {
+        "DOLLAR_RATE": 121,
+        "PORT_DUES_PER_GRT": 0.31,
+        "IN_OUT_WARD": 2500,
+        "MMD": 1150
+      },
+      "localConstants": {},
+      "sections": [
+        {
+          "id": "sec_fda_port",
+          "title": "AS PER PORT TARIFF",
+          "color": "green",
+          "rows": [
+            {
+              "id": "r_fda_1",
+              "token": "FDA_PORT_DUES",
+              "name": "PORT DUES",
+              "equation": "1302",
+              "sl": 1,
+              "editable": "NOT EDITABLE"
+            },
+            {
+              "id": "r_fda_2",
+              "token": "FDA_PILOT",
+              "name": "PILOT-1 UNIT MANDATORY PAY",
+              "equation": "1230",
+              "sl": 2,
+              "editable": "NOT EDITABLE"
+            }
+          ],
+          "charges": [],
+          "subtotal": {
+            "token": "SEC_FDA_PORT_TOTAL",
+            "label": "Section Total",
+            "equation": "= FDA_PORT_DUES + FDA_PILOT"
+          }
+        }
+      ],
+      "grandTotal": {
+        "token": "TOTAL",
+        "label": "TOTAL",
+        "equation": "= SEC_FDA_PORT_TOTAL"
+      }
+    },
+    {
+      "id": "13911ac7-e9bd-7560-a41f-e0c509a0ec6a",
+      "officeId": "e3eef246-b288-7ff1-9962-1f637f7de2b7",
+      "tenantId": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+      "name": "expense1",
+      "description": "Standard operational field expense billing",
+      "code": "EXPENSE1-2026-001",
+      "tag": "STANDARD",
+      "isDefault": false,
+      "status": "Active",
+      "currency": "USD",
+      "currencySymbol": "$",
+      "updatedAt": "Oct 22, 2026",
+      "createdAt": "2026-09-20",
+      "headerFields": [
+        {
+          "key": "NAME",
+          "label": "Name",
+          "value": "Fleet Expense Allocation"
+        },
+        {
+          "key": "STATUS",
+          "label": "Status",
+          "value": "Active"
+        },
+        {
+          "key": "CLIENTID",
+          "label": "Client",
+          "value": "General Port Fleet"
+        },
+        {
+          "key": "TERMINAL",
+          "label": "Terminal",
+          "value": "Fleet Anchorage B"
+        },
+        {
+          "key": "VOYAGE_NO",
+          "label": "Voyage No",
+          "value": "EXP-2026-03"
+        },
+        {
+          "key": "PORT",
+          "label": "Port",
+          "value": "Chittagong Port"
+        },
+        {
+          "key": "ARRIVAL",
+          "label": "Arrival",
+          "value": "2026-10-15"
+        },
+        {
+          "key": "NRT",
+          "label": "NRT",
+          "value": "950"
+        },
+        {
+          "key": "BERTHING",
+          "label": "Berthing",
+          "value": "2026-10-16"
+        },
+        {
+          "key": "GRT",
+          "label": "GRT",
+          "value": "1850"
+        },
+        {
+          "key": "DEPARTURE",
+          "label": "Departure",
+          "value": "2026-10-22"
+        },
+        {
+          "key": "NAME_OF_VESSEL",
+          "label": "Name Of Vessel",
+          "value": "MT Chittagong Pioneer"
+        }
+      ],
+      "globalConstants": {
+        "DOLLAR_RATE": 121
+      },
+      "localConstants": {},
+      "sections": [
+        {
+          "id": "sec_exp_1",
+          "title": "OPERATIONAL EXPENSES",
+          "color": "blue",
+          "rows": [
+            {
+              "id": "r_exp_1",
+              "token": "FUEL_COST",
+              "name": "Tugboat Marine Diesel Bunkering",
+              "equation": "2400",
+              "sl": 1,
+              "editable": "EDITABLE"
+            },
+            {
+              "id": "r_exp_2",
+              "token": "CREW_ALLOW",
+              "name": "Deck Crew Shift Allowance",
+              "equation": "650",
+              "sl": 2,
+              "editable": "EDITABLE"
+            }
+          ],
+          "charges": [],
+          "subtotal": {
+            "token": "SEC_EXP_TOTAL",
+            "label": "Section Total",
+            "equation": "= FUEL_COST + CREW_ALLOW"
+          }
+        }
+      ],
+      "grandTotal": {
+        "token": "TOTAL",
+        "label": "TOTAL",
+        "equation": "= SEC_EXP_TOTAL"
+      }
+    },
+    {
+      "id": "31464009-c301-70e6-8f83-95e257b181d3",
+      "officeId": "e3eef246-b288-7ff1-9962-1f637f7de2b7",
+      "tenantId": "67df83d2-b145-7b69-9f54-43ab8bd6e194",
+      "name": "template11",
+      "description": "Standard container freight retainer billing",
+      "code": "INV-26-001",
+      "tag": "STANDARD",
+      "isDefault": false,
+      "status": "Active",
+      "currency": "USD",
+      "currencySymbol": "$",
+      "updatedAt": "Nov 19, 2026",
+      "createdAt": "2026-10-01",
+      "headerFields": [
+        {
+          "key": "NAME",
+          "label": "Name",
+          "value": "Container Freight Retainer"
+        },
+        {
+          "key": "STATUS",
+          "label": "Status",
+          "value": "Active"
+        },
+        {
+          "key": "CLIENTID",
+          "label": "Client",
+          "value": "Pacific Ocean Transport Inc."
+        },
+        {
+          "key": "TERMINAL",
+          "label": "Terminal",
+          "value": "CCT Berth 2"
+        },
+        {
+          "key": "VOYAGE_NO",
+          "label": "Voyage No",
+          "value": "V-2026-11"
+        },
+        {
+          "key": "PORT",
+          "label": "Port",
+          "value": "Chittagong Port"
+        },
+        {
+          "key": "ARRIVAL",
+          "label": "Arrival",
+          "value": "2026-11-12"
+        },
+        {
+          "key": "NRT",
+          "label": "NRT",
+          "value": "2400"
+        },
+        {
+          "key": "BERTHING",
+          "label": "Berthing",
+          "value": "2026-11-13"
+        },
+        {
+          "key": "GRT",
+          "label": "GRT",
+          "value": "4800"
+        },
+        {
+          "key": "DEPARTURE",
+          "label": "Departure",
+          "value": "2026-11-18"
+        },
+        {
+          "key": "NAME_OF_VESSEL",
+          "label": "Name Of Vessel",
+          "value": "MV Pacific Voyager"
+        }
+      ],
+      "globalConstants": {
+        "DOLLAR_RATE": 121
+      },
+      "localConstants": {},
+      "sections": [
+        {
+          "id": "sec_t11_1",
+          "title": "AS PER TARIFF",
+          "color": "green",
+          "rows": [
+            {
+              "id": "r_t11_1",
+              "token": "RETAINER_FEE",
+              "name": "Quarterly Terminal Access Retainer",
+              "equation": "5000",
+              "sl": 1,
+              "editable": "EDITABLE"
+            }
+          ],
+          "charges": [],
+          "subtotal": {
+            "token": "SEC_T11_TOTAL",
+            "label": "Section Total",
+            "equation": "= RETAINER_FEE"
+          }
+        }
+      ],
+      "grandTotal": {
+        "token": "TOTAL",
+        "label": "TOTAL",
+        "equation": "= SEC_T11_TOTAL"
+      }
+    }
+  ],
+  "subscriptionPlans": [
+    {
+      "id": "384cb504-1e05-7395-9a58-ee0f04870a3d",
+      "key": "Starter",
+      "name": "Starter",
+      "tagline": "Ideal for small offices, individual freight operators, and pilot deployments.",
+      "badge": "",
+      "monthlyPrice": 49,
+      "annualPrice": 39,
+      "isPopular": false,
+      "isCustom": false,
+      "quotas": {
+        "offices": 2,
+        "staff": 10,
+        "clients": 50,
+        "storageGB": 15,
+        "invoicesPerMonth": 200
+      },
+      "entitlements": [
+        {
+          "name": "Up to 2 Regional Offices",
+          "included": true
+        },
+        {
+          "name": "10 Staff Seats & RBAC",
+          "included": true
+        },
+        {
+          "name": "Standard Invoice Templates (up to 3)",
+          "included": true
+        },
+        {
+          "name": "Operational Files Management (15 GB)",
+          "included": true
+        },
+        {
+          "name": "Standard Email & Ticket Support (24h)",
+          "included": true
+        },
+        {
+          "name": "30-Day Audit Trail Log Retention",
+          "included": true
+        },
+        {
+          "name": "Advanced Dynamic Formula Invoicing",
+          "included": false
+        },
+        {
+          "name": "Multi-Currency & Real-Time FX Conversion",
+          "included": false
+        },
+        {
+          "name": "Custom RBAC Role Matrix Builder",
+          "included": false
+        },
+        {
+          "name": "REST API & Webhooks Access",
+          "included": false
+        },
+        {
+          "name": "Custom Domain & Tenant White-labeling",
+          "included": false
+        },
+        {
+          "name": "Dedicated Account Manager & 99.99% SLA",
+          "included": false
+        }
+      ]
+    },
+    {
+      "id": "651f8479-2e68-7dc4-80ca-53a45991942e",
+      "key": "Standard",
+      "name": "Standard",
+      "tagline": "Designed for growing logistics firms scaling multi-office regional operations.",
+      "badge": "",
+      "monthlyPrice": 149,
+      "annualPrice": 119,
+      "isPopular": false,
+      "isCustom": false,
+      "quotas": {
+        "offices": 6,
+        "staff": 35,
+        "clients": 250,
+        "storageGB": 100,
+        "invoicesPerMonth": 1500
+      },
+      "entitlements": [
+        {
+          "name": "Up to 6 Regional Offices",
+          "included": true
+        },
+        {
+          "name": "35 Staff Seats with Granular Permissions",
+          "included": true
+        },
+        {
+          "name": "Standard & Sectioned Invoice Templates",
+          "included": true
+        },
+        {
+          "name": "Operational Files & Cargo Manifests (100 GB)",
+          "included": true
+        },
+        {
+          "name": "Priority Support (8-hour SLA response)",
+          "included": true
+        },
+        {
+          "name": "90-Day Audit Trail Log Retention",
+          "included": true
+        },
+        {
+          "name": "Advanced Dynamic Formula Invoicing",
+          "included": true
+        },
+        {
+          "name": "Multi-Currency & Real-Time FX Conversion",
+          "included": true
+        },
+        {
+          "name": "Custom RBAC Role Matrix Builder",
+          "included": false
+        },
+        {
+          "name": "REST API & Webhooks Access",
+          "included": false
+        },
+        {
+          "name": "Custom Domain & Tenant White-labeling",
+          "included": false
+        },
+        {
+          "name": "Dedicated Account Manager & 99.99% SLA",
+          "included": false
+        }
+      ]
+    },
+    {
+      "id": "2120d679-3788-796b-82d3-a7497d6f776a",
+      "key": "Professional",
+      "name": "Professional",
+      "tagline": "Full operational suite for established commercial maritime & freight carriers.",
+      "badge": "Most Popular",
+      "monthlyPrice": 349,
+      "annualPrice": 279,
+      "isPopular": true,
+      "isCustom": false,
+      "quotas": {
+        "offices": 20,
+        "staff": 120,
+        "clients": 1500,
+        "storageGB": 500,
+        "invoicesPerMonth": 8000
+      },
+      "entitlements": [
+        {
+          "name": "Up to 20 Regional Offices & Port Depots",
+          "included": true
+        },
+        {
+          "name": "120 Staff Seats with Custom Role Matrices",
+          "included": true
+        },
+        {
+          "name": "Unlimited Custom Formula Invoice Templates",
+          "included": true
+        },
+        {
+          "name": "Operational Files & Customs Archive (500 GB)",
+          "included": true
+        },
+        {
+          "name": "Expedited 24/7 Priority Support (2h response)",
+          "included": true
+        },
+        {
+          "name": "1-Year Comprehensive Immutable Audit Trail",
+          "included": true
+        },
+        {
+          "name": "Advanced Dynamic Formula Invoicing",
+          "included": true
+        },
+        {
+          "name": "Multi-Currency & Real-Time FX Conversion",
+          "included": true
+        },
+        {
+          "name": "Custom RBAC Role Matrix Builder",
+          "included": true
+        },
+        {
+          "name": "REST API & Automated Webhooks Integration",
+          "included": true
+        },
+        {
+          "name": "Custom Domain & Tenant White-labeling",
+          "included": false
+        },
+        {
+          "name": "Dedicated Account Manager & 99.99% SLA",
+          "included": false
+        }
+      ]
+    },
+    {
+      "id": "cb0ea542-7dba-75fc-9dd1-3a225d62e72c",
+      "key": "Enterprise",
+      "name": "Enterprise",
+      "tagline": "Bespoke infrastructure, dedicated cluster compliance, and enterprise SLAs.",
+      "badge": "Enterprise Grade",
+      "monthlyPrice": 899,
+      "annualPrice": 719,
+      "isPopular": false,
+      "isCustom": false,
+      "quotas": {
+        "offices": 999,
+        "staff": 9999,
+        "clients": 99999,
+        "storageGB": 5000,
+        "invoicesPerMonth": 99999
+      },
+      "entitlements": [
+        {
+          "name": "Unlimited Regional Offices, Depots & Terminals",
+          "included": true
+        },
+        {
+          "name": "Unlimited Staff Seats & Global SSO (SAML/Okta)",
+          "included": true
+        },
+        {
+          "name": "Unlimited Custom Invoicing & Automated Billing Runs",
+          "included": true
+        },
+        {
+          "name": "Dedicated Secure Cloud Storage (5+ TB)",
+          "included": true
+        },
+        {
+          "name": "Dedicated Technical Account Manager & 15m SLA",
+          "included": true
+        },
+        {
+          "name": "Unlimited Immutable Audit Log & Compliance Vault",
+          "included": true
+        },
+        {
+          "name": "Advanced Dynamic Formula Invoicing",
+          "included": true
+        },
+        {
+          "name": "Multi-Currency & Real-Time FX Conversion",
+          "included": true
+        },
+        {
+          "name": "Custom RBAC Role Matrix Builder",
+          "included": true
+        },
+        {
+          "name": "Full REST API & High-Throughput Event Streams",
+          "included": true
+        },
+        {
+          "name": "Custom Domain, SSL & Tenant White-labeling",
+          "included": true
+        },
+        {
+          "name": "99.99% Uptime SLA & Custom DPA/ISO Contracts",
+          "included": true
+        }
+      ]
+    }
+  ]
+}

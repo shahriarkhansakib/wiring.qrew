@@ -328,21 +328,27 @@ describe("data-layer import rule", () => {
   });
 
   describe("error cases", () => {
-    it("fails on the data store and the store hook, pointing to @/api", async () => {
-      for (const statement of [DATA_STORE_IMPORT, STORE_HOOK_IMPORT]) {
+    it("fails on the data store, sub-modules, repository and the store hook, pointing to @/api", async () => {
+      for (const statement of [
+        DATA_STORE_IMPORT,
+        'export { LocalStorageQrewRepository } from "@/lib/repository";',
+        'export { getTenants } from "@/lib/store/tenancy/tenants";',
+        STORE_HOOK_IMPORT,
+      ]) {
         const messages = await lintImport(statement, "src/features/demo/DemoView.tsx");
-        expect(messages).toHaveLength(1);
+        expect(messages, statement).toHaveLength(1);
         expect(messages[0].message).toContain("@/api");
       }
     });
 
-    it("fails on seed data, by alias or relative path, pointing to @/api", async () => {
+    it("fails on seed data and seed sub-modules, by alias or relative path, pointing to @/api", async () => {
       for (const file of [
         "src/features/demo/DemoView.tsx",
         "src/features/platform/legacy-tenant-actions.tsx",
       ]) {
         for (const statement of [
           SEED_DATA_IMPORT,
+          'export { TENANCY_SEED } from "@/lib/seed/tenancy";',
           'export { DEFAULT_DATA } from "../../lib/seed-data";',
         ]) {
           const messages = await lintImport(statement, file);

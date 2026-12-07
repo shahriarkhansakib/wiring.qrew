@@ -41,7 +41,7 @@ const HEX_COLOR_RESTRICTION = {
 // Data layer: screens use the `@/api` hooks, never the browser store.
 // The globs match both the `@/` alias and relative paths.
 const DATA_STORE_RESTRICTION = {
-  group: ["**/lib/data-store"],
+  group: ["**/lib/data-store", "**/lib/repository", "**/lib/store", "**/lib/store/**"],
   message:
     "Screens must not import the data store; use the `@/api` hooks (types come from `@/lib/types`).",
 };
@@ -53,7 +53,7 @@ const STORE_PROVIDER_RESTRICTION = {
 };
 
 const SEED_DATA_RESTRICTION = {
-  group: ["**/lib/seed-data"],
+  group: ["**/lib/seed-data", "**/lib/seed", "**/lib/seed/**"],
   message:
     "Screens must not read seed data, which skips the API; use the `@/api` hooks (types come from `@/lib/types`).",
 };
