@@ -4,6 +4,7 @@ import React, { useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
+import { Button } from "@/components/ui";
 import { routes } from "@/lib/routes";
 import { uuidToLegacyId } from "@/mocks/ids";
 import {
@@ -83,9 +84,9 @@ export function useLegacyTenantActions() {
         title: `Organization Information: ${tenant.name}`,
         body: <OwnerProfileModalContent tenantId={legacyId} />,
         footer: (
-          <button type="button" className="btn btn-secondary" onClick={closeModal}>
+          <Button variant="secondary" onClick={closeModal}>
             Close
-          </button>
+          </Button>
         ),
       });
     },

@@ -11,7 +11,7 @@ import {
 import type { PlatformTenantListItemDto, PlatformTenantOfficeDto } from "@/contracts";
 import { StatusBadge } from "@/components/ui/Badges";
 import { QrewIcon } from "@/components/ui/Icons";
-import { Alert, Button, Skeleton } from "@/components/ui";
+import { Alert, Button, Input, Select, Skeleton } from "@/components/ui";
 import { routes } from "@/lib/routes";
 import { useLegacyTenantActions } from "./legacy-tenant-actions";
 
@@ -58,7 +58,7 @@ function TenantListSkeleton() {
           <div className="tree-tenant-row">
             <div className="tree-col-identity">
               <Skeleton variant="circle" width="var(--icon-lg)" height="var(--icon-lg)" />
-              <div className="tree-title-group" style={{ flex: 1 }}>
+              <div className="tree-title-group tenant-skeleton-title">
                 <Skeleton width="60%" />
                 <Skeleton width="40%" />
               </div>
@@ -212,16 +212,8 @@ export function PlatformTenantsView() {
           />
         ) : null}
         {filteredTenants.length === 0 ? (
-          <div
-            style={{
-              padding: "32px 24px",
-              background: "var(--bg-surface)",
-              border: "1px dashed var(--border-default)",
-              borderRadius: "var(--radius-md)",
-              textAlign: "center",
-            }}
-          >
-            <span style={{ color: "var(--text-muted)", fontSize: "13.5px" }}>
+          <div className="tenant-list-nomatch">
+            <span className="tenant-list-nomatch-text">
               {filter ? `No organizations match "${filter}"` : "No tenant organizations found."}
             </span>
           </div>
@@ -262,32 +254,24 @@ export function PlatformTenantsView() {
 
     if (filteredOffices.length === 0) {
       return (
-        <div
-          style={{
-            padding: "14px 18px",
-            background: "var(--bg-surface)",
-            border: "1px dashed var(--border-default)",
-            borderRadius: "var(--radius-sm)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <span style={{ color: "var(--text-muted)", fontSize: "12.5px" }}>
+        <div className="tenant-offices-empty">
+          <span className="tenant-offices-empty-text">
             {filter
               ? `No offices match "${filter}"`
               : "No offices created yet under this organization."}
           </span>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm create-office-tenant-btn"
+          <Button
+            variant="secondary"
+            size="sm"
+            className="create-office-tenant-btn"
+            leftIcon={<QrewIcon name="plus" />}
             onClick={(e) => {
               e.stopPropagation();
               actions.openCreateOffice(t);
             }}
           >
-            <QrewIcon name="plus" /> Add Office
-          </button>
+            Add Office
+          </Button>
         </div>
       );
     }
@@ -350,15 +334,17 @@ export function PlatformTenantsView() {
                 <QrewIcon name="settings" />
               </Link>
             ) : (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
                 className="action-icon-btn office-config-btn"
                 title="Office Config is unavailable for this office"
                 aria-label="Office Config unavailable"
                 disabled
               >
                 <QrewIcon name="settings" />
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -387,8 +373,8 @@ export function PlatformTenantsView() {
           }}
         >
           <div className="tree-col-identity">
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               className="tree-folder-toggle-btn"
               title={isTenantExpanded ? "Click to collapse offices" : "Click to expand offices"}
               aria-label={isTenantExpanded ? "Collapse offices" : "Expand offices"}
@@ -404,7 +390,7 @@ export function PlatformTenantsView() {
               <span className="tree-folder-icon" aria-hidden="true">
                 <QrewIcon name={isTenantExpanded ? "folderOpen" : "folderClosed"} />
               </span>
-            </button>
+            </Button>
             <div className="tree-title-group">
               <span className="tree-entity-name tree-tenant-text" title={t.name}>
                 {t.name}
@@ -420,8 +406,8 @@ export function PlatformTenantsView() {
               <QrewIcon name="users" />
             </span>
             <span className="tree-meta-label">Owner:</span>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               className="tree-owner-link"
               title={`View profile details of ${t.ownerName || "the owner"}`}
               onClick={(e) => {
@@ -430,7 +416,7 @@ export function PlatformTenantsView() {
               }}
             >
               {t.ownerName || "Not assigned"}
-            </button>
+            </Button>
           </div>
 
           <div className="tree-col-stats">
@@ -461,8 +447,10 @@ export function PlatformTenantsView() {
           </div>
 
           <div className="tree-col-actions" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
               className="action-icon-btn edit-tenant-btn"
               title="Edit Organization"
               aria-label="Edit Organization"
@@ -472,9 +460,11 @@ export function PlatformTenantsView() {
               }}
             >
               <QrewIcon name="edit" />
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
               className="action-icon-btn warning suspend-tenant-btn"
               title="Suspend Organization"
               aria-label="Suspend Organization"
@@ -484,7 +474,7 @@ export function PlatformTenantsView() {
               }}
             >
               <QrewIcon name="pause" />
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -497,96 +487,62 @@ export function PlatformTenantsView() {
 
   return (
     <>
-      <div className="page-header" style={{ marginBottom: "20px" }}>
+      <div className="page-header tenant-page-header">
         <div className="page-title-group">
           <h1 className="page-title">All Tenants</h1>
         </div>
-        <div
-          className="page-actions"
-          style={{ display: "flex", alignItems: "center", gap: "10px" }}
-        >
+        <div className="page-actions tenant-page-actions">
           <Link
             href={routes.platform("archive")}
-            className="btn btn-secondary"
+            className="btn btn-secondary tenant-archive-link"
             id="btn-view-archive"
             title="View Suspended & Archived Organizations"
-            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
           >
             <QrewIcon name="archive" />
             <span>Archive</span>
             {suspendedCount > 0 ? (
-              <span
-                className="badge badge-suspended"
-                style={{ padding: "1px 6px", fontSize: "11px", lineHeight: 1.2 }}
-              >
+              <span className="badge badge-suspended tenant-archive-count">
                 {suspendedCount}
               </span>
             ) : null}
           </Link>
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
             id="btn-create-tenant"
+            leftIcon={<QrewIcon name="plus" />}
             onClick={actions.openCreateTenant}
           >
-            <QrewIcon name="plus" /> Create Tenant
-          </button>
+            Create Tenant
+          </Button>
         </div>
       </div>
 
       <div className="tree-view-wrapper">
         <div className="tree-toolbar">
-          <div
-            className="tree-toolbar-left"
-            style={{ display: "flex", alignItems: "center", gap: "12px", flex: 1, maxWidth: "540px" }}
-          >
-            <div className="tree-search-wrap" style={{ flex: 1 }}>
-              <span className="tree-search-icon">
-                <QrewIcon name="search" />
-              </span>
-              <input
-                type="text"
-                className="tree-search-input"
-                id="tenant-tree-search"
-                placeholder="Search offices, IDs, or locations..."
-                aria-label="Search tenants, offices, IDs or locations"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
-            <select
-              className="select-filter"
+          <div className="tree-toolbar-left tenant-toolbar-left">
+            <Input
+              type="search"
+              size="sm"
+              id="tenant-tree-search"
+              containerClassName="tenant-toolbar-search"
+              leftIcon={<QrewIcon name="search" />}
+              placeholder="Search offices, IDs, or locations..."
+              aria-label="Search tenants, offices, IDs or locations"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+            <Select
+              size="sm"
               id="tenant-tree-status-filter"
+              containerClassName="tenant-toolbar-filter"
               aria-label="Filter tenants by status"
-              style={{
-                minWidth: "130px",
-                height: "34px",
-                padding: "4px 10px",
-                fontSize: "12.5px",
-              }}
+              options={[...STATUS_FILTER_OPTIONS]}
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-            >
-              {STATUS_FILTER_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+            />
           </div>
 
           <div className="tree-toolbar-actions">
-            <span
-              className="tree-meta-badge"
-              id="tenants-stats-badge"
-              style={{
-                background: "var(--bg-subtle)",
-                color: "var(--text-muted)",
-                border: "1px solid var(--border-default)",
-                fontSize: "12px",
-                padding: "5px 10px",
-              }}
-            >
+            <span className="tree-meta-badge tenant-stats-badge" id="tenants-stats-badge">
               {filteredTenants.length} Tenant{filteredTenants.length === 1 ? "" : "s"} •{" "}
               {totalOfficesCount} Offices
             </span>

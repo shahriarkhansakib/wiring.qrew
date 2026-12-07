@@ -169,11 +169,6 @@
       "count": 28
     }
   },
-  "src/features/platform/PlatformTenantsView.tsx": {
-    "no-restricted-syntax": {
-      "count": 21
-    }
-  },
   "src/features/platform/TenantModals.tsx": {
     "no-restricted-syntax": {
       "count": 74

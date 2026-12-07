@@ -1348,6 +1348,128 @@ html[data-mode="dark"] .modal-overlay {
   color: var(--text-muted);
 }
 
+.tenant-page-header {
+  margin-bottom: var(--space-5);
+}
+
+.tenant-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2-5);
+}
+
+.tenant-archive-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.tenant-archive-count {
+  padding: 0 var(--space-1-5);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-lh);
+}
+
+.tenant-toolbar-left {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  max-width: 540px;
+}
+
+/* .qrew-ui-field is width: 100%; size the two fields so they share one row. */
+.qrew-ui-field.tenant-toolbar-search {
+  /* flex-basis stays auto: the mobile toolbar stacks as a column, where a basis is a height. */
+  flex: 1 1 auto;
+  width: auto;
+  min-width: min(200px, 100%);
+}
+
+.qrew-ui-field.tenant-toolbar-filter {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 130px;
+}
+
+.tenant-stats-badge {
+  padding: var(--space-1) var(--space-2-5);
+  font-size: var(--type-sm-size);
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+}
+
+.tenant-skeleton-title {
+  flex: 1;
+}
+
+.tenant-list-nomatch {
+  padding: var(--space-8) var(--space-6);
+  text-align: center;
+  background: var(--bg-surface);
+  border: 1px dashed var(--border-default);
+  border-radius: var(--radius-md);
+}
+
+.tenant-list-nomatch-text {
+  font-size: var(--type-table-size);
+  color: var(--text-muted);
+}
+
+.tenant-offices-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-surface);
+  border: 1px dashed var(--border-default);
+  border-radius: var(--radius-sm);
+}
+
+.tenant-offices-empty-text {
+  font-size: var(--type-sm-size);
+  color: var(--text-muted);
+}
+
+/* Tree buttons rendered with the Button primitive keep the tree's compact look. */
+.qrew-ui-btn.tree-folder-toggle-btn {
+  height: auto;
+  padding: var(--space-1) var(--space-1-5);
+  gap: var(--space-1-5);
+  color: inherit;
+}
+
+.qrew-ui-btn.tree-owner-link {
+  height: auto;
+  padding: 0;
+  font-size: var(--type-sm-size);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  background: transparent;
+  border: none;
+}
+
+.qrew-ui-btn.tree-owner-link:hover:not(:disabled) {
+  color: var(--text-link);
+  background: transparent;
+}
+
+.qrew-ui-btn.action-icon-btn {
+  color: var(--text-muted);
+}
+
+.qrew-ui-btn.action-icon-btn.warning:hover:not(:disabled) {
+  color: var(--status-warning-text);
+  background-color: var(--status-warning-bg);
+  border-color: var(--status-warning-border);
+}
+
 .action-icon-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
