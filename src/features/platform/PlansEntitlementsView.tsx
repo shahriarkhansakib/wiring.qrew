@@ -26,7 +26,7 @@ function formatCount(amount: number): string {
 
 /** `$1,200 · ৳50,000`: one sum per currency, never mixed. */
 function formatTotals(totals: Map<string, number>): string {
-  if (totals.size === 0) return formatMoney(0, "USD");
+  if (totals.size === 0) return "—";
   return [...totals.entries()].map(([currency, minor]) => formatMoney(minor, currency)).join(" · ");
 }
 

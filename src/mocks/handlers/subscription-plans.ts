@@ -14,7 +14,7 @@ import {
   type SubscriptionPlanListResponse,
   type SubscriptionPlanTenantListResponse,
 } from "@/contracts";
-import type { DataStore } from "@/lib/data-store";
+import { normalizePlanCurrency, type DataStore } from "@/lib/data-store";
 import { minorToMajorNumber } from "@/lib/money";
 import type { SubscriptionPlan } from "@/lib/types";
 import { getMockDb, notifyMockDbChanged } from "../db";
@@ -231,7 +231,7 @@ export const subscriptionPlanHandlers = [
       return errorResponse(400, CODES.builtInImmutable, "Built-in plans keep their name and key", details);
     }
 
-    const currentCurrency = plan.currency || "USD";
+    const currentCurrency = normalizePlanCurrency(plan.currency);
     const currency = input.currency ?? currentCurrency;
     if (currency !== currentCurrency) {
       const missing = (["monthlyPriceMinor", "annualPriceMinor"] as const).filter(

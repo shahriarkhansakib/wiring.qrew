@@ -54,7 +54,13 @@ export const CurrencyCodeSchema = z
 export type CurrencyCode = z.infer<typeof CurrencyCodeSchema>;
 
 /**
- * An amount in integer minor units (poisha, cents), never a float. Fractions of a minor unit
- * and negatives are rejected.
+ * The largest amount the API accepts: 10^12 minor units (10 billion USD, 1 trillion JPY). It
+ * keeps every amount, and sums of many amounts, far inside Number.MAX_SAFE_INTEGER.
  */
-export const MinorAmountSchema = z.int().min(0);
+export const MAX_MINOR_AMOUNT = 1_000_000_000_000;
+
+/**
+ * An amount in integer minor units (poisha, cents), never a float. Fractions of a minor unit,
+ * negatives and amounts above MAX_MINOR_AMOUNT are rejected.
+ */
+export const MinorAmountSchema = z.int().min(0).max(MAX_MINOR_AMOUNT);

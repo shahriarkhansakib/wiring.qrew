@@ -5,6 +5,7 @@ import {
   type OfficePageId,
   type OfficeWorkspaceConfig,
 } from "./office-sections-config";
+import { isCurrencyCode } from "@/contracts/proposed/currency";
 import { DEFAULT_DATA, STORAGE_KEY } from "./seed-data";
 import type {
   AuditLogEntry,
@@ -48,12 +49,15 @@ function normalizePlanHexColor(raw?: string | null): string {
   return /^#[0-9a-f]{6}$/i.test(s) ? s.toUpperCase() : "";
 }
 
-/** Plan currency: an upper-case 3-letter code, USD when missing (plans saved before #16). */
+/**
+ * Plan currency: a circulating ISO 4217 code (src/contracts/proposed/currency.ts). Missing
+ * (plans saved before #16), unknown or withdrawn codes read as USD.
+ */
 export const DEFAULT_PLAN_CURRENCY = "USD";
 
-function normalizePlanCurrency(raw?: string | null): string {
+export function normalizePlanCurrency(raw?: string | null): string {
   const s = String(raw || "").trim().toUpperCase();
-  return /^[A-Z]{3}$/.test(s) ? s : DEFAULT_PLAN_CURRENCY;
+  return isCurrencyCode(s) ? s : DEFAULT_PLAN_CURRENCY;
 }
 
 function upgradeLegacyOfficeRoles(officeRoles?: RoleDefinition[]): RoleDefinition[] {
@@ -2179,19 +2183,23 @@ export class DataStore {
   }
 
   /**
-   * Restores the built-in plans and deletes every custom plan. Tenants on a plan that no longer
-   * exists move to Enterprise (or the first built-in plan), so no tenant points at a missing plan.
+   * Restores the built-in plans and deletes every custom plan. Tenants on a deleted custom plan
+   * move to Enterprise (or the first built-in plan); other tenants keep their plan.
    */
   resetSubscriptionPlans(): SubscriptionPlan[] {
+    const previous = this.data.subscriptionPlans || [];
     this.data.subscriptionPlans = clone(DEFAULT_DATA.subscriptionPlans || []);
-    const keys = new Set(this.data.subscriptionPlans.map((p) => p.key.toLowerCase()));
+    const builtInKeys = new Set(this.data.subscriptionPlans.map((p) => p.key.toLowerCase()));
+    const deletedKeys = new Set(
+      previous.map((p) => p.key.toLowerCase()).filter((key) => !builtInKeys.has(key))
+    );
     const fallbackKey =
       this.data.subscriptionPlans.find((p) => p.key.toLowerCase() === "enterprise")?.key ||
       this.data.subscriptionPlans[0]?.key ||
       "Enterprise";
     let reassignedCount = 0;
     (this.data.tenants || []).forEach((t) => {
-      if (!keys.has((t.plan || "").toLowerCase())) {
+      if (deletedKeys.has((t.plan || "").toLowerCase())) {
         t.plan = fallbackKey;
         reassignedCount += 1;
       }

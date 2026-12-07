@@ -163,7 +163,7 @@ export function PlanTenantsPanel({
           <div className="plan-tenants-group-header">
             <div className="plan-tenants-group-identity">
               <Badge variant={plan.isPopular ? "accent" : "neutral"}>
-                {plan.isPopular ? "★ " : ""}
+                {plan.isPopular ? <span aria-hidden="true">★ </span> : null}
                 {plan.name}
               </Badge>
               <span className="plan-tenants-fee">
@@ -182,6 +182,7 @@ export function PlanTenantsPanel({
                 size="sm"
                 leftIcon={<QrewIcon name="edit" />}
                 onClick={() => onEditPlan(plan)}
+                aria-label={`Edit ${plan.name}`}
               >
                 Edit Tier
               </Button>

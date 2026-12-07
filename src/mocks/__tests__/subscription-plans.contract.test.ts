@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { api, ApiError } from "@/api";
 import {
   ApiErrorSchema,
+  MAX_MINOR_AMOUNT,
   SUBSCRIPTION_PLAN_ERROR_CODES as CODES,
   SubscriptionPlanDtoSchema,
   SubscriptionPlanListResponseSchema,
@@ -12,6 +13,7 @@ import {
 } from "@/contracts";
 import { legacyIdToUuid } from "../ids";
 import { setMockControls } from "../inject";
+import { toSubscriptionPlanDto } from "../mappers";
 import { server } from "../node";
 import { rawRequest, TEST_API_BASE_URL, setupMockApi } from "./helpers";
 
@@ -162,22 +164,53 @@ describe("GET /api/v1/platform/subscription-plans", () => {
 });
 
 describe("GET /api/v1/platform/subscription-plans/{planId}", () => {
-  it("returns one plan that parses with the contract", async () => {
-    const { status, body } = await rawRequest(`${PLANS}/${ENTERPRISE_UUID}`);
-    expect(status).toBe(200);
-    expect(SubscriptionPlanDtoSchema.parse(body).key).toBe("Enterprise");
+  describe("happy paths", () => {
+    it("returns one plan that parses with the contract", async () => {
+      const { status, body } = await rawRequest(`${PLANS}/${ENTERPRISE_UUID}`);
+      expect(status).toBe(200);
+      expect(SubscriptionPlanDtoSchema.parse(body).key).toBe("Enterprise");
+    });
   });
 
-  it("answers 404 PLAN_NOT_FOUND for a UUID no plan has", async () => {
-    const { status, body } = await rawRequest(`${PLANS}/${UNKNOWN_UUID}`);
-    expect(status).toBe(404);
-    expect(envelope(body).code).toBe(CODES.notFound);
+  describe("edge cases", () => {
+    it("reads old-store data the contract would reject as valid values", async () => {
+      // An unknown currency, an out-of-range quota and an empty feature name in localStorage.
+      getStore().updateSubscriptionPlan("plan_starter", {
+        quotas: { clients: 5_000_000, staff: 0 },
+        entitlements: [
+          { name: "  ", included: true },
+          { name: "Kept", included: true },
+        ],
+      });
+      const { status, body } = await rawRequest(`${PLANS}/${STARTER_UUID}`);
+      expect(status).toBe(200);
+      const plan = SubscriptionPlanDtoSchema.parse(body);
+      expect(plan.quotas).toMatchObject({ clients: 1_000_000, staff: 1 });
+      expect(plan.entitlements).toEqual([{ name: "Kept", included: true }]);
+    });
+
+    it("reads a withdrawn or unknown stored currency as USD", () => {
+      const stored = getStore().getSubscriptionPlan("plan_starter");
+      expect(stored).not.toBeNull();
+      for (const currency of ["HRK", "XYZ", undefined]) {
+        const dto = toSubscriptionPlanDto({ ...stored!, currency }, []);
+        expect(SubscriptionPlanDtoSchema.parse(dto).currency).toBe("USD");
+      }
+    });
   });
 
-  it("answers 400 naming planId for a legacy id", async () => {
-    const { status, body } = await rawRequest(`${PLANS}/plan_starter`);
-    expect(status).toBe(400);
-    expect(envelope(body).details?.[0]?.field).toBe("planId");
+  describe("error cases", () => {
+    it("answers 404 PLAN_NOT_FOUND for a UUID no plan has", async () => {
+      const { status, body } = await rawRequest(`${PLANS}/${UNKNOWN_UUID}`);
+      expect(status).toBe(404);
+      expect(envelope(body).code).toBe(CODES.notFound);
+    });
+
+    it("answers 400 naming planId for a legacy id", async () => {
+      const { status, body } = await rawRequest(`${PLANS}/plan_starter`);
+      expect(status).toBe(400);
+      expect(envelope(body).details?.[0]?.field).toBe("planId");
+    });
   });
 });
 
@@ -211,6 +244,11 @@ describe("POST /api/v1/platform/subscription-plans", () => {
   });
 
   describe("edge cases", () => {
+    it("round-trips the largest allowed amount exactly", async () => {
+      const plan = await createPlan({ monthlyPriceMinor: MAX_MINOR_AMOUNT, annualPriceMinor: MAX_MINOR_AMOUNT - 1 });
+      expect([plan.monthlyPriceMinor, plan.annualPriceMinor]).toEqual([MAX_MINOR_AMOUNT, MAX_MINOR_AMOUNT - 1]);
+    });
+
     it("allows a price of zero", async () => {
       const plan = await createPlan({ monthlyPriceMinor: 0, annualPriceMinor: 0 });
       expect([plan.monthlyPriceMinor, plan.annualPriceMinor]).toEqual([0, 0]);
@@ -256,6 +294,8 @@ describe("POST /api/v1/platform/subscription-plans", () => {
 
     it.each([
       ["a fraction of a minor unit", { monthlyPriceMinor: 2499.5 }, "monthlyPriceMinor"],
+      ["an amount above the maximum", { annualPriceMinor: MAX_MINOR_AMOUNT + 1 }, "annualPriceMinor"],
+      ["a quota above 1,000,000", { quotas: { clients: 1_000_001 } }, "quotas.clients"],
       ["a missing currency", { currency: undefined }, "currency"],
       ["an unknown currency code", { currency: "XYZ" }, "currency"],
       ["a lower-case currency code", { currency: "bdt" }, "currency"],
@@ -344,6 +384,12 @@ describe("PATCH /api/v1/platform/subscription-plans/{planId}", () => {
       expect(items.filter((p) => p.isPopular).map((p) => p.key)).toEqual(["Enterprise"]);
     });
 
+    it("merges a partial quota update and keeps the other quotas", async () => {
+      const before = await api.platform.subscriptionPlans.get(ENTERPRISE_UUID);
+      const updated = await api.platform.subscriptionPlans.update(ENTERPRISE_UUID, { quotas: { staff: 12 } });
+      expect(updated.quotas).toEqual({ ...before.quotas, staff: 12 });
+    });
+
     it("clears the accent colour with null", async () => {
       await api.platform.subscriptionPlans.update(STARTER_UUID, { accentColor: "#123456" });
       const cleared = await api.platform.subscriptionPlans.update(STARTER_UUID, { accentColor: null });
@@ -362,6 +408,17 @@ describe("PATCH /api/v1/platform/subscription-plans/{planId}", () => {
       expect(error.code).toBe(CODES.builtInImmutable);
       expect(error.details?.[0]?.field).toBe("name");
       expect(getStore().getSubscriptionPlan("plan_starter")?.name).toBe("Starter");
+    });
+
+    it("answers 400 PLAN_BUILT_IN_IMMUTABLE naming key when only the key changes", async () => {
+      const { status, body } = await rawRequest(`${PLANS}/${STARTER_UUID}`, {
+        method: "PATCH",
+        body: { key: "beginner" },
+      });
+      expect(status).toBe(400);
+      const error = envelope(body);
+      expect(error.code).toBe(CODES.builtInImmutable);
+      expect(error.details?.map((d) => d.field)).toEqual(["key"]);
     });
 
     it("answers 400 for an empty body", async () => {
@@ -403,6 +460,14 @@ describe("DELETE /api/v1/platform/subscription-plans/{planId}", () => {
       expect([status, body]).toEqual([204, undefined]);
       const { items } = await api.platform.subscriptionPlans.list();
       expect(items.some((p) => p.id === plan.id)).toBe(false);
+    });
+
+    it("answers 204 for an unused plan even with reassignTo", async () => {
+      const plan = await createPlan();
+      const { status } = await rawRequest(`${PLANS}/${plan.id}?reassignTo=${STARTER_UUID}`, {
+        method: "DELETE",
+      });
+      expect(status).toBe(204);
     });
 
     it("moves the plan's tenants to reassignTo", async () => {
@@ -453,47 +518,74 @@ describe("DELETE /api/v1/platform/subscription-plans/{planId}", () => {
 });
 
 describe("POST /api/v1/platform/subscription-plans/reset", () => {
-  it("restores the built-in set, deletes custom plans and moves their tenants to Enterprise", async () => {
-    await api.platform.subscriptionPlans.update(STARTER_UUID, { monthlyPriceMinor: 1 });
-    await createPlan();
-    getStore().updateTenant("ten_apex", { plan: "Maritime VIP" });
+  describe("happy paths", () => {
+    it("restores the built-in set, deletes custom plans and moves their tenants to Enterprise", async () => {
+      await api.platform.subscriptionPlans.update(STARTER_UUID, { monthlyPriceMinor: 1 });
+      await createPlan();
+      getStore().updateTenant("ten_apex", { plan: "Maritime VIP" });
 
-    const { status, body } = await rawRequest(`${PLANS}/reset`, { method: "POST" });
-    expect(status).toBe(200);
-    const page = SubscriptionPlanListResponseSchema.parse(body);
-    expect(page.items.map((p) => p.key)).toEqual(["Starter", "Standard", "Professional", "Enterprise"]);
-    expect(page.items[0]?.monthlyPriceMinor).toBe(4_900);
-    expect(getStore().getTenantById("ten_apex")?.plan).toBe("Enterprise");
+      const { status, body } = await rawRequest(`${PLANS}/reset`, { method: "POST" });
+      expect(status).toBe(200);
+      const page = SubscriptionPlanListResponseSchema.parse(body);
+      expect(page.items.map((p) => p.key)).toEqual(["Starter", "Standard", "Professional", "Enterprise"]);
+      expect(page.items[0]?.monthlyPriceMinor).toBe(4_900);
+      expect(getStore().getTenantById("ten_apex")?.plan).toBe("Enterprise");
+    });
   });
 
-  it("surfaces an injected 403 as ApiError FORBIDDEN", async () => {
-    setMockControls({ errorStatus: 403 });
-    const error = await rejection(api.platform.subscriptionPlans.reset());
-    expect(error.status).toBe(403);
+  describe("edge cases", () => {
+    it("keeps tenants on built-in plans where they are", async () => {
+      await createPlan();
+      await api.platform.subscriptionPlans.reset();
+      expect(getStore().getTenantById("ten_apex")?.plan).toBe("Professional");
+    });
+  });
+
+  describe("error cases", () => {
+    it("surfaces an injected 403 as ApiError FORBIDDEN", async () => {
+      setMockControls({ errorStatus: 403 });
+      const error = await rejection(api.platform.subscriptionPlans.reset());
+      expect(error.status).toBe(403);
+    });
   });
 });
 
 describe("GET /api/v1/platform/subscription-plans/{planId}/tenants (proposed)", () => {
-  it("returns the plan's tenants as a page that parses with the contract", async () => {
-    const { status, body } = await rawRequest(`${PLANS}/${ENTERPRISE_UUID}/tenants`);
-    expect(status).toBe(200);
-    const page = SubscriptionPlanTenantListResponseSchema.parse(body);
-    const expected = getStore()
-      .getTenants()
-      .filter((t) => (t.plan ?? "").toLowerCase() === "enterprise")
-      .map((t) => legacyIdToUuid(t.id));
-    expect(page.items.map((t) => t.id)).toEqual(expected);
-    expect(page.items.every((t) => t.planKey === "Enterprise")).toBe(true);
-    expect(page.meta.totalItems).toBe(expected.length);
+  describe("happy paths", () => {
+    it("returns the plan's tenants as a page that parses with the contract", async () => {
+      const { status, body } = await rawRequest(`${PLANS}/${ENTERPRISE_UUID}/tenants`);
+      expect(status).toBe(200);
+      const page = SubscriptionPlanTenantListResponseSchema.parse(body);
+      const expected = getStore()
+        .getTenants()
+        .filter((t) => (t.plan ?? "").toLowerCase() === "enterprise")
+        .map((t) => legacyIdToUuid(t.id));
+      expect(page.items.map((t) => t.id)).toEqual(expected);
+      expect(page.items.every((t) => t.planKey === "Enterprise")).toBe(true);
+      expect(page.meta.totalItems).toBe(expected.length);
+    });
   });
 
-  it("returns an empty page for a plan nobody uses", async () => {
-    const page = await api.platform.subscriptionPlans.listTenants(STARTER_UUID);
-    expect(page).toEqual({ items: [], meta: { page: 1, pageSize: 25, totalItems: 0, totalPages: 0 } });
+  describe("edge cases", () => {
+    it("returns an empty page for a plan nobody uses", async () => {
+      const page = await api.platform.subscriptionPlans.listTenants(STARTER_UUID);
+      expect(page).toEqual({ items: [], meta: { page: 1, pageSize: 25, totalItems: 0, totalPages: 0 } });
+    });
+
+    it("pages through the tenants", async () => {
+      const page = await api.platform.subscriptionPlans.listTenants(ENTERPRISE_UUID, { page: 2, pageSize: 1 });
+      expect(page.items).toHaveLength(1);
+      expect(page.meta).toMatchObject({ page: 2, pageSize: 1 });
+    });
   });
 
-  it("answers 404 for an unknown plan and 400 for pageSize 101", async () => {
-    expect((await rawRequest(`${PLANS}/${UNKNOWN_UUID}/tenants`)).status).toBe(404);
-    expect((await rawRequest(`${PLANS}/${ENTERPRISE_UUID}/tenants?pageSize=101`)).status).toBe(400);
+  describe("error cases", () => {
+    it("answers 404 for an unknown plan", async () => {
+      expect((await rawRequest(`${PLANS}/${UNKNOWN_UUID}/tenants`)).status).toBe(404);
+    });
+
+    it("answers 400 for pageSize 101", async () => {
+      expect((await rawRequest(`${PLANS}/${ENTERPRISE_UUID}/tenants?pageSize=101`)).status).toBe(400);
+    });
   });
 });

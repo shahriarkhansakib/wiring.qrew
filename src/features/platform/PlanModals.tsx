@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useId, useMemo, useState } from "react";
 import {
   isApiError,
   useCreatePlan,
@@ -123,6 +123,9 @@ export function PlanEditorModalContent({
   const updatePlan = useUpdatePlan();
   const saving = createPlan.isPending || updatePlan.isPending;
   const { showToast, closeModal } = useUiFeedback();
+  const formId = useId();
+  const fieldId = (field: PlanFormField) => `${formId}-${field}`;
+  const errorId = (field: PlanFormField) => `${formId}-${field}-error`;
   const isCreate = !existingPlan;
   const canEditName = isCreate || Boolean(existingPlan?.isCustom);
   const isCustomTier = isCreate || Boolean(existingPlan?.isCustom);
@@ -675,6 +678,7 @@ export function PlanEditorModalContent({
               {canEditName ? (
                 <div>
                   <label
+                    htmlFor={fieldId("name")}
                     className="form-label"
                     style={{
                       fontSize: "12px",
@@ -687,6 +691,8 @@ export function PlanEditorModalContent({
                     Tier Name <span style={{ color: "var(--status-danger)" }}>*</span>
                   </label>
                   <input
+                    id={fieldId("name")}
+                    aria-describedby={fieldErrors.name ? errorId("name") : undefined}
                     type="text"
                     className="form-input"
                     value={name}
@@ -697,7 +703,7 @@ export function PlanEditorModalContent({
                     required
                   />
                   {fieldErrors.name ? (
-                    <span className="plan-field-error" role="alert">
+                    <span id={errorId("name")} className="plan-field-error" role="alert">
                       {fieldErrors.name}
                     </span>
                   ) : null}
@@ -705,6 +711,7 @@ export function PlanEditorModalContent({
               ) : null}
               <div>
                 <label
+                  htmlFor={fieldId("badge")}
                   className="form-label"
                   style={{
                     fontSize: "12px",
@@ -717,6 +724,8 @@ export function PlanEditorModalContent({
                   Badge Text (optional)
                 </label>
                 <input
+                  id={fieldId("badge")}
+                  aria-describedby={fieldErrors.badge ? errorId("badge") : undefined}
                   type="text"
                   className="form-input"
                   value={badge}
@@ -726,7 +735,7 @@ export function PlanEditorModalContent({
                   style={{ width: "100%", boxSizing: "border-box", fontSize: "13px" }}
                 />
                 {fieldErrors.badge ? (
-                  <span className="plan-field-error" role="alert">
+                  <span id={errorId("badge")} className="plan-field-error" role="alert">
                     {fieldErrors.badge}
                   </span>
                 ) : null}
@@ -735,6 +744,7 @@ export function PlanEditorModalContent({
 
             <div>
               <label
+                htmlFor={fieldId("tagline")}
                 className="form-label"
                 style={{
                   fontSize: "12px",
@@ -747,6 +757,8 @@ export function PlanEditorModalContent({
                 Tier Description &amp; Target Audience
               </label>
               <input
+                id={fieldId("tagline")}
+                aria-describedby={fieldErrors.tagline ? errorId("tagline") : undefined}
                 type="text"
                 className="form-input"
                 value={tagline}
@@ -756,7 +768,7 @@ export function PlanEditorModalContent({
                 style={{ width: "100%", boxSizing: "border-box", fontSize: "13px" }}
               />
               {fieldErrors.tagline ? (
-                <span className="plan-field-error" role="alert">
+                <span id={errorId("tagline")} className="plan-field-error" role="alert">
                   {fieldErrors.tagline}
                 </span>
               ) : null}
@@ -823,12 +835,15 @@ export function PlanEditorModalContent({
             <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "10px" }}>
               <div>
                 <label
+                  htmlFor={fieldId("offices")}
                   className="form-label"
                   style={{ fontSize: "11.5px", fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}
                 >
                   Max Offices
                 </label>
                 <input
+                  id={fieldId("offices")}
+                  aria-describedby={fieldErrors.offices ? errorId("offices") : undefined}
                   type="number"
                   className="form-input"
                   value={offices}
@@ -839,19 +854,22 @@ export function PlanEditorModalContent({
                   style={{ width: "100%", boxSizing: "border-box", fontSize: "13px", fontWeight: 600 }}
                 />
                 {fieldErrors.offices ? (
-                  <span className="plan-field-error" role="alert">
+                  <span id={errorId("offices")} className="plan-field-error" role="alert">
                     {fieldErrors.offices}
                   </span>
                 ) : null}
               </div>
               <div>
                 <label
+                  htmlFor={fieldId("staff")}
                   className="form-label"
                   style={{ fontSize: "11.5px", fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}
                 >
                   Max Staff
                 </label>
                 <input
+                  id={fieldId("staff")}
+                  aria-describedby={fieldErrors.staff ? errorId("staff") : undefined}
                   type="number"
                   className="form-input"
                   value={staff}
@@ -862,19 +880,22 @@ export function PlanEditorModalContent({
                   style={{ width: "100%", boxSizing: "border-box", fontSize: "13px", fontWeight: 600 }}
                 />
                 {fieldErrors.staff ? (
-                  <span className="plan-field-error" role="alert">
+                  <span id={errorId("staff")} className="plan-field-error" role="alert">
                     {fieldErrors.staff}
                   </span>
                 ) : null}
               </div>
               <div>
                 <label
+                  htmlFor={fieldId("storageGB")}
                   className="form-label"
                   style={{ fontSize: "11.5px", fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}
                 >
                   Storage (GB)
                 </label>
                 <input
+                  id={fieldId("storageGB")}
+                  aria-describedby={fieldErrors.storageGB ? errorId("storageGB") : undefined}
                   type="number"
                   className="form-input"
                   value={storageGB}
@@ -885,19 +906,22 @@ export function PlanEditorModalContent({
                   style={{ width: "100%", boxSizing: "border-box", fontSize: "13px", fontWeight: 600 }}
                 />
                 {fieldErrors.storageGB ? (
-                  <span className="plan-field-error" role="alert">
+                  <span id={errorId("storageGB")} className="plan-field-error" role="alert">
                     {fieldErrors.storageGB}
                   </span>
                 ) : null}
               </div>
               <div>
                 <label
+                  htmlFor={fieldId("invoicesPerMonth")}
                   className="form-label"
                   style={{ fontSize: "11.5px", fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}
                 >
                   Invoices / mo
                 </label>
                 <input
+                  id={fieldId("invoicesPerMonth")}
+                  aria-describedby={fieldErrors.invoicesPerMonth ? errorId("invoicesPerMonth") : undefined}
                   type="number"
                   className="form-input"
                   value={invoicesPerMonth}
@@ -908,7 +932,7 @@ export function PlanEditorModalContent({
                   style={{ width: "100%", boxSizing: "border-box", fontSize: "13px", fontWeight: 600 }}
                 />
                 {fieldErrors.invoicesPerMonth ? (
-                  <span className="plan-field-error" role="alert">
+                  <span id={errorId("invoicesPerMonth")} className="plan-field-error" role="alert">
                     {fieldErrors.invoicesPerMonth}
                   </span>
                 ) : null}
@@ -919,12 +943,15 @@ export function PlanEditorModalContent({
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                 <div>
                   <label
+                    htmlFor={fieldId("auditRetention")}
                     className="form-label"
                     style={{ fontSize: "11.5px", fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}
                   >
                     Audit Trail Retention
                   </label>
                   <input
+                    id={fieldId("auditRetention")}
+                    aria-describedby={fieldErrors.auditRetention ? errorId("auditRetention") : undefined}
                     type="text"
                     className="form-input"
                     value={auditRetention}
@@ -934,19 +961,22 @@ export function PlanEditorModalContent({
                     style={{ width: "100%", boxSizing: "border-box", fontSize: "13px" }}
                   />
                   {fieldErrors.auditRetention ? (
-                    <span className="plan-field-error" role="alert">
+                    <span id={errorId("auditRetention")} className="plan-field-error" role="alert">
                       {fieldErrors.auditRetention}
                     </span>
                   ) : null}
                 </div>
                 <div>
                   <label
+                    htmlFor={fieldId("supportSla")}
                     className="form-label"
                     style={{ fontSize: "11.5px", fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}
                   >
                     Support Response SLA
                   </label>
                   <input
+                    id={fieldId("supportSla")}
+                    aria-describedby={fieldErrors.supportSla ? errorId("supportSla") : undefined}
                     type="text"
                     className="form-input"
                     value={supportSla}
@@ -956,7 +986,7 @@ export function PlanEditorModalContent({
                     style={{ width: "100%", boxSizing: "border-box", fontSize: "13px" }}
                   />
                   {fieldErrors.supportSla ? (
-                    <span className="plan-field-error" role="alert">
+                    <span id={errorId("supportSla")} className="plan-field-error" role="alert">
                       {fieldErrors.supportSla}
                     </span>
                   ) : null}
@@ -1137,6 +1167,8 @@ export function PlanEditorModalContent({
                 className="form-input"
                 value={newFeatureName}
                 onChange={(e) => setNewFeatureName(e.target.value)}
+                aria-label="New feature name"
+                aria-describedby={fieldErrors.entitlements ? errorId("entitlements") : undefined}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
@@ -1157,7 +1189,7 @@ export function PlanEditorModalContent({
               </button>
             </div>
             {fieldErrors.entitlements ? (
-              <span className="plan-field-error" role="alert">
+              <span id={errorId("entitlements")} className="plan-field-error" role="alert">
                 {fieldErrors.entitlements}
               </span>
             ) : null}
@@ -1275,8 +1307,11 @@ export function DeletePlanModalContent({
           setDeleteError(
             isApiError(error) && error.isForbidden
               ? "You don't have permission to delete plans (platform:plans:manage)."
-              : error.message
+              : isApiError(error) && error.details[0]?.message
+                ? `${error.details[0].message}. Choose another plan and try again.`
+                : error.message
           );
+          void plansQuery.refetch();
         },
       }
     );

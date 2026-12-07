@@ -78,12 +78,14 @@ describe("money helpers", () => {
       expect(parseMajorInput("12.5", "JPY")).toEqual({ ok: false, message: "JPY has no decimal places" });
     });
 
-    it.each(["", "  ", "-5", "abc", "1e3", "12..5"])("rejects %j", (input) => {
+    it.each(["", "  ", "-5", "abc", "1e3", "12..5", "1,2,3", "12,50"])("rejects %j", (input) => {
       expect(parseMajorInput(input, "USD").ok).toBe(false);
     });
 
-    it("rejects amounts beyond a safe integer", () => {
+    it("rejects amounts beyond a safe integer or the API maximum", () => {
       expect(parseMajorInput("999999999999999999", "USD").ok).toBe(false);
+      expect(parseMajorInput("10000000000", "USD")).toEqual({ ok: true, minor: 1_000_000_000_000 });
+      expect(parseMajorInput("10000000000.01", "USD").ok).toBe(false);
     });
 
     it("rejects unknown and withdrawn currency codes", () => {

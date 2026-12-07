@@ -62,14 +62,15 @@ Plan rules:
 
 - **Money:** `monthlyPriceMinor` and `annualPriceMinor` are integers ≥ 0 in minor units (poisha,
   cents) of the plan's own `currency` (ISO 4217, from the table in `proposed/currency.ts`; the
-  exponent says how many minor units make one major unit). Fractions, negatives, a missing or
-  unknown currency → 400. `annualPriceMinor` is the price **per month** when billed annually.
+  exponent says how many minor units make one major unit). At most 10^12 minor units
+  (`MAX_MINOR_AMOUNT`). Fractions, negatives, larger amounts, a missing or unknown currency → 400. `annualPriceMinor` is the price **per month** when billed annually.
   Totals across plans are summed per currency, never converted. No float arithmetic on amounts.
 - **Create:** `name`, `currency` and both prices are required; unknown fields → 400. `name` is
   trimmed, 1–80 characters; `key` defaults to the name. `tagline` ≤ 160, `badge` ≤ 40,
   `auditRetention` / `supportSla` ≤ 40, `accentColor` `#RRGGBB` (returned upper case, null = theme
-  default). Quotas are integers 1–1,000,000; missing ones default to 10 offices, 50 staff,
-  500 clients, 250 GB, 2,500 invoices a month. Missing or empty `entitlements` give the baseline
+  default). Omitted text defaults: `tagline` and `badge` "", `auditRetention` "1 Year",
+  `supportSla` "4h Priority". Quotas are integers 1–1,000,000; missing ones default to 10 offices,
+  50 staff, 500 clients, 250 GB, 2,500 invoices a month. Missing or empty `entitlements` give the baseline
   feature list, all off; at most 50, names 1–80 and unique (case-insensitive). Created plans are
   custom (`isCustom: true`).
 - **Unique:** no two plans share a name, or a key, ignoring case → 409 `PLAN_NAME_TAKEN` with a
@@ -84,7 +85,7 @@ Plan rules:
   `PLAN_IN_USE`, `details: [{ field: 'reassignTo', message: 'N tenants use this plan' }]`. With
   `reassignTo`, the tenants move to that plan first.
 - **Reset:** restores the built-in set (prices, quotas, entitlements), deletes every custom plan,
-  and moves tenants on a deleted plan to Enterprise.
+  and moves the tenants of each deleted custom plan to Enterprise. Other tenants keep their plan.
 - **`tenantCount`** counts tenants whose plan key equals the plan's key, ignoring case.
 - Every write adds an audit log entry (`CREATE_` / `UPDATE_` / `DELETE_SUBSCRIPTION_PLAN`,
   `RESET_SUBSCRIPTION_PLANS`).
