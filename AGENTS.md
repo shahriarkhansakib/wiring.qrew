@@ -51,7 +51,8 @@ CI enforces the design system on all new and changed UI code while ratcheting do
   - No raw `<button>`, `<input>`, `<select>`, or `<textarea>` elements (use `@/components/ui` primitives).
   - No inline `style` props (move styles into a CSS class with design tokens; setting CSS custom properties only via `style={{ "--custom-prop": value }}` is allowed).
   - No hard-coded hex colour string literals (use Tier 2 semantic CSS variables; `src/lib/**` and `**/__tests__/**` are exempt from the hex literal check).
-  - Disable comments cannot bypass `no-restricted-syntax` (`@eslint-community/eslint-comments/no-restricted-disable`).
+  - No `@/lib/data-store` or `StoreProvider` imports in `src/features/**` (`no-restricted-imports`; use the `@/api` hooks, see "Data layer" below).
+  - Disable comments cannot bypass `no-restricted-syntax` or `no-restricted-imports` (`@eslint-community/eslint-comments/no-restricted-disable`).
 - **Stylelint (`pnpm lint:css`)** checks `src/**/*.css` except `src/theme/**` (with `ignoreDisables: true`):
   - `color-no-hex` everywhere except `src/styles/tokens.css`.
   - Colour properties (`color`, `background`, `background-color`, `border*-color`, `outline-color`, `fill`, `stroke`, `box-shadow`) require `var(--…)`, `currentColor`, `transparent`, `inherit` (or `none` / token-backed functions).

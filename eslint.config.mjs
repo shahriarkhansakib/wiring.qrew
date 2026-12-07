@@ -94,7 +94,15 @@ const eslintConfig = defineConfig([
     // API mutations. Delete this block together with the file.
     files: ["src/features/platform/legacy-tenant-actions.tsx"],
     rules: {
-      "no-restricted-imports": ["error", { patterns: [DATA_STORE_RESTRICTION] }],
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            DATA_STORE_RESTRICTION,
+            { ...STORE_PROVIDER_RESTRICTION, allowImportNames: ["useQrewStore"] },
+          ],
+        },
+      ],
     },
   },
   // Override default ignores of eslint-config-next.

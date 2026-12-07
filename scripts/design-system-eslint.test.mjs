@@ -274,6 +274,12 @@ describe("data-layer import rule", () => {
       const bridge = "src/features/platform/legacy-tenant-actions.tsx";
       expect(await lintImport(STORE_HOOK_IMPORT, bridge)).toEqual([]);
       expect(await lintImport(DATA_STORE_IMPORT, bridge)).toHaveLength(1);
+      expect(
+        await lintImport(
+          'export { getSharedDataStore } from "@/components/providers/StoreProvider";',
+          bridge,
+        ),
+      ).toHaveLength(1);
     });
 
     it("keeps migrated screens out of the suppressions baseline", () => {
