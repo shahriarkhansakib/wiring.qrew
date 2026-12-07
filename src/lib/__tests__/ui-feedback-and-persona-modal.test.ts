@@ -32,7 +32,7 @@ describe("UiFeedbackProvider and PersonaModal", () => {
       expect(resolveConfirmVariant("btn-danger")).toBe("danger");
       expect(resolveConfirmVariant(undefined)).toBe("danger");
       expect(resolveConfirmVariant("btn-primary")).toBe("default");
-      expect(resolveConfirmVariant("btn-purple")).toBe("default");
+      expect(resolveConfirmVariant("btn-secondary")).toBe("default");
 
       expect(resolveModalSize(undefined)).toBe("md");
       expect(resolveModalSize("sm")).toBe("sm");

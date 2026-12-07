@@ -27,6 +27,7 @@
     ".claude/skills/web-standards/SKILL.md",
     "CLAUDE.md",
     "src/api/CLAUDE.md",
+    "src/components/shell/CLAUDE.md",
     "src/components/ui/CLAUDE.md",
     "src/contracts/CLAUDE.md",
     "src/features/account/CLAUDE.md",
@@ -44,6 +45,7 @@
     "src/features/ui-components/CLAUDE.md",
     "src/lib/CLAUDE.md",
     "src/mocks/CLAUDE.md",
+    "src/styles/CLAUDE.md",
     "src/theme/CLAUDE.md"
   ]
 }

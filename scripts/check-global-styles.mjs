@@ -27,7 +27,6 @@ export const ALLOWED_STYLE_FILES = [
   "office.css",
   "plans.css",
   "roles-permissions.css",
-  "shell.css",
   "tokens.css",
   "ui-components.css",
   "ui-primitives.css",
@@ -37,7 +36,6 @@ export const ALLOWED_GLOBAL_IMPORTS = [
   "tailwindcss/theme.css",
   "../theme/styles/styles.css",
   "../styles/tokens.css",
-  "../styles/shell.css",
   "../styles/components.css",
   "../styles/ui-primitives.css",
   "../styles/design-overview.css",
@@ -76,7 +74,9 @@ export function checkGlobalStyles({
   allowedFiles = ALLOWED_STYLE_FILES,
   allowedImports = ALLOWED_GLOBAL_IMPORTS,
 } = {}) {
-  const files = walk(path.join(rootDir, STYLES_DIR));
+  const files = walk(path.join(rootDir, STYLES_DIR)).filter(
+    (file) => file !== "AGENTS.md" && file !== "CLAUDE.md",
+  );
   const imports = globalImports(rootDir);
   const fix =
     "Use `@/components/ui` primitives and tokens, or a CSS Module (`Foo.module.css`) next to the component.";

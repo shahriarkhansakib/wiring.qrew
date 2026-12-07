@@ -1,0 +1,223 @@
+.sidebarContextPicker {
+  position: relative;
+  padding: var(--space-2) var(--space-3);
+  height: calc(var(--space-16) + var(--space-1));
+  box-sizing: border-box;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border-default);
+  background-color: var(--bg-subtle);
+  display: flex;
+  align-items: center;
+}
+
+.sidebarContextPickerHidden {
+  display: none;
+}
+
+.sidebarContextExpanded {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  min-width: 0;
+  opacity: 1;
+  transition: opacity var(--motion-duration-slow) var(--motion-ease-emphasized);
+}
+
+.sidebarContextIndicator,
+.sidebarContextIndicator:global(.qrew-ui-btn) {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  margin: auto 0;
+  left: calc((var(--sidebar-collapsed-width) - var(--control-h-md)) / 2);
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+  padding: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--motion-duration-slow) var(--motion-ease-emphasized),
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard),
+    border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.sidebarContextIndicator:hover:not(:disabled),
+.sidebarContextIndicator:global(.qrew-ui-btn):hover:not(:disabled) {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--accent-border);
+  color: var(--text-link);
+}
+
+.sidebarContextLabel {
+  font-size: var(--type-label-size);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: var(--type-label-tracking);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebarContextLabelHidden {
+  display: none;
+}
+
+.sidebarContextSelect,
+.sidebarContextSelect:global(.qrew-ui-select) {
+  font-size: var(--type-sm-size);
+  font-weight: var(--weight-semibold);
+}
+
+/* Identity Card */
+.sidebarIdentityCard {
+  position: relative;
+  margin: var(--space-2-5) var(--space-3) var(--space-0-5);
+  padding: var(--space-3);
+  height: calc(var(--space-16) + var(--space-12));
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--accent-border);
+  background-color: var(--accent-subtle);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  transition:
+    background-color var(--motion-duration-slow) var(--motion-ease-emphasized),
+    border-color var(--motion-duration-slow) var(--motion-ease-emphasized);
+}
+
+.sidebarIdentityExpanded {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  opacity: 1;
+  transition: opacity var(--motion-duration-slow) var(--motion-ease-emphasized);
+}
+
+.sidebarIdentityIndicator,
+.sidebarIdentityIndicator:global(.qrew-ui-btn) {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+  padding: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--accent-border);
+  background-color: var(--accent-subtle);
+  color: var(--text-link);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--motion-duration-slow) var(--motion-ease-emphasized),
+    background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.sidebarIdentityIndicator:hover:not(:disabled),
+.sidebarIdentityIndicator:global(.qrew-ui-btn):hover:not(:disabled) {
+  background-color: color-mix(in oklab, var(--accent-default) 18%, var(--bg-surface));
+  border-color: var(--accent-border);
+  color: var(--text-link);
+}
+
+.sidebarIdentityInitials {
+  font-size: var(--type-sm-size);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-none);
+}
+
+.sidebarIdentityEyebrow {
+  font-size: var(--type-label-size);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+  color: var(--text-link);
+  white-space: nowrap;
+}
+
+.sidebarIdentityName {
+  font-size: var(--type-table-size);
+  font-weight: var(--weight-bold);
+  color: var(--text-primary);
+  line-height: var(--type-h2-lh);
+  white-space: nowrap;
+}
+
+.sidebarIdentityDesc {
+  margin: var(--space-0-5) 0 0;
+  font-size: var(--type-label-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-secondary);
+}
+
+/* Collapsed State */
+.sidebarContextPicker.collapsed .sidebarContextExpanded,
+.sidebarIdentityCard.collapsed .sidebarIdentityExpanded,
+:global(html[data-sidebar-collapsed="true"]) .sidebarContextExpanded,
+:global(html[data-sidebar-collapsed="true"]) .sidebarIdentityExpanded {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sidebarIdentityCard.collapsed,
+:global(html[data-sidebar-collapsed="true"]) .sidebarIdentityCard {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.sidebarContextPicker.collapsed .sidebarContextIndicator,
+.sidebarContextPicker.collapsed .sidebarContextIndicator:global(.qrew-ui-btn),
+.sidebarIdentityCard.collapsed .sidebarIdentityIndicator,
+.sidebarIdentityCard.collapsed .sidebarIdentityIndicator:global(.qrew-ui-btn),
+:global(html[data-sidebar-collapsed="true"]) .sidebarContextIndicator,
+:global(html[data-sidebar-collapsed="true"]) .sidebarContextIndicator:global(.qrew-ui-btn),
+:global(html[data-sidebar-collapsed="true"]) .sidebarIdentityIndicator,
+:global(html[data-sidebar-collapsed="true"]) .sidebarIdentityIndicator:global(.qrew-ui-btn) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (max-width: 768px) {
+  .sidebarContextPicker.collapsed .sidebarContextExpanded,
+  .sidebarIdentityCard.collapsed .sidebarIdentityExpanded,
+  :global(html[data-sidebar-collapsed="true"]) .sidebarContextExpanded,
+  :global(html[data-sidebar-collapsed="true"]) .sidebarIdentityExpanded {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .sidebarIdentityCard.collapsed,
+  :global(html[data-sidebar-collapsed="true"]) .sidebarIdentityCard {
+    background-color: var(--accent-subtle);
+    border-color: var(--accent-border);
+  }
+
+  .sidebarContextPicker.collapsed .sidebarContextIndicator,
+  .sidebarContextPicker.collapsed .sidebarContextIndicator:global(.qrew-ui-btn),
+  .sidebarIdentityCard.collapsed .sidebarIdentityIndicator,
+  .sidebarIdentityCard.collapsed .sidebarIdentityIndicator:global(.qrew-ui-btn),
+  :global(html[data-sidebar-collapsed="true"]) .sidebarContextIndicator,
+  :global(html[data-sidebar-collapsed="true"]) .sidebarContextIndicator:global(.qrew-ui-btn),
+  :global(html[data-sidebar-collapsed="true"]) .sidebarIdentityIndicator,
+  :global(html[data-sidebar-collapsed="true"]) .sidebarIdentityIndicator:global(.qrew-ui-btn) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebarContextExpanded,
+  .sidebarContextIndicator,
+  .sidebarIdentityCard,
+  .sidebarIdentityExpanded,
+  .sidebarIdentityIndicator {
+    transition: none;
+  }
+}

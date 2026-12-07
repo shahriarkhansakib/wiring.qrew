@@ -10,12 +10,7 @@
     "issue": 34
   },
   "src/components/shell/Sidebar.tsx": {
-    "ceiling": 600,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/components/shell/Topbar.tsx": {
-    "ceiling": 450,
+    "ceiling": 550,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
@@ -215,7 +210,7 @@
     "issue": 34
   },
   "src/styles/components.css": {
-    "ceiling": 3350,
+    "ceiling": 2600,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
@@ -241,11 +236,6 @@
   },
   "src/styles/roles-permissions.css": {
     "ceiling": 900,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/styles/shell.css": {
-    "ceiling": 2100,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },

@@ -21,6 +21,7 @@ import type { WorkspaceId } from "@/lib/types";
 import { buildWorkspaceContext, getSidebarConfig } from "@/lib/workspace-config";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
+import styles from "./AppShell.module.css";
 
 const ACTIVE_WORKSPACE_SESSION_KEY = "qrew_active_workspace";
 const ACTIVE_CONTEXT_SESSION_KEY = "qrew_active_context";
@@ -251,7 +252,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Suspense fallback={null}>
         <ProfileQueryReader onQuery={handleProfileQuery} />
       </Suspense>
-      <div className="app-shell">
+      <div className={styles.appShell}>
         <Sidebar
           config={sidebarConfig}
           ctx={ctx}
@@ -260,13 +261,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         />
 
         <div
-          className={`sidebar-backdrop${mobileOpen ? " active" : ""}`}
+          className={`${styles.sidebarBackdrop}${mobileOpen ? ` ${styles.sidebarBackdropActive}` : ""}`}
           id="sidebar-backdrop"
           aria-hidden="true"
           onClick={closeMobile}
         />
 
-        <div className="main-wrapper">
+        <div className={styles.mainWrapper}>
           <Topbar
             sidebarConfig={sidebarConfig}
             ctx={ctx}
@@ -276,7 +277,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           />
 
           <main
-            className={`content-area${studioMode ? " studio-mode" : ""}`}
+            className={`${styles.contentArea} content-area${studioMode ? " studio-mode" : ""}`}
             id="main-content"
             role="main"
           >
