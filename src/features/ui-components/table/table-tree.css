@@ -1,0 +1,155 @@
+/* Tree Explorer View Styles */
+
+.ui-tree-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+  width: 100%;
+}
+
+.ui-tree-node-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
+}
+
+.ui-tree-view .qrew-ui-btn.ui-tree-row-btn {
+  width: 100%;
+  height: auto;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-3);
+  border-radius: 0;
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--text-primary);
+  font-size: var(--type-body-size);
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.ui-tree-view .qrew-ui-btn.ui-tree-row-btn:hover {
+  background-color: var(--bg-surface-hover);
+}
+
+.ui-tree-view .qrew-ui-btn.ui-tree-row-btn.is-expanded {
+  background-color: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ui-tree-row-left {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  min-width: 0;
+}
+
+.ui-tree-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-4);
+  height: var(--space-4);
+  color: var(--text-muted);
+  transition: transform var(--motion-duration-fast) var(--motion-ease-standard), color var(--motion-duration-fast) var(--motion-ease-standard);
+  flex-shrink: 0;
+}
+
+.ui-tree-row-btn.is-expanded .ui-tree-chevron {
+  transform: rotate(90deg);
+  color: var(--accent-default);
+}
+
+.ui-tree-node-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--radius-sm);
+  background-color: var(--accent-subtle);
+  color: var(--text-link);
+  flex-shrink: 0;
+}
+
+.ui-tree-node-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-tree-row-right {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.ui-tree-count-pill {
+  font-size: var(--type-label-size);
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  padding: var(--space-0-5) var(--space-2);
+}
+
+.ui-tree-total-pill {
+  font-family: var(--font-mono);
+  font-size: var(--type-sm-size);
+  font-weight: var(--weight-bold);
+  color: var(--text-primary);
+}
+
+.ui-tree-children {
+  padding: var(--space-2-5) var(--space-3) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  background-color: var(--bg-subtle);
+}
+
+.ui-tree-subnode-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.ui-tree-view .qrew-ui-btn.ui-tree-subrow-btn {
+  padding: var(--space-2-5) var(--space-3);
+  font-size: var(--type-table-size);
+}
+
+.ui-tree-l3-children {
+  padding: var(--space-2) var(--space-2-5) var(--space-2-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  background-color: var(--bg-subtle);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ui-tree-leaf-node-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.ui-tree-view .qrew-ui-btn.ui-tree-leaf-row-btn {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--type-table-size);
+}
+
+.ui-tree-leaf-table-wrap {
+  overflow-x: auto;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ui-tree-node-card > .ui-tree-leaf-table-wrap {
+  border-top: none;
+}

@@ -360,7 +360,7 @@
   },
   "src/features/ui-components/UiComponentsTableView.tsx": {
     "no-restricted-syntax": {
-      "count": 56
+      "count": 38
     }
   },
   "src/features/ui-components/overview/ComponentsShowcaseSection.tsx": {

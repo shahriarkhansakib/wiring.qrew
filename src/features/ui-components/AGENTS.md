@@ -5,6 +5,7 @@
 
 ## How
 `overview/` holds the sections of the overview page.
+`table/` holds the pure grouping helpers, view renderers (`TreeGroupView`, `FolderGroupView`), and configuration modals (`AmountSplitModal`, `DateDepthModal`, `ExpenseRecordForm`) backing `UiComponentsTableView`.
 
 ## Why
 A living reference of the primitives and patterns. It is not a customer screen.
