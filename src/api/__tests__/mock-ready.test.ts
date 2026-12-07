@@ -61,7 +61,7 @@ describe("ensureMockReady (mock mode)", () => {
       startMockWorker.mockRejectedValue(new Error("no service worker"));
       const { apiFetch } = await loadModules();
 
-      await expect(apiFetch("/platform/tenants")).rejects.toMatchObject({
+      await expect(apiFetch("/platform/tenants", { schema: null })).rejects.toMatchObject({
         name: "ApiError",
         status: 0,
         code: "MOCK_UNAVAILABLE",

@@ -73,9 +73,11 @@ describe("apiFetch", () => {
   });
 
   describe("edge cases", () => {
-    it("resolves undefined for a 204 without a schema", async () => {
+    it("resolves undefined for a 204 with `schema: null`", async () => {
       respondWith(() => new HttpResponse(null, { status: 204 }));
-      await expect(apiFetch("/test/ping", { method: "DELETE" })).resolves.toBeUndefined();
+      await expect(
+        apiFetch("/test/ping", { method: "DELETE", schema: null })
+      ).resolves.toBeUndefined();
     });
 
     it("retries a network error once and nothing else", () => {
@@ -89,6 +91,19 @@ describe("apiFetch", () => {
   });
 
   describe("error cases", () => {
+    it("does not typecheck without a schema", () => {
+      // Never called: `pnpm typecheck` fails if any of these starts to compile.
+      const withoutSchema = () => [
+        // @ts-expect-error the request is required
+        apiFetch("/test/ping"),
+        // @ts-expect-error `schema` is required
+        apiFetch("/test/ping", { method: "DELETE" }),
+        // @ts-expect-error `undefined` is not a way to skip it; use `null`
+        apiFetch("/test/ping", { schema: undefined }),
+      ];
+      expect(withoutSchema).toBeTypeOf("function");
+    });
+
     it("rejects with INVALID_RESPONSE when a 2xx body breaks the contract", async () => {
       respondWith(() => HttpResponse.json({ ok: "yes" }));
       await expect(apiFetch("/test/ping", { schema: PingSchema })).rejects.toMatchObject({
