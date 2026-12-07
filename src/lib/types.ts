@@ -402,6 +402,9 @@ export interface SubscriptionPlan {
   tagline: string;
   badge: string;
   accentColor?: string;
+  /** ISO 4217 code of both prices. Missing on plans saved before #16: read as USD. */
+  currency?: string;
+  /** Major units (49 = $49). The API converts to integer minor units (src/mocks/mappers.ts). */
   monthlyPrice: number;
   annualPrice: number;
   isPopular: boolean;
@@ -418,6 +421,7 @@ export interface CreateSubscriptionPlanInput {
   tagline?: string;
   badge?: string;
   accentColor?: string;
+  currency?: string;
   monthlyPrice?: number;
   annualPrice?: number;
   isPopular?: boolean;
@@ -433,6 +437,7 @@ export interface UpdateSubscriptionPlanInput {
   tagline?: string;
   badge?: string;
   accentColor?: string;
+  currency?: string;
   monthlyPrice?: number;
   annualPrice?: number;
   isPopular?: boolean;

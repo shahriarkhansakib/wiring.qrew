@@ -48,6 +48,14 @@ function normalizePlanHexColor(raw?: string | null): string {
   return /^#[0-9a-f]{6}$/i.test(s) ? s.toUpperCase() : "";
 }
 
+/** Plan currency: an upper-case 3-letter code, USD when missing (plans saved before #16). */
+export const DEFAULT_PLAN_CURRENCY = "USD";
+
+function normalizePlanCurrency(raw?: string | null): string {
+  const s = String(raw || "").trim().toUpperCase();
+  return /^[A-Z]{3}$/.test(s) ? s : DEFAULT_PLAN_CURRENCY;
+}
+
 function upgradeLegacyOfficeRoles(officeRoles?: RoleDefinition[]): RoleDefinition[] {
   const defaults = JSON.parse(JSON.stringify(DEFAULT_DATA.roles.office || [])) as RoleDefinition[];
   if (!Array.isArray(officeRoles) || officeRoles.length === 0) {
@@ -1975,6 +1983,7 @@ export class DataStore {
       tagline: (planData.tagline || "").trim(),
       badge: (planData.badge !== undefined ? String(planData.badge) : "Custom Tier").trim(),
       accentColor: normalizePlanHexColor(planData.accentColor),
+      currency: normalizePlanCurrency(planData.currency),
       monthlyPrice: Math.max(0, Number(planData.monthlyPrice) || 0),
       annualPrice: Math.max(0, Number(planData.annualPrice) || 0),
       isPopular: Boolean(planData.isPopular),
@@ -2064,6 +2073,9 @@ export class DataStore {
 
     if (nextUpdates.accentColor !== undefined) {
       nextUpdates.accentColor = normalizePlanHexColor(nextUpdates.accentColor);
+    }
+    if (nextUpdates.currency !== undefined) {
+      nextUpdates.currency = normalizePlanCurrency(nextUpdates.currency);
     }
 
     // Single "Best Choice" spotlight: demote all other tiers when this tier is promoted
@@ -2166,16 +2178,32 @@ export class DataStore {
     };
   }
 
+  /**
+   * Restores the built-in plans and deletes every custom plan. Tenants on a plan that no longer
+   * exists move to Enterprise (or the first built-in plan), so no tenant points at a missing plan.
+   */
   resetSubscriptionPlans(): SubscriptionPlan[] {
     this.data.subscriptionPlans = clone(DEFAULT_DATA.subscriptionPlans || []);
-    this.save();
+    const keys = new Set(this.data.subscriptionPlans.map((p) => p.key.toLowerCase()));
+    const fallbackKey =
+      this.data.subscriptionPlans.find((p) => p.key.toLowerCase() === "enterprise")?.key ||
+      this.data.subscriptionPlans[0]?.key ||
+      "Enterprise";
+    let reassignedCount = 0;
+    (this.data.tenants || []).forEach((t) => {
+      if (!keys.has((t.plan || "").toLowerCase())) {
+        t.plan = fallbackKey;
+        reassignedCount += 1;
+      }
+    });
     this.addAuditLog(
       this.data.currentUser?.name || "Platform Admin",
       "RESET_SUBSCRIPTION_PLANS",
       "Subscription Plan",
       "all",
-      "Reset all subscription plans and pricing tiers to factory defaults"
+      `Reset all subscription plans and pricing tiers to factory defaults${reassignedCount > 0 ? ` and moved ${reassignedCount} tenant(s) to ${fallbackKey}` : ""}`
     );
+    this.save();
     return clone(this.data.subscriptionPlans);
   }
 

@@ -196,6 +196,21 @@ describe("DataStore RBAC and cascade invariants", () => {
     expect(resetPlans.every((p) => !p.isCustom)).toBe(true);
   });
 
+  it("stores a plan currency (USD when missing or malformed) and moves tenants off deleted plans on reset", () => {
+    const store = createTestStore();
+    expect(store.createSubscriptionPlan({ name: "Taka Tier", currency: "bdt" }).currency).toBe("BDT");
+    expect(store.createSubscriptionPlan({ name: "No Currency" }).currency).toBe("USD");
+    const custom = store.createSubscriptionPlan({ name: "Bad Currency", currency: "dollars" });
+    expect(custom.currency).toBe("USD");
+    expect(store.updateSubscriptionPlan(custom.id, { currency: "EUR" })?.currency).toBe("EUR");
+
+    store.updateTenant("ten_sst", { plan: custom.key });
+    store.updateTenant("ten_apex", { plan: "Starter" });
+    store.resetSubscriptionPlans();
+    expect(store.getTenantById("ten_sst")?.plan).toBe("Enterprise");
+    expect(store.getTenantById("ten_apex")?.plan).toBe("Starter");
+  });
+
   it("enforces Best Choice (isPopular) exclusivity and sanitizes tier accentColor", () => {
     const store = createTestStore();
     const initialPopular = store.getSubscriptionPlans().filter((p) => p.isPopular);

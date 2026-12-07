@@ -6,7 +6,10 @@ import {
   type PlatformTenantOfficeDto,
   type TenantLifecycleStatus,
 } from "@/contracts";
-import type { OfficeWithCounts, TenantWithCounts } from "@/lib/types";
+import type { SubscriptionPlanDto } from "@/contracts";
+import { DEFAULT_PLAN_CURRENCY } from "@/lib/data-store";
+import { majorNumberToMinor } from "@/lib/money";
+import type { OfficeWithCounts, SubscriptionPlan, TenantWithCounts } from "@/lib/types";
 import { legacyIdToUuid } from "./ids";
 
 /**
@@ -80,5 +83,48 @@ export function toPlatformTenantOffice(office: OfficeWithCounts): PlatformTenant
     location: office.location ?? "",
     staffCount: office.staffCount,
     lifecycleStatus,
+  };
+}
+
+/** A tenant is on a plan when its plan key equals the plan's key, ignoring case. */
+export function isTenantOnPlan(tenant: { plan?: string | null }, planKey: string): boolean {
+  return (tenant.plan ?? "").toLowerCase() === planKey.toLowerCase();
+}
+
+/**
+ * Subscription plan → DTO.
+ * - `currency` is the store's code; a plan saved before #16 has none and reads as USD.
+ * - prices: the store keeps major units for the unmigrated screens; they become integer minor
+ *   units of the plan's currency through a decimal string (no float arithmetic).
+ * - `accentColor` is `#RRGGBB` upper case, or null when the plan uses the theme default.
+ * - `auditRetention` / `supportSla` are empty strings when the plan has none.
+ * - `tenantCount` counts the tenants whose plan key matches (see `isTenantOnPlan`).
+ */
+export function toSubscriptionPlanDto(
+  plan: SubscriptionPlan,
+  tenants: ReadonlyArray<{ plan?: string | null }>
+): SubscriptionPlanDto {
+  const currency = plan.currency || DEFAULT_PLAN_CURRENCY;
+  const accent = (plan.accentColor ?? "").trim();
+  return {
+    id: legacyIdToUuid(plan.id),
+    key: plan.key,
+    name: plan.name,
+    tagline: plan.tagline ?? "",
+    badge: plan.badge ?? "",
+    accentColor: /^#[0-9a-f]{6}$/i.test(accent) ? accent.toUpperCase() : null,
+    currency,
+    monthlyPriceMinor: majorNumberToMinor(plan.monthlyPrice, currency),
+    annualPriceMinor: majorNumberToMinor(plan.annualPrice, currency),
+    isPopular: Boolean(plan.isPopular),
+    isCustom: Boolean(plan.isCustom),
+    auditRetention: plan.auditRetention ?? "",
+    supportSla: plan.supportSla ?? "",
+    quotas: { ...plan.quotas },
+    entitlements: plan.entitlements.map((entitlement) => ({
+      name: entitlement.name,
+      included: Boolean(entitlement.included),
+    })),
+    tenantCount: tenants.filter((tenant) => isTenantOnPlan(tenant, plan.key)).length,
   };
 }

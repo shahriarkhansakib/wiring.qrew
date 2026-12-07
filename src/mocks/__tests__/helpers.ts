@@ -72,9 +72,15 @@ export function setupMockApi(): () => DataStore {
 
 /** Raw request to the mock API, for checking status codes and bodies against contracts. */
 export async function rawRequest(
-  path: string
+  path: string,
+  init: { method?: string; body?: unknown; rawBody?: string } = {}
 ): Promise<{ status: number; body: unknown }> {
-  const response = await fetch(`${TEST_API_BASE_URL}${path}`);
+  const payload = init.rawBody ?? (init.body !== undefined ? JSON.stringify(init.body) : undefined);
+  const response = await fetch(`${TEST_API_BASE_URL}${path}`, {
+    method: init.method ?? "GET",
+    headers: payload !== undefined ? { "Content-Type": "application/json" } : undefined,
+    body: payload,
+  });
   const text = await response.text();
   return { status: response.status, body: text ? (JSON.parse(text) as unknown) : undefined };
 }

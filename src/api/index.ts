@@ -10,4 +10,14 @@ export {
   type TenantOfficesResult,
   type TenantOfficesState,
 } from "./hooks/platform-tenants";
+export {
+  useCreatePlan,
+  useDeletePlan,
+  usePlanTenants,
+  useResetPlans,
+  useSubscriptionPlans,
+  useUpdatePlan,
+  type PlanTenantsResult,
+  type PlanTenantsState,
+} from "./hooks/subscription-plans";
 export { createQueryClient } from "./query-client";
