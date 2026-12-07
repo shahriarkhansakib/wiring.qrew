@@ -43,7 +43,10 @@ export function resolveRoute(data: PlatformStateData, target: RouteTarget): Rout
   }
 
   if (target.deptId !== undefined) {
-    if (!(data.departments || []).some((d) => d.id === target.deptId)) {
+    // Deleting an office leaves its departments behind; those are not found either.
+    const dept = (data.departments || []).find((d) => d.id === target.deptId);
+    const office = dept && data.offices.find((o) => o.id === dept.officeId);
+    if (!office || !data.tenants.some((t) => t.id === office.tenantId)) {
       return { found: false, missing: "department" };
     }
     ids.deptId = target.deptId;

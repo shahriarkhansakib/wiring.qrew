@@ -62,7 +62,7 @@ describe("UUIDv7 ids and slug routes", () => {
       const rows: object[] = [
         ...d.offices, ...d.tenantMembers, ...d.officeStaff, ...d.departments,
         ...d.departmentMembers, ...d.memberTasks, ...d.memberActivity,
-        ...d.operationalFiles, ...d.invoiceTemplates,
+        ...d.operationalFiles, ...d.invoiceTemplates, ...(d.tenantStudioRoles ?? []),
       ];
       for (const row of rows) {
         for (const [key, ids] of Object.entries(known)) {
@@ -148,6 +148,15 @@ describe("UUIDv7 ids and slug routes", () => {
       ["member", { userId: "usr_nusrat" }],
     ] as const)("reports a missing %s for %o", (missing, target) => {
       expect(resolveRoute(createStore().data, target)).toEqual({ found: false, missing });
+    });
+
+    it("reports a department whose office was deleted as not found", () => {
+      const store = createStore();
+      store.deleteOffice(SEED_IDS.office.mongla);
+      expect(resolveRoute(store.data, { deptId: SEED_IDS.department.monglaOps })).toEqual({
+        found: false,
+        missing: "department",
+      });
     });
 
     it("never answers an unknown id with another record", () => {

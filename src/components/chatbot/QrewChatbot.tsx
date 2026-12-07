@@ -2,7 +2,9 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { useQrewStore } from "@/components/providers/StoreProvider";
 import { QrewIcon } from "@/components/ui/Icons";
+import { resolveRoute } from "@/lib/route-resolver";
 import { parseRouteFromPathname } from "@/lib/routes";
 import { resolveChatbotConfig, respondToPrompt } from "./chatbot-config";
 
@@ -26,7 +28,13 @@ const DEFAULT_SESSION: ChatSessionState = {
 export function QrewChatbot() {
   const pathname = usePathname() || "/";
   const parsedRoute = useMemo(() => parseRouteFromPathname(pathname), [pathname]);
-  const config = useMemo(() => resolveChatbotConfig(parsedRoute), [parsedRoute]);
+  const { store } = useQrewStore();
+  const resolution = resolveRoute(store.data, parsedRoute);
+  const officeId = resolution.found ? resolution.ids.officeId : undefined;
+  const config = useMemo(
+    () => resolveChatbotConfig(parsedRoute, officeId),
+    [parsedRoute, officeId]
+  );
 
   const [sessions, setSessions] = useState<Record<string, ChatSessionState>>({});
   const [inputValue, setInputValue] = useState("");

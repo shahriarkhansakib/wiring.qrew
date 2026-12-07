@@ -9,7 +9,7 @@ import { routes } from "@/lib/routes";
 
 export function TenantSlugRedirectClient({ slug }: { slug: string }) {
   const router = useRouter();
-  const { store } = useQrewStore();
+  const { store, version } = useQrewStore();
   const tenant = store.getTenantBySlug(slug);
 
   useEffect(() => {
@@ -35,6 +35,9 @@ export function TenantSlugRedirectClient({ slug }: { slug: string }) {
       </div>
     );
   }
+
+  // Saved data is not loaded yet, so a tenant created in this browser is not known.
+  if (version === 0) return null;
 
   return (
     <div style={{ maxWidth: "560px", margin: "48px auto", padding: "0 16px" }}>
