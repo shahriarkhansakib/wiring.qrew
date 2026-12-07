@@ -7,6 +7,7 @@ import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Badge, Button, type BadgeVariant } from "@/components/ui";
 import { routes, SEED_SLUGS } from "@/lib/routes";
 import { SEED_IDS } from "@/lib/seed-ids";
+import styles from "./PersonaModal.module.css";
 
 export const DEMO_PERSONAS_ENABLED = process.env.NEXT_PUBLIC_ENABLE_DEMO_PERSONAS !== "false";
 
@@ -71,6 +72,13 @@ export const DEMO_PERSONAS: DemoPersona[] = [
   },
 ];
 
+const AVATAR_VARIANT_CLASS: Record<PersonaAvatarVariant, string> = {
+  platform: styles.personaModalAvatarPlatform,
+  tenant: styles.personaModalAvatarTenant,
+  office: styles.personaModalAvatarOffice,
+  member: styles.personaModalAvatarMember,
+};
+
 export function useOpenPersonaModal() {
   const router = useRouter();
   const { mutate } = useQrewStore();
@@ -84,29 +92,29 @@ export function useOpenPersonaModal() {
       size: "lg",
       body: (
         <>
-          <p className="persona-modal-intro">
+          <p className={styles.personaModalIntro}>
             Select any persona to jump directly into their contextual workspace experience.
           </p>
-          <div className="persona-modal-grid">
+          <div className={styles.personaModalGrid}>
             {DEMO_PERSONAS.map((p) => (
-              <div key={p.userId} className="persona-modal-card">
-                <div className="persona-modal-card-head">
+              <div key={p.userId} className={styles.personaModalCard}>
+                <div className={styles.personaModalCardHead}>
                   <div
-                    className={`persona-modal-avatar persona-modal-avatar--${p.avatarVariant}`}
+                    className={`${styles.personaModalAvatar} ${AVATAR_VARIANT_CLASS[p.avatarVariant]}`}
                     aria-hidden="true"
                   >
                     {p.initial}
                   </div>
-                  <div className="persona-modal-identity">
-                    <div className="persona-modal-name">{p.name}</div>
+                  <div className={styles.personaModalIdentity}>
+                    <div className={styles.personaModalName}>{p.name}</div>
                     <Badge variant={p.badgeVariant}>{p.roleLabel}</Badge>
                   </div>
                 </div>
-                <p className="persona-modal-desc">{p.description}</p>
+                <p className={styles.personaModalDesc}>{p.description}</p>
                 <Button
                   variant="primary"
                   size="sm"
-                  className="persona-modal-cta"
+                  className={styles.personaModalCta}
                   onClick={() => {
                     mutate((s) => s.setCurrentUser(p.userId));
                     closeModal();

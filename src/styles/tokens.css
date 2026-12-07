@@ -149,3 +149,21 @@
     --motion-duration-popover: 0.01ms;
   }
 }
+
+/* Base document metrics (element resets live in src/theme/styles/reset.css @layer base) */
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    font-size: var(--type-body-size);
+    overflow-x: hidden;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}

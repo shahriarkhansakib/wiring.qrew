@@ -4,6 +4,7 @@ import React from "react";
 import { usePathname } from "next/navigation";
 import { BlankTitledPage } from "@/components/ui/Badges";
 import { getWorkspacePageTitle, parseRouteFromPathname } from "@/lib/routes";
+import styles from "./RouteSuspenseFallback.module.css";
 
 /**
  * Route-aware Suspense fallback that renders the exact destination blank-route
@@ -18,5 +19,5 @@ export function RouteSuspenseFallback() {
     return <BlankTitledPage title={blankTitle} />;
   }
 
-  return <div className="route-suspense-fallback" aria-busy="true" />;
+  return <div className={styles.routeSuspenseFallback} aria-busy="true" />;
 }
