@@ -1,8 +1,23 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  Button,
+  ConfirmDialog,
+  Modal,
+  QrewIcon,
+  type ConfirmDialogVariant,
+  type ModalSize,
+} from "@/components/ui";
 import type { IconName } from "@/lib/types";
-import { QrewIcon } from "@/components/ui/Icons";
 
 export type ToastType = "success" | "danger" | "info" | "warning";
 
@@ -21,7 +36,7 @@ interface ToastItem {
 
 export interface ModalOptions {
   title: string;
-  size?: "md" | "lg";
+  size?: ModalSize;
   containerClassName?: string;
   body?: React.ReactNode;
   footer?: React.ReactNode;
@@ -44,12 +59,67 @@ export interface ConfirmDialogOptions {
   onConfirm?: () => void;
 }
 
+interface ActiveConfirmState extends ConfirmDialogOptions {
+  resolvedKey: string | null;
+}
+
 interface UiFeedbackContextValue {
-  showToast: (message: string, type?: ToastType, duration?: number, action?: ToastAction | null) => void;
+  showToast: (
+    message: string,
+    type?: ToastType,
+    duration?: number,
+    action?: ToastAction | null,
+  ) => void;
   openModal: (options: ModalOptions) => void;
   closeModal: () => void;
   confirmDialog: (options: ConfirmDialogOptions) => void;
   resetConfirmPreferences: () => void;
+}
+
+const SKIP_CONFIRM_PREFIX = "qrew_skip_confirm_";
+
+/** Resolves the `localStorage` preference key for "Do not ask again" confirmations. */
+export function resolveConfirmKey(
+  title?: string,
+  doNotAskAgainKey?: string | null,
+): string | null {
+  if (doNotAskAgainKey) return doNotAskAgainKey;
+  if (!title) return null;
+  return `${SKIP_CONFIRM_PREFIX}${title.toLowerCase().replace(/[^a-z0-9]/g, "_")}`;
+}
+
+/** Maps legacy button class hints (`"btn-danger"`, etc.) to `ConfirmDialog` variants. */
+export function resolveConfirmVariant(confirmClass?: string): ConfirmDialogVariant {
+  if (!confirmClass) return "danger";
+  return confirmClass.includes("danger") ? "danger" : "default";
+}
+
+/** Normalizes modal size options with `"md"` fallback. */
+export function resolveModalSize(size?: ModalOptions["size"]): ModalSize {
+  if (size === "sm" || size === "md" || size === "lg" || size === "xl") {
+    return size;
+  }
+  return "md";
+}
+
+/** Safely reads whether a confirmation preference key is set to skip future prompts. */
+export function readSkipConfirmFlag(key: string | null): boolean {
+  if (!key || typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(key) === "true";
+  } catch {
+    return false;
+  }
+}
+
+/** Safely persists a `"true"` skip preference for future confirmations. */
+export function writeSkipConfirmFlag(key: string | null): void {
+  if (!key || typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(key, "true");
+  } catch {
+    // Storage may be unavailable in restricted contexts; continue silently.
+  }
 }
 
 const UiFeedbackContext = createContext<UiFeedbackContextValue | null>(null);
@@ -57,63 +127,45 @@ const UiFeedbackContext = createContext<UiFeedbackContextValue | null>(null);
 export function UiFeedbackProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [modal, setModal] = useState<ModalOptions | null>(null);
-  const [modalVisible, setModalVisible] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+
+  const [confirmState, setConfirmState] = useState<ActiveConfirmState | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmDontAsk, setConfirmDontAsk] = useState(false);
+
   const timersRef = useRef<number[]>([]);
-  const closeModalTimerRef = useRef<number | null>(null);
-
-  const clearPendingModalClose = useCallback(() => {
-    if (closeModalTimerRef.current !== null) {
-      window.clearTimeout(closeModalTimerRef.current);
-      closeModalTimerRef.current = null;
-    }
-  }, []);
-
-  const closeModal = useCallback(() => {
-    clearPendingModalClose();
-    setModalVisible(false);
-    document.body.style.overflow = "";
-    const t = window.setTimeout(() => {
-      closeModalTimerRef.current = null;
-      setModal((prev) => {
-        prev?.onClose?.();
-        return null;
-      });
-    }, 200);
-    closeModalTimerRef.current = t;
-    timersRef.current.push(t);
-  }, [clearPendingModalClose]);
-
-  const openModal = useCallback(
-    (options: ModalOptions) => {
-      clearPendingModalClose();
-      setModal(options);
-      setModalVisible(true);
-      document.body.style.overflow = "hidden";
-    },
-    [clearPendingModalClose]
-  );
-
-  useEffect(() => {
-    if (!modal) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        closeModal();
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [modal, closeModal]);
+  const modalOnCloseRef = useRef<(() => void) | undefined>(undefined);
+  const didNotifyCloseRef = useRef(false);
 
   useEffect(() => {
     const timers = timersRef.current;
     return () => {
       timers.forEach((t) => window.clearTimeout(t));
-      document.body.style.overflow = "";
     };
   }, []);
 
+  const closeModal = useCallback(() => {
+    setModalOpen(false);
+    if (!didNotifyCloseRef.current) {
+      didNotifyCloseRef.current = true;
+      modalOnCloseRef.current?.();
+    }
+  }, []);
+
+  const openModal = useCallback((options: ModalOptions) => {
+    modalOnCloseRef.current = options.onClose;
+    didNotifyCloseRef.current = false;
+    setModal(options);
+    setModalOpen(true);
+  }, []);
+
   const showToast = useCallback(
-    (message: string, type: ToastType = "success", duration = 3200, action: ToastAction | null = null) => {
+    (
+      message: string,
+      type: ToastType = "success",
+      duration = 3200,
+      action: ToastAction | null = null,
+    ) => {
       const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       setToasts((prev) => [...prev, { id, message, type, action }]);
 
@@ -126,116 +178,56 @@ export function UiFeedbackProvider({ children }: { children: React.ReactNode }) 
       }, duration);
       timersRef.current.push(fadeTimer);
     },
-    []
+    [],
   );
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const confirmDialog = useCallback(
-    ({
-      title = "Confirm Action",
-      message,
-      confirmText = "Confirm",
-      confirmClass = "btn-danger",
-      confirmStyle,
-      icon = "alert",
-      iconColor = "var(--status-danger)",
-      showDoNotAskAgain = true,
-      doNotAskAgainKey = null,
-      onConfirm,
-    }: ConfirmDialogOptions) => {
-      const key =
-        doNotAskAgainKey ||
-        (title ? `qrew_skip_confirm_${title.toLowerCase().replace(/[^a-z0-9]/g, "_")}` : null);
+  const confirmDialog = useCallback((options: ConfirmDialogOptions) => {
+    const title = options.title ?? "Confirm Action";
+    const resolvedKey = resolveConfirmKey(title, options.doNotAskAgainKey ?? null);
 
-      if (key && typeof window !== "undefined") {
-        try {
-          if (window.localStorage.getItem(key) === "true") {
-            onConfirm?.();
-            return;
-          }
-        } catch {}
-      }
+    if (readSkipConfirmFlag(resolvedKey)) {
+      options.onConfirm?.();
+      return;
+    }
 
-      let doNotAskChecked = false;
+    setConfirmDontAsk(false);
+    setConfirmState({
+      ...options,
+      title,
+      resolvedKey,
+    });
+    setConfirmOpen(true);
+  }, []);
 
-      openModal({
-        title,
-        body: (
-          <div style={{ display: "flex", gap: "14px", alignItems: "flex-start" }}>
-            <div style={{ color: iconColor, flexShrink: 0, marginTop: "2px" }}>
-              <QrewIcon name={icon} />
-            </div>
-            <div style={{ fontSize: "13.5px", color: "var(--text-primary)", lineHeight: 1.5 }}>
-              {message}
-            </div>
-          </div>
-        ),
-        footer: (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              width: "100%",
-              gap: "12px",
-            }}
-          >
-            {showDoNotAskAgain ? (
-              <label className="confirm-do-not-ask">
-                <input
-                  type="checkbox"
-                  id="confirm-dialog-do-not-ask"
-                  onChange={(e) => {
-                    doNotAskChecked = e.target.checked;
-                  }}
-                />
-                <span>Do not ask again</span>
-              </label>
-            ) : (
-              <div />
-            )}
-            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-              <button type="button" className="btn btn-secondary" onClick={closeModal}>
-                Cancel
-              </button>
-              <button
-                type="button"
-                className={`btn ${confirmClass}`}
-                style={confirmStyle}
-                id="confirm-dialog-btn"
-                onClick={() => {
-                  if (key && doNotAskChecked) {
-                    try {
-                      window.localStorage.setItem(key, "true");
-                    } catch (e) {
-                      console.warn("Could not save do not ask again preference", e);
-                    }
-                  }
-                  closeModal();
-                  onConfirm?.();
-                }}
-              >
-                {confirmText}
-              </button>
-            </div>
-          </div>
-        ),
-      });
-    },
-    [openModal, closeModal]
-  );
+  const closeConfirm = useCallback(() => {
+    setConfirmOpen(false);
+  }, []);
+
+  const handleConfirmAccepted = useCallback(() => {
+    if (!confirmState) return;
+    if (confirmDontAsk) {
+      writeSkipConfirmFlag(confirmState.resolvedKey);
+    }
+    const callback = confirmState.onConfirm;
+    setConfirmOpen(false);
+    callback?.();
+  }, [confirmState, confirmDontAsk]);
 
   const resetConfirmPreferences = useCallback(() => {
+    if (typeof window === "undefined") return;
     try {
       Object.keys(window.localStorage).forEach((k) => {
-        if (k.startsWith("qrew_skip_confirm_")) {
+        if (k.startsWith(SKIP_CONFIRM_PREFIX)) {
           window.localStorage.removeItem(k);
         }
       });
-    } catch {}
+    } catch {
+      // Ignore storage failures cleanly.
+    }
   }, []);
 
   const value = useMemo<UiFeedbackContextValue>(
@@ -246,14 +238,16 @@ export function UiFeedbackProvider({ children }: { children: React.ReactNode }) 
       confirmDialog,
       resetConfirmPreferences,
     }),
-    [showToast, openModal, closeModal, confirmDialog, resetConfirmPreferences]
+    [showToast, openModal, closeModal, confirmDialog, resetConfirmPreferences],
   );
+
+  const hasCustomContent = Boolean(modal?.content);
+  const modalClassName = [modal?.containerClassName, modal?.className].filter(Boolean).join(" ");
 
   return (
     <UiFeedbackContext.Provider value={value}>
       {children}
 
-      {/* Toast Container */}
       {toasts.length > 0 ? (
         <div id="toast-container" className="toast-container">
           {toasts.map((t) => {
@@ -266,33 +260,17 @@ export function UiFeedbackProvider({ children }: { children: React.ReactNode }) 
             return (
               <div
                 key={t.id}
-                className={`toast toast-${t.type}`}
-                style={
-                  t.leaving
-                    ? { opacity: 0, transform: "translateY(12px)", transition: "opacity 0.2s, transform 0.2s" }
-                    : undefined
-                }
+                className={`toast toast-${t.type}${t.leaving ? " qrew-toast-leaving" : ""}`}
               >
-                <span style={{ display: "flex", alignItems: "center" }}>
+                <span className="qrew-toast-icon" aria-hidden="true">
                   <QrewIcon name={iconName} />
                 </span>
                 <span>{t.message}</span>
                 {t.action?.label ? (
-                  <button
-                    type="button"
-                    className="toast-action-btn"
-                    style={{
-                      marginLeft: "auto",
-                      background: "none",
-                      border: "none",
-                      color: "inherit",
-                      textDecoration: "underline",
-                      cursor: "pointer",
-                      fontWeight: 600,
-                      fontSize: "12px",
-                      padding: "2px 6px",
-                      borderRadius: "2px",
-                    }}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="qrew-toast-action"
                     onClick={(e) => {
                       e.stopPropagation();
                       t.action?.onClick();
@@ -300,7 +278,7 @@ export function UiFeedbackProvider({ children }: { children: React.ReactNode }) 
                     }}
                   >
                     {t.action.label}
-                  </button>
+                  </Button>
                 ) : null}
               </div>
             );
@@ -308,51 +286,38 @@ export function UiFeedbackProvider({ children }: { children: React.ReactNode }) 
         </div>
       ) : null}
 
-      {/* Modal Overlay */}
-      {modal ? (
-        <div
-          id="modal-overlay"
-          className={`modal-overlay${modalVisible ? " show" : ""}`}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              closeModal();
-            }
-          }}
-        >
-          <div
-            className={`modal-container${modal.size === "lg" ? " modal-lg" : ""}${modal.containerClassName ? ` ${modal.containerClassName}` : ""}${modal.className ? ` ${modal.className}` : ""}`}
-            style={modal.maxWidth ? { maxWidth: modal.maxWidth } : undefined}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="modal-title"
-          >
-            <div className="modal-header">
-              <h3 className="modal-title" id="modal-title">
-                {modal.title}
-              </h3>
-              <button
-                type="button"
-                className="modal-close-btn"
-                id="modal-close-btn"
-                aria-label="Close dialog"
-                onClick={closeModal}
-              >
-                <QrewIcon name="close" />
-              </button>
-            </div>
-            {modal.content ? (
-              modal.content
-            ) : (
-              <>
-                <div className="modal-body" id="modal-body">
-                  {modal.body}
-                </div>
-                {modal.footer ? <div className="modal-footer">{modal.footer}</div> : null}
-              </>
-            )}
-          </div>
-        </div>
-      ) : null}
+      <Modal
+        open={modalOpen && Boolean(modal)}
+        onClose={closeModal}
+        title={modal?.title ?? ""}
+        size={resolveModalSize(modal?.size)}
+        maxWidth={modal?.maxWidth}
+        bareBody={hasCustomContent}
+        className={modalClassName}
+        footer={hasCustomContent ? undefined : modal?.footer}
+      >
+        {hasCustomContent ? modal?.content : modal?.body}
+      </Modal>
+
+      <ConfirmDialog
+        open={confirmOpen && Boolean(confirmState)}
+        onClose={closeConfirm}
+        onConfirm={handleConfirmAccepted}
+        title={confirmState?.title ?? "Confirm Action"}
+        description={confirmState?.message ?? ""}
+        confirmLabel={confirmState?.confirmText ?? "Confirm"}
+        variant={resolveConfirmVariant(confirmState?.confirmClass)}
+        icon={confirmState?.icon ?? "alert"}
+        doNotAskAgain={
+          confirmState?.showDoNotAskAgain !== false
+            ? {
+                label: "Do not ask again",
+                checked: confirmDontAsk,
+                onChange: setConfirmDontAsk,
+              }
+            : undefined
+        }
+      />
     </UiFeedbackContext.Provider>
   );
 }

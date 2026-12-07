@@ -5,7 +5,7 @@ import { Button } from "./button";
 
 let supportsDisplayTransition: boolean | undefined;
 
-function canTransitionDisplay(): boolean {
+export function canTransitionDisplay(): boolean {
   if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
   if (
     typeof window === "undefined" ||
