@@ -11,18 +11,18 @@ import {
   UuidV7Schema,
   type CreateSubscriptionPlanRequest,
 } from "@/contracts";
-import { legacyIdToUuid } from "../ids";
 import { setMockControls } from "../inject";
 import { toSubscriptionPlanDto } from "../mappers";
 import { server } from "../node";
 import { rawRequest, TEST_API_BASE_URL, setupMockApi } from "./helpers";
+import { SEED_IDS } from "@/lib/seed-ids";
 
 const getStore = setupMockApi();
 
 const PLANS = "/platform/subscription-plans";
-const STARTER_UUID = legacyIdToUuid("plan_starter");
-const PROFESSIONAL_UUID = legacyIdToUuid("plan_professional");
-const ENTERPRISE_UUID = legacyIdToUuid("plan_enterprise");
+const STARTER_UUID = SEED_IDS.plan.starter;
+const PROFESSIONAL_UUID = SEED_IDS.plan.professional;
+const ENTERPRISE_UUID = SEED_IDS.plan.enterprise;
 const UNKNOWN_UUID = "0190a7f2-3c4d-7e5f-8a6b-1c2d3e4f5a6b";
 
 const VALID_CREATE: CreateSubscriptionPlanRequest = {
@@ -175,7 +175,7 @@ describe("GET /api/v1/platform/subscription-plans/{planId}", () => {
   describe("edge cases", () => {
     it("reads old-store data the contract would reject as valid values", async () => {
       // An unknown currency, an out-of-range quota and an empty feature name in localStorage.
-      getStore().updateSubscriptionPlan("plan_starter", {
+      getStore().updateSubscriptionPlan(SEED_IDS.plan.starter, {
         quotas: { clients: 5_000_000, staff: 0 },
         entitlements: [
           { name: "  ", included: true },
@@ -190,7 +190,7 @@ describe("GET /api/v1/platform/subscription-plans/{planId}", () => {
     });
 
     it("reads a withdrawn or unknown stored currency as USD", () => {
-      const stored = getStore().getSubscriptionPlan("plan_starter");
+      const stored = getStore().getSubscriptionPlan(SEED_IDS.plan.starter);
       expect(stored).not.toBeNull();
       for (const currency of ["HRK", "XYZ", undefined]) {
         const dto = toSubscriptionPlanDto({ ...stored!, currency }, []);
@@ -367,15 +367,15 @@ describe("PATCH /api/v1/platform/subscription-plans/{planId}", () => {
   describe("edge cases", () => {
     it("renaming a custom plan's key moves its tenants to the new key", async () => {
       const plan = await createPlan();
-      getStore().updateTenant("ten_sst", { plan: "Maritime VIP" });
+      getStore().updateTenant(SEED_IDS.tenant.sst, { plan: "Maritime VIP" });
       const renamed = await api.platform.subscriptionPlans.update(plan.id, {
         name: "Maritime Elite",
         key: "Maritime Elite",
       });
       expect(renamed.tenantCount).toBe(1);
-      expect(getStore().getTenantById("ten_sst")?.plan).toBe("Maritime Elite");
+      expect(getStore().getTenantById(SEED_IDS.tenant.sst)?.plan).toBe("Maritime Elite");
       const tenants = await api.platform.tenants.list();
-      expect(tenants.find((t) => t.id === legacyIdToUuid("ten_sst"))?.planKey).toBe("Maritime Elite");
+      expect(tenants.find((t) => t.id === SEED_IDS.tenant.sst)?.planKey).toBe("Maritime Elite");
     });
 
     it("promoting a plan demotes the current Best Choice", async () => {
@@ -407,7 +407,7 @@ describe("PATCH /api/v1/platform/subscription-plans/{planId}", () => {
       const error = envelope(body);
       expect(error.code).toBe(CODES.builtInImmutable);
       expect(error.details?.[0]?.field).toBe("name");
-      expect(getStore().getSubscriptionPlan("plan_starter")?.name).toBe("Starter");
+      expect(getStore().getSubscriptionPlan(SEED_IDS.plan.starter)?.name).toBe("Starter");
     });
 
     it("answers 400 PLAN_BUILT_IN_IMMUTABLE naming key when only the key changes", async () => {
@@ -472,9 +472,9 @@ describe("DELETE /api/v1/platform/subscription-plans/{planId}", () => {
 
     it("moves the plan's tenants to reassignTo", async () => {
       const plan = await createPlan();
-      getStore().updateTenant("ten_sst", { plan: "Maritime VIP" });
+      getStore().updateTenant(SEED_IDS.tenant.sst, { plan: "Maritime VIP" });
       await api.platform.subscriptionPlans.remove(plan.id, { reassignTo: STARTER_UUID });
-      expect(getStore().getTenantById("ten_sst")?.plan).toBe("Starter");
+      expect(getStore().getTenantById(SEED_IDS.tenant.sst)?.plan).toBe("Starter");
     });
   });
 
@@ -490,13 +490,13 @@ describe("DELETE /api/v1/platform/subscription-plans/{planId}", () => {
   describe("error cases", () => {
     it("answers 409 PLAN_IN_USE naming reassignTo when tenants use the plan", async () => {
       const plan = await createPlan();
-      getStore().updateTenant("ten_sst", { plan: "Maritime VIP" });
+      getStore().updateTenant(SEED_IDS.tenant.sst, { plan: "Maritime VIP" });
       const { status, body } = await rawRequest(`${PLANS}/${plan.id}`, { method: "DELETE" });
       expect(status).toBe(409);
       const error = envelope(body);
       expect(error.code).toBe(CODES.inUse);
       expect(error.details?.[0]).toMatchObject({ field: "reassignTo", message: "1 tenant uses this plan" });
-      expect(getStore().getTenantById("ten_sst")?.plan).toBe("Maritime VIP");
+      expect(getStore().getTenantById(SEED_IDS.tenant.sst)?.plan).toBe("Maritime VIP");
     });
 
     it("answers 409 PLAN_BUILT_IN for a built-in plan", async () => {
@@ -522,14 +522,14 @@ describe("POST /api/v1/platform/subscription-plans/reset", () => {
     it("restores the built-in set, deletes custom plans and moves their tenants to Enterprise", async () => {
       await api.platform.subscriptionPlans.update(STARTER_UUID, { monthlyPriceMinor: 1 });
       await createPlan();
-      getStore().updateTenant("ten_apex", { plan: "Maritime VIP" });
+      getStore().updateTenant(SEED_IDS.tenant.apex, { plan: "Maritime VIP" });
 
       const { status, body } = await rawRequest(`${PLANS}/reset`, { method: "POST" });
       expect(status).toBe(200);
       const page = SubscriptionPlanListResponseSchema.parse(body);
       expect(page.items.map((p) => p.key)).toEqual(["Starter", "Standard", "Professional", "Enterprise"]);
       expect(page.items[0]?.monthlyPriceMinor).toBe(4_900);
-      expect(getStore().getTenantById("ten_apex")?.plan).toBe("Enterprise");
+      expect(getStore().getTenantById(SEED_IDS.tenant.apex)?.plan).toBe("Enterprise");
     });
   });
 
@@ -537,7 +537,7 @@ describe("POST /api/v1/platform/subscription-plans/reset", () => {
     it("keeps tenants on built-in plans where they are", async () => {
       await createPlan();
       await api.platform.subscriptionPlans.reset();
-      expect(getStore().getTenantById("ten_apex")?.plan).toBe("Professional");
+      expect(getStore().getTenantById(SEED_IDS.tenant.apex)?.plan).toBe("Professional");
     });
   });
 
@@ -559,7 +559,7 @@ describe("GET /api/v1/platform/subscription-plans/{planId}/tenants (proposed)", 
       const expected = getStore()
         .getTenants()
         .filter((t) => (t.plan ?? "").toLowerCase() === "enterprise")
-        .map((t) => legacyIdToUuid(t.id));
+        .map((t) => t.id);
       expect(page.items.map((t) => t.id)).toEqual(expected);
       expect(page.items.every((t) => t.planKey === "Enterprise")).toBe(true);
       expect(page.meta.totalItems).toBe(expected.length);

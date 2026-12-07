@@ -5,6 +5,7 @@ import { useQrewStore } from "@/components/providers/StoreProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { formatStorePrice } from "@/lib/money";
 import { QrewIcon } from "@/components/ui/Icons";
+import { SEED_IDS } from "@/lib/seed-ids";
 
 export function CreateTenantModalContent({
   onCreated,
@@ -300,7 +301,7 @@ export function OwnerProfileModalContent({ tenantId }: { tenantId: string }) {
   const user = store.data.users.find(
     (u) => u.name === ownerName || u.email === tenant.ownerEmail
   ) || {
-    id: "usr_rafiq",
+    id: SEED_IDS.user.rafiq,
     name: ownerName,
     email: tenant.ownerEmail || "rafiq@sst.com",
     phone: "+880 1711-234567",

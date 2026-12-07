@@ -19,7 +19,6 @@ import { minorToMajorNumber } from "@/lib/money";
 import type { SubscriptionPlan } from "@/lib/types";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
-import { uuidToLegacyId } from "../ids";
 import { currentMockControls } from "../inject";
 import { isTenantOnPlan, toPlatformTenantListItem, toSubscriptionPlanDto } from "../mappers";
 
@@ -64,14 +63,10 @@ function listBody(db: DataStore, query: PaginationQuery): SubscriptionPlanListRe
   );
 }
 
-/** The plan a path's UUID names, or null (→ 404). */
+/** The plan a path's UUID names (any letter case), or null (→ 404). */
 function findPlan(db: DataStore, uuid: string): SubscriptionPlan | null {
-  const plans = db.getSubscriptionPlans();
-  const legacyId = uuidToLegacyId(
-    uuid,
-    plans.map((plan) => plan.id)
-  );
-  return legacyId ? (plans.find((plan) => plan.id === legacyId) ?? null) : null;
+  const id = uuid.toLowerCase();
+  return db.getSubscriptionPlans().find((plan) => plan.id === id) ?? null;
 }
 
 function planNotFound() {

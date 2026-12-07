@@ -1,0 +1,54 @@
+"use client";
+
+import React from "react";
+import { useRouteResolution } from "@/components/shell/useRouteResolution";
+import { BlankTitledPage } from "@/components/ui/Badges";
+import { QrewFlowView } from "@/features/qrewflow/QrewFlowView";
+import { OFFICE_CONFIG_VIEW_TO_PAGE_ID } from "@/lib/office-sections-config";
+import { getWorkspacePageTitle } from "@/lib/routes";
+import { InvoiceTemplatesView } from "./InvoiceTemplatesView";
+import { OfficeConfigOverviewView } from "./OfficeConfigOverviewView";
+import { OfficeRolesPermissionsView } from "./OfficeRolesPermissionsView";
+import { OfficeSectionConfigView } from "./OfficeSectionConfigView";
+
+/** Route boundary of /office-config: slugs in, ids down. The shell shows "not found". */
+export function OfficeConfigRouteView({
+  tenantSlug,
+  officeSlug,
+  view,
+}: {
+  tenantSlug: string;
+  officeSlug: string;
+  view: string;
+}) {
+  const resolution = useRouteResolution({ tenantSlug, officeSlug });
+  if (!resolution?.found) return null;
+  const tenantId = resolution.ids.tenantId!;
+  const officeId = resolution.ids.officeId!;
+
+  if (view === "overview") {
+    return <OfficeConfigOverviewView key={officeId} tenantId={tenantId} officeId={officeId} />;
+  }
+  if (view === "workflows" || view === "qrewflow") {
+    return <QrewFlowView />;
+  }
+  if (view === "invoice-templates") {
+    return <InvoiceTemplatesView key={officeId} officeId={officeId} tenantId={tenantId} />;
+  }
+  if (view === "roles-permissions" || view === "roles") {
+    return <OfficeRolesPermissionsView key={officeId} officeId={officeId} tenantId={tenantId} />;
+  }
+
+  const mappedPageId = OFFICE_CONFIG_VIEW_TO_PAGE_ID[view];
+  if (mappedPageId) {
+    return (
+      <OfficeSectionConfigView
+        key={`${officeId}_${mappedPageId}`}
+        officeId={officeId}
+        pageId={mappedPageId}
+      />
+    );
+  }
+
+  return <BlankTitledPage title={getWorkspacePageTitle("office-config", view) || "Overview"} />;
+}

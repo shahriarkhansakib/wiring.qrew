@@ -43,7 +43,7 @@ function CreateTenantModalForm({
           userId: holder?.id,
         })
       );
-      const createdSlug = store.getTenantSlug(created);
+      const createdSlug = created.slug;
       showToast(`Created "${created.name}" at /t/${createdSlug}.`, "success");
       onCreated(created.name, createdSlug);
     } catch (err) {
@@ -154,14 +154,14 @@ export function AccountHubView({ view = "hub" }: { view?: string }) {
     const q = orgSearch.trim().toLowerCase();
     if (!q) return organizations;
     return organizations.filter((org) => {
-      const slug = store.getTenantSlug(org);
+      const slug = org.slug;
       return (
         org.name.toLowerCase().includes(q) ||
         slug.toLowerCase().includes(q) ||
         org.status.toLowerCase().includes(q)
       );
     });
-  }, [organizations, orgSearch, store]);
+  }, [organizations, orgSearch]);
 
   const handleInlineCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -176,7 +176,7 @@ export function AccountHubView({ view = "hub" }: { view?: string }) {
           userId: holder?.id,
         })
       );
-      const createdSlug = store.getTenantSlug(created);
+      const createdSlug = created.slug;
       setTenantName("");
       setTenantSlug("");
       setSlugTouched(false);
@@ -222,7 +222,7 @@ export function AccountHubView({ view = "hub" }: { view?: string }) {
     return (
       <div className="account-org-list">
         {filteredOrganizations.map((org) => {
-          const slug = store.getTenantSlug(org);
+          const slug = org.slug;
           const isActive = org.status.toLowerCase() === "active";
           return (
             <div key={org.id} className="account-org-row">

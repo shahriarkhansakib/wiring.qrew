@@ -418,7 +418,7 @@ function TenantSettingsForms({
 export function TenantSettingsView({ tenantId }: { tenantId: string }) {
   const { store, version } = useQrewStore();
   const tenant =
-    version >= 0 ? store.getTenantById(tenantId) || store.getTenants()[0] : undefined;
+    version >= 0 ? store.getTenantById(tenantId) : undefined;
   if (!tenant) return null;
 
   const currentDomain = getTenantDomain(store, tenant.id);

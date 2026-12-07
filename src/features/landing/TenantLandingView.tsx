@@ -18,21 +18,23 @@ export function TenantLandingView({ tenantId }: { tenantId: string }) {
     setShellFlags({ workspace: "tenant-landing", isLandingMode: true, isProfileMode: false });
   }, [setShellFlags]);
 
-  const tenant = store.getTenantById(tenantId) || store.getTenants()[0];
-  const resolvedTenantId = tenant ? tenant.id : tenantId;
-  const domain = getTenantDomain(store, resolvedTenantId);
-  const offices = store.getOfficesByTenant(resolvedTenantId);
-  const members = store.getTenantMembers(resolvedTenantId);
+  const tenant = store.getTenantById(tenantId);
+  const domain = getTenantDomain(store, tenantId);
+  const offices = store.getOfficesByTenant(tenantId);
+  const members = store.getTenantMembers(tenantId);
   const resolvedDark = theme.resolvedMode === "dark";
   const themeLabel = resolvedDark ? "Switch to Light Mode" : "Switch to Dark Mode";
   const toggleTheme = () => togglePersonalMode();
+
+  // The route boundary only renders this for an existing tenant.
+  if (!tenant) return null;
 
   return (
     <div className="landing-page">
       <header className="landing-navbar">
         <div className="landing-container landing-navbar-inner">
           <div className="landing-navbar-left">
-            <Link href={routes.tenantLanding(resolvedTenantId)} className="landing-brand">
+            <Link href={routes.tenantLanding(tenant.slug)} className="landing-brand">
               <div
                 className="landing-brand-logo"
                 style={{ backgroundColor: "var(--accent-default)" }}
@@ -74,7 +76,7 @@ export function TenantLandingView({ tenantId }: { tenantId: string }) {
               aria-label="Tenant Navigation"
             >
               <Link
-                href={routes.tenant(resolvedTenantId, "overview")}
+                href={routes.tenant(tenant.slug, "overview")}
                 className="workspace-tab"
                 role="tab"
                 title="Open Tenant Admin Panel"
@@ -121,14 +123,14 @@ export function TenantLandingView({ tenantId }: { tenantId: string }) {
 
           <div className="landing-cta-group">
             <Link
-              href={routes.tenant(resolvedTenantId, "overview")}
+              href={routes.tenant(tenant.slug, "overview")}
               className="btn btn-primary landing-btn-lg"
             >
               <span>Open Tenant Admin Panel</span>
               <QrewIcon name="arrowRight" />
             </Link>
             <Link
-              href={routes.tenant(resolvedTenantId, "offices")}
+              href={routes.tenant(tenant.slug, "offices")}
               className="btn btn-secondary landing-btn-lg"
             >
               <span>Manage Offices Directory</span>

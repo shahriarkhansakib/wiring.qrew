@@ -1,5 +1,4 @@
-import type { ParsedAppRoute } from "@/lib/routes";
-import { ECOMMERCE_OFFICE_ID } from "@/features/office/ecommerce-data";
+import { SEED_SLUGS, type ParsedAppRoute } from "@/lib/routes";
 
 export interface ChatbotConfig {
   id: string;
@@ -206,7 +205,9 @@ export function resolveChatbotConfig(route: ParsedAppRoute | null): ChatbotConfi
   if (!route || route.isProfile) return null;
   if (route.workspace === "landing") return CHATBOT_CONFIGS.landing;
   if (route.workspace === "tenant-landing") return CHATBOT_CONFIGS["tenant-landing"];
-  if (route.workspace === "office" && route.officeId === ECOMMERCE_OFFICE_ID) {
+  if (route.workspace === "office" &&
+    route.tenantSlug === SEED_SLUGS.tenant.sst &&
+    route.officeSlug === SEED_SLUGS.office.chittagong) {
     return CHATBOT_CONFIGS["office-ecommerce"];
   }
   if (route.workspace === "office") return CHATBOT_CONFIGS.office;

@@ -1888,7 +1888,7 @@ export function ThemeCustomizer({
                 <input
                   id="tc-rule-pattern"
                   className="form-input"
-                  placeholder={newRuleType === "workspace" ? "office" : "/tenant/ten_sst"}
+                  placeholder={newRuleType === "workspace" ? "office" : "/tenant/sst"}
                   value={newRulePattern}
                   onChange={(e) => setNewRulePattern(e.target.value)}
                 />

@@ -9,9 +9,10 @@ import type { OfficeFieldConfig, OfficePageId } from "@/lib/office-sections-conf
 import type { CustomFieldValues } from "./ecommerce-data";
 import { CustomFieldsFormInputs, formatCustomFieldValue } from "./DynamicFields";
 import { StatusPill } from "./EcommerceShared";
+import { SEED_IDS } from "@/lib/seed-ids";
 
-const STAFF_META_KEY = "qrew_office_staff_meta_v1";
-const STANDARD_RECORDS_KEY = "qrew_office_standard_records_v1";
+const STAFF_META_KEY = "qrew_office_staff_meta_v2";
+const STANDARD_RECORDS_KEY = "qrew_office_standard_records_v2";
 
 interface StaffExtraMeta {
   status?: string;
@@ -28,7 +29,7 @@ interface StandardRecord {
 const DEFAULT_STANDARD_RECORDS: StandardRecord[] = [
   {
     id: "STD-FIL-01",
-    officeId: "off_mgl_port",
+    officeId: SEED_IDS.office.mongla,
     pageId: "files",
     values: {
       fileCode: "MGL-2026-014",
@@ -40,7 +41,7 @@ const DEFAULT_STANDARD_RECORDS: StandardRecord[] = [
   },
   {
     id: "STD-FIN-01",
-    officeId: "off_mgl_port",
+    officeId: SEED_IDS.office.mongla,
     pageId: "financials",
     values: {
       reference: "EXP-2026-101",
@@ -121,7 +122,7 @@ export function clearRenamedStandardOrStaffFieldData(
     standardRecordsStore.set((prev) =>
       prev.map((rec) => {
         if (rec.pageId !== pageId) return rec;
-        if (rec.officeId !== officeId && rec.officeId !== "off_mgl_port") return rec;
+        if (rec.officeId !== officeId && rec.officeId !== SEED_IDS.office.mongla) return rec;
         const updatedValues = { ...rec.values };
         fieldKeys.forEach((k) => {
           delete updatedValues[k];
@@ -790,7 +791,7 @@ export function OfficeStandardRecordsView({
     const q = search.trim().toLowerCase();
     return allRecords.filter((rec) => {
       if (rec.pageId !== pageId) return false;
-      if (rec.officeId !== officeId && rec.officeId !== "off_mgl_port") return false;
+      if (rec.officeId !== officeId && rec.officeId !== SEED_IDS.office.mongla) return false;
       if (!q) return true;
       return Object.values(rec.values).join(" ").toLowerCase().includes(q);
     });

@@ -1,6 +1,8 @@
 import { assetPath } from "@/lib/asset-path";
 import type { DataStore } from "./data-store";
-import { DEFAULT_CONTEXT_IDS, routes } from "./routes";
+import { DEFAULT_CONTEXT_IDS, DEFAULT_CONTEXT_SLUGS, routes } from "./routes";
+import { SEED_IDS } from "./seed-ids";
+import type { OfficeSlug, TenantSlug } from "./slugs";
 import type {
   Department,
   IconName,
@@ -11,7 +13,7 @@ import type {
 } from "./types";
 
 export function getTenantDomain(store: DataStore, tenantId?: string | null): string {
-  const targetId = !tenantId || tenantId === "ten_ctg" ? DEFAULT_CONTEXT_IDS.tenantId : tenantId;
+  const targetId = tenantId || DEFAULT_CONTEXT_IDS.tenantId;
   const tenant = store.getTenantById(targetId) || store.getTenants()[0];
   if (tenant && tenant.domain) return tenant.domain;
   return "sst.com";
@@ -19,7 +21,7 @@ export function getTenantDomain(store: DataStore, tenantId?: string | null): str
 
 export function getOfficeDomain(office?: { id?: string; name?: string } | null): string {
   const isMongla = Boolean(
-    office && (office.id === "off_mgl_port" || (office.name && office.name.toLowerCase().includes("mongla")))
+    office && (office.id === SEED_IDS.office.mongla || (office.name && office.name.toLowerCase().includes("mongla")))
   );
   return isMongla ? "sst.mgl.com" : "sst.ctg.com";
 }
@@ -47,6 +49,9 @@ export interface WorkspaceRuntimeContext {
   officeId: string;
   deptId: string;
   userId: string;
+  /** For links: routes take slugs, data takes the ids above. */
+  tenantSlug: TenantSlug;
+  officeSlug: OfficeSlug;
   tenant: TenantWithDetails | null;
   office: OfficeWithDetails | null;
   dept: Department | null;
@@ -66,7 +71,9 @@ export function buildWorkspaceContext(
   let tenantId = ids.tenantId || DEFAULT_CONTEXT_IDS.tenantId;
   let officeId = ids.officeId || DEFAULT_CONTEXT_IDS.officeId;
   let deptId = ids.deptId || DEFAULT_CONTEXT_IDS.deptId;
-  const userId = ids.userId || DEFAULT_CONTEXT_IDS.memberId;
+  // An id that no longer exists (for example from an old browser session) is ignored.
+  const userId =
+    ids.userId && store.getUserById(ids.userId) ? ids.userId : DEFAULT_CONTEXT_IDS.memberId;
 
   if (workspace === "department" && ids.deptId) {
     const linkedDept = store.getDepartmentById(ids.deptId);
@@ -94,7 +101,8 @@ export function buildWorkspaceContext(
   if ((!officeId || !tenantOffices.some((o) => o.id === officeId)) && tenantOffices.length > 0) {
     officeId = tenantOffices[0].id;
   }
-  const office = store.getOfficeById(officeId);
+  const foundOffice = store.getOfficeById(officeId);
+  const office = foundOffice?.tenantId === resolvedTenantId ? foundOffice : null;
   const resolvedOfficeId = office ? office.id : officeId;
 
   const officeDepts = store.getDepartments(resolvedOfficeId);
@@ -111,6 +119,8 @@ export function buildWorkspaceContext(
     officeId: resolvedOfficeId,
     deptId: dept ? dept.id : deptId,
     userId,
+    tenantSlug: tenant?.slug ?? DEFAULT_CONTEXT_SLUGS.tenant,
+    officeSlug: office?.slug ?? DEFAULT_CONTEXT_SLUGS.office,
     tenant,
     office,
     dept,
@@ -370,6 +380,7 @@ export interface SidebarConfig {
 
 export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
   const { store, workspace, view, tenantId, officeId, deptId, userId, tenant, office, dept } = ctx;
+  const { tenantSlug, officeSlug } = ctx;
   const tenantDomain = getTenantDomain(store, tenantId);
   const tenantInitial = tenant ? tenant.name.charAt(0).toUpperCase() : "T";
 
@@ -478,7 +489,7 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
   if (workspace === "tenant") {
     return {
       brandHome: "tenant",
-      brandHref: routes.tenantLanding(tenantId),
+      brandHref: routes.tenantLanding(tenantSlug),
       logoImg: null,
       logoText: tenantInitial,
       logoBg: "var(--accent-default)",
@@ -487,38 +498,38 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
       brandTitle: `Go to ${tenant ? tenant.name : "Tenant"} Landing Page (${tenantDomain})`,
       picker: null,
       items: [
-        { label: "Overview", href: routes.tenant(tenantId, "overview"), icon: "overview", active: view === "overview" },
+        { label: "Overview", href: routes.tenant(tenantSlug, "overview"), icon: "overview", active: view === "overview" },
         {
           label: "Offices",
-          href: routes.tenant(tenantId, "offices"),
+          href: routes.tenant(tenantSlug, "offices"),
           icon: "offices",
           active: view === "offices",
           dividerBefore: true,
         },
         {
           label: "Members",
-          href: routes.tenant(tenantId, "members"),
+          href: routes.tenant(tenantSlug, "members"),
           icon: "users",
           active: view === "members",
           dividerBefore: true,
         },
-        { label: "Tenant Roles", href: routes.tenant(tenantId, "roles"), icon: "roles", active: view === "roles" },
+        { label: "Tenant Roles", href: routes.tenant(tenantSlug, "roles"), icon: "roles", active: view === "roles" },
       ],
       footerAction: {
         label: "Tenant Super Admin →",
         tooltip: "Tenant Super Admin",
         icon: "shield",
-        href: routes.tenantSuperAdmin(tenantId, "overview"),
+        href: routes.tenantSuperAdmin(tenantSlug, "overview"),
         confirmKind: "tenant-super-admin",
       },
-      backHref: routes.tenant(tenantId, "overview"),
+      backHref: routes.tenant(tenantSlug, "overview"),
     };
   }
 
   if (workspace === "tenant-super-admin") {
     return {
       brandHome: "tenant",
-      brandHref: routes.tenantLanding(tenantId),
+      brandHref: routes.tenantLanding(tenantSlug),
       logoImg: null,
       logoText: tenantInitial,
       logoBg: "var(--accent-default)",
@@ -529,39 +540,39 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
       items: [
         {
           label: "Overview",
-          href: routes.tenantSuperAdmin(tenantId, "overview"),
+          href: routes.tenantSuperAdmin(tenantSlug, "overview"),
           icon: "overview",
           active: view === "overview",
         },
         {
           label: "Plan and Entitlement",
-          href: routes.tenantSuperAdmin(tenantId, "plan-and-entitlement"),
+          href: routes.tenantSuperAdmin(tenantSlug, "plan-and-entitlement"),
           icon: "layers",
           active: view === "plan-and-entitlement",
           dividerBefore: true,
         },
         {
           label: "Qrew Profile",
-          href: routes.tenantSuperAdmin(tenantId, "qrew-profile"),
+          href: routes.tenantSuperAdmin(tenantSlug, "qrew-profile"),
           icon: "users",
           active: view === "qrew-profile",
         },
         {
           label: "Domain Config",
-          href: routes.tenantSuperAdmin(tenantId, "domain-config"),
+          href: routes.tenantSuperAdmin(tenantSlug, "domain-config"),
           icon: "globe",
           active: view === "domain-config",
           dividerBefore: true,
         },
         {
           label: "Company Profile",
-          href: routes.tenantSuperAdmin(tenantId, "company-profile"),
+          href: routes.tenantSuperAdmin(tenantSlug, "company-profile"),
           icon: "building",
           active: view === "company-profile",
         },
         {
           label: "Setting",
-          href: routes.tenantSuperAdmin(tenantId, "setting"),
+          href: routes.tenantSuperAdmin(tenantSlug, "setting"),
           icon: "settings",
           active: view === "setting" || view === "settings",
           dividerBefore: true,
@@ -571,9 +582,9 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
         label: "← Tenant Workspace",
         tooltip: "Tenant Workspace",
         icon: "chevronLeft",
-        href: routes.tenant(tenantId, "overview"),
+        href: routes.tenant(tenantSlug, "overview"),
       },
-      backHref: routes.tenantSuperAdmin(tenantId, "overview"),
+      backHref: routes.tenantSuperAdmin(tenantSlug, "overview"),
     };
   }
 
@@ -592,44 +603,44 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
       ? [
           {
             label: `${pages.dashboard.sidebarLabel} Config`,
-            href: routes.officeConfig(tenantId, officeId, "dashboard-config"),
+            href: routes.officeConfig(tenantSlug, officeSlug, "dashboard-config"),
             icon: "overview",
             active: view === "dashboard-config",
             dividerBefore: true,
           },
           {
             label: `${pages.customers.sidebarLabel} Config`,
-            href: routes.officeConfig(tenantId, officeId, "customers-config"),
+            href: routes.officeConfig(tenantSlug, officeSlug, "customers-config"),
             icon: "users",
             active: view === "customers-config" || view === "clients-config",
           },
           {
             label: `${pages.products.sidebarLabel} Config`,
-            href: routes.officeConfig(tenantId, officeId, "products-config"),
+            href: routes.officeConfig(tenantSlug, officeSlug, "products-config"),
             icon: "layers",
             active: view === "products-config",
           },
           {
             label: `${pages.inventory.sidebarLabel} Config`,
-            href: routes.officeConfig(tenantId, officeId, "inventory-config"),
+            href: routes.officeConfig(tenantSlug, officeSlug, "inventory-config"),
             icon: "archive",
             active: view === "inventory-config",
           },
           {
             label: `${pages.suppliers.sidebarLabel} Config`,
-            href: routes.officeConfig(tenantId, officeId, "suppliers-config"),
+            href: routes.officeConfig(tenantSlug, officeSlug, "suppliers-config"),
             icon: "building",
             active: view === "suppliers-config",
           },
           {
             label: `${pages.orders.sidebarLabel} Config`,
-            href: routes.officeConfig(tenantId, officeId, "orders-config"),
+            href: routes.officeConfig(tenantSlug, officeSlug, "orders-config"),
             icon: "invoice",
             active: view === "orders-config",
           },
           {
             label: `${pages.staffs.sidebarLabel} Config`,
-            href: routes.officeConfig(tenantId, officeId, "staffs-config"),
+            href: routes.officeConfig(tenantSlug, officeSlug, "staffs-config"),
             icon: "users",
             active: view === "staffs-config",
           },
@@ -637,32 +648,32 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
       : [
           {
             label: `${pages.dashboard.sidebarLabel} Config`,
-            href: routes.officeConfig(tenantId, officeId, "dashboard-config"),
+            href: routes.officeConfig(tenantSlug, officeSlug, "dashboard-config"),
             icon: "overview",
             active: view === "dashboard-config",
             dividerBefore: true,
           },
           {
             label: `${pages.customers.sidebarLabel} Config`,
-            href: routes.officeConfig(tenantId, officeId, "clients-config"),
+            href: routes.officeConfig(tenantSlug, officeSlug, "clients-config"),
             icon: "users",
             active: view === "clients-config" || view === "customers-config",
           },
           {
             label: `${pages.files.sidebarLabel} Config`,
-            href: routes.officeConfig(tenantId, officeId, "files-config"),
+            href: routes.officeConfig(tenantSlug, officeSlug, "files-config"),
             icon: "file",
             active: view === "files-config",
           },
           {
             label: `${pages.financials.sidebarLabel} Config`,
-            href: routes.officeConfig(tenantId, officeId, "financials-config"),
+            href: routes.officeConfig(tenantSlug, officeSlug, "financials-config"),
             icon: "dollar",
             active: view === "financials-config",
           },
           {
             label: `${pages.staffs.sidebarLabel} Config`,
-            href: routes.officeConfig(tenantId, officeId, "staffs-config"),
+            href: routes.officeConfig(tenantSlug, officeSlug, "staffs-config"),
             icon: "users",
             active: view === "staffs-config",
           },
@@ -685,26 +696,26 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
       items: [
         {
           label: "Overview",
-          href: routes.officeConfig(tenantId, officeId, "overview"),
+          href: routes.officeConfig(tenantSlug, officeSlug, "overview"),
           icon: "overview",
           active: view === "overview",
         },
         {
           label: "Workflows",
-          href: routes.officeConfig(tenantId, officeId, "workflows"),
+          href: routes.officeConfig(tenantSlug, officeSlug, "workflows"),
           icon: "layers",
           active: view === "workflows" || view === "qrewflow",
         },
         {
           label: "Invoice Templates",
-          href: routes.officeConfig(tenantId, officeId, "invoice-templates"),
+          href: routes.officeConfig(tenantSlug, officeSlug, "invoice-templates"),
           icon: "invoice",
           active: view === "invoice-templates",
           dividerBefore: true,
         },
         {
           label: "Roles and Permissions",
-          href: routes.officeConfig(tenantId, officeId, "roles-permissions"),
+          href: routes.officeConfig(tenantSlug, officeSlug, "roles-permissions"),
           icon: "shield",
           active: view === "roles-permissions" || view === "roles",
         },
@@ -716,7 +727,7 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
         icon: "chevronLeft",
         href: routes.platform("overview"),
       },
-      backHref: routes.officeConfig(tenantId, officeId, "overview"),
+      backHref: routes.officeConfig(tenantSlug, officeSlug, "overview"),
     };
   }
 
@@ -731,14 +742,14 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           {
             enabled: pages.dashboard.enabled,
             label: pages.dashboard.sidebarLabel,
-            href: routes.office(tenantId, officeId, "dashboard"),
+            href: routes.office(tenantSlug, officeSlug, "dashboard"),
             icon: "overview",
             active: view === "dashboard" || view === "overview",
           },
           {
             enabled: pages.customers.enabled,
             label: pages.customers.sidebarLabel,
-            href: routes.office(tenantId, officeId, "clients"),
+            href: routes.office(tenantSlug, officeSlug, "clients"),
             icon: "users",
             active: view === "clients",
             dividerBefore: true,
@@ -746,35 +757,35 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           {
             enabled: pages.products.enabled,
             label: pages.products.sidebarLabel,
-            href: routes.office(tenantId, officeId, "products"),
+            href: routes.office(tenantSlug, officeSlug, "products"),
             icon: "layers",
             active: view === "products",
           },
           {
             enabled: pages.inventory.enabled,
             label: pages.inventory.sidebarLabel,
-            href: routes.office(tenantId, officeId, "inventory"),
+            href: routes.office(tenantSlug, officeSlug, "inventory"),
             icon: "archive",
             active: view === "inventory",
           },
           {
             enabled: pages.suppliers.enabled,
             label: pages.suppliers.sidebarLabel,
-            href: routes.office(tenantId, officeId, "suppliers"),
+            href: routes.office(tenantSlug, officeSlug, "suppliers"),
             icon: "building",
             active: view === "suppliers",
           },
           {
             enabled: pages.orders.enabled,
             label: pages.orders.sidebarLabel,
-            href: routes.office(tenantId, officeId, "orders"),
+            href: routes.office(tenantSlug, officeSlug, "orders"),
             icon: "invoice",
             active: view === "orders",
           },
           {
             enabled: pages.staffs.enabled,
             label: pages.staffs.sidebarLabel,
-            href: routes.office(tenantId, officeId, "staffs"),
+            href: routes.office(tenantSlug, officeSlug, "staffs"),
             icon: "users",
             active: view === "staffs" || view === "staff",
             dividerBefore: true,
@@ -784,14 +795,14 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           {
             enabled: pages.dashboard.enabled,
             label: pages.dashboard.sidebarLabel,
-            href: routes.office(tenantId, officeId, "dashboard"),
+            href: routes.office(tenantSlug, officeSlug, "dashboard"),
             icon: "overview",
             active: view === "dashboard" || view === "overview",
           },
           {
             enabled: pages.customers.enabled,
             label: pages.customers.sidebarLabel,
-            href: routes.office(tenantId, officeId, "clients"),
+            href: routes.office(tenantSlug, officeSlug, "clients"),
             icon: "users",
             active: view === "clients",
             dividerBefore: true,
@@ -799,21 +810,21 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           {
             enabled: pages.files.enabled,
             label: pages.files.sidebarLabel,
-            href: routes.office(tenantId, officeId, "files"),
+            href: routes.office(tenantSlug, officeSlug, "files"),
             icon: "file",
             active: view === "files",
           },
           {
             enabled: pages.financials.enabled,
             label: pages.financials.sidebarLabel,
-            href: routes.office(tenantId, officeId, "financials"),
+            href: routes.office(tenantSlug, officeSlug, "financials"),
             icon: "dollar",
             active: view === "financials",
           },
           {
             enabled: pages.staffs.enabled,
             label: pages.staffs.sidebarLabel,
-            href: routes.office(tenantId, officeId, "staffs"),
+            href: routes.office(tenantSlug, officeSlug, "staffs"),
             icon: "users",
             active: view === "staffs" || view === "staff",
             dividerBefore: true,
@@ -832,7 +843,7 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
 
     return {
       brandHome: "tenant",
-      brandHref: routes.tenantLanding(tenantId),
+      brandHref: routes.tenantLanding(tenantSlug),
       logoImg: null,
       logoText: tenant ? tenant.name.charAt(0).toUpperCase() : "S",
       logoBg: "var(--accent-default)",
@@ -852,10 +863,10 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
             label: "Office Admin Panel →",
             tooltip: "Office Admin",
             icon: "settings",
-            href: routes.officeAdmin(tenantId, officeId, "overview"),
+            href: routes.officeAdmin(tenantSlug, officeSlug, "overview"),
             confirmKind: "office-admin",
           },
-      backHref: routes.office(tenantId, officeId, "dashboard"),
+      backHref: routes.office(tenantSlug, officeSlug, "dashboard"),
     };
   }
 
@@ -864,7 +875,7 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
     const officeName = office ? office.name : "Chittagong Store";
     return {
       brandHome: "tenant",
-      brandHref: routes.tenantLanding(tenantId),
+      brandHref: routes.tenantLanding(tenantSlug),
       logoImg: null,
       logoText: tenant ? tenant.name.charAt(0).toUpperCase() : "S",
       logoBg: "var(--accent-default)",
@@ -880,20 +891,20 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
       items: [
         {
           label: "Overview",
-          href: routes.officeAdmin(tenantId, officeId, "overview"),
+          href: routes.officeAdmin(tenantSlug, officeSlug, "overview"),
           icon: "overview",
           active: view === "overview",
         },
         {
           label: "Invoice",
-          href: routes.officeAdmin(tenantId, officeId, "invoice"),
+          href: routes.officeAdmin(tenantSlug, officeSlug, "invoice"),
           icon: "invoice",
           active: view === "invoice",
           dividerBefore: true,
         },
         {
           label: "Staffs Management",
-          href: routes.officeAdmin(tenantId, officeId, "staffs-management"),
+          href: routes.officeAdmin(tenantSlug, officeSlug, "staffs-management"),
           icon: "users",
           active: view === "staffs-management" || view === "staff",
           dividerBefore: true,
@@ -903,9 +914,9 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
         label: "← Office Workspace",
         tooltip: "Office Workspace",
         icon: "chevronLeft",
-        href: routes.office(tenantId, officeId, "dashboard"),
+        href: routes.office(tenantSlug, officeSlug, "dashboard"),
       },
-      backHref: routes.officeAdmin(tenantId, officeId, "overview"),
+      backHref: routes.officeAdmin(tenantSlug, officeSlug, "overview"),
     };
   }
 
@@ -914,7 +925,7 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
     const deptsInOffice = office ? store.getDepartments(office.id) : [];
     return {
       brandHome: "tenant",
-      brandHref: routes.tenantLanding(tenantId),
+      brandHref: routes.tenantLanding(tenantSlug),
       logoImg: null,
       logoText: activeDept.code || "D",
       logoBg: "var(--accent-default)",
@@ -956,7 +967,7 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
     const memberUser = store.getUserById(userId) || { id: userId, name: "Staff Member" };
     return {
       brandHome: "tenant",
-      brandHref: routes.tenantLanding(tenantId),
+      brandHref: routes.tenantLanding(tenantSlug),
       logoImg: null,
       logoText: memberUser.name ? memberUser.name.charAt(0).toUpperCase() : "M",
       logoBg: "var(--accent-default)",

@@ -203,16 +203,21 @@ export function Sidebar({
     if (!val) return;
     onCloseMobile();
 
-    if (ctx.workspace === "office-config") {
-      const targetOffice = store.getOfficeById(val);
-      const nextTenantId = targetOffice ? targetOffice.tenantId : ctx.tenantId;
-      router.push(routes.officeConfig(nextTenantId, val, ctx.view || "overview"));
-    } else if (ctx.workspace === "office") {
-      router.push(routes.office(ctx.tenantId, val, ctx.view || "dashboard"));
-    } else if (ctx.workspace === "office-admin") {
-      router.push(routes.officeAdmin(ctx.tenantId, val, ctx.view || "overview"));
-    } else if (ctx.workspace === "department") {
+    if (ctx.workspace === "department") {
       router.push(routes.department(val, ctx.view || "overview"));
+      return;
+    }
+
+    // The picker's values are office ids; the office config list spans tenants.
+    const targetOffice = store.getOfficeById(val);
+    if (!targetOffice?.tenant) return;
+    const tenantSlug = targetOffice.tenant.slug;
+    if (ctx.workspace === "office-config") {
+      router.push(routes.officeConfig(tenantSlug, targetOffice.slug, ctx.view || "overview"));
+    } else if (ctx.workspace === "office") {
+      router.push(routes.office(tenantSlug, targetOffice.slug, ctx.view || "dashboard"));
+    } else if (ctx.workspace === "office-admin") {
+      router.push(routes.officeAdmin(tenantSlug, targetOffice.slug, ctx.view || "overview"));
     }
   };
 

@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Badge, Button, type BadgeVariant } from "@/components/ui";
-import { routes } from "@/lib/routes";
+import { routes, SEED_SLUGS } from "@/lib/routes";
+import { SEED_IDS } from "@/lib/seed-ids";
 
 export const DEMO_PERSONAS_ENABLED = process.env.NEXT_PUBLIC_ENABLE_DEMO_PERSONAS !== "false";
 
@@ -25,7 +26,7 @@ export interface DemoPersona {
 
 export const DEMO_PERSONAS: DemoPersona[] = [
   {
-    userId: "usr_sakib",
+    userId: SEED_IDS.user.sakib,
     name: "Sakib",
     initial: "S",
     roleLabel: "Platform Owner",
@@ -36,7 +37,7 @@ export const DEMO_PERSONAS: DemoPersona[] = [
     href: routes.platform("overview"),
   },
   {
-    userId: "usr_rafiq",
+    userId: SEED_IDS.user.rafiq,
     name: "Rafiqul Islam",
     initial: "R",
     roleLabel: "Tenant Admin",
@@ -44,10 +45,10 @@ export const DEMO_PERSONAS: DemoPersona[] = [
     avatarVariant: "tenant",
     description: "SST organization, branch offices CRUD, member pool.",
     buttonLabel: "Enter as Tenant Admin",
-    href: routes.tenant("ten_sst", "overview"),
+    href: routes.tenant(SEED_SLUGS.tenant.sst, "overview"),
   },
   {
-    userId: "usr_jack",
+    userId: SEED_IDS.user.jack,
     name: "Jack Rahman",
     initial: "J",
     roleLabel: "Office Supervisor",
@@ -55,10 +56,10 @@ export const DEMO_PERSONAS: DemoPersona[] = [
     avatarVariant: "office",
     description: "Chittagong Store, departments, and on-site staff deployment.",
     buttonLabel: "Enter as Office Admin",
-    href: routes.office("ten_sst", "off_ctg_port", "overview"),
+    href: routes.office(SEED_SLUGS.tenant.sst, SEED_SLUGS.office.chittagong, "overview"),
   },
   {
-    userId: "usr_nusrat",
+    userId: SEED_IDS.user.nusrat,
     name: "Nusrat Jahan",
     initial: "N",
     roleLabel: "Office Staff",
@@ -66,7 +67,7 @@ export const DEMO_PERSONAS: DemoPersona[] = [
     avatarVariant: "member",
     description: "Chittagong Port member, daily operational duties & personal tasks.",
     buttonLabel: "Enter as Member",
-    href: routes.member("usr_nusrat", "overview"),
+    href: routes.member(SEED_IDS.user.nusrat, "overview"),
   },
 ];
 

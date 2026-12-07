@@ -17,7 +17,6 @@ import {
 import { routes } from "@/lib/routes";
 
 interface OfficeSectionConfigViewProps {
-  tenantId: string;
   officeId: string;
   pageId: OfficePageId;
 }
@@ -128,7 +127,6 @@ const FIELD_TYPES: Array<{ value: OfficeFieldType; label: string }> = [
 ];
 
 export function OfficeSectionConfigView({
-  tenantId,
   officeId,
   pageId,
 }: OfficeSectionConfigViewProps) {
@@ -136,6 +134,7 @@ export function OfficeSectionConfigView({
   const { showToast, confirmDialog, openModal, closeModal } = useUiFeedback();
 
   const office = store.getOfficeById(officeId);
+  const { tenantSlug, officeSlug } = store.getOfficeRouteSlugs(officeId);
   const savedPage = store.getOfficeWorkspaceConfig(officeId, version).pages[pageId];
 
   const [draftPage, setDraftPage] = useState<OfficePageConfig>(() =>
@@ -450,7 +449,7 @@ export function OfficeSectionConfigView({
         <div className="page-title-group">
           <div className="oc-breadcrumb-row">
             <Link
-              href={routes.officeConfig(tenantId, officeId, "overview")}
+              href={routes.officeConfig(tenantSlug, officeSlug, "overview")}
               className="oc-breadcrumb-link"
             >
               Office Config
@@ -485,7 +484,7 @@ export function OfficeSectionConfigView({
             <QrewIcon name="check" /> Save Changes
           </button>
           <Link
-            href={routes.office(tenantId, officeId, OFFICE_TARGET_VIEW[pageId])}
+            href={routes.office(tenantSlug, officeSlug, OFFICE_TARGET_VIEW[pageId])}
             className="btn btn-secondary"
           >
             Open {savedPage.sidebarLabel} in Office <QrewIcon name="arrowRight" />

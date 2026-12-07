@@ -8,14 +8,14 @@ import {
   PlatformTenantOfficeListResponseSchema,
   PlatformTenantSummaryDtoSchema,
 } from "@/contracts";
-import { legacyIdToUuid } from "../ids";
 import { setMockControls } from "../inject";
 import { server } from "../node";
 import { rawRequest, TEST_API_BASE_URL, setupMockApi } from "./helpers";
+import { SEED_IDS } from "@/lib/seed-ids";
 
 const getStore = setupMockApi();
 
-const SST_UUID = legacyIdToUuid("ten_sst");
+const SST_UUID = SEED_IDS.tenant.sst;
 const UNKNOWN_UUID = "0190a7f2-3c4d-7e5f-8a6b-1c2d3e4f5a6b";
 
 describe("GET /api/v1/platform/tenants", () => {
@@ -37,7 +37,7 @@ describe("GET /api/v1/platform/tenants", () => {
     it("maps a seed tenant field for field", async () => {
       const tenants = await api.platform.tenants.list();
       const sst = tenants.find((t) => t.id === SST_UUID);
-      const source = getStore().getTenants().find((t) => t.id === "ten_sst");
+      const source = getStore().getTenants().find((t) => t.id === SEED_IDS.tenant.sst);
       expect(source).toBeDefined();
       expect(sst).toEqual({
         id: SST_UUID,
@@ -65,9 +65,9 @@ describe("GET /api/v1/platform/tenants", () => {
     });
 
     it("reports a suspended tenant as status suspended", async () => {
-      getStore().updateTenant("ten_apex", { status: "Suspended" });
+      getStore().updateTenant(SEED_IDS.tenant.apex, { status: "Suspended" });
       const tenants = await api.platform.tenants.list();
-      const apex = tenants.find((t) => t.id === legacyIdToUuid("ten_apex"));
+      const apex = tenants.find((t) => t.id === SEED_IDS.tenant.apex);
       expect(apex?.status).toBe("suspended");
       expect(apex?.lifecycleStatus).toBe("suspended");
     });
@@ -92,19 +92,19 @@ describe("GET /api/v1/platform/tenants", () => {
       ids.forEach((id, i) => getStore().updateTenant(id, { status: statuses[i] }));
       const tenants = await api.platform.tenants.list();
       ids.forEach((id, i) => {
-        const item = tenants.find((t) => t.id === legacyIdToUuid(id));
+        const item = tenants.find((t) => t.id === id);
         expect(item?.status).toBe("active");
         expect(item?.lifecycleStatus).toBe(statuses[i].toLowerCase());
       });
     });
 
-    it("round-trips a long Bangla tenant name and derives a slug when none is stored", async () => {
+    it("round-trips a long Bangla tenant name, which gets the fallback slug", async () => {
       const name = `মেঘনা লজিস্টিক্স ${"অ".repeat(200)}`;
-      getStore().data.tenants[0] = { ...getStore().data.tenants[0], name, slug: undefined };
+      const created = getStore().createTenant({ name, ownerName: "Mina", ownerEmail: "m@example.com" });
       const tenants = await api.platform.tenants.list();
-      const item = tenants.find((t) => t.id === legacyIdToUuid(getStore().data.tenants[0].id));
+      const item = tenants.find((t) => t.id === created.id);
       expect(item?.name).toBe(name);
-      expect(item?.slug).toBe("untitled");
+      expect(item?.slug).toBe("tenant");
     });
 
     it("waits for an injected delay before answering", async () => {
@@ -162,16 +162,16 @@ describe("GET /api/v1/platform/tenants/{tenantId}/offices (proposed)", () => {
       const { status, body } = await rawRequest(`/platform/tenants/${SST_UUID}/offices`);
       expect(status).toBe(200);
       const offices = PlatformTenantOfficeListResponseSchema.parse(body);
-      const source = getStore().getOfficesByTenant("ten_sst");
+      const source = getStore().getOfficesByTenant(SEED_IDS.tenant.sst);
       expect(offices.map((o) => o.name)).toEqual(source.map((o) => o.name));
       expect(offices.every((o) => o.tenantId === SST_UUID)).toBe(true);
     });
 
     it("carries location and staff count for each office", async () => {
       const offices = await api.platform.tenants.listOffices(SST_UUID);
-      const source = getStore().getOfficesByTenant("ten_sst")[0];
+      const source = getStore().getOfficesByTenant(SEED_IDS.tenant.sst)[0];
       expect(offices[0]).toMatchObject({
-        id: legacyIdToUuid(source.id),
+        id: source.id,
         location: source.location,
         staffCount: source.staffCount,
         status: "active",
@@ -181,7 +181,7 @@ describe("GET /api/v1/platform/tenants/{tenantId}/offices (proposed)", () => {
 
   describe("edge cases", () => {
     it("returns [] for a tenant without offices", async () => {
-      getStore().data.offices = getStore().data.offices.filter((o) => o.tenantId !== "ten_sst");
+      getStore().data.offices = getStore().data.offices.filter((o) => o.tenantId !== SEED_IDS.tenant.sst);
       expect(await api.platform.tenants.listOffices(SST_UUID)).toEqual([]);
     });
 
@@ -192,10 +192,10 @@ describe("GET /api/v1/platform/tenants/{tenantId}/offices (proposed)", () => {
     ])(
       "maps a store office status of %s to status %s and lifecycleStatus %s",
       async (storeStatus, status, lifecycleStatus) => {
-        const first = getStore().data.offices.find((o) => o.tenantId === "ten_sst");
+        const first = getStore().data.offices.find((o) => o.tenantId === SEED_IDS.tenant.sst);
         if (first) first.status = storeStatus;
         const offices = await api.platform.tenants.listOffices(SST_UUID);
-        expect(offices.find((o) => o.id === legacyIdToUuid(first?.id ?? ""))).toMatchObject({
+        expect(offices.find((o) => o.id === first?.id)).toMatchObject({
           status,
           lifecycleStatus,
         });

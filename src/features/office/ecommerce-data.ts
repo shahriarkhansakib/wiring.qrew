@@ -1,6 +1,7 @@
 import { assetPath } from "@/lib/asset-path";
+import { SEED_IDS } from "@/lib/seed-ids";
 
-export const ECOMMERCE_OFFICE_ID = "off_ctg_port";
+export const ECOMMERCE_OFFICE_ID: string = SEED_IDS.office.chittagong;
 export const ECOMMERCE_STORAGE_KEY = "qrew_office_ecommerce_v1";
 export const PRODUCTS_PAGE_SIZE = 10;
 

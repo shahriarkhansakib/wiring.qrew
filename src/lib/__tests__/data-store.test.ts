@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DataStore, type QrewRepository } from "../data-store";
 import { DEFAULT_DATA } from "../seed-data";
 import type { PlatformStateData } from "../types";
+import { SEED_IDS } from "@/lib/seed-ids";
 
 class MemoryQrewRepository implements QrewRepository {
   private state: PlatformStateData;
@@ -44,7 +45,7 @@ describe("DataStore RBAC and cascade invariants", () => {
 
     // Platform Owner cannot be added directly as Tenant Admin
     expect(() =>
-      store.addTenantMember("ten_apex", {
+      store.addTenantMember(SEED_IDS.tenant.apex, {
         userId: owner!.id,
         tenantRole: "Tenant Admin",
       })
@@ -52,7 +53,7 @@ describe("DataStore RBAC and cascade invariants", () => {
 
     // Existing Tenant Admin cannot be promoted to Platform Owner
     const tenantAdminMember = store
-      .getTenantMembers("ten_sst")
+      .getTenantMembers(SEED_IDS.tenant.sst)
       .find((tm) => tm.tenantRole === "Tenant Admin");
     expect(tenantAdminMember).toBeDefined();
 
@@ -75,21 +76,21 @@ describe("DataStore RBAC and cascade invariants", () => {
     });
 
     // Assigning to an office automatically creates prerequisite Tenant Member row
-    store.addOfficeStaff("off_ctg_port", {
+    store.addOfficeStaff(SEED_IDS.office.chittagong, {
       userId: createdUser.id,
       officeRole: "Office Staff",
     });
     expect(
-      store.getTenantMembers("ten_sst").some((tm) => tm.userId === createdUser.id)
+      store.getTenantMembers(SEED_IDS.tenant.sst).some((tm) => tm.userId === createdUser.id)
     ).toBe(true);
     expect(
-      store.getOfficeStaff("off_ctg_port").some((os) => os.userId === createdUser.id)
+      store.getOfficeStaff(SEED_IDS.office.chittagong).some((os) => os.userId === createdUser.id)
     ).toBe(true);
 
     // Removing from tenant cascades to remove office staff records inside that tenant
-    store.removeTenantMember("ten_sst", createdUser.id);
+    store.removeTenantMember(SEED_IDS.tenant.sst, createdUser.id);
     expect(
-      store.getOfficeStaff("off_ctg_port").some((os) => os.userId === createdUser.id)
+      store.getOfficeStaff(SEED_IDS.office.chittagong).some((os) => os.userId === createdUser.id)
     ).toBe(false);
   });
 
@@ -97,17 +98,17 @@ describe("DataStore RBAC and cascade invariants", () => {
     const store = createTestStore();
     const beforeAuditCount = store.getAuditLogs().length;
 
-    const deleted = store.deleteTenant("ten_sst");
+    const deleted = store.deleteTenant(SEED_IDS.tenant.sst);
     expect(deleted).toBe(true);
-    expect(store.getTenants().some((t) => t.id === "ten_sst")).toBe(false);
-    expect(store.getOfficesByTenant("ten_sst")).toHaveLength(0);
-    expect(store.getTenantMembers("ten_sst")).toHaveLength(0);
+    expect(store.getTenants().some((t) => t.id === SEED_IDS.tenant.sst)).toBe(false);
+    expect(store.getOfficesByTenant(SEED_IDS.tenant.sst)).toHaveLength(0);
+    expect(store.getTenantMembers(SEED_IDS.tenant.sst)).toHaveLength(0);
     expect(store.getAuditLogs().length).toBe(beforeAuditCount + 1);
   });
 
   it("supports full Invoice Template lifecycle including headerGrid & archival", () => {
     const store = createTestStore();
-    const created = store.createInvoiceTemplate("off_ctg_port", {
+    const created = store.createInvoiceTemplate(SEED_IDS.office.chittagong, {
       name: "Test Berth Invoice",
       type: "custom",
       code: "INV-TEST-01",
@@ -169,23 +170,23 @@ describe("DataStore RBAC and cascade invariants", () => {
     expect(() => store.createSubscriptionPlan({ name: "maritime vip" })).toThrow(/already exists/i);
 
     // Assigning tenant & renaming custom tier syncs tenant plan key
-    store.updateTenant("ten_sst", { plan: created.key });
+    store.updateTenant(SEED_IDS.tenant.sst, { plan: created.key });
     const renamed = store.updateSubscriptionPlan(created.id, {
       name: "Maritime Elite",
       key: "Maritime Elite",
       monthlyPrice: 649,
     });
     expect(renamed?.name).toBe("Maritime Elite");
-    expect(store.getTenantById("ten_sst")?.plan).toBe("Maritime Elite");
+    expect(store.getTenantById(SEED_IDS.tenant.sst)?.plan).toBe("Maritime Elite");
 
     // Built-in tiers cannot be deleted
-    expect(() => store.deleteSubscriptionPlan("plan_starter")).toThrow(/Built-in/);
+    expect(() => store.deleteSubscriptionPlan(SEED_IDS.plan.starter)).toThrow(/Built-in/);
 
     // Deleting custom tier reassigns enrolled tenants to chosen fallback
     const delResult = store.deleteSubscriptionPlan(created.id, "Professional");
     expect(delResult?.reassignedCount).toBe(1);
     expect(delResult?.fallbackPlanKey).toBe("Professional");
-    expect(store.getTenantById("ten_sst")?.plan).toBe("Professional");
+    expect(store.getTenantById(SEED_IDS.tenant.sst)?.plan).toBe("Professional");
     expect(store.getSubscriptionPlans()).toHaveLength(4);
 
     // Custom tier added again is cleared on resetSubscriptionPlans
@@ -209,22 +210,22 @@ describe("DataStore RBAC and cascade invariants", () => {
   it("moves only tenants on a deleted custom plan to Enterprise on reset", () => {
     const store = createTestStore();
     const custom = store.createSubscriptionPlan({ name: "Short Lived" });
-    store.updateTenant("ten_sst", { plan: custom.key });
-    store.updateTenant("ten_apex", { plan: "Starter" });
-    store.updateTenant("ten_meridian", { plan: "Retired Plan" });
+    store.updateTenant(SEED_IDS.tenant.sst, { plan: custom.key });
+    store.updateTenant(SEED_IDS.tenant.apex, { plan: "Starter" });
+    store.updateTenant(SEED_IDS.tenant.meridian, { plan: "Retired Plan" });
     store.resetSubscriptionPlans();
-    expect(store.getTenantById("ten_sst")?.plan).toBe("Enterprise");
-    expect(store.getTenantById("ten_apex")?.plan).toBe("Starter");
-    expect(store.getTenantById("ten_meridian")?.plan).toBe("Retired Plan");
+    expect(store.getTenantById(SEED_IDS.tenant.sst)?.plan).toBe("Enterprise");
+    expect(store.getTenantById(SEED_IDS.tenant.apex)?.plan).toBe("Starter");
+    expect(store.getTenantById(SEED_IDS.tenant.meridian)?.plan).toBe("Retired Plan");
   });
 
   it("enforces Best Choice (isPopular) exclusivity and sanitizes tier accentColor", () => {
     const store = createTestStore();
     const initialPopular = store.getSubscriptionPlans().filter((p) => p.isPopular);
     expect(initialPopular).toHaveLength(1);
-    expect(initialPopular[0]?.id).toBe("plan_professional");
+    expect(initialPopular[0]?.id).toBe(SEED_IDS.plan.professional);
 
-    const updated = store.updateSubscriptionPlan("plan_enterprise", {
+    const updated = store.updateSubscriptionPlan(SEED_IDS.plan.enterprise, {
       isPopular: true,
       badge: "Best Choice",
       accentColor: "#7c3aed",
@@ -232,7 +233,7 @@ describe("DataStore RBAC and cascade invariants", () => {
     expect(updated?.isPopular).toBe(true);
     expect(updated?.accentColor).toBe("#7C3AED");
 
-    const prof = store.getSubscriptionPlan("plan_professional");
+    const prof = store.getSubscriptionPlan(SEED_IDS.plan.professional);
     expect(prof?.isPopular).toBe(false);
     expect(prof?.badge).toBe("");
 
@@ -246,41 +247,41 @@ describe("DataStore RBAC and cascade invariants", () => {
     });
     expect(created.isPopular).toBe(true);
     expect(created.accentColor).toBe("");
-    expect(store.getSubscriptionPlan("plan_enterprise")?.isPopular).toBe(false);
-    expect(store.getSubscriptionPlan("plan_enterprise")?.badge).toBe("");
+    expect(store.getSubscriptionPlan(SEED_IDS.plan.enterprise)?.isPopular).toBe(false);
+    expect(store.getSubscriptionPlan(SEED_IDS.plan.enterprise)?.badge).toBe("");
   });
 
   it("supports office-scoped system & custom roles, permission updates, member cascades, and ADR-0006 principal separation", () => {
     const store = createTestStore();
 
-    const ctgRoles = store.getOfficeRoles("off_ctg_port", "ten_sst");
+    const ctgRoles = store.getOfficeRoles(SEED_IDS.office.chittagong, SEED_IDS.tenant.sst);
     expect(ctgRoles.map((r) => r.name)).toContain("Finance & Billing Officer");
     expect(ctgRoles.some((r) => r.isSystem && r.key === "office_manager")).toBe(true);
 
-    const dhkRoles = store.getOfficeRoles("off_dhk_corp", "ten_apex");
+    const dhkRoles = store.getOfficeRoles(SEED_IDS.office.dhaka, SEED_IDS.tenant.apex);
     expect(dhkRoles.map((r) => r.name)).not.toContain("Finance & Billing Officer");
 
     expect(() =>
-      store.addOfficeStaff("off_ctg_port", { userId: "usr_sakib", officeRole: "Office Manager" })
+      store.addOfficeStaff(SEED_IDS.office.chittagong, { userId: SEED_IDS.user.sakib, officeRole: "Office Manager" })
     ).toThrow(/ADR-0006/);
 
-    expect(() => store.updateOfficeRole("role_off_manager", { name: "Renamed Mgr" })).toThrow(
+    expect(() => store.updateOfficeRole("d94bb344-188f-7da9-bc03-1a9c3605760b", { name: "Renamed Mgr" })).toThrow(
       /System role/i
     );
-    expect(() => store.deleteOfficeRole("role_off_manager")).toThrow(/System role/i);
+    expect(() => store.deleteOfficeRole("d94bb344-188f-7da9-bc03-1a9c3605760b")).toThrow(/System role/i);
 
     const custom = store.createOfficeRole({
       name: "Port Gate Inspector",
       color: "#ea580c",
-      tenantId: "ten_sst",
-      officeId: "off_ctg_port",
+      tenantId: SEED_IDS.tenant.sst,
+      officeId: SEED_IDS.office.chittagong,
       permissions: ["client:view", "file:view", "file:advance_status"],
     });
     expect(custom.isSystem).toBe(false);
     expect(custom.color).toBe("#EA580C");
 
-    store.addOfficeStaff("off_ctg_port", {
-      userId: "usr_fahim",
+    store.addOfficeStaff(SEED_IDS.office.chittagong, {
+      userId: SEED_IDS.user.fahim,
       officeRole: "Port Gate Inspector",
     });
 
@@ -292,16 +293,16 @@ describe("DataStore RBAC and cascade invariants", () => {
     expect(renamed.permissions).toContain("inventory:view");
 
     const fahimStaff = store
-      .getOfficeStaff("off_ctg_port")
-      .find((s) => s.userId === "usr_fahim");
+      .getOfficeStaff(SEED_IDS.office.chittagong)
+      .find((s) => s.userId === SEED_IDS.user.fahim);
     expect(fahimStaff?.officeRole).toBe("Senior Gate Inspector");
 
     const del = store.deleteOfficeRole(custom.id, "Office Staff");
     expect(del.reassignedCount).toBe(1);
     expect(del.fallbackRoleName).toBe("Office Staff");
     const fahimAfter = store
-      .getOfficeStaff("off_ctg_port")
-      .find((s) => s.userId === "usr_fahim");
+      .getOfficeStaff(SEED_IDS.office.chittagong)
+      .find((s) => s.userId === SEED_IDS.user.fahim);
     expect(fahimAfter?.officeRole).toBe("Office Staff");
   });
 });

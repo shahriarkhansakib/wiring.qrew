@@ -15,7 +15,7 @@ import {
 } from "@/theme";
 
 export const PLATFORM_SCOPE_ID = "__platform__";
-export const ADMIN_THEME_CONFIG_STORAGE_KEY = "qrew_admin_theme_packages_v2";
+export const ADMIN_THEME_CONFIG_STORAGE_KEY = "qrew_admin_theme_packages_v3";
 export const PERSONAL_THEME_STORE_STORAGE_KEY = "qrew_personal_theme_overrides_v2";
 
 export interface ThemeFeatureFlags {
@@ -307,7 +307,8 @@ export function resolveActiveTenantIdFromRoute(
     root === "office" ||
     root === "office-admin"
   ) {
-    return segments[1] || null;
+    // These routes carry the tenant slug; packages are keyed by tenant id.
+    return store.data.tenants.find((t) => t.slug === segments[1])?.id ?? null;
   }
 
   if (root === "department" && segments[1]) {
@@ -741,11 +742,11 @@ export function syncPrepaintThemeMirror(params: {
       }
 
       const prefixes = [
-        `/tenant/${encodeURIComponent(tenant.id)}`,
-        `/tenant-landing/${encodeURIComponent(tenant.id)}`,
-        `/tenant-super-admin/${encodeURIComponent(tenant.id)}`,
-        `/office/${encodeURIComponent(tenant.id)}`,
-        `/office-admin/${encodeURIComponent(tenant.id)}`,
+        `/tenant/${encodeURIComponent(tenant.slug)}`,
+        `/tenant-landing/${encodeURIComponent(tenant.slug)}`,
+        `/tenant-super-admin/${encodeURIComponent(tenant.slug)}`,
+        `/office/${encodeURIComponent(tenant.slug)}`,
+        `/office-admin/${encodeURIComponent(tenant.slug)}`,
       ];
 
       for (const prefix of prefixes) {

@@ -99,9 +99,27 @@ Rules the backend applies (the mock implements them in [`../mocks/mappers.ts`](.
 - `memberCount` and `officeCount` count every membership and office of the tenant.
 - Dates are ISO 8601 strings. The mock turns a missing store date into the Unix epoch; the
   backend stores `createdAt` as NOT NULL, so that never happens there.
-- Slugs are unique per scope in qrew1. The mock derives office slugs from the name (the store has
-  none), so in the prototype they are not unique and change on rename.
 - An unknown `/api/v1` route answers 404 `ROUTE_NOT_FOUND` with the error envelope.
+
+## Slugs and ids
+
+Rules the backend applies (the prototype implements them in `src/lib/slugs.ts`,
+`src/lib/route-resolver.ts` and `DataStore`):
+
+- Every record id is a UUIDv7. Data and API calls use ids only.
+- Routes use slugs for tenants and offices (`/tenant/{tenantSlug}`,
+  `/office/{tenantSlug}/{officeSlug}`) and ids for everything else.
+- A tenant slug is unique across the platform; an office slug is unique within its tenant.
+- A slug is lowercase letters, digits and single hyphens, 2–63 characters, made from the name.
+  A clash appends `-2`, `-3`; a name with no usable characters gives `tenant` or `office`.
+  A tenant slug the user types (account hub) is rejected when taken, not suffixed.
+- Renaming never changes a slug. The prototype has no slug editing; qrew1 allows it
+  (`UpdateTenantRequest.slug`), and then the old slug answers "not found" — no redirect, because
+  there is no slug history and a freed slug can be taken by another organisation.
+- An unknown slug or id is "not found", never another record. An office slug is looked up only
+  inside the tenant in the route.
+- Needed from the API and not in any copied contract yet: resolving a tenant and an office by slug.
+- Resolving a slug or id is not access control (#3).
 
 ## Re-syncing from qrew1
 

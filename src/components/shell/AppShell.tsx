@@ -14,6 +14,9 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useShellLayout } from "@/components/providers/ShellLayoutProvider";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { parseRouteFromPathname, type ProfileRouteContext } from "@/lib/routes";
+import { RouteNotFound } from "./RouteNotFound";
+import { RouteSuspenseFallback } from "./RouteSuspenseFallback";
+import { useRouteResolution } from "./useRouteResolution";
 import type { WorkspaceId } from "@/lib/types";
 import { buildWorkspaceContext, getSidebarConfig } from "@/lib/workspace-config";
 import { Sidebar } from "./Sidebar";
@@ -150,17 +153,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     [pathname, syntheticParams, fallbackWs]
   );
 
+  // The route boundary: slugs and ids from the URL become record ids. /profile has no
+  // record in its path; its query and session ids are only context.
+  const resolution = useRouteResolution(parsed.isProfile ? {} : parsed);
+  const routeIds = resolution?.found ? resolution.ids : null;
+  const routeResolved = routeIds !== null;
+
   const ctx = useMemo(
     () => ({
       ...buildWorkspaceContext(store, parsed.workspace, parsed.view, {
-        tenantId: parsed.tenantId ?? (parsed.isProfile ? fallbackContext.tenantId : undefined),
-        officeId: parsed.officeId ?? (parsed.isProfile ? fallbackContext.officeId : undefined),
+        tenantId: parsed.isProfile
+          ? parsed.tenantId ?? fallbackContext.tenantId
+          : routeIds?.tenantId,
+        officeId: parsed.isProfile
+          ? parsed.officeId ?? fallbackContext.officeId
+          : routeIds?.officeId,
         deptId: parsed.deptId ?? (parsed.isProfile ? fallbackContext.deptId : undefined),
         userId: parsed.userId ?? (parsed.isProfile ? fallbackContext.userId : undefined),
       }),
       version,
     }),
-    [store, version, parsed, fallbackContext]
+    [store, version, parsed, fallbackContext, routeIds?.tenantId, routeIds?.officeId]
   );
 
   const sidebarConfig = useMemo(() => getSidebarConfig(ctx), [ctx]);
@@ -172,6 +185,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       isProfileMode: parsed.isProfile,
     });
     if (
+      routeResolved &&
       parsed.workspace &&
       parsed.workspace !== "landing" &&
       parsed.workspace !== "tenant-landing" &&
@@ -198,6 +212,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     ctx.deptId,
     ctx.userId,
     setShellFlags,
+    routeResolved,
   ]);
 
   const handleProfileQuery = useCallback(
@@ -226,6 +241,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     () => setMobileOpenedPath((prev) => (prev === pathname ? null : pathname)),
     [pathname]
   );
+
+  // No shell around these: its sidebar would show some other organization.
+  if (!resolution) return <RouteSuspenseFallback />;
+  if (!resolution.found) return <RouteNotFound missing={resolution.missing} />;
 
   return (
     <ShellContext.Provider value={shellCtxValue}>

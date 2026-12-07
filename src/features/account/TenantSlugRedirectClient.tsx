@@ -14,7 +14,7 @@ export function TenantSlugRedirectClient({ slug }: { slug: string }) {
 
   useEffect(() => {
     if (tenant) {
-      router.replace(routes.tenant(tenant.id, "overview"));
+      router.replace(routes.tenant(tenant.slug, "overview"));
     }
   }, [tenant, router]);
 

@@ -37,8 +37,9 @@ are visible.
 - Validation, allowed status changes and who may perform the action are written down in the issue
   or the PR, not only implied by the UI.
 - Loading, empty and error states exist where a real backend would make them happen.
-- Tenant and office ids come from the route; no hard-coded or aliased ids (`ten_sst`,
-  `off_ctg_port`) outside the seed data.
+- Routes carry tenant and office slugs, resolved to ids at the route boundary
+  (`src/lib/route-resolver.ts`); no hard-coded or aliased ids outside `SEED_IDS`, and an unknown
+  slug or id is "not found", never another record.
 
 ## Security and data
 

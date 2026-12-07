@@ -9,43 +9,39 @@ import { DEMO_PERSONAS_ENABLED } from "@/components/shell/PersonaModal";
 import { QrewIcon } from "@/components/ui/Icons";
 import { routes } from "@/lib/routes";
 import { CreateMemberTaskModalContent } from "./MemberModals";
+import { DEFAULT_CONTEXT_IDS } from "@/lib/routes";
 
 export function MemberView({ userId }: { userId: string }) {
   const router = useRouter();
   const { store, mutate } = useQrewStore();
   const { openModal, closeModal, showToast } = useUiFeedback();
 
-  const user =
-    store.getUserById(userId) || store.getUserById(store.getCurrentUser().id) || store.getUsers()[0];
+  const user = store.getUserById(userId);
 
   if (!user) return null;
 
+  // A member without an office assignment is shown in the demo default office.
   const officeStaffEntry = (store.data.officeStaff || []).find((os) => os.userId === user.id) || {
-    officeId: "off_ctg_port",
-    tenantId: "ten_sst",
+    officeId: DEFAULT_CONTEXT_IDS.officeId,
+    tenantId: DEFAULT_CONTEXT_IDS.tenantId,
     officeRole: "Office Staff",
   };
-  const office = store.getOfficeById(officeStaffEntry.officeId) || {
-    id: "off_ctg_port",
-    name: "Chittagong Store",
-  };
-  const tenant = store.getTenantById(officeStaffEntry.tenantId) || {
-    id: "ten_sst",
-    name: "SST",
-  };
+  const office = store.getOfficeById(officeStaffEntry.officeId);
+  const tenant = store.getTenantById(officeStaffEntry.tenantId);
+  if (!office || !tenant) return null;
 
   const deptMemberEntry = (store.data.departmentMembers || []).find((dm) => dm.userId === user.id);
   const dept = deptMemberEntry
     ? store.getDepartmentById(deptMemberEntry.deptId)
     : store.getDepartments(office.id)[0] || {
-        id: "dept_ctg_ops",
+        id: DEFAULT_CONTEXT_IDS.deptId,
         name: "Port Operations",
         code: "OPS",
         leadName: "Rafiqul Islam",
       };
 
   const resolvedDept = dept || {
-    id: "dept_ctg_ops",
+    id: DEFAULT_CONTEXT_IDS.deptId,
     name: "Port Operations",
     code: "OPS",
     leadName: "Rafiqul Islam",
@@ -92,14 +88,14 @@ export function MemberView({ userId }: { userId: string }) {
               }}
             >
               <Link
-                href={routes.tenantLanding(tenant.id)}
+                href={routes.tenantLanding(tenant.slug)}
                 style={{ color: "var(--text-muted)", textDecoration: "none" }}
               >
                 {tenant.name}
               </Link>
               <span>/</span>
               <Link
-                href={routes.office(tenant.id, office.id, "overview")}
+                href={routes.office(tenant.slug, office.slug, "overview")}
                 style={{ color: "var(--text-muted)", textDecoration: "none" }}
               >
                 {office.name}
@@ -206,7 +202,7 @@ export function MemberView({ userId }: { userId: string }) {
           </div>
         ) : null}
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-          <Link href={routes.tenantLanding(tenant.id)} className="btn btn-secondary btn-sm">
+          <Link href={routes.tenantLanding(tenant.slug)} className="btn btn-secondary btn-sm">
             &larr; {tenant.name} Landing
           </Link>
           <Link

@@ -2079,3 +2079,12 @@ html[data-sidebar-collapsed="true"] .sidebar .sidebar-user-meta {
     animation: none;
   }
 }
+
+.route-not-found {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+  background: var(--bg-canvas);
+}

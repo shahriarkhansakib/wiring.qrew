@@ -46,6 +46,7 @@ export function OfficeConfigOverviewView({
 
   const office = store.getOfficeById(officeId);
   const tenant = store.getTenantById(tenantId);
+  const { tenantSlug, officeSlug } = store.getOfficeRouteSlugs(officeId);
   const savedFacilityCfg = store.getOfficeConfig(officeId, version);
   const savedWsConfig = store.getOfficeWorkspaceConfig(officeId, version);
 
@@ -163,7 +164,7 @@ export function OfficeConfigOverviewView({
             <QrewIcon name="check" /> Save Changes
           </button>
           <Link
-            href={routes.office(tenantId, officeId, "dashboard")}
+            href={routes.office(tenantSlug, officeSlug, "dashboard")}
             className="btn btn-secondary"
           >
             Open Office Section <QrewIcon name="arrowRight" />
@@ -349,7 +350,7 @@ export function OfficeConfigOverviewView({
                 </div>
                 <div className="oc-page-summary-actions">
                   <Link
-                    href={routes.officeConfig(tenantId, officeId, configView)}
+                    href={routes.officeConfig(tenantSlug, officeSlug, configView)}
                     className="btn btn-secondary btn-sm"
                   >
                     Configure Page

@@ -975,19 +975,19 @@ export function ProfileView({
     backHref = routes.superAdmin("overview");
     workspaceTitle = "Super Admin";
   } else if (ws === "tenant") {
-    backHref = routes.tenant(ctx.tenantId, "overview");
+    backHref = routes.tenant(ctx.tenantSlug, "overview");
     workspaceTitle = "Tenant Panel";
   } else if (ws === "tenant-super-admin") {
-    backHref = routes.tenantSuperAdmin(ctx.tenantId, "overview");
+    backHref = routes.tenantSuperAdmin(ctx.tenantSlug, "overview");
     workspaceTitle = "Tenant Super Admin";
   } else if (ws === "office") {
-    backHref = routes.office(ctx.tenantId, ctx.officeId, "dashboard");
+    backHref = routes.office(ctx.tenantSlug, ctx.officeSlug, "dashboard");
     workspaceTitle = "Office Workspace";
   } else if (ws === "office-admin") {
-    backHref = routes.officeAdmin(ctx.tenantId, ctx.officeId, "overview");
+    backHref = routes.officeAdmin(ctx.tenantSlug, ctx.officeSlug, "overview");
     workspaceTitle = "Office Admin";
   } else if (ws === "office-config") {
-    backHref = routes.officeConfig(ctx.tenantId, ctx.officeId, "overview");
+    backHref = routes.officeConfig(ctx.tenantSlug, ctx.officeSlug, "overview");
     workspaceTitle = "Office Config";
   } else if (ws === "ui-components") {
     backHref = routes.uiComponents("design-system");

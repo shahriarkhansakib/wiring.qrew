@@ -6,7 +6,6 @@ import {
 } from "@/contracts";
 import { getMockDb } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
-import { uuidToLegacyId } from "../ids";
 import { currentMockControls } from "../inject";
 import { toPlatformTenantListItem, toPlatformTenantOffice } from "../mappers";
 
@@ -31,17 +30,14 @@ export const platformTenantHandlers = [
     if (!parsed.success) return validationErrorResponse(parsed.error, "Invalid tenant id");
 
     const db = getMockDb();
-    const legacyTenantId = uuidToLegacyId(
-      parsed.data.tenantId,
-      db.getTenants().map((tenant) => tenant.id)
-    );
-    if (!legacyTenantId) {
+    const tenantId = parsed.data.tenantId.toLowerCase();
+    if (!db.getTenants().some((tenant) => tenant.id === tenantId)) {
       return errorResponse(404, "TENANT_NOT_FOUND", "Tenant not found");
     }
 
     const body: PlatformTenantOfficeListResponse = currentMockControls().empty
       ? []
-      : db.getOfficesByTenant(legacyTenantId).map(toPlatformTenantOffice);
+      : db.getOfficesByTenant(tenantId).map(toPlatformTenantOffice);
     return HttpResponse.json(body);
   }),
 ];

@@ -35,19 +35,19 @@ const nextConfig: NextConfig = {
           return [
             { source: "/platform", destination: "/platform/overview", permanent: false },
             { source: "/super-admin", destination: "/super-admin/overview", permanent: false },
-            { source: "/tenant", destination: "/tenant/ten_sst/overview", permanent: false },
-            { source: "/tenant/:tenantId", destination: "/tenant/:tenantId/overview", permanent: false },
+            { source: "/tenant", destination: "/tenant/sst/overview", permanent: false },
+            { source: "/tenant/:tenantSlug", destination: "/tenant/:tenantSlug/overview", permanent: false },
             {
               source: "/tenant-super-admin",
-              destination: "/tenant-super-admin/ten_sst/overview",
+              destination: "/tenant-super-admin/sst/overview",
               permanent: false,
             },
             {
-              source: "/tenant-super-admin/:tenantId",
-              destination: "/tenant-super-admin/:tenantId/overview",
+              source: "/tenant-super-admin/:tenantSlug",
+              destination: "/tenant-super-admin/:tenantSlug/overview",
               permanent: false,
             },
-            { source: "/tenant-landing", destination: "/tenant-landing/ten_sst", permanent: false },
+            { source: "/tenant-landing", destination: "/tenant-landing/sst", permanent: false },
             { source: "/ui-components", destination: "/ui-components/design-system", permanent: false },
             { source: "/ui-components/overview", destination: "/ui-components/design-system", permanent: false },
           ];

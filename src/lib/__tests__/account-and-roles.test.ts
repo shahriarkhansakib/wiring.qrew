@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DataStore, slugifyTenantName, type QrewRepository } from "../data-store";
-import { parseRouteFromPathname, routes } from "../routes";
+import { parseRouteFromPathname, routes, SEED_SLUGS } from "../routes";
 import { DEFAULT_DATA } from "../seed-data";
 import type { PlatformStateData } from "../types";
 import {
@@ -9,6 +9,7 @@ import {
   mergePermissions,
   normalizePermissionsPayload,
 } from "@/features/tenant/role-studio-utils";
+import { SEED_IDS } from "@/lib/seed-ids";
 
 class MemoryQrewRepository implements QrewRepository {
   private state: PlatformStateData;
@@ -65,21 +66,21 @@ describe("Qrew Account Hub, Auth & Slug Routes", () => {
       view: "tenants",
       isLanding: false,
     });
-    expect(parseRouteFromPathname(routes.tenantPortal("meridian-group"))).toMatchObject({
+    expect(parseRouteFromPathname(routes.tenantPortal(SEED_SLUGS.tenant.meridian))).toMatchObject({
       workspace: "tenant",
-      tenantId: "meridian-group",
+      tenantSlug: "meridian-group",
     });
   });
 
   it("resolves seeded Meridian Group by slug and provisions new slugged tenants from Account Hub", () => {
     const store = createStore();
     const meridian = store.getTenantBySlug("meridian-group");
-    expect(meridian?.id).toBe("ten_meridian");
+    expect(meridian?.id).toBe(SEED_IDS.tenant.meridian);
     expect(meridian?.name).toBe("Meridian Group");
 
     // Default Qrew Account holder starts with Meridian Group (1 org)
     const initialOrgs = store.getTenantsForAccount();
-    expect(initialOrgs.map((t) => t.id)).toEqual(["ten_meridian"]);
+    expect(initialOrgs.map((t) => t.id)).toEqual([SEED_IDS.tenant.meridian]);
 
     expect(slugifyTenantName("Northstar Logistics!")).toBe("northstar-logistics");
 
@@ -87,7 +88,7 @@ describe("Qrew Account Hub, Auth & Slug Routes", () => {
       name: "Northstar Logistics",
       slug: "northstar-logistics",
     });
-    expect(store.getTenantSlug(created)).toBe("northstar-logistics");
+    expect(created.slug).toBe("northstar-logistics");
     expect(store.getTenantBySlug("northstar-logistics")?.id).toBe(created.id);
     expect(store.getTenantsForAccount().map((t) => t.id)).toContain(created.id);
 
@@ -112,7 +113,7 @@ describe("Qrew Account Hub, Auth & Slug Routes", () => {
     const signedIn = store.signInDemoUser({
       email: "rafiqul.islam@meridian.com",
     });
-    expect(signedIn.id).toBe("usr_rafiq_account");
+    expect(signedIn.id).toBe(SEED_IDS.user.rafiqAccount);
     expect(store.getTenantsForAccount(signedIn.id, signedIn.email)).toHaveLength(1);
   });
 });
@@ -151,7 +152,7 @@ describe("Tenant Roles Studio & JSON Permission Catalog", () => {
   it("creates, updates, renames, deletes custom roles and exposes them to TenantMembersView", () => {
     const store = createStore();
 
-    const created = store.createTenantStudioRole("ten_sst", {
+    const created = store.createTenantStudioRole(SEED_IDS.tenant.sst, {
       name: "Compliance Reviewer",
       key: "compliance-reviewer",
       color: "#9b59b6",
@@ -161,11 +162,11 @@ describe("Tenant Roles Studio & JSON Permission Catalog", () => {
 
     expect(created.name).toBe("Compliance Reviewer");
     expect(
-      store.getAssignableTenantRoles("ten_sst").some((r) => r.name === "Compliance Reviewer" && r.isCustom)
+      store.getAssignableTenantRoles(SEED_IDS.tenant.sst).some((r) => r.name === "Compliance Reviewer" && r.isCustom)
     ).toBe(true);
 
     // Assign custom role to a tenant member
-    const added = store.addTenantMember("ten_sst", {
+    const added = store.addTenantMember(SEED_IDS.tenant.sst, {
       name: "Custom Role Assignee",
       email: "assignee@sst.com",
       tenantRole: "Compliance Reviewer",
@@ -173,26 +174,26 @@ describe("Tenant Roles Studio & JSON Permission Catalog", () => {
     expect(added.tenantRole).toBe("Compliance Reviewer");
 
     // Renaming custom role keeps existing member assignment synchronized
-    const updated = store.updateTenantStudioRole("ten_sst", created.id, {
+    const updated = store.updateTenantStudioRole(SEED_IDS.tenant.sst, created.id, {
       name: "Senior Compliance",
       permissions: ["tenant.read"],
     });
     expect(updated?.name).toBe("Senior Compliance");
     const refreshedMember = store
-      .getTenantMembers("ten_sst")
+      .getTenantMembers(SEED_IDS.tenant.sst)
       .find((m) => m.user.email === "assignee@sst.com");
     expect(refreshedMember?.tenantRole).toBe("Senior Compliance");
 
     // System presets cannot be edited or deleted
     expect(() =>
-      store.updateTenantStudioRole("ten_sst", "role-tenant-admin", { name: "Hacked" })
+      store.updateTenantStudioRole(SEED_IDS.tenant.sst, "3f20ebab-bec6-7ee5-b360-0df549f3947d", { name: "Hacked" })
     ).toThrow(/read-only/i);
-    expect(() => store.deleteTenantStudioRole("ten_sst", "role-tenant-admin")).toThrow(/cannot be deleted/i);
+    expect(() => store.deleteTenantStudioRole(SEED_IDS.tenant.sst, "3f20ebab-bec6-7ee5-b360-0df549f3947d")).toThrow(/cannot be deleted/i);
 
     // Custom role can be deleted
-    expect(store.deleteTenantStudioRole("ten_sst", created.id)).toBe(true);
+    expect(store.deleteTenantStudioRole(SEED_IDS.tenant.sst, created.id)).toBe(true);
     expect(
-      store.getAssignableTenantRoles("ten_sst").some((r) => r.name === "Senior Compliance")
+      store.getAssignableTenantRoles(SEED_IDS.tenant.sst).some((r) => r.name === "Senior Compliance")
     ).toBe(false);
   });
 });

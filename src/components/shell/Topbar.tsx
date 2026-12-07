@@ -94,7 +94,7 @@ export function Topbar({
       onConfirm: () => {
         showToast("You have been logged out successfully.", "info");
         if (isTenantContextWorkspace(ctx.workspace)) {
-          router.push(routes.tenantLanding(ctx.tenantId));
+          router.push(routes.tenantLanding(ctx.tenantSlug));
         } else {
           router.push(routes.landing());
         }

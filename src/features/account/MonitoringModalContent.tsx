@@ -34,7 +34,7 @@ export function MonitoringModalContent({
     );
   }
 
-  const slug = store.getTenantSlug(tenant);
+  const slug = tenant.slug;
   const recentLogs = store
     .getAuditLogs()
     .filter(
@@ -121,7 +121,7 @@ export function MonitoringModalContent({
           Close
         </button>
         <Link
-          href={routes.tenantSuperAdmin(tenant.id, "overview")}
+          href={routes.tenantSuperAdmin(tenant.slug, "overview")}
           className="btn btn-secondary"
           onClick={onClose}
         >

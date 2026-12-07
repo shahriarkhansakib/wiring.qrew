@@ -44,25 +44,6 @@ Add these to the **page** URL (handlers read `window.location.search` on each re
 | [`http.ts`](http.ts) | `errorResponse()` (qrew1 envelope, qrew1 error codes, a `requestId`) and `validationErrorResponse()` (422, one `details[]` entry per Zod issue) |
 | [`inject.ts`](inject.ts) | Parses the `mock_*` parameters |
 | [`mappers.ts`](mappers.ts) | DataStore records → DTOs; the backend rules for each field are written there. The store keeps plan prices in major units for the unmigrated screens; `toSubscriptionPlanDto` turns them into minor units of the plan's currency (`src/lib/money.ts`, through decimal strings) and the handlers convert back on writes |
-| [`ids.ts`](ids.ts) | The temporary id bridge (below) |
-
-## ID bridge (temporary)
-
-qrew1 ids are UUIDv7; the seed data and routes still use legacy ids (`ten_sst`, `off_ctg_port`,
-`plan_starter`, `plan_custom_maritime_vip`).
-[`ids.ts`](ids.ts) maps them: `legacyIdToUuid()` is deterministic (the same UUID on every load),
-`uuidToLegacyId()` looks a UUID up among known legacy ids, and a legacy id that is already a
-UUIDv7 passes through unchanged.
-
-- **It is the only module that converts ids.** Mappers use it for DTOs, handlers use it to resolve
-  path ids (an unknown UUID → 404), and `src/features/platform/legacy-tenant-actions.tsx` uses it
-  so the All Tenants row actions can still open the old-store modals. In `http` mode the real
-  API's UUIDs are not in the store, so those row actions only show a "not in the prototype store"
-  toast until they move to API mutations.
-- Covered by [`__tests__/ids.test.ts`](__tests__/ids.test.ts): passes `UuidV7Schema`, stable across
-  loads (pinned values), converts back, unknown UUID → null (and → 404 in the contract tests).
-- **Removal:** [#21](https://github.com/shahriarkhansakib/wiring.qrew/issues/21) migrates seed
-  data and routes to UUIDv7 and deletes this module.
 
 ## Add a handler
 

@@ -166,7 +166,7 @@ export function TenantOverviewView({ tenantId }: { tenantId: string }) {
                   <tr key={o.id}>
                     <td>
                       <Link
-                        href={routes.office(tenant.id, o.id, "overview")}
+                        href={routes.office(tenant.slug, o.slug, "overview")}
                         className="table-row-link"
                       >
                         <strong>{o.name}</strong>

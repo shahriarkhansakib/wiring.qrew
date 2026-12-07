@@ -7,6 +7,8 @@ import {
 } from "./office-sections-config";
 import { isCurrencyCode } from "@/contracts/proposed/currency";
 import { DEFAULT_DATA, STORAGE_KEY } from "./seed-data";
+import { SEED_IDS } from "./seed-ids";
+import { slugify, uniqueSlug, type OfficeSlug, type TenantSlug } from "./slugs";
 import type {
   AuditLogEntry,
   CreateOfficeRoleInput,
@@ -43,6 +45,7 @@ import type {
   UserDetails,
   UserWithCounts,
 } from "./types";
+import { uuidV7 } from "./uuid-v7";
 
 function normalizePlanHexColor(raw?: string | null): string {
   const s = String(raw || "").trim();
@@ -97,14 +100,21 @@ function upgradeLegacyOfficeRoles(officeRoles?: RoleDefinition[]): RoleDefinitio
   });
 }
 
-export function slugifyTenantName(value: string): string {
-  return value
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 63);
-}
+export const slugifyTenantName = slugify;
+
+/**
+ * Browser storage written before the ids moved to UUIDv7 (#21). It is removed, not migrated:
+ * the prototype only holds demo data, so a browser with old data starts from the seed.
+ */
+export const OBSOLETE_STORAGE_KEYS = [
+  "qrew_platform_state",
+  "qrew_platform_state_v2",
+  "qrew_platform_state_v3",
+  "qrew_platform_state_v5",
+  "qrew_admin_theme_packages_v2",
+  "qrew_office_staff_meta_v1",
+  "qrew_office_standard_records_v1",
+] as const;
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -125,9 +135,7 @@ export class LocalStorageQrewRepository implements QrewRepository {
     }
 
     try {
-      window.localStorage.removeItem("qrew_platform_state");
-      window.localStorage.removeItem("qrew_platform_state_v2");
-      window.localStorage.removeItem("qrew_platform_state_v3");
+      OBSOLETE_STORAGE_KEYS.forEach((key) => window.localStorage.removeItem(key));
 
       const stored = window.localStorage.getItem(STORAGE_KEY);
       if (stored) {
@@ -190,46 +198,6 @@ export class LocalStorageQrewRepository implements QrewRepository {
             office: upgradeLegacyOfficeRoles(parsed.roles?.office),
           },
         };
-
-        // Backfill slugs and Meridian Group demo account on older v5 snapshots
-        merged.tenants = merged.tenants.map((t) => ({
-          ...t,
-          slug:
-            t.slug ||
-            (t.id === "ten_sst"
-              ? "sst"
-              : t.id === "ten_apex"
-                ? "apex"
-                : t.id === "ten_meridian"
-                  ? "meridian-group"
-                  : slugifyTenantName(t.name)),
-        }));
-        // Normalize legacy default SST office names on existing localStorage snapshots
-        merged.offices = merged.offices.map((o) => {
-          if (o.id === "off_ctg_port" && o.name === "Chittagong Port Office") {
-            return { ...o, name: "Chittagong Store" };
-          }
-          if (o.id === "off_mgl_port" && o.name === "Mongla Port Office") {
-            return { ...o, name: "Mongla Office" };
-          }
-          return o;
-        });
-        if (!parsed.tenantStudioRoles) {
-          const hasRafiqAccount = merged.users.some((u) => u.id === "usr_rafiq_account");
-          if (!hasRafiqAccount) {
-            const seedUser = DEFAULT_DATA.users.find((u) => u.id === "usr_rafiq_account");
-            if (seedUser) merged.users.push(clone(seedUser));
-          }
-          const hasMeridian = merged.tenants.some((t) => t.id === "ten_meridian");
-          if (!hasMeridian) {
-            const seedMeridian = DEFAULT_DATA.tenants.find((t) => t.id === "ten_meridian");
-            const seedMember = DEFAULT_DATA.tenantMembers.find((tm) => tm.id === "tm_10");
-            if (seedMeridian) merged.tenants.push(clone(seedMeridian));
-            if (seedMember && !merged.tenantMembers.some((tm) => tm.id === seedMember.id)) {
-              merged.tenantMembers.push(clone(seedMember));
-            }
-          }
-        }
         return merged;
       }
     } catch (e) {
@@ -352,10 +320,7 @@ export class DataStore {
   }
 
   getTenantById(id?: string | null): TenantWithDetails | null {
-    let tenant = this.data.tenants.find((t) => t.id === id);
-    if (!tenant && (id === "ten_ctg" || !id || this.data.tenants.length === 1)) {
-      tenant = this.data.tenants[0];
-    }
+    const tenant = this.data.tenants.find((t) => t.id === id);
     if (!tenant) return null;
     const offices = this.getOfficesByTenant(tenant.id);
     const members = this.getTenantMembers(tenant.id);
@@ -381,14 +346,7 @@ export class DataStore {
     plan?: string;
     status?: string;
   }): Tenant {
-    const id =
-      "ten_" +
-      name
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, "_")
-        .substring(0, 16) +
-      "_" +
-      Math.floor(Math.random() * 1000);
+    const id = uuidV7();
     const date = new Date().toISOString().split("T")[0];
 
     let user = this.data.users.find(
@@ -404,7 +362,7 @@ export class DataStore {
 
     if (!user) {
       user = {
-        id: "usr_" + Math.floor(Math.random() * 9000 + 1000),
+        id: uuidV7(),
         name: ownerName,
         email: ownerEmail,
         platformRole: "Platform User",
@@ -417,6 +375,7 @@ export class DataStore {
     const newTenant: Tenant = {
       id,
       name,
+      slug: uniqueSlug(name, "tenant", this.data.tenants.map((t) => t.slug)) as TenantSlug,
       ownerName: user.name,
       ownerEmail: user.email,
       status: status || "Active",
@@ -427,7 +386,7 @@ export class DataStore {
     this.data.tenants.unshift(newTenant);
 
     this.data.tenantMembers.push({
-      id: "tm_" + Date.now() + "_" + Math.floor(Math.random() * 100),
+      id: uuidV7(),
       tenantId: id,
       userId: user.id,
       tenantRole: "Tenant Admin",
@@ -452,7 +411,11 @@ export class DataStore {
     if (!tenant) return null;
 
     const oldStatus = tenant.status;
-    Object.assign(tenant, updates);
+    // A record's id and slug never change (renaming keeps the slug).
+    const safeUpdates: Partial<Tenant> = { ...updates };
+    delete safeUpdates.id;
+    delete safeUpdates.slug;
+    Object.assign(tenant, safeUpdates);
 
     let action = "UPDATE";
     let desc = `Updated tenant "${tenant.name}" properties`;
@@ -492,9 +455,8 @@ export class DataStore {
 
   // --- Offices ---
   getOfficesByTenant(tenantId?: string | null): OfficeWithCounts[] {
-    const targetId = tenantId === "ten_ctg" || !tenantId ? "ten_sst" : tenantId;
     return this.data.offices
-      .filter((o) => o.tenantId === targetId || o.tenantId === tenantId)
+      .filter((o) => o.tenantId === tenantId)
       .map((office) => ({
         ...office,
         staffCount: this.data.officeStaff.filter((s) => s.officeId === office.id).length,
@@ -503,10 +465,7 @@ export class DataStore {
 
   getOfficeById(officeId?: string | null): OfficeWithDetails | null {
     if (!officeId) return null;
-    let office = this.data.offices.find((o) => o.id === officeId);
-    if (!office && officeId === "off_ctg_agr") {
-      office = this.data.offices.find((o) => o.id === "off_mgl_port");
-    }
+    const office = this.data.offices.find((o) => o.id === officeId);
     if (!office) return null;
     const tenant = this.data.tenants.find((t) => t.id === office.tenantId);
     const staff = this.getOfficeStaff(office.id);
@@ -518,6 +477,15 @@ export class DataStore {
     };
   }
 
+  /** The slugs that address an office in routes. Empty (→ "not found") for an unknown id. */
+  getOfficeRouteSlugs(officeId: string): { tenantSlug: TenantSlug; officeSlug: OfficeSlug } {
+    const office = this.getOfficeById(officeId);
+    return {
+      tenantSlug: office?.tenant?.slug ?? ("" as TenantSlug),
+      officeSlug: office?.slug ?? ("" as OfficeSlug),
+    };
+  }
+
   createOffice(tenantId: string, { name, location }: { name: string; location?: string }): Office {
     if (!tenantId) {
       throw new Error("Scope Violation: An office can only be created under an explicit tenant organization.");
@@ -525,20 +493,18 @@ export class DataStore {
     const tenant = this.data.tenants.find((t) => t.id === tenantId);
     if (!tenant) throw new Error("Parent tenant not found.");
 
-    const id =
-      "off_" +
-      name
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, "_")
-        .substring(0, 14) +
-      "_" +
-      Math.floor(Math.random() * 1000);
+    const id = uuidV7();
     const date = new Date().toISOString().split("T")[0];
 
     const newOffice: Office = {
       id,
       tenantId,
       name,
+      slug: uniqueSlug(
+        name,
+        "office",
+        this.data.offices.filter((o) => o.tenantId === tenantId).map((o) => o.slug)
+      ) as OfficeSlug,
       location: location || "Headquarters",
       status: "Active",
       createdAt: date,
@@ -569,6 +535,7 @@ export class DataStore {
     const safeUpdates: Partial<Office> = { ...updates };
     delete safeUpdates.tenantId;
     delete safeUpdates.id;
+    delete safeUpdates.slug;
 
     Object.assign(office, safeUpdates);
 
@@ -610,9 +577,8 @@ export class DataStore {
 
   // --- Tenant Members ---
   getTenantMembers(tenantId?: string | null): TenantMemberWithUser[] {
-    const targetId = tenantId === "ten_ctg" || !tenantId ? "ten_sst" : tenantId;
     return this.data.tenantMembers
-      .filter((tm) => tm.tenantId === targetId || tm.tenantId === tenantId)
+      .filter((tm) => tm.tenantId === tenantId)
       .map((tm) => {
         const user = this.data.users.find((u) => u.id === tm.userId);
         return {
@@ -636,7 +602,7 @@ export class DataStore {
       user = this.data.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
       if (!user) {
         user = {
-          id: "usr_" + Math.floor(Math.random() * 9000 + 1000),
+          id: uuidV7(),
           name: name || email.split("@")[0],
           email,
           platformRole: "Platform User",
@@ -661,7 +627,7 @@ export class DataStore {
     }
 
     const newMember: TenantMember = {
-      id: "tm_" + Date.now(),
+      id: uuidV7(),
       tenantId,
       userId: user.id,
       tenantRole: tenantRole || "Tenant Member",
@@ -786,7 +752,7 @@ export class DataStore {
         const tenant = this.data.tenants.find((t) => t.id === office.tenantId);
         const domain = tenant ? tenant.name.toLowerCase().replace(/[^a-z0-9]/g, "") : "qrew";
         user = {
-          id: "usr_" + Math.floor(Math.random() * 9000 + 1000),
+          id: uuidV7(),
           name: cleanName,
           email: email || `${slug}@${domain}.io`,
           platformRole: "Platform User",
@@ -813,7 +779,7 @@ export class DataStore {
 
     if (!isTenantMember) {
       this.data.tenantMembers.push({
-        id: "tm_" + Date.now(),
+        id: uuidV7(),
         tenantId: office.tenantId,
         userId: user.id,
         tenantRole: "Tenant Member",
@@ -828,7 +794,7 @@ export class DataStore {
     }
 
     const newStaff: OfficeStaff = {
-      id: "os_" + Date.now(),
+      id: uuidV7(),
       officeId,
       tenantId: office.tenantId,
       userId: user.id,
@@ -956,7 +922,7 @@ export class DataStore {
     if (existing) throw new Error("A user with this email address already exists.");
 
     const newUser: User = {
-      id: "usr_" + Math.floor(Math.random() * 9000 + 1000),
+      id: uuidV7(),
       name,
       email,
       platformRole: platformRole || "Platform User",
@@ -1086,7 +1052,7 @@ export class DataStore {
     );
 
     const newRole: RoleDefinition = {
-      id: `role_off_${Date.now().toString(36)}_${Math.floor(Math.random() * 1000)}`,
+      id: uuidV7(),
       key: cleanKey,
       name: cleanName,
       description:
@@ -1298,10 +1264,9 @@ export class DataStore {
   }
 
   getAuditLogsByTenant(tenantId?: string | null): AuditLogEntry[] {
-    const targetId = tenantId === "ten_ctg" || !tenantId ? "ten_sst" : tenantId;
-    const tenantOffices = this.data.offices.filter((o) => o.tenantId === targetId).map((o) => o.id);
+    const tenantOffices = this.data.offices.filter((o) => o.tenantId === tenantId).map((o) => o.id);
     return this.getAuditLogs().filter(
-      (log) => log.resourceId === targetId || tenantOffices.includes(log.resourceId)
+      (log) => log.resourceId === tenantId || tenantOffices.includes(log.resourceId)
     );
   }
 
@@ -1327,7 +1292,7 @@ export class DataStore {
     )}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 
     const newLog: AuditLogEntry = {
-      id: "LOG-" + Math.floor(Math.random() * 90000 + 10000),
+      id: uuidV7(),
       actor: actor || this.data.currentUser.name,
       action,
       resourceType,
@@ -1477,7 +1442,7 @@ export class DataStore {
     description?: string;
   }): Department {
     if (!this.data.departments) this.data.departments = [];
-    const id = "dept_" + Date.now().toString(36) + "_" + Math.random().toString(36).substring(2, 6);
+    const id = uuidV7();
     const newDept: Department = {
       id,
       officeId: deptData.officeId,
@@ -1577,7 +1542,7 @@ export class DataStore {
       return existing;
     }
 
-    const id = "dm_" + Date.now().toString(36) + "_" + Math.random().toString(36).substring(2, 6);
+    const id = uuidV7();
     const newAssignment: DepartmentMember = {
       id,
       deptId,
@@ -1664,7 +1629,7 @@ export class DataStore {
     category = "Operations"
   ): MemberTask {
     if (!this.data.memberTasks) this.data.memberTasks = [];
-    const id = "tsk_" + Date.now().toString(36) + "_" + Math.random().toString(36).substring(2, 6);
+    const id = uuidV7();
     const newTask: MemberTask = {
       id,
       userId,
@@ -1700,7 +1665,7 @@ export class DataStore {
     const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
 
     const newActivity: MemberActivity = {
-      id: "act_" + Date.now().toString(36),
+      id: uuidV7(),
       userId,
       title,
       description,
@@ -1751,11 +1716,12 @@ export class DataStore {
   createInvoiceTemplate(officeId: string, templateData: Partial<InvoiceTemplate>): InvoiceTemplate {
     if (!this.data.invoiceTemplates) this.data.invoiceTemplates = [];
     const office = this.getOfficeById(officeId);
-    const tenantId = office ? office.tenantId : "ten_sst";
-    const id = "tpl_" + Date.now().toString(36) + "_" + Math.random().toString(36).substring(2, 6);
+    if (!office) throw new Error("Office not found");
+    const tenantId = office.tenantId;
+    const id = uuidV7();
 
     const count = this.data.invoiceTemplates.filter((t) => t.officeId === officeId).length + 1;
-    const prefix = office ? office.name.substring(0, 3).toUpperCase() : "OFF";
+    const prefix = office.name.substring(0, 3).toUpperCase();
     const code = templateData.code || `SST-${prefix}-INV-${String(count).padStart(2, "0")}`;
 
     if (templateData.isDefault) {
@@ -1958,15 +1924,7 @@ export class DataStore {
       throw new Error(`A subscription tier named "${name}" already exists.`);
     }
 
-    const slug =
-      key
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "_")
-        .replace(/^_+|_+$/g, "") || "custom";
-    let id = `plan_custom_${slug}`;
-    if (this.data.subscriptionPlans.some((p) => p.id === id)) {
-      id = `${id}_${Date.now().toString(36)}`;
-    }
+    const id = uuidV7();
 
     const baselineEntitlements =
       (DEFAULT_DATA.subscriptionPlans && DEFAULT_DATA.subscriptionPlans[0]?.entitlements) || [];
@@ -2216,20 +2174,10 @@ export class DataStore {
   }
 
   // --- Qrew Account Hub, Sub-Platform Slugs & Demo Auth ---
-  getTenantSlug(tenant: Pick<Tenant, "id" | "name" | "slug">): string {
-    if (tenant.slug && tenant.slug.trim()) return tenant.slug.trim().toLowerCase();
-    if (tenant.id === "ten_sst") return "sst";
-    if (tenant.id === "ten_apex") return "apex";
-    if (tenant.id === "ten_meridian") return "meridian-group";
-    return slugifyTenantName(tenant.name) || tenant.id;
-  }
-
   getTenantBySlug(slug: string): TenantWithDetails | null {
     const normalized = slugifyTenantName(slug || "");
     if (!normalized) return null;
-    const match = this.data.tenants.find(
-      (t) => this.getTenantSlug(t) === normalized || t.id.toLowerCase() === normalized
-    );
+    const match = this.data.tenants.find((t) => t.slug === normalized);
     return match ? this.getTenantById(match.id) : null;
   }
 
@@ -2250,7 +2198,7 @@ export class DataStore {
       };
     }
     return (
-      this.data.users.find((u) => u.id === "usr_rafiq_account") ||
+      this.data.users.find((u) => u.id === SEED_IDS.user.rafiqAccount) ||
       this.data.users.find((u) => u.platformRole === "Platform User") ||
       this.data.users[0]
     );
@@ -2297,7 +2245,7 @@ export class DataStore {
     if (!cleanSlug || cleanSlug.length < 2) {
       throw new Error("Tenant slug must contain at least 2 letters or numbers.");
     }
-    if (this.data.tenants.some((t) => this.getTenantSlug(t) === cleanSlug)) {
+    if (this.data.tenants.some((t) => t.slug === cleanSlug)) {
       throw new Error(`A sub-platform with slug "/t/${cleanSlug}" already exists.`);
     }
 
@@ -2314,7 +2262,7 @@ export class DataStore {
       status: "Active",
     });
 
-    created.slug = cleanSlug;
+    created.slug = cleanSlug as TenantSlug;
     created.domain = `${cleanSlug}.qrew.com`;
     created.qrewAccountUserId = holder?.id;
     this.save();
@@ -2336,7 +2284,7 @@ export class DataStore {
     }
 
     const newUser: User = {
-      id: "usr_" + Date.now().toString(36) + "_" + Math.floor(Math.random() * 1000),
+      id: uuidV7(),
       name: cleanName,
       email: cleanEmail,
       platformRole: "Platform User",
@@ -2387,7 +2335,7 @@ export class DataStore {
           .replace(/[._-]+/g, " ")
           .replace(/\b\w/g, (c) => c.toUpperCase());
       user = {
-        id: "usr_" + Date.now().toString(36) + "_" + Math.floor(Math.random() * 1000),
+        id: uuidV7(),
         name: derivedName,
         email: cleanEmail,
         platformRole: fallbackRole || "Platform User",
@@ -2446,7 +2394,7 @@ export class DataStore {
     }
 
     const created: TenantStudioRole = {
-      id: "role-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 1000),
+      id: uuidV7(),
       tenantId,
       officeId: input.scopeType === "office" && input.officeId ? input.officeId : null,
       scopeType: input.scopeType,

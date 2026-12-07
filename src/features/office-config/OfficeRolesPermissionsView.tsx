@@ -9,6 +9,7 @@ import {
   type PermissionAccessType,
 } from "@/features/super-admin/permission-catalog-data";
 import type { RoleDefinition } from "@/lib/types";
+import { DEFAULT_CONTEXT_IDS } from "@/lib/routes";
 import "./office-roles.css";
 
 const ROLE_COLORS = [
@@ -142,7 +143,7 @@ function CreateOfficeRoleModalContent({
   const { store, mutate } = useQrewStore();
   const { showToast, closeModal } = useUiFeedback();
   const roles = store.getOfficeRoles(officeId, tenantId);
-  const baseline = roles.find((r) => r.id === "role_off_staff") || roles[0];
+  const baseline = roles.find((r) => r.key === "office_member") || roles[0];
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -516,14 +517,14 @@ export function OfficeRolesPermissionsView({
   const { store, version, mutate } = useQrewStore();
   const { openModal, closeModal, confirmDialog, showToast } = useUiFeedback();
 
-  const [selectedRoleId, setSelectedRoleId] = useState("role_off_manager");
+  const [selectedRoleId, setSelectedRoleId] = useState("");
   const [activeTab, setActiveTab] = useState<"permissions" | "members" | "display">("permissions");
   const [activeFilter, setActiveFilter] = useState<"all" | PermissionAccessType>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCandidateId, setSelectedCandidateId] = useState("");
 
   const office = version >= 0 ? store.getOfficeById(officeId) : null;
-  const effectiveTenantId = tenantId || office?.tenantId || "ten_sst";
+  const effectiveTenantId = tenantId || office?.tenantId || DEFAULT_CONTEXT_IDS.tenantId;
   const tenant = version >= 0 ? store.getTenantById(effectiveTenantId) : null;
   const roles = version >= 0 ? store.getOfficeRoles(officeId, effectiveTenantId) : [];
   const activeRole = roles.find((r) => r.id === selectedRoleId) || roles[0] || null;
@@ -621,7 +622,7 @@ export function OfficeRolesPermissionsView({
       confirmClass: "btn-danger",
       onConfirm: () => {
         const res = mutate((s) => s.deleteOfficeRole(activeRole.id, "Office Staff"));
-        setSelectedRoleId("role_off_manager");
+        setSelectedRoleId("");
         showToast(`Removed "${res.deletedName}"`, "success");
       },
     });

@@ -11,7 +11,6 @@ import { PLAN_QUOTA_MAX, PLAN_TEXT_LIMITS } from "@/contracts";
 import { normalizePlanCurrency } from "@/lib/data-store";
 import { majorNumberToMinor } from "@/lib/money";
 import type { OfficeWithCounts, SubscriptionPlan, TenantWithCounts } from "@/lib/types";
-import { legacyIdToUuid } from "./ids";
 
 /**
  * DataStore records → contract DTOs. The rules here are what the real backend computes, so
@@ -24,8 +23,7 @@ import { legacyIdToUuid } from "./ids";
  * - dates become ISO 8601 (a date-only `2026-09-12` becomes midnight UTC). The store always sets
  *   one; a missing or unparsable date becomes the Unix epoch (prototype-only fallback — the real
  *   backend stores `createdAt` as NOT NULL).
- * - a missing tenant slug, and every office slug, is derived from the name (prototype-only: the
- *   store has no office slug, so it is not unique and changes on rename; qrew1 stores a unique slug).
+ * - slugs are the stored ones (rules in src/contracts/AGENTS.md, "Slugs and ids").
  */
 
 const EPOCH_ISO = new Date(0).toISOString();
@@ -35,15 +33,6 @@ export function toIsoTimestamp(value: string | undefined | null): string {
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return `${value}T00:00:00.000Z`;
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? EPOCH_ISO : parsed.toISOString();
-}
-
-export function slugify(name: string): string {
-  const slug = name
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return slug || "untitled";
 }
 
 export function toLifecycleStatus(status: string | undefined | null): TenantLifecycleStatus {
@@ -59,9 +48,9 @@ export function toOfficeLifecycleStatus(status: string | undefined | null): Offi
 export function toPlatformTenantListItem(tenant: TenantWithCounts): PlatformTenantListItemDto {
   const lifecycleStatus = toLifecycleStatus(tenant.status);
   return {
-    id: legacyIdToUuid(tenant.id),
+    id: tenant.id,
     name: tenant.name,
-    slug: tenant.slug || slugify(tenant.name),
+    slug: tenant.slug,
     status: lifecycleStatus === "suspended" ? "suspended" : "active",
     memberCount: tenant.memberCount,
     officeCount: tenant.officeCount,
@@ -75,10 +64,10 @@ export function toPlatformTenantListItem(tenant: TenantWithCounts): PlatformTena
 export function toPlatformTenantOffice(office: OfficeWithCounts): PlatformTenantOfficeDto {
   const lifecycleStatus = toOfficeLifecycleStatus(office.status);
   return {
-    id: legacyIdToUuid(office.id),
-    tenantId: legacyIdToUuid(office.tenantId),
+    id: office.id,
+    tenantId: office.tenantId,
     name: office.name,
-    slug: slugify(office.name),
+    slug: office.slug,
     status: lifecycleStatus === "archived" ? "archived" : "active",
     createdAt: toIsoTimestamp(office.createdAt),
     location: office.location ?? "",
@@ -112,7 +101,7 @@ export function toSubscriptionPlanDto(
     Math.min(PLAN_QUOTA_MAX, Math.max(1, Number.isInteger(value) ? value : Math.trunc(value) || 1));
   const accent = (plan.accentColor ?? "").trim();
   return {
-    id: legacyIdToUuid(plan.id),
+    id: plan.id,
     key: plan.key,
     name: plan.name,
     tagline: plan.tagline ?? "",

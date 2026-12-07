@@ -1,5 +1,6 @@
-import { DEFAULT_CONTEXT_IDS, routes } from "@/lib/routes";
+import { DEFAULT_CONTEXT_SLUGS, routes, SEED_SLUGS } from "@/lib/routes";
 import type { IconName } from "@/lib/types";
+import { SEED_IDS } from "@/lib/seed-ids";
 
 export interface WorkspaceDemoPreset {
   id: string;
@@ -33,7 +34,7 @@ export const WORKSPACE_DEMO_PRESETS: readonly WorkspaceDemoPreset[] = [
     icon: "qrewAccount",
     href: routes.account("hub"),
     demoAccount: {
-      userId: "usr_rafiq_account",
+      userId: SEED_IDS.user.rafiqAccount,
       name: "Rafiqul Islam",
       email: "rafiqul.islam@meridian.com",
       password: "QrewAccount#2026",
@@ -48,7 +49,7 @@ export const WORKSPACE_DEMO_PRESETS: readonly WorkspaceDemoPreset[] = [
     indicatorClass: "platform",
     href: routes.platform("overview"),
     demoAccount: {
-      userId: "usr_sakib",
+      userId: SEED_IDS.user.sakib,
       name: "Sakib",
       email: "sakib@qrew.io",
       password: "PlatformAdmin#2026",
@@ -61,9 +62,9 @@ export const WORKSPACE_DEMO_PRESETS: readonly WorkspaceDemoPreset[] = [
     label: "Tenant",
     title: "Tenant Admin Panel",
     indicatorClass: "tenant",
-    href: routes.tenant(DEFAULT_CONTEXT_IDS.tenantId, "overview"),
+    href: routes.tenant(DEFAULT_CONTEXT_SLUGS.tenant, "overview"),
     demoAccount: {
-      userId: "usr_rafiq",
+      userId: SEED_IDS.user.rafiq,
       name: "Rafiqul Islam",
       email: "rafiq@qrew.io",
       password: "TenantAdmin#2026",
@@ -76,23 +77,23 @@ export const WORKSPACE_DEMO_PRESETS: readonly WorkspaceDemoPreset[] = [
     label: "Office/E-commerce",
     title: "Office / E-commerce",
     indicatorClass: "office",
-    href: routes.office(DEFAULT_CONTEXT_IDS.tenantId, "off_ctg_port", "overview"),
+    href: routes.office(DEFAULT_CONTEXT_SLUGS.tenant, SEED_SLUGS.office.chittagong, "overview"),
     splitLinks: [
       {
         id: "office-mongla",
         label: "Office",
         title: "Mongla Office",
-        href: routes.office(DEFAULT_CONTEXT_IDS.tenantId, "off_mgl_port", "overview"),
+        href: routes.office(DEFAULT_CONTEXT_SLUGS.tenant, SEED_SLUGS.office.mongla, "overview"),
       },
       {
         id: "office-ecommerce",
         label: "E-commerce",
         title: "Chittagong Store",
-        href: routes.office(DEFAULT_CONTEXT_IDS.tenantId, "off_ctg_port", "overview"),
+        href: routes.office(DEFAULT_CONTEXT_SLUGS.tenant, SEED_SLUGS.office.chittagong, "overview"),
       },
     ],
     demoAccount: {
-      userId: "usr_jack",
+      userId: SEED_IDS.user.jack,
       name: "Jack Rahman",
       email: "jack@qrew.io",
       password: "OfficeLead#2026",
@@ -106,12 +107,12 @@ export const WORKSPACE_DEMO_PRESETS: readonly WorkspaceDemoPreset[] = [
     title: "Office Configuration Centre",
     indicatorClass: "config",
     href: routes.officeConfig(
-      DEFAULT_CONTEXT_IDS.tenantId,
-      DEFAULT_CONTEXT_IDS.officeId,
+      DEFAULT_CONTEXT_SLUGS.tenant,
+      DEFAULT_CONTEXT_SLUGS.office,
       "overview"
     ),
     demoAccount: {
-      userId: "usr_mina",
+      userId: SEED_IDS.user.mina,
       name: "Mina Chowdhury",
       email: "mina@qrew.io",
       password: "OfficeConfig#2026",
@@ -126,7 +127,7 @@ export const WORKSPACE_DEMO_PRESETS: readonly WorkspaceDemoPreset[] = [
     indicatorClass: "ui-components",
     href: routes.uiComponents("design-system"),
     demoAccount: {
-      userId: "usr_sakib",
+      userId: SEED_IDS.user.sakib,
       name: "Sakib",
       email: "ui.demo@qrew.io",
       password: "UiShowcase#2026",

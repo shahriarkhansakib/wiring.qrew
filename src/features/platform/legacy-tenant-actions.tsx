@@ -6,7 +6,6 @@ import { useQrewStore } from "@/components/providers/StoreProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Button } from "@/components/ui";
 import { routes } from "@/lib/routes";
-import { uuidToLegacyId } from "@/mocks/ids";
 import {
   CreateOfficeModalContent,
   CreateTenantModalContent,
@@ -16,11 +15,10 @@ import {
 
 /**
  * TEMPORARY BRIDGE (#16): the All Tenants row actions still run on the old-store
- * `TenantModals` until their own refactor issue. The list itself reads the API, whose ids
- * are UUIDs, so this hook resolves them back to legacy store ids through `src/mocks/ids.ts`
- * (the only id converter). Delete this file when the actions move to API mutations.
+ * `TenantModals` until their own refactor issue. The list itself reads the API; the ids are
+ * the same in both. Delete this file when the actions move to API mutations.
  *
- * Mock mode only: with NEXT_PUBLIC_API_MODE=http the real API's UUIDs are not in the store,
+ * Mock mode only: with NEXT_PUBLIC_API_MODE=http the real API's records are not in the store,
  * so every action here (Create Tenant aside) shows a "not in the prototype store" toast.
  *
  * After a modal writes through `mutate()`, `ApiProvider` sees the DataStore change and
@@ -38,23 +36,21 @@ export function useLegacyTenantActions() {
   const { openModal, closeModal, confirmDialog, showToast } = useUiFeedback();
 
   // `store` is the same object across writes; `version` changes on every write.
-  const legacyTenantIds = useMemo(
-    () => (version >= 0 ? store.getTenants().map((t) => t.id) : []),
+  const storeTenants = useMemo(
+    () => (version >= 0 ? store.getTenants() : []),
     [store, version]
   );
 
   const resolveTenant = useCallback(
     (tenant: TenantRef): string | null => {
-      const legacyId = uuidToLegacyId(tenant.id, legacyTenantIds);
-      if (!legacyId) {
-        showToast(
-          `"${tenant.name}" is not in the prototype store, so this action is unavailable here.`,
-          "warning"
-        );
-      }
-      return legacyId;
+      if (storeTenants.some((t) => t.id === tenant.id)) return tenant.id;
+      showToast(
+        `"${tenant.name}" is not in the prototype store, so this action is unavailable here.`,
+        "warning"
+      );
+      return null;
     },
-    [legacyTenantIds, showToast]
+    [storeTenants, showToast]
   );
 
   const openCreateTenant = useCallback(() => {
@@ -66,11 +62,11 @@ export function useLegacyTenantActions() {
 
   const openEditTenant = useCallback(
     (tenant: TenantRef) => {
-      const legacyId = resolveTenant(tenant);
-      if (!legacyId) return;
+      const tenantId = resolveTenant(tenant);
+      if (!tenantId) return;
       openModal({
         title: `Edit Tenant: ${tenant.name}`,
-        content: <EditTenantModalContent tenantId={legacyId} onCancel={closeModal} />,
+        content: <EditTenantModalContent tenantId={tenantId} onCancel={closeModal} />,
       });
     },
     [resolveTenant, openModal, closeModal]
@@ -78,11 +74,11 @@ export function useLegacyTenantActions() {
 
   const openOwnerProfile = useCallback(
     (tenant: TenantRef) => {
-      const legacyId = resolveTenant(tenant);
-      if (!legacyId) return;
+      const tenantId = resolveTenant(tenant);
+      if (!tenantId) return;
       openModal({
         title: `Organization Information: ${tenant.name}`,
-        body: <OwnerProfileModalContent tenantId={legacyId} />,
+        body: <OwnerProfileModalContent tenantId={tenantId} />,
         footer: (
           <Button variant="secondary" onClick={closeModal}>
             Close
@@ -95,11 +91,11 @@ export function useLegacyTenantActions() {
 
   const openCreateOffice = useCallback(
     (tenant: TenantRef) => {
-      const legacyId = resolveTenant(tenant);
-      if (!legacyId) return;
+      const tenantId = resolveTenant(tenant);
+      if (!tenantId) return;
       openModal({
         title: `Create Office for ${tenant.name}`,
-        content: <CreateOfficeModalContent tenantId={legacyId} onCancel={closeModal} />,
+        content: <CreateOfficeModalContent tenantId={tenantId} onCancel={closeModal} />,
       });
     },
     [resolveTenant, openModal, closeModal]
@@ -107,15 +103,15 @@ export function useLegacyTenantActions() {
 
   const suspendTenant = useCallback(
     (tenant: TenantRef) => {
-      const legacyId = resolveTenant(tenant);
-      if (!legacyId) return;
+      const tenantId = resolveTenant(tenant);
+      if (!tenantId) return;
       confirmDialog({
         title: "Suspend Organization",
         message: `Are you sure you want to suspend organization "${tenant.name}"? Suspended organizations are moved to the Archive and cannot access operational workspaces.`,
         confirmText: "Suspend & Move to Archive",
         confirmClass: "btn-danger",
         onConfirm: () => {
-          mutate((s) => s.updateTenant(legacyId, { status: "Suspended" }));
+          mutate((s) => s.updateTenant(tenantId, { status: "Suspended" }));
           showToast(`Organization "${tenant.name}" suspended and moved to Archive.`, "info");
           router.push(routes.platform("archive"));
         },
@@ -124,18 +120,14 @@ export function useLegacyTenantActions() {
     [resolveTenant, confirmDialog, mutate, showToast, router]
   );
 
-  /** Office Config link for an API office, or null when the ids are not in the store. */
+  /** Office Config link for an API office, or null when it is not in the store. */
   const officeConfigHref = useCallback(
     (tenantId: string, officeId: string): string | null => {
-      const legacyTenantId = uuidToLegacyId(tenantId, legacyTenantIds);
-      if (!legacyTenantId) return null;
-      const legacyOfficeId = uuidToLegacyId(
-        officeId,
-        store.getOfficesByTenant(legacyTenantId).map((o) => o.id)
-      );
-      return legacyOfficeId ? routes.officeConfig(legacyTenantId, legacyOfficeId, "overview") : null;
+      const tenant = storeTenants.find((t) => t.id === tenantId);
+      const office = tenant && store.getOfficesByTenant(tenantId).find((o) => o.id === officeId);
+      return office ? routes.officeConfig(tenant.slug, office.slug, "overview") : null;
     },
-    [legacyTenantIds, store]
+    [storeTenants, store]
   );
 
   return {

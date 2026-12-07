@@ -1,11 +1,42 @@
+import { SEED_IDS } from "./seed-ids";
+import type { OfficeSlug, TenantSlug } from "./slugs";
 import type { WorkspaceId } from "./types";
 
+/** The demo context used when a screen is opened without one. */
 export const DEFAULT_CONTEXT_IDS = {
-  tenantId: "ten_sst",
-  officeId: "off_ctg_port",
-  deptId: "dept_ctg_ops",
-  memberId: "usr_nusrat",
+  tenantId: SEED_IDS.tenant.sst,
+  officeId: SEED_IDS.office.chittagong,
+  deptId: SEED_IDS.department.chittagongOps,
+  memberId: SEED_IDS.user.nusrat,
 } as const;
+
+/** Route slugs of the seed tenants and offices. */
+export const SEED_SLUGS = {
+  tenant: {
+    sst: "sst" as TenantSlug,
+    apex: "apex" as TenantSlug,
+    meridian: "meridian-group" as TenantSlug,
+  },
+  office: {
+    chittagong: "chittagong-store" as OfficeSlug,
+    mongla: "mongla-office" as OfficeSlug,
+    dhaka: "dhaka-corporate-office" as OfficeSlug,
+    sylhet: "sylhet-regional-depot" as OfficeSlug,
+  },
+} as const;
+
+export const DEFAULT_CONTEXT_SLUGS = {
+  tenant: SEED_SLUGS.tenant.sst,
+  office: SEED_SLUGS.office.chittagong,
+} as const;
+
+/** The seed offices with their tenant, for `generateStaticParams`. */
+export const SEED_OFFICE_ROUTES = [
+  { tenantSlug: SEED_SLUGS.tenant.sst, officeSlug: SEED_SLUGS.office.chittagong },
+  { tenantSlug: SEED_SLUGS.tenant.sst, officeSlug: SEED_SLUGS.office.mongla },
+  { tenantSlug: SEED_SLUGS.tenant.apex, officeSlug: SEED_SLUGS.office.dhaka },
+  { tenantSlug: SEED_SLUGS.tenant.apex, officeSlug: SEED_SLUGS.office.sylhet },
+];
 
 export const WORKSPACE_BLANK_TITLES: Record<string, Record<string, string>> = {
   platform: {
@@ -127,40 +158,40 @@ export const routes = {
   signIn: () => "/sign-in",
   signUp: () => "/sign-up",
   account: (view: string = "hub") => `/account/${encodeURIComponent(view)}`,
-  tenantPortal: (slug: string) => `/t/${encodeURIComponent(slug)}`,
-  tenantLanding: (tenantId: string = DEFAULT_CONTEXT_IDS.tenantId) =>
-    `/tenant-landing/${encodeURIComponent(tenantId)}`,
+  tenantPortal: (slug: TenantSlug) => `/t/${encodeURIComponent(slug)}`,
+  tenantLanding: (tenantSlug: TenantSlug = DEFAULT_CONTEXT_SLUGS.tenant) =>
+    `/tenant-landing/${encodeURIComponent(tenantSlug)}`,
   platform: (view: string = "overview") => `/platform/${encodeURIComponent(view)}`,
   superAdmin: (view: string = "overview") => `/super-admin/${encodeURIComponent(view)}`,
-  tenant: (tenantId: string = DEFAULT_CONTEXT_IDS.tenantId, view: string = "overview") =>
-    `/tenant/${encodeURIComponent(tenantId)}/${encodeURIComponent(view)}`,
+  tenant: (tenantSlug: TenantSlug = DEFAULT_CONTEXT_SLUGS.tenant, view: string = "overview") =>
+    `/tenant/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(view)}`,
   tenantSuperAdmin: (
-    tenantId: string = DEFAULT_CONTEXT_IDS.tenantId,
+    tenantSlug: TenantSlug = DEFAULT_CONTEXT_SLUGS.tenant,
     view: string = "overview"
-  ) => `/tenant-super-admin/${encodeURIComponent(tenantId)}/${encodeURIComponent(view)}`,
+  ) => `/tenant-super-admin/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(view)}`,
   officeConfig: (
-    tenantId: string = DEFAULT_CONTEXT_IDS.tenantId,
-    officeId: string = DEFAULT_CONTEXT_IDS.officeId,
+    tenantSlug: TenantSlug = DEFAULT_CONTEXT_SLUGS.tenant,
+    officeSlug: OfficeSlug = DEFAULT_CONTEXT_SLUGS.office,
     view: string = "overview"
   ) =>
-    `/office-config/${encodeURIComponent(tenantId)}/${encodeURIComponent(
-      officeId
+    `/office-config/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(
+      officeSlug
     )}/${encodeURIComponent(view)}`,
   office: (
-    tenantId: string = DEFAULT_CONTEXT_IDS.tenantId,
-    officeId: string = DEFAULT_CONTEXT_IDS.officeId,
+    tenantSlug: TenantSlug = DEFAULT_CONTEXT_SLUGS.tenant,
+    officeSlug: OfficeSlug = DEFAULT_CONTEXT_SLUGS.office,
     view: string = "dashboard"
   ) =>
-    `/office/${encodeURIComponent(tenantId)}/${encodeURIComponent(
-      officeId
+    `/office/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(
+      officeSlug
     )}/${encodeURIComponent(view)}`,
   officeAdmin: (
-    tenantId: string = DEFAULT_CONTEXT_IDS.tenantId,
-    officeId: string = DEFAULT_CONTEXT_IDS.officeId,
+    tenantSlug: TenantSlug = DEFAULT_CONTEXT_SLUGS.tenant,
+    officeSlug: OfficeSlug = DEFAULT_CONTEXT_SLUGS.office,
     view: string = "overview"
   ) =>
-    `/office-admin/${encodeURIComponent(tenantId)}/${encodeURIComponent(
-      officeId
+    `/office-admin/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(
+      officeSlug
     )}/${encodeURIComponent(view)}`,
   department: (deptId: string = DEFAULT_CONTEXT_IDS.deptId, view: string = "overview") =>
     `/department/${encodeURIComponent(deptId)}/${encodeURIComponent(view)}`,
@@ -184,6 +215,10 @@ export const routes = {
 export interface ParsedAppRoute {
   workspace: WorkspaceId;
   view: string;
+  /** Tenant and office routes carry slugs; resolve them with route-resolver.ts. */
+  tenantSlug?: TenantSlug;
+  officeSlug?: OfficeSlug;
+  /** Only from the /profile query string. */
   tenantId?: string;
   officeId?: string;
   deptId?: string;
@@ -233,7 +268,7 @@ export function parseRouteFromPathname(
   if (root === "t") {
     return {
       workspace: "tenant",
-      tenantId: segments[1] || DEFAULT_CONTEXT_IDS.tenantId,
+      tenantSlug: (segments[1] as TenantSlug | undefined) || DEFAULT_CONTEXT_SLUGS.tenant,
       view: "overview",
       isLanding: false,
       isProfile: false,
@@ -244,7 +279,9 @@ export function parseRouteFromPathname(
     return {
       workspace: "tenant-landing",
       view: "landing",
-      tenantId: segments[1] || searchParams?.get("id") || DEFAULT_CONTEXT_IDS.tenantId,
+      tenantSlug:
+        ((segments[1] || searchParams?.get("id")) as TenantSlug | undefined) ||
+        DEFAULT_CONTEXT_SLUGS.tenant,
       isLanding: true,
       isProfile: false,
     };
@@ -290,7 +327,7 @@ export function parseRouteFromPathname(
   if (root === "tenant") {
     return {
       workspace: "tenant",
-      tenantId: segments[1] || DEFAULT_CONTEXT_IDS.tenantId,
+      tenantSlug: (segments[1] as TenantSlug | undefined) || DEFAULT_CONTEXT_SLUGS.tenant,
       view: segments[2] || "overview",
       isLanding: false,
       isProfile: false,
@@ -300,7 +337,7 @@ export function parseRouteFromPathname(
   if (root === "tenant-super-admin") {
     return {
       workspace: "tenant-super-admin",
-      tenantId: segments[1] || DEFAULT_CONTEXT_IDS.tenantId,
+      tenantSlug: (segments[1] as TenantSlug | undefined) || DEFAULT_CONTEXT_SLUGS.tenant,
       view: segments[2] || "overview",
       isLanding: false,
       isProfile: false,
@@ -310,8 +347,8 @@ export function parseRouteFromPathname(
   if (root === "office-config") {
     return {
       workspace: "office-config",
-      tenantId: segments[1] || DEFAULT_CONTEXT_IDS.tenantId,
-      officeId: segments[2] || DEFAULT_CONTEXT_IDS.officeId,
+      tenantSlug: (segments[1] as TenantSlug | undefined) || DEFAULT_CONTEXT_SLUGS.tenant,
+      officeSlug: (segments[2] as OfficeSlug | undefined) || DEFAULT_CONTEXT_SLUGS.office,
       view: segments[3] || "overview",
       isLanding: false,
       isProfile: false,
@@ -321,8 +358,8 @@ export function parseRouteFromPathname(
   if (root === "office") {
     return {
       workspace: "office",
-      tenantId: segments[1] || DEFAULT_CONTEXT_IDS.tenantId,
-      officeId: segments[2] || DEFAULT_CONTEXT_IDS.officeId,
+      tenantSlug: (segments[1] as TenantSlug | undefined) || DEFAULT_CONTEXT_SLUGS.tenant,
+      officeSlug: (segments[2] as OfficeSlug | undefined) || DEFAULT_CONTEXT_SLUGS.office,
       view: segments[3] || "dashboard",
       isLanding: false,
       isProfile: false,
@@ -332,8 +369,8 @@ export function parseRouteFromPathname(
   if (root === "office-admin") {
     return {
       workspace: "office-admin",
-      tenantId: segments[1] || DEFAULT_CONTEXT_IDS.tenantId,
-      officeId: segments[2] || DEFAULT_CONTEXT_IDS.officeId,
+      tenantSlug: (segments[1] as TenantSlug | undefined) || DEFAULT_CONTEXT_SLUGS.tenant,
+      officeSlug: (segments[2] as OfficeSlug | undefined) || DEFAULT_CONTEXT_SLUGS.office,
       view: segments[3] || "overview",
       isLanding: false,
       isProfile: false,
@@ -381,8 +418,8 @@ export function parseRouteFromPathname(
 export function mapHashToPath(
   rawHash: string,
   defaults: {
-    tenantId?: string;
-    officeId?: string;
+    tenantSlug?: TenantSlug;
+    officeSlug?: OfficeSlug;
     deptId?: string;
     userId?: string;
   } = {}
@@ -395,8 +432,13 @@ export function mapHashToPath(
   const [pathPart, queryString] = trimmed.split("?");
   const params = new URLSearchParams(queryString || "");
 
-  const tenantId = params.get("tenantId") || params.get("id") || defaults.tenantId || DEFAULT_CONTEXT_IDS.tenantId;
-  const officeId = params.get("officeId") || defaults.officeId || DEFAULT_CONTEXT_IDS.officeId;
+  // A value from an old hash link goes into the route as written; unknown ones show "not found".
+  const tenantSlug = ((params.get("tenantId") || params.get("id")) as TenantSlug | null) ||
+    defaults.tenantSlug ||
+    DEFAULT_CONTEXT_SLUGS.tenant;
+  const officeSlug = (params.get("officeId") as OfficeSlug | null) ||
+    defaults.officeSlug ||
+    DEFAULT_CONTEXT_SLUGS.office;
   const deptId = params.get("deptId") || defaults.deptId || DEFAULT_CONTEXT_IDS.deptId;
   const userId =
     params.get("userId") || params.get("memberId") || defaults.userId || DEFAULT_CONTEXT_IDS.memberId;
@@ -417,7 +459,7 @@ export function mapHashToPath(
   }
 
   if (pathPart === "tenant-landing" || pathPart.startsWith("tenant-landing/")) {
-    return routes.tenantLanding(params.get("id") || tenantId);
+    return routes.tenantLanding((params.get("id") as TenantSlug | null) || tenantSlug);
   }
 
   if (pathPart === "profile" || pathPart.startsWith("profile/")) {
@@ -456,7 +498,7 @@ export function mapHashToPath(
     const view = pathPart.startsWith("office-config/")
       ? pathPart.replace("office-config/", "") || "overview"
       : "overview";
-    return routes.officeConfig(tenantId, officeId, view);
+    return routes.officeConfig(tenantSlug, officeSlug, view);
   }
 
   if (
@@ -495,7 +537,7 @@ export function mapHashToPath(
     const view = pathPart.startsWith("tenant-super-admin/")
       ? pathPart.replace("tenant-super-admin/", "") || "overview"
       : "overview";
-    return routes.tenantSuperAdmin(tenantId, view);
+    return routes.tenantSuperAdmin(tenantSlug, view);
   }
 
   if (
@@ -520,7 +562,7 @@ export function mapHashToPath(
     } else if (pathPart === "tenant-settings") {
       view = "settings";
     }
-    return routes.tenant(tenantId, view);
+    return routes.tenant(tenantSlug, view);
   }
 
   if (
@@ -542,7 +584,7 @@ export function mapHashToPath(
     } else if (pathPart === "office-admin-invoice") {
       view = "invoice";
     }
-    return routes.officeAdmin(tenantId, officeId, view);
+    return routes.officeAdmin(tenantSlug, officeSlug, view);
   }
 
   if (
@@ -584,7 +626,7 @@ export function mapHashToPath(
     } else if (pathPart === "office-suppliers") {
       view = "suppliers";
     }
-    return routes.office(tenantId, officeId, view);
+    return routes.office(tenantSlug, officeSlug, view);
   }
 
   // Default: platform workspace

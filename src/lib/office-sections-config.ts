@@ -1,3 +1,4 @@
+import { SEED_IDS } from "./seed-ids";
 export type OfficeOperatingMode = "ecommerce" | "standard";
 
 export type OfficePageId =
@@ -94,7 +95,7 @@ export const OFFICE_VIEW_TO_PAGE_ID: Record<string, OfficePageId> = {
 };
 
 export function createDefaultOfficeWorkspaceConfig(officeId: string): OfficeWorkspaceConfig {
-  const isDefaultEcom = officeId === "off_ctg_port";
+  const isDefaultEcom = officeId === SEED_IDS.office.chittagong;
 
   return {
     mode: isDefaultEcom ? "ecommerce" : "standard",

@@ -1,4 +1,5 @@
 import type { OfficeWorkspaceConfig } from "./office-sections-config";
+import type { OfficeSlug, TenantSlug } from "./slugs";
 
 export type WorkspaceId =
   | "landing"
@@ -47,7 +48,7 @@ export interface UserWithCounts extends User {
 export interface Tenant {
   id: string;
   name: string;
-  slug?: string;
+  slug: TenantSlug;
   ownerName: string;
   ownerEmail: string;
   qrewAccountUserId?: string;
@@ -68,6 +69,7 @@ export interface Office {
   id: string;
   tenantId: string;
   name: string;
+  slug: OfficeSlug;
   location: string;
   status: string;
   createdAt: string;

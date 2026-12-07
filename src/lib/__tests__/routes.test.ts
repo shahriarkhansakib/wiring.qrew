@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DataStore } from "../data-store";
-import { getWorkspacePageTitle, mapHashToPath, parseRouteFromPathname, routes } from "../routes";
+import { getWorkspacePageTitle, mapHashToPath, parseRouteFromPathname, routes, SEED_SLUGS } from "../routes";
+import { SEED_IDS } from "../seed-ids";
 import { buildWorkspaceContext, getSidebarConfig } from "../workspace-config";
 
 describe("App Router paths & legacy hash mapping", () => {
@@ -10,22 +11,22 @@ describe("App Router paths & legacy hash mapping", () => {
       isLanding: true,
     });
 
-    expect(parseRouteFromPathname("/tenant-landing/ten_apex")).toMatchObject({
+    expect(parseRouteFromPathname("/tenant-landing/apex")).toMatchObject({
       workspace: "tenant-landing",
-      tenantId: "ten_apex",
+      tenantSlug: "apex",
       isLanding: true,
     });
 
-    expect(parseRouteFromPathname("/office-config/ten_sst/off_ctg_port/invoice-templates")).toMatchObject({
+    expect(parseRouteFromPathname("/office-config/sst/chittagong-store/invoice-templates")).toMatchObject({
       workspace: "office-config",
-      tenantId: "ten_sst",
-      officeId: "off_ctg_port",
+      tenantSlug: "sst",
+      officeSlug: "chittagong-store",
       view: "invoice-templates",
     });
 
-    expect(parseRouteFromPathname("/department/dept_ctg_ops/members")).toMatchObject({
+    expect(parseRouteFromPathname(`/department/${SEED_IDS.department.chittagongOps}/members`)).toMatchObject({
       workspace: "department",
-      deptId: "dept_ctg_ops",
+      deptId: SEED_IDS.department.chittagongOps,
       view: "members",
     });
 
@@ -48,27 +49,27 @@ describe("App Router paths & legacy hash mapping", () => {
       routes.superAdmin("permission-catalog")
     );
     expect(mapHashToPath("#office-config/invoice-templates")).toBe(
-      routes.officeConfig("ten_sst", "off_ctg_port", "invoice-templates")
+      routes.officeConfig(SEED_SLUGS.tenant.sst, SEED_SLUGS.office.chittagong, "invoice-templates")
     );
     expect(mapHashToPath("#office-config/workflows")).toBe(
-      routes.officeConfig("ten_sst", "off_ctg_port", "workflows")
+      routes.officeConfig(SEED_SLUGS.tenant.sst, SEED_SLUGS.office.chittagong, "workflows")
     );
     expect(getWorkspacePageTitle("office-config", "workflows")).toBeNull();
     expect(mapHashToPath("#profile?tab=security&ws=tenant")).toBe(
       routes.profile("security", "tenant")
     );
-    expect(mapHashToPath("#profile?tab=profile&ws=office&tenantId=ten_apex&officeId=off_mgl_port")).toBe(
+    expect(mapHashToPath(`#profile?tab=profile&ws=office&tenantId=${SEED_IDS.tenant.apex}&officeId=${SEED_IDS.office.mongla}`)).toBe(
       routes.profile("profile", "office", {
-        tenantId: "ten_apex",
-        officeId: "off_mgl_port",
+        tenantId: SEED_IDS.tenant.apex,
+        officeId: SEED_IDS.office.mongla,
       })
     );
   });
 
   it("preserves entity context parameters on profile routes", () => {
     const url = routes.profile("security", "office-config", {
-      tenantId: "ten_apex",
-      officeId: "off_mgl_port",
+      tenantId: SEED_IDS.tenant.apex,
+      officeId: SEED_IDS.office.mongla,
       deptId: "dept_mgl",
       userId: "usr_karim",
     });
@@ -78,8 +79,8 @@ describe("App Router paths & legacy hash mapping", () => {
       workspace: "office-config",
       isProfile: true,
       profileTab: "security",
-      tenantId: "ten_apex",
-      officeId: "off_mgl_port",
+      tenantId: SEED_IDS.tenant.apex,
+      officeId: SEED_IDS.office.mongla,
       deptId: "dept_mgl",
       userId: "usr_karim",
     });
@@ -89,8 +90,8 @@ describe("App Router paths & legacy hash mapping", () => {
     const store = new DataStore();
 
     const ecomCtx = buildWorkspaceContext(store, "office-config", "customers-config", {
-      tenantId: "ten_sst",
-      officeId: "off_ctg_port",
+      tenantId: SEED_IDS.tenant.sst,
+      officeId: SEED_IDS.office.chittagong,
     });
     const ecomLabels = getSidebarConfig(ecomCtx).items.map((i) => i.label);
     expect(ecomLabels).toEqual([
@@ -110,8 +111,8 @@ describe("App Router paths & legacy hash mapping", () => {
     expect(ecomLabels).not.toContain("Plans and Entitlement");
 
     const stdCtx = buildWorkspaceContext(store, "office-config", "clients-config", {
-      tenantId: "ten_sst",
-      officeId: "off_mgl_port",
+      tenantId: SEED_IDS.tenant.sst,
+      officeId: SEED_IDS.office.mongla,
     });
     const stdLabels = getSidebarConfig(stdCtx).items.map((i) => i.label);
     expect(stdLabels).toEqual([
