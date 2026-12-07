@@ -104,3 +104,9 @@ export function currencyName(currency: string, locale = "en"): string {
     return currency;
   }
 }
+
+/** A price the old store keeps in major units, formatted in the plan's currency (USD when unset). */
+export function formatStorePrice(major: number | undefined | null, currency?: string | null): string {
+  const code = currency || "USD";
+  return formatMoney(majorNumberToMinor(Number(major ?? 0), code), code);
+}

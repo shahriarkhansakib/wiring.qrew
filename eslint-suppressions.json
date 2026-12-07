@@ -136,12 +136,12 @@
   },
   "src/features/platform/PlanModals.tsx": {
     "no-restricted-syntax": {
-      "count": 148
+      "count": 132
     }
   },
   "src/features/platform/PlansEntitlementsView.tsx": {
     "no-restricted-syntax": {
-      "count": 145
+      "count": 117
     }
   },
   "src/features/platform/PlatformArchiveView.tsx": {

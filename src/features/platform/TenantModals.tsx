@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
+import { formatStorePrice } from "@/lib/money";
 import { QrewIcon } from "@/components/ui/Icons";
 
 export function CreateTenantModalContent({
@@ -149,7 +150,7 @@ export function CreateTenantModalContent({
               {plans.map((p) => (
                 <option key={p.id} value={p.key}>
                   {p.name}
-                  {p.isCustom ? " (Custom)" : ""} — ${Number(p.monthlyPrice || 0).toLocaleString("en-US")}/mo
+                  {p.isCustom ? " (Custom)" : ""} — {formatStorePrice(p.monthlyPrice, p.currency)}/mo
                 </option>
               ))}
             </select>
@@ -248,7 +249,7 @@ export function EditTenantModalContent({
               {plans.map((p) => (
                 <option key={p.id} value={p.key}>
                   {p.name}
-                  {p.isCustom ? " (Custom)" : ""} — ${Number(p.monthlyPrice || 0).toLocaleString("en-US")}/mo
+                  {p.isCustom ? " (Custom)" : ""} — {formatStorePrice(p.monthlyPrice, p.currency)}/mo
                 </option>
               ))}
             </select>

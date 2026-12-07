@@ -3,6 +3,7 @@ import { CURRENCY_CODES, CurrencyCodeSchema } from "@/contracts";
 import {
   currencyExponent,
   formatMoney,
+  formatStorePrice,
   majorNumberToMinor,
   minorToInputValue,
   minorToMajorNumber,
@@ -33,6 +34,11 @@ describe("money helpers", () => {
       expect(formatMoney(1250, "USD")).toBe("$12.50");
       expect(formatMoney(2_500_000, "BDT")).toBe("৳25,000");
       expect(formatMoney(1999, "JPY")).toBe("¥1,999");
+    });
+
+    it("formats old-store major prices in the plan's currency, USD when unset", () => {
+      expect(formatStorePrice(349, undefined)).toBe("$349");
+      expect(formatStorePrice(25000, "BDT")).toBe("৳25,000");
     });
   });
 

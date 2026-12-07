@@ -1,10 +1,85 @@
 "use client";
 
-import React, { useState } from "react";
-import { useQrewStore } from "@/components/providers/StoreProvider";
+import React, { useMemo, useState } from "react";
+import {
+  isApiError,
+  useCreatePlan,
+  useDeletePlan,
+  useSubscriptionPlans,
+  useUpdatePlan,
+  type ApiError,
+} from "@/api";
+import {
+  CURRENCY_CODES,
+  SUBSCRIPTION_PLAN_ERROR_CODES,
+  type CreateSubscriptionPlanRequest,
+  type PlanEntitlementDto,
+  type SubscriptionPlanDto,
+  type UpdateSubscriptionPlanRequest,
+} from "@/contracts";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
+import { Alert, Input, Select } from "@/components/ui";
 import { QrewIcon } from "@/components/ui/Icons";
-import type { PlanEntitlement, SubscriptionPlan } from "@/lib/types";
+import { currencyName, formatMoney, minorToInputValue, parseMajorInput } from "@/lib/money";
+import { PLAN_PAGE } from "./plans-query";
+
+type PlanEntitlement = PlanEntitlementDto;
+
+/** New plans start in the currency the built-in catalog uses. */
+const DEFAULT_CURRENCY = "USD";
+
+/** Form fields that can show an error. */
+type PlanFormField =
+  | "name"
+  | "badge"
+  | "tagline"
+  | "accentColor"
+  | "currency"
+  | "monthlyPrice"
+  | "annualPrice"
+  | "offices"
+  | "staff"
+  | "storageGB"
+  | "invoicesPerMonth"
+  | "auditRetention"
+  | "supportSla"
+  | "entitlements";
+
+type FieldErrors = Partial<Record<PlanFormField, string>>;
+
+/** A server `details[].field` (`monthlyPriceMinor`, `quotas.staff`, ...) → the form field showing it. */
+export function planFormFieldFor(field: string | undefined): PlanFormField | null {
+  if (!field) return null;
+  if (field === "key" || field === "name") return "name";
+  if (field === "monthlyPriceMinor") return "monthlyPrice";
+  if (field === "annualPriceMinor") return "annualPrice";
+  if (field.startsWith("entitlements")) return "entitlements";
+  const quota = /^quotas\.(offices|staff|storageGB|invoicesPerMonth)$/.exec(field);
+  if (quota) return quota[1] as PlanFormField;
+  const direct: PlanFormField[] = ["badge", "tagline", "accentColor", "currency", "auditRetention", "supportSla"];
+  return (direct as string[]).includes(field) ? (field as PlanFormField) : null;
+}
+
+/** Splits an API error into inline field errors and one form-level message. */
+function describeSaveError(error: ApiError | Error): { fields: FieldErrors; form: string | null } {
+  if (!isApiError(error)) return { fields: {}, form: error.message };
+  if (error.isForbidden) {
+    return { fields: {}, form: "You don't have permission to change plans (platform:plans:manage)." };
+  }
+  const fields: FieldErrors = {};
+  let unmapped = false;
+  for (const detail of error.details) {
+    const field = planFormFieldFor(detail.field);
+    if (field && !fields[field]) fields[field] = detail.message;
+    if (!field) unmapped = true;
+  }
+  const hasFields = Object.keys(fields).length > 0;
+  return { fields, form: error.status === 409 || unmapped || !hasFields ? error.message : null };
+}
+
+function parseQuota(value: string): number | null {
+  return /^\d+$/.test(value.trim()) && Number(value) >= 1 ? Number(value) : null;
+}
 
 const COLOR_PRESETS = [
   { label: "Ocean Blue", hex: "#2563EB" },
@@ -16,7 +91,7 @@ const COLOR_PRESETS = [
   { label: "Executive Slate", hex: "#475569" },
 ] as const;
 
-function getBaselineEntitlements(plans: SubscriptionPlan[]): PlanEntitlement[] {
+function getBaselineEntitlements(plans: SubscriptionPlanDto[]): PlanEntitlement[] {
   const starter = plans.find((p) => p.key === "Starter") || plans[0];
   if (starter && starter.entitlements.length > 0) {
     return starter.entitlements.map((e, idx) => ({
@@ -39,11 +114,14 @@ export function PlanEditorModalContent({
   onCancel,
   onRequestDelete,
 }: {
-  existingPlan: SubscriptionPlan | null;
+  existingPlan: SubscriptionPlanDto | null;
   onCancel: () => void;
-  onRequestDelete?: (plan: SubscriptionPlan) => void;
+  onRequestDelete?: (plan: SubscriptionPlanDto) => void;
 }) {
-  const { store, mutate } = useQrewStore();
+  const plansQuery = useSubscriptionPlans(PLAN_PAGE);
+  const createPlan = useCreatePlan();
+  const updatePlan = useUpdatePlan();
+  const saving = createPlan.isPending || updatePlan.isPending;
   const { showToast, closeModal } = useUiFeedback();
   const isCreate = !existingPlan;
   const canEditName = isCreate || Boolean(existingPlan?.isCustom);
@@ -51,8 +129,15 @@ export function PlanEditorModalContent({
 
   const [name, setName] = useState(existingPlan?.name || "");
   const [tagline, setTagline] = useState(existingPlan?.tagline || "");
-  const [monthlyPrice, setMonthlyPrice] = useState(String(existingPlan?.monthlyPrice ?? 249));
-  const [annualPrice, setAnnualPrice] = useState(String(existingPlan?.annualPrice ?? 199));
+  const [currency, setCurrency] = useState(existingPlan?.currency ?? DEFAULT_CURRENCY);
+  const [monthlyPrice, setMonthlyPrice] = useState(
+    existingPlan ? minorToInputValue(existingPlan.monthlyPriceMinor, existingPlan.currency) : "249"
+  );
+  const [annualPrice, setAnnualPrice] = useState(
+    existingPlan ? minorToInputValue(existingPlan.annualPriceMinor, existingPlan.currency) : "199"
+  );
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const [badge, setBadge] = useState(existingPlan ? existingPlan.badge || "" : "");
   const [accentColor, setAccentColor] = useState(
     (existingPlan?.accentColor || (isCreate ? "#2563EB" : "")).toUpperCase()
@@ -70,22 +155,26 @@ export function PlanEditorModalContent({
     if (existingPlan) {
       return existingPlan.entitlements.map((e) => ({ name: e.name, included: Boolean(e.included) }));
     }
-    return getBaselineEntitlements(store.getSubscriptionPlans());
+    return getBaselineEntitlements(plansQuery.data?.items ?? []);
   });
   const [newFeatureName, setNewFeatureName] = useState("");
 
   const effectiveColor = accentColor || (isPopular ? "#0D9488" : "#2563EB");
   const hasCustomColor = Boolean(accentColor);
-  const parsedMonthlyPreview = Number.isFinite(parseFloat(monthlyPrice))
-    ? Math.max(0, parseFloat(monthlyPrice))
-    : 0;
-  const parsedAnnualPreview = Number.isFinite(parseFloat(annualPrice))
-    ? Math.max(0, parseFloat(annualPrice))
-    : 0;
+  const monthlyParsed = parseMajorInput(monthlyPrice, currency);
+  const annualParsed = parseMajorInput(annualPrice, currency);
+  const monthlyMinor = monthlyParsed.ok ? monthlyParsed.minor : null;
+  const annualMinor = annualParsed.ok ? annualParsed.minor : null;
+  const monthlyPreview = monthlyMinor === null ? "—" : formatMoney(monthlyMinor, currency);
+  const annualPreview = annualMinor === null ? "—" : formatMoney(annualMinor, currency);
   const savingsPct =
-    parsedMonthlyPreview > 0 && parsedAnnualPreview < parsedMonthlyPreview
-      ? Math.round(((parsedMonthlyPreview - parsedAnnualPreview) / parsedMonthlyPreview) * 100)
+    monthlyMinor !== null && annualMinor !== null && monthlyMinor > 0 && annualMinor < monthlyMinor
+      ? Math.round(((monthlyMinor - annualMinor) * 100) / monthlyMinor)
       : null;
+  const currencyOptions = useMemo(
+    () => CURRENCY_CODES.map((code) => ({ value: code, label: `${code} — ${currencyName(code)}` })),
+    []
+  );
   const includedCount = entitlements.filter((e) => e.included).length;
   const previewPill = isPopular ? `★ ${badge.trim() || "Best Choice"}` : badge.trim();
 
@@ -117,73 +206,89 @@ export function PlanEditorModalContent({
 
   const handleSave = (e?: React.FormEvent) => {
     e?.preventDefault();
+    if (saving) return;
     const trimmedName = name.trim();
-    if (canEditName && !trimmedName) {
-      showToast("Please enter a tier name", "danger");
-      return;
-    }
 
-    const parsedMonthly = parseFloat(monthlyPrice);
-    const parsedAnnual = parseFloat(annualPrice);
-    const cleanMonthly = Number.isFinite(parsedMonthly) ? Math.max(0, parsedMonthly) : 0;
-    const cleanAnnual = Number.isFinite(parsedAnnual) ? Math.max(0, parsedAnnual) : 0;
+    // Client checks only catch what can't be sent; the server's 400 details cover the rest.
+    const errors: FieldErrors = {};
+    if (canEditName && !trimmedName) errors.name = "Enter a tier name";
+    if (!monthlyParsed.ok) errors.monthlyPrice = monthlyParsed.message;
+    if (!annualParsed.ok) errors.annualPrice = annualParsed.message;
+    const quotaInputs = { offices, staff, storageGB, invoicesPerMonth } as const;
+    const quotas: Partial<Record<keyof typeof quotaInputs, number>> = {};
+    (Object.keys(quotaInputs) as (keyof typeof quotaInputs)[]).forEach((field) => {
+      const value = parseQuota(quotaInputs[field]);
+      if (value === null) errors[field] = "Enter a whole number of 1 or more";
+      else quotas[field] = value;
+    });
+    setFieldErrors(errors);
+    setFormError(null);
+    if (Object.keys(errors).length > 0 || monthlyMinor === null || annualMinor === null) return;
 
-    const cleanQuotas = {
-      offices: Math.max(1, parseInt(offices, 10) || 1),
-      staff: Math.max(1, parseInt(staff, 10) || 1),
-      storageGB: Math.max(1, parseInt(storageGB, 10) || 1),
-      invoicesPerMonth: Math.max(1, parseInt(invoicesPerMonth, 10) || 100),
+    const shared = {
+      tagline: tagline.trim(),
+      badge: badge.trim(),
+      accentColor: accentColor || null,
+      currency,
+      monthlyPriceMinor: monthlyMinor,
+      annualPriceMinor: annualMinor,
+      isPopular,
+      quotas,
+      entitlements,
+    };
+    const onError = (error: Error) => {
+      if (isApiError(error) && error.isNotFound) {
+        closeModal();
+        showToast("This plan was deleted by someone else. The list is refreshed.", "warning");
+        return;
+      }
+      const described = describeSaveError(error);
+      setFieldErrors(described.fields);
+      setFormError(described.form);
     };
 
-    try {
-      if (isCreate) {
-        const created = mutate((s) =>
-          s.createSubscriptionPlan({
-            name: trimmedName,
-            key: trimmedName,
-            tagline: tagline.trim(),
-            badge: badge.trim(),
-            accentColor,
-            monthlyPrice: cleanMonthly,
-            annualPrice: cleanAnnual,
-            isPopular,
-            auditRetention: auditRetention.trim() || "1 Year",
-            supportSla: supportSla.trim() || "4h Priority",
-            quotas: cleanQuotas,
-            entitlements,
-          })
-        );
-        closeModal();
-        showToast(`Created custom tier "${created.name}" ($${created.monthlyPrice}/mo)`, "success");
-      } else if (existingPlan) {
-        mutate((s) =>
-          s.updateSubscriptionPlan(existingPlan.id, {
-            ...(canEditName ? { name: trimmedName, key: trimmedName } : {}),
-            tagline: tagline.trim(),
-            badge: badge.trim(),
-            accentColor,
-            monthlyPrice: cleanMonthly,
-            annualPrice: cleanAnnual,
-            isPopular,
-            ...(isCustomTier
-              ? {
-                  auditRetention: auditRetention.trim() || "1 Year",
-                  supportSla: supportSla.trim() || "4h Priority",
-                }
-              : {}),
-            quotas: cleanQuotas,
-            entitlements,
-          })
-        );
-        closeModal();
-        const displayName = canEditName ? trimmedName : existingPlan.name;
-        showToast(
-          `Updated "${displayName}"${isPopular ? " as Best Choice" : ""} ($${cleanMonthly}/mo)`,
-          "success"
-        );
-      }
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Could not save subscription tier", "danger");
+    if (isCreate) {
+      const body: CreateSubscriptionPlanRequest = {
+        ...shared,
+        name: trimmedName,
+        key: trimmedName,
+        auditRetention: auditRetention.trim() || "1 Year",
+        supportSla: supportSla.trim() || "4h Priority",
+      };
+      createPlan.mutate(body, {
+        onSuccess: (created) => {
+          closeModal();
+          showToast(
+            `Created custom tier "${created.name}" (${formatMoney(created.monthlyPriceMinor, created.currency)}/mo)`,
+            "success"
+          );
+        },
+        onError,
+      });
+    } else if (existingPlan) {
+      const body: UpdateSubscriptionPlanRequest = {
+        ...shared,
+        ...(canEditName ? { name: trimmedName, key: trimmedName } : {}),
+        ...(isCustomTier
+          ? {
+              auditRetention: auditRetention.trim() || "1 Year",
+              supportSla: supportSla.trim() || "4h Priority",
+            }
+          : {}),
+      };
+      updatePlan.mutate(
+        { planId: existingPlan.id, body },
+        {
+          onSuccess: (updated) => {
+            closeModal();
+            showToast(
+              `Updated "${updated.name}"${updated.isPopular ? " as Best Choice" : ""} (${formatMoney(updated.monthlyPriceMinor, updated.currency)}/mo)`,
+              "success"
+            );
+          },
+          onError,
+        }
+      );
     }
   };
 
@@ -195,6 +300,15 @@ export function PlanEditorModalContent({
           onSubmit={handleSave}
           style={{ display: "flex", flexDirection: "column", gap: "16px", width: "100%", boxSizing: "border-box" }}
         >
+          {formError ? (
+            <Alert
+              variant="danger"
+              title={isCreate ? "Couldn't create this tier" : "Couldn't save changes"}
+              description={formError}
+              className="plan-form-alert"
+            />
+          ) : null}
+
           {/* Live Preview Banner */}
           <div
             style={{
@@ -295,12 +409,12 @@ export function PlanEditorModalContent({
                     color: hasCustomColor ? effectiveColor : "var(--text-primary)",
                   }}
                 >
-                  ${parsedMonthlyPreview}
+                  {monthlyPreview}
                 </span>
                 <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>/mo</span>
               </div>
               <div style={{ fontSize: "11.5px", color: "var(--text-muted)", marginTop: "2px" }}>
-                ${parsedAnnualPreview}/mo billed annually
+                {annualPreview}/mo billed annually
               </div>
             </div>
           </div>
@@ -576,11 +690,17 @@ export function PlanEditorModalContent({
                     type="text"
                     className="form-input"
                     value={name}
+                    aria-invalid={fieldErrors.name ? true : undefined}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Maritime VIP, Custom Fleet"
                     style={{ width: "100%", boxSizing: "border-box", fontSize: "13.5px", fontWeight: 600 }}
                     required
                   />
+                  {fieldErrors.name ? (
+                    <span className="plan-field-error" role="alert">
+                      {fieldErrors.name}
+                    </span>
+                  ) : null}
                 </div>
               ) : null}
               <div>
@@ -600,10 +720,16 @@ export function PlanEditorModalContent({
                   type="text"
                   className="form-input"
                   value={badge}
+                  aria-invalid={fieldErrors.badge ? true : undefined}
                   onChange={(e) => setBadge(e.target.value)}
                   placeholder="e.g. Best Choice, Best Value, Custom Tier"
                   style={{ width: "100%", boxSizing: "border-box", fontSize: "13px" }}
                 />
+                {fieldErrors.badge ? (
+                  <span className="plan-field-error" role="alert">
+                    {fieldErrors.badge}
+                  </span>
+                ) : null}
               </div>
             </div>
 
@@ -624,102 +750,50 @@ export function PlanEditorModalContent({
                 type="text"
                 className="form-input"
                 value={tagline}
+                aria-invalid={fieldErrors.tagline ? true : undefined}
                 onChange={(e) => setTagline(e.target.value)}
                 placeholder="e.g. Tailored for high-volume port operators."
                 style={{ width: "100%", boxSizing: "border-box", fontSize: "13px" }}
               />
+              {fieldErrors.tagline ? (
+                <span className="plan-field-error" role="alert">
+                  {fieldErrors.tagline}
+                </span>
+              ) : null}
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-              <div>
-                <label
-                  className="form-label"
-                  style={{
-                    fontSize: "12px",
-                    fontWeight: 600,
-                    color: "var(--text-primary)",
-                    display: "block",
-                    marginBottom: "5px",
-                  }}
-                >
-                  Monthly Rate (USD) <span style={{ color: "var(--status-danger)" }}>*</span>
-                </label>
-                <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
-                  <span
-                    style={{
-                      position: "absolute",
-                      left: "12px",
-                      color: "var(--text-muted)",
-                      fontWeight: 600,
-                      fontSize: "14px",
-                    }}
-                  >
-                    $
-                  </span>
-                  <input
-                    type="number"
-                    className="form-input"
-                    value={monthlyPrice}
-                    onChange={(e) => setMonthlyPrice(e.target.value)}
-                    min={0}
-                    max={99999}
-                    step={1}
-                    style={{
-                      paddingLeft: "28px",
-                      width: "100%",
-                      boxSizing: "border-box",
-                      fontSize: "15px",
-                      fontWeight: 700,
-                    }}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  className="form-label"
-                  style={{
-                    fontSize: "12px",
-                    fontWeight: 600,
-                    color: "var(--text-primary)",
-                    display: "block",
-                    marginBottom: "5px",
-                  }}
-                >
-                  Annual Rate (USD / mo) <span style={{ color: "var(--status-danger)" }}>*</span>
-                </label>
-                <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
-                  <span
-                    style={{
-                      position: "absolute",
-                      left: "12px",
-                      color: "var(--text-muted)",
-                      fontWeight: 600,
-                      fontSize: "14px",
-                    }}
-                  >
-                    $
-                  </span>
-                  <input
-                    type="number"
-                    className="form-input"
-                    value={annualPrice}
-                    onChange={(e) => setAnnualPrice(e.target.value)}
-                    min={0}
-                    max={99999}
-                    step={1}
-                    style={{
-                      paddingLeft: "28px",
-                      width: "100%",
-                      boxSizing: "border-box",
-                      fontSize: "15px",
-                      fontWeight: 700,
-                    }}
-                    required
-                  />
-                </div>
-              </div>
+            <div className="plan-price-grid">
+              <Select
+                label="Currency"
+                required
+                value={currency}
+                options={currencyOptions}
+                onChange={(event) => setCurrency(event.target.value)}
+                error={fieldErrors.currency}
+                hint="Both prices are in this currency"
+              />
+              <Input
+                label="Monthly rate"
+                required
+                inputMode="decimal"
+                autoComplete="off"
+                value={monthlyPrice}
+                onChange={(event) => setMonthlyPrice(event.target.value)}
+                rightSlot={currency}
+                error={fieldErrors.monthlyPrice}
+                hint="Per month, billed monthly"
+              />
+              <Input
+                label="Annual rate (per month)"
+                required
+                inputMode="decimal"
+                autoComplete="off"
+                value={annualPrice}
+                onChange={(event) => setAnnualPrice(event.target.value)}
+                rightSlot={currency}
+                error={fieldErrors.annualPrice}
+                hint="Per month, billed once a year"
+              />
             </div>
           </div>
 
@@ -758,11 +832,17 @@ export function PlanEditorModalContent({
                   type="number"
                   className="form-input"
                   value={offices}
+                  aria-invalid={fieldErrors.offices ? true : undefined}
                   onChange={(e) => setOffices(e.target.value)}
                   min={1}
                   max={999}
                   style={{ width: "100%", boxSizing: "border-box", fontSize: "13px", fontWeight: 600 }}
                 />
+                {fieldErrors.offices ? (
+                  <span className="plan-field-error" role="alert">
+                    {fieldErrors.offices}
+                  </span>
+                ) : null}
               </div>
               <div>
                 <label
@@ -775,11 +855,17 @@ export function PlanEditorModalContent({
                   type="number"
                   className="form-input"
                   value={staff}
+                  aria-invalid={fieldErrors.staff ? true : undefined}
                   onChange={(e) => setStaff(e.target.value)}
                   min={1}
                   max={9999}
                   style={{ width: "100%", boxSizing: "border-box", fontSize: "13px", fontWeight: 600 }}
                 />
+                {fieldErrors.staff ? (
+                  <span className="plan-field-error" role="alert">
+                    {fieldErrors.staff}
+                  </span>
+                ) : null}
               </div>
               <div>
                 <label
@@ -792,11 +878,17 @@ export function PlanEditorModalContent({
                   type="number"
                   className="form-input"
                   value={storageGB}
+                  aria-invalid={fieldErrors.storageGB ? true : undefined}
                   onChange={(e) => setStorageGB(e.target.value)}
                   min={1}
                   max={10000}
                   style={{ width: "100%", boxSizing: "border-box", fontSize: "13px", fontWeight: 600 }}
                 />
+                {fieldErrors.storageGB ? (
+                  <span className="plan-field-error" role="alert">
+                    {fieldErrors.storageGB}
+                  </span>
+                ) : null}
               </div>
               <div>
                 <label
@@ -809,11 +901,17 @@ export function PlanEditorModalContent({
                   type="number"
                   className="form-input"
                   value={invoicesPerMonth}
+                  aria-invalid={fieldErrors.invoicesPerMonth ? true : undefined}
                   onChange={(e) => setInvoicesPerMonth(e.target.value)}
                   min={1}
                   max={99999}
                   style={{ width: "100%", boxSizing: "border-box", fontSize: "13px", fontWeight: 600 }}
                 />
+                {fieldErrors.invoicesPerMonth ? (
+                  <span className="plan-field-error" role="alert">
+                    {fieldErrors.invoicesPerMonth}
+                  </span>
+                ) : null}
               </div>
             </div>
 
@@ -830,10 +928,16 @@ export function PlanEditorModalContent({
                     type="text"
                     className="form-input"
                     value={auditRetention}
+                    aria-invalid={fieldErrors.auditRetention ? true : undefined}
                     onChange={(e) => setAuditRetention(e.target.value)}
                     placeholder="e.g. 1 Year, Unlimited Vault"
                     style={{ width: "100%", boxSizing: "border-box", fontSize: "13px" }}
                   />
+                  {fieldErrors.auditRetention ? (
+                    <span className="plan-field-error" role="alert">
+                      {fieldErrors.auditRetention}
+                    </span>
+                  ) : null}
                 </div>
                 <div>
                   <label
@@ -846,10 +950,16 @@ export function PlanEditorModalContent({
                     type="text"
                     className="form-input"
                     value={supportSla}
+                    aria-invalid={fieldErrors.supportSla ? true : undefined}
                     onChange={(e) => setSupportSla(e.target.value)}
                     placeholder="e.g. 2h Expedited, 15m Dedicated TAM"
                     style={{ width: "100%", boxSizing: "border-box", fontSize: "13px" }}
                   />
+                  {fieldErrors.supportSla ? (
+                    <span className="plan-field-error" role="alert">
+                      {fieldErrors.supportSla}
+                    </span>
+                  ) : null}
                 </div>
               </div>
             ) : null}
@@ -1046,6 +1156,11 @@ export function PlanEditorModalContent({
                 <span>Add Feature</span>
               </button>
             </div>
+            {fieldErrors.entitlements ? (
+              <span className="plan-field-error" role="alert">
+                {fieldErrors.entitlements}
+              </span>
+            ) : null}
           </div>
         </form>
       </div>
@@ -1090,9 +1205,11 @@ export function PlanEditorModalContent({
                 color: "#ffffff",
               }}
               onClick={() => handleSave()}
+              disabled={saving}
+              aria-busy={saving || undefined}
             >
               <QrewIcon name="check" />
-              <span>{isCreate ? "Create Custom Tier" : "Save Changes"}</span>
+              <span>{saving ? "Saving…" : isCreate ? "Create Custom Tier" : "Save Changes"}</span>
             </button>
           </div>
         </div>
@@ -1105,37 +1222,64 @@ export function DeletePlanModalContent({
   plan,
   onCancel,
 }: {
-  plan: SubscriptionPlan;
+  plan: SubscriptionPlanDto;
   onCancel: () => void;
 }) {
-  const { store, mutate } = useQrewStore();
+  const plansQuery = useSubscriptionPlans(PLAN_PAGE);
+  const deletePlan = useDeletePlan();
   const { showToast, closeModal } = useUiFeedback();
 
-  const allPlans = store.getSubscriptionPlans();
+  // The list is refreshed after every write, so prefer its copy of this plan.
+  const allPlans = plansQuery.data?.items ?? [];
+  const current = allPlans.find((p) => p.id === plan.id) ?? plan;
   const remainingPlans = allPlans.filter((p) => p.id !== plan.id);
-  const enrolledTenants = store
-    .getTenants()
-    .filter((t) => (t.plan || "Enterprise").toLowerCase() === plan.key.toLowerCase());
-  const defaultFallback =
-    (remainingPlans.find((p) => p.key === "Enterprise") || remainingPlans[0])?.key || "Enterprise";
+  const [inUseMessage, setInUseMessage] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const enrolledCount = current.tenantCount;
+  const needsReassign = enrolledCount > 0 || inUseMessage !== null;
 
-  const [fallbackKey, setFallbackKey] = useState(defaultFallback);
+  const defaultFallback =
+    (remainingPlans.find((p) => p.key === "Enterprise") || remainingPlans[0])?.id ?? "";
+  const [fallbackChoice, setFallbackChoice] = useState<string>("");
+  const fallbackId = remainingPlans.some((p) => p.id === fallbackChoice)
+    ? fallbackChoice
+    : defaultFallback;
+  const fallbackPlan = remainingPlans.find((p) => p.id === fallbackId);
 
   const handleConfirmDelete = () => {
-    try {
-      const res = mutate((s) => s.deleteSubscriptionPlan(plan.id, fallbackKey));
-      closeModal();
-      if (res && res.reassignedCount > 0) {
-        showToast(
-          `Removed "${plan.name}" and reassigned ${res.reassignedCount} tenant(s) to ${res.fallbackPlanKey}`,
-          "success"
-        );
-      } else {
-        showToast(`Removed custom tier "${plan.name}"`, "success");
+    if (deletePlan.isPending) return;
+    setDeleteError(null);
+    deletePlan.mutate(
+      { planId: plan.id, reassignTo: needsReassign && fallbackId ? fallbackId : undefined },
+      {
+        onSuccess: () => {
+          closeModal();
+          showToast(
+            needsReassign && fallbackPlan
+              ? `Removed "${plan.name}" and moved its tenants to ${fallbackPlan.name}`
+              : `Removed custom tier "${plan.name}"`,
+            "success"
+          );
+        },
+        onError: (error) => {
+          if (isApiError(error) && error.isNotFound) {
+            closeModal();
+            showToast("This plan was already deleted", "info");
+            return;
+          }
+          if (isApiError(error) && error.code === SUBSCRIPTION_PLAN_ERROR_CODES.inUse) {
+            // Tenants joined the plan since the modal opened: ask where they go.
+            setInUseMessage(error.details[0]?.message ?? error.message);
+            return;
+          }
+          setDeleteError(
+            isApiError(error) && error.isForbidden
+              ? "You don't have permission to delete plans (platform:plans:manage)."
+              : error.message
+          );
+        },
       }
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Could not remove tier", "danger");
-    }
+    );
   };
 
   return (
@@ -1147,13 +1291,25 @@ export function DeletePlanModalContent({
               <QrewIcon name="alert" />
             </div>
             <div style={{ fontSize: "13.5px", color: "var(--text-primary)", lineHeight: 1.5 }}>
-              Are you sure you want to remove the custom tier <strong>{plan.name}</strong> ($
-              {Number(plan.monthlyPrice).toLocaleString("en-US")}/mo)? This action removes the tier
-              from the catalog.
+              Are you sure you want to remove the custom tier <strong>{plan.name}</strong> (
+              {formatMoney(current.monthlyPriceMinor, current.currency)}/mo)? This action removes the
+              tier from the catalog.
             </div>
           </div>
 
-          {enrolledTenants.length > 0 ? (
+          {deleteError ? (
+            <Alert variant="danger" title="Couldn't remove this tier" description={deleteError} />
+          ) : null}
+
+          {inUseMessage ? (
+            <Alert
+              variant="warning"
+              title="Tenants still use this tier"
+              description={`${inUseMessage}. Choose where they move, then remove it again.`}
+            />
+          ) : null}
+
+          {needsReassign && remainingPlans.length > 0 ? (
             <div
               style={{
                 background: "var(--bg-subtle)",
@@ -1170,33 +1326,19 @@ export function DeletePlanModalContent({
                   marginBottom: "6px",
                 }}
               >
-                {enrolledTenants.length}{" "}
-                {enrolledTenants.length === 1 ? "tenant is" : "tenants are"} currently assigned to
-                this tier
+                {enrolledCount > 0
+                  ? `${enrolledCount} ${enrolledCount === 1 ? "tenant is" : "tenants are"} currently assigned to this tier`
+                  : "Tenants are currently assigned to this tier"}
               </div>
-              <label
-                className="form-label"
-                style={{
-                  fontSize: "12px",
-                  color: "var(--text-muted)",
-                  display: "block",
-                  marginBottom: "6px",
-                }}
-              >
-                Reassign affected tenant{enrolledTenants.length === 1 ? "" : "s"} to:
-              </label>
-              <select
-                className="form-select"
-                value={fallbackKey}
-                onChange={(e) => setFallbackKey(e.target.value)}
-                style={{ width: "100%" }}
-              >
-                {remainingPlans.map((p) => (
-                  <option key={p.id} value={p.key}>
-                    {p.name} (${Number(p.monthlyPrice).toLocaleString("en-US")}/mo)
-                  </option>
-                ))}
-              </select>
+              <Select
+                label={`Reassign affected tenant${enrolledCount === 1 ? "" : "s"} to`}
+                value={fallbackId}
+                onChange={(event) => setFallbackChoice(event.target.value)}
+                options={remainingPlans.map((p) => ({
+                  value: p.id,
+                  label: `${p.name} (${formatMoney(p.monthlyPriceMinor, p.currency)}/mo)`,
+                }))}
+              />
             </div>
           ) : null}
         </div>
@@ -1215,9 +1357,15 @@ export function DeletePlanModalContent({
           <button type="button" className="btn btn-secondary" onClick={onCancel}>
             Cancel
           </button>
-          <button type="button" className="btn btn-danger" onClick={handleConfirmDelete}>
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={handleConfirmDelete}
+            disabled={deletePlan.isPending || plansQuery.isPending}
+            aria-busy={deletePlan.isPending || undefined}
+          >
             <QrewIcon name="trash" />
-            <span>Remove Custom Tier</span>
+            <span>{deletePlan.isPending ? "Removing…" : "Remove Custom Tier"}</span>
           </button>
         </div>
       </div>
