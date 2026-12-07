@@ -847,7 +847,7 @@ export function QrewFlowView() {
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[650px] border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">
+                    <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[length:var(--type-label-size)] font-semibold uppercase leading-[var(--type-label-line)] tracking-[var(--type-label-track)] text-[var(--text-muted)]">
                       <th scope="col" className="px-5 py-3">Workflow</th>
                       <th scope="col" className="px-4 py-3">Status</th>
                       <th scope="col" className="px-4 py-3">Last updated</th>
@@ -895,7 +895,7 @@ export function QrewFlowView() {
                                 const name = window.prompt("Rename workflow", workflow.name)?.trim();
                                 if (name) renameWorkflow(workflow.id, name);
                               }}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-muted)] transition hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]"
+                              className="icon-button"
                             >
                               <Pencil size={14} />
                             </button>
@@ -907,7 +907,7 @@ export function QrewFlowView() {
                                 event.stopPropagation();
                                 duplicateWorkflow(workflow.id);
                               }}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-muted)] transition hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]"
+                              className="icon-button"
                             >
                               <Copy size={14} />
                             </button>
@@ -919,7 +919,7 @@ export function QrewFlowView() {
                                 event.stopPropagation();
                                 deleteWorkflow(workflow.id);
                               }}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-muted)] transition hover:bg-[var(--bg-surface-hover)] hover:text-rose-600"
+                              className="icon-button hover:text-[var(--status-danger-text)]"
                             >
                               <Trash2 size={14} />
                             </button>
