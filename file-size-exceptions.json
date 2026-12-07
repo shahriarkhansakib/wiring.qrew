@@ -260,7 +260,7 @@
     "issue": 34
   },
   "src/styles/ui-primitives.css": {
-    "ceiling": 1600,
+    "ceiling": 1550,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   }

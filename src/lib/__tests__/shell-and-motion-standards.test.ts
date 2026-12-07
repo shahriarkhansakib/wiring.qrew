@@ -48,6 +48,7 @@ const SHELL_CSS_FILES = [
   "src/components/shell/SidebarPanels.module.css",
   "src/components/shell/Topbar.module.css",
   "src/components/shell/TopbarNotifications.module.css",
+  "src/components/shell/TopbarUserMenu.module.css",
   "src/components/shell/PersonaModal.module.css",
   "src/components/shell/RouteNotFound.module.css",
   "src/components/shell/RouteSuspenseFallback.module.css",
