@@ -18,13 +18,15 @@ again from that step. When CI fails, fix the cause and re-run locally only what 
 | Install dependencies | `pnpm install --frozen-lockfile` (if it fails, run `pnpm install` and commit `pnpm-lock.yaml`) | `package.json` or the lockfile changed |
 | Lint | `pnpm lint` | always |
 | Lint CSS | `pnpm lint:css` | always |
+| Check CSS Module keys | `pnpm check:css-modules` | always |
 | Check file size budget | `pnpm check:size` | always |
 | Check API contracts | `pnpm check:contracts` | always |
 | Check agent config is in sync | `pnpm agents:check` (if it fails, run `pnpm agents:sync` and commit the result) | agent files changed (`AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`), `scripts/`, or a feature folder added |
 | Test repository scripts | `pnpm test:scripts --reporter=dot` | agent files, `scripts/` or a lint config changed |
 | Typecheck | `pnpm typecheck` | always |
 | Run unit tests | `pnpm test --reporter=dot` | always |
-| Build | `pnpm build` | only when the change touches routing (`src/app/` routes), config files or `next.config.ts`; otherwise CI covers it |
+| Build + warning check | `pnpm build` (piped to log) + `node scripts/check-build-warnings.mjs <log>` | when touching routing (`src/app/` routes), config files, `next.config.ts`, `src/components/shell/`, `src/styles/`, or any `*.module.css`; otherwise CI covers it |
+| Smoke render | `pnpm test:smoke` | when touching `src/components/shell/`, `src/styles/`, any `*.module.css`, or `next.config.ts` (and attach light, dark, and `375px` screenshots to the PR) |
 
 ## 2. Confirm before pushing
 

@@ -12,7 +12,7 @@ Closes #
 
 ## Screenshots
 
-<!-- UI changes only: before / after, light and dark, mobile and desktop where it matters. Delete this section otherwise. -->
+<!-- UI changes only: before / after, light and dark, mobile and desktop where it matters. Required (light, dark, 375px, plus `pnpm test:smoke` output) whenever changing `src/components/shell/`, `src/styles/`, any `*.module.css`, or `next.config.ts`. Delete this section otherwise. -->
 
 ## Backend notes
 
