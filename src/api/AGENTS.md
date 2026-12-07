@@ -10,7 +10,7 @@ screens.
 - **Screens use hooks only** (`useTenants()`, `useTenantOffices()`, `useSubscriptionPlans()`,
   `usePlanTenants()`, `useCreatePlan()` / `useUpdatePlan()` / `useDeletePlan()` /
   `useResetPlans()`, ...), imported from `@/api`.
-  A migrated screen imports nothing from `src/lib/data-store.ts`, `StoreProvider` or `fetch`.
+  A migrated screen imports nothing from `src/lib/data-store.ts`, `src/lib/seed-data.ts`, `StoreProvider` or `fetch`.
 - **Every response is parsed** with its contract schema from `src/contracts/`: `apiFetch` requires
   `schema`, and `schema: null` is only for responses with no body (204). Every failure
   rejects with one `ApiError` (`status`, `code`, `message`, `details[]`, `requestId`), carrying
