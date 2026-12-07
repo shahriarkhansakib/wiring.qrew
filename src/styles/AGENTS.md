@@ -2,6 +2,12 @@
 
 Global CSS loaded from `src/app/globals.css`. No new stylesheets may be added here and no new `@import` may be added to `src/app/globals.css` (`pnpm lint:css` via `scripts/check-global-styles.mjs`). New screen styles belong in a CSS Module (`Foo.module.css`) next to the component, using `@/components/ui` primitives and design tokens.
 
+## CSS Modules
+
+- Colocated `*.module.css` files are the standard place for component and screen styles.
+- Inside a CSS Module, target global state (`html[data-mode="dark"]`, `html[data-sidebar-collapsed="true"]`, `body.profile-mode`, or shared classes like `.qrew-ui-btn`) with `:global(...)` (e.g. `:global(body.profile-mode) .sidebar` or `.btn:global(.qrew-ui-btn)`).
+- `next.config.ts` excludes `*.module.css` (`condition: { not: { path: "*.module.css" } }`) from the `@tailwindcss/turbopack` `*.css` (`as: "*.css"`) rule so Turbopack runs Next's CSS Module pipeline on them. Without that exclusion, `*.module.css` files are compiled as plain global CSS, `:global(...)` triggers CSS parse warnings, and `import styles from "./Foo.module.css"` evaluates to `undefined` for every class key.
+
 ## Permanent vs. Legacy Global Files
 
 - `tokens.css` — Permanent static scale tokens (`--space-*`, `--type-*`, `--z-*`, `--control-h-*`, `--icon-*`, `--motion-*`, brand palette) plus `@layer base` document metrics.
