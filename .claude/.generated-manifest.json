@@ -42,6 +42,7 @@
     "src/features/super-admin/CLAUDE.md",
     "src/features/tenant/CLAUDE.md",
     "src/features/ui-components/CLAUDE.md",
+    "src/lib/CLAUDE.md",
     "src/mocks/CLAUDE.md",
     "src/theme/CLAUDE.md"
   ]

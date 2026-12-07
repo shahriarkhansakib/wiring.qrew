@@ -189,11 +189,6 @@
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
-  "src/lib/data-store.ts": {
-    "ceiling": 2550,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
   "src/lib/office-sections-config.ts": {
     "ceiling": 600,
     "reason": "legacy: split in its refactor issue",
@@ -204,11 +199,6 @@
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
-  "src/lib/seed-data.ts": {
-    "ceiling": 1150,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
   "src/lib/theme-config.ts": {
     "ceiling": 500,
     "reason": "legacy: split in its refactor issue",
@@ -216,11 +206,6 @@
   },
   "src/lib/theme-governance.ts": {
     "ceiling": 800,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/lib/types.ts": {
-    "ceiling": 600,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },

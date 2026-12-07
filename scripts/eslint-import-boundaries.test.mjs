@@ -44,6 +44,15 @@ describe("import boundaries", () => {
       ].join("\n");
       expect(await lint(code, VIEW)).toEqual([]);
     });
+
+    it("allows a data domain module importing within its domain, shared context, or types barrel", async () => {
+      const code = [
+        'export { getOfficesByTenant } from "./offices";',
+        'export type { StoreContext } from "../context";',
+        'export type { Tenant } from "../../types";',
+      ].join("\n");
+      expect(await lint(code, "src/lib/store/tenancy/tenants.ts")).toEqual([]);
+    });
   });
 
   describe("edge cases", () => {
@@ -74,6 +83,11 @@ describe("import boundaries", () => {
       ["src/lib importing a feature", "src/lib/demo.ts", "@/features/demo"],
       ["src/lib importing a component", "src/lib/demo.ts", "../components/ui/button"],
       ["a primitive importing a feature", "src/components/ui/demo.tsx", "@/features/demo"],
+      ["a store domain importing another store domain", "src/lib/store/billing.ts", "./tenancy/tenants"],
+      ["a store sub-module importing another store domain", "src/lib/store/access/roles.ts", "../tenancy/users"],
+      ["a store domain importing another domain's seed", "src/lib/store/billing.ts", "../seed/tenancy"],
+      ["a seed domain importing another seed domain", "src/lib/seed/billing.ts", "./tenancy"],
+      ["a types domain importing another types domain", "src/lib/types/billing.ts", "./tenancy"],
     ])("fails %s", async (_name, file, source) => {
       const messages = await lint(`export * from "${source}";`, file);
       expect(messages.map((m) => m.ruleId)).toEqual([RULE]);
