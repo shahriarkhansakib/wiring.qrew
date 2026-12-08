@@ -1,0 +1,78 @@
+.toolbar {
+  --local-gap: var(--space-3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--local-gap);
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.plain {
+  padding: 0;
+}
+
+.surface {
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+}
+
+.attached {
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-default);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.start {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--local-gap);
+  min-width: 0;
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--local-gap);
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
+/* Override .qrew-ui-field default width: 100% so search/select fields share a row on >= 640px */
+.start > :global(.qrew-ui-field) {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: min(calc(var(--space-16) * 3), 100%);
+}
+
+@media (max-width: 639px) {
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .start {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .start > :global(.qrew-ui-field) {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .end {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}

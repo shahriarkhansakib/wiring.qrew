@@ -1,0 +1,107 @@
+.list {
+  --local-gap: var(--space-4);
+  display: grid;
+  gap: var(--local-gap);
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.bordered {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.autoFit {
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--local-grid-min), 100%), 1fr));
+}
+
+.base1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.base2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.base3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.base4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (min-width: 640px) {
+  .sm1 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sm2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sm3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .sm4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .md1 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .md2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .md3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .md4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1440px) {
+  .lg1 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lg2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lg3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .lg4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.term {
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-lh);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.detail {
+  margin: 0;
+  font-size: var(--type-table-size);
+  line-height: var(--type-table-lh);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

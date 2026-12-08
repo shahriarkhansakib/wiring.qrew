@@ -41,7 +41,7 @@ writes only through `src/api` hooks and shows its loading, empty and error state
 | No new file in `src/styles/` and no new `@import` in `src/app/globals.css`. | `pnpm lint:css` | Global CSS ships to every page and nobody knows what is safe to delete. |
 | `fetch` is called only in `src/api/client.ts` (tests exempt). | `pnpm lint` | Every response is checked against its contract. |
 | Custom properties are defined only in `src/styles/tokens.css` and `src/theme`; `var()` names a known token. A value specific to a component is `--local-*`: defined in its CSS Module, or set from JSX. | `pnpm lint:css`; `pnpm lint` allows only `--local-*` keys in `style` | A mistyped token or a one-off token fails instead of silently rendering nothing. `--local-*` names themselves are not checked, so review does. |
-| Screens are built from `@/components/ui` primitives and tokens; remaining screen CSS is a CSS Module next to its component. | `pnpm lint`, `pnpm lint:css` check primitives and token values; review checks that new screen CSS is a module | Scoped class names, deleted together with the component. |
+| Screens are built from `@/components/ui` primitives (`Stack`, `Grid`, `PageHeader`, `Toolbar`, `Section`, `DescriptionList`, `EmptyState`, plus controls and surfaces; `AppShell` owns outer page width/padding) and tokens; remaining screen CSS is a CSS Module next to its component. | `pnpm lint`, `pnpm lint:css` check primitives and token values; review checks that new screen CSS is a module | Scoped class names, deleted together with the component. |
 
 ## Size exceptions
 
