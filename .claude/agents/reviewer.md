@@ -29,7 +29,10 @@ commands.)
 files (`eslint-suppressions.json`, `stylelint-baseline.json`) unless the diff changes behaviour
 there; a baseline that grows does. Always read changes to `file-size-exceptions.json` (the reasons
 are for you to judge) and to the allowlists in `scripts/check-global-styles.mjs`. Don't check what CI `verify` enforces mechanically (formatting,
-lint, types). This keeps the lockfile out of the diff:
+lint, types). When the diff touches `src/components/shell/`, `src/styles/`, any `*.module.css`, or
+`next.config.ts`, confirm `pnpm test:smoke` was run and light, dark, and `375px` screenshots are
+attached to the PR (flag missing smoke verification or screenshots as a **should-fix**). This keeps
+the lockfile out of the diff:
 
 `git diff origin/main...HEAD -- . ':!pnpm-lock.yaml'`
 
