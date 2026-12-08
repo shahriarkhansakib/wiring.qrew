@@ -108,6 +108,31 @@ describe("Office Financials MSW contract", () => {
       const walletsAfterReversal = await api.office.wallets.list(officeId);
       const restoredWallet = walletsAfterReversal.items.find((w) => w.id === actorWallet.id)!;
       expect(restoredWallet.balanceMinor).toBe(actorWallet.balanceMinor);
+
+      const fileAfterArchive = await api.office.files.get(officeId, targetFile.id);
+      expect(fileAfterArchive.totalExpensesMinor).toBe(targetFile.totalExpensesMinor);
+
+      // Un-archiving re-applies the debit, reduces wallet (negative allowed), and restores file total
+      const unarchived = OfficeExpenseDtoSchema.parse(
+        await api.office.expenses.archive(officeId, expense.id, { archived: false })
+      );
+      expect(unarchived.lifecycleStatus).toBe("active");
+
+      const txnsAfterUnarchive = await api.office.wallets.listTransactions(officeId, actorWallet.id);
+      expect(txnsAfterUnarchive.items[0]?.referenceType).toBe("expense");
+      expect(txnsAfterUnarchive.items[0]?.referenceId).toBe(expense.id);
+      expect(txnsAfterUnarchive.items[0]?.type).toBe("debit");
+      expect(txnsAfterUnarchive.items[0]?.amountMinor).toBe(hugeExpenseAmount);
+
+      const walletAfterUnarchive = (await api.office.wallets.list(officeId)).items.find(
+        (w) => w.id === actorWallet.id
+      )!;
+      expect(walletAfterUnarchive.balanceMinor).toBe(-150000);
+
+      const fileAfterUnarchive = await api.office.files.get(officeId, targetFile.id);
+      expect(fileAfterUnarchive.totalExpensesMinor).toBe(
+        targetFile.totalExpensesMinor + hugeExpenseAmount
+      );
     });
 
     it("populates decidedBy, decidedAt, and rejectionReason when rejecting", async () => {
@@ -275,6 +300,30 @@ describe("Office Financials MSW contract", () => {
       expect(disburseMismatch.status).toBe(422);
       const disburseErr = ApiErrorSchema.parse(disburseMismatch.body);
       expect(disburseErr.error.details?.[0]?.field).toBe("currency");
+    });
+
+    it("returns 404 OFFICE_WALLET_NOT_FOUND when creating an expense for an actor with no wallet", async () => {
+      const officeId = firstOfficeId();
+      const walletsBefore = await api.office.wallets.list(officeId);
+
+      const res = await fetch(`${TEST_API_BASE_URL}/offices/${officeId}/expenses`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-mock-actor-user-id": "0195a1b2-3c4d-7e8f-9a0b-999999999999",
+        },
+        body: JSON.stringify({
+          amountMinor: 1000,
+          description: "Actor without office wallet",
+        }),
+      });
+      expect(res.status).toBe(404);
+      expect(ApiErrorSchema.parse(await res.json()).error.code).toBe(
+        OFFICE_ERROR_CODES.walletNotFound
+      );
+
+      const walletsAfter = await api.office.wallets.list(officeId);
+      expect(walletsAfter.items[0]?.balanceMinor).toBe(walletsBefore.items[0]?.balanceMinor);
     });
   });
 });
