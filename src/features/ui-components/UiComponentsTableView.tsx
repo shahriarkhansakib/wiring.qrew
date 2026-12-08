@@ -650,10 +650,6 @@ export function UiComponentsTableView({
   const switchViewMode = (nextMode: ViewMode) => {
     if (nextMode === viewMode) return;
     setViewMode(nextMode);
-    setSortConfig({ ...DEFAULT_SORT_CONFIG });
-    setGroupBy("date");
-    setDateMaxDepth("date");
-    setAmountSplitPoints([]);
     setExpandedTreeKeys({});
     setFolderPath([]);
     setSortMenuState((prev) => (prev.open ? { ...prev, open: false, anchorKey: null } : prev));
