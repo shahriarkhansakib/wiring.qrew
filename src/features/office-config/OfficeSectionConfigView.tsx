@@ -3,11 +3,10 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
-import { officeKeys } from "@/api";
+import { officeKeys, useClearRenamedOfficeFields } from "@/api";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { QrewIcon } from "@/components/ui/Icons";
-import { clearRenamedStandardOrStaffFieldData } from "@/features/office/OfficeStaffAndStandardViews";
 import { ecommerceController } from "@/features/office/useEcommerceStore";
 import {
   sanitizeFieldKey,
@@ -134,6 +133,7 @@ export function OfficeSectionConfigView({
 }: OfficeSectionConfigViewProps) {
   const { store, version, mutate } = useQrewStore();
   const queryClient = useQueryClient();
+  const clearRenamedOfficeFields = useClearRenamedOfficeFields(officeId);
   const { showToast, confirmDialog, openModal, closeModal } = useUiFeedback();
 
   const office = store.getOfficeById(officeId);
@@ -258,7 +258,9 @@ export function OfficeSectionConfigView({
                 mutate((s) => s.saveOfficePageConfig(officeId, pageId, draftPage));
                 void queryClient.invalidateQueries({ queryKey: officeKeys.config.detail(officeId) });
                 ecommerceController.clearRenamedFieldData(pageId, renamedKeys);
-                clearRenamedStandardOrStaffFieldData(officeId, pageId, renamedKeys);
+                if (pageId === "files" || pageId === "customers" || pageId === "staffs") {
+                  clearRenamedOfficeFields.mutate({ pageId, fieldKeys: renamedKeys });
+                }
                 showToast(
                   `Updated ${renamedFields.length} field name(s) and cleared previous field data.`,
                   "warning"

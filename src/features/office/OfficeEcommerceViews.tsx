@@ -32,7 +32,6 @@ import {
   StockHistoryTable,
   StockStatusBadge,
 } from "./EcommerceShared";
-import { OfficeStaffsView, OfficeStandardRecordsView } from "./OfficeStaffAndStandardViews";
 import { useEcommerceStore } from "./useEcommerceStore";
 
 function salesDateKey(date: Date): string {
@@ -2131,11 +2130,9 @@ const PAGE_TO_CONFIG_VIEW: Record<string, string> = {
 };
 
 export function OfficeWorkspaceView({
-  tenantId,
   officeId,
   view,
 }: {
-  tenantId: string;
   officeId: string;
   view: string;
 }) {
@@ -2188,9 +2185,6 @@ export function OfficeWorkspaceView({
   if (view === "clients") {
     return <EcommerceCustomersView key={officeId} officeId={officeId} />;
   }
-  if (view === "staffs" || view === "staff") {
-    return <OfficeStaffsView key={officeId} tenantId={tenantId} officeId={officeId} />;
-  }
 
   if (ecommerce) {
     if (view === "dashboard" || view === "overview") {
@@ -2211,19 +2205,6 @@ export function OfficeWorkspaceView({
         key={officeId}
         officeId={officeId}
         officeName={office?.name || "Chittagong Store"}
-      />
-    );
-  }
-
-  if (view === "files") {
-    return <OfficeStandardRecordsView key={`${officeId}_files`} officeId={officeId} pageId="files" />;
-  }
-  if (view === "financials") {
-    return (
-      <OfficeStandardRecordsView
-        key={`${officeId}_financials`}
-        officeId={officeId}
-        pageId="financials"
       />
     );
   }

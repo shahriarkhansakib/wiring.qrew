@@ -45,7 +45,7 @@ Add these to the **page** URL (handlers read `window.location.search` on each re
 | [`handlers/platform-tenants.ts`](handlers/platform-tenants.ts) | `GET /platform/tenants`, `GET /platform/tenants/{tenantId}/offices` |
 | [`handlers/subscription-plans.ts`](handlers/subscription-plans.ts) | The plans API: list, get, tenants on a plan, create, update, delete, reset (rules in `src/contracts/AGENTS.md`) |
 | [`handlers/workflows.ts`](handlers/workflows.ts) | Office-scoped QrewFlow folders, workflow graphs, and publish versioning backed by `DataStore` (`workflowWorkspaces`, persisted in `localStorage`) and synced with `office-state.ts` (`workflowVersions`) |
-| [`handlers/office-config.ts`](handlers/office-config.ts) | `GET /api/v1/offices/:officeId/config` — serves the office's **published** configured page fields (never an unpublished draft) |
+| [`handlers/office-config.ts`](handlers/office-config.ts) | `GET /api/v1/offices/:officeId/config` and `POST /api/v1/offices/:officeId/config/clear-renamed-fields` — serves published configured page fields and clears renamed field keys from office records |
 | [`http.ts`](http.ts) | `errorResponse()` (qrew1 envelope, qrew1 error codes, a `requestId`) and `validationErrorResponse()` (422, one `details[]` entry per Zod issue) |
 | [`inject.ts`](inject.ts) | Parses the `mock_*` parameters |
 | [`mappers.ts`](mappers.ts) | DataStore records → DTOs; the backend rules for each field are written there. The store keeps plan prices in major units for the unmigrated screens; `toSubscriptionPlanDto` turns them into minor units of the plan's currency (`src/lib/money.ts`, through decimal strings) and the handlers convert back on writes |

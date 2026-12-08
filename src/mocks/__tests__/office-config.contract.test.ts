@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { api } from "@/api";
 import {
   ApiErrorSchema,
+  ClearRenamedOfficeFieldsResponseSchema,
   OFFICE_ERROR_CODES,
   OfficeConfiguredPagesDtoSchema,
 } from "@/contracts";
@@ -77,5 +78,109 @@ describe("Office Config MSW contract", () => {
     const res = await rawRequest(`/offices/${UNKNOWN_UUID_V7}/config`);
     expect(res.status).toBe(404);
     expect(ApiErrorSchema.parse(res.body).error.code).toBe(OFFICE_ERROR_CODES.officeNotFound);
+  });
+
+  describe("clear-renamed-fields", () => {
+    it("clears renamed field keys from files, customers, and staffs records", async () => {
+      const store = getStore();
+      const office = store.getTenants().flatMap((t) => store.getOfficesByTenant(t.id))[0];
+      if (!office) throw new Error("Expected at least one seeded office");
+
+      const current = store.getOfficeWorkspaceConfig(office.id);
+      store.saveOfficeWorkspaceConfig(office.id, {
+        ...current,
+        pages: {
+          ...current.pages,
+          customers: {
+            ...current.pages.customers,
+            fields: [
+              ...current.pages.customers.fields,
+              {
+                key: "legacyTag",
+                label: "Legacy Tag",
+                type: "text",
+                required: false,
+                showInTable: true,
+                showInForm: true,
+                showInDetails: true,
+              },
+              {
+                key: "keepTag",
+                label: "Keep Tag",
+                type: "text",
+                required: false,
+                showInTable: true,
+                showInForm: true,
+                showInDetails: true,
+              },
+            ],
+          },
+        },
+      });
+
+      const initialClients = await api.office.clients.list(office.id);
+      const targetClient = initialClients.items.find((c) => c.lifecycleStatus === "active");
+      if (!targetClient) throw new Error("Expected at least one active seeded client");
+
+      await api.office.clients.update(office.id, targetClient.id, {
+        fields: { legacyTag: "old-tag", keepTag: "stay" },
+      });
+
+      const res = ClearRenamedOfficeFieldsResponseSchema.parse(
+        await api.office.config.clearRenamedFields(office.id, {
+          pageId: "customers",
+          fieldKeys: ["legacyTag"],
+        })
+      );
+      expect(res.clearedCount).toBeGreaterThanOrEqual(1);
+
+      const clients = await api.office.clients.list(office.id);
+      const updated = clients.items.find((c) => c.id === targetClient.id);
+      expect(updated?.fields.legacyTag).toBeUndefined();
+      expect(updated?.fields.keepTag).toBe("stay");
+    });
+
+    it("returns clearedCount 0 when no records contain the renamed field keys", async () => {
+      const store = getStore();
+      const office = store.getTenants().flatMap((t) => store.getOfficesByTenant(t.id))[0];
+      if (!office) throw new Error("Expected at least one seeded office");
+
+      const res = ClearRenamedOfficeFieldsResponseSchema.parse(
+        await api.office.config.clearRenamedFields(office.id, {
+          pageId: "staffs",
+          fieldKeys: ["nonExistentFieldKey"],
+        })
+      );
+      expect(res.clearedCount).toBe(0);
+    });
+
+    it("returns 422 VALIDATION_ERROR on invalid payload and 404 on unknown officeId", async () => {
+      const store = getStore();
+      const office = store.getTenants().flatMap((t) => store.getOfficesByTenant(t.id))[0];
+      if (!office) throw new Error("Expected at least one seeded office");
+
+      const emptyKeys = await rawRequest(`/offices/${office.id}/config/clear-renamed-fields`, {
+        method: "POST",
+        body: { pageId: "files", fieldKeys: [] },
+      });
+      expect(emptyKeys.status).toBe(422);
+      expect(ApiErrorSchema.parse(emptyKeys.body).error.code).toBe("VALIDATION_ERROR");
+
+      const invalidPage = await rawRequest(`/offices/${office.id}/config/clear-renamed-fields`, {
+        method: "POST",
+        body: { pageId: "financials", fieldKeys: ["foo"] },
+      });
+      expect(invalidPage.status).toBe(422);
+      expect(ApiErrorSchema.parse(invalidPage.body).error.code).toBe("VALIDATION_ERROR");
+
+      const notFound = await rawRequest(`/offices/${UNKNOWN_UUID_V7}/config/clear-renamed-fields`, {
+        method: "POST",
+        body: { pageId: "files", fieldKeys: ["foo"] },
+      });
+      expect(notFound.status).toBe(404);
+      expect(ApiErrorSchema.parse(notFound.body).error.code).toBe(
+        OFFICE_ERROR_CODES.officeNotFound
+      );
+    });
   });
 });

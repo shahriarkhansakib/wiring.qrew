@@ -35,3 +35,25 @@ export const OfficeConfiguredPagesDtoSchema = z.object({
 });
 
 export type OfficeConfiguredPagesDto = z.infer<typeof OfficeConfiguredPagesDtoSchema>;
+
+export const OfficeConfigurablePageIdSchema = z.enum(["files", "customers", "staffs"]);
+
+export type OfficeConfigurablePageId = z.infer<typeof OfficeConfigurablePageIdSchema>;
+
+/** `POST /api/v1/offices/{officeId}/config/clear-renamed-fields` */
+export const ClearRenamedOfficeFieldsRequestSchema = z
+  .object({
+    pageId: OfficeConfigurablePageIdSchema,
+    fieldKeys: z.array(z.string().trim().min(1).max(64)).min(1),
+  })
+  .strict();
+
+export type ClearRenamedOfficeFieldsRequest = z.infer<typeof ClearRenamedOfficeFieldsRequestSchema>;
+
+export const ClearRenamedOfficeFieldsResponseSchema = z.object({
+  clearedCount: z.number().int().min(0),
+});
+
+export type ClearRenamedOfficeFieldsResponse = z.infer<
+  typeof ClearRenamedOfficeFieldsResponseSchema
+>;
