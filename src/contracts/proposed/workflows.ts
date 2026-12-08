@@ -10,6 +10,16 @@ export type WorkflowStateTypeDto = z.infer<typeof WorkflowStateTypeSchema>;
 export const WorkflowTriggerTypeSchema = z.enum(["manual", "webhook"]);
 export type WorkflowTriggerTypeDto = z.infer<typeof WorkflowTriggerTypeSchema>;
 
+export const WorkflowFolderParamsSchema = z.object({
+  officeId: UuidV7Schema,
+  folderId: UuidV7Schema,
+});
+
+export const WorkflowParamsSchema = z.object({
+  officeId: UuidV7Schema,
+  workflowId: UuidV7Schema,
+});
+
 export const WorkflowFolderDtoSchema = z.object({
   id: UuidV7Schema,
   officeId: UuidV7Schema,
@@ -42,6 +52,16 @@ export const WorkflowTransitionDtoSchema = z.object({
 });
 export type WorkflowTransitionDto = z.infer<typeof WorkflowTransitionDtoSchema>;
 
+export const WorkflowVersionDtoSchema = z.object({
+  id: UuidV7Schema,
+  workflowId: UuidV7Schema,
+  version: z.string().min(1),
+  publishedAt: z.string(),
+  states: z.array(WorkflowStateDtoSchema),
+  transitions: z.array(WorkflowTransitionDtoSchema),
+});
+export type WorkflowVersionDto = z.infer<typeof WorkflowVersionDtoSchema>;
+
 export const WorkflowSummaryDtoSchema = z.object({
   id: UuidV7Schema,
   officeId: UuidV7Schema,
@@ -49,6 +69,7 @@ export const WorkflowSummaryDtoSchema = z.object({
   name: z.string().min(1),
   version: z.string().min(1),
   published: z.boolean(),
+  publishedVersionId: UuidV7Schema.nullable(),
   updatedAt: z.string(),
   stateCount: z.number().int().nonnegative(),
 });
@@ -57,6 +78,7 @@ export type WorkflowSummaryDto = z.infer<typeof WorkflowSummaryDtoSchema>;
 export const WorkflowDetailDtoSchema = WorkflowSummaryDtoSchema.extend({
   states: z.array(WorkflowStateDtoSchema),
   transitions: z.array(WorkflowTransitionDtoSchema),
+  versions: z.array(WorkflowVersionDtoSchema),
 });
 export type WorkflowDetailDto = z.infer<typeof WorkflowDetailDtoSchema>;
 
@@ -66,36 +88,49 @@ export const WorkflowWorkspaceResponseSchema = z.object({
 });
 export type WorkflowWorkspaceResponse = z.infer<typeof WorkflowWorkspaceResponseSchema>;
 
-export const CreateWorkflowFolderRequestSchema = z.object({
-  name: z.string().trim().min(1, "Folder name is required"),
-  parentId: UuidV7Schema.nullable().optional(),
-});
+export const CreateWorkflowFolderRequestSchema = z
+  .object({
+    name: z.string().trim().min(1, "Folder name is required"),
+    parentId: UuidV7Schema.nullable().optional(),
+  })
+  .strict();
 export type CreateWorkflowFolderRequest = z.infer<typeof CreateWorkflowFolderRequestSchema>;
 
-export const RenameWorkflowFolderRequestSchema = z.object({
-  name: z.string().trim().min(1, "Folder name is required"),
-});
+export const RenameWorkflowFolderRequestSchema = z
+  .object({
+    name: z.string().trim().min(1, "Folder name is required"),
+  })
+  .strict();
 export type RenameWorkflowFolderRequest = z.infer<typeof RenameWorkflowFolderRequestSchema>;
 
-export const CreateWorkflowRequestSchema = z.object({
-  folderId: UuidV7Schema,
-  name: z.string().trim().min(1, "Workflow name is required"),
-  version: z.string().min(1).optional(),
-  states: z.array(WorkflowStateDtoSchema.omit({ workflowId: true })).optional(),
-  transitions: z.array(WorkflowTransitionDtoSchema.omit({ workflowId: true })).optional(),
-});
+export const CreateWorkflowRequestSchema = z
+  .object({
+    folderId: UuidV7Schema,
+    name: z.string().trim().min(1, "Workflow name is required"),
+    version: z.string().min(1).optional(),
+    states: z.array(WorkflowStateDtoSchema.omit({ workflowId: true })).optional(),
+    transitions: z.array(WorkflowTransitionDtoSchema.omit({ workflowId: true })).optional(),
+  })
+  .strict();
 export type CreateWorkflowRequest = z.infer<typeof CreateWorkflowRequestSchema>;
 
-export const UpdateWorkflowRequestSchema = z.object({
-  name: z.string().trim().min(1).optional(),
-  folderId: UuidV7Schema.optional(),
-});
+export const UpdateWorkflowRequestSchema = z
+  .object({
+    name: z.string().trim().min(1).optional(),
+    folderId: UuidV7Schema.optional(),
+  })
+  .strict()
+  .refine((data) => data.name !== undefined || data.folderId !== undefined, {
+    message: "At least one field (name or folderId) must be provided",
+  });
 export type UpdateWorkflowRequest = z.infer<typeof UpdateWorkflowRequestSchema>;
 
-export const SaveWorkflowGraphRequestSchema = z.object({
-  states: z.array(WorkflowStateDtoSchema.omit({ workflowId: true })),
-  transitions: z.array(WorkflowTransitionDtoSchema.omit({ workflowId: true })),
-});
+export const SaveWorkflowGraphRequestSchema = z
+  .object({
+    states: z.array(WorkflowStateDtoSchema.omit({ workflowId: true })),
+    transitions: z.array(WorkflowTransitionDtoSchema.omit({ workflowId: true })),
+  })
+  .strict();
 export type SaveWorkflowGraphRequest = z.infer<typeof SaveWorkflowGraphRequestSchema>;
 
 export interface WorkflowGraphValidationDetail {
