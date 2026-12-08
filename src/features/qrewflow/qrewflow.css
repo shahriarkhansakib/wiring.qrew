@@ -120,14 +120,16 @@ html[data-mode="dark"] .qrewflow-root,
   width: 30px;
   align-items: center;
   justify-content: center;
+  border: 1px solid var(--border-default);
   border-radius: 6px;
-  color: #64748b;
-  transition: background-color 150ms ease, color 150ms ease;
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
 .qrewflow-root .icon-button:hover {
-  background: #f1f5f9;
-  color: #334155;
+  background: var(--bg-surface-hover);
+  color: var(--text-primary);
 }
 
 .qrewflow-root .theme-icon-dark {

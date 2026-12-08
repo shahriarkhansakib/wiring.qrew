@@ -10,11 +10,11 @@
     "scale-unlimited/declaration-strict-value": 96
   },
   "src/features/qrewflow/qrewflow.css": {
-    "color-no-hex": 97,
+    "color-no-hex": 94,
     "declaration-property-value-disallowed-list": 4,
     "qrew/known-tokens": 8,
     "qrew/no-ad-hoc-tokens": 23,
-    "scale-unlimited/declaration-strict-value": 89
+    "scale-unlimited/declaration-strict-value": 86
   },
   "src/features/super-admin/permission-catalog.css": {
     "color-no-hex": 36,

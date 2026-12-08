@@ -835,19 +835,19 @@ export function QrewFlowView() {
       </header>
 
       {view === "table" ? (
-        <section className="min-h-0 flex-1 overflow-y-auto bg-slate-50 px-5 py-8">
+        <section className="min-h-0 flex-1 overflow-y-auto bg-[var(--bg-canvas)] px-5 py-8">
           <div className="mx-auto max-w-6xl">
             <div className="mb-6">
               <div>
-                <h1 className="text-xl font-bold tracking-tight text-slate-900">Workflows</h1>
-                <p className="mt-1 text-[12px] text-slate-500">Manage lifecycle workflows and open a graph to edit it.</p>
+                <h1 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">Workflows</h1>
+                <p className="mt-1 text-[12px] text-[var(--text-muted)]">Manage lifecycle workflows and open a graph to edit it.</p>
               </div>
             </div>
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div className="overflow-hidden rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-sm">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[650px] border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-slate-100 bg-slate-50/80 text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                    <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[length:var(--type-label-size)] font-semibold uppercase leading-[var(--type-label-line)] tracking-[var(--type-label-track)] text-[var(--text-muted)]">
                       <th scope="col" className="px-5 py-3">Workflow</th>
                       <th scope="col" className="px-4 py-3">Status</th>
                       <th scope="col" className="px-4 py-3">Last updated</th>
@@ -855,7 +855,7 @@ export function QrewFlowView() {
                       <th scope="col" className="px-4 py-3 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
                     {workspace.workflows.map((workflow) => (
                       <tr
                         key={workflow.id}
@@ -868,11 +868,11 @@ export function QrewFlowView() {
                             openWorkflow(workflow.id);
                           }
                         }}
-                        className="group cursor-pointer transition-colors hover:bg-blue-50/40 focus:bg-blue-50/50 focus:outline-none"
+                        className="group cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)] focus:bg-[var(--bg-surface-hover)] focus:outline-none"
                       >
                         <th scope="row" className="px-5 py-4 text-left">
-                          <span className="block text-[12px] font-semibold text-slate-800">{workflow.name}</span>
-                          <span className="mt-1 block text-[10px] text-slate-400">
+                          <span className="block text-[12px] font-semibold text-[var(--text-primary)]">{workflow.name}</span>
+                          <span className="mt-1 block text-[10px] text-[var(--text-muted)]">
                             {folders.find((folder) => folder.id === workflow.folderId)?.name ?? "Workspace"}
                           </span>
                         </th>
@@ -882,10 +882,10 @@ export function QrewFlowView() {
                             {workflow.published ? "Published" : "Draft"}
                           </span>
                         </td>
-                        <td className="px-4 py-4 text-[11px] text-slate-500">{formatLastUpdated(workflow.updatedAt)}</td>
-                        <td className="px-4 py-4 text-[11px] text-slate-500">{workflow.nodes.length}</td>
+                        <td className="px-4 py-4 text-[11px] text-[var(--text-muted)]">{formatLastUpdated(workflow.updatedAt)}</td>
+                        <td className="px-4 py-4 text-[11px] text-[var(--text-muted)]">{workflow.nodes.length}</td>
                         <td className="px-4 py-4">
-                          <div className="flex justify-end gap-1">
+                          <div className="flex justify-end gap-1.5">
                             <button
                               type="button"
                               title="Rename workflow"
@@ -919,7 +919,7 @@ export function QrewFlowView() {
                                 event.stopPropagation();
                                 deleteWorkflow(workflow.id);
                               }}
-                              className="icon-button hover:text-rose-600"
+                              className="icon-button hover:text-[var(--status-danger-text)]"
                             >
                               <Trash2 size={14} />
                             </button>
