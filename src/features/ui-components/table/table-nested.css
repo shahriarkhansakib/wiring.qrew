@@ -1,0 +1,68 @@
+/* UI Components Table — Nested Table & Row Action Pill Styles (qrew-tbl-*) */
+
+.qrew-tbl-nested-table.qrew-tbl-nested-table {
+  width: 100%;
+  min-width: 100%;
+  table-layout: auto;
+}
+
+.qrew-tbl-nested-table th,
+.qrew-tbl-nested-table td {
+  padding: var(--space-2-5) var(--space-3);
+}
+
+.qrew-tbl-nested-table th {
+  font-size: var(--type-label-size);
+  min-width: 140px;
+}
+
+.qrew-tbl-nested-table th[data-col="actions"] {
+  min-width: 170px;
+}
+
+.qrew-tbl-date-cell {
+  color: var(--text-muted);
+  font-size: var(--type-table-size);
+  white-space: nowrap;
+}
+
+.qrew-tbl-action-pill.qrew-tbl-action-pill {
+  height: var(--control-h-sm);
+  padding: var(--space-1) var(--space-2-5);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: var(--type-sm-size);
+  font-weight: var(--weight-semibold);
+  gap: var(--space-1);
+  white-space: nowrap;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    border-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.qrew-tbl-action-pill.qrew-tbl-action-edit:hover {
+  color: var(--text-link);
+  border-color: var(--accent-default);
+  background-color: var(--accent-subtle);
+}
+
+.qrew-tbl-action-pill.qrew-tbl-action-archive:hover,
+.qrew-tbl-action-pill.qrew-tbl-action-delete:hover {
+  color: var(--status-danger-text);
+  border-color: var(--status-danger-border);
+  background-color: var(--status-danger-bg);
+}
+
+.qrew-tbl-action-pill.qrew-tbl-action-unarchive {
+  color: var(--status-success-text);
+  border-color: var(--status-success-border);
+  background-color: var(--status-success-bg);
+}
+
+.qrew-tbl-action-pill.qrew-tbl-action-unarchive:hover {
+  color: var(--text-on-accent);
+  border-color: var(--status-success);
+  background-color: var(--status-success);
+}

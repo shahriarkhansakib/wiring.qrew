@@ -1,5 +1,10 @@
 import { controlHandlers } from "./controls";
 import { notFoundHandlers } from "./not-found";
+import { officeFileHandlers } from "./office-files";
+import { officeFinancialHandlers } from "./office-financials";
+import { officeRecordHandlers } from "./office-records";
+import { officeRequisitionHandlers } from "./office-requisitions";
+import { officeSettingsHandlers } from "./office-settings";
 import { platformTenantHandlers } from "./platform-tenants";
 import { subscriptionPlanHandlers } from "./subscription-plans";
 import { workflowHandlers } from "./workflows";
@@ -12,6 +17,11 @@ export const handlers = [
   ...controlHandlers,
   ...platformTenantHandlers,
   ...subscriptionPlanHandlers,
+  ...officeFileHandlers,
+  ...officeRequisitionHandlers,
+  ...officeFinancialHandlers,
+  ...officeRecordHandlers,
+  ...officeSettingsHandlers,
   ...workflowHandlers,
   ...notFoundHandlers,
 ];

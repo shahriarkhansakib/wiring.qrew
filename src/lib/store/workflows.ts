@@ -9,6 +9,7 @@ import {
   type WorkflowGraphValidationDetail,
   type WorkflowWorkspaceResponse,
 } from "@/contracts";
+import { uuidV7 } from "@/lib/uuid-v7";
 
 interface OfficeWorkflowBucket {
   folders: WorkflowFolderDto[];
@@ -25,14 +26,30 @@ function nextDraftVersion(version: string, wasPublished: boolean): string {
 }
 
 function createSeedBucket(officeId: string): OfficeWorkflowBucket {
-  const folderId = `wf_folder_${officeId}_ecommerce`;
-  const workflowId = `wf_${officeId}_purchase`;
+  const defaultFolderId = uuidV7();
+  const defaultWfId = uuidV7();
+  const d1 = uuidV7();
+  const d2 = uuidV7();
+  const dt1 = uuidV7();
+
+  const ecommerceFolderId = uuidV7();
+  const purchaseWfId = uuidV7();
+  const s1 = uuidV7();
+  const s2 = uuidV7();
+  const s3 = uuidV7();
+  const s4 = uuidV7();
   const now = new Date().toISOString();
 
   return {
     folders: [
       {
-        id: folderId,
+        id: defaultFolderId,
+        officeId,
+        name: "Default",
+        parentId: null,
+      },
+      {
+        id: ecommerceFolderId,
         officeId,
         name: "E-Commerce",
         parentId: null,
@@ -40,9 +57,53 @@ function createSeedBucket(officeId: string): OfficeWorkflowBucket {
     ],
     workflows: [
       {
-        id: workflowId,
+        id: defaultWfId,
         officeId,
-        folderId,
+        folderId: defaultFolderId,
+        name: "Default Workflow",
+        version: "1.0",
+        published: true,
+        updatedAt: now,
+        stateCount: 2,
+        states: [
+          {
+            id: d1,
+            workflowId: defaultWfId,
+            key: "created",
+            label: "Created",
+            type: "initial",
+            onEnterEvent: "",
+            positionX: 220,
+            positionY: 60,
+          },
+          {
+            id: d2,
+            workflowId: defaultWfId,
+            key: "completed",
+            label: "Completed",
+            type: "final",
+            onEnterEvent: "",
+            positionX: 220,
+            positionY: 220,
+          },
+        ],
+        transitions: [
+          {
+            id: dt1,
+            workflowId: defaultWfId,
+            sourceStateId: d1,
+            targetStateId: d2,
+            label: "Complete",
+            triggerType: "manual",
+            allowedRoles: ["tenant_owner", "office_manager", "staff"],
+            event: "",
+          },
+        ],
+      },
+      {
+        id: purchaseWfId,
+        officeId,
+        folderId: ecommerceFolderId,
         name: "Purchase Lifecycle",
         version: "1.0",
         published: false,
@@ -50,8 +111,8 @@ function createSeedBucket(officeId: string): OfficeWorkflowBucket {
         stateCount: 4,
         states: [
           {
-            id: `${workflowId}_s1`,
-            workflowId,
+            id: s1,
+            workflowId: purchaseWfId,
             key: "cart",
             label: "Cart",
             type: "initial",
@@ -60,8 +121,8 @@ function createSeedBucket(officeId: string): OfficeWorkflowBucket {
             positionY: 40,
           },
           {
-            id: `${workflowId}_s2`,
-            workflowId,
+            id: s2,
+            workflowId: purchaseWfId,
             key: "checkout",
             label: "Checkout",
             type: "intermediate",
@@ -70,8 +131,8 @@ function createSeedBucket(officeId: string): OfficeWorkflowBucket {
             positionY: 180,
           },
           {
-            id: `${workflowId}_s3`,
-            workflowId,
+            id: s3,
+            workflowId: purchaseWfId,
             key: "paid",
             label: "Paid",
             type: "final",
@@ -80,8 +141,8 @@ function createSeedBucket(officeId: string): OfficeWorkflowBucket {
             positionY: 320,
           },
           {
-            id: `${workflowId}_s4`,
-            workflowId,
+            id: s4,
+            workflowId: purchaseWfId,
             key: "cancelled",
             label: "Cancelled",
             type: "final",
@@ -92,30 +153,30 @@ function createSeedBucket(officeId: string): OfficeWorkflowBucket {
         ],
         transitions: [
           {
-            id: `${workflowId}_t1`,
-            workflowId,
-            sourceStateId: `${workflowId}_s1`,
-            targetStateId: `${workflowId}_s2`,
+            id: uuidV7(),
+            workflowId: purchaseWfId,
+            sourceStateId: s1,
+            targetStateId: s2,
             label: "Proceed to checkout",
             triggerType: "manual",
             allowedRoles: ["tenant_owner", "office_manager", "staff"],
             event: "",
           },
           {
-            id: `${workflowId}_t2`,
-            workflowId,
-            sourceStateId: `${workflowId}_s2`,
-            targetStateId: `${workflowId}_s3`,
+            id: uuidV7(),
+            workflowId: purchaseWfId,
+            sourceStateId: s2,
+            targetStateId: s3,
             label: "Confirm payment",
             triggerType: "webhook",
             allowedRoles: ["system"],
             event: "payment.succeeded",
           },
           {
-            id: `${workflowId}_t3`,
-            workflowId,
-            sourceStateId: `${workflowId}_s2`,
-            targetStateId: `${workflowId}_s4`,
+            id: uuidV7(),
+            workflowId: purchaseWfId,
+            sourceStateId: s2,
+            targetStateId: s4,
             label: "Cancel order",
             triggerType: "manual",
             allowedRoles: ["tenant_owner", "office_manager"],
@@ -131,10 +192,11 @@ export class WorkflowsStore {
   private readonly buckets = new Map<string, OfficeWorkflowBucket>();
 
   private ensureBucket(officeId: string): OfficeWorkflowBucket {
-    const existing = this.buckets.get(officeId);
+    const key = officeId.toLowerCase();
+    const existing = this.buckets.get(key);
     if (existing) return existing;
-    const seeded = createSeedBucket(officeId);
-    this.buckets.set(officeId, seeded);
+    const seeded = createSeedBucket(key);
+    this.buckets.set(key, seeded);
     return seeded;
   }
 
@@ -157,8 +219,8 @@ export class WorkflowsStore {
   createFolder(officeId: string, input: CreateWorkflowFolderRequest): WorkflowFolderDto {
     const bucket = this.ensureBucket(officeId);
     const folder: WorkflowFolderDto = {
-      id: `wf_folder_${crypto.randomUUID()}`,
-      officeId,
+      id: uuidV7(),
+      officeId: officeId.toLowerCase(),
       name: input.name.trim(),
       parentId: input.parentId ?? null,
     };
@@ -174,13 +236,22 @@ export class WorkflowsStore {
     return { ...folder };
   }
 
-  deleteFolder(officeId: string, folderId: string): boolean {
+  deleteFolder(
+    officeId: string,
+    folderId: string,
+  ): { ok: true } | { ok: false; notEmpty: boolean } {
     const bucket = this.ensureBucket(officeId);
     const index = bucket.folders.findIndex((f) => f.id === folderId);
-    if (index === -1) return false;
+    if (index === -1) return { ok: false, notEmpty: false };
+
+    const hasChildren = bucket.folders.some((f) => f.parentId === folderId);
+    const hasWorkflows = bucket.workflows.some((w) => w.folderId === folderId);
+    if (hasChildren || hasWorkflows) {
+      return { ok: false, notEmpty: true };
+    }
+
     bucket.folders.splice(index, 1);
-    bucket.workflows = bucket.workflows.filter((w) => w.folderId !== folderId);
-    return true;
+    return { ok: true };
   }
 
   listWorkflows(officeId: string): WorkflowDetailDto[] {
@@ -198,9 +269,13 @@ export class WorkflowsStore {
     };
   }
 
-  createWorkflow(officeId: string, input: CreateWorkflowRequest): WorkflowDetailDto {
+  createWorkflow(officeId: string, input: CreateWorkflowRequest): WorkflowDetailDto | null {
     const bucket = this.ensureBucket(officeId);
-    const workflowId = `wf_${crypto.randomUUID()}`;
+    if (!bucket.folders.some((f) => f.id === input.folderId)) {
+      return null;
+    }
+
+    const workflowId = uuidV7();
     const states = (input.states ?? []).map((s) => ({ ...s, workflowId }));
     const transitions = (input.transitions ?? []).map((t) => ({
       ...t,
@@ -210,7 +285,7 @@ export class WorkflowsStore {
 
     const wf: WorkflowDetailDto = {
       id: workflowId,
-      officeId,
+      officeId: officeId.toLowerCase(),
       folderId: input.folderId,
       name: input.name.trim(),
       version: input.version ?? "1.0",
@@ -235,8 +310,6 @@ export class WorkflowsStore {
 
     if (input.name !== undefined) wf.name = input.name.trim();
     if (input.folderId !== undefined) wf.folderId = input.folderId;
-    wf.version = nextDraftVersion(wf.version, wf.published);
-    wf.published = false;
     wf.updatedAt = new Date().toISOString();
     return this.getWorkflow(officeId, workflowId);
   }

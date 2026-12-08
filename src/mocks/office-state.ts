@@ -1,0 +1,336 @@
+import {
+  CurrencyCodeSchema,
+  OFFICE_ERROR_CODES as CODES,
+  OfficeRouteParamsSchema,
+  type CurrencyCode,
+  type OfficeClientDto,
+  type OfficeConfiguredFieldRule,
+  type OfficeExpenseDto,
+  type OfficeFileDto,
+  type OfficeRequisitionDto,
+  type OfficeStaffDto,
+  type OfficeWalletDto,
+  type OfficeWalletTransactionDto,
+  type PaginationMeta,
+  type PaginationQuery,
+} from "@/contracts";
+import { DEFAULT_PLAN_CURRENCY, type DataStore } from "@/lib/data-store";
+import type { OfficePageId } from "@/lib/office-sections-config";
+import { errorResponse, validationErrorResponse } from "./http";
+
+export interface OfficeWorkflowStage {
+  key: string;
+  label: string;
+  isTerminal: boolean;
+  next: readonly string[];
+}
+
+export interface OfficeWorkflowVersion {
+  workflowId: string;
+  workflowVersionId: string;
+  stages: readonly OfficeWorkflowStage[];
+}
+
+export interface OfficeMockState {
+  officeId: string;
+  currency: CurrencyCode;
+  settingsUpdatedAt: string;
+  defaultWorkflowVersionId: string;
+  workflowVersions: Map<string, OfficeWorkflowVersion>;
+  files: OfficeFileDto[];
+  clients: OfficeClientDto[];
+  staffs: OfficeStaffDto[];
+  requisitions: OfficeRequisitionDto[];
+  expenses: OfficeExpenseDto[];
+  wallets: OfficeWalletDto[];
+  transactions: OfficeWalletTransactionDto[];
+  seq: { file: number; client: number; req: number; exp: number; staff: number };
+}
+
+const STORE_STATES = new WeakMap<DataStore, Map<string, OfficeMockState>>();
+let uuidCounter = 1;
+
+/** Generates a valid RFC 9562 UUIDv7 string that passes `UuidV7Schema`. */
+export function newUuidV7(): string {
+  const ts = Date.now();
+  const hi = Math.floor(ts / 0x10000)
+    .toString(16)
+    .padStart(8, "0");
+  const mid = (ts & 0xffff).toString(16).padStart(4, "0");
+  const seq = (uuidCounter++ & 0x0fff).toString(16).padStart(3, "0");
+  const randA = `7${seq}`;
+  const randB = (0x8000 | ((uuidCounter * 37) & 0x3fff)).toString(16).padStart(4, "0");
+  const tail = `${(uuidCounter * 97 + 0x100000).toString(16).padStart(12, "0")}`.slice(-12);
+  return `${hi}-${mid}-${randA}-${randB}-${tail}`;
+}
+
+export function nowIso(): string {
+  return new Date().toISOString();
+}
+
+export function searchParams(request: Request): Record<string, string> {
+  return Object.fromEntries(new URL(request.url).searchParams.entries());
+}
+
+export function paginate<T>(
+  all: T[],
+  query: PaginationQuery
+): { items: T[]; meta: PaginationMeta } {
+  const { page, pageSize } = query;
+  const start = (page - 1) * pageSize;
+  return {
+    items: all.slice(start, start + pageSize),
+    meta: {
+      page,
+      pageSize,
+      totalItems: all.length,
+      totalPages: Math.ceil(all.length / pageSize),
+    },
+  };
+}
+
+export async function parseJsonBody(
+  request: Request
+): Promise<{ body: unknown } | { response: Response }> {
+  try {
+    return { body: (await request.json()) as unknown };
+  } catch {
+    return {
+      response: errorResponse(400, "VALIDATION_ERROR", "Request body must be valid JSON"),
+    };
+  }
+}
+
+const CORE_DTO_FIELD_KEYS: Readonly<Record<string, ReadonlySet<string>>> = {
+  files: new Set(["fileCode", "title", "clientName", "status"]),
+  customers: new Set(["name"]),
+  staffs: new Set(["name", "email", "officeRole", "status", "assignedAt"]),
+};
+
+export function getOfficePageFields(
+  db: DataStore,
+  officeId: string,
+  pageId: OfficePageId
+): OfficeConfiguredFieldRule[] {
+  const page = db.getOfficeWorkspaceConfig(officeId).pages[pageId];
+  const coreKeys = CORE_DTO_FIELD_KEYS[pageId];
+  return (page?.fields ?? [])
+    .filter((field) => !coreKeys?.has(field.key))
+    .map((field) => ({
+      key: field.key,
+      label: field.label,
+      type: field.type,
+      required: field.required,
+      options: field.options,
+    }));
+}
+
+function seedOfficeState(db: DataStore, officeId: string): OfficeMockState {
+  const currency: CurrencyCode = CurrencyCodeSchema.parse(DEFAULT_PLAN_CURRENCY);
+  const createdAt = "2026-12-01T08:00:00.000Z";
+
+  const workflowId = newUuidV7();
+  const workflowVersionId = newUuidV7();
+  const workflowVersions = new Map<string, OfficeWorkflowVersion>([
+    [
+      workflowVersionId,
+      {
+        workflowId,
+        workflowVersionId,
+        stages: [
+          { key: "created", label: "Created", isTerminal: false, next: ["completed"] },
+          { key: "completed", label: "Completed", isTerminal: true, next: [] },
+        ],
+      },
+    ],
+  ]);
+
+  const rawStaff = db.getOfficeStaff(officeId);
+  const staffs: OfficeStaffDto[] = rawStaff.slice(0, 4).map((member, index) => ({
+    id: member.id,
+    officeId,
+    userId: member.userId,
+    staffCode: `STF-${String(index + 1).padStart(3, "0")}`,
+    name: member.user.name,
+    email: member.user.email,
+    officeRole: member.officeRole,
+    staffStatus: "active",
+    currency,
+    walletBalanceMinor: index === 0 ? 50000 : 100000,
+    fields: {},
+    joinedAt: createdAt,
+    updatedAt: createdAt,
+  }));
+
+  while (staffs.length < 2) {
+    const idx = staffs.length + 1;
+    staffs.push({
+      id: newUuidV7(),
+      officeId,
+      userId: newUuidV7(),
+      staffCode: `STF-${String(idx).padStart(3, "0")}`,
+      name: idx === 1 ? "Staff Member" : "Office Manager",
+      email: idx === 1 ? "staff@qrew.test" : "manager@qrew.test",
+      officeRole: idx === 1 ? "Staff" : "Office Manager",
+      staffStatus: "active",
+      currency,
+      walletBalanceMinor: idx === 1 ? 50000 : 100000,
+      fields: {},
+      joinedAt: createdAt,
+      updatedAt: createdAt,
+    });
+  }
+
+  const wallets: OfficeWalletDto[] = staffs.map((s) => ({
+    id: newUuidV7(),
+    officeId,
+    userId: s.userId,
+    staffName: s.name,
+    staffEmail: s.email,
+    officeRole: s.officeRole,
+    staffStatus: s.staffStatus,
+    currency,
+    balanceMinor: s.walletBalanceMinor,
+    updatedAt: createdAt,
+  }));
+
+  const clientId = newUuidV7();
+  const clients: OfficeClientDto[] = [
+    {
+      id: clientId,
+      officeId,
+      code: "CLI-001",
+      name: "Apex Shipping Lines Ltd.",
+      lifecycleStatus: "active",
+      fields: { category: "Shipping Agency", contactPerson: "Captain Rahim" },
+      createdAt,
+      updatedAt: createdAt,
+      archivedAt: null,
+    },
+  ];
+
+  const fileId = newUuidV7();
+  const files: OfficeFileDto[] = [
+    {
+      id: fileId,
+      officeId,
+      fileCode: "FILE-001",
+      title: "MV Meghna Harmony Clearance",
+      clientId,
+      clientName: clients[0].name,
+      workflowId,
+      workflowVersionId,
+      stageKey: "created",
+      stageLabel: "Created",
+      isTerminalStage: false,
+      stageEnteredAt: createdAt,
+      lifecycleStatus: "active",
+      currency,
+      totalExpensesMinor: 0,
+      fields: {},
+      attachments: [],
+      invoices: [],
+      createdAt,
+      updatedAt: createdAt,
+      archivedAt: null,
+    },
+  ];
+
+  const requester = staffs[0];
+  const requisitions: OfficeRequisitionDto[] = [
+    {
+      id: newUuidV7(),
+      officeId,
+      requisitionNo: "REQ-001",
+      requestedByUserId: requester.userId,
+      requestedByName: requester.name,
+      fileId,
+      fileLabel: files[0].fileCode,
+      purpose: "Port clearance advance",
+      currency,
+      amountMinor: 25000,
+      status: "pending",
+      decidedBy: null,
+      decidedByName: null,
+      decidedAt: null,
+      rejectionReason: null,
+      fields: {},
+      requestedAt: createdAt,
+      disbursedAt: null,
+      updatedAt: createdAt,
+    },
+  ];
+
+  return {
+    officeId,
+    currency,
+    settingsUpdatedAt: createdAt,
+    defaultWorkflowVersionId: workflowVersionId,
+    workflowVersions,
+    files,
+    clients,
+    staffs,
+    requisitions,
+    expenses: [],
+    wallets,
+    transactions: [],
+    seq: { file: 2, client: 2, req: 2, exp: 1, staff: staffs.length + 1 },
+  };
+}
+
+export function resolveOffice(
+  db: DataStore,
+  rawParams: Record<string, unknown>
+): { state: OfficeMockState } | { response: Response } {
+  const parsed = OfficeRouteParamsSchema.safeParse({ officeId: rawParams.officeId });
+  if (!parsed.success) return { response: validationErrorResponse(parsed.error) };
+
+  const targetId = parsed.data.officeId.toLowerCase();
+  const office = db
+    .getTenants()
+    .flatMap((t) => db.getOfficesByTenant(t.id))
+    .find((o) => o.id.toLowerCase() === targetId);
+  if (!office) {
+    return { response: errorResponse(404, CODES.officeNotFound, "Office not found") };
+  }
+
+  let byOffice = STORE_STATES.get(db);
+  if (!byOffice) {
+    byOffice = new Map();
+    STORE_STATES.set(db, byOffice);
+  }
+
+  let state = byOffice.get(office.id);
+  if (!state) {
+    state = seedOfficeState(db, office.id);
+    byOffice.set(office.id, state);
+  }
+
+  return { state };
+}
+
+/**
+ * True when any money record exists in the office (non-zero wallet balance, requisition,
+ * expense, or ledger transaction), locking the office currency against changes.
+ */
+export function hasOfficeMoneyRecords(state: OfficeMockState): boolean {
+  return (
+    state.wallets.some((w) => w.balanceMinor !== 0) ||
+    state.requisitions.length > 0 ||
+    state.expenses.length > 0 ||
+    state.transactions.length > 0
+  );
+}
+
+export function resolveActor(
+  request: Request,
+  state: OfficeMockState
+): { userId: string; name: string } {
+  const headerId = request.headers.get("x-mock-actor-user-id")?.trim();
+  if (headerId) {
+    const match = state.staffs.find((s) => s.userId.toLowerCase() === headerId.toLowerCase());
+    return match ? { userId: match.userId, name: match.name } : { userId: headerId, name: "Actor" };
+  }
+  const fallback = state.staffs[1] ?? state.staffs[0];
+  return { userId: fallback.userId, name: fallback.name };
+}

@@ -1,9 +1,63 @@
-import type { SubscriptionPlanListQuery } from "@/contracts";
+import type {
+  ListOfficeClientsQuery,
+  ListOfficeExpensesQuery,
+  ListOfficeFilesQuery,
+  ListOfficeRequisitionsQuery,
+  ListOfficeStaffsQuery,
+  ListOfficeWalletTransactionsQuery,
+  ListOfficeWalletsQuery,
+  SubscriptionPlanListQuery,
+} from "@/contracts";
 
 /**
  * Every TanStack Query key in the app. Keys are arrays that start with the resource path,
  * so `invalidateQueries({ queryKey: queryKeys.platform.all })` refreshes all platform data.
  */
+export const officeKeys = {
+  all: (officeId: string) => ["offices", officeId] as const,
+  settings: {
+    all: (officeId: string) => ["offices", officeId, "settings"] as const,
+    detail: (officeId: string) => ["offices", officeId, "settings", "detail"] as const,
+  },
+  files: {
+    all: (officeId: string) => ["offices", officeId, "files"] as const,
+    list: (officeId: string, query: Partial<ListOfficeFilesQuery> = {}) =>
+      ["offices", officeId, "files", "list", query] as const,
+    detail: (officeId: string, fileId: string) =>
+      ["offices", officeId, "files", "detail", fileId] as const,
+  },
+  requisitions: {
+    all: (officeId: string) => ["offices", officeId, "requisitions"] as const,
+    list: (officeId: string, query: Partial<ListOfficeRequisitionsQuery> = {}) =>
+      ["offices", officeId, "requisitions", "list", query] as const,
+  },
+  expenses: {
+    all: (officeId: string) => ["offices", officeId, "expenses"] as const,
+    list: (officeId: string, query: Partial<ListOfficeExpensesQuery> = {}) =>
+      ["offices", officeId, "expenses", "list", query] as const,
+  },
+  wallets: {
+    all: (officeId: string) => ["offices", officeId, "wallets"] as const,
+    list: (officeId: string, query: Partial<ListOfficeWalletsQuery> = {}) =>
+      ["offices", officeId, "wallets", "list", query] as const,
+    transactions: (
+      officeId: string,
+      walletId: string,
+      query: Partial<ListOfficeWalletTransactionsQuery> = {}
+    ) => ["offices", officeId, "wallets", walletId, "transactions", query] as const,
+  },
+  clients: {
+    all: (officeId: string) => ["offices", officeId, "clients"] as const,
+    list: (officeId: string, query: Partial<ListOfficeClientsQuery> = {}) =>
+      ["offices", officeId, "clients", "list", query] as const,
+  },
+  staffs: {
+    all: (officeId: string) => ["offices", officeId, "staffs"] as const,
+    list: (officeId: string, query: Partial<ListOfficeStaffsQuery> = {}) =>
+      ["offices", officeId, "staffs", "list", query] as const,
+  },
+};
+
 export const queryKeys = {
   platform: {
     all: ["platform"] as const,
@@ -20,6 +74,7 @@ export const queryKeys = {
         ["platform", "subscription-plans", planId, "tenants", query] as const,
     },
   },
+  office: officeKeys,
   offices: {
     workflows: (officeId: string) => ["offices", officeId, "workflows"] as const,
   },
