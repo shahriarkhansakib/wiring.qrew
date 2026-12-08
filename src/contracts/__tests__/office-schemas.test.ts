@@ -17,6 +17,7 @@ import {
   OfficeFileDtoSchema,
   OfficeRequisitionDtoSchema,
   OfficeRouteParamsSchema,
+  OfficeSettingsDtoSchema,
   OfficeStaffDtoSchema,
   OfficeWalletDtoSchema,
   OfficeWalletTransactionDtoSchema,
@@ -25,6 +26,7 @@ import {
   UpdateOfficeClientRequestSchema,
   UpdateOfficeFileRequestSchema,
   UpdateOfficeRequisitionAmountRequestSchema,
+  UpdateOfficeSettingsRequestSchema,
   UpdateOfficeStaffRequestSchema,
   buildConfiguredFieldsSchema,
   isValidRequisitionTransition,
@@ -361,14 +363,54 @@ describe("Office workspace proposed Zod schemas", () => {
       expect(UpdateOfficeStaffRequestSchema.parse({ staffStatus: "active" }).staffStatus).toBe("active");
     });
 
+    it("validates OfficeSettingsDto, UpdateOfficeSettingsRequest, and create requests without currency", () => {
+      const settings = OfficeSettingsDtoSchema.parse({
+        officeId: UUID_V7_OFFICE,
+        currency: "BDT",
+        updatedAt: "2026-12-08T05:00:00.000Z",
+      });
+      expect(settings.currency).toBe("BDT");
+
+      const update = UpdateOfficeSettingsRequestSchema.parse({ currency: "USD" });
+      expect(update.currency).toBe("USD");
+
+      expect(
+        CreateOfficeRequisitionRequestSchema.parse({
+          fileId: UUID_V7_FILE,
+          purpose: "Port clearance fees",
+          amountMinor: 567700,
+        }).amountMinor
+      ).toBe(567700);
+
+      expect(
+        CreateOfficeExpenseRequestSchema.parse({
+          fileId: UUID_V7_FILE,
+          amountMinor: 120000,
+          description: "Customs handling",
+        }).amountMinor
+      ).toBe(120000);
+
+      expect(
+        CreateOfficeFileRequestSchema.parse({
+          fileCode: "FILE-122604",
+          title: "f4",
+        }).fileCode
+      ).toBe("FILE-122604");
+    });
+
     it("exports expected office error codes and permission keys", () => {
       expect(OFFICE_ERROR_CODES.recordArchived).toBe("OFFICE_RECORD_ARCHIVED");
       expect(OFFICE_ERROR_CODES.requisitionInvalidTransition).toBe("REQUISITION_INVALID_TRANSITION");
       expect(OFFICE_ERROR_CODES.fileStageInvalid).toBe("OFFICE_FILE_STAGE_INVALID");
+      expect(OFFICE_ERROR_CODES.currencyLocked).toBe("OFFICE_CURRENCY_LOCKED");
       expect(OFFICE_PERMISSION_KEYS.filesManage).toBe("office:files:manage");
       expect(OFFICE_PERMISSION_KEYS.filesArchive).toBe("office:files:archive");
+      expect(OFFICE_PERMISSION_KEYS.settingsRead).toBe("office:settings:read");
+      expect(OFFICE_PERMISSION_KEYS.settingsManage).toBe("office:settings:manage");
       expect(Object.values(OFFICE_PERMISSION_KEYS)).toContain("office:files:manage");
       expect(Object.values(OFFICE_PERMISSION_KEYS)).toContain("office:files:archive");
+      expect(Object.values(OFFICE_PERMISSION_KEYS)).toContain("office:settings:read");
+      expect(Object.values(OFFICE_PERMISSION_KEYS)).toContain("office:settings:manage");
       expect(OFFICE_PERMISSION_KEYS.requisitionsApprove).toBe("office:requisitions:approve");
       expect(OFFICE_PERMISSION_KEYS.requisitionsDisburse).toBe("office:requisitions:disburse");
     });
@@ -390,11 +432,32 @@ describe("Office workspace proposed Zod schemas", () => {
       expect(
         CreateOfficeRequisitionRequestSchema.parse({
           purpose: "Max ceiling disbursement",
-          currency: "JPY",
           amountMinor: MAX_MINOR_AMOUNT,
         }).amountMinor
       ).toBe(MAX_MINOR_AMOUNT);
       expect(UpdateOfficeRequisitionAmountRequestSchema.parse({ amountMinor: 1 }).amountMinor).toBe(1);
+    });
+
+    it("rejects lowercase or unknown currency codes and allows repeating the same currency at schema level", () => {
+      expect(UpdateOfficeSettingsRequestSchema.safeParse({ currency: "bdt" }).success).toBe(false);
+      expect(UpdateOfficeSettingsRequestSchema.safeParse({ currency: "XXX" }).success).toBe(false);
+      expect(
+        OfficeSettingsDtoSchema.safeParse({
+          officeId: UUID_V7_OFFICE,
+          currency: "bdt",
+          updatedAt: "2026-12-08T05:00:00.000Z",
+        }).success
+      ).toBe(false);
+      expect(
+        OfficeSettingsDtoSchema.safeParse({
+          officeId: UUID_V7_OFFICE,
+          currency: "XXX",
+          updatedAt: "2026-12-08T05:00:00.000Z",
+        }).success
+      ).toBe(false);
+
+      expect(UpdateOfficeSettingsRequestSchema.parse({ currency: "USD" }).currency).toBe("USD");
+      expect(UpdateOfficeSettingsRequestSchema.parse({ currency: "USD" }).currency).toBe("USD");
     });
 
     it("allows signed negative wallet balances when expenses exceed disbursements", () => {
@@ -458,7 +521,6 @@ describe("Office workspace proposed Zod schemas", () => {
         expect(
           CreateOfficeRequisitionRequestSchema.safeParse({
             purpose: "Invalid amount",
-            currency: "USD",
             amountMinor: badAmount,
           }).success
         ).toBe(false);
@@ -471,7 +533,6 @@ describe("Office workspace proposed Zod schemas", () => {
 
         expect(
           CreateOfficeExpenseRequestSchema.safeParse({
-            currency: "USD",
             amountMinor: badAmount,
             description: "Invalid expense",
           }).success
@@ -530,6 +591,37 @@ describe("Office workspace proposed Zod schemas", () => {
       expect(
         TransitionOfficeRequisitionRequestSchema.safeParse({
           action: "disburse",
+          extraField: "nope",
+        }).success
+      ).toBe(false);
+
+      expect(
+        CreateOfficeRequisitionRequestSchema.safeParse({
+          purpose: "Client must not choose currency",
+          currency: "USD",
+          amountMinor: 1000,
+        }).success
+      ).toBe(false);
+
+      expect(
+        CreateOfficeExpenseRequestSchema.safeParse({
+          currency: "USD",
+          amountMinor: 1000,
+          description: "Client must not choose currency",
+        }).success
+      ).toBe(false);
+
+      expect(
+        CreateOfficeFileRequestSchema.safeParse({
+          fileCode: "FILE-122605",
+          title: "No currency allowed",
+          currency: "USD",
+        }).success
+      ).toBe(false);
+
+      expect(
+        UpdateOfficeSettingsRequestSchema.safeParse({
+          currency: "BDT",
           extraField: "nope",
         }).success
       ).toBe(false);

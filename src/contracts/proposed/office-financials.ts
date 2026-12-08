@@ -1,7 +1,10 @@
 // @upstream pending
 // PROPOSED ADDITIONS TO qrew1 — Office Financials contracts: Requisitions (with strict
 // state machine & atomic disbursement), Expenses, Wallets, and Wallet Ledger Transactions.
-// Currency inheritance: wallets, requisitions, and expenses inherit the office's ISO 4217 currency.
+// Currency: office currency comes from GET /api/v1/offices/{officeId}/settings and is stamped
+// by the server on every new requisition, expense, wallet, and ledger transaction (never sent
+// by clients). Currency is locked once money records exist (409 OFFICE_CURRENCY_LOCKED); the
+// backend still asserts currency equality on disbursement and expense creation (422).
 // Listed in src/contracts/AGENTS.md.
 import { z } from "zod";
 import {
@@ -110,11 +113,14 @@ export type PaginatedOfficeRequisitionsResponse = z.infer<
   typeof PaginatedOfficeRequisitionsResponseSchema
 >;
 
+/**
+ * `POST /api/v1/offices/{officeId}/requisitions`.
+ * Omits `currency`: the server stamps the office currency from office settings (`.strict()` rejects client-supplied `currency` with 422).
+ */
 export const CreateOfficeRequisitionRequestSchema = z
   .object({
     fileId: UuidV7Schema.nullable().optional(),
     purpose: z.string().trim().min(1).max(400),
-    currency: CurrencyCodeSchema,
     amountMinor: PositiveMinorAmountSchema,
     fields: OfficeConfiguredFieldsSchema.optional(),
   })
@@ -203,10 +209,13 @@ export const PaginatedOfficeExpensesResponseSchema = createPaginatedResponseSche
 
 export type PaginatedOfficeExpensesResponse = z.infer<typeof PaginatedOfficeExpensesResponseSchema>;
 
+/**
+ * `POST /api/v1/offices/{officeId}/expenses`.
+ * Omits `currency`: the server stamps the office currency from office settings (`.strict()` rejects client-supplied `currency` with 422).
+ */
 export const CreateOfficeExpenseRequestSchema = z
   .object({
     fileId: UuidV7Schema.nullable().optional(),
-    currency: CurrencyCodeSchema,
     amountMinor: PositiveMinorAmountSchema,
     description: z.string().trim().min(1).max(500),
     spentAt: IsoDateTimeSchema.optional(),

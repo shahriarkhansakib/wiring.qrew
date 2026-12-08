@@ -214,6 +214,8 @@ export const OFFICE_ERROR_CODES = {
   requisitionInvalidTransition: "REQUISITION_INVALID_TRANSITION",
   /** 409/422: file workflow stage transition is invalid for the current workflow. */
   fileStageInvalid: "OFFICE_FILE_STAGE_INVALID",
+  /** 409: office currency is locked once money records exist (wallets, requisitions, expenses, or ledger transactions). */
+  currencyLocked: "OFFICE_CURRENCY_LOCKED",
   /** 422: request validation failed (one details[] entry per field). */
   validationError: "VALIDATION_ERROR",
 } as const;
@@ -241,6 +243,8 @@ export const OFFICE_PERMISSION_KEYS = {
   clientsArchive: "office:clients:archive",
   staffsRead: "office:staffs:read",
   staffsManage: "office:staffs:manage",
+  settingsRead: "office:settings:read",
+  settingsManage: "office:settings:manage",
 } as const;
 
 export type OfficePermissionKey = (typeof OFFICE_PERMISSION_KEYS)[keyof typeof OFFICE_PERMISSION_KEYS];
