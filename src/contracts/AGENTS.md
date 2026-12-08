@@ -64,6 +64,7 @@ Proposed upstream in [qrew1#9](https://github.com/shahriarkhansakib/qrew1/issues
 | Office configured page fields API ([proposed/office-config.ts](proposed/office-config.ts)) | Per-office **published** configured field definitions (`files`, `customers`, `staffs`) from the Configuration Center, never unpublished drafts. | Proposed (`@upstream pending`, Issue #65). |
 | Office Workflows API ([proposed/workflows.ts](proposed/workflows.ts)) | Office-scoped QrewFlow folders, workflow graphs, publish validation (`422 VALIDATION_ERROR` with `details[]`), and immutable published `versions[]` keyed by `workflowVersionId`. | Proposed (`@upstream pending`, Issue #32 / #61). |
 | `AccountTenantItemDtoSchema` (`TenantWithRoleDto` + `plan`, `officeCount`, `memberCount`) ([proposed/account-hub.ts](proposed/account-hub.ts)) | Account Hub's Monitoring modal displays `plan`, `officeCount`, and `memberCount` alongside `TenantWithRoleDto`. `qrew1`'s `TenantWithRoleDto` does not include those summary counters yet. | Proposed (`@upstream pending`, Issue #82). |
+| Auth Sign In, Sign Up & Demo Presets ([proposed/auth.ts](proposed/auth.ts)) | `SignInRequestSchema`, `SignUpRequestSchema`, `AuthSessionResponseDtoSchema` (`SessionResponseDto` + `defaultRedirectPath`), and mock-only `DemoAuthPresetDtoSchema`. `qrew1` handles sign-in/sign-up via Better Auth (`/api/auth/*`) rather than `/api/v1/auth/*` DTOs. | Proposed (`@upstream pending`, Issue #83). |
 
 ## Endpoints
 
@@ -86,6 +87,19 @@ Account Hub rules:
 - **Slug uniqueness:** User-supplied `slug` on `POST /api/v1/tenants` is never auto-suffixed; a clash returns `409 TENANT_SLUG_TAKEN` with `details: [{ field: "slug", message }]`.
 - **Suspended portal redirect:** `GET /api/v1/t/{tenantSlug}` resolves suspended tenants (`status: "suspended"`) as 200 so `/t/[slug]` redirects to `/tenant/{slug}/overview`.
 - **Audit log description:** `AuditLogDto.metadata.description` carries the human-readable event text when present (mock populates it from `AuditLogEntry.description`).
+
+### Auth (`/sign-in` & `/sign-up`, Issue #83)
+
+| Endpoint | Success | Errors | Permission |
+| :--- | :--- | :--- | :--- |
+| `GET /api/v1/auth/demo-presets` (mock only) | 200 `DemoAuthPresetDto[]` | 403, 500 (via `mock_error`) | public in mock mode only |
+| `POST /api/v1/auth/sign-in` (proposed) | 200 `AuthSessionResponseDto` | 400 (non-JSON), 401 `INVALID_CREDENTIALS`, 403, 422 `VALIDATION_ERROR` | public |
+| `POST /api/v1/auth/sign-up` (proposed) | **201** `AuthSessionResponseDto` | 400 (non-JSON), 403, 409 `EMAIL_ALREADY_REGISTERED` (`details[].field = "email"`), 422 `VALIDATION_ERROR` | public |
+
+Auth rules:
+- **Sign-in verification:** Requires trimmed `email` and non-empty `password` (1–128 chars → `422` if blank/invalid); verifies password against mock seed demo accounts or accounts registered via sign-up, returning `401 INVALID_CREDENTIALS` (`"Invalid email or password"`) on unknown email or password mismatch.
+- **Sign-up validation & uniqueness:** Requires `name` (trimmed 2–120 chars), valid `email`, and `password` (8–128 chars); duplicate email (case-insensitive) returns `409 EMAIL_ALREADY_REGISTERED` with `details: [{ field: "email", message }]`.
+- **Demo accounts:** Fictional credentials live exclusively in mock seed data (`src/mocks/demo-credentials.ts`), never in UI components or `http` builds.
 
 ### Subscription plans (proposed)
 

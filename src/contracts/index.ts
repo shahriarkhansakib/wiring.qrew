@@ -7,6 +7,7 @@ export * from "./qrew1/tenancy";
 
 // Proposed additions to qrew1 (written here first).
 export * from "./proposed/account-hub";
+export * from "./proposed/auth";
 export * from "./proposed/platform-tenants";
 export * from "./proposed/currency";
 export * from "./proposed/subscription-plans";
