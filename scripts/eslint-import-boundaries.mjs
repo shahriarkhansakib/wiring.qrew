@@ -22,6 +22,28 @@ function isUnder(file, dir) {
   return file === dir || file.startsWith(`${dir}/`);
 }
 
+function storeDomainOf(file) {
+  const match = file.match(/^src\/lib\/store\/([^/.]+)(?:\/|\.ts$|$)/);
+  if (!match || match[1] === "context" || match[1] === "index") return null;
+  return match[1];
+}
+
+function seedDomainOf(file) {
+  const match = file.match(/^src\/lib\/seed\/([^/.]+)(?:\/|\.ts$|$)/);
+  if (!match || match[1] === "ui-showcase" || match[1] === "index") return null;
+  return match[1] === "invoice-templates" ? "office-config" : match[1];
+}
+
+function typesDomainOf(file) {
+  const match = file.match(/^src\/lib\/types\/([^/.]+)(?:\/|\.ts$|$)/);
+  if (!match || match[1] === "shared" || match[1] === "index") return null;
+  return match[1];
+}
+
+function dataDomainOf(file) {
+  return storeDomainOf(file) ?? seedDomainOf(file) ?? typesDomainOf(file);
+}
+
 function featureOf(file) {
   const match = file.match(/^src\/features\/([^/]+)(\/.*)?$/);
   return match ? { name: match[1], rest: (match[2] ?? "").replace(/\/$/, "") } : null;
@@ -31,6 +53,9 @@ function featureOf(file) {
 function brokenBoundary(file, target) {
   if (isUnder(file, "src/lib")) {
     if (isUnder(target, "src/features") || isUnder(target, "src/components")) return "libUpward";
+    const fromDomain = dataDomainOf(file);
+    const toDomain = dataDomainOf(target);
+    if (fromDomain && toDomain && fromDomain !== toDomain) return "crossStoreDomain";
   }
   if (isUnder(file, "src/components/ui") && isUnder(target, "src/features")) return "uiToFeature";
 
@@ -49,6 +74,8 @@ const rule = {
     messages: {
       crossFeature:
         "A feature must not import another feature's internals ('{{source}}'). Import its public `index.ts`, or move the shared code to `src/lib` or `src/components`.",
+      crossStoreDomain:
+        "A data domain module must not import another domain module ('{{source}}'). Route cross-domain cascades through `StoreContext` or the `DataStore` facade.",
       libUpward:
         "`src/lib` must not import from `src/features` or `src/components` ('{{source}}'). Move the shared code down into `src/lib`.",
       uiToFeature:

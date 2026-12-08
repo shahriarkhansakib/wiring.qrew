@@ -642,19 +642,22 @@
   border-color: var(--status-success-border);
 }
 
-.qrew-ui-badge--warning {
+.qrew-ui-badge--warning,
+.badge-pending {
   background-color: var(--status-warning-bg);
   color: var(--status-warning-text);
   border-color: var(--status-warning-border);
 }
 
-.qrew-ui-badge--danger {
+.qrew-ui-badge--danger,
+.badge-cancelled {
   background-color: var(--status-danger-bg);
   color: var(--status-danger-text);
   border-color: var(--status-danger-border);
 }
 
-.qrew-ui-badge--info {
+.qrew-ui-badge--info,
+.badge-trial {
   background-color: var(--status-info-bg);
   color: var(--status-info-text);
   border-color: var(--status-info-border);
@@ -1486,6 +1489,51 @@
   .qrew-ui-skeleton {
     animation: none;
   }
+}
+
+/* ---------- Legacy Badges.tsx Primitives (Primitive-Only Rules) ---------- */
+.badge-trial,
+.badge-pending,
+.badge-expired,
+.badge-cancelled {
+  border-style: solid;
+  border-width: 1px;
+}
+
+.badge-trial .badge-dot { background-color: var(--status-info); }
+.badge-pending .badge-dot { background-color: var(--status-warning); }
+.badge-cancelled .badge-dot { background-color: var(--status-danger); }
+.badge-expired .badge-dot { background-color: var(--text-muted); }
+
+.badge-expired {
+  background-color: var(--bg-subtle);
+  color: var(--text-muted);
+  border-color: var(--border-default);
+}
+
+.badge-action {
+  font-family: var(--font-mono);
+  font-size: var(--type-label-size);
+  font-weight: var(--weight-semibold);
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-xs);
+  text-transform: uppercase;
+}
+
+.action-create { background-color: var(--status-success-bg); color: var(--status-success); }
+.action-update { background-color: var(--status-info-bg); color: var(--status-info); }
+.action-delete { background-color: var(--status-danger-bg); color: var(--status-danger); }
+.action-status { background-color: var(--status-warning-bg); color: var(--status-warning); }
+
+.empty-icon {
+  width: var(--space-12);
+  height: var(--space-12);
+  border-radius: var(--radius-full);
+  background-color: var(--bg-subtle);
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* ---------- Visually hidden (screen-reader-only text) ---------- */

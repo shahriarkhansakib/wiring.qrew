@@ -237,6 +237,12 @@ describe("global stylesheet lock", () => {
       );
       expect(styles()).toEqual([]);
     });
+
+    it("allows AGENTS.md and CLAUDE.md documentation files in src/styles", () => {
+      write("src/styles/AGENTS.md", "# Shared Styles\n");
+      write("src/styles/CLAUDE.md", "See [AGENTS.md](AGENTS.md).\n");
+      expect(styles()).toEqual([]);
+    });
   });
 
   describe("error cases", () => {

@@ -4,7 +4,6 @@
 
 @import "../theme/styles/styles.css";
 @import "../styles/tokens.css";
-@import "../styles/shell.css";
 @import "../styles/components.css";
 @import "../styles/ui-primitives.css";
 @import "../styles/design-overview.css";

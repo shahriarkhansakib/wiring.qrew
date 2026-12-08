@@ -42,6 +42,18 @@ function findColoredLeftBorderHighlights(css: string): string[] {
   return Array.from(new Set(hits));
 }
 
+const SHELL_CSS_FILES = [
+  "src/components/shell/AppShell.module.css",
+  "src/components/shell/Sidebar.module.css",
+  "src/components/shell/SidebarPanels.module.css",
+  "src/components/shell/Topbar.module.css",
+  "src/components/shell/TopbarNotifications.module.css",
+  "src/components/shell/TopbarUserMenu.module.css",
+  "src/components/shell/PersonaModal.module.css",
+  "src/components/shell/RouteNotFound.module.css",
+  "src/components/shell/RouteSuspenseFallback.module.css",
+];
+
 describe("App Shell, border uniformity, and primitive size motion standards", () => {
   describe("happy paths", () => {
     it("opts :root into interpolate-size: allow-keywords in tokens.css", () => {
@@ -57,44 +69,53 @@ describe("App Shell, border uniformity, and primitive size motion standards", ()
     });
 
     it("keeps sidebar nav dimensions uniform across expanded and collapsed states with no fadeIn page animations", () => {
-      const shellCss = readCss("src/styles/shell.css");
+      const sidebarCss = readCss("src/components/shell/Sidebar.module.css");
       const uiComponentsCss = readCss("src/styles/ui-components.css");
 
-      expect(shellCss).toContain("height: var(--control-h-lg);");
-      expect(shellCss).not.toMatch(/z-index:\s*\d+/);
+      expect(sidebarCss).toContain("height: var(--control-h-lg);");
+      for (const file of SHELL_CSS_FILES) {
+        const css = readCss(file);
+        expect(css).not.toMatch(/z-index:\s*\d+/);
+        expect(scanRawTokenViolations(file, css)).toEqual([]);
+      }
       expect(uiComponentsCss).not.toContain("@keyframes fadeIn");
       expect(uiComponentsCss).not.toContain("animation: fadeIn");
     });
 
     it("synchronizes sidebar collapse motion on --motion-duration-slow and exposes collapsed indicators and floating tooltips", () => {
-      const shellCss = readCss("src/styles/shell.css");
+      const sidebarCss = readCss("src/components/shell/Sidebar.module.css");
+      const panelsCss = readCss("src/components/shell/SidebarPanels.module.css");
       const sidebarTsx = readText("src/components/shell/Sidebar.tsx");
+      const panelsTsx = readText("src/components/shell/SidebarPanels.tsx");
 
-      expect(shellCss).toMatch(/\.sidebar\s*\{[\s\S]*?z-index:\s*var\(--z-drawer\);[\s\S]*?width var\(--motion-duration-slow\) var\(--motion-ease-emphasized\)/);
-      expect(shellCss).toMatch(/\.brand-info\s*\{[\s\S]*?opacity var\(--motion-duration-slow\) var\(--motion-ease-emphasized\)/);
-      expect(shellCss).toMatch(/\.nav-label\s*\{[\s\S]*?opacity var\(--motion-duration-slow\) var\(--motion-ease-emphasized\)/);
-      expect(shellCss).toMatch(/\.sidebar-context-expanded\s*\{[\s\S]*?opacity var\(--motion-duration-slow\) var\(--motion-ease-emphasized\)/);
-      expect(shellCss).toMatch(/\.sidebar-identity-expanded\s*\{[\s\S]*?opacity var\(--motion-duration-slow\) var\(--motion-ease-emphasized\)/);
-      expect(shellCss).toMatch(/\.sidebar-collapsed-tooltip\s*\{[\s\S]*?position:\s*fixed;[\s\S]*?z-index:\s*var\(--z-tooltip\);/);
+      expect(sidebarCss).toMatch(/\.sidebar\s*\{[\s\S]*?z-index:\s*var\(--z-drawer\);[\s\S]*?width var\(--motion-duration-slow\) var\(--motion-ease-emphasized\)/);
+      expect(sidebarCss).toMatch(/\.brandInfo\s*\{[\s\S]*?opacity var\(--motion-duration-slow\) var\(--motion-ease-emphasized\)/);
+      expect(sidebarCss).toMatch(/\.navLabel\s*\{[\s\S]*?opacity var\(--motion-duration-slow\) var\(--motion-ease-emphasized\)/);
+      expect(panelsCss).toMatch(/\.sidebarContextExpanded\s*\{[\s\S]*?opacity var\(--motion-duration-slow\) var\(--motion-ease-emphasized\)/);
+      expect(panelsCss).toMatch(/\.sidebarIdentityExpanded\s*\{[\s\S]*?opacity var\(--motion-duration-slow\) var\(--motion-ease-emphasized\)/);
+      expect(sidebarCss).toMatch(/\.sidebarCollapsedTooltip\s*\{[\s\S]*?position:\s*fixed;[\s\S]*?z-index:\s*var\(--z-tooltip\);/);
 
-      expect(sidebarTsx).toContain("sidebar-context-indicator");
-      expect(sidebarTsx).toContain("sidebar-identity-indicator");
-      expect(sidebarTsx).toContain("sidebar-collapsed-tooltip");
+      expect(panelsTsx).toContain("sidebarContextIndicator");
+      expect(panelsTsx).toContain("sidebarIdentityIndicator");
+      expect(sidebarTsx).toContain("sidebarCollapsedTooltip");
     });
   });
 
   describe("edge cases", () => {
     it("hides collapsed tooltips inside mobile drawer media queries and disables floating tooltip animation under reduced motion", () => {
-      const shellCss = readCss("src/styles/shell.css");
-      const mobileBlock = shellCss.slice(shellCss.indexOf("@media (max-width: 768px)"));
-      const reducedBlock = shellCss.slice(shellCss.indexOf("@media (prefers-reduced-motion: reduce)"));
+      const sidebarCss = readCss("src/components/shell/Sidebar.module.css");
+      const panelsCss = readCss("src/components/shell/SidebarPanels.module.css");
+      const sidebarMobile = sidebarCss.slice(sidebarCss.indexOf("@media (max-width: 768px)"));
+      const sidebarReduced = sidebarCss.slice(sidebarCss.indexOf("@media (prefers-reduced-motion: reduce)"));
+      const panelsMobile = panelsCss.slice(panelsCss.indexOf("@media (max-width: 768px)"));
+      const panelsReduced = panelsCss.slice(panelsCss.indexOf("@media (prefers-reduced-motion: reduce)"));
 
-      expect(mobileBlock).toContain(".sidebar-collapsed-tooltip");
-      expect(mobileBlock).toContain(".sidebar-context-indicator");
-      expect(mobileBlock).toContain(".sidebar-identity-indicator");
-      expect(reducedBlock).toContain(".sidebar-collapsed-tooltip");
-      expect(reducedBlock).toContain(".sidebar-context-expanded");
-      expect(reducedBlock).toContain(".sidebar-identity-expanded");
+      expect(sidebarMobile).toContain(".sidebarCollapsedTooltip");
+      expect(panelsMobile).toContain(".sidebarContextIndicator");
+      expect(panelsMobile).toContain(".sidebarIdentityIndicator");
+      expect(sidebarReduced).toContain(".sidebarCollapsedTooltip");
+      expect(panelsReduced).toContain(".sidebarContextExpanded");
+      expect(panelsReduced).toContain(".sidebarIdentityExpanded");
     });
 
     it("disables primitive size transitions under prefers-reduced-motion: reduce", () => {
@@ -111,15 +132,17 @@ describe("App Shell, border uniformity, and primitive size motion standards", ()
     });
 
     it("keeps desktop sidebar width transitions disabled while dragging (.is-resizing)", () => {
-      const shellCss = readCss("src/styles/shell.css");
-      expect(shellCss).toMatch(/body\.is-resizing\s+\.sidebar[\s\S]*transition:\s*none;/);
+      const sidebarCss = readCss("src/components/shell/Sidebar.module.css");
+      const appShellCss = readCss("src/components/shell/AppShell.module.css");
+      expect(sidebarCss).toMatch(/:global\(body\.is-resizing\)\s+\.sidebar[\s\S]*transition:\s*none;/);
+      expect(appShellCss).toMatch(/:global\(body\.is-resizing\)\s+\.mainWrapper[\s\S]*transition:\s*none;/);
     });
   });
 
   describe("error cases", () => {
-    it("contains zero colored/thick left-border accent bars across shell, components, and primitives CSS", () => {
+    it("contains zero colored/thick left-border accent bars across shell modules, components, and primitives CSS", () => {
       for (const file of [
-        "src/styles/shell.css",
+        ...SHELL_CSS_FILES,
         "src/styles/components.css",
         "src/styles/ui-primitives.css",
       ]) {

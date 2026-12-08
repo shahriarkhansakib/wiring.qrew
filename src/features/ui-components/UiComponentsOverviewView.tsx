@@ -16,6 +16,7 @@ import { ComponentsShowcaseSection } from "./overview/ComponentsShowcaseSection"
 import { DedicatedPagesSection } from "./overview/DedicatedPagesSection";
 import { FoundationsSection } from "./overview/FoundationsSection";
 import { IconsSection } from "./overview/IconsSection";
+import { LayoutShowcaseSection } from "./overview/LayoutShowcaseSection";
 import { MotionAndSpacingSection } from "./overview/MotionAndSpacingSection";
 import { SectionHeading } from "./overview/SectionHeading";
 import { TokenEditorSection } from "./overview/TokenEditorSection";
@@ -42,6 +43,7 @@ const JUMP_LINKS = [
   { id: "navigation", label: "Navigation" },
   { id: "data", label: "Data" },
   { id: "states", label: "States" },
+  { id: "layout", label: "Layout" },
   { id: "table", label: "Table" },
 ];
 
@@ -393,6 +395,8 @@ export function UiComponentsOverviewView() {
         <IconsSection />
 
         <ComponentsShowcaseSection />
+
+        <LayoutShowcaseSection />
 
         <DedicatedPagesSection />
       </main>

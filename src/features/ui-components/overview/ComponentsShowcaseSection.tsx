@@ -576,6 +576,8 @@ export function ComponentsShowcaseSection() {
 
         <div className="design-states-grid">
           <EmptyState
+            variant="dashed"
+            size="sm"
             title="No offices found"
             description="Clear active filters or provision a new office in this tenant."
             action={

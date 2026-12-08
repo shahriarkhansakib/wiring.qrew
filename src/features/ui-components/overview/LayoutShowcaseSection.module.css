@@ -1,0 +1,54 @@
+.specimenFrame {
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  padding: var(--space-4);
+  min-width: 0;
+}
+
+.attachedFrame {
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-surface);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.attachedBody {
+  padding: var(--space-4);
+  min-width: 0;
+}
+
+.specimenLabel {
+  font-family: var(--font-mono);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-lh);
+  font-weight: var(--type-label-weight);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.tile {
+  padding: var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-subtle);
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-primary);
+  min-width: 0;
+}
+
+.monoId {
+  font-family: var(--font-mono);
+  font-size: var(--type-mono-size);
+  color: var(--text-secondary);
+}
+
+@media (max-width: 639px) {
+  .specimenFrame,
+  .attachedBody {
+    padding: var(--space-3);
+  }
+}

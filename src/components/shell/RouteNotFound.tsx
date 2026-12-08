@@ -5,6 +5,7 @@ import Link from "next/link";
 import { EmptyState } from "@/components/ui/Badges";
 import type { RouteEntity } from "@/lib/route-resolver";
 import { routes } from "@/lib/routes";
+import styles from "./RouteNotFound.module.css";
 
 const COPY: Record<RouteEntity, { title: string; description: string }> = {
   tenant: {
@@ -29,7 +30,7 @@ const COPY: Record<RouteEntity, { title: string; description: string }> = {
 /** Shown for an unknown slug or id. It never shows another record instead, and never redirects. */
 export function RouteNotFound({ missing }: { missing: RouteEntity }) {
   return (
-    <main className="route-not-found">
+    <main className={styles.routeNotFound}>
       <EmptyState
         title={COPY[missing].title}
         description={COPY[missing].description}

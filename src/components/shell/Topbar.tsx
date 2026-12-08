@@ -16,6 +16,9 @@ import {
   type SidebarConfig,
   type WorkspaceRuntimeContext,
 } from "@/lib/workspace-config";
+import { TopbarNotifications } from "./TopbarNotifications";
+import { TopbarUserMenu } from "./TopbarUserMenu";
+import styles from "./Topbar.module.css";
 
 export function Topbar({
   sidebarConfig,
@@ -103,13 +106,13 @@ export function Topbar({
   };
 
   return (
-    <header className="topbar">
-      <div className="topbar-left">
+    <header className={styles.topbar}>
+      <div className={styles.topbarLeft}>
         <Button
           variant="ghost"
           size="md"
           iconOnly
-          className="mobile-menu-btn"
+          className={styles.mobileMenuBtn}
           id="mobile-menu-btn"
           aria-label="Open sidebar menu"
           onClick={(e) => {
@@ -120,34 +123,34 @@ export function Topbar({
           <QrewIcon name="menu" />
         </Button>
 
-        <div className="topbar-profile-brand" id="topbar-profile-brand">
+        <div className={styles.topbarProfileBrand} id="topbar-profile-brand">
           <Link
             href={sidebarConfig.backHref}
-            className="topbar-profile-brand-link"
+            className={styles.topbarProfileBrandLink}
             title={`Return to ${sidebarConfig.brandName}`}
           >
             {sidebarConfig.logoImg ? (
-              <div className="topbar-brand-logo has-img">
+              <div className={`${styles.topbarBrandLogo} ${styles.hasImg}`}>
                 <Image
                   src={sidebarConfig.logoImg}
                   alt={sidebarConfig.brandName}
                   width={28}
                   height={28}
-                  className="brand-logo-img"
+                  className={styles.brandLogoImg}
                 />
               </div>
             ) : (
               <div
-                className="topbar-brand-logo"
+                className={styles.topbarBrandLogo}
                 style={{ "--local-topbar-logo-bg": sidebarConfig.logoBg }}
               >
                 {sidebarConfig.logoText || "Q"}
               </div>
             )}
-            <div className="topbar-brand-info">
-              <span className="topbar-brand-name">{sidebarConfig.brandName}</span>
+            <div className={styles.topbarBrandInfo}>
+              <span className={styles.topbarBrandName}>{sidebarConfig.brandName}</span>
               {sidebarConfig.brandBadge ? (
-                <span className="topbar-brand-badge">{sidebarConfig.brandBadge}</span>
+                <span className={styles.topbarBrandBadge}>{sidebarConfig.brandBadge}</span>
               ) : null}
             </div>
           </Link>
@@ -155,7 +158,7 @@ export function Topbar({
 
         <Link
           href={routes.landing()}
-          className={`topbar-platform-btn topbar-landing-btn${isProfile ? " topbar-platform-btn--hidden" : ""}`}
+          className={`${styles.topbarPlatformBtn}${isProfile ? ` ${styles.topbarPlatformBtnHidden}` : ""}`}
           id="topbar-landing-btn"
           title="Go to Qrew Landing Page"
         >
@@ -176,22 +179,22 @@ export function Topbar({
         </Link>
       </div>
 
-      <div className="topbar-center" id="topbar-center">
-        <div className="topbar-domain-badge">
+      <div className={styles.topbarCenter} id="topbar-center">
+        <div className={styles.topbarDomainBadge}>
           <span
-            className="topbar-domain-dot"
+            className={styles.topbarDomainDot}
             style={{ "--local-domain-dot-color": domainBadge.dotColor }}
           />
           <span id="topbar-domain-text">{domainBadge.text}</span>
         </div>
       </div>
 
-      <div className="topbar-right">
-        <div className="topbar-actions">
+      <div className={styles.topbarRight}>
+        <div className={styles.topbarActions}>
           {ctx.workspace === "qrew-account" && !isProfile ? (
             <Link
               href={routes.profile("security", "qrew-account")}
-              className="topbar-account-security-btn"
+              className={styles.topbarAccountSecurityBtn}
               title="Account & Security Settings"
             >
               <QrewIcon name="key" size={14} />
@@ -204,7 +207,7 @@ export function Topbar({
               variant="ghost"
               size="md"
               iconOnly
-              className="topbar-theme-toggle"
+              className={styles.topbarThemeToggle}
               id="topbar-theme-toggle"
               title={themeToggleLabel}
               aria-label={themeToggleLabel}
@@ -213,10 +216,10 @@ export function Topbar({
                 toggleTheme();
               }}
             >
-              <span className="theme-toggle-icon-sun" aria-hidden="true">
+              <span className={styles.themeToggleIconSun} aria-hidden="true">
                 <QrewIcon name="sun" />
               </span>
-              <span className="theme-toggle-icon-moon" aria-hidden="true">
+              <span className={styles.themeToggleIconMoon} aria-hidden="true">
                 <QrewIcon name="moon" />
               </span>
             </Button>
@@ -227,7 +230,7 @@ export function Topbar({
             variant="ghost"
             size="md"
             iconOnly
-            className="icon-btn"
+            className={styles.iconBtn}
             id="notifications-trigger"
             title="Recent Activity Notifications"
             aria-label="Notifications"
@@ -241,161 +244,40 @@ export function Topbar({
             }}
           >
             <QrewIcon name="bell" />
-            <span className="notification-badge" />
+            <span className={styles.notificationBadge} />
           </Button>
 
-          <div
-            ref={notificationsPopoverRef}
-            className={`notifications-popover${notificationsOpen ? " show" : ""}`}
-            id="notifications-popover"
-          >
-            <div className="notifications-header">
-              <span className="notifications-title">System Activities</span>
-              <span className="notifications-subtitle">Recent Events</span>
-            </div>
-            <div className="notifications-list" id="notifications-list">
-              {recentLogs.map((l) => (
-                <div className="notification-item" key={l.id}>
-                  <div className="notification-desc">
-                    <strong>{l.actor}</strong>: {l.description}
-                  </div>
-                  <div className="notification-time">{l.timestamp}</div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <TopbarNotifications
+            popoverRef={notificationsPopoverRef}
+            open={notificationsOpen}
+            logs={recentLogs}
+          />
         </div>
 
-        <div className="user-profile-menu" ref={profileMenuRef}>
-          <Button
-            variant="ghost"
-            size="sm"
-            className={`user-profile-trigger${profileMenuOpen ? " active" : ""}`}
-            id="user-profile-trigger"
-            aria-haspopup="true"
-            aria-expanded={profileMenuOpen}
-            onClick={() => {
-              setOpenMenu((prev) =>
-                prev?.kind === "profile" && prev.path === pathname
-                  ? null
-                  : { kind: "profile", path: pathname }
-              );
-            }}
-          >
-            <div
-              className={`user-avatar${user.photo ? " user-avatar--photo" : ""}`}
-              id="topbar-user-avatar"
-              style={{ "--local-user-avatar-bg": !user.photo ? user.avatarBg : undefined }}
-            >
-              {user.photo ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img src={user.photo} alt={user.name} className="user-avatar-img" />
-              ) : (
-                user.avatar || user.name.charAt(0).toUpperCase()
-              )}
-            </div>
-            <div className="user-meta">
-              <span className="user-name" id="topbar-user-name">
-                {user.name}
-              </span>
-              <span className="user-role-tag" id="topbar-user-role">
-                {user.role}
-              </span>
-            </div>
-            <QrewIcon name="chevronDown" />
-          </Button>
-
-          <div
-            className={`dropdown-menu${profileMenuOpen ? " show" : ""}`}
-            id="user-dropdown-menu"
-          >
-            <div
-              className="dropdown-header dropdown-header--clickable"
-              id="dropdown-header-btn"
-              title="Click to edit profile"
-              onClick={() => {
-                setOpenMenu(null);
-                router.push(
-                  routes.profile(undefined, ctx.workspace, {
-                    tenantId: ctx.tenantId,
-                    officeId: ctx.officeId,
-                    deptId: ctx.deptId,
-                    userId: ctx.userId,
-                  })
-                );
-              }}
-            >
-              <div className="dropdown-user-title" id="dropdown-user-title">
-                {user.name}
-              </div>
-              <div className="dropdown-user-email" id="dropdown-user-email">
-                {user.email}
-              </div>
-              <div className="dropdown-user-role" id="dropdown-user-role">
-                {user.role}
-              </div>
-            </div>
-
-            <Button
-              variant="ghost"
-              size="sm"
-              className="dropdown-item"
-              id="action-my-profile"
-              onClick={() => {
-                setOpenMenu(null);
-                router.push(
-                  routes.profile(undefined, ctx.workspace, {
-                    tenantId: ctx.tenantId,
-                    officeId: ctx.officeId,
-                    deptId: ctx.deptId,
-                    userId: ctx.userId,
-                  })
-                );
-              }}
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
-              My Profile
-            </Button>
-
-            <Button
-              variant="ghost"
-              size="sm"
-              className="dropdown-item danger"
-              id="action-logout"
-              onClick={handleLogout}
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <polyline points="16 17 21 12 16 7" />
-                <line x1="21" x2="9" y1="12" y2="12" />
-              </svg>
-              Logout
-            </Button>
-          </div>
-        </div>
+        <TopbarUserMenu
+          menuRef={profileMenuRef}
+          open={profileMenuOpen}
+          user={user}
+          onToggle={() => {
+            setOpenMenu((prev) =>
+              prev?.kind === "profile" && prev.path === pathname
+                ? null
+                : { kind: "profile", path: pathname }
+            );
+          }}
+          onOpenProfile={() => {
+            setOpenMenu(null);
+            router.push(
+              routes.profile(undefined, ctx.workspace, {
+                tenantId: ctx.tenantId,
+                officeId: ctx.officeId,
+                deptId: ctx.deptId,
+                userId: ctx.userId,
+              })
+            );
+          }}
+          onLogout={handleLogout}
+        />
       </div>
     </header>
   );

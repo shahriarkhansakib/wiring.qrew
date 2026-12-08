@@ -11,6 +11,7 @@ import {
 import { LockKeyhole } from "lucide-react";
 import { memo, useMemo } from "react";
 import { useCanvasInteraction } from "@/features/qrewflow/components/CanvasInteractionContext";
+import { buildTransitionEdgePaths } from "@/features/qrewflow/lib/edge-geometry";
 import type { TransitionFlowEdge } from "@/features/qrewflow/types/workflow";
 
 const TransitionEdge = memo(function TransitionEdge(props: EdgeProps<TransitionFlowEdge>) {
@@ -33,7 +34,7 @@ const TransitionEdge = memo(function TransitionEdge(props: EdgeProps<TransitionF
     onEdgeContextMenu,
   } = useCanvasInteraction();
   const showLabel = hoveredEdgeId === id;
-  const [path, labelX, labelY] = useMemo(() => {
+  const [path, markerPath, labelX, labelY] = useMemo(() => {
     const [basePath, baseLabelX, baseLabelY] = getBezierPath({
       sourceX,
       sourceY,
@@ -61,20 +62,13 @@ const TransitionEdge = memo(function TransitionEdge(props: EdgeProps<TransitionF
       (centeredOffset(outgoing, id, 24) + centeredOffset(incoming, id, 24)) / 2 +
       centeredOffset(parallel, id, 72);
 
-    if (curveOffset === 0) return [basePath, baseLabelX, baseLabelY] as const;
-
-    const coordinates = basePath.match(/[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi)?.map(Number);
-    if (!coordinates || coordinates.length !== 8) {
-      throw new Error(`Could not calculate the Bezier route for transition "${id}".`);
-    }
-
-    const control1X = coordinates[2] + curveOffset;
-    const control2X = coordinates[4] + curveOffset;
-    const offsetPath =
-      `M${coordinates[0]},${coordinates[1]} C${control1X},${coordinates[3]} ` +
-      `${control2X},${coordinates[5]} ${coordinates[6]},${coordinates[7]}`;
-    const offsetLabelX = baseLabelX + curveOffset * 0.75;
-    return [offsetPath, offsetLabelX, baseLabelY] as const;
+    const { path: activePath, markerPath: shortenedPath } = buildTransitionEdgePaths(
+      basePath,
+      curveOffset,
+      id,
+    );
+    const offsetLabelX = curveOffset === 0 ? baseLabelX : baseLabelX + curveOffset * 0.75;
+    return [activePath, shortenedPath, offsetLabelX, baseLabelY] as const;
   }, [
     sourceX,
     sourceY,
@@ -89,13 +83,19 @@ const TransitionEdge = memo(function TransitionEdge(props: EdgeProps<TransitionF
   ]);
   const { setEdges } = useReactFlow();
 
+  const edgeStyle = props.style ?? { stroke: selected ? "#4f7ff0" : "#334155", strokeWidth: selected ? 2.5 : 2 };
+  const edgeStrokeWidth = edgeStyle.strokeWidth ?? (selected ? 2.5 : 2);
+
   return (
     <>
-      <BaseEdge
-        id={id}
-        path={path}
+      <BaseEdge id={id} path={path} style={edgeStyle} />
+      <path
+        d={markerPath}
+        fill="none"
+        stroke="transparent"
+        strokeWidth={edgeStrokeWidth}
         markerEnd={props.markerEnd}
-        style={props.style ?? { stroke: selected ? "#4f7ff0" : "#334155", strokeWidth: selected ? 2.5 : 2 }}
+        className="pointer-events-none"
       />
       <EdgeLabelRenderer>
         <button
