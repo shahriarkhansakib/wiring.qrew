@@ -48,9 +48,7 @@ export function OfficeFileModal({
 
   const activeMutation = isEdit ? updateMutation : createMutation;
   const { fieldErrors, formError } = extractApiErrors(activeMutation.error);
-  const dynamicFieldConfigs = fieldConfigs.filter(
-    (f) => !["fileCode", "title", "clientName", "status"].includes(f.key)
-  );
+  const dynamicFieldConfigs = fieldConfigs.filter((f) => !f.isSystem);
 
   const handleFieldChange = (key: string, value: OfficeConfiguredFieldValue) => {
     setFields((prev) => ({ ...prev, [key]: value }));

@@ -5,6 +5,11 @@ import { resolveOffice } from "../office-state";
 
 const CONFIG_BASE = "*/api/v1/offices/:officeId/config";
 
+/**
+ * `GET /api/v1/offices/:officeId/config`.
+ * Serves the office's **published** configuration (`db.getOfficeWorkspaceConfig`),
+ * never an unpublished draft.
+ */
 export const officeConfigHandlers = [
   http.get(CONFIG_BASE, ({ params }) => {
     const db = getMockDb();

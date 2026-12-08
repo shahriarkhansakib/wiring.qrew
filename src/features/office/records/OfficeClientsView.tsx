@@ -52,7 +52,7 @@ export function OfficeClientsView({ officeId }: { officeId: string }) {
   const archiveMutation = useArchiveOfficeClient(officeId);
 
   const dynamicFieldConfigs = useMemo(
-    () => (configQuery.data?.pages.customers ?? []).filter((f) => f.key !== "name"),
+    () => (configQuery.data?.pages.customers ?? []).filter((f) => !f.isSystem),
     [configQuery.data]
   );
 

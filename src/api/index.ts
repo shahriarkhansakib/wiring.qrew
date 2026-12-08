@@ -50,4 +50,15 @@ export {
 } from "./hooks/subscription-plans";
 export { useOfficeConfig } from "./hooks/office-config";
 export { getOfficeConfig } from "./endpoints/office-config";
+export {
+  useCreateWorkflow,
+  useCreateWorkflowFolder,
+  useDeleteWorkflow,
+  useDeleteWorkflowFolder,
+  useOfficeWorkflows,
+  usePublishWorkflow,
+  useRenameWorkflowFolder,
+  useSaveWorkflowGraph,
+  useUpdateWorkflow,
+} from "./hooks/workflows";
 export { createQueryClient } from "./query-client";

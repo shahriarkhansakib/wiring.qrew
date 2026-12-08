@@ -31,8 +31,6 @@ import {
 } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
 
-const CORE_STAFF_KEYS = new Set(["name", "email", "officeRole", "status", "assignedAt"]);
-
 export function OfficeStaffsView({ officeId }: { officeId: string }) {
   const [statusFilter, setStatusFilter] = useState<"all" | WalletStaffStatus>("all");
   const [search, setSearch] = useState("");
@@ -50,7 +48,7 @@ export function OfficeStaffsView({ officeId }: { officeId: string }) {
   const updateMutation = useUpdateOfficeStaff(officeId);
 
   const dynamicFieldConfigs = useMemo(
-    () => (configQuery.data?.pages.staffs ?? []).filter((f) => !CORE_STAFF_KEYS.has(f.key)),
+    () => (configQuery.data?.pages.staffs ?? []).filter((f) => !f.isSystem),
     [configQuery.data]
   );
   const hasFormFields = dynamicFieldConfigs.some((f) => f.showInForm);

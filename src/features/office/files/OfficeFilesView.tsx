@@ -44,10 +44,7 @@ export function OfficeFilesView({ officeId }: { officeId: string }) {
   const archiveMutation = useArchiveOfficeFile(officeId);
 
   const fieldConfigs = useMemo(
-    () =>
-      (configQuery.data?.pages.files ?? []).filter(
-        (f) => !["fileCode", "title", "clientName", "status"].includes(f.key)
-      ),
+    () => (configQuery.data?.pages.files ?? []).filter((f) => !f.isSystem),
     [configQuery.data]
   );
 

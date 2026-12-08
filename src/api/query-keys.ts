@@ -79,4 +79,7 @@ export const queryKeys = {
     },
   },
   office: officeKeys,
+  offices: {
+    workflows: (officeId: string) => ["offices", officeId, "workflows"] as const,
+  },
 };

@@ -20,6 +20,11 @@ export const OfficePageFieldConfigDtoSchema = z.object({
 
 export type OfficePageFieldConfigDto = z.infer<typeof OfficePageFieldConfigDtoSchema>;
 
+/**
+ * `GET /api/v1/offices/{officeId}/config`.
+ * Returns the **published** configuration of the office (from the Configuration Center's
+ * draft -> preview -> publish lifecycle), never an unpublished draft.
+ */
 export const OfficeConfiguredPagesDtoSchema = z.object({
   officeId: UuidV7Schema,
   pages: z.object({
