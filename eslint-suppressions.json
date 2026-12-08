@@ -120,7 +120,7 @@
       "count": 49
     },
     "qrew/import-boundaries": {
-      "count": 2
+      "count": 1
     }
   },
   "src/features/office-config/StudioModals.tsx": {
@@ -168,14 +168,6 @@
     },
     "no-restricted-syntax": {
       "count": 49
-    }
-  },
-  "src/features/office/OfficeStaffAndStandardViews.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 24
     }
   },
   "src/features/platform/PlanModals.tsx": {

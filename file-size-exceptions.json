@@ -84,11 +84,6 @@
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
-  "src/features/office/OfficeStaffAndStandardViews.tsx": {
-    "ceiling": 950,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
   "src/features/office/ecommerce-data.ts": {
     "ceiling": 650,
     "reason": "legacy: split in its refactor issue",

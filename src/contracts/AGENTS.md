@@ -143,6 +143,7 @@ Plan rules:
 | Endpoint | Success | Errors | Permission |
 | :--- | :--- | :--- | :--- |
 | `GET /api/v1/offices/{officeId}/config` | 200 `OfficeConfiguredPagesDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office:settings:read` |
+| `POST /api/v1/offices/{officeId}/config/clear-renamed-fields` | 200 `ClearRenamedOfficeFieldsResponse` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office:settings:manage` |
 | `GET /api/v1/offices/{officeId}/settings` | 200 `OfficeSettingsDto` | 403, 404 `OFFICE_NOT_FOUND` | `office:settings:read` |
 | `PATCH /api/v1/offices/{officeId}/settings` | 200 `OfficeSettingsDto` | 422 `VALIDATION_ERROR` (unknown or lowercase currency code), 403, 404 `OFFICE_NOT_FOUND`, 409 `OFFICE_CURRENCY_LOCKED` | `office:settings:manage` |
 | `GET /api/v1/offices/{officeId}/files?page&pageSize&lifecycleStatus&stageKey&clientId&search` | 200 `{ items: OfficeFileDto[], meta }` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office:files:read` |
