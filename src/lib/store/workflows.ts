@@ -16,7 +16,7 @@ import type {
   WorkflowWorkspaceBucket,
 } from "@/lib/types";
 import { uuidV7 } from "@/lib/uuid-v7";
-import { createWorkflowSeedBucket } from "./workflows-seed";
+import { createWorkflowSeedBucket } from "@/lib/seed/workflows";
 
 function nextDraftVersion(version: string, wasPublished: boolean): string {
   if (!wasPublished) return version;
