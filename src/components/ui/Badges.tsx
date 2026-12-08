@@ -1,5 +1,7 @@
 import React from "react";
-import { QrewIcon } from "./Icons";
+import { PageHeader } from "./page-header";
+
+export { EmptyState, type EmptyStateProps } from "./empty-state";
 
 export function StatusBadge({ status }: { status?: string }) {
   const s = (status || "Active").toLowerCase();
@@ -56,44 +58,6 @@ export function ActionBadge({ action }: { action: string }) {
   return <span className={`badge-action ${cls}`}>{action}</span>;
 }
 
-export function EmptyState({
-  title = "No records found",
-  description = "There are no items matching this criteria.",
-  action,
-}: {
-  title?: string;
-  description?: string;
-  action?: React.ReactNode;
-}) {
-  return (
-    <div className="empty-state">
-      <div className="empty-icon">
-        <QrewIcon name="info" />
-      </div>
-      <div className="empty-title">{title}</div>
-      <div className="empty-desc">{description}</div>
-      {action ? <div style={{ marginTop: "var(--space-1-5)" }}>{action}</div> : null}
-    </div>
-  );
-}
-
 export function BlankTitledPage({ title }: { title: string }) {
-  return (
-    <div className="page-header" style={{ marginBottom: "var(--space-6)" }}>
-      <div className="page-title-group">
-        <h1
-          className="page-title"
-          style={{
-            fontSize: "var(--type-h1-size)",
-            lineHeight: "var(--type-h1-lh)",
-            fontWeight: "var(--weight-bold)",
-            color: "var(--text-primary)",
-            margin: 0,
-          }}
-        >
-          {title}
-        </h1>
-      </div>
-    </div>
-  );
+  return <PageHeader title={title} />;
 }

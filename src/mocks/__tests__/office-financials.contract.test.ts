@@ -5,10 +5,12 @@ import {
   OFFICE_ERROR_CODES,
   OfficeExpenseDtoSchema,
   OfficeRequisitionDtoSchema,
+  OfficeSettingsDtoSchema,
   PaginatedOfficeWalletTransactionsResponseSchema,
   PaginatedOfficeWalletsResponseSchema,
   TransitionRequisitionResponseSchema,
 } from "@/contracts";
+import { resolveOffice } from "../office-state";
 import { TEST_API_BASE_URL, rawRequest, setupMockApi } from "./helpers";
 
 const getStore = setupMockApi();
@@ -69,17 +71,18 @@ describe("Office Financials MSW contract", () => {
       const actorWallet = walletsBefore.items[1] ?? walletsBefore.items[0];
       const hugeExpenseAmount = actorWallet.balanceMinor + 150000;
 
+      const settings = OfficeSettingsDtoSchema.parse(await api.office.settings.get(officeId));
       const files = await api.office.files.list(officeId);
       const targetFile = files.items[0];
 
       const expense = OfficeExpenseDtoSchema.parse(
         await api.office.expenses.create(officeId, {
           fileId: targetFile.id,
-          currency: targetFile.currency,
           amountMinor: hugeExpenseAmount,
           description: "Emergency port crane hire",
         })
       );
+      expect(expense.currency).toBe(settings.currency);
       expect(expense.amountMinor).toBe(hugeExpenseAmount);
 
       const walletsAfterDebit = await api.office.wallets.list(officeId);
@@ -109,11 +112,14 @@ describe("Office Financials MSW contract", () => {
 
     it("populates decidedBy, decidedAt, and rejectionReason when rejecting", async () => {
       const officeId = firstOfficeId();
-      const created = await api.office.requisitions.create(officeId, {
-        purpose: "Unplanned travel",
-        currency: (await api.office.wallets.list(officeId)).items[0].currency,
-        amountMinor: 12000,
-      });
+      const settings = OfficeSettingsDtoSchema.parse(await api.office.settings.get(officeId));
+      const created = OfficeRequisitionDtoSchema.parse(
+        await api.office.requisitions.create(officeId, {
+          purpose: "Unplanned travel",
+          amountMinor: 12000,
+        })
+      );
+      expect(created.currency).toBe(settings.currency);
 
       const rejected = TransitionRequisitionResponseSchema.parse(
         await api.office.requisitions.transition(officeId, created.id, {
@@ -125,6 +131,27 @@ describe("Office Financials MSW contract", () => {
       expect(rejected.requisition.rejectionReason).toBe("Out of quarterly budget");
       expect(rejected.requisition.decidedBy).not.toBeNull();
       expect(rejected.ledgerTransaction).toBeNull();
+    });
+  });
+
+  describe("edge cases", () => {
+    it("allows a wallet balance to go negative after creating an unlinked expense", async () => {
+      const officeId = firstOfficeId();
+      const wallets = await api.office.wallets.list(officeId);
+      const actorWallet = wallets.items[1] ?? wallets.items[0];
+
+      const expense = OfficeExpenseDtoSchema.parse(
+        await api.office.expenses.create(officeId, {
+          amountMinor: actorWallet.balanceMinor + 25000,
+          description: "After-hours tugboat fee",
+        })
+      );
+      expect(expense.currency).toBe(actorWallet.currency);
+
+      const updatedWallet = (await api.office.wallets.list(officeId)).items.find(
+        (w) => w.id === actorWallet.id
+      )!;
+      expect(updatedWallet.balanceMinor).toBe(-25000);
     });
   });
 
@@ -165,21 +192,89 @@ describe("Office Financials MSW contract", () => {
       expect(selfApproveRes.status).toBe(403);
       expect(ApiErrorSchema.parse(await selfApproveRes.json()).error.code).toBe("FORBIDDEN");
 
-      // expense currency mismatch against linked file -> 422
+      // client-supplied currency in create payloads -> 422 VALIDATION_ERROR (.strict())
+      const settings = await api.office.settings.get(officeId);
       const file = (await api.office.files.list(officeId)).items[0];
-      const otherCurrency = file.currency === "USD" ? "EUR" : "USD";
-      const mismatchRes = await rawRequest(`/offices/${officeId}/expenses`, {
+
+      const expenseWithCurrency = await rawRequest(`/offices/${officeId}/expenses`, {
         method: "POST",
         body: {
           fileId: file.id,
-          currency: otherCurrency,
+          currency: settings.currency,
           amountMinor: 1000,
-          description: "Wrong currency",
+          description: "Client-supplied currency",
         },
       });
-      expect(mismatchRes.status).toBe(422);
-      const err422 = ApiErrorSchema.parse(mismatchRes.body);
-      expect(err422.error.details?.[0]?.field).toBe("currency");
+      expect(expenseWithCurrency.status).toBe(422);
+      expect(ApiErrorSchema.parse(expenseWithCurrency.body).error.code).toBe(
+        OFFICE_ERROR_CODES.validationError
+      );
+
+      const reqWithCurrency = await rawRequest(`/offices/${officeId}/requisitions`, {
+        method: "POST",
+        body: {
+          purpose: "Client-supplied currency",
+          currency: settings.currency,
+          amountMinor: 1000,
+        },
+      });
+      expect(reqWithCurrency.status).toBe(422);
+      expect(ApiErrorSchema.parse(reqWithCurrency.body).error.code).toBe(
+        OFFICE_ERROR_CODES.validationError
+      );
+
+      const fileWithCurrency = await rawRequest(`/offices/${officeId}/files`, {
+        method: "POST",
+        body: {
+          fileCode: "FILE-CURR",
+          title: "Client-supplied currency",
+          currency: settings.currency,
+        },
+      });
+      expect(fileWithCurrency.status).toBe(422);
+      expect(ApiErrorSchema.parse(fileWithCurrency.body).error.code).toBe(
+        OFFICE_ERROR_CODES.validationError
+      );
+    });
+
+    it("enforces backend equality assertions when state has a forced currency mismatch", async () => {
+      const officeId = firstOfficeId();
+      const resolved = resolveOffice(getStore(), { officeId });
+      if ("response" in resolved) throw new Error("Expected resolved office state");
+      const { state } = resolved;
+
+      const mismatchCurrency = state.currency === "USD" ? "EUR" : "USD";
+      const file = state.files[0];
+      file.currency = mismatchCurrency;
+
+      const expenseMismatch = await rawRequest(`/offices/${officeId}/expenses`, {
+        method: "POST",
+        body: {
+          fileId: file.id,
+          amountMinor: 1000,
+          description: "Forced file currency mismatch",
+        },
+      });
+      expect(expenseMismatch.status).toBe(422);
+      const expenseErr = ApiErrorSchema.parse(expenseMismatch.body);
+      expect(expenseErr.error.details?.[0]?.field).toBe("currency");
+
+      // Restore file currency and force wallet mismatch on disbursement
+      file.currency = state.currency;
+      const req = state.requisitions[0];
+      await api.office.requisitions.transition(officeId, req.id, { action: "approve" });
+      const requesterWallet = state.wallets.find(
+        (w) => w.userId.toLowerCase() === req.requestedByUserId.toLowerCase()
+      )!;
+      requesterWallet.currency = mismatchCurrency;
+
+      const disburseMismatch = await rawRequest(
+        `/offices/${officeId}/requisitions/${req.id}/transition`,
+        { method: "POST", body: { action: "disburse" } }
+      );
+      expect(disburseMismatch.status).toBe(422);
+      const disburseErr = ApiErrorSchema.parse(disburseMismatch.body);
+      expect(disburseErr.error.details?.[0]?.field).toBe("currency");
     });
   });
 });

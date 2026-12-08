@@ -31,6 +31,7 @@ export {
   useUpdateOfficeClient,
   useUpdateOfficeStaff,
 } from "./hooks/office-records";
+export { useOfficeSettings, useUpdateOfficeSettings } from "./hooks/office-settings";
 export {
   useTenantOffices,
   useTenants,

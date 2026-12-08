@@ -14,7 +14,7 @@ import {
   type PaginationMeta,
   type PaginationQuery,
 } from "@/contracts";
-import type { DataStore } from "@/lib/data-store";
+import { DEFAULT_PLAN_CURRENCY, type DataStore } from "@/lib/data-store";
 import type { OfficePageId } from "@/lib/office-sections-config";
 import { errorResponse, validationErrorResponse } from "./http";
 
@@ -34,6 +34,7 @@ export interface OfficeWorkflowVersion {
 export interface OfficeMockState {
   officeId: string;
   currency: CurrencyCode;
+  settingsUpdatedAt: string;
   defaultWorkflowVersionId: string;
   workflowVersions: Map<string, OfficeWorkflowVersion>;
   files: OfficeFileDto[];
@@ -125,9 +126,7 @@ export function getOfficePageFields(
 }
 
 function seedOfficeState(db: DataStore, officeId: string): OfficeMockState {
-  const config = db.getOfficeWorkspaceConfig(officeId);
-  const parsedCurrency = CurrencyCodeSchema.safeParse(config.currencyCode?.toUpperCase());
-  const currency: CurrencyCode = parsedCurrency.success ? parsedCurrency.data : "USD";
+  const currency: CurrencyCode = CurrencyCodeSchema.parse(DEFAULT_PLAN_CURRENCY);
   const createdAt = "2026-12-01T08:00:00.000Z";
 
   const workflowId = newUuidV7();
@@ -265,6 +264,7 @@ function seedOfficeState(db: DataStore, officeId: string): OfficeMockState {
   return {
     officeId,
     currency,
+    settingsUpdatedAt: createdAt,
     defaultWorkflowVersionId: workflowVersionId,
     workflowVersions,
     files,
@@ -307,6 +307,19 @@ export function resolveOffice(
   }
 
   return { state };
+}
+
+/**
+ * True when any money record exists in the office (non-zero wallet balance, requisition,
+ * expense, or ledger transaction), locking the office currency against changes.
+ */
+export function hasOfficeMoneyRecords(state: OfficeMockState): boolean {
+  return (
+    state.wallets.some((w) => w.balanceMinor !== 0) ||
+    state.requisitions.length > 0 ||
+    state.expenses.length > 0 ||
+    state.transactions.length > 0
+  );
 }
 
 export function resolveActor(
