@@ -24,9 +24,10 @@ export const TenantLifecycleStatusSchema = z.enum([
 
 export type TenantLifecycleStatus = z.infer<typeof TenantLifecycleStatusSchema>;
 
-/** One row of `GET /api/v1/platform/tenants`. Proposed: qrew1's summary plus three fields. */
+/** One row of `GET /api/v1/platform/tenants`. Proposed: qrew1's summary plus four fields. */
 export const PlatformTenantListItemDtoSchema = PlatformTenantSummaryDtoSchema.extend({
   ownerName: z.string(),
+  ownerEmail: z.string(),
   planKey: z.string(),
   lifecycleStatus: TenantLifecycleStatusSchema,
 });
@@ -66,4 +67,84 @@ export const PlatformTenantOfficeListResponseSchema = z.array(PlatformTenantOffi
 
 export type PlatformTenantOfficeListResponse = z.infer<
   typeof PlatformTenantOfficeListResponseSchema
+>;
+
+export const TenantSlugSchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(64)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase alphanumeric with hyphens");
+
+/** `POST /api/v1/platform/tenants` */
+export const CreatePlatformTenantRequestSchema = z
+  .object({
+    name: z.string().trim().min(1).max(160),
+    slug: TenantSlugSchema.optional(),
+    ownerName: z.string().trim().min(1).max(160).optional(),
+    ownerEmail: z.string().trim().email().optional(),
+    planKey: z.string().trim().min(1).max(64).optional(),
+    lifecycleStatus: TenantLifecycleStatusSchema.optional(),
+  })
+  .strict();
+
+export type CreatePlatformTenantRequest = z.infer<typeof CreatePlatformTenantRequestSchema>;
+
+/** `PATCH /api/v1/platform/tenants/{tenantId}` */
+export const UpdatePlatformTenantRequestSchema = z
+  .object({
+    name: z.string().trim().min(1).max(160).optional(),
+    slug: TenantSlugSchema.optional(),
+    ownerName: z.string().trim().min(1).max(160).optional(),
+    ownerEmail: z.string().trim().email().optional(),
+    planKey: z.string().trim().min(1).max(64).optional(),
+    lifecycleStatus: TenantLifecycleStatusSchema.optional(),
+  })
+  .strict()
+  .superRefine((body, ctx) => {
+    if (
+      body.name === undefined &&
+      body.slug === undefined &&
+      body.ownerName === undefined &&
+      body.ownerEmail === undefined &&
+      body.planKey === undefined &&
+      body.lifecycleStatus === undefined
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Provide at least one field to update",
+      });
+    }
+  });
+
+export type UpdatePlatformTenantRequest = z.infer<typeof UpdatePlatformTenantRequestSchema>;
+
+/** `POST /api/v1/platform/tenants/{tenantId}/archive` */
+export const ArchivePlatformTenantRequestSchema = z
+  .object({
+    archived: z.boolean(),
+  })
+  .strict();
+
+export type ArchivePlatformTenantRequest = z.infer<typeof ArchivePlatformTenantRequestSchema>;
+
+/** `DELETE /api/v1/platform/tenants/{tenantId}` */
+export const DeletePlatformTenantResponseSchema = z.object({
+  deleted: z.literal(true),
+  id: UuidV7Schema,
+});
+
+export type DeletePlatformTenantResponse = z.infer<typeof DeletePlatformTenantResponseSchema>;
+
+/** `POST /api/v1/platform/tenants/{tenantId}/offices` */
+export const CreatePlatformTenantOfficeRequestSchema = z
+  .object({
+    name: z.string().trim().min(1).max(160),
+    slug: TenantSlugSchema.optional(),
+    location: z.string().trim().max(200).optional(),
+  })
+  .strict();
+
+export type CreatePlatformTenantOfficeRequest = z.infer<
+  typeof CreatePlatformTenantOfficeRequestSchema
 >;

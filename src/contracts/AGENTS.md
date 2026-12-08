@@ -70,7 +70,12 @@ Proposed upstream in [qrew1#9](https://github.com/shahriarkhansakib/qrew1/issues
 | Endpoint | Response | Errors | Permission |
 | :--- | :--- | :--- | :--- |
 | `GET /api/v1/platform/tenants` | `PlatformTenantListItemDto[]` (bare array), every tenant in store order | 403 | `platform:tenants:read` |
+| `POST /api/v1/platform/tenants` (proposed) | 201 `PlatformTenantListItemDto` | 422 `VALIDATION_ERROR`, 403, 409 `TENANT_SLUG_CONFLICT` | `platform:tenants:manage` |
+| `PATCH /api/v1/platform/tenants/{tenantId}` (proposed) | 200 `PlatformTenantListItemDto` | 422 `VALIDATION_ERROR`, 403, 404 `TENANT_NOT_FOUND`, 409 `TENANT_SLUG_CONFLICT` | `platform:tenants:manage` |
+| `POST /api/v1/platform/tenants/{tenantId}/archive` (proposed) | 200 `PlatformTenantListItemDto` | 422 `VALIDATION_ERROR`, 403, 404 `TENANT_NOT_FOUND` | `platform:tenants:manage` |
+| `DELETE /api/v1/platform/tenants/{tenantId}` (proposed) | 200 `DeletePlatformTenantResponse` (archive & 0 offices only) | 422 `VALIDATION_ERROR`, 403, 404 `TENANT_NOT_FOUND`, 409 `TENANT_NOT_ARCHIVED` / `TENANT_NOT_EMPTY` | `platform:tenants:manage` |
 | `GET /api/v1/platform/tenants/{tenantId}/offices` (proposed) | `PlatformTenantOfficeDto[]` | 422 `VALIDATION_ERROR` (`tenantId` not a UUIDv7), 403, 404 `TENANT_NOT_FOUND` | `platform:tenants:read` |
+| `POST /api/v1/platform/tenants/{tenantId}/offices` (proposed) | 201 `PlatformTenantOfficeDto` | 422 `VALIDATION_ERROR`, 403, 404 `TENANT_NOT_FOUND`, 409 `TENANT_ARCHIVED` / `OFFICE_SLUG_CONFLICT` | `platform:tenants:manage` |
 
 ### Account Hub & Tenant Portal (Issue #82)
 

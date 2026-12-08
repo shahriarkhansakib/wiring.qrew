@@ -9,6 +9,12 @@
     "qrew/no-ad-hoc-tokens": 23,
     "scale-unlimited/declaration-strict-value": 96
   },
+  "src/features/platform/PlatformArchiveView.module.css": {
+    "qrew/known-tokens": 2
+  },
+  "src/features/platform/PlatformModals.module.css": {
+    "qrew/known-tokens": 1
+  },
   "src/features/qrewflow/qrewflow.css": {
     "color-no-hex": 94,
     "declaration-property-value-disallowed-list": 4,

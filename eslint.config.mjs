@@ -166,23 +166,6 @@ const eslintConfig = defineConfig([
       ],
     },
   },
-  {
-    // Temporary All Tenants bridge (#16): it may use `useQrewStore` until its actions move to
-    // API mutations. Delete this block together with the file.
-    files: ["src/features/platform/legacy-tenant-actions.tsx"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            DATA_STORE_RESTRICTION,
-            { ...STORE_PROVIDER_RESTRICTION, allowImportNames: ["useQrewStore"] },
-            SEED_DATA_RESTRICTION,
-          ],
-        },
-      ],
-    },
-  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

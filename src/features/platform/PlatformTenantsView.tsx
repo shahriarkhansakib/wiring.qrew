@@ -2,18 +2,23 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   isApiError,
+  useArchiveTenant,
   useTenantOffices,
   useTenants,
   type ApiError,
 } from "@/api";
+import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import type { PlatformTenantListItemDto, PlatformTenantOfficeDto } from "@/contracts";
 import { StatusBadge } from "@/components/ui/Badges";
 import { QrewIcon } from "@/components/ui/Icons";
-import { Alert, Button, Input, Select, Skeleton } from "@/components/ui";
+import { Alert, Button, ConfirmDialog, Input, Select, Skeleton } from "@/components/ui";
 import { routes } from "@/lib/routes";
-import { useLegacyTenantActions } from "./legacy-tenant-actions";
+import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
+import { CreateOfficeModal, CreateTenantModal, EditTenantModal } from "./TenantFormModals";
+import { OwnerProfileModal } from "./TenantInfoAndDeleteModals";
 
 /**
  * Platform → All Tenants. Reads only the API (`useTenants`, `useTenantOffices`); row actions
@@ -118,8 +123,18 @@ function QueryErrorAlert({
 }
 
 export function PlatformTenantsView() {
+  const router = useRouter();
+  const { showToast } = useUiFeedback();
   const tenantsQuery = useTenants();
-  const actions = useLegacyTenantActions();
+  const archiveMutation = useArchiveTenant();
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [editingTenant, setEditingTenant] = useState<PlatformTenantListItemDto | null>(null);
+  const [profileTenant, setProfileTenant] = useState<PlatformTenantListItemDto | null>(null);
+  const [creatingOfficeTenant, setCreatingOfficeTenant] =
+    useState<PlatformTenantListItemDto | null>(null);
+  const [suspendingTenant, setSuspendingTenant] = useState<PlatformTenantListItemDto | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("All");
@@ -163,6 +178,22 @@ export function PlatformTenantsView() {
     });
   };
 
+  const handleConfirmSuspend = async () => {
+    if (!suspendingTenant) return;
+    setActionError(null);
+    try {
+      await archiveMutation.mutateAsync({
+        tenantId: suspendingTenant.id,
+        body: { archived: true },
+      });
+      showToast(`Organization "${suspendingTenant.name}" suspended and moved to Archive.`, "info");
+      setSuspendingTenant(null);
+      router.push(routes.platform("archive"));
+    } catch (err) {
+      setActionError(isApiError(err) ? err.message : "Failed to suspend organization.");
+    }
+  };
+
   const renderList = () => {
     if (tenantsQuery.isPending) {
       return <TenantListSkeleton />;
@@ -189,7 +220,7 @@ export function PlatformTenantsView() {
           <Button
             size="sm"
             leftIcon={<QrewIcon name="plus" />}
-            onClick={actions.openCreateTenant}
+            onClick={() => setCreateOpen(true)}
           >
             Create Tenant
           </Button>
@@ -267,7 +298,7 @@ export function PlatformTenantsView() {
             leftIcon={<QrewIcon name="plus" />}
             onClick={(e) => {
               e.stopPropagation();
-              actions.openCreateOffice(t);
+              setCreatingOfficeTenant(t);
             }}
           >
             Add Office
@@ -277,7 +308,11 @@ export function PlatformTenantsView() {
     }
 
     return filteredOffices.map((off) => {
-      const configHref = actions.officeConfigHref(t.id, off.id);
+      const configHref = routes.officeConfig(
+        t.slug as TenantSlug,
+        off.slug as OfficeSlug,
+        "overview"
+      );
       return (
         <div className="tree-office-item" key={off.id}>
           <div className="tree-col-identity">
@@ -412,7 +447,7 @@ export function PlatformTenantsView() {
               title={`View profile details of ${t.ownerName || "the owner"}`}
               onClick={(e) => {
                 e.stopPropagation();
-                actions.openOwnerProfile(t);
+                setProfileTenant(t);
               }}
             >
               {t.ownerName || "Not assigned"}
@@ -456,7 +491,7 @@ export function PlatformTenantsView() {
               aria-label="Edit Organization"
               onClick={(e) => {
                 e.stopPropagation();
-                actions.openEditTenant(t);
+                setEditingTenant(t);
               }}
             >
               <QrewIcon name="edit" />
@@ -470,7 +505,7 @@ export function PlatformTenantsView() {
               aria-label="Suspend Organization"
               onClick={(e) => {
                 e.stopPropagation();
-                actions.suspendTenant(t);
+                setSuspendingTenant(t);
               }}
             >
               <QrewIcon name="pause" />
@@ -509,12 +544,16 @@ export function PlatformTenantsView() {
           <Button
             id="btn-create-tenant"
             leftIcon={<QrewIcon name="plus" />}
-            onClick={actions.openCreateTenant}
+            onClick={() => setCreateOpen(true)}
           >
             Create Tenant
           </Button>
         </div>
       </div>
+
+      {actionError ? (
+        <Alert variant="danger" title="Action failed" description={actionError} />
+      ) : null}
 
       <div className="tree-view-wrapper">
         <div className="tree-toolbar">
@@ -551,6 +590,40 @@ export function PlatformTenantsView() {
 
         {renderList()}
       </div>
+
+      {createOpen ? (
+        <CreateTenantModal open={createOpen} onClose={() => setCreateOpen(false)} />
+      ) : null}
+
+      {editingTenant ? (
+        <EditTenantModal tenant={editingTenant} onClose={() => setEditingTenant(null)} />
+      ) : null}
+
+      {profileTenant ? (
+        <OwnerProfileModal tenant={profileTenant} onClose={() => setProfileTenant(null)} />
+      ) : null}
+
+      {creatingOfficeTenant ? (
+        <CreateOfficeModal
+          tenant={creatingOfficeTenant}
+          onClose={() => setCreatingOfficeTenant(null)}
+        />
+      ) : null}
+
+      <ConfirmDialog
+        open={Boolean(suspendingTenant)}
+        onClose={() => setSuspendingTenant(null)}
+        title="Suspend Organization"
+        description={
+          suspendingTenant
+            ? `Are you sure you want to suspend organization "${suspendingTenant.name}"? Suspended organizations are moved to the Archive and cannot access operational workspaces.`
+            : ""
+        }
+        confirmLabel="Suspend & Move to Archive"
+        variant="danger"
+        loading={archiveMutation.isPending}
+        onConfirm={handleConfirmSuspend}
+      />
     </>
   );
 }

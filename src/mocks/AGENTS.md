@@ -42,7 +42,7 @@ Add these to the **page** URL (handlers read `window.location.search` on each re
 | File | What |
 | :--- | :--- |
 | [`handlers/index.ts`](handlers/index.ts) | All handlers; the delay / error handler ([`handlers/controls.ts`](handlers/controls.ts)) stays first and the 404 catch-all ([`handlers/not-found.ts`](handlers/not-found.ts)) stays last |
-| [`handlers/platform-tenants.ts`](handlers/platform-tenants.ts) | `GET /platform/tenants`, `GET /platform/tenants/{tenantId}/offices` |
+| [`handlers/platform-tenants.ts`](handlers/platform-tenants.ts) | `GET/POST /platform/tenants`, `PATCH/DELETE /platform/tenants/{tenantId}`, `POST /platform/tenants/{tenantId}/archive`, `GET/POST /platform/tenants/{tenantId}/offices` |
 | [`handlers/subscription-plans.ts`](handlers/subscription-plans.ts) | The plans API: list, get, tenants on a plan, create, update, delete, reset (rules in `src/contracts/AGENTS.md`) |
 | [`handlers/workflows.ts`](handlers/workflows.ts) | Office-scoped QrewFlow folders, workflow graphs, and publish versioning backed by `DataStore` (`workflowWorkspaces`, persisted in `localStorage`) and synced with `office-state.ts` (`workflowVersions`) |
 | [`handlers/office-config.ts`](handlers/office-config.ts) | `GET /api/v1/offices/:officeId/config` and `POST /api/v1/offices/:officeId/config/clear-renamed-fields` — serves published configured page fields and clears renamed field keys from office records |

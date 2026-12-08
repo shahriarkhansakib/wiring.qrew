@@ -69,6 +69,7 @@ export function toPlatformTenantListItem(tenant: TenantWithCounts): PlatformTena
     officeCount: tenant.officeCount,
     createdAt: toIsoTimestamp(tenant.createdAt),
     ownerName: tenant.ownerName ?? "",
+    ownerEmail: tenant.ownerEmail ?? "",
     planKey: tenant.plan ?? "",
     lifecycleStatus,
   };
