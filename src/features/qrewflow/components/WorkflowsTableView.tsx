@@ -3,6 +3,7 @@
 import { Copy, Pencil, Workflow } from "lucide-react";
 import { Button } from "@/components/ui";
 import type { WorkflowFile, WorkflowFolder } from "@/features/qrewflow/types/workflow";
+import styles from "./WorkflowsTableView.module.css";
 
 interface WorkflowsTableViewProps {
   workflows: WorkflowFile[];
@@ -30,38 +31,38 @@ export function WorkflowsTableView({
   formatLastUpdated,
 }: WorkflowsTableViewProps) {
   return (
-    <section className="qrew-table-page">
-      <div className="qrew-table-container">
-        <div className="qrew-table-header">
-          <h1 className="qrew-table-title">Workflows</h1>
-          <p className="qrew-table-subtitle">Manage lifecycle workflows and open a graph to edit it.</p>
+    <section className={styles.page}>
+      <div className={styles.container}>
+        <div className={styles.header}>
+          <h1 className={styles.title}>Workflows</h1>
+          <p className={styles.subtitle}>Manage lifecycle workflows and open a graph to edit it.</p>
         </div>
 
         {isLoading ? (
-          <div className="qrew-table-state" role="status">
+          <div className={styles.stateBox} role="status">
             Loading office workflows...
           </div>
         ) : errorMessage ? (
-          <div className="qrew-table-state" role="alert">
+          <div className={styles.stateBox} role="alert">
             <p>{errorMessage}</p>
             <Button type="button" variant="secondary" size="sm" onClick={onRetry}>
               Retry
             </Button>
           </div>
         ) : (
-          <div className="qrew-table-card">
-            <div className="qrew-table-scroll">
-              <table className="qrew-table">
+          <div className={styles.card}>
+            <div className={styles.scroll}>
+              <table className={styles.table}>
                 <thead>
-                  <tr className="qrew-table-head-row">
-                    <th scope="col" className="qrew-th-first">Workflow</th>
-                    <th scope="col" className="qrew-th">Status</th>
-                    <th scope="col" className="qrew-th">Last updated</th>
-                    <th scope="col" className="qrew-th">States</th>
-                    <th scope="col" className="qrew-th-right">Actions</th>
+                  <tr className={styles.headRow}>
+                    <th scope="col" className={styles.thFirst}>Workflow</th>
+                    <th scope="col" className={styles.th}>Status</th>
+                    <th scope="col" className={styles.th}>Last updated</th>
+                    <th scope="col" className={styles.th}>States</th>
+                    <th scope="col" className={styles.thRight}>Actions</th>
                   </tr>
                 </thead>
-                <tbody className="qrew-tbody">
+                <tbody className={styles.tbody}>
                   {workflows.map((workflow) => (
                     <tr
                       key={workflow.id}
@@ -74,24 +75,32 @@ export function WorkflowsTableView({
                           onOpenWorkflow(workflow.id);
                         }
                       }}
-                      className="qrew-tr"
+                      className={styles.row}
                     >
-                      <th scope="row" className="qrew-td-title">
-                        <span className="qrew-wf-name">{workflow.name}</span>
-                        <span className="qrew-wf-folder">
+                      <th scope="row" className={styles.tdTitle}>
+                        <span className={styles.wfName}>{workflow.name}</span>
+                        <span className={styles.wfFolder}>
                           {folders.find((folder) => folder.id === workflow.folderId)?.name ?? "Workspace"}
                         </span>
                       </th>
-                      <td className="qrew-td">
-                        <span className={workflow.published ? "qrew-status-published" : "qrew-status-draft"}>
-                          <span className={workflow.published ? "qrew-dot-published" : "qrew-dot-draft"} />
+                      <td className={styles.td}>
+                        <span
+                          className={`${styles.statusBadge} ${
+                            workflow.published ? styles.statusPublished : styles.statusDraft
+                          }`}
+                        >
+                          <span
+                            className={`${styles.dot} ${
+                              workflow.published ? styles.dotPublished : styles.dotDraft
+                            }`}
+                          />
                           {workflow.published ? "Published" : "Draft"}
                         </span>
                       </td>
-                      <td className="qrew-td-meta">{formatLastUpdated(workflow.updatedAt)}</td>
-                      <td className="qrew-td-meta">{workflow.nodes.length}</td>
-                      <td className="qrew-td">
-                        <div className="qrew-row-actions">
+                      <td className={styles.tdMeta}>{formatLastUpdated(workflow.updatedAt)}</td>
+                      <td className={styles.tdMeta}>{workflow.nodes.length}</td>
+                      <td className={styles.td}>
+                        <div className={styles.rowActions}>
                           <Button
                             type="button"
                             iconOnly
@@ -132,7 +141,7 @@ export function WorkflowsTableView({
                               event.stopPropagation();
                               onDeleteWorkflow(workflow.id);
                             }}
-                            className="qrew-icon-danger"
+                            className={styles.iconDanger}
                           >
                             <span aria-hidden="true">×</span>
                           </Button>
@@ -142,10 +151,10 @@ export function WorkflowsTableView({
                   ))}
                   {workflows.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="qrew-empty-cell">
-                        <Workflow size={24} className="qrew-empty-icon" />
-                        <p className="qrew-empty-title">No workflows yet</p>
-                        <p className="qrew-empty-subtitle">Create a workflow to start designing a lifecycle.</p>
+                      <td colSpan={5} className={styles.emptyCell}>
+                        <Workflow size={24} className={styles.emptyIcon} />
+                        <p className={styles.emptyTitle}>No workflows yet</p>
+                        <p className={styles.emptySubtitle}>Create a workflow to start designing a lifecycle.</p>
                       </td>
                     </tr>
                   )}

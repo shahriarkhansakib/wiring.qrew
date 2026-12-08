@@ -9,12 +9,6 @@
     "qrew/no-ad-hoc-tokens": 23,
     "scale-unlimited/declaration-strict-value": 96
   },
-  "src/features/qrewflow/qrewflow-views.css": {
-    "color-no-hex": 2,
-    "declaration-property-value-disallowed-list": 1,
-    "qrew/known-tokens": 5,
-    "scale-unlimited/declaration-strict-value": 54
-  },
   "src/features/qrewflow/qrewflow.css": {
     "color-no-hex": 94,
     "declaration-property-value-disallowed-list": 4,
