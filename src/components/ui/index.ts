@@ -19,10 +19,32 @@ export {
   type ConfirmDialogVariant,
 } from "./confirm-dialog";
 export {
+  DataTable,
+  type DataTableColumn,
+  type DataTableProps,
+  type DataTableRenderContext,
+} from "./DataTable";
+export {
+  createEmptyFilterState,
+  filterDataTableRows,
+  getDataTableCellText,
+  hasActiveDataTableFilters,
+  isEmptyCellValue,
+  processDataTableRows,
+  sortDataTableRows,
+  splitHighlightSegments,
+  type DataTableEngineColumn,
+  type DataTableFilterState,
+  type DataTableSortDirection,
+  type DataTableSortState,
+  type HighlightSegment,
+} from "./data-table-engine";
+export {
   DescriptionList,
   type DescriptionListItem,
   type DescriptionListProps,
 } from "./description-list";
+
 export { Drawer, type DrawerProps } from "./drawer";
 export {
   DropdownMenu,

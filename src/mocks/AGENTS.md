@@ -35,7 +35,7 @@ Add these to the **page** URL (handlers read `window.location.search` on each re
 | `?mock_error_times=1` | Fail only the first N matching requests, so Retry recovers |
 | `?mock_empty=1` | List endpoints return no items (paginated lists keep correct `meta`), to see empty states |
 
-403 comes only from `mock_error`: there is no real access control yet (#3).
+403 comes only from `mock_error` (plus requisition self-approval in [`handlers/office-requisitions.ts`](handlers/office-requisitions.ts)): permissions and own-wallet scope are not enforced by the mock; the backend must enforce every permission key and scope rule in [`src/contracts/AGENTS.md`](../contracts/AGENTS.md) (#3).
 
 ## Files
 
