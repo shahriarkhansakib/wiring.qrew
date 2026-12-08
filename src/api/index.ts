@@ -3,7 +3,35 @@
 export { API_MODE, type ApiMode } from "./config";
 export { api } from "./endpoints";
 export { ApiError, isApiError, CLIENT_ERROR_CODES, type ApiErrorDetail } from "./errors";
-export { queryKeys } from "./query-keys";
+export { queryKeys, officeKeys } from "./query-keys";
+export {
+  useAdvanceOfficeFileStage,
+  useArchiveOfficeFile,
+  useCreateOfficeFile,
+  useOfficeFile,
+  useOfficeFiles,
+  useUpdateOfficeFile,
+} from "./hooks/office-files";
+export {
+  useArchiveOfficeExpense,
+  useCreateOfficeExpense,
+  useCreateOfficeRequisition,
+  useOfficeExpenses,
+  useOfficeRequisitions,
+  useOfficeWalletTransactions,
+  useOfficeWallets,
+  useTransitionOfficeRequisition,
+  useUpdateOfficeRequisitionAmount,
+} from "./hooks/office-financials";
+export {
+  useArchiveOfficeClient,
+  useCreateOfficeClient,
+  useOfficeClients,
+  useOfficeStaffs,
+  useUpdateOfficeClient,
+  useUpdateOfficeStaff,
+} from "./hooks/office-records";
+export { useOfficeSettings, useUpdateOfficeSettings } from "./hooks/office-settings";
 export {
   useTenantOffices,
   useTenants,

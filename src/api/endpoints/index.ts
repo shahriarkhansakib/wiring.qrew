@@ -1,3 +1,7 @@
+import { officeFilesApi } from "./office-files";
+import { officeFinancialsApi } from "./office-financials";
+import { officeRecordsApi } from "./office-records";
+import { officeSettingsApi } from "./office-settings";
 import { platformTenantsApi } from "./platform-tenants";
 import { subscriptionPlansApi } from "./subscription-plans";
 
@@ -6,5 +10,11 @@ export const api = {
   platform: {
     tenants: platformTenantsApi,
     subscriptionPlans: subscriptionPlansApi,
+  },
+  office: {
+    settings: officeSettingsApi,
+    files: officeFilesApi,
+    ...officeFinancialsApi,
+    ...officeRecordsApi,
   },
 };
