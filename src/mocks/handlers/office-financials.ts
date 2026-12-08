@@ -22,6 +22,7 @@ import {
   resolveActor,
   resolveOffice,
   searchParams,
+  type OfficeMockState,
 } from "../office-state";
 
 const OFFICE_BASE = "*/api/v1/offices/:officeId";
@@ -36,6 +37,50 @@ function syncStaffBalance(
   if (staff) {
     staff.walletBalanceMinor = balanceMinor;
     staff.updatedAt = updatedAt;
+  }
+}
+
+/**
+ * Applies a debit ("expense") or credit ("expense_reversal") effect for an expense against the
+ * spender's wallet, ledger, and any linked file's `totalExpensesMinor`.
+ */
+function applyExpenseLedgerEffect(
+  state: OfficeMockState,
+  wallet: OfficeWalletDto,
+  expense: OfficeExpenseDto,
+  mode: "apply" | "reverse",
+  occurredAt: string
+) {
+  const isReverse = mode === "reverse";
+  wallet.balanceMinor += isReverse ? expense.amountMinor : -expense.amountMinor;
+  wallet.updatedAt = occurredAt;
+  syncStaffBalance(state.staffs, wallet.userId, wallet.balanceMinor, occurredAt);
+
+  state.transactions.unshift({
+    id: newUuidV7(),
+    officeId: state.officeId,
+    walletId: wallet.id,
+    userId: wallet.userId,
+    type: isReverse ? "credit" : "debit",
+    currency: expense.currency,
+    amountMinor: expense.amountMinor,
+    balanceAfterMinor: wallet.balanceMinor,
+    description: isReverse
+      ? `Reversal for archived expense ${expense.recordNo}`
+      : `Expense ${expense.recordNo}: ${expense.description}`,
+    referenceType: isReverse ? "expense_reversal" : "expense",
+    referenceId: expense.id,
+    occurredAt,
+  });
+
+  if (expense.fileId) {
+    const file = state.files.find((f) => f.id.toLowerCase() === expense.fileId!.toLowerCase());
+    if (file) {
+      file.totalExpensesMinor = isReverse
+        ? Math.max(0, file.totalExpensesMinor - expense.amountMinor)
+        : file.totalExpensesMinor + expense.amountMinor;
+      file.updatedAt = occurredAt;
+    }
   }
 }
 
@@ -93,9 +138,9 @@ export const officeFinancialHandlers = [
     }
 
     const actor = resolveActor(request, state);
-    const wallet: OfficeWalletDto | undefined =
-      state.wallets.find((w) => w.userId.toLowerCase() === actor.userId.toLowerCase()) ??
-      state.wallets[0];
+    const wallet: OfficeWalletDto | undefined = state.wallets.find(
+      (w) => w.userId.toLowerCase() === actor.userId.toLowerCase()
+    );
     if (!wallet) return errorResponse(404, CODES.walletNotFound, "Staff wallet not found");
     if (state.currency !== wallet.currency) {
       return errorResponse(422, CODES.validationError, "Request validation failed", [
@@ -107,10 +152,6 @@ export const officeFinancialHandlers = [
     }
 
     const now = nowIso();
-    wallet.balanceMinor -= parsedBody.data.amountMinor;
-    wallet.updatedAt = now;
-    syncStaffBalance(state.staffs, wallet.userId, wallet.balanceMinor, now);
-
     const expense: OfficeExpenseDto = {
       id: newUuidV7(),
       officeId: state.officeId,
@@ -128,26 +169,7 @@ export const officeFinancialHandlers = [
       createdAt: now,
     };
     state.expenses.unshift(expense);
-
-    if (file) {
-      file.totalExpensesMinor += parsedBody.data.amountMinor;
-      file.updatedAt = now;
-    }
-
-    state.transactions.unshift({
-      id: newUuidV7(),
-      officeId: state.officeId,
-      walletId: wallet.id,
-      userId: wallet.userId,
-      type: "debit",
-      currency: expense.currency,
-      amountMinor: expense.amountMinor,
-      balanceAfterMinor: wallet.balanceMinor,
-      description: `Expense ${expense.recordNo}: ${expense.description}`,
-      referenceType: "expense",
-      referenceId: expense.id,
-      occurredAt: now,
-    });
+    applyExpenseLedgerEffect(state, wallet, expense, "apply", now);
 
     notifyMockDbChanged();
     return HttpResponse.json(expense, { status: 201 });
@@ -175,39 +197,19 @@ export const officeFinancialHandlers = [
     if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
 
     const nextStatus = parsedBody.data.archived ? "archived" : "active";
-    if (expense.lifecycleStatus !== nextStatus && nextStatus === "archived") {
-      const now = nowIso();
+    if (expense.lifecycleStatus !== nextStatus) {
       const wallet = resolved.state.wallets.find(
         (w) => w.userId.toLowerCase() === expense.spentByUserId.toLowerCase()
       );
-      if (wallet) {
-        wallet.balanceMinor += expense.amountMinor;
-        wallet.updatedAt = now;
-        syncStaffBalance(resolved.state.staffs, wallet.userId, wallet.balanceMinor, now);
-        resolved.state.transactions.unshift({
-          id: newUuidV7(),
-          officeId: resolved.state.officeId,
-          walletId: wallet.id,
-          userId: wallet.userId,
-          type: "credit",
-          currency: expense.currency,
-          amountMinor: expense.amountMinor,
-          balanceAfterMinor: wallet.balanceMinor,
-          description: `Reversal for archived expense ${expense.recordNo}`,
-          referenceType: "expense_reversal",
-          referenceId: expense.id,
-          occurredAt: now,
-        });
-      }
-      if (expense.fileId) {
-        const file = resolved.state.files.find(
-          (f) => f.id.toLowerCase() === expense.fileId!.toLowerCase()
-        );
-        if (file) {
-          file.totalExpensesMinor = Math.max(0, file.totalExpensesMinor - expense.amountMinor);
-          file.updatedAt = now;
-        }
-      }
+      if (!wallet) return errorResponse(404, CODES.walletNotFound, "Staff wallet not found");
+
+      applyExpenseLedgerEffect(
+        resolved.state,
+        wallet,
+        expense,
+        nextStatus === "archived" ? "reverse" : "apply",
+        nowIso()
+      );
     }
 
     expense.lifecycleStatus = nextStatus;
