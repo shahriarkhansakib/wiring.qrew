@@ -4,6 +4,7 @@ import { officeRecordsApi } from "./office-records";
 import { officeSettingsApi } from "./office-settings";
 import { platformTenantsApi } from "./platform-tenants";
 import { subscriptionPlansApi } from "./subscription-plans";
+import { workflowsApi } from "./workflows";
 
 /** Typed endpoint functions, grouped the way the `/api/v1` paths are. */
 export const api = {
@@ -16,5 +17,8 @@ export const api = {
     files: officeFilesApi,
     ...officeFinancialsApi,
     ...officeRecordsApi,
+  },
+  offices: {
+    workflows: workflowsApi,
   },
 };

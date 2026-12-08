@@ -13,8 +13,14 @@ import {
   type XYPosition,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { AlignHorizontalDistributeCenter, Check, Pencil, Plus, Trash2 } from "lucide-react";
+import { AlignHorizontalDistributeCenter } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  EdgeContextMenu,
+  NodeContextMenu,
+  type EdgeContextMenuState,
+  type NodeContextMenuState,
+} from "@/features/qrewflow/components/CanvasContextMenus";
 import {
   CanvasInteractionContext,
   type PendingConnectionSource,
@@ -51,18 +57,6 @@ interface WorkflowCanvasProps {
   onUpdateEdgeLabel: (edgeId: string, label: string) => void;
   onDeleteNode: (nodeId: string) => void;
   onInsertNodeOnEdge: (edgeId: string) => void;
-}
-
-interface NodeContextMenuState {
-  nodeId: string;
-  x: number;
-  y: number;
-}
-
-interface EdgeContextMenuState {
-  edgeId: string;
-  x: number;
-  y: number;
 }
 
 function CanvasInner(props: WorkflowCanvasProps) {
@@ -429,147 +423,42 @@ function CanvasInner(props: WorkflowCanvasProps) {
           <Controls position="bottom-left" showInteractive={false} />
       </ReactFlow>
       {nodeContextMenu && (
-        <div
-          ref={nodeContextMenuRef}
-          role="menu"
-          aria-label="State actions"
-          className="fixed z-[10000] w-56 rounded-lg border border-slate-200 bg-white p-2 text-slate-700 shadow-xl"
-          style={{ left: nodeContextMenu.x, top: nodeContextMenu.y }}
-          onContextMenu={(event) => event.preventDefault()}
-        >
-          {isRenamingNode ? (
-            <form onSubmit={saveContextNodeName} className="space-y-2">
-              <label className="block text-[10px] font-semibold text-slate-500" htmlFor="rename-state-label">Rename state</label>
-              <input
-                id="rename-state-label"
-                autoFocus
-                value={renameValue}
-                onChange={(event) => setRenameValue(event.target.value)}
-                className="h-8 w-full rounded-md border border-slate-200 px-2 text-[11px] outline-none focus:border-blue-400"
-              />
-              <div className="flex justify-end gap-1">
-                <button type="button" onClick={() => setIsRenamingNode(false)} className="rounded px-2 py-1 text-[10px] text-slate-500 hover:bg-slate-100">Cancel</button>
-                <button type="submit" disabled={!renameValue.trim()} className="flex items-center gap-1 rounded bg-blue-600 px-2 py-1 text-[10px] font-semibold text-white hover:bg-blue-700 disabled:opacity-50"><Check size={11} /> Save</button>
-              </div>
-            </form>
-          ) : (
-            <>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => setIsRenamingNode(true)}
-                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11px] hover:bg-slate-100"
-              >
-                <Pencil size={12} /> Rename state
-              </button>
-              <div className="my-1 border-t border-slate-100" />
-              <p className="px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-slate-400">State type</p>
-              {(["initial", "intermediate", "final"] as const).map((type) => {
-                const node = props.nodes.find((item) => item.id === nodeContextMenu.nodeId);
-                return (
-                  <button
-                    key={type}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={node?.data.type === type}
-                    onClick={() => updateContextNodeType(type)}
-                    className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-[11px] capitalize hover:bg-slate-100"
-                  >
-                    {type}
-                    {node?.data.type === type && <Check size={12} className="text-blue-600" />}
-                  </button>
-                );
-              })}
-              <div className="my-1 border-t border-slate-100" />
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  props.onDeleteNode(nodeContextMenu.nodeId);
-                  setNodeContextMenu(null);
-                }}
-                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11px] font-medium text-rose-600 hover:bg-rose-50"
-              >
-                <Trash2 size={12} /> Delete node
-              </button>
-            </>
-          )}
-        </div>
+        <NodeContextMenu
+          menu={nodeContextMenu}
+          menuRef={nodeContextMenuRef}
+          nodes={props.nodes}
+          isRenaming={isRenamingNode}
+          renameValue={renameValue}
+          onRenameValueChange={setRenameValue}
+          onStartRename={() => setIsRenamingNode(true)}
+          onCancelRename={() => setIsRenamingNode(false)}
+          onSaveRename={saveContextNodeName}
+          onUpdateType={updateContextNodeType}
+          onDeleteNode={(nodeId) => {
+            props.onDeleteNode(nodeId);
+            setNodeContextMenu(null);
+          }}
+        />
       )}
       {edgeContextMenu && (
-        <div
-          ref={edgeContextMenuRef}
-          role="menu"
-          aria-label="Connection actions"
-          className="fixed z-[10000] w-56 rounded-lg border border-slate-200 bg-white p-2 text-slate-700 shadow-xl"
-          style={{ left: edgeContextMenu.x, top: edgeContextMenu.y }}
-          onContextMenu={(event) => event.preventDefault()}
-        >
-          {isRenamingEdge ? (
-            <form onSubmit={saveContextEdgeName} className="space-y-2">
-              <label className="block text-[10px] font-semibold text-slate-500" htmlFor="rename-edge-label">
-                Edit line name
-              </label>
-              <input
-                id="rename-edge-label"
-                autoFocus
-                value={edgeRenameValue}
-                onChange={(event) => setEdgeRenameValue(event.target.value)}
-                className="h-8 w-full rounded-md border border-slate-200 px-2 text-[11px] outline-none focus:border-blue-400"
-              />
-              <div className="flex justify-end gap-1">
-                <button
-                  type="button"
-                  onClick={() => setIsRenamingEdge(false)}
-                  className="rounded px-2 py-1 text-[10px] text-slate-500 hover:bg-slate-100"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={!edgeRenameValue.trim()}
-                  className="flex items-center gap-1 rounded bg-blue-600 px-2 py-1 text-[10px] font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-                >
-                  <Check size={11} /> Save
-                </button>
-              </div>
-            </form>
-          ) : (
-            <>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => setIsRenamingEdge(true)}
-                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11px] hover:bg-slate-100"
-              >
-                <Pencil size={12} /> Edit Line Name
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  onInsertNodeOnEdge(edgeContextMenu.edgeId);
-                  setEdgeContextMenu(null);
-                }}
-                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11px] text-blue-700 hover:bg-blue-50"
-              >
-                <Plus size={12} /> Add a State
-              </button>
-              <div className="my-1 border-t border-slate-100" />
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  onDeleteEdge(edgeContextMenu.edgeId);
-                  setEdgeContextMenu(null);
-                }}
-                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11px] font-medium text-rose-600 hover:bg-rose-50"
-              >
-                <Trash2 size={12} /> Delete Line
-              </button>
-            </>
-          )}
-        </div>
+        <EdgeContextMenu
+          menu={edgeContextMenu}
+          menuRef={edgeContextMenuRef}
+          isRenaming={isRenamingEdge}
+          renameValue={edgeRenameValue}
+          onRenameValueChange={setEdgeRenameValue}
+          onStartRename={() => setIsRenamingEdge(true)}
+          onCancelRename={() => setIsRenamingEdge(false)}
+          onSaveRename={saveContextEdgeName}
+          onInsertNode={(edgeId) => {
+            onInsertNodeOnEdge(edgeId);
+            setEdgeContextMenu(null);
+          }}
+          onDeleteEdge={(edgeId) => {
+            onDeleteEdge(edgeId);
+            setEdgeContextMenu(null);
+          }}
+        />
       )}
     </div>
     </CanvasInteractionContext.Provider>

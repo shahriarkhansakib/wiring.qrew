@@ -20,6 +20,7 @@ import type {
   TenantMember,
   User,
 } from "./tenancy";
+import type { WorkflowWorkspaceBucket } from "./workflows";
 
 export * from "./shared";
 export * from "./tenancy";
@@ -27,6 +28,7 @@ export * from "./access";
 export * from "./organisation";
 export * from "./office-config";
 export * from "./billing";
+export * from "./workflows";
 
 export interface PlatformStateData {
   currentUser: CurrentUser;
@@ -47,4 +49,5 @@ export interface PlatformStateData {
   premadeDeliverables: PremadeDeliverable[];
   invoiceTemplates: InvoiceTemplate[];
   subscriptionPlans?: SubscriptionPlan[];
+  workflowWorkspaces?: Record<string, WorkflowWorkspaceBucket>;
 }
