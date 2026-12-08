@@ -64,6 +64,10 @@ export const officeKeys = {
 };
 
 export const queryKeys = {
+  auth: {
+    all: ["auth"] as const,
+    demoPresets: () => ["auth", "demo-presets"] as const,
+  },
   account: {
     all: ["account"] as const,
     me: () => ["account", "me"] as const,

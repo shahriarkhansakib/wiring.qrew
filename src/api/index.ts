@@ -11,6 +11,7 @@ export {
   useTenantAuditLogs,
   useTenantPortalSummary,
 } from "./hooks/account";
+export { useDemoAuthPresets, useSignIn, useSignUp } from "./hooks/auth";
 export {
   useAdvanceOfficeFileStage,
   useArchiveOfficeFile,
