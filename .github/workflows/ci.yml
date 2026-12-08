@@ -63,4 +63,9 @@ jobs:
         run: pnpm test
 
       - name: Build
-        run: pnpm build
+        run: |
+          set -o pipefail
+          pnpm build 2>&1 | tee "${{ runner.temp }}/next-build.log"
+
+      - name: Check build warnings
+        run: node scripts/check-build-warnings.mjs "${{ runner.temp }}/next-build.log"
