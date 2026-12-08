@@ -13,9 +13,11 @@ builds on the one before. The `task` skill still runs the issue (branch, plan, c
 2. **`src/api` hooks.** Add endpoints and hooks (`src/api/AGENTS.md`) and mock handlers with their
    contract test (`src/mocks/AGENTS.md`). The screen stops using `useQrewStore`, `data-store` and `seed-data`.
 3. **States.** Loading, empty and error states, using the mock backend's delay and error injection.
-4. **Primitives and tokens.** Replace raw controls and inline styles with `@/components/ui`
-   primitives, layout primitives (where they exist) and tokens. Drive this screen's entries in
-   `eslint-suppressions.json` to 0 (`pnpm lint:prune`).
+4. **Primitives and tokens.** Replace raw controls, repeated layout blocks, and inline styles
+   with `@/components/ui` primitives (`Stack`, `Grid`, `PageHeader`, `Toolbar`, `Section`,
+   `DescriptionList`, `EmptyState`, plus controls/surfaces; `AppShell` owns the outer page
+   container) and tokens. Drive this screen's entries in `eslint-suppressions.json` to 0
+   (`pnpm lint:prune`).
 5. **Global CSS.** Delete the screen's rules from `src/styles/`. Most should not move anywhere; keep
    only what is specific to the screen, in a CSS Module next to its component. Then run
    `pnpm lint:css:baseline`, and drop a deleted file from `scripts/check-global-styles.mjs`.
