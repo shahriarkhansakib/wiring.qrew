@@ -82,11 +82,11 @@ export const officeFinancialHandlers = [
     if (parsedBody.data.fileId) {
       file = state.files.find((f) => f.id.toLowerCase() === parsedBody.data.fileId!.toLowerCase());
       if (!file) return errorResponse(404, CODES.fileNotFound, "Office file not found");
-      if (parsedBody.data.currency !== file.currency) {
+      if (state.currency !== file.currency) {
         return errorResponse(422, CODES.validationError, "Request validation failed", [
           {
             field: "currency",
-            message: `Expense currency (${parsedBody.data.currency}) does not match file currency (${file.currency})`,
+            message: `Office currency (${state.currency}) does not match file currency (${file.currency})`,
           },
         ]);
       }
@@ -97,6 +97,14 @@ export const officeFinancialHandlers = [
       state.wallets.find((w) => w.userId.toLowerCase() === actor.userId.toLowerCase()) ??
       state.wallets[0];
     if (!wallet) return errorResponse(404, CODES.walletNotFound, "Staff wallet not found");
+    if (state.currency !== wallet.currency) {
+      return errorResponse(422, CODES.validationError, "Request validation failed", [
+        {
+          field: "currency",
+          message: `Office currency (${state.currency}) does not match wallet currency (${wallet.currency})`,
+        },
+      ]);
+    }
 
     const now = nowIso();
     wallet.balanceMinor -= parsedBody.data.amountMinor;
@@ -111,7 +119,7 @@ export const officeFinancialHandlers = [
       spentByName: wallet.staffName,
       fileId: file?.id ?? null,
       fileLabel: file?.fileCode ?? null,
-      currency: parsedBody.data.currency,
+      currency: state.currency,
       amountMinor: parsedBody.data.amountMinor,
       description: parsedBody.data.description,
       lifecycleStatus: "active",

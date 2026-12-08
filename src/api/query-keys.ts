@@ -15,6 +15,10 @@ import type {
  */
 export const officeKeys = {
   all: (officeId: string) => ["offices", officeId] as const,
+  settings: {
+    all: (officeId: string) => ["offices", officeId, "settings"] as const,
+    detail: (officeId: string) => ["offices", officeId, "settings", "detail"] as const,
+  },
   files: {
     all: (officeId: string) => ["offices", officeId, "files"] as const,
     list: (officeId: string, query: Partial<ListOfficeFilesQuery> = {}) =>

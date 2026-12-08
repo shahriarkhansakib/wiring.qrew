@@ -4,6 +4,7 @@ import { officeFileHandlers } from "./office-files";
 import { officeFinancialHandlers } from "./office-financials";
 import { officeRecordHandlers } from "./office-records";
 import { officeRequisitionHandlers } from "./office-requisitions";
+import { officeSettingsHandlers } from "./office-settings";
 import { platformTenantHandlers } from "./platform-tenants";
 import { subscriptionPlanHandlers } from "./subscription-plans";
 
@@ -19,5 +20,6 @@ export const handlers = [
   ...officeRequisitionHandlers,
   ...officeFinancialHandlers,
   ...officeRecordHandlers,
+  ...officeSettingsHandlers,
   ...notFoundHandlers,
 ];

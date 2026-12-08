@@ -60,11 +60,6 @@ export const officeRequisitionHandlers = [
     if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
 
     const { state } = resolved;
-    if (parsedBody.data.currency !== state.currency) {
-      return errorResponse(422, CODES.validationError, "Request validation failed", [
-        { field: "currency", message: `Requisition currency must match office currency (${state.currency})` },
-      ]);
-    }
 
     let fileLabel: string | null = null;
     if (parsedBody.data.fileId) {
@@ -86,7 +81,7 @@ export const officeRequisitionHandlers = [
       fileId: parsedBody.data.fileId ?? null,
       fileLabel,
       purpose: parsedBody.data.purpose,
-      currency: parsedBody.data.currency,
+      currency: state.currency,
       amountMinor: parsedBody.data.amountMinor,
       status: "pending",
       decidedBy: null,
