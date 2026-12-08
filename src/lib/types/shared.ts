@@ -44,6 +44,7 @@ export interface ExpenseRecord {
   file: string;
   description: string;
   archived: boolean;
+  archivedAt?: string;
 }
 
 export interface DetailsModalEntry {
