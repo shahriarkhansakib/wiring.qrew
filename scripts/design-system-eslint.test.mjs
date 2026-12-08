@@ -295,25 +295,15 @@ describe("data-layer import rule", () => {
       }
     });
 
-    it("lets the All Tenants bridge use the store hook but not the data store", async () => {
-      const bridge = "src/features/platform/legacy-tenant-actions.tsx";
-      expect(await lintImport(STORE_HOOK_IMPORT, bridge)).toEqual([]);
-      expect(await lintImport(DATA_STORE_IMPORT, bridge)).toHaveLength(1);
-      expect(
-        await lintImport(
-          'export { getSharedDataStore } from "@/components/providers/StoreProvider";',
-          bridge,
-        ),
-      ).toHaveLength(1);
-    });
-
     it("keeps migrated screens out of the suppressions baseline", () => {
       const suppressions = JSON.parse(
         fs.readFileSync(path.join(REPO_ROOT, "eslint-suppressions.json"), "utf8"),
       );
       const migrated = [
         "PlatformTenantsView.tsx",
-        "legacy-tenant-actions.tsx",
+        "PlatformArchiveView.tsx",
+        "TenantFormModals.tsx",
+        "TenantInfoAndDeleteModals.tsx",
         "PlansEntitlementsView.tsx",
         "PlanModals.tsx",
         "PlanTenantsPanel.tsx",

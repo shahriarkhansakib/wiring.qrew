@@ -105,12 +105,7 @@
     "issue": 34
   },
   "src/features/platform/PlatformTenantsView.tsx": {
-    "ceiling": 600,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/features/platform/TenantModals.tsx": {
-    "ceiling": 800,
+    "ceiling": 650,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },

@@ -164,22 +164,6 @@
       "count": 117
     }
   },
-  "src/features/platform/PlatformArchiveView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 28
-    }
-  },
-  "src/features/platform/TenantModals.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 74
-    }
-  },
   "src/features/profile/ProfileView.tsx": {
     "no-restricted-imports": {
       "count": 1
@@ -268,9 +252,6 @@
     },
     "no-restricted-syntax": {
       "count": 14
-    },
-    "qrew/import-boundaries": {
-      "count": 1
     }
   },
   "src/features/tenant/TenantOverviewView.tsx": {
@@ -279,9 +260,6 @@
     },
     "no-restricted-syntax": {
       "count": 10
-    },
-    "qrew/import-boundaries": {
-      "count": 1
     }
   },
   "src/features/tenant/TenantRolesView.tsx": {

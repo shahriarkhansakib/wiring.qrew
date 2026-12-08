@@ -41,8 +41,13 @@ export {
 } from "./hooks/office-records";
 export { useOfficeSettings, useUpdateOfficeSettings } from "./hooks/office-settings";
 export {
+  useArchiveTenant,
+  useCreateTenant,
+  useCreateTenantOffice,
+  useDeleteTenant,
   useTenantOffices,
   useTenants,
+  useUpdateTenant,
   type TenantOfficesResult,
   type TenantOfficesState,
 } from "./hooks/platform-tenants";

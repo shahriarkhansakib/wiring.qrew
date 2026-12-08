@@ -6,7 +6,7 @@ import { useQrewStore } from "@/components/providers/StoreProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { RoleBadge, StatusBadge } from "@/components/ui/Badges";
 import { QrewIcon } from "@/components/ui/Icons";
-import { EditTenantModalContent } from "@/features/platform/TenantModals";
+import { EditTenantModalContent } from "./TenantWorkspaceModals";
 import { routes } from "@/lib/routes";
 import { TenantNotFoundCard } from "./TenantNotFoundCard";
 
