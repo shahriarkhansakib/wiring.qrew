@@ -18,6 +18,9 @@ const nextConfig: NextConfig = {
     root: process.cwd(),
     rules: {
       "*.css": {
+        // Exclude CSS Modules so Next.js handles them instead of @tailwindcss/turbopack (`as: "*.css"`
+        // compiles them as global CSS, breaks `:global(...)`, and makes module exports `undefined`).
+        condition: { not: { path: "*.module.css" } },
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
       },

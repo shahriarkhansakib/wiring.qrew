@@ -1,6 +1,7 @@
 // @upstream pending
 // PROPOSED ADDITIONS TO qrew1 — Office Files & QrewFlow workflow stage contracts.
-// Listed in src/contracts/AGENTS.md.
+// Currency comes from GET /api/v1/offices/{officeId}/settings and is stamped by the server
+// on every new file (never sent by clients). Listed in src/contracts/AGENTS.md.
 import { z } from "zod";
 import {
   PaginationQuerySchema,
@@ -56,7 +57,7 @@ export const OfficeFileDtoSchema = z.object({
   stageEnteredAt: IsoDateTimeSchema,
   /** Soft-archive lifecycle status; archived files are read-only (409 OFFICE_RECORD_ARCHIVED). */
   lifecycleStatus: OfficeRecordLifecycleStatusSchema,
-  /** Aggregated expense balance in integer minor units of `currency`. */
+  /** Office ISO 4217 currency stamped from office settings, and aggregated expense balance in integer minor units. */
   currency: CurrencyCodeSchema,
   totalExpensesMinor: MinorAmountSchema,
   /** Dynamic fields defined by the office's `files` page config. */
@@ -89,6 +90,10 @@ export const PaginatedOfficeFilesResponseSchema = createPaginatedResponseSchema(
 
 export type PaginatedOfficeFilesResponse = z.infer<typeof PaginatedOfficeFilesResponseSchema>;
 
+/**
+ * `POST /api/v1/offices/{officeId}/files`.
+ * Omits `currency`: the server stamps the office currency from office settings (`.strict()` rejects client-supplied `currency` with 422).
+ */
 export const CreateOfficeFileRequestSchema = z
   .object({
     fileCode: z.string().trim().min(1).max(64),

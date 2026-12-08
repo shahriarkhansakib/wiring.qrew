@@ -89,6 +89,9 @@ are visible.
 - No colored/highlighted left borders (`border-left: 3px solid ...`) anywhere in the UI.
 - A PR that grows `eslint-suppressions.json` or `stylelint-baseline.json` is a **blocker**; new
   violations must be fixed, and fixed violations must prune/update the baseline.
+- If the diff touches `src/components/shell/`, `src/styles/`, any `*.module.css`, or `next.config.ts`,
+  `pnpm test:smoke` must be run and light, dark, and `375px` screenshots attached to the PR
+  (**should-fix** if missing).
 
 ## Tests
 
