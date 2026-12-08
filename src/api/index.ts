@@ -55,6 +55,8 @@ export {
   type PlanTenantsResult,
   type PlanTenantsState,
 } from "./hooks/subscription-plans";
+export { useOfficeConfig } from "./hooks/office-config";
+export { getOfficeConfig } from "./endpoints/office-config";
 export {
   useCreateWorkflow,
   useCreateWorkflowFolder,

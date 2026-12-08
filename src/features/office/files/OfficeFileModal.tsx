@@ -8,8 +8,8 @@ import type {
   OfficeConfiguredFields,
   OfficeConfiguredFieldValue,
   OfficeFileDto,
+  OfficePageFieldConfigDto,
 } from "@/contracts";
-import type { OfficeFieldConfig } from "@/lib/office-sections-config";
 import { ConfiguredFieldsInputs, extractApiErrors } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
 
@@ -18,7 +18,7 @@ interface OfficeFileModalProps {
   officeId: string;
   file: OfficeFileDto | null;
   clients: readonly OfficeClientDto[];
-  fieldConfigs: readonly OfficeFieldConfig[];
+  fieldConfigs: readonly OfficePageFieldConfigDto[];
   onClose: () => void;
 }
 
@@ -48,9 +48,7 @@ export function OfficeFileModal({
 
   const activeMutation = isEdit ? updateMutation : createMutation;
   const { fieldErrors, formError } = extractApiErrors(activeMutation.error);
-  const dynamicFieldConfigs = fieldConfigs.filter(
-    (f) => !["fileCode", "title", "clientName", "status"].includes(f.key)
-  );
+  const dynamicFieldConfigs = fieldConfigs.filter((f) => !f.isSystem);
 
   const handleFieldChange = (key: string, value: OfficeConfiguredFieldValue) => {
     setFields((prev) => ({ ...prev, [key]: value }));
@@ -58,24 +56,28 @@ export function OfficeFileModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isEdit && file) {
-      await updateMutation.mutateAsync({
-        fileId: file.id,
-        body: {
+    try {
+      if (isEdit && file) {
+        await updateMutation.mutateAsync({
+          fileId: file.id,
+          body: {
+            title: title.trim(),
+            clientId: clientId || null,
+            ...(Object.keys(fields).length > 0 ? { fields } : {}),
+          },
+        });
+      } else {
+        await createMutation.mutateAsync({
+          fileCode: fileCode.trim(),
           title: title.trim(),
           clientId: clientId || null,
-          ...(Object.keys(fields).length > 0 ? { fields } : {}),
-        },
-      });
-    } else {
-      await createMutation.mutateAsync({
-        fileCode: fileCode.trim(),
-        title: title.trim(),
-        clientId: clientId || null,
-        fields,
-      });
+          fields,
+        });
+      }
+      onClose();
+    } catch {
+      // surfaced via activeMutation.error
     }
-    onClose();
   };
 
   const handleAdvanceStage = async () => {

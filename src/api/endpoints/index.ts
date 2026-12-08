@@ -1,4 +1,5 @@
 import { accountApi } from "./account";
+import { officeConfigApi } from "./office-config";
 import { officeFilesApi } from "./office-files";
 import { officeFinancialsApi } from "./office-financials";
 import { officeRecordsApi } from "./office-records";
@@ -15,6 +16,7 @@ export const api = {
     subscriptionPlans: subscriptionPlansApi,
   },
   office: {
+    config: officeConfigApi,
     settings: officeSettingsApi,
     files: officeFilesApi,
     ...officeFinancialsApi,

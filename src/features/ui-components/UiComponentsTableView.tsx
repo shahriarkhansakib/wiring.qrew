@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
-import { Button } from "@/components/ui";
+import { Button, splitHighlightSegments } from "@/components/ui";
 import { QrewIcon } from "@/components/ui/Icons";
 import { DETAILS_MODAL_DATA, INITIAL_EXPENSES } from "@/lib/seed-data";
 import type { DetailsModalEntry, ExpenseRecord } from "@/lib/types";
@@ -50,28 +50,18 @@ function createColRecord<T>(value: T): Record<ColKey, T> {
 
 function renderHighlightedText(text: string, queries: string[]): React.ReactNode {
   if (!text) return "";
-  const validQueries = queries
-    .filter((q) => q && typeof q === "string" && q.trim().length > 0)
-    .map((q) => q.trim())
-    .sort((a, b) => b.length - a.length);
+  const segments = splitHighlightSegments(text, queries);
+  if (segments.length === 1 && !segments[0]?.match) return text;
 
-  if (validQueries.length === 0) return text;
-
-  const escaped = validQueries.map((q) => q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
-  const regex = new RegExp(`(${escaped})`, "gi");
-  const parts = text.split(regex);
-
-  return parts.map((part, idx) => {
-    const isMatch = validQueries.some((q) => q.toLowerCase() === part.toLowerCase());
-    if (isMatch) {
-      return (
-        <mark key={idx} className="search-highlight">
-          {part}
-        </mark>
-      );
-    }
-    return <React.Fragment key={idx}>{part}</React.Fragment>;
-  });
+  return segments.map((segment, idx) =>
+    segment.match ? (
+      <mark key={idx} className="search-highlight">
+        {segment.text}
+      </mark>
+    ) : (
+      <React.Fragment key={idx}>{segment.text}</React.Fragment>
+    )
+  );
 }
 
 export function UiComponentsTableView({

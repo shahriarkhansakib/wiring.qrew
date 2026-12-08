@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import {
   useArchiveOfficeFile,
   useOfficeClients,
+  useOfficeConfig,
   useOfficeFiles,
   useOfficeSettings,
 } from "@/api";
@@ -17,8 +18,11 @@ import {
 } from "@/components/ui";
 import type { OfficeFileDto, OfficeRecordLifecycleStatus } from "@/contracts";
 import { formatMoney } from "@/lib/money";
-import { createDefaultOfficeWorkspaceConfig } from "@/lib/office-sections-config";
-import { OfficeQueryErrorAlert, extractApiErrors } from "../office-ui-helpers";
+import {
+  OfficeQueryErrorAlert,
+  buildConfiguredFieldColumns,
+  extractApiErrors,
+} from "../office-ui-helpers";
 import styles from "../office-views.module.css";
 import { OfficeFileModal } from "./OfficeFileModal";
 
@@ -34,13 +38,14 @@ export function OfficeFilesView({ officeId }: { officeId: string }) {
     lifecycleStatus,
     ...(search.trim() ? { search: search.trim() } : {}),
   });
+  const configQuery = useOfficeConfig(officeId);
   const settingsQuery = useOfficeSettings(officeId);
   const clientsQuery = useOfficeClients(officeId, { lifecycleStatus: "active" });
   const archiveMutation = useArchiveOfficeFile(officeId);
 
   const fieldConfigs = useMemo(
-    () => createDefaultOfficeWorkspaceConfig(officeId).pages.files.fields,
-    [officeId]
+    () => (configQuery.data?.pages.files ?? []).filter((f) => !f.isSystem),
+    [configQuery.data]
   );
 
   const handleToggleArchive = async (file: OfficeFileDto) => {
@@ -108,6 +113,7 @@ export function OfficeFilesView({ officeId }: { officeId: string }) {
       sortValue: (row) => row.totalExpensesMinor,
       render: (row, ctx) => ctx.highlight(formatMoney(row.totalExpensesMinor, row.currency)),
     },
+    ...buildConfiguredFieldColumns<OfficeFileDto>(fieldConfigs, (row) => row.fields),
     {
       key: "actions",
       header: "Actions",
@@ -156,6 +162,7 @@ export function OfficeFilesView({ officeId }: { officeId: string }) {
         </div>
         <Button
           variant="primary"
+          disabled={configQuery.isPending || configQuery.isError}
           onClick={() => {
             setEditingFile(null);
             setModalOpen(true);
@@ -178,7 +185,13 @@ export function OfficeFilesView({ officeId }: { officeId: string }) {
 
       {actionError ? <Alert variant="danger" title="Action failed" description={actionError} /> : null}
 
-      {filesQuery.isError ? (
+      {configQuery.isError ? (
+        <OfficeQueryErrorAlert
+          title="Failed to load office field configuration"
+          error={configQuery.error}
+          onRetry={() => configQuery.refetch()}
+        />
+      ) : filesQuery.isError ? (
         <OfficeQueryErrorAlert error={filesQuery.error} onRetry={() => filesQuery.refetch()} />
       ) : (
         <DataTable
@@ -191,7 +204,7 @@ export function OfficeFilesView({ officeId }: { officeId: string }) {
           columns={columns}
           rows={filesQuery.data?.items ?? []}
           rowKey={(row) => row.id}
-          isLoading={filesQuery.isPending}
+          isLoading={filesQuery.isPending || configQuery.isPending}
           emptyTitle={`No ${lifecycleStatus} files`}
           emptyDescription="Create a file to start tracking QrewFlow stages and expenses."
         />

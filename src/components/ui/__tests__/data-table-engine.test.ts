@@ -105,7 +105,7 @@ describe("DataTable engine & component", () => {
       ]);
     });
 
-    it("detects active filters and uses rowKey as a deterministic sort tiebreak", () => {
+    it("matches exact cell values via exactFilters and detects active filters with rowKey tiebreak", () => {
       expect(hasActiveDataTableFilters(createEmptyFilterState())).toBe(false);
       expect(
         hasActiveDataTableFilters({
@@ -113,6 +113,25 @@ describe("DataTable engine & component", () => {
           excludeFilters: { name: "Alpha" },
         })
       ).toBe(true);
+      expect(
+        hasActiveDataTableFilters({
+          ...createEmptyFilterState(),
+          exactFilters: { code: "EXP-001" },
+        })
+      ).toBe(true);
+
+      const exactMatched = filterDataTableRows(
+        [
+          { id: "1", code: "EXP-001", name: "One", amount: 10, note: null },
+          { id: "2", code: "EXP-0010", name: "Ten", amount: 20, note: null },
+        ],
+        SAMPLE_ENGINE_COLS,
+        {
+          ...createEmptyFilterState(),
+          exactFilters: { code: "EXP-001" },
+        }
+      );
+      expect(exactMatched.map((r) => r.id)).toEqual(["1"]);
 
       const tiedRows: SampleRow[] = [
         { id: "row-b", code: "SAME", name: "Beta", amount: 100, note: "ok" },

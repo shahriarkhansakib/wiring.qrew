@@ -160,7 +160,6 @@ export function createDefaultOfficeWorkspaceConfig(officeId: string): OfficeWork
             showInTable: true,
             showInForm: true,
             showInDetails: true,
-            isSystem: true,
           },
           {
             key: "address",
@@ -170,7 +169,6 @@ export function createDefaultOfficeWorkspaceConfig(officeId: string): OfficeWork
             showInTable: true,
             showInForm: true,
             showInDetails: true,
-            isSystem: true,
           },
           {
             key: "phone",
@@ -180,7 +178,6 @@ export function createDefaultOfficeWorkspaceConfig(officeId: string): OfficeWork
             showInTable: true,
             showInForm: true,
             showInDetails: true,
-            isSystem: true,
           },
         ],
         actions: {
@@ -477,7 +474,7 @@ export function createDefaultOfficeWorkspaceConfig(officeId: string): OfficeWork
           { key: "fileCode", label: "File Code", type: "text", required: true, showInTable: true, showInForm: true, showInDetails: true, isSystem: true },
           { key: "title", label: "Title", type: "text", required: true, showInTable: true, showInForm: true, showInDetails: true, isSystem: true },
           { key: "clientName", label: "Client", type: "text", required: true, showInTable: true, showInForm: true, showInDetails: true, isSystem: true },
-          { key: "billingTerms", label: "Billing Terms", type: "text", required: false, showInTable: true, showInForm: true, showInDetails: true, isSystem: true },
+          { key: "billingTerms", label: "Billing Terms", type: "text", required: false, showInTable: true, showInForm: true, showInDetails: true },
           { key: "status", label: "Status", type: "select", required: true, showInTable: true, showInForm: true, showInDetails: true, isSystem: true },
         ],
         actions: {
