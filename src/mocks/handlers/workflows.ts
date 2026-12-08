@@ -5,154 +5,261 @@ import {
   RenameWorkflowFolderRequestSchema,
   SaveWorkflowGraphRequestSchema,
   UpdateWorkflowRequestSchema,
+  WORKFLOW_ERROR_CODES as CODES,
+  WorkflowFolderRouteParamsSchema,
+  WorkflowRouteParamsSchema,
   type WorkflowWorkspaceResponse,
 } from "@/contracts";
-import { workflowsStore } from "@/lib/store/workflows";
+import {
+  createWorkflow,
+  createWorkflowFolder,
+  deleteWorkflow,
+  deleteWorkflowFolder,
+  getWorkflow,
+  getWorkflowWorkspace,
+  publishWorkflow,
+  renameWorkflowFolder,
+  saveWorkflowGraph,
+  updateWorkflow,
+} from "@/lib/store/workflows";
+import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
-
-function getOfficeId(params: Record<string, string | readonly string[] | undefined>): string | null {
-  const raw = params.officeId;
-  return typeof raw === "string" && raw.trim().length > 0 ? raw : null;
-}
+import { parseJsonBody, resolveOffice, syncPublishedWorkflowVersion } from "../office-state";
 
 export const workflowHandlers = [
   http.get("*/api/v1/offices/:officeId/workflows", ({ params }) => {
-    const officeId = getOfficeId(params);
-    if (!officeId) return errorResponse(404, "OFFICE_NOT_FOUND", "Office not found");
+    const db = getMockDb();
+    const resolved = resolveOffice(db, params);
+    if ("response" in resolved) return resolved.response;
 
     if (currentMockControls().empty) {
       const empty: WorkflowWorkspaceResponse = { folders: [], workflows: [] };
       return HttpResponse.json(empty);
     }
 
-    return HttpResponse.json(workflowsStore.getWorkspace(officeId));
+    return HttpResponse.json(getWorkflowWorkspace(db, resolved.state.officeId));
   }),
 
   http.post("*/api/v1/offices/:officeId/workflow-folders", async ({ params, request }) => {
-    const officeId = getOfficeId(params);
-    if (!officeId) return errorResponse(404, "OFFICE_NOT_FOUND", "Office not found");
+    const db = getMockDb();
+    const resolved = resolveOffice(db, params);
+    if ("response" in resolved) return resolved.response;
 
-    const json = await request.json().catch(() => null);
-    const parsed = CreateWorkflowFolderRequestSchema.safeParse(json);
+    const json = await parseJsonBody(request);
+    if ("response" in json) return json.response;
+
+    const parsed = CreateWorkflowFolderRequestSchema.safeParse(json.body);
     if (!parsed.success) return validationErrorResponse(parsed.error, "Invalid folder payload");
 
-    return HttpResponse.json(workflowsStore.createFolder(officeId, parsed.data), { status: 201 });
+    const result = createWorkflowFolder(db, resolved.state.officeId, parsed.data);
+    if (!result.ok) {
+      return errorResponse(404, CODES.folderNotFound, "Parent workflow folder not found");
+    }
+
+    notifyMockDbChanged();
+    return HttpResponse.json(result.folder, { status: 201 });
   }),
 
   http.patch("*/api/v1/offices/:officeId/workflow-folders/:folderId", async ({ params, request }) => {
-    const officeId = getOfficeId(params);
-    const folderId = typeof params.folderId === "string" ? params.folderId : "";
-    if (!officeId || !folderId) return errorResponse(404, "FOLDER_NOT_FOUND", "Folder not found");
+    const db = getMockDb();
+    const resolved = resolveOffice(db, params);
+    if ("response" in resolved) return resolved.response;
 
-    const json = await request.json().catch(() => null);
-    const parsed = RenameWorkflowFolderRequestSchema.safeParse(json);
+    const parsedParams = WorkflowFolderRouteParamsSchema.safeParse({
+      officeId: params.officeId,
+      folderId: params.folderId,
+    });
+    if (!parsedParams.success) return validationErrorResponse(parsedParams.error);
+
+    const json = await parseJsonBody(request);
+    if ("response" in json) return json.response;
+
+    const parsed = RenameWorkflowFolderRequestSchema.safeParse(json.body);
     if (!parsed.success) return validationErrorResponse(parsed.error, "Invalid folder name");
 
-    const updated = workflowsStore.renameFolder(officeId, folderId, parsed.data.name);
-    if (!updated) return errorResponse(404, "FOLDER_NOT_FOUND", "Folder not found");
+    const updated = renameWorkflowFolder(
+      db,
+      resolved.state.officeId,
+      parsedParams.data.folderId,
+      parsed.data.name,
+    );
+    if (!updated) return errorResponse(404, CODES.folderNotFound, "Workflow folder not found");
+
+    notifyMockDbChanged();
     return HttpResponse.json(updated);
   }),
 
   http.delete("*/api/v1/offices/:officeId/workflow-folders/:folderId", ({ params }) => {
-    const officeId = getOfficeId(params);
-    const folderId = typeof params.folderId === "string" ? params.folderId : "";
-    if (!officeId || !folderId) return errorResponse(404, "FOLDER_NOT_FOUND", "Folder not found");
+    const db = getMockDb();
+    const resolved = resolveOffice(db, params);
+    if ("response" in resolved) return resolved.response;
 
-    const deleted = workflowsStore.deleteFolder(officeId, folderId);
-    if (!deleted) return errorResponse(404, "FOLDER_NOT_FOUND", "Folder not found");
+    const parsedParams = WorkflowFolderRouteParamsSchema.safeParse({
+      officeId: params.officeId,
+      folderId: params.folderId,
+    });
+    if (!parsedParams.success) return validationErrorResponse(parsedParams.error);
+
+    const result = deleteWorkflowFolder(db, resolved.state.officeId, parsedParams.data.folderId);
+    if (!result.ok) {
+      if (result.code === "FOLDER_NOT_EMPTY") {
+        return errorResponse(
+          409,
+          CODES.folderNotEmpty,
+          "Workflow folder cannot be deleted while it contains workflows or subfolders",
+        );
+      }
+      return errorResponse(404, CODES.folderNotFound, "Workflow folder not found");
+    }
+
+    notifyMockDbChanged();
     return new HttpResponse(null, { status: 204 });
   }),
 
   http.post("*/api/v1/offices/:officeId/workflows", async ({ params, request }) => {
-    const officeId = getOfficeId(params);
-    if (!officeId) return errorResponse(404, "OFFICE_NOT_FOUND", "Office not found");
+    const db = getMockDb();
+    const resolved = resolveOffice(db, params);
+    if ("response" in resolved) return resolved.response;
 
-    const json = await request.json().catch(() => null);
-    const parsed = CreateWorkflowRequestSchema.safeParse(json);
+    const json = await parseJsonBody(request);
+    if ("response" in json) return json.response;
+
+    const parsed = CreateWorkflowRequestSchema.safeParse(json.body);
     if (!parsed.success) return validationErrorResponse(parsed.error, "Invalid workflow payload");
 
-    return HttpResponse.json(workflowsStore.createWorkflow(officeId, parsed.data), { status: 201 });
+    const result = createWorkflow(db, resolved.state.officeId, parsed.data);
+    if (!result.ok) {
+      return errorResponse(404, CODES.folderNotFound, "Workflow folder not found");
+    }
+
+    notifyMockDbChanged();
+    return HttpResponse.json(result.workflow, { status: 201 });
   }),
 
   http.get("*/api/v1/offices/:officeId/workflows/:workflowId", ({ params }) => {
-    const officeId = getOfficeId(params);
-    const workflowId = typeof params.workflowId === "string" ? params.workflowId : "";
-    if (!officeId || !workflowId) {
-      return errorResponse(404, "WORKFLOW_NOT_FOUND", "Workflow not found");
-    }
+    const db = getMockDb();
+    const resolved = resolveOffice(db, params);
+    if ("response" in resolved) return resolved.response;
 
-    const workflow = workflowsStore.getWorkflow(officeId, workflowId);
-    if (!workflow) return errorResponse(404, "WORKFLOW_NOT_FOUND", "Workflow not found");
+    const parsedParams = WorkflowRouteParamsSchema.safeParse({
+      officeId: params.officeId,
+      workflowId: params.workflowId,
+    });
+    if (!parsedParams.success) return validationErrorResponse(parsedParams.error);
+
+    const workflow = getWorkflow(db, resolved.state.officeId, parsedParams.data.workflowId);
+    if (!workflow) return errorResponse(404, CODES.workflowNotFound, "Workflow not found");
     return HttpResponse.json(workflow);
   }),
 
   http.patch("*/api/v1/offices/:officeId/workflows/:workflowId", async ({ params, request }) => {
-    const officeId = getOfficeId(params);
-    const workflowId = typeof params.workflowId === "string" ? params.workflowId : "";
-    if (!officeId || !workflowId) {
-      return errorResponse(404, "WORKFLOW_NOT_FOUND", "Workflow not found");
-    }
+    const db = getMockDb();
+    const resolved = resolveOffice(db, params);
+    if ("response" in resolved) return resolved.response;
 
-    const json = await request.json().catch(() => null);
-    const parsed = UpdateWorkflowRequestSchema.safeParse(json);
+    const parsedParams = WorkflowRouteParamsSchema.safeParse({
+      officeId: params.officeId,
+      workflowId: params.workflowId,
+    });
+    if (!parsedParams.success) return validationErrorResponse(parsedParams.error);
+
+    const json = await parseJsonBody(request);
+    if ("response" in json) return json.response;
+
+    const parsed = UpdateWorkflowRequestSchema.safeParse(json.body);
     if (!parsed.success) return validationErrorResponse(parsed.error, "Invalid workflow update");
 
-    const updated = workflowsStore.updateWorkflow(officeId, workflowId, parsed.data);
-    if (!updated) return errorResponse(404, "WORKFLOW_NOT_FOUND", "Workflow not found");
-    return HttpResponse.json(updated);
+    const result = updateWorkflow(
+      db,
+      resolved.state.officeId,
+      parsedParams.data.workflowId,
+      parsed.data,
+    );
+    if (!result.ok) {
+      if (result.code === "FOLDER_NOT_FOUND") {
+        return errorResponse(404, CODES.folderNotFound, "Workflow folder not found");
+      }
+      return errorResponse(404, CODES.workflowNotFound, "Workflow not found");
+    }
+
+    notifyMockDbChanged();
+    return HttpResponse.json(result.workflow);
   }),
 
   http.delete("*/api/v1/offices/:officeId/workflows/:workflowId", ({ params }) => {
-    const officeId = getOfficeId(params);
-    const workflowId = typeof params.workflowId === "string" ? params.workflowId : "";
-    if (!officeId || !workflowId) {
-      return errorResponse(404, "WORKFLOW_NOT_FOUND", "Workflow not found");
-    }
+    const db = getMockDb();
+    const resolved = resolveOffice(db, params);
+    if ("response" in resolved) return resolved.response;
 
-    const deleted = workflowsStore.deleteWorkflow(officeId, workflowId);
-    if (!deleted) return errorResponse(404, "WORKFLOW_NOT_FOUND", "Workflow not found");
+    const parsedParams = WorkflowRouteParamsSchema.safeParse({
+      officeId: params.officeId,
+      workflowId: params.workflowId,
+    });
+    if (!parsedParams.success) return validationErrorResponse(parsedParams.error);
+
+    const deleted = deleteWorkflow(db, resolved.state.officeId, parsedParams.data.workflowId);
+    if (!deleted) return errorResponse(404, CODES.workflowNotFound, "Workflow not found");
+
+    notifyMockDbChanged();
     return new HttpResponse(null, { status: 204 });
   }),
 
   http.put("*/api/v1/offices/:officeId/workflows/:workflowId/graph", async ({ params, request }) => {
-    const officeId = getOfficeId(params);
-    const workflowId = typeof params.workflowId === "string" ? params.workflowId : "";
-    if (!officeId || !workflowId) {
-      return errorResponse(404, "WORKFLOW_NOT_FOUND", "Workflow not found");
-    }
+    const db = getMockDb();
+    const resolved = resolveOffice(db, params);
+    if ("response" in resolved) return resolved.response;
 
-    const json = await request.json().catch(() => null);
-    const parsed = SaveWorkflowGraphRequestSchema.safeParse(json);
+    const parsedParams = WorkflowRouteParamsSchema.safeParse({
+      officeId: params.officeId,
+      workflowId: params.workflowId,
+    });
+    if (!parsedParams.success) return validationErrorResponse(parsedParams.error);
+
+    const json = await parseJsonBody(request);
+    if ("response" in json) return json.response;
+
+    const parsed = SaveWorkflowGraphRequestSchema.safeParse(json.body);
     if (!parsed.success) return validationErrorResponse(parsed.error, "Invalid graph payload");
 
-    const updated = workflowsStore.saveWorkflowGraph(officeId, workflowId, parsed.data);
-    if (!updated) return errorResponse(404, "WORKFLOW_NOT_FOUND", "Workflow not found");
+    const updated = saveWorkflowGraph(
+      db,
+      resolved.state.officeId,
+      parsedParams.data.workflowId,
+      parsed.data,
+    );
+    if (!updated) return errorResponse(404, CODES.workflowNotFound, "Workflow not found");
+
+    notifyMockDbChanged();
     return HttpResponse.json(updated);
   }),
 
   http.post("*/api/v1/offices/:officeId/workflows/:workflowId/publish", ({ params }) => {
-    const officeId = getOfficeId(params);
-    const workflowId = typeof params.workflowId === "string" ? params.workflowId : "";
-    if (!officeId || !workflowId) {
-      return errorResponse(404, "WORKFLOW_NOT_FOUND", "Workflow not found");
-    }
+    const db = getMockDb();
+    const resolved = resolveOffice(db, params);
+    if ("response" in resolved) return resolved.response;
 
-    const result = workflowsStore.publishWorkflow(officeId, workflowId);
+    const parsedParams = WorkflowRouteParamsSchema.safeParse({
+      officeId: params.officeId,
+      workflowId: params.workflowId,
+    });
+    if (!parsedParams.success) return validationErrorResponse(parsedParams.error);
+
+    const result = publishWorkflow(db, resolved.state.officeId, parsedParams.data.workflowId);
     if (!result.ok) {
       if (result.notFound) {
-        return errorResponse(404, "WORKFLOW_NOT_FOUND", "Workflow not found");
+        return errorResponse(404, CODES.workflowNotFound, "Workflow not found");
       }
-      return HttpResponse.json(
-        {
-          code: "VALIDATION_ERROR",
-          message: "Workflow failed publish validation",
-          details: result.details,
-        },
-        { status: 422 },
+      return errorResponse(
+        422,
+        CODES.validationError,
+        "Workflow failed publish validation",
+        result.details,
       );
     }
 
+    syncPublishedWorkflowVersion(db, resolved.state.officeId, result.publishedVersion);
+    notifyMockDbChanged();
     return HttpResponse.json(result.workflow);
   }),
 ];

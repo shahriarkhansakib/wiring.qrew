@@ -25,6 +25,8 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOfficeWorkflows } from "@/api";
+import { SEED_IDS } from "@/lib/seed-ids";
+import { uuidV7 } from "@/lib/uuid-v7";
 import { useQrewTheme } from "@/components/providers/QrewThemeProvider";
 import { useAppShell } from "@/components/shell/AppShell";
 import WorkflowCanvas from "@/features/qrewflow/components/WorkflowCanvas";
@@ -55,8 +57,9 @@ type CanvasSnapshot = Pick<WorkflowFile, "nodes" | "edges">;
 type CanvasHistory = { past: CanvasSnapshot[]; future: CanvasSnapshot[] };
 type CanvasDragSnapshot = { workflowId: string; snapshot: CanvasSnapshot };
 
-function createId(prefix: string) {
-  return `${prefix}-${crypto.randomUUID()}`;
+function createId(_prefix: string) {
+  void _prefix;
+  return uuidV7();
 }
 
 function formatLastUpdated(value?: string) {
@@ -126,7 +129,7 @@ function newWorkflow(id: string, name: string, folderId: string): WorkflowFile {
   };
 }
 
-export function QrewFlowView({ officeId = "off_ctg_port" }: { officeId?: string }) {
+export function QrewFlowView({ officeId = SEED_IDS.office.chittagong }: { officeId?: string }) {
   const { theme: qrewTheme } = useQrewTheme();
   const { setStudioMode } = useAppShell();
   const theme: "light" | "dark" = qrewTheme.resolvedMode === "dark" ? "dark" : "light";

@@ -16,6 +16,8 @@ import {
 } from "@/contracts";
 import { DEFAULT_PLAN_CURRENCY, type DataStore } from "@/lib/data-store";
 import type { OfficePageId } from "@/lib/office-sections-config";
+import { getDefaultPublishedWorkflowVersion } from "@/lib/store/workflows";
+import type { WorkflowVersionRecord } from "@/lib/types";
 import { errorResponse, validationErrorResponse } from "./http";
 
 export interface OfficeWorkflowStage {
@@ -125,24 +127,54 @@ export function getOfficePageFields(
     }));
 }
 
+function toOfficeWorkflowVersion(version: WorkflowVersionRecord): OfficeWorkflowVersion {
+  const nextByStateId = new Map<string, string[]>();
+  const keyByStateId = new Map(version.states.map((s) => [s.id, s.key]));
+
+  for (const state of version.states) {
+    nextByStateId.set(state.id, []);
+  }
+  for (const transition of version.transitions) {
+    const targetKey = keyByStateId.get(transition.targetStateId);
+    if (targetKey) {
+      nextByStateId.get(transition.sourceStateId)?.push(targetKey);
+    }
+  }
+
+  return {
+    workflowId: version.workflowId,
+    workflowVersionId: version.id,
+    stages: version.states.map((state) => ({
+      key: state.key,
+      label: state.label,
+      isTerminal: state.type === "final",
+      next: nextByStateId.get(state.id) ?? [],
+    })),
+  };
+}
+
+/** Registers a newly published QrewFlow version in an initialized office mock state. */
+export function syncPublishedWorkflowVersion(
+  db: DataStore,
+  officeId: string,
+  version: WorkflowVersionRecord
+): void {
+  const state = STORE_STATES.get(db)?.get(officeId);
+  if (!state) return;
+  if (!state.workflowVersions.has(version.id)) {
+    state.workflowVersions.set(version.id, toOfficeWorkflowVersion(version));
+  }
+}
+
 function seedOfficeState(db: DataStore, officeId: string): OfficeMockState {
   const currency: CurrencyCode = CurrencyCodeSchema.parse(DEFAULT_PLAN_CURRENCY);
   const createdAt = "2026-12-01T08:00:00.000Z";
 
-  const workflowId = newUuidV7();
-  const workflowVersionId = newUuidV7();
+  const { workflow, version } = getDefaultPublishedWorkflowVersion(db, officeId);
+  const workflowId = workflow.id;
+  const workflowVersionId = version.id;
   const workflowVersions = new Map<string, OfficeWorkflowVersion>([
-    [
-      workflowVersionId,
-      {
-        workflowId,
-        workflowVersionId,
-        stages: [
-          { key: "created", label: "Created", isTerminal: false, next: ["completed"] },
-          { key: "completed", label: "Completed", isTerminal: true, next: [] },
-        ],
-      },
-    ],
+    [workflowVersionId, toOfficeWorkflowVersion(version)],
   ]);
 
   const rawStaff = db.getOfficeStaff(officeId);

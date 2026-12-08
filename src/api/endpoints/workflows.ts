@@ -10,7 +10,6 @@ import {
   type WorkflowFolderDto,
   type WorkflowWorkspaceResponse,
 } from "@/contracts";
-import { z } from "zod";
 import { apiFetch } from "../client";
 
 export const workflowsApi = {
@@ -45,7 +44,7 @@ export const workflowsApi = {
       `/offices/${encodeURIComponent(officeId)}/workflow-folders/${encodeURIComponent(folderId)}`,
       {
         method: "DELETE",
-        schema: z.void(),
+        schema: null,
       },
     );
   },
@@ -78,7 +77,7 @@ export const workflowsApi = {
       `/offices/${encodeURIComponent(officeId)}/workflows/${encodeURIComponent(workflowId)}`,
       {
         method: "DELETE",
-        schema: z.void(),
+        schema: null,
       },
     );
   },
