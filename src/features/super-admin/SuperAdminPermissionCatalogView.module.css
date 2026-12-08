@@ -1,0 +1,142 @@
+/* Scoped layout and tag-group styles for SuperAdminPermissionCatalogView */
+
+.filterGroup .filterBtn.filterReadActive {
+  background: var(--status-info-bg);
+  color: var(--status-info-text);
+  box-shadow: var(--shadow-xs);
+}
+
+.filterGroup .filterBtn.filterWriteActive {
+  background: var(--status-success-bg);
+  color: var(--status-success-text);
+  box-shadow: var(--shadow-xs);
+}
+
+.filterGroup .filterBtn.filterDangerActive {
+  background: var(--status-danger-bg);
+  color: var(--status-danger-text);
+  box-shadow: var(--shadow-xs);
+}
+
+.typeGroup {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2-5);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.typeGroup:last-child {
+  border-bottom: 0;
+}
+
+.typeGroupRead {
+  background: color-mix(in oklab, var(--status-info-bg) 45%, transparent);
+}
+
+.typeGroupWrite {
+  background: color-mix(in oklab, var(--status-success-bg) 45%, transparent);
+}
+
+.typeGroupDanger {
+  background: color-mix(in oklab, var(--status-danger-bg) 55%, transparent);
+}
+
+.groupLabel {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.groupName {
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-lh);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+}
+
+.typeGroupRead .groupName,
+.typeGroupRead .permTitle {
+  color: var(--status-info-text);
+}
+
+.typeGroupWrite .groupName,
+.typeGroupWrite .permTitle {
+  color: var(--status-success-text);
+}
+
+.typeGroupDanger .groupName,
+.typeGroupDanger .permTitle {
+  color: var(--status-danger-text);
+}
+
+.groupCount {
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-lh);
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+}
+
+.permCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-2-5);
+  padding: var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  cursor: pointer;
+  transition: background var(--motion-duration-fast), border-color var(--motion-duration-fast);
+}
+
+.permCard:hover {
+  background: var(--bg-surface-hover);
+  border-color: var(--border-strong);
+}
+
+.permCardOn {
+  background: var(--status-success-bg);
+  border-color: var(--status-success-border);
+}
+
+.permTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.permInfo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.permTitle {
+  font-size: var(--type-body-size);
+  font-weight: var(--weight-semibold);
+  line-height: var(--type-h3-lh);
+}
+
+.permMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+@media (max-width: 720px) {
+  .typeGroup {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-3);
+  }
+  .permCard {
+    padding: var(--space-3);
+  }
+}
