@@ -14,10 +14,13 @@ import { FolderGroupView } from "./table/FolderGroupView";
 import { GroupByMenuControl } from "./table/GroupByMenuControl";
 import { TreeGroupView } from "./table/TreeGroupView";
 import {
+  applyFiltersAndSortToHierarchy,
   buildGroupedHierarchy,
+  filterRecords,
+  formatArchivedTimestamp,
   getNextRecordId,
-  getNumericAmount,
-  isEmptyValue,
+  sortRecords,
+  type TableFilterCriteria,
 } from "./table/grouping";
 import {
   DATE_DEPTH_OPTIONS,
@@ -38,7 +41,12 @@ import {
   type SortRowGroup,
   type ViewMode,
 } from "./table/types";
+import "./table/table-nested.css";
 import "./table/table-views.css";
+
+function createColRecord<T>(value: T): Record<ColKey, T> {
+  return { recordId: value, spentBy: value, category: value, amount: value, date: value, archivedAt: value, file: value };
+}
 
 function renderHighlightedText(text: string, queries: string[]): React.ReactNode {
   if (!text) return "";
@@ -80,38 +88,10 @@ export function UiComponentsTableView({
   );
   const [currentTab, setCurrentTab] = useState<"active" | "archived">("active");
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeCellFilters, setActiveCellFilters] = useState<Record<ColKey, string | null>>({
-    recordId: null,
-    spentBy: null,
-    category: null,
-    amount: null,
-    date: null,
-    file: null,
-  });
-  const [columnFilters, setColumnFilters] = useState<Record<ColKey, string>>({
-    recordId: "",
-    spentBy: "",
-    category: "",
-    amount: "",
-    date: "",
-    file: "",
-  });
-  const [emptyFilters, setEmptyFilters] = useState<Record<ColKey, boolean>>({
-    recordId: false,
-    spentBy: false,
-    category: false,
-    amount: false,
-    date: false,
-    file: false,
-  });
-  const [openHeaderSearch, setOpenHeaderSearch] = useState<Record<ColKey, boolean>>({
-    recordId: false,
-    spentBy: false,
-    category: false,
-    amount: false,
-    date: false,
-    file: false,
-  });
+  const [activeCellFilters, setActiveCellFilters] = useState<Record<ColKey, string | null>>(() => createColRecord(null));
+  const [columnFilters, setColumnFilters] = useState<Record<ColKey, string>>(() => createColRecord(""));
+  const [emptyFilters, setEmptyFilters] = useState<Record<ColKey, boolean>>(() => createColRecord(false));
+  const [openHeaderSearch, setOpenHeaderSearch] = useState<Record<ColKey, boolean>>(() => createColRecord(false));
   const [sortConfig, setSortConfig] = useState<SortConfig | null>(() => ({ ...DEFAULT_SORT_CONFIG }));
   const [columnOrder, setColumnOrder] = useState<AllColKey[]>(() => TABLE_COLUMNS.map((c) => c.id));
   const [columnVisibility, setColumnVisibility] = useState<Record<AllColKey, boolean>>(() => ({
@@ -120,6 +100,7 @@ export function UiComponentsTableView({
     category: true,
     amount: true,
     date: !embedded,
+    archivedAt: !embedded,
     file: !embedded,
     actions: true,
   }));
@@ -168,7 +149,11 @@ export function UiComponentsTableView({
   const sortMenuRef = useRef<HTMLDivElement | null>(null);
   const colFilterMenuRef = useRef<HTMLDivElement | null>(null);
   const justDraggedRef = useRef(false);
-  const headerSearchInputRefs = useRef<Partial<Record<ColKey, HTMLInputElement | null>>>({});
+
+  const isColumnShown = useCallback(
+    (colId: AllColKey) => Boolean(columnVisibility[colId]) && (colId !== "archivedAt" || currentTab === "archived"),
+    [columnVisibility, currentTab]
+  );
 
   const orderedColumns = useMemo(() => {
     return columnOrder
@@ -180,8 +165,14 @@ export function UiComponentsTableView({
     const order = pointerDrag ? pointerDrag.startOrder : columnOrder;
     return order
       .map((id) => TABLE_COLUMNS.find((c) => c.id === id))
-      .filter((c): c is { id: AllColKey; label: string } => Boolean(c));
-  }, [pointerDrag, columnOrder]);
+      .filter((c): c is { id: AllColKey; label: string } => Boolean(c && (c.id !== "archivedAt" || currentTab === "archived")));
+  }, [pointerDrag, columnOrder, currentTab]);
+
+  const mergeVisibleColOrder = (reorderedVisible: AllColKey[], baseOrder: AllColKey[]): AllColKey[] => {
+    const visibleSet = new Set(reorderedVisible);
+    const queue = [...reorderedVisible];
+    return baseOrder.map((id) => (visibleSet.has(id) ? queue.shift()! : id));
+  };
 
   const handleViewItemMouseDown = (e: React.MouseEvent<HTMLDivElement>, colId: AllColKey) => {
     if (e.button !== 0) return;
@@ -192,7 +183,8 @@ export function UiComponentsTableView({
     if (itemEls.length < 2) return;
 
     const startY = e.clientY;
-    const startOrder = [...columnOrder];
+    const baseOrder = [...columnOrder];
+    const startOrder = menuColumns.map((c) => c.id);
     const startIndex = startOrder.indexOf(colId);
     if (startIndex === -1) return;
 
@@ -231,10 +223,10 @@ export function UiComponentsTableView({
 
       if (nextTargetIndex !== currentTargetIndex) {
         currentTargetIndex = nextTargetIndex;
-        const nextOrder = [...startOrder];
-        nextOrder.splice(startIndex, 1);
-        nextOrder.splice(nextTargetIndex, 0, colId);
-        setColumnOrder(nextOrder);
+        const nextVisible = [...startOrder];
+        nextVisible.splice(startIndex, 1);
+        nextVisible.splice(nextTargetIndex, 0, colId);
+        setColumnOrder(mergeVisibleColOrder(nextVisible, baseOrder));
       }
     };
 
@@ -248,10 +240,10 @@ export function UiComponentsTableView({
         setTimeout(() => {
           justDraggedRef.current = false;
         }, 120);
-        const finalOrder = [...startOrder];
-        finalOrder.splice(startIndex, 1);
-        finalOrder.splice(currentTargetIndex, 0, colId);
-        setColumnOrder(finalOrder);
+        const finalVisible = [...startOrder];
+        finalVisible.splice(startIndex, 1);
+        finalVisible.splice(currentTargetIndex, 0, colId);
+        setColumnOrder(mergeVisibleColOrder(finalVisible, baseOrder));
         setPointerDrag(null);
       }
     };
@@ -280,10 +272,10 @@ export function UiComponentsTableView({
 
   const otherVisibleWidthSum = useMemo(() => {
     return orderedColumns.reduce((sum, col) => {
-      if (col.id === "actions" || !columnVisibility[col.id]) return sum;
+      if (col.id === "actions" || !isColumnShown(col.id)) return sum;
       return sum + colWidths[col.id];
     }, 0);
-  }, [orderedColumns, columnVisibility, colWidths]);
+  }, [orderedColumns, isColumnShown, colWidths]);
 
   const effectiveActionsWidth = useMemo(() => {
     if (!columnVisibility.actions) return 0;
@@ -326,24 +318,22 @@ export function UiComponentsTableView({
           setColFilterMenuState((prev) => ({ ...prev, open: false, col: null }));
         }
       }
-      if (tableRef.current) {
-        setOpenHeaderSearch((prev) => {
-          let changed = false;
-          const next = { ...prev };
-          (Object.keys(prev) as ColKey[]).forEach((col) => {
-            if (prev[col] && !columnFilters[col]?.trim()) {
-              const container = tableRef.current?.querySelector(`.th-search-container[data-col="${col}"]`);
-              const insideFilterMenu =
-                colFilterMenuState.open && colFilterMenuState.col === col && colFilterMenuRef.current?.contains(target);
-              if ((!container || !container.contains(target)) && !insideFilterMenu) {
-                next[col] = false;
-                changed = true;
-              }
+      setOpenHeaderSearch((prev) => {
+        let changed = false;
+        const next = { ...prev };
+        (Object.keys(prev) as ColKey[]).forEach((col) => {
+          if (prev[col] && !columnFilters[col]?.trim()) {
+            const clickedContainer = target.closest(`.th-search-container[data-col="${col}"]`);
+            const insideFilterMenu =
+              colFilterMenuState.open && colFilterMenuState.col === col && colFilterMenuRef.current?.contains(target);
+            if (!clickedContainer && !insideFilterMenu) {
+              next[col] = false;
+              changed = true;
             }
-          });
-          return changed ? next : prev;
+          }
         });
-      }
+        return changed ? next : prev;
+      });
     };
 
     const onScrollOrResize = () => {
@@ -376,11 +366,13 @@ export function UiComponentsTableView({
 
   const computeFloatingPosStyle = (anchorEl: HTMLElement, menuWidth: number): React.CSSProperties => {
     const rect = anchorEl.getBoundingClientRect();
+    const effectiveWidth = Math.min(menuWidth, Math.max(200, window.innerWidth - 24));
     const spaceBelow = window.innerHeight - rect.bottom;
     const posStyle: React.CSSProperties = {
       position: "fixed",
       zIndex: 999999,
-      minWidth: `${menuWidth}px`,
+      minWidth: `${effectiveWidth}px`,
+      maxWidth: "calc(100vw - 24px)",
     };
 
     if (spaceBelow < 240 && rect.top > spaceBelow) {
@@ -391,9 +383,10 @@ export function UiComponentsTableView({
       posStyle.bottom = "auto";
     }
 
-    if (rect.left + menuWidth > window.innerWidth - 12) {
+    if (rect.left + effectiveWidth > window.innerWidth - 12) {
+      const maxRight = Math.max(12, window.innerWidth - effectiveWidth - 12);
       posStyle.left = "auto";
-      posStyle.right = `${Math.max(12, window.innerWidth - rect.right)}px`;
+      posStyle.right = `${Math.min(maxRight, Math.max(12, window.innerWidth - rect.right))}px`;
     } else {
       posStyle.left = `${Math.max(12, rect.left)}px`;
       posStyle.right = "auto";
@@ -427,83 +420,18 @@ export function UiComponentsTableView({
     [sortMenuState.open, sortMenuState.anchorKey]
   );
 
-  // Filtered + Sorted list
-  const { list, activeCount, archivedCount, hasAnyFilter } = useMemo(() => {
+  // Tab-scoped records, filter criteria, and flat list
+  const filterCriteria = useMemo<TableFilterCriteria>(
+    () => ({ activeCellFilters, columnFilters, emptyFilters, searchQuery }),
+    [activeCellFilters, columnFilters, emptyFilters, searchQuery]
+  );
+
+  const { tabRecords, list, activeCount, archivedCount, hasAnyFilter } = useMemo(() => {
     const actCount = expenses.filter((e) => !e.archived).length;
     const archCount = expenses.filter((e) => e.archived).length;
-
-    let rows = expenses.filter((e) => (currentTab === "active" ? !e.archived : e.archived));
-
-    if (activeCellFilters.recordId) rows = rows.filter((r) => r.recordId === activeCellFilters.recordId);
-    if (activeCellFilters.spentBy) rows = rows.filter((r) => r.spentBy === activeCellFilters.spentBy);
-    if (activeCellFilters.category) rows = rows.filter((r) => r.category === activeCellFilters.category);
-    if (activeCellFilters.amount) rows = rows.filter((r) => r.amount === activeCellFilters.amount);
-    if (activeCellFilters.date) rows = rows.filter((r) => r.date === activeCellFilters.date);
-    if (activeCellFilters.file) rows = rows.filter((r) => r.file === activeCellFilters.file);
-
-    (Object.keys(columnFilters) as ColKey[]).forEach((col) => {
-      const q = columnFilters[col]?.trim().toLowerCase();
-      if (q) {
-        rows = rows.filter((item) => (item[col] || "").toLowerCase().includes(q));
-      }
-    });
-
-    (Object.keys(emptyFilters) as ColKey[]).forEach((col) => {
-      if (emptyFilters[col]) {
-        rows = rows.filter((item) => isEmptyValue(item[col]));
-      }
-    });
-
-    if (searchQuery.trim()) {
-      const q = searchQuery.trim().toLowerCase();
-      rows = rows.filter(
-        (item) =>
-          (item.recordId || "").toLowerCase().includes(q) ||
-          item.spentBy.toLowerCase().includes(q) ||
-          item.category.toLowerCase().includes(q) ||
-          item.amount.toLowerCase().includes(q) ||
-          item.date.toLowerCase().includes(q) ||
-          item.file.toLowerCase().includes(q) ||
-          item.description.toLowerCase().includes(q)
-      );
-    }
-
-    if (sortConfig && sortConfig.col) {
-      const { col, dir } = sortConfig;
-      rows = [...rows].sort((a, b) => {
-        const valA = a[col];
-        const valB = b[col];
-        const emptyA = isEmptyValue(valA);
-        const emptyB = isEmptyValue(valB);
-
-        if (emptyA && !emptyB) return 1;
-        if (!emptyA && emptyB) return -1;
-        if (emptyA && emptyB) return 0;
-
-        let diff = 0;
-        if (col === "amount") {
-          const numA = getNumericAmount(a);
-          const numB = getNumericAmount(b);
-          diff = dir === "asc" ? numA - numB : numB - numA;
-        } else if (col === "date") {
-          const timeA = new Date(valA).getTime() || 0;
-          const timeB = new Date(valB).getTime() || 0;
-          diff = dir === "asc" ? timeA - timeB : timeB - timeA;
-        } else {
-          const strA = String(valA || "").trim().toLowerCase();
-          const strB = String(valB || "").trim().toLowerCase();
-          diff =
-            dir === "asc"
-              ? strA.localeCompare(strB, undefined, { numeric: true, sensitivity: "base" })
-              : strB.localeCompare(strA, undefined, { numeric: true, sensitivity: "base" });
-        }
-
-        if (diff !== 0) return diff;
-        const idA = String(a.recordId || a.id);
-        const idB = String(b.recordId || b.id);
-        return dir === "asc" ? idA.localeCompare(idB) : idB.localeCompare(idA);
-      });
-    }
+    const currentTabRows = expenses.filter((e) => (currentTab === "active" ? !e.archived : e.archived));
+    const filteredRows = filterRecords(currentTabRows, filterCriteria);
+    const sortedRows = sortRecords(filteredRows, sortConfig);
 
     const anyFilter = Boolean(
       Object.values(activeCellFilters).some(Boolean) ||
@@ -512,14 +440,26 @@ export function UiComponentsTableView({
         searchQuery.trim()
     );
 
-    return { list: rows, activeCount: actCount, archivedCount: archCount, hasAnyFilter: anyFilter };
-  }, [expenses, currentTab, activeCellFilters, columnFilters, emptyFilters, searchQuery, sortConfig]);
+    return { tabRecords: currentTabRows, list: sortedRows, activeCount: actCount, archivedCount: archCount, hasAnyFilter: anyFilter };
+  }, [expenses, currentTab, filterCriteria, activeCellFilters, columnFilters, emptyFilters, searchQuery, sortConfig]);
+
+  const switchTab = (nextTab: "active" | "archived") => {
+    setCurrentTab(nextTab);
+    setFolderPath([]);
+    if (nextTab === "active") {
+      setSortConfig((prev) => (prev?.col === "archivedAt" ? { ...DEFAULT_SORT_CONFIG } : prev));
+      setActiveCellFilters((prev) => (prev.archivedAt ? { ...prev, archivedAt: null } : prev));
+      setColumnFilters((prev) => (prev.archivedAt ? { ...prev, archivedAt: "" } : prev));
+      setEmptyFilters((prev) => (prev.archivedAt ? { ...prev, archivedAt: false } : prev));
+      setOpenHeaderSearch((prev) => (prev.archivedAt ? { ...prev, archivedAt: false } : prev));
+    }
+  };
 
   const resetAllFilters = () => {
-    setActiveCellFilters({ recordId: null, spentBy: null, category: null, amount: null, date: null, file: null });
-    setColumnFilters({ recordId: "", spentBy: "", category: "", amount: "", date: "", file: "" });
-    setEmptyFilters({ recordId: false, spentBy: false, category: false, amount: false, date: false, file: false });
-    setOpenHeaderSearch({ recordId: false, spentBy: false, category: false, amount: false, date: false, file: false });
+    setActiveCellFilters(createColRecord(null));
+    setColumnFilters(createColRecord(""));
+    setEmptyFilters(createColRecord(false));
+    setOpenHeaderSearch(createColRecord(false));
     setColFilterMenuState((prev) => (prev.open ? { ...prev, open: false, col: null } : prev));
     setSearchQuery("");
   };
@@ -599,7 +539,7 @@ export function UiComponentsTableView({
             };
             setExpenses((prev) => [...prev, newRecord]);
             if (currentTab === "archived") {
-              setCurrentTab("active");
+              switchTab("active");
             }
             closeModal();
             showToast(`Added record ${newRecord.recordId} (${newRecord.spentBy} - ${newRecord.amount})`, "success");
@@ -635,21 +575,37 @@ export function UiComponentsTableView({
       confirmText: "Archive Record",
       confirmClass: "btn-danger",
       onConfirm: () => {
-        setExpenses((prev) => prev.map((r) => (r.id === item.id ? { ...r, archived: true } : r)));
+        const archivedTimestamp = formatArchivedTimestamp();
+        setExpenses((prev) =>
+          prev.map((r) => (r.id === item.id ? { ...r, archived: true, archivedAt: archivedTimestamp } : r))
+        );
         showToast(`Record ${item.recordId} moved to Archived`, "info");
       },
     });
   };
 
   const handleUnarchiveRecord = (item: ExpenseRecord) => {
-    setExpenses((prev) => prev.map((r) => (r.id === item.id ? { ...r, archived: false } : r)));
-    showToast(`Record ${item.recordId} restored to Active Records`, "success");
+    setExpenses((prev) => prev.map((r) => (r.id === item.id ? { ...r, archived: false, archivedAt: undefined } : r)));
+    showToast(`Record ${item.recordId} restored to Active Clients`, "success");
+  };
+
+  const handleDeleteRecord = (item: ExpenseRecord) => {
+    confirmDialog({
+      title: "Delete Record Permanently?",
+      message: `Are you sure you want to permanently delete record ${item.recordId} (${item.spentBy} - ${item.amount})? This action cannot be undone.`,
+      confirmText: "Delete Permanently",
+      confirmClass: "btn-danger",
+      onConfirm: () => {
+        setExpenses((prev) => prev.filter((r) => r.id !== item.id));
+        showToast(`Record ${item.recordId} permanently deleted`, "info");
+      },
+    });
   };
 
   const sortMenuGroups = useMemo<SortMenuEntry[]>(() => {
     const orderedGroups = columnOrder
       .map((colId) => SORT_ROW_GROUPS.find((g) => g.col === colId))
-      .filter((g): g is SortRowGroup => Boolean(g));
+      .filter((g): g is SortRowGroup => Boolean(g && (g.col !== "archivedAt" || currentTab === "archived")));
 
     if (!sortMenuState.focusCol) {
       return orderedGroups;
@@ -657,7 +613,7 @@ export function UiComponentsTableView({
     const focusGroup = orderedGroups.filter((g) => g.col === sortMenuState.focusCol);
     const otherGroups = orderedGroups.filter((g) => g.col !== sortMenuState.focusCol);
     return [...focusGroup, { isDivider: true, id: "div1" }, ...otherGroups];
-  }, [sortMenuState.focusCol, columnOrder]);
+  }, [sortMenuState.focusCol, columnOrder, currentTab]);
 
   const colFilterMenuItems = useMemo(() => {
     const col = colFilterMenuState.col;
@@ -681,9 +637,13 @@ export function UiComponentsTableView({
   const totalCount = currentTab === "active" ? activeCount : archivedCount;
   const tabName = currentTab === "active" ? "active" : "archived";
 
-  const groupedHierarchy = useMemo(
-    () => buildGroupedHierarchy(list, groupBy, sortConfig, amountSplitPoints, dateMaxDepth),
-    [list, groupBy, sortConfig, amountSplitPoints, dateMaxDepth]
+  const groupedHierarchy = useMemo(() => {
+    const baseNodes = buildGroupedHierarchy(tabRecords, groupBy, sortConfig, amountSplitPoints, dateMaxDepth);
+    return applyFiltersAndSortToHierarchy(baseNodes, filterCriteria, sortConfig);
+  }, [tabRecords, groupBy, sortConfig, amountSplitPoints, dateMaxDepth, filterCriteria]);
+  const visibleColCount = useMemo(
+    () => Math.max(1, orderedColumns.filter((col) => isColumnShown(col.id)).length),
+    [orderedColumns, isColumnShown]
   );
   const activeGroupByLabel = GROUP_BY_OPTIONS.find((g) => g.id === groupBy)?.label || "Date";
 
@@ -712,7 +672,7 @@ export function UiComponentsTableView({
   const renderRecordRow = (item: ExpenseRecord) => (
     <tr key={item.id} data-id={item.id}>
       {orderedColumns.map((col) => {
-        if (!columnVisibility[col.id]) return null;
+        if (!isColumnShown(col.id)) return null;
         if (col.id === "recordId") {
           return (
             <td
@@ -800,13 +760,26 @@ export function UiComponentsTableView({
           return (
             <td
               key="date"
-              className={`filterable-cell${activeCellFilters.date === item.date ? " cell-filter-active" : ""}`}
+              className={`qrew-tbl-date-cell filterable-cell${activeCellFilters.date === item.date ? " cell-filter-active" : ""}`}
               data-col="date"
-              style={{ color: "var(--text-muted)", fontSize: "13px", whiteSpace: "nowrap" }}
               title={`Click to filter by ${item.date}`}
               onClick={() => handleCellClick("date", item.date)}
             >
               {renderHighlightedText(item.date, [columnFilters.date, searchQuery])}
+            </td>
+          );
+        }
+        if (col.id === "archivedAt") {
+          const archivedValue = item.archivedAt || "-";
+          return (
+            <td
+              key="archivedAt"
+              className={`qrew-tbl-date-cell filterable-cell${activeCellFilters.archivedAt === archivedValue ? " cell-filter-active" : ""}`}
+              data-col="archivedAt"
+              title={archivedValue !== "-" ? `Click to filter by ${archivedValue}` : undefined}
+              onClick={() => handleCellClick("archivedAt", archivedValue)}
+            >
+              {renderHighlightedText(archivedValue, [columnFilters.archivedAt, searchQuery])}
             </td>
           );
         }
@@ -844,52 +817,77 @@ export function UiComponentsTableView({
             className={isActionsExpanded && viewMode === "list" ? "is-actions-expanded" : undefined}
           >
             <div className="ui-table-actions">
-              <button
-                type="button"
-                className="btn-action-pill edit-btn"
-                data-action="edit"
-                title="Edit expense record"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openEditRecordModal(item);
-                }}
-              >
-                <QrewIcon name="edit" />
-                <span>Edit</span>
-              </button>
               {item.archived ? (
-                <button
-                  type="button"
-                  className="btn-action-pill unarchive-btn"
-                  data-action="unarchive"
-                  title="Restore to Active records"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleUnarchiveRecord(item);
-                  }}
-                >
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
-                    <path d="M21 3v5h-5" />
-                    <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
-                    <path d="M3 21v-5h5" />
-                  </svg>
-                  <span>Unarchive</span>
-                </button>
+                <>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="btn-action-pill qrew-tbl-action-pill qrew-tbl-action-unarchive unarchive-btn"
+                    data-action="unarchive"
+                    title="Restore to Active Clients"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleUnarchiveRecord(item);
+                    }}
+                  >
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                      <path d="M21 3v5h-5" />
+                      <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+                      <path d="M3 21v-5h5" />
+                    </svg>
+                    <span>Unarchive</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="btn-action-pill qrew-tbl-action-pill qrew-tbl-action-delete"
+                    data-action="delete"
+                    title="Delete record permanently"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDeleteRecord(item);
+                    }}
+                  >
+                    <QrewIcon name="trash" />
+                    <span>Delete</span>
+                  </Button>
+                </>
               ) : (
-                <button
-                  type="button"
-                  className="btn-action-pill archive-btn"
-                  data-action="archive"
-                  title="Archive expense record"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleArchiveRecord(item);
-                  }}
-                >
-                  <QrewIcon name="trash" />
-                  <span>Archive</span>
-                </button>
+                <>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="btn-action-pill qrew-tbl-action-pill qrew-tbl-action-edit edit-btn"
+                    data-action="edit"
+                    title="Edit expense record"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openEditRecordModal(item);
+                    }}
+                  >
+                    <QrewIcon name="edit" />
+                    <span>Edit</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="btn-action-pill qrew-tbl-action-pill qrew-tbl-action-archive archive-btn"
+                    data-action="archive"
+                    title="Archive expense record"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleArchiveRecord(item);
+                    }}
+                  >
+                    <QrewIcon name="archive" />
+                    <span>Archive</span>
+                  </Button>
+                </>
               )}
             </div>
           </td>
@@ -898,28 +896,24 @@ export function UiComponentsTableView({
     </tr>
   );
 
-  const renderNestedRecordsTable = (rows: ExpenseRecord[]) =>
-    rows.length === 0 ? (
-      <div className="qrew-tbl-nested-empty">No records in this amount range</div>
-    ) : (
-      <table className="ui-data-table qrew-tbl-nested-table">
-        <thead>
-          <tr>
-            {orderedColumns.map((col) => {
-              if (!columnVisibility[col.id]) return null;
-              return (
-                <th key={col.id} data-col={col.id}>
-                  <div className="th-header-inner">
-                    <span className="th-title-text">{col.label}</span>
-                  </div>
-                </th>
-              );
-            })}
-          </tr>
-        </thead>
-        <tbody>{rows.map((item) => renderRecordRow(item))}</tbody>
-      </table>
-    );
+  const renderEmptyTableRow = (message: string) => (
+    <tr>
+      <td colSpan={visibleColCount} className="qrew-tbl-nested-empty">
+        {message}
+      </td>
+    </tr>
+  );
+
+  const renderNestedRecordsTable = (rows: ExpenseRecord[]) => (
+    <table className="ui-data-table qrew-tbl-nested-table">
+      <thead>{renderTableHeaderRow(true)}</thead>
+      <tbody>
+        {rows.length === 0
+          ? renderEmptyTableRow(hasAnyFilter ? "No matching records in this group" : "No records in this group")
+          : rows.map((item) => renderRecordRow(item))}
+      </tbody>
+    </table>
+  );
 
   const renderEmptyStateCard = () =>
     currentTab === "archived" && !hasAnyFilter ? (
@@ -931,8 +925,8 @@ export function UiComponentsTableView({
         <div className="qrew-tbl-empty-desc">
           Records archived from the Active tab will appear here. You can unarchive them anytime.
         </div>
-        <Button type="button" variant="secondary" size="sm" id="btn-switch-to-active" onClick={() => setCurrentTab("active")}>
-          Go to Active Records
+        <Button type="button" variant="secondary" size="sm" id="btn-switch-to-active" onClick={() => switchTab("active")}>
+          Go to Active Clients
         </Button>
       </div>
     ) : (
@@ -945,21 +939,21 @@ export function UiComponentsTableView({
       </div>
     );
 
-  const renderTh = (colKey: ColKey, label: string) => {
-    if (!columnVisibility[colKey]) return null;
+  const renderTh = (colKey: ColKey, label: string, nested = false) => {
+    if (!isColumnShown(colKey)) return null;
     const isSearchActive = Boolean(columnFilters[colKey]);
     const isEmptyActive = Boolean(emptyFilters[colKey]);
     const isSortActive = Boolean(sortConfig && sortConfig.col === colKey);
     const isOpenSearch = openHeaderSearch[colKey] || isSearchActive;
     const width = colWidths[colKey];
-    const isNarrowCol = width < 175;
+    const isNarrowCol = !nested && width < 175;
 
     return (
       <th
         key={colKey}
         className={`resizable-th${isNarrowCol ? " is-narrow-col" : ""}`}
         data-col={colKey}
-        style={{ width: `${width}px`, minWidth: `${width}px`, maxWidth: `${width}px` }}
+        style={nested ? undefined : { width: `${width}px`, minWidth: `${width}px`, maxWidth: `${width}px` }}
       >
         <div className="th-header-inner">
           <span
@@ -968,7 +962,7 @@ export function UiComponentsTableView({
             title={`Click to sort by ${label}`}
             onClick={(e) => {
               e.stopPropagation();
-              openSortMenu(e.currentTarget, colKey, `th-title-${colKey}`);
+              openSortMenu(e.currentTarget, colKey, `${nested ? "nested-" : ""}th-title-${colKey}`);
             }}
           >
             {label}
@@ -992,11 +986,12 @@ export function UiComponentsTableView({
                       setColFilterMenuState((prev) => ({ ...prev, open: false, col: null }));
                     }
                   } else {
+                    const thEl = e.currentTarget.closest("th");
                     setOpenHeaderSearch((prev) => ({ ...prev, [colKey]: true }));
                     if (SEARCH_MENU_COLS.has(colKey)) {
                       openColFilterMenu(colKey, e.currentTarget);
                     }
-                    setTimeout(() => headerSearchInputRefs.current[colKey]?.focus(), 50);
+                    setTimeout(() => thEl?.querySelector<HTMLInputElement>(".th-search-input")?.focus(), 50);
                   }
                 }}
               >
@@ -1007,9 +1002,6 @@ export function UiComponentsTableView({
               </button>
               <div className="th-search-input-wrap">
                 <input
-                  ref={(el) => {
-                    headerSearchInputRefs.current[colKey] = el;
-                  }}
                   type="text"
                   className="th-search-input"
                   placeholder="Search..."
@@ -1096,7 +1088,7 @@ export function UiComponentsTableView({
               title={isSortActive && sortConfig ? `Sorted by ${colKey} (${sortConfig.dir.toUpperCase()})` : `Sort by ${colKey}`}
               onClick={(e) => {
                 e.stopPropagation();
-                openSortMenu(e.currentTarget, colKey, `th-sort-${colKey}`);
+                openSortMenu(e.currentTarget, colKey, `${nested ? "nested-" : ""}th-sort-${colKey}`);
               }}
             >
               {isSortActive && sortConfig ? (
@@ -1122,15 +1114,56 @@ export function UiComponentsTableView({
             </button>
           </div>
         </div>
-        <div
-          className={`col-resizer${resizingCol === colKey ? " resizing" : ""}`}
-          title="Drag to resize column (double-click to reset)"
-          onMouseDown={(e) => handleResizerMouseDown(e, colKey)}
-          onDoubleClick={(e) => handleResizerDoubleClick(e, colKey)}
-        />
+        {!nested ? (
+          <div
+            className={`col-resizer${resizingCol === colKey ? " resizing" : ""}`}
+            title="Drag to resize column (double-click to reset)"
+            onMouseDown={(e) => handleResizerMouseDown(e, colKey)}
+            onDoubleClick={(e) => handleResizerDoubleClick(e, colKey)}
+          />
+        ) : null}
       </th>
     );
   };
+
+  const renderTableHeaderRow = (nested = false) => (
+    <tr>
+      {orderedColumns.map((col) => {
+        if (col.id === "actions") {
+          if (!isColumnShown("actions")) return null;
+          return (
+            <th
+              key="actions"
+              className={!nested ? `resizable-th${isActionsExpanded ? " is-actions-expanded" : ""}` : undefined}
+              data-col="actions"
+              style={
+                nested
+                  ? undefined
+                  : {
+                      width: `${effectiveActionsWidth}px`,
+                      minWidth: `${effectiveActionsWidth}px`,
+                      maxWidth: `${effectiveActionsWidth}px`,
+                    }
+              }
+            >
+              <div className="th-header-inner">
+                <span className="th-title-text">Action</span>
+              </div>
+              {!nested ? (
+                <div
+                  className={`col-resizer${resizingCol === "actions" ? " resizing" : ""}`}
+                  title="Drag to resize column (double-click to reset)"
+                  onMouseDown={(e) => handleResizerMouseDown(e, "actions")}
+                  onDoubleClick={(e) => handleResizerDoubleClick(e, "actions")}
+                />
+              ) : null}
+            </th>
+          );
+        }
+        return renderTh(col.id, col.label, nested);
+      })}
+    </tr>
+  );
 
   return (
     <div
@@ -1162,10 +1195,7 @@ export function UiComponentsTableView({
                 data-tab="active"
                 id="tab-btn-active"
                 title="View Active Clients"
-                onClick={() => {
-                  setCurrentTab("active");
-                  setFolderPath([]);
-                }}
+                onClick={() => switchTab("active")}
               >
                 <span>Active Clients</span>
               </Button>
@@ -1177,10 +1207,7 @@ export function UiComponentsTableView({
                 data-tab="archived"
                 id="tab-btn-archived"
                 title="View Archived"
-                onClick={() => {
-                  setCurrentTab("archived");
-                  setFolderPath([]);
-                }}
+                onClick={() => switchTab("archived")}
               >
                 <span>Archived</span>
               </Button>
@@ -1393,8 +1420,7 @@ export function UiComponentsTableView({
                     onClick={(e) => {
                       e.stopPropagation();
                       if (justDraggedRef.current) return;
-                      const visibleCount = Object.values(columnVisibility).filter(Boolean).length;
-                      if (columnVisibility[col.id] && visibleCount <= 1) {
+                      if (columnVisibility[col.id] && visibleColCount <= 1) {
                         showToast("At least one column must be visible", "warning");
                         return;
                       }
@@ -1434,44 +1460,13 @@ export function UiComponentsTableView({
             id="expense-data-table"
             style={{ width: `${totalTableWidth}px`, minWidth: 0 }}
           >
-            <thead>
-              <tr>
-                {orderedColumns.map((col) => {
-                  if (col.id === "actions") {
-                    if (!columnVisibility.actions) return null;
-                    return (
-                      <th
-                        key="actions"
-                        className={`resizable-th${isActionsExpanded ? " is-actions-expanded" : ""}`}
-                        data-col="actions"
-                        style={{
-                          width: `${effectiveActionsWidth}px`,
-                          minWidth: `${effectiveActionsWidth}px`,
-                          maxWidth: `${effectiveActionsWidth}px`,
-                        }}
-                      >
-                        <div className="th-header-inner">
-                          <span className="th-title-text">Action</span>
-                        </div>
-                        <div
-                          className={`col-resizer${resizingCol === "actions" ? " resizing" : ""}`}
-                          title="Drag to resize column (double-click to reset)"
-                          onMouseDown={(e) => handleResizerMouseDown(e, "actions")}
-                          onDoubleClick={(e) => handleResizerDoubleClick(e, "actions")}
-                        />
-                      </th>
-                    );
-                  }
-                  return renderTh(col.id, col.label);
-                })}
-              </tr>
-            </thead>
+            <thead>{renderTableHeaderRow(false)}</thead>
 
             <tbody id="expense-table-body">
               {list.length === 0 ? (
                 currentTab === "archived" && !hasAnyFilter ? (
                   <tr>
-                    <td colSpan={7} className="qrew-tbl-list-empty-cell">
+                    <td colSpan={visibleColCount} className="qrew-tbl-list-empty-cell">
                       <div className="qrew-tbl-empty-icon">
                         <QrewIcon name="archive" size={28} />
                       </div>
@@ -1479,14 +1474,14 @@ export function UiComponentsTableView({
                       <div className="qrew-tbl-empty-desc">
                         Records archived from the Active tab will appear here. You can unarchive them anytime.
                       </div>
-                      <Button type="button" variant="secondary" size="sm" id="btn-switch-to-active" onClick={() => setCurrentTab("active")}>
-                        Go to Active Records
+                      <Button type="button" variant="secondary" size="sm" id="btn-switch-to-active" onClick={() => switchTab("active")}>
+                        Go to Active Clients
                       </Button>
                     </td>
                   </tr>
                 ) : (
                   <tr>
-                    <td colSpan={7} className="qrew-tbl-list-empty-cell">
+                    <td colSpan={visibleColCount} className="qrew-tbl-list-empty-cell">
                       <div className="qrew-tbl-empty-title">No matching records found</div>
                       <div className="qrew-tbl-empty-desc">Try clearing cell filters or search queries</div>
                       <Button type="button" variant="secondary" size="sm" id="btn-clear-search-empty" onClick={resetAllFilters}>
@@ -1508,7 +1503,7 @@ export function UiComponentsTableView({
           onToggleKey={toggleTreeNodeKey}
           renderNestedRecordsTable={renderNestedRecordsTable}
           renderEmptyStateCard={renderEmptyStateCard}
-          isEmptyList={list.length === 0}
+          isEmptyList={tabRecords.length === 0}
         />
       ) : (
         <FolderGroupView
@@ -1519,14 +1514,14 @@ export function UiComponentsTableView({
           onChangePath={setFolderPath}
           renderNestedRecordsTable={renderNestedRecordsTable}
           renderEmptyStateCard={renderEmptyStateCard}
-          isEmptyList={list.length === 0}
+          isEmptyList={tabRecords.length === 0}
         />
       )}
 
       {amountModalOpen ? (
         <AmountSplitModal
           open
-          rows={list}
+          rows={tabRecords}
           initialPoints={amountSplitPoints}
           onClose={() => setAmountModalOpen(false)}
           onApply={(nextPoints) => {
@@ -1548,7 +1543,7 @@ export function UiComponentsTableView({
       {dateDepthModalOpen ? (
         <DateDepthModal
           open
-          rows={list}
+          rows={tabRecords}
           initialDepth={dateMaxDepth}
           onClose={() => setDateDepthModalOpen(false)}
           onApply={(nextDepth) => {

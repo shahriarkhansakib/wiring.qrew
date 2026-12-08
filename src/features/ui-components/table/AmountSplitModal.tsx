@@ -42,8 +42,16 @@ function AmountSplitBody({
   setDraftPoints: React.Dispatch<React.SetStateAction<number[]>>;
 }) {
   const { minAmt, maxAmt } = useMemo(() => getAmountExtent(rows), [rows]);
-  const span = Math.max(0, maxAmt - minAmt);
-  const canSplit = rows.length > 0 && span > 1;
+  const dataSpan = Math.max(0, maxAmt - minAmt);
+
+  // Track extends slightly below/above observed data and split points to represent (-Infinity, +Infinity)
+  const rawLow = rows.length > 0 ? Math.min(minAmt, ...draftPoints) : Math.min(0, ...draftPoints);
+  const rawHigh = rows.length > 0 ? Math.max(maxAmt, ...draftPoints) : Math.max(100, ...draftPoints);
+  const rawSpread = Math.max(100, rawHigh - rawLow);
+  const tailPad = Math.max(20, Math.round(rawSpread * 0.14));
+  const lineMin = Math.floor(rawLow - tailPad);
+  const lineMax = Math.ceil(rawHigh + tailPad);
+  const lineSpan = Math.max(1, lineMax - lineMin);
 
   const [pointInput, setPointInput] = useState("");
   const [inputHint, setInputHint] = useState<string | null>(null);
@@ -55,21 +63,18 @@ function AmountSplitBody({
   const recordAmounts = useMemo(() => rows.map(getNumericAmount), [rows]);
   const previewBuckets = useMemo(() => buildAmountSplitBuckets(rows, draftPoints, "asc"), [rows, draftPoints]);
 
-  const toPercent = (val: number) => (span > 0 ? Math.max(0, Math.min(100, ((val - minAmt) / span) * 100)) : 0);
+  const toPercent = (val: number) => Math.max(0, Math.min(100, ((val - lineMin) / lineSpan) * 100));
 
   const valueFromClientX = useCallback(
     (clientX: number): number | null => {
       const track = trackRef.current;
-      if (!track || !canSplit) return null;
+      if (!track) return null;
       const rect = track.getBoundingClientRect();
       if (rect.width <= 0) return null;
       const frac = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-      const minValid = Math.ceil(minAmt + 1);
-      const maxValid = Math.floor(maxAmt - 1);
-      if (maxValid < minValid) return null;
-      return Math.max(minValid, Math.min(maxValid, Math.round(minAmt + frac * span)));
+      return Math.round(lineMin + frac * lineSpan);
     },
-    [canSplit, minAmt, maxAmt, span]
+    [lineMin, lineSpan]
   );
 
   useEffect(() => {
@@ -84,10 +89,10 @@ function AmountSplitBody({
         if (current === undefined) return prev;
         let resolved = nextVal;
         const others = prev.filter((_, idx) => idx !== dragIdx);
-        while (others.some((p) => Math.abs(p - resolved) < 1) && resolved < Math.floor(maxAmt - 1)) {
+        while (others.some((p) => Math.abs(p - resolved) < 1) && resolved < lineMax) {
           resolved += 1;
         }
-        while (others.some((p) => Math.abs(p - resolved) < 1) && resolved > Math.ceil(minAmt + 1)) {
+        while (others.some((p) => Math.abs(p - resolved) < 1) && resolved > lineMin) {
           resolved -= 1;
         }
         if (others.some((p) => Math.abs(p - resolved) < 0.01)) return prev;
@@ -113,50 +118,60 @@ function AmountSplitBody({
       window.removeEventListener("mousemove", handleMove);
       window.removeEventListener("mouseup", handleUp);
     };
-  }, [dragIdx, valueFromClientX, minAmt, maxAmt, setDraftPoints]);
+  }, [dragIdx, valueFromClientX, lineMin, lineMax, setDraftPoints]);
 
-  const addPointValue = (rawVal: number) => {
-    if (!canSplit) return;
+  const addPointValue = (rawVal: number): boolean => {
     const val = Math.round(rawVal * 100) / 100;
-    if (!Number.isFinite(val) || val <= minAmt + 0.001 || val >= maxAmt - 0.001) {
-      setInputHint(`Enter an amount strictly between ${formatCompactCurrency(minAmt)} and ${formatCompactCurrency(maxAmt)}.`);
-      return;
+    if (!Number.isFinite(val)) {
+      setInputHint("Enter a valid numeric amount (negative, zero, or positive).");
+      return false;
     }
     if (draftPoints.some((p) => Math.abs(p - val) < 0.01)) {
       setInputHint(`${formatCompactCurrency(val)} is already a split point.`);
-      return;
+      return false;
     }
     setInputHint(null);
-    setDraftPoints((prev) => sanitizeSplitPoints([...prev, val], minAmt, maxAmt));
+    setDraftPoints((prev) => sanitizeSplitPoints([...prev, val]));
+    return true;
   };
 
   const applyEqualParts = (parts: number) => {
-    if (!canSplit || parts <= 1) {
+    if (parts <= 1) {
       setDraftPoints([]);
+      setInputHint(null);
+      return;
+    }
+    if (dataSpan <= 0) {
+      const center = rows.length > 0 ? minAmt : 0;
+      const pts: number[] = [];
+      for (let i = 1; i < parts; i++) {
+        pts.push(Math.round(center + (i - parts / 2) * 50));
+      }
+      setDraftPoints(sanitizeSplitPoints(pts));
       setInputHint(null);
       return;
     }
     const pts: number[] = [];
     for (let i = 1; i < parts; i++) {
-      pts.push(Math.round(minAmt + (span * i) / parts));
+      pts.push(Math.round(minAmt + (dataSpan * i) / parts));
     }
-    setDraftPoints(sanitizeSplitPoints(pts, minAmt, maxAmt));
+    setDraftPoints(sanitizeSplitPoints(pts));
     setInputHint(null);
   };
 
-  const bounds = [minAmt, ...draftPoints, maxAmt];
+  const bounds = [lineMin, ...draftPoints, lineMax];
 
   return (
     <div id="amount-split-modal" className="qrew-tbl-split-scroll">
       <p className="qrew-tbl-split-subtitle">
-        Click anywhere on the line below to add split points, drag markers to adjust values, or divide into equal folders. Each division creates a dedicated folder in Tree &amp; Folder views.
+        Ranges cover −∞ to +∞ continuously with no gaps or overlaps. Click the line, drag markers, or enter any boundary (negative, zero, or positive).
       </p>
 
       <div className="qrew-tbl-split-summary-grid">
         <div className="qrew-tbl-split-stat-card">
-          <span className="qrew-tbl-split-stat-label">Amount Range</span>
+          <span className="qrew-tbl-split-stat-label">Data Range</span>
           <span className="qrew-tbl-split-stat-val">
-            {rows.length === 0 ? "$0" : `${formatCompactCurrency(minAmt)} – ${formatCompactCurrency(maxAmt)}`}
+            {rows.length === 0 ? "No records" : `${formatCompactCurrency(minAmt)} – ${formatCompactCurrency(maxAmt)}`}
           </span>
         </div>
         <div className="qrew-tbl-split-stat-card">
@@ -168,160 +183,141 @@ function AmountSplitBody({
         <div className="qrew-tbl-split-stat-card is-accent">
           <span className="qrew-tbl-split-stat-label">Folders Created</span>
           <span className="qrew-tbl-split-stat-val" id="split-summary-folders">
-            {rows.length === 0 ? 0 : draftPoints.length + 1}
+            {draftPoints.length + 1}
           </span>
         </div>
       </div>
 
-      {!canSplit ? (
-        <div className="qrew-tbl-nested-empty-card">
-          Add at least two records with different amounts (more than $1 apart) to configure split points.
-        </div>
-      ) : (
-        <>
-          <AmountPointLineStage
-            minAmt={minAmt}
-            maxAmt={maxAmt}
-            span={span}
-            bounds={bounds}
-            draftPoints={draftPoints}
-            recordAmounts={recordAmounts}
-            dragIdx={dragIdx}
-            trackRef={trackRef}
-            justDraggedRef={justDraggedRef}
-            segmentClassNames={SEGMENT_CLASS_NAMES}
-            toPercent={toPercent}
-            valueFromClientX={valueFromClientX}
-            onStartDrag={(idx) => setDragIdx(idx)}
-            onAddPointValue={addPointValue}
-            onRemovePointAt={(idx) => setDraftPoints((prev) => prev.filter((_, i) => i !== idx))}
-          />
+      <AmountPointLineStage
+        minAmt={lineMin}
+        span={lineSpan}
+        bounds={bounds}
+        draftPoints={draftPoints}
+        recordAmounts={recordAmounts}
+        dragIdx={dragIdx}
+        trackRef={trackRef}
+        justDraggedRef={justDraggedRef}
+        segmentClassNames={SEGMENT_CLASS_NAMES}
+        toPercent={toPercent}
+        valueFromClientX={valueFromClientX}
+        onStartDrag={(idx) => setDragIdx(idx)}
+        onAddPointValue={addPointValue}
+        onRemovePointAt={(idx) => setDraftPoints((prev) => prev.filter((_, i) => i !== idx))}
+      />
 
-          <div className="qrew-tbl-split-controls-row">
-            <div className="qrew-tbl-split-input-group">
-              <Input
-                type="number"
-                step="any"
-                size="sm"
-                id="split-point-input"
-                containerClassName="qrew-tbl-split-input-wrap"
-                placeholder={`e.g. ${Math.round(minAmt + span * 0.3)}`}
-                min={minAmt + 1}
-                max={maxAmt - 1}
-                value={pointInput}
-                onChange={(e) => {
-                  setPointInput(e.target.value);
-                  if (inputHint) setInputHint(null);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    const parsed = Number(pointInput.trim());
-                    if (!pointInput.trim() || Number.isNaN(parsed)) {
-                      setInputHint("Type a valid amount first.");
-                      return;
-                    }
-                    addPointValue(parsed);
-                    if (Number.isFinite(parsed) && parsed > minAmt && parsed < maxAmt) {
-                      setPointInput("");
-                    }
-                  }
-                }}
-              />
+      <div className="qrew-tbl-split-controls-row">
+        <div className="qrew-tbl-split-input-group">
+          <Input
+            type="number"
+            step="any"
+            size="sm"
+            id="split-point-input"
+            containerClassName="qrew-tbl-split-input-wrap"
+            placeholder={`e.g. ${rows.length > 0 && dataSpan > 0 ? Math.round(minAmt + dataSpan * 0.3) : 0}`}
+            value={pointInput}
+            onChange={(e) => {
+              setPointInput(e.target.value);
+              if (inputHint) setInputHint(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                const parsed = Number(pointInput.trim());
+                if (!pointInput.trim() || Number.isNaN(parsed)) {
+                  setInputHint("Type a valid amount first.");
+                  return;
+                }
+                if (addPointValue(parsed)) {
+                  setPointInput("");
+                }
+              }
+            }}
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            id="btn-add-split-point"
+            onClick={() => {
+              const parsed = Number(pointInput.trim());
+              if (!pointInput.trim() || Number.isNaN(parsed)) {
+                setInputHint("Type a valid amount first.");
+                return;
+              }
+              if (addPointValue(parsed)) {
+                setPointInput("");
+              }
+            }}
+          >
+            + Add Point
+          </Button>
+        </div>
+
+        <div className="qrew-tbl-split-presets">
+          {[1, 2, 3, 4].map((count) => (
+            <Button
+              key={count}
+              type="button"
+              variant="outline"
+              size="sm"
+              className="qrew-tbl-split-preset-btn"
+              onClick={() => applyEqualParts(count)}
+            >
+              {count === 1 ? "1 Folder" : `${count} Equal`}
+            </Button>
+          ))}
+        </div>
+      </div>
+
+      {inputHint ? <div className="qrew-tbl-split-hint">{inputHint}</div> : null}
+
+      <div className="qrew-tbl-split-chips-row" id="split-point-chips">
+        {draftPoints.length === 0 ? (
+          <span className="qrew-tbl-split-empty-note">
+            No split points added — records stay in 1 open-ended folder (all amounts from −∞ to +∞).
+          </span>
+        ) : (
+          draftPoints.map((pt, idx) => (
+            <span key={`${pt}-${idx}`} className="qrew-tbl-split-chip">
+              <span>
+                Split {idx + 1}: {formatCompactCurrency(pt)}
+              </span>
               <Button
                 type="button"
-                variant="secondary"
+                variant="ghost"
                 size="sm"
-                id="btn-add-split-point"
-                onClick={() => {
-                  const parsed = Number(pointInput.trim());
-                  if (!pointInput.trim() || Number.isNaN(parsed)) {
-                    setInputHint("Type a valid amount first.");
-                    return;
-                  }
-                  addPointValue(parsed);
-                  if (
-                    Number.isFinite(parsed) &&
-                    parsed > minAmt &&
-                    parsed < maxAmt &&
-                    !draftPoints.some((p) => Math.abs(p - parsed) < 0.01)
-                  ) {
-                    setPointInput("");
-                  }
-                }}
+                className="qrew-tbl-split-chip-remove"
+                aria-label={`Remove ${formatCompactCurrency(pt)}`}
+                onClick={() => setDraftPoints((prev) => prev.filter((_, i) => i !== idx))}
               >
-                + Add Point
+                <QrewIcon name="close" size={11} />
               </Button>
-            </div>
+            </span>
+          ))
+        )}
+      </div>
 
-            <div className="qrew-tbl-split-presets">
-              {[1, 2, 3, 4].map((count) => (
-                <Button
-                  key={count}
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="qrew-tbl-split-preset-btn"
-                  onClick={() => applyEqualParts(count)}
-                >
-                  {count === 1 ? "1 Folder" : `${count} Equal`}
-                </Button>
-              ))}
-            </div>
-          </div>
-
-          {inputHint ? <div className="qrew-tbl-split-hint">{inputHint}</div> : null}
-
-          <div className="qrew-tbl-split-chips-row" id="split-point-chips">
-            {draftPoints.length === 0 ? (
-              <span className="qrew-tbl-split-empty-note">
-                No split points added — records stay in 1 combined folder ({formatCompactCurrency(minAmt)} –{" "}
-                {formatCompactCurrency(maxAmt)}).
-              </span>
-            ) : (
-              draftPoints.map((pt, idx) => (
-                <span key={`${pt}-${idx}`} className="qrew-tbl-split-chip">
-                  <span>
-                    Split {idx + 1}: {formatCompactCurrency(pt)}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="qrew-tbl-split-chip-remove"
-                    aria-label={`Remove ${formatCompactCurrency(pt)}`}
-                    onClick={() => setDraftPoints((prev) => prev.filter((_, i) => i !== idx))}
-                  >
-                    <QrewIcon name="close" size={11} />
-                  </Button>
+      <div>
+        <div className="qrew-tbl-split-preview-head">Resulting Folders ({previewBuckets.length})</div>
+        <div className="qrew-tbl-split-preview-list" id="split-folder-preview">
+          {previewBuckets.map((b, idx) => (
+            <div key={b.key} className="qrew-tbl-split-preview-card">
+              <div className="qrew-tbl-split-preview-top">
+                <span
+                  className={`qrew-tbl-split-preview-swatch ${SEGMENT_CLASS_NAMES[idx % SEGMENT_CLASS_NAMES.length]}`}
+                />
+                <span>{b.label}</span>
+              </div>
+              <div className="qrew-tbl-split-preview-meta">
+                <span>
+                  {b.recordCount} {b.recordCount === 1 ? "record" : "records"}
                 </span>
-              ))
-            )}
-          </div>
-
-          <div>
-            <div className="qrew-tbl-split-preview-head">Resulting Folders ({previewBuckets.length})</div>
-            <div className="qrew-tbl-split-preview-list" id="split-folder-preview">
-              {previewBuckets.map((b, idx) => (
-                <div key={b.key} className="qrew-tbl-split-preview-card">
-                  <div className="qrew-tbl-split-preview-top">
-                    <span
-                      className={`qrew-tbl-split-preview-swatch ${SEGMENT_CLASS_NAMES[idx % SEGMENT_CLASS_NAMES.length]}`}
-                    />
-                    <span>{b.label}</span>
-                  </div>
-                  <div className="qrew-tbl-split-preview-meta">
-                    <span>
-                      {b.recordCount} {b.recordCount === 1 ? "record" : "records"}
-                    </span>
-                    <strong>{formatTotalCurrency(b.totalAmount)}</strong>
-                  </div>
-                </div>
-              ))}
+                <strong>{formatTotalCurrency(b.totalAmount)}</strong>
+              </div>
             </div>
-          </div>
-        </>
-      )}
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
@@ -334,8 +330,7 @@ export function AmountSplitModal({
   onClose,
   onApply,
 }: AmountSplitModalProps) {
-  const { minAmt, maxAmt } = useMemo(() => getAmountExtent(rows), [rows]);
-  const [draftPoints, setDraftPoints] = useState<number[]>(() => sanitizeSplitPoints(initialPoints, minAmt, maxAmt));
+  const [draftPoints, setDraftPoints] = useState<number[]>(() => sanitizeSplitPoints(initialPoints));
 
   return (
     <Modal

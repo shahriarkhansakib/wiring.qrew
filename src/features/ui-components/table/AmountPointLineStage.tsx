@@ -7,7 +7,6 @@ import { formatCompactCurrency } from "./grouping";
 
 interface AmountPointLineStageProps {
   minAmt: number;
-  maxAmt: number;
   span: number;
   bounds: number[];
   draftPoints: number[];
@@ -26,7 +25,6 @@ interface AmountPointLineStageProps {
 /** Interactive point-line range track with clickable split placement and draggable pins. */
 export function AmountPointLineStage({
   minAmt,
-  maxAmt,
   span,
   bounds,
   draftPoints,
@@ -125,7 +123,7 @@ export function AmountPointLineStage({
         </div>
 
         <div className="qrew-tbl-pointline-scale">
-          <span className="qrew-tbl-pointline-tick is-start">{formatCompactCurrency(minAmt)}</span>
+          <span className="qrew-tbl-pointline-tick is-start" title="Minus infinity">−∞</span>
           <span className="qrew-tbl-pointline-tick" style={{ "--local-left": "25%" }}>
             {formatCompactCurrency(Math.round(minAmt + span * 0.25))}
           </span>
@@ -135,7 +133,7 @@ export function AmountPointLineStage({
           <span className="qrew-tbl-pointline-tick" style={{ "--local-left": "75%" }}>
             {formatCompactCurrency(Math.round(minAmt + span * 0.75))}
           </span>
-          <span className="qrew-tbl-pointline-tick is-end">{formatCompactCurrency(maxAmt)}</span>
+          <span className="qrew-tbl-pointline-tick is-end" title="Plus infinity">+∞</span>
         </div>
       </div>
     </div>

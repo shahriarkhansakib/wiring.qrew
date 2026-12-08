@@ -1,6 +1,6 @@
 import type { ExpenseRecord } from "@/lib/types";
 
-export type ColKey = "recordId" | "spentBy" | "category" | "amount" | "date" | "file";
+export type ColKey = "recordId" | "spentBy" | "category" | "amount" | "date" | "archivedAt" | "file";
 export type AllColKey = ColKey | "actions";
 export type ViewMode = "list" | "tree" | "folder";
 export type GroupByKey = "date" | "spentBy" | "category" | "file" | "amount";
@@ -117,6 +117,14 @@ export const SORT_ROW_GROUPS: SortRowGroup[] = [
     ],
   },
   {
+    col: "archivedAt",
+    label: "Archived at",
+    buttons: [
+      { id: "archivedAt-desc", col: "archivedAt", dir: "desc", btnLabel: "Newest", fullLabel: "Archived at (Newest)" },
+      { id: "archivedAt-asc", col: "archivedAt", dir: "asc", btnLabel: "Oldest", fullLabel: "Archived at (Oldest)" },
+    ],
+  },
+  {
     col: "spentBy",
     label: "Spent By",
     buttons: [
@@ -166,6 +174,7 @@ export const TABLE_COLUMNS: Array<{ id: AllColKey; label: string }> = [
   { id: "category", label: "Category" },
   { id: "amount", label: "Amount" },
   { id: "date", label: "Date" },
+  { id: "archivedAt", label: "Archived at" },
   { id: "file", label: "File / Project" },
   { id: "actions", label: "Action" },
 ];
@@ -176,6 +185,7 @@ export const DEFAULT_WIDTHS: Record<AllColKey, number> = {
   category: 170,
   amount: 135,
   date: 150,
+  archivedAt: 190,
   file: 190,
   actions: 170,
 };
@@ -186,6 +196,7 @@ export const MIN_COLUMN_WIDTHS: Record<AllColKey, number> = {
   category: 95,
   amount: 90,
   date: 85,
+  archivedAt: 120,
   file: 115,
   actions: 105,
 };

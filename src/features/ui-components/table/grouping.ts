@@ -1,84 +1,27 @@
 import type { ExpenseRecord } from "@/lib/types";
+import { sortRecords } from "./filtering";
 import {
-  MONTH_NAMES,
-  type ColKey,
-  type DateDepth,
-  type DayGroupNode,
-  type GroupByKey,
-  type HierarchyGroupNode,
-  type MonthGroupNode,
-} from "./types";
+  formatCompactCurrency,
+  getNumericAmount,
+  isEmptyValue,
+  normalizeZero,
+  parseExpenseDateParts,
+} from "./records";
+import type { ColKey, DateDepth, DayGroupNode, GroupByKey, HierarchyGroupNode, MonthGroupNode } from "./types";
 
-/** Checks whether a table cell value should count as empty or placeholder. */
-export function isEmptyValue(val: unknown): boolean {
-  if (val === null || val === undefined) return true;
-  const str = String(val).trim();
-  return str === "" || str === "-" || str === "—" || str === "N/A" || str === "None";
-}
-
-/** Parses an expense date string into normalized Year, Month, Day, and timestamp parts. */
-export function parseExpenseDateParts(dateStr: string): {
-  year: string;
-  monthIndex: number;
-  monthName: string;
-  dayNum: number;
-  dateLabel: string;
-  timestamp: number;
-} {
-  const trimmed = String(dateStr || "").trim();
-  if (!trimmed || trimmed === "-") {
-    return { year: "Undated", monthIndex: -1, monthName: "Undated", dayNum: -1, dateLabel: "Undated", timestamp: 0 };
-  }
-  const isoMatch = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?/.exec(trimmed);
-  if (isoMatch) {
-    const yNum = parseInt(isoMatch[1], 10);
-    const mIdx = Math.max(0, Math.min(11, parseInt(isoMatch[2], 10) - 1));
-    const dNum = isoMatch[3] ? parseInt(isoMatch[3], 10) : 1;
-    const dObj = new Date(yNum, mIdx, dNum);
-    const label = `${MONTH_NAMES[mIdx].slice(0, 3)} ${String(dNum).padStart(2, "0")}, ${yNum}`;
-    return {
-      year: isoMatch[1],
-      monthIndex: mIdx,
-      monthName: MONTH_NAMES[mIdx],
-      dayNum: dNum,
-      dateLabel: label,
-      timestamp: dObj.getTime(),
-    };
-  }
-  const parsed = new Date(trimmed);
-  if (!Number.isNaN(parsed.getTime())) {
-    const mIdx = parsed.getMonth();
-    const dNum = parsed.getDate();
-    return {
-      year: String(parsed.getFullYear()),
-      monthIndex: mIdx,
-      monthName: MONTH_NAMES[mIdx],
-      dayNum: dNum,
-      dateLabel: trimmed,
-      timestamp: parsed.getTime(),
-    };
-  }
-  return { year: "Undated", monthIndex: -1, monthName: "Undated", dayNum: -1, dateLabel: trimmed, timestamp: 0 };
-}
-
-/** Extracts the numeric amount from an ExpenseRecord. */
-export function getNumericAmount(item: ExpenseRecord): number {
-  if (item.numericAmount != null && !Number.isNaN(item.numericAmount)) return item.numericAmount;
-  return parseFloat(String(item.amount || "").replace(/[^0-9.]/g, "")) || 0;
-}
-
-/** Formats currency without unnecessary decimals on whole amounts. */
-export function formatCompactCurrency(val: number): string {
-  const isWhole = Math.abs(val - Math.round(val)) < 0.005;
-  return isWhole
-    ? `$${Math.round(val).toLocaleString("en-US")}`
-    : `$${val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
-/** Formats total currency consistently with two decimal places. */
-export function formatTotalCurrency(total: number): string {
-  return `$${total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
+export type { TableFilterCriteria } from "./filtering";
+export { applyFiltersAndSortToHierarchy, filterRecords, sortRecords } from "./filtering";
+export {
+  formatArchivedTimestamp,
+  formatCompactCurrency,
+  formatTotalCurrency,
+  getNextRecordId,
+  getNumericAmount,
+  getTodayFormattedDate,
+  isEmptyValue,
+  normalizeExpenseAmount,
+  parseExpenseDateParts,
+} from "./records";
 
 /** Computes minimum and maximum numeric amounts across visible records. */
 export function getAmountExtent(rows: ExpenseRecord[]): { minAmt: number; maxAmt: number } {
@@ -90,12 +33,11 @@ export function getAmountExtent(rows: ExpenseRecord[]): { minAmt: number; maxAmt
   };
 }
 
-/** Filters, rounds, deduplicates, and sorts split points strictly within [minAmt, maxAmt]. */
-export function sanitizeSplitPoints(points: number[], minAmt: number, maxAmt: number): number[] {
-  if (maxAmt <= minAmt + 0.01) return [];
+/** Rounds, deduplicates, and sorts finite split points across (-Infinity, +Infinity). */
+export function sanitizeSplitPoints(points: number[]): number[] {
   const valid = points
-    .map((n) => Math.round(Number(n) * 100) / 100)
-    .filter((n) => Number.isFinite(n) && n > minAmt + 0.001 && n < maxAmt - 0.001)
+    .map((n) => normalizeZero(Math.round(Number(n) * 100) / 100))
+    .filter((n) => Number.isFinite(n))
     .sort((a, b) => a - b);
   const deduped: number[] = [];
   for (const val of valid) {
@@ -106,16 +48,14 @@ export function sanitizeSplitPoints(points: number[], minAmt: number, maxAmt: nu
   return deduped;
 }
 
-/** Groups records into continuous non-overlapping Amount range buckets from user split points. */
+/** Groups records into continuous open-ended Amount range buckets spanning (-Infinity, +Infinity). */
 export function buildAmountSplitBuckets(
   rows: ExpenseRecord[],
   splitPoints: number[],
   amtDir: "asc" | "desc"
 ): HierarchyGroupNode[] {
-  if (rows.length === 0) return [];
-  const { minAmt, maxAmt } = getAmountExtent(rows);
-  const splits = sanitizeSplitPoints(splitPoints, minAmt, maxAmt);
-  const bounds = [minAmt, ...splits, maxAmt];
+  const splits = sanitizeSplitPoints(splitPoints);
+  if (rows.length === 0 && splits.length === 0) return [];
 
   const sortByAmount = (arr: ExpenseRecord[]) =>
     [...arr].sort((a, b) => {
@@ -123,33 +63,45 @@ export function buildAmountSplitBuckets(
       return amtDir === "desc" ? -diff : diff;
     });
 
+  if (splits.length === 0) {
+    const matched = sortByAmount(rows);
+    return [
+      {
+        key: "grp::amount::all",
+        label: "All amounts",
+        recordCount: matched.length,
+        totalAmount: matched.reduce((acc, r) => acc + getNumericAmount(r), 0),
+        items: matched,
+      },
+    ];
+  }
+
   const result: HierarchyGroupNode[] = [];
-  const intervalCount = bounds.length - 1;
-  for (let i = 0; i < intervalCount; i++) {
-    const start = bounds[i];
-    const end = bounds[i + 1];
+  const bucketCount = splits.length + 1;
+  for (let i = 0; i < bucketCount; i++) {
     const isFirst = i === 0;
-    const isLast = i === intervalCount - 1;
+    const isLast = i === bucketCount - 1;
+    const lower = isFirst ? -Infinity : splits[i - 1];
+    const upper = isLast ? Infinity : splits[i];
 
     const matched = sortByAmount(
       rows.filter((item) => {
         const amt = getNumericAmount(item);
-        if (isFirst && isLast) return true;
-        if (isFirst) return amt <= end + 1e-6;
-        if (isLast) return amt > start + 1e-6;
-        return amt > start + 1e-6 && amt <= end + 1e-6;
+        return amt >= lower && amt < upper;
       })
     );
 
-    const label =
-      isFirst && isLast && Math.abs(maxAmt - minAmt) < 0.005
-        ? formatCompactCurrency(minAmt)
-        : isFirst
-        ? `${formatCompactCurrency(minAmt)} – ${formatCompactCurrency(end)}`
-        : `> ${formatCompactCurrency(start)} – ${formatCompactCurrency(end)}`;
+    const label = isFirst
+      ? `Below ${formatCompactCurrency(upper)}`
+      : isLast
+      ? `${formatCompactCurrency(lower)} and above`
+      : `${formatCompactCurrency(lower)} – Below ${formatCompactCurrency(upper)}`;
+
+    const lowerKey = isFirst ? "-inf" : String(lower);
+    const upperKey = isLast ? "+inf" : String(upper);
 
     result.push({
-      key: `grp::amount::split::${i}::${start}::${end}`,
+      key: `grp::amount::split::${i}::${lowerKey}::${upperKey}`,
       label,
       recordCount: matched.length,
       totalAmount: matched.reduce((acc, r) => acc + getNumericAmount(r), 0),
@@ -170,10 +122,15 @@ export function buildGroupedHierarchy(
 ): HierarchyGroupNode[] {
   if (groupBy === "date") {
     const dateDir: "asc" | "desc" = sortConfig?.col === "date" ? sortConfig.dir : "asc";
-    const sortByDateTime = (arr: Array<{ item: ExpenseRecord; timestamp: number }>) =>
-      [...arr]
+    const sortByDateTime = (arr: Array<{ item: ExpenseRecord; timestamp: number }>) => {
+      const items = arr.map((entry) => entry.item);
+      if (sortConfig && sortConfig.col !== "date") {
+        return sortRecords(items, sortConfig);
+      }
+      return [...arr]
         .sort((a, b) => (dateDir === "desc" ? b.timestamp - a.timestamp : a.timestamp - b.timestamp))
         .map((entry) => entry.item);
+    };
 
     const yearMap = new Map<
       string,
@@ -289,14 +246,19 @@ export function buildGroupedHierarchy(
               monthIndex: m.monthIndex,
               recordCount: m.recordCount,
               totalAmount: m.totalAmount,
-              subDays: Array.from(m.days.values()).sort((a, b) => {
-                if (a.dayNum < 0) return 1;
-                if (b.dayNum < 0) return -1;
-                if (dateDir === "desc") {
-                  return b.dayNum !== a.dayNum ? b.dayNum - a.dayNum : b.timestamp - a.timestamp;
-                }
-                return a.dayNum !== b.dayNum ? a.dayNum - b.dayNum : a.timestamp - b.timestamp;
-              }),
+              subDays: Array.from(m.days.values())
+                .sort((a, b) => {
+                  if (a.dayNum < 0) return 1;
+                  if (b.dayNum < 0) return -1;
+                  if (dateDir === "desc") {
+                    return b.dayNum !== a.dayNum ? b.dayNum - a.dayNum : b.timestamp - a.timestamp;
+                  }
+                  return a.dayNum !== b.dayNum ? a.dayNum - b.dayNum : a.timestamp - b.timestamp;
+                })
+                .map((d) => ({
+                  ...d,
+                  items: sortConfig ? sortRecords(d.items, sortConfig) : d.items,
+                })),
             };
           });
 
@@ -312,7 +274,11 @@ export function buildGroupedHierarchy(
 
   if (groupBy === "amount") {
     const amtDir: "asc" | "desc" = sortConfig?.col === "amount" && sortConfig.dir === "desc" ? "desc" : "asc";
-    return buildAmountSplitBuckets(rows, amountSplitPoints, amtDir);
+    const buckets = buildAmountSplitBuckets(rows, amountSplitPoints, amtDir);
+    if (sortConfig && sortConfig.col !== "amount") {
+      return buckets.map((b) => ({ ...b, items: sortRecords(b.items || [], sortConfig) }));
+    }
+    return buckets;
   }
 
   const groupMap = new Map<string, { label: string; isEmpty: boolean; totalAmount: number; items: ExpenseRecord[] }>();
@@ -340,49 +306,6 @@ export function buildGroupedHierarchy(
       label: entry.label,
       recordCount: entry.items.length,
       totalAmount: entry.totalAmount,
-      items: entry.items,
+      items: sortRecords(entry.items, sortConfig),
     }));
-}
-
-/** Computes the next sequential REC-### identifier across existing expense records. */
-export function getNextRecordId(records: ExpenseRecord[]): string {
-  let maxNum = 0;
-  for (const rec of records) {
-    const m = /^REC-(\d+)$/i.exec(String(rec.recordId || "").trim());
-    if (m) {
-      const n = parseInt(m[1], 10);
-      if (n > maxNum) maxNum = n;
-    }
-  }
-  return `REC-${String(maxNum + 1).padStart(3, "0")}`;
-}
-
-/** Returns today's formatted date label matching seed expense rows. */
-export function getTodayFormattedDate(): string {
-  return new Date().toLocaleDateString("en-US", {
-    month: "short",
-    day: "2-digit",
-    year: "numeric",
-  });
-}
-
-/** Normalizes user-entered expense amount text into formatted currency and numeric representation. */
-export function normalizeExpenseAmount(
-  raw: string,
-  fallbackAmount = "$0.00",
-  fallbackNum = 0
-): { amount: string; numericAmount: number } {
-  const trimmed = raw.trim();
-  if (!trimmed) {
-    return { amount: fallbackAmount, numericAmount: fallbackNum };
-  }
-  const cleanNumeric = trimmed.replace(/[$,\s]/g, "");
-  const parsed = parseFloat(trimmed.replace(/[^0-9.]/g, ""));
-  if (!Number.isNaN(parsed) && /^\d+(?:\.\d+)?$/.test(cleanNumeric)) {
-    return { amount: `$${parsed.toFixed(2)}`, numericAmount: parsed };
-  }
-  return {
-    amount: trimmed.startsWith("$") ? trimmed : `$${trimmed}`,
-    numericAmount: !Number.isNaN(parsed) ? parsed : fallbackNum,
-  };
 }
