@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
+import { officeKeys } from "@/api";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { QrewIcon } from "@/components/ui/Icons";
@@ -131,6 +133,7 @@ export function OfficeSectionConfigView({
   pageId,
 }: OfficeSectionConfigViewProps) {
   const { store, version, mutate } = useQrewStore();
+  const queryClient = useQueryClient();
   const { showToast, confirmDialog, openModal, closeModal } = useUiFeedback();
 
   const office = store.getOfficeById(officeId);
@@ -253,6 +256,7 @@ export function OfficeSectionConfigView({
               onClick={() => {
                 closeModal();
                 mutate((s) => s.saveOfficePageConfig(officeId, pageId, draftPage));
+                void queryClient.invalidateQueries({ queryKey: officeKeys.config.detail(officeId) });
                 ecommerceController.clearRenamedFieldData(pageId, renamedKeys);
                 clearRenamedStandardOrStaffFieldData(officeId, pageId, renamedKeys);
                 showToast(
@@ -277,6 +281,7 @@ export function OfficeSectionConfigView({
       showDoNotAskAgain: false,
       onConfirm: () => {
         mutate((s) => s.saveOfficePageConfig(officeId, pageId, draftPage));
+        void queryClient.invalidateQueries({ queryKey: officeKeys.config.detail(officeId) });
         showToast(`${page.sidebarLabel} configuration saved.`, "success");
       },
     });

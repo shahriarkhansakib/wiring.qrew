@@ -76,15 +76,19 @@ export function OfficeClientsView({ officeId }: { officeId: string }) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (editing) {
-      await updateMutation.mutateAsync({
-        clientId: editing.id,
-        body: { name: name.trim(), fields },
-      });
-    } else {
-      await createMutation.mutateAsync({ name: name.trim(), fields });
+    try {
+      if (editing) {
+        await updateMutation.mutateAsync({
+          clientId: editing.id,
+          body: { name: name.trim(), fields },
+        });
+      } else {
+        await createMutation.mutateAsync({ name: name.trim(), fields });
+      }
+      setModalOpen(false);
+    } catch {
+      // surfaced via activeMutation.error
     }
-    setModalOpen(false);
   };
 
   const handleArchive = async (client: OfficeClientDto) => {

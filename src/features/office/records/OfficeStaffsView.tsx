@@ -75,11 +75,15 @@ export function OfficeStaffsView({ officeId }: { officeId: string }) {
   const handleSaveFields = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingStaff) return;
-    await updateMutation.mutateAsync({
-      staffId: editingStaff.id,
-      body: { fields },
-    });
-    setEditingStaff(null);
+    try {
+      await updateMutation.mutateAsync({
+        staffId: editingStaff.id,
+        body: { fields },
+      });
+      setEditingStaff(null);
+    } catch {
+      // surfaced via updateMutation.error
+    }
   };
 
   const columns: DataTableColumn<OfficeStaffDto>[] = [

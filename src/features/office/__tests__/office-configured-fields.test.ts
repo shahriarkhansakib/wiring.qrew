@@ -3,12 +3,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ApiError, officeKeys } from "@/api";
-import type {
-  OfficeClientDto,
-  OfficeConfiguredPagesDto,
-  OfficeFileDto,
-  OfficeStaffDto,
+import {
+  validateOfficeConfiguredFields,
+  type OfficeClientDto,
+  type OfficeConfiguredPagesDto,
+  type OfficeFileDto,
+  type OfficeStaffDto,
 } from "@/contracts";
+import { createDefaultOfficeWorkspaceConfig } from "@/lib/office-sections-config";
+import { ConfiguredFieldsInputs } from "../office-ui-helpers";
 import { OfficeFileModal } from "../files/OfficeFileModal";
 import { OfficeFilesView } from "../files/OfficeFilesView";
 import { OfficeClientsView } from "../records/OfficeClientsView";
@@ -277,5 +280,58 @@ describe("Office dynamic configured fields (Issue #65)", () => {
     expect(errHtml).toContain("Failed to load office field configuration");
     expect(errHtml).toContain("Config service down");
     expect(errHtml).toContain("Retry");
+  });
+
+  it("renders default office non-DTO fields (email, address, phone, billingTerms) without isSystem", () => {
+    const defaultConfig = createDefaultOfficeWorkspaceConfig(CUSTOM_OFFICE_ID);
+    const defaultClientFields = defaultConfig.pages.customers.fields;
+    const defaultFileFields = defaultConfig.pages.files.fields;
+
+    expect(defaultClientFields.find((f) => f.key === "name")?.isSystem).toBe(true);
+    for (const key of ["email", "address", "phone"]) {
+      const field = defaultClientFields.find((f) => f.key === key);
+      expect(field?.isSystem).not.toBe(true);
+      expect(field?.required).toBe(true);
+    }
+
+    const billingTerms = defaultFileFields.find((f) => f.key === "billingTerms");
+    expect(billingTerms?.isSystem).not.toBe(true);
+
+    const clientFormHtml = renderToStaticMarkup(
+      React.createElement(ConfiguredFieldsInputs, {
+        fieldConfigs: defaultClientFields.filter((f) => !f.isSystem),
+        values: {},
+        onChange: () => {},
+        fieldErrors: {},
+      })
+    );
+    expect(clientFormHtml).toContain("Email");
+    expect(clientFormHtml).toContain("Address");
+    expect(clientFormHtml).toContain("Phone");
+
+    const clientValidation = validateOfficeConfiguredFields(
+      { email: "ops@apex.test", address: "Chittagong Port", phone: "+8801700000000" },
+      defaultClientFields.filter((f) => !f.isSystem)
+    );
+    expect(clientValidation.valid).toBe(true);
+
+    const qc = new QueryClient();
+    const fileModalHtml = renderWithQueryClient(
+      qc,
+      React.createElement(OfficeFileModal, {
+        open: true,
+        officeId: CUSTOM_OFFICE_ID,
+        file: null,
+        clients: [],
+        fieldConfigs: defaultFileFields,
+        onClose: () => {},
+      })
+    );
+    expect(fileModalHtml).toContain("Billing Terms");
+    const fileValidation = validateOfficeConfiguredFields(
+      { billingTerms: "Net 30" },
+      defaultFileFields.filter((f) => !f.isSystem)
+    );
+    expect(fileValidation.valid).toBe(true);
   });
 });

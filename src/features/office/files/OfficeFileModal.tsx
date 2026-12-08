@@ -56,24 +56,28 @@ export function OfficeFileModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isEdit && file) {
-      await updateMutation.mutateAsync({
-        fileId: file.id,
-        body: {
+    try {
+      if (isEdit && file) {
+        await updateMutation.mutateAsync({
+          fileId: file.id,
+          body: {
+            title: title.trim(),
+            clientId: clientId || null,
+            ...(Object.keys(fields).length > 0 ? { fields } : {}),
+          },
+        });
+      } else {
+        await createMutation.mutateAsync({
+          fileCode: fileCode.trim(),
           title: title.trim(),
           clientId: clientId || null,
-          ...(Object.keys(fields).length > 0 ? { fields } : {}),
-        },
-      });
-    } else {
-      await createMutation.mutateAsync({
-        fileCode: fileCode.trim(),
-        title: title.trim(),
-        clientId: clientId || null,
-        fields,
-      });
+          fields,
+        });
+      }
+      onClose();
+    } catch {
+      // surfaced via activeMutation.error
     }
-    onClose();
   };
 
   const handleAdvanceStage = async () => {
