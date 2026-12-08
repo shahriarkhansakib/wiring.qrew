@@ -1,32 +1,59 @@
 "use client";
 
-import React, { useState } from "react";
-import { useOfficeSettings, useOfficeStaffs, useUpdateOfficeStaff } from "@/api";
+import React, { useMemo, useState } from "react";
+import {
+  useOfficeConfig,
+  useOfficeSettings,
+  useOfficeStaffs,
+  useUpdateOfficeStaff,
+} from "@/api";
 import {
   Alert,
   Badge,
   Button,
   DataTable,
+  Modal,
   SegmentedPills,
   type DataTableColumn,
 } from "@/components/ui";
-import type { OfficeStaffDto, WalletStaffStatus } from "@/contracts";
+import type {
+  OfficeConfiguredFields,
+  OfficeConfiguredFieldValue,
+  OfficeStaffDto,
+  WalletStaffStatus,
+} from "@/contracts";
 import { formatMoney } from "@/lib/money";
-import { OfficeQueryErrorAlert, extractApiErrors } from "../office-ui-helpers";
+import {
+  ConfiguredFieldsInputs,
+  OfficeQueryErrorAlert,
+  buildConfiguredFieldColumns,
+  extractApiErrors,
+} from "../office-ui-helpers";
 import styles from "../office-views.module.css";
+
+const CORE_STAFF_KEYS = new Set(["name", "email", "officeRole", "status", "assignedAt"]);
 
 export function OfficeStaffsView({ officeId }: { officeId: string }) {
   const [statusFilter, setStatusFilter] = useState<"all" | WalletStaffStatus>("all");
   const [search, setSearch] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
   const [pendingStaffId, setPendingStaffId] = useState<string | null>(null);
+  const [editingStaff, setEditingStaff] = useState<OfficeStaffDto | null>(null);
+  const [fields, setFields] = useState<OfficeConfiguredFields>({});
 
+  const configQuery = useOfficeConfig(officeId);
   const settingsQuery = useOfficeSettings(officeId);
   const staffsQuery = useOfficeStaffs(officeId, {
     ...(statusFilter !== "all" ? { staffStatus: statusFilter } : {}),
     ...(search.trim() ? { search: search.trim() } : {}),
   });
   const updateMutation = useUpdateOfficeStaff(officeId);
+
+  const dynamicFieldConfigs = useMemo(
+    () => (configQuery.data?.pages.staffs ?? []).filter((f) => !CORE_STAFF_KEYS.has(f.key)),
+    [configQuery.data]
+  );
+  const hasFormFields = dynamicFieldConfigs.some((f) => f.showInForm);
 
   const handleToggleStatus = async (staff: OfficeStaffDto) => {
     setActionError(null);
@@ -41,6 +68,20 @@ export function OfficeStaffsView({ officeId }: { officeId: string }) {
     } finally {
       setPendingStaffId(null);
     }
+  };
+
+  const handleFieldChange = (key: string, value: OfficeConfiguredFieldValue) => {
+    setFields((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleSaveFields = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingStaff) return;
+    await updateMutation.mutateAsync({
+      staffId: editingStaff.id,
+      body: { fields },
+    });
+    setEditingStaff(null);
   };
 
   const columns: DataTableColumn<OfficeStaffDto>[] = [
@@ -108,24 +149,42 @@ export function OfficeStaffsView({ officeId }: { officeId: string }) {
         </span>
       ),
     },
+    ...buildConfiguredFieldColumns<OfficeStaffDto>(dynamicFieldConfigs, (row) => row.fields),
     {
       key: "actions",
       header: "Actions",
       align: "right",
       hideable: false,
       render: (row) => (
-        <Button
-          size="sm"
-          variant="secondary"
-          loading={pendingStaffId === row.id}
-          disabled={pendingStaffId !== null}
-          onClick={() => handleToggleStatus(row)}
-        >
-          {row.staffStatus === "active" ? "Set On Leave" : "Set Active"}
-        </Button>
+        <div className={styles.actionsRow}>
+          {hasFormFields ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={pendingStaffId !== null}
+              onClick={() => {
+                setEditingStaff(row);
+                setFields(row.fields);
+              }}
+            >
+              Edit Fields
+            </Button>
+          ) : null}
+          <Button
+            size="sm"
+            variant="secondary"
+            loading={pendingStaffId === row.id}
+            disabled={pendingStaffId !== null}
+            onClick={() => handleToggleStatus(row)}
+          >
+            {row.staffStatus === "active" ? "Set On Leave" : "Set Active"}
+          </Button>
+        </div>
       ),
     },
   ];
+
+  const { fieldErrors, formError } = extractApiErrors(updateMutation.error);
 
   return (
     <div className={styles.page}>
@@ -155,7 +214,13 @@ export function OfficeStaffsView({ officeId }: { officeId: string }) {
 
       {actionError ? <Alert variant="danger" title="Update failed" description={actionError} /> : null}
 
-      {staffsQuery.isError ? (
+      {configQuery.isError ? (
+        <OfficeQueryErrorAlert
+          title="Failed to load office field configuration"
+          error={configQuery.error}
+          onRetry={() => configQuery.refetch()}
+        />
+      ) : staffsQuery.isError ? (
         <OfficeQueryErrorAlert error={staffsQuery.error} onRetry={() => staffsQuery.refetch()} />
       ) : (
         <DataTable
@@ -168,11 +233,44 @@ export function OfficeStaffsView({ officeId }: { officeId: string }) {
           columns={columns}
           rows={staffsQuery.data?.items ?? []}
           rowKey={(row) => row.id}
-          isLoading={staffsQuery.isPending}
+          isLoading={staffsQuery.isPending || configQuery.isPending}
           emptyTitle="No staff members"
           emptyDescription="Assign staff members to this office to manage roles and wallets."
         />
       )}
+
+      {editingStaff ? (
+        <Modal
+          open={Boolean(editingStaff)}
+          onClose={() => setEditingStaff(null)}
+          title={`Edit ${editingStaff.name}`}
+          footer={
+            <div className={styles.modalFooter}>
+              <Button variant="secondary" onClick={() => setEditingStaff(null)}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                form="office-staff-fields-form"
+                variant="primary"
+                loading={updateMutation.isPending}
+              >
+                Save Changes
+              </Button>
+            </div>
+          }
+        >
+          <form id="office-staff-fields-form" className={styles.formGrid} onSubmit={handleSaveFields}>
+            {formError ? <Alert variant="danger" title="Save failed" description={formError} /> : null}
+            <ConfiguredFieldsInputs
+              fieldConfigs={dynamicFieldConfigs}
+              values={fields}
+              onChange={handleFieldChange}
+              fieldErrors={fieldErrors}
+            />
+          </form>
+        </Modal>
+      ) : null}
     </div>
   );
 }

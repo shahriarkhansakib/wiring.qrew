@@ -8,8 +8,8 @@ import type {
   OfficeConfiguredFields,
   OfficeConfiguredFieldValue,
   OfficeFileDto,
+  OfficePageFieldConfigDto,
 } from "@/contracts";
-import type { OfficeFieldConfig } from "@/lib/office-sections-config";
 import { ConfiguredFieldsInputs, extractApiErrors } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
 
@@ -18,7 +18,7 @@ interface OfficeFileModalProps {
   officeId: string;
   file: OfficeFileDto | null;
   clients: readonly OfficeClientDto[];
-  fieldConfigs: readonly OfficeFieldConfig[];
+  fieldConfigs: readonly OfficePageFieldConfigDto[];
   onClose: () => void;
 }
 

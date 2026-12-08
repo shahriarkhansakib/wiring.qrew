@@ -238,6 +238,10 @@ describe("Office UI views, confirm flow & DataTable engine", () => {
       };
 
       const qc = new QueryClient();
+      qc.setQueryData(officeKeys.config.detail(OFFICE_ID), {
+        officeId: OFFICE_ID,
+        pages: { files: [], customers: [], staffs: [] },
+      });
       qc.setQueryData(officeKeys.settings.detail(OFFICE_ID), {
         officeId: OFFICE_ID,
         currency: "USD",
@@ -311,6 +315,10 @@ describe("Office UI views, confirm flow & DataTable engine", () => {
       ];
 
       const qc = new QueryClient();
+      qc.setQueryData(officeKeys.config.detail(OFFICE_ID), {
+        officeId: OFFICE_ID,
+        pages: { files: [], customers: [], staffs: [] },
+      });
       qc.setQueryData(officeKeys.settings.detail(OFFICE_ID), {
         officeId: OFFICE_ID,
         currency: "USD",
@@ -409,6 +417,10 @@ describe("Office UI views, confirm flow & DataTable engine", () => {
       };
 
       const qc = new QueryClient();
+      qc.setQueryData(officeKeys.config.detail(OFFICE_ID), {
+        officeId: OFFICE_ID,
+        pages: { files: [], customers: [], staffs: [] },
+      });
       qc.setQueryData(officeKeys.settings.detail(OFFICE_ID), {
         officeId: OFFICE_ID,
         currency: "USD",

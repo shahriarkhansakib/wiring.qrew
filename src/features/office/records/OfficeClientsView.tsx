@@ -5,6 +5,7 @@ import {
   useArchiveOfficeClient,
   useCreateOfficeClient,
   useOfficeClients,
+  useOfficeConfig,
   useUpdateOfficeClient,
 } from "@/api";
 import {
@@ -23,21 +24,13 @@ import type {
   OfficeConfiguredFieldValue,
   OfficeRecordLifecycleStatus,
 } from "@/contracts";
-import { createDefaultOfficeWorkspaceConfig } from "@/lib/office-sections-config";
 import {
   ConfiguredFieldsInputs,
   OfficeQueryErrorAlert,
+  buildConfiguredFieldColumns,
   extractApiErrors,
 } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
-
-function clientDetailsSummary(fields: OfficeConfiguredFields): string {
-  return Object.entries(fields)
-    .filter(([, val]) => val !== null && val !== "")
-    .slice(0, 2)
-    .map(([, val]) => String(val))
-    .join(" · ");
-}
 
 export function OfficeClientsView({ officeId }: { officeId: string }) {
   const [lifecycleStatus, setLifecycleStatus] = useState<OfficeRecordLifecycleStatus>("active");
@@ -53,16 +46,14 @@ export function OfficeClientsView({ officeId }: { officeId: string }) {
     lifecycleStatus,
     ...(search.trim() ? { search: search.trim() } : {}),
   });
+  const configQuery = useOfficeConfig(officeId);
   const createMutation = useCreateOfficeClient(officeId);
   const updateMutation = useUpdateOfficeClient(officeId);
   const archiveMutation = useArchiveOfficeClient(officeId);
 
   const dynamicFieldConfigs = useMemo(
-    () =>
-      createDefaultOfficeWorkspaceConfig(officeId).pages.customers.fields.filter(
-        (f) => f.key !== "name"
-      ),
-    [officeId]
+    () => (configQuery.data?.pages.customers ?? []).filter((f) => f.key !== "name"),
+    [configQuery.data]
   );
 
   const openCreate = () => {
@@ -130,18 +121,7 @@ export function OfficeClientsView({ officeId }: { officeId: string }) {
       sortValue: (row) => row.name,
       render: (row, ctx) => ctx.highlight(row.name),
     },
-    {
-      key: "fields",
-      header: "Details",
-      sortable: true,
-      filterable: true,
-      filterValue: (row) => clientDetailsSummary(row.fields),
-      sortValue: (row) => clientDetailsSummary(row.fields),
-      render: (row, ctx) => {
-        const summary = clientDetailsSummary(row.fields);
-        return <span className={styles.muted}>{summary ? ctx.highlight(summary) : "—"}</span>;
-      },
-    },
+    ...buildConfiguredFieldColumns<OfficeClientDto>(dynamicFieldConfigs, (row) => row.fields),
     {
       key: "lifecycleStatus",
       header: "Status",
@@ -196,7 +176,11 @@ export function OfficeClientsView({ officeId }: { officeId: string }) {
           <h1 className={styles.title}>Clients</h1>
           <p className={styles.subtitle}>Manage office clients and soft-archive inactive records.</p>
         </div>
-        <Button variant="primary" onClick={openCreate}>
+        <Button
+          variant="primary"
+          disabled={configQuery.isPending || configQuery.isError}
+          onClick={openCreate}
+        >
           New Client
         </Button>
       </div>
@@ -214,7 +198,13 @@ export function OfficeClientsView({ officeId }: { officeId: string }) {
 
       {actionError ? <Alert variant="danger" title="Action failed" description={actionError} /> : null}
 
-      {clientsQuery.isError ? (
+      {configQuery.isError ? (
+        <OfficeQueryErrorAlert
+          title="Failed to load office field configuration"
+          error={configQuery.error}
+          onRetry={() => configQuery.refetch()}
+        />
+      ) : clientsQuery.isError ? (
         <OfficeQueryErrorAlert error={clientsQuery.error} onRetry={() => clientsQuery.refetch()} />
       ) : (
         <DataTable
@@ -227,7 +217,7 @@ export function OfficeClientsView({ officeId }: { officeId: string }) {
           columns={columns}
           rows={clientsQuery.data?.items ?? []}
           rowKey={(row) => row.id}
-          isLoading={clientsQuery.isPending}
+          isLoading={clientsQuery.isPending || configQuery.isPending}
           emptyTitle={`No ${lifecycleStatus} clients`}
           emptyDescription="Create a client to link it to office files."
         />
