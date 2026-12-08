@@ -8,3 +8,8 @@ export * from "./proposed/platform-tenants";
 export * from "./proposed/currency";
 export * from "./proposed/subscription-plans";
 export * from "./proposed/workflows";
+export * from "./proposed/office-common";
+export * from "./proposed/office-files";
+export * from "./proposed/office-financials";
+export * from "./proposed/office-records";
+export * from "./proposed/office-settings";

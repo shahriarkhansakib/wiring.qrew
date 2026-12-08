@@ -1,0 +1,284 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.toolbarWrap {
+  position: relative;
+}
+
+.toolbarGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.searchInputWrap {
+  min-width: 220px;
+  max-width: 320px;
+  width: 100%;
+}
+
+.popoverWrap {
+  position: relative;
+}
+
+.popoverMenu {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: var(--z-dropdown);
+  min-width: 220px;
+  max-height: 280px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  padding: var(--space-2-5);
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.sortMenuRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.sortMenuCol {
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.sortMenuBtns {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.wrapper {
+  width: 100%;
+  overflow-x: auto;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--type-table-size);
+  line-height: var(--type-table-lh);
+  color: var(--text-primary);
+}
+
+.th {
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  font-size: var(--type-label-size);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  background-color: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-default);
+  white-space: nowrap;
+}
+
+.thRight {
+  text-align: right;
+}
+
+.thInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.thInnerRight {
+  justify-content: flex-end;
+}
+
+.thLabel {
+  min-width: 0;
+}
+
+.sortButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: transparent;
+  border: none;
+  padding: var(--space-0);
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.sortButton:hover {
+  color: var(--text-primary);
+}
+
+.sortButton:focus-visible,
+.thToolBtn:focus-visible,
+.thModeBtn:focus-visible,
+.thClearBtn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.thTools {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+
+.thSearchWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.thSearchOpen {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  padding: var(--space-0-5) var(--space-1);
+}
+
+.thToolActive {
+  border-color: var(--accent-border);
+}
+
+.thToolBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: var(--control-h-sm);
+  padding: var(--space-0);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.thToolBtn:hover {
+  color: var(--text-primary);
+  background-color: var(--bg-surface-hover);
+}
+
+.thToolBtnActive {
+  color: var(--text-link);
+  background-color: var(--accent-subtle);
+  border-color: var(--accent-border);
+}
+
+.thSearchField {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.thModeBtn {
+  height: var(--control-h-sm);
+  padding: var(--space-0) var(--space-1);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xs);
+  font-size: var(--type-label-size);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.thSearchInput {
+  width: 110px;
+  min-width: 0;
+  height: var(--control-h-sm);
+  padding: var(--space-0) var(--space-1);
+  border: none;
+  background: transparent;
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-primary);
+}
+
+.thSearchInput:focus {
+  outline: none;
+}
+
+.thClearBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-0) var(--space-1);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-xs);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: var(--type-sm-size);
+}
+
+.thClearBtn:hover {
+  color: var(--status-danger-text);
+}
+
+.row {
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.rowClickable {
+  cursor: pointer;
+}
+
+.rowClickable:hover {
+  background-color: var(--bg-surface-hover);
+}
+
+.rowClickable:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+  background-color: var(--bg-surface-hover);
+}
+
+.td {
+  padding: var(--space-3) var(--space-4);
+  vertical-align: middle;
+}
+
+.tdRight {
+  text-align: right;
+}
+
+.emptyCell {
+  padding: var(--space-6) var(--space-4);
+}
+
+.highlight {
+  background-color: var(--status-warning-bg);
+  color: var(--text-primary);
+  padding: var(--space-0);
+  margin: var(--space-0);
+  border-radius: var(--radius-xs);
+}
