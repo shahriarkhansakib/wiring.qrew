@@ -30,7 +30,7 @@ export function OfficeConfigRouteView({
     return <OfficeConfigOverviewView key={officeId} tenantId={tenantId} officeId={officeId} />;
   }
   if (view === "workflows" || view === "qrewflow") {
-    return <QrewFlowView />;
+    return <QrewFlowView key={officeId} officeId={officeId} />;
   }
   if (view === "invoice-templates") {
     return <InvoiceTemplatesView key={officeId} officeId={officeId} tenantId={tenantId} />;
