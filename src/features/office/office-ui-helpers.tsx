@@ -11,9 +11,13 @@ import {
   Select,
   Textarea,
   type ConfirmDialogVariant,
+  type DataTableColumn,
 } from "@/components/ui";
-import type { OfficeConfiguredFields, OfficeConfiguredFieldValue } from "@/contracts";
-import type { OfficeFieldConfig } from "@/lib/office-sections-config";
+import type {
+  OfficeConfiguredFields,
+  OfficeConfiguredFieldValue,
+  OfficePageFieldConfigDto,
+} from "@/contracts";
 
 export function extractApiErrors(error: unknown): {
   fieldErrors: Record<string, string>;
@@ -105,6 +109,40 @@ export function MoneyActionConfirmDialog({
   );
 }
 
+function formatConfiguredCellValue(
+  value: OfficeConfiguredFieldValue | undefined,
+  type: OfficePageFieldConfigDto["type"]
+): string {
+  if (value === null || value === undefined || value === "") return "—";
+  if (type === "checkbox" || typeof value === "boolean") return value ? "Yes" : "No";
+  return String(value);
+}
+
+/** Builds dynamic `<DataTable>` columns for every configured field with `showInTable: true`. */
+export function buildConfiguredFieldColumns<T>(
+  fieldConfigs: readonly OfficePageFieldConfigDto[],
+  getFields: (row: T) => OfficeConfiguredFields
+): DataTableColumn<T>[] {
+  return fieldConfigs
+    .filter((field) => field.showInTable)
+    .map((field) => ({
+      key: `field_${field.key}`,
+      header: field.label,
+      sortable: true,
+      filterable: true,
+      sortType: field.type === "number" ? "number" : field.type === "date" ? "date" : "string",
+      filterValue: (row) => getFields(row)[field.key],
+      sortValue: (row) => {
+        const val = getFields(row)[field.key];
+        return typeof val === "boolean" ? (val ? 1 : 0) : val;
+      },
+      render: (row, ctx) => {
+        const formatted = formatConfiguredCellValue(getFields(row)[field.key], field.type);
+        return formatted === "—" ? "—" : ctx.highlight(formatted);
+      },
+    }));
+}
+
 export function ConfiguredFieldsInputs({
   fieldConfigs,
   values,
@@ -112,7 +150,7 @@ export function ConfiguredFieldsInputs({
   fieldErrors,
   disabled = false,
 }: {
-  fieldConfigs: readonly OfficeFieldConfig[];
+  fieldConfigs: readonly OfficePageFieldConfigDto[];
   values: OfficeConfiguredFields;
   onChange: (key: string, value: OfficeConfiguredFieldValue) => void;
   fieldErrors: Record<string, string>;
