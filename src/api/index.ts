@@ -48,4 +48,15 @@ export {
   type PlanTenantsResult,
   type PlanTenantsState,
 } from "./hooks/subscription-plans";
+export {
+  useCreateWorkflow,
+  useCreateWorkflowFolder,
+  useDeleteWorkflow,
+  useDeleteWorkflowFolder,
+  useOfficeWorkflows,
+  usePublishWorkflow,
+  useRenameWorkflowFolder,
+  useSaveWorkflowGraph,
+  useUpdateWorkflow,
+} from "./hooks/workflows";
 export { createQueryClient } from "./query-client";
