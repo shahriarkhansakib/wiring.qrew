@@ -7,6 +7,7 @@ export interface DataTableSortState {
 
 export interface DataTableFilterState {
   searchQuery: string;
+  exactFilters?: Record<string, string | null>;
   columnFilters: Record<string, string>;
   excludeFilters: Record<string, string>;
   emptyFilters: Record<string, boolean>;
@@ -69,13 +70,16 @@ export function createEmptyFilterState(): DataTableFilterState {
 
 export function hasActiveDataTableFilters(filters: DataTableFilterState): boolean {
   if (filters.searchQuery.trim().length > 0) return true;
+  if (Object.values(filters.exactFilters ?? {}).some((v) => typeof v === "string" && v.length > 0)) {
+    return true;
+  }
   if (Object.values(filters.columnFilters).some((v) => v.trim().length > 0)) return true;
   if (Object.values(filters.excludeFilters).some((v) => v.trim().length > 0)) return true;
   if (Object.values(filters.emptyFilters).some(Boolean)) return true;
   return false;
 }
 
-/** Pure filter pipeline supporting global search, per-column include/exclude, and empty-only filters. */
+/** Pure filter pipeline supporting global search, exact cell filters, per-column include/exclude, and empty-only filters. */
 export function filterDataTableRows<T>(
   rows: readonly T[],
   columns: readonly DataTableEngineColumn<T>[],
@@ -88,6 +92,12 @@ export function filterDataTableRows<T>(
 
   return rows.filter((row) => {
     for (const col of columns) {
+      const exactTarget = filters.exactFilters?.[col.key];
+      if (exactTarget) {
+        const rawVal = getRawColumnValue(row, col);
+        if (String(rawVal ?? "") !== exactTarget) return false;
+      }
+
       if (filters.emptyFilters[col.key]) {
         if (!isEmptyCellValue(getRawColumnValue(row, col))) return false;
       }
