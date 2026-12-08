@@ -1,5 +1,11 @@
+import {
+  createEmptyFilterState,
+  filterDataTableRows,
+  sortDataTableRows,
+  type DataTableEngineColumn,
+} from "@/components/ui";
 import type { ExpenseRecord } from "@/lib/types";
-import { getNumericAmount, isEmptyValue } from "./records";
+import { getNumericAmount } from "./records";
 import type { ColKey, DayGroupNode, HierarchyGroupNode, MonthGroupNode } from "./types";
 
 export interface TableFilterCriteria {
@@ -9,87 +15,97 @@ export interface TableFilterCriteria {
   searchQuery: string;
 }
 
-/** Filters records by cell exact filters, header column searches, header empty toggles, and global search. */
+export const EXPENSE_ENGINE_COLUMNS: readonly DataTableEngineColumn<ExpenseRecord>[] = [
+  {
+    key: "recordId",
+    header: "ID",
+    sortable: true,
+    filterable: true,
+    filterValue: (r) => r.recordId || "",
+    sortValue: (r) => r.recordId || "",
+  },
+  {
+    key: "spentBy",
+    header: "Spent By",
+    sortable: true,
+    filterable: true,
+    filterValue: (r) => r.spentBy,
+    sortValue: (r) => r.spentBy,
+  },
+  {
+    key: "category",
+    header: "Category",
+    sortable: true,
+    filterable: true,
+    filterValue: (r) => r.category,
+    sortValue: (r) => r.category,
+  },
+  {
+    key: "amount",
+    header: "Amount",
+    sortable: true,
+    filterable: true,
+    sortType: "number",
+    filterValue: (r) => r.amount,
+    sortValue: (r) => getNumericAmount(r),
+  },
+  {
+    key: "date",
+    header: "Date",
+    sortable: true,
+    filterable: true,
+    sortType: "date",
+    filterValue: (r) => r.date,
+    sortValue: (r) => r.date,
+  },
+  {
+    key: "archivedAt",
+    header: "Archived At",
+    sortable: true,
+    filterable: true,
+    sortType: "date",
+    filterValue: (r) => r.archivedAt || "",
+    sortValue: (r) => r.archivedAt || "",
+  },
+  {
+    key: "file",
+    header: "File",
+    sortable: true,
+    filterable: true,
+    filterValue: (r) => r.file,
+    sortValue: (r) => r.file,
+  },
+  {
+    key: "description",
+    header: "Description",
+    searchable: true,
+    filterValue: (r) => r.description,
+  },
+];
+
+/** Filters records via the unified `DataTable` engine (exact cell, column, empty-only, and global search). */
 export function filterRecords(rows: ExpenseRecord[], criteria: TableFilterCriteria): ExpenseRecord[] {
-  const { activeCellFilters, columnFilters, emptyFilters, searchQuery } = criteria;
-  let result = rows;
-
-  (Object.keys(activeCellFilters) as ColKey[]).forEach((col) => {
-    const target = activeCellFilters[col];
-    if (target) {
-      result = result.filter((r) => (r[col] || "") === target);
-    }
+  return filterDataTableRows(rows, EXPENSE_ENGINE_COLUMNS, {
+    ...createEmptyFilterState(),
+    exactFilters: criteria.activeCellFilters,
+    columnFilters: criteria.columnFilters,
+    emptyFilters: criteria.emptyFilters,
+    searchQuery: criteria.searchQuery,
   });
-
-  (Object.keys(columnFilters) as ColKey[]).forEach((col) => {
-    const q = columnFilters[col]?.trim().toLowerCase();
-    if (q) {
-      result = result.filter((item) => String(item[col] || "").toLowerCase().includes(q));
-    }
-  });
-
-  (Object.keys(emptyFilters) as ColKey[]).forEach((col) => {
-    if (emptyFilters[col]) {
-      result = result.filter((item) => isEmptyValue(item[col]));
-    }
-  });
-
-  if (searchQuery.trim()) {
-    const q = searchQuery.trim().toLowerCase();
-    result = result.filter(
-      (item) =>
-        (item.recordId || "").toLowerCase().includes(q) ||
-        item.spentBy.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q) ||
-        item.amount.toLowerCase().includes(q) ||
-        item.date.toLowerCase().includes(q) ||
-        String(item.archivedAt || "").toLowerCase().includes(q) ||
-        item.file.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q)
-    );
-  }
-
-  return result;
 }
 
-/** Sorts records using the active SortConfig while placing empty values at the end. */
+/** Sorts records via the unified `DataTable` engine while keeping empty values at the end. */
 export function sortRecords(
   rows: ExpenseRecord[],
   sortConfig: { col: ColKey; dir: "asc" | "desc" } | null
 ): ExpenseRecord[] {
   if (!sortConfig || !sortConfig.col) return [...rows];
-  const { col, dir } = sortConfig;
-  return [...rows].sort((a, b) => {
-    const valA = a[col];
-    const valB = b[col];
-    const emptyA = isEmptyValue(valA);
-    const emptyB = isEmptyValue(valB);
-
-    if (emptyA && !emptyB) return 1;
-    if (!emptyA && emptyB) return -1;
-    if (emptyA && emptyB) return 0;
-
-    let diff = 0;
-    if (col === "amount") {
-      diff = dir === "asc" ? getNumericAmount(a) - getNumericAmount(b) : getNumericAmount(b) - getNumericAmount(a);
-    } else if (col === "date" || col === "archivedAt") {
-      const timeA = new Date(String(valA || "")).getTime() || 0;
-      const timeB = new Date(String(valB || "")).getTime() || 0;
-      diff = dir === "asc" ? timeA - timeB : timeB - timeA;
-    } else {
-      const strA = String(valA || "").trim().toLowerCase();
-      const strB = String(valB || "").trim().toLowerCase();
-      diff =
-        dir === "asc"
-          ? strA.localeCompare(strB, undefined, { numeric: true, sensitivity: "base" })
-          : strB.localeCompare(strA, undefined, { numeric: true, sensitivity: "base" });
-    }
-
-    if (diff !== 0) return diff;
-    const idA = String(a.recordId || a.id);
-    const idB = String(b.recordId || b.id);
-    return dir === "asc" ? idA.localeCompare(idB) : idB.localeCompare(idA);
-  });
+  return sortDataTableRows(
+    rows,
+    EXPENSE_ENGINE_COLUMNS,
+    { key: sortConfig.col, direction: sortConfig.dir },
+    (r) => String(r.recordId || r.id)
+  );
 }
 
 /** Applies search, empty-filters, and sorting within every group/folder while keeping all groups intact. */
