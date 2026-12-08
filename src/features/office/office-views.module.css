@@ -64,6 +64,19 @@
   font-size: var(--type-sm-size);
 }
 
+.rowError {
+  color: var(--status-danger-text);
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+}
+
+.actionsCell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
 .negativeAmount {
   color: var(--status-danger-text);
   font-weight: var(--weight-semibold);

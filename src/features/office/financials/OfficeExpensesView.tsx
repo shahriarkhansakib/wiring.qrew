@@ -21,17 +21,31 @@ import {
 } from "@/components/ui";
 import type { CurrencyCode, OfficeExpenseDto, OfficeRecordLifecycleStatus } from "@/contracts";
 import { formatMoney, parseMajorInput } from "@/lib/money";
-import { OfficeQueryErrorAlert, extractApiErrors } from "../office-ui-helpers";
+import {
+  MoneyActionConfirmDialog,
+  OfficeQueryErrorAlert,
+  extractApiErrors,
+  type MoneyConfirmState,
+} from "../office-ui-helpers";
 import styles from "../office-views.module.css";
 
-export function OfficeExpensesView({ officeId }: { officeId: string }) {
-  const [lifecycleStatus, setLifecycleStatus] = useState<OfficeRecordLifecycleStatus>("active");
+export function OfficeExpensesView({
+  officeId,
+  initialLifecycleStatus = "active",
+}: {
+  officeId: string;
+  initialLifecycleStatus?: OfficeRecordLifecycleStatus;
+}) {
+  const [lifecycleStatus, setLifecycleStatus] =
+    useState<OfficeRecordLifecycleStatus>(initialLifecycleStatus);
   const [createOpen, setCreateOpen] = useState(false);
+  const [confirmTarget, setConfirmTarget] = useState<OfficeExpenseDto | null>(null);
   const [description, setDescription] = useState("");
   const [amountInput, setAmountInput] = useState("");
   const [fileId, setFileId] = useState("");
   const [amountError, setAmountError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [pendingExpenseId, setPendingExpenseId] = useState<string | null>(null);
 
   const expensesQuery = useOfficeExpenses(officeId, { lifecycleStatus });
   const settingsQuery = useOfficeSettings(officeId);
@@ -39,10 +53,12 @@ export function OfficeExpensesView({ officeId }: { officeId: string }) {
   const createMutation = useCreateOfficeExpense(officeId);
   const archiveMutation = useArchiveOfficeExpense(officeId);
 
-  const officeCurrency: CurrencyCode = (settingsQuery.data?.currency ?? "USD") as CurrencyCode;
+  const officeCurrency: CurrencyCode | undefined = settingsQuery.data?.currency;
+  const currencyReady = Boolean(officeCurrency) && !settingsQuery.isError;
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!officeCurrency) return;
     setAmountError(null);
     const parsed = parseMajorInput(amountInput, officeCurrency);
     if (!parsed.ok || parsed.minor <= 0) {
@@ -64,15 +80,20 @@ export function OfficeExpensesView({ officeId }: { officeId: string }) {
     }
   };
 
-  const handleArchive = async (expense: OfficeExpenseDto) => {
+  const handleConfirmArchiveToggle = async () => {
+    if (!confirmTarget) return;
     setActionError(null);
+    setPendingExpenseId(confirmTarget.id);
     try {
       await archiveMutation.mutateAsync({
-        expenseId: expense.id,
-        body: { archived: expense.lifecycleStatus !== "archived" },
+        expenseId: confirmTarget.id,
+        body: { archived: confirmTarget.lifecycleStatus !== "archived" },
       });
+      setConfirmTarget(null);
     } catch (err) {
       setActionError(extractApiErrors(err).formError ?? "Unable to update expense.");
+    } finally {
+      setPendingExpenseId(null);
     }
   };
 
@@ -80,32 +101,57 @@ export function OfficeExpensesView({ officeId }: { officeId: string }) {
     {
       key: "recordNo",
       header: "Record #",
-      render: (row) => <span className={styles.mono}>{row.recordNo}</span>,
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => row.recordNo,
+      sortValue: (row) => row.recordNo,
+      render: (row, ctx) => <span className={styles.mono}>{ctx.highlight(row.recordNo)}</span>,
     },
     {
       key: "spentByName",
       header: "Spent By",
-      render: (row) => row.spentByName,
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => row.spentByName,
+      sortValue: (row) => row.spentByName,
+      render: (row, ctx) => ctx.highlight(row.spentByName),
     },
     {
       key: "fileLabel",
       header: "File",
-      render: (row) => row.fileLabel ?? "—",
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => row.fileLabel ?? "",
+      sortValue: (row) => row.fileLabel ?? "",
+      render: (row, ctx) => (row.fileLabel ? ctx.highlight(row.fileLabel) : "—"),
     },
     {
       key: "description",
       header: "Description",
-      render: (row) => row.description,
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => row.description,
+      sortValue: (row) => row.description,
+      render: (row, ctx) => ctx.highlight(row.description),
     },
     {
       key: "amountMinor",
       header: "Amount",
       align: "right",
-      render: (row) => formatMoney(row.amountMinor, row.currency),
+      sortable: true,
+      filterable: true,
+      sortType: "number",
+      filterValue: (row) => formatMoney(row.amountMinor, row.currency),
+      sortValue: (row) => row.amountMinor,
+      render: (row, ctx) => ctx.highlight(formatMoney(row.amountMinor, row.currency)),
     },
     {
       key: "lifecycleStatus",
       header: "Status",
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => row.lifecycleStatus,
+      sortValue: (row) => row.lifecycleStatus,
       render: (row) => (
         <Badge variant={row.lifecycleStatus === "active" ? "success" : "neutral"}>
           {row.lifecycleStatus}
@@ -116,37 +162,67 @@ export function OfficeExpensesView({ officeId }: { officeId: string }) {
       key: "actions",
       header: "Actions",
       align: "right",
-      render: (row) =>
-        row.lifecycleStatus === "active" ? (
+      hideable: false,
+      render: (row) => (
+        <div className={styles.actionsRow}>
+          {row.lifecycleStatus === "archived" ? (
+            <span className={styles.muted}>Reversed</span>
+          ) : null}
           <Button
             size="sm"
-            variant="danger-soft"
-            loading={archiveMutation.isPending}
-            onClick={() => handleArchive(row)}
+            variant={row.lifecycleStatus === "archived" ? "secondary" : "danger-soft"}
+            loading={pendingExpenseId === row.id}
+            disabled={pendingExpenseId !== null}
+            onClick={() => setConfirmTarget(row)}
           >
-            Void / Archive
+            {row.lifecycleStatus === "archived" ? "Unarchive" : "Void / Archive"}
           </Button>
-        ) : (
-          <span className={styles.muted}>Reversed</span>
-        ),
+        </div>
+      ),
     },
   ];
 
   const createErr = extractApiErrors(createMutation.error);
+  const confirmState: MoneyConfirmState | null = confirmTarget
+    ? confirmTarget.lifecycleStatus === "archived"
+      ? {
+          title: `Restore ${confirmTarget.recordNo}`,
+          description: `Restore expense ${confirmTarget.recordNo} (${formatMoney(confirmTarget.amountMinor, confirmTarget.currency)}) for ${confirmTarget.spentByName}? This will debit ${formatMoney(confirmTarget.amountMinor, confirmTarget.currency)} from their wallet.`,
+          confirmLabel: "Confirm Restore",
+          variant: "default",
+        }
+      : {
+          title: `Void ${confirmTarget.recordNo}`,
+          description: `Void expense ${confirmTarget.recordNo} (${formatMoney(confirmTarget.amountMinor, confirmTarget.currency)}) for ${confirmTarget.spentByName}? This will credit ${formatMoney(confirmTarget.amountMinor, confirmTarget.currency)} back to their wallet.`,
+          confirmLabel: "Confirm Void",
+          variant: "danger",
+        }
+    : null;
 
   return (
     <div className={styles.page}>
       <div className={styles.header}>
         <div className={styles.titleGroup}>
-          <h1 className={styles.title}>Expenses</h1>
+          <div className={styles.actionsRow}>
+            <h1 className={styles.title}>Expenses</h1>
+            {officeCurrency ? <Badge variant="mono">{officeCurrency}</Badge> : null}
+          </div>
           <p className={styles.subtitle}>
             Record expenses against files and debit staff wallets automatically.
           </p>
         </div>
-        <Button variant="primary" onClick={() => setCreateOpen(true)}>
+        <Button variant="primary" disabled={!currencyReady} onClick={() => setCreateOpen(true)}>
           Record Expense
         </Button>
       </div>
+
+      {settingsQuery.isError ? (
+        <OfficeQueryErrorAlert
+          title="Failed to load office settings"
+          error={settingsQuery.error}
+          onRetry={() => settingsQuery.refetch()}
+        />
+      ) : null}
 
       <div className={styles.toolbar}>
         <SegmentedPills
@@ -166,6 +242,8 @@ export function OfficeExpensesView({ officeId }: { officeId: string }) {
       ) : (
         <DataTable
           ariaLabel="Office expenses"
+          enableToolbar
+          searchPlaceholder="Search expenses..."
           columns={columns}
           rows={expensesQuery.data?.items ?? []}
           rowKey={(row) => row.id}
@@ -188,6 +266,7 @@ export function OfficeExpensesView({ officeId }: { officeId: string }) {
               type="submit"
               form="create-expense-form"
               variant="primary"
+              disabled={!currencyReady}
               loading={createMutation.isPending}
             >
               Save Expense
@@ -196,20 +275,29 @@ export function OfficeExpensesView({ officeId }: { officeId: string }) {
         }
       >
         <form id="create-expense-form" className={styles.formGrid} onSubmit={handleCreate}>
+          {settingsQuery.isError ? (
+            <OfficeQueryErrorAlert
+              title="Failed to load office settings"
+              error={settingsQuery.error}
+              onRetry={() => settingsQuery.refetch()}
+            />
+          ) : null}
           {createErr.formError ? (
             <Alert variant="danger" title="Save failed" description={createErr.formError} />
           ) : null}
           <Input
             label="Description"
             required
+            disabled={!currencyReady}
             value={description}
             error={createErr.fieldErrors.description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Customs documentation fee"
           />
           <Input
-            label={`Amount (${officeCurrency})`}
+            label={`Amount (${officeCurrency ?? "Loading..."})`}
             required
+            disabled={!currencyReady}
             value={amountInput}
             error={amountError ?? createErr.fieldErrors.amountMinor ?? createErr.fieldErrors.currency}
             onChange={(e) => setAmountInput(e.target.value)}
@@ -217,6 +305,7 @@ export function OfficeExpensesView({ officeId }: { officeId: string }) {
           />
           <Select
             label="Linked File (Optional)"
+            disabled={!currencyReady}
             value={fileId}
             options={[
               { value: "", label: "None" },
@@ -229,6 +318,13 @@ export function OfficeExpensesView({ officeId }: { officeId: string }) {
           />
         </form>
       </Modal>
+
+      <MoneyActionConfirmDialog
+        state={confirmState}
+        loading={pendingExpenseId !== null}
+        onClose={() => setConfirmTarget(null)}
+        onConfirm={() => void handleConfirmArchiveToggle()}
+      />
     </div>
   );
 }

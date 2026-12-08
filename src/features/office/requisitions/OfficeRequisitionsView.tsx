@@ -6,6 +6,7 @@ import {
   useOfficeFiles,
   useOfficeRequisitions,
   useOfficeSettings,
+  useOfficeStaffs,
   useTransitionOfficeRequisition,
 } from "@/api";
 import {
@@ -13,18 +14,20 @@ import {
   Badge,
   Button,
   DataTable,
-  Input,
-  Modal,
   SegmentedPills,
-  Select,
-  Textarea,
   type BadgeVariant,
   type DataTableColumn,
 } from "@/components/ui";
 import type { CurrencyCode, OfficeRequisitionDto, RequisitionStatus } from "@/contracts";
 import { formatMoney, parseMajorInput } from "@/lib/money";
-import { OfficeQueryErrorAlert, extractApiErrors } from "../office-ui-helpers";
+import {
+  MoneyActionConfirmDialog,
+  OfficeQueryErrorAlert,
+  extractApiErrors,
+  type MoneyConfirmState,
+} from "../office-ui-helpers";
 import styles from "../office-views.module.css";
+import { CreateRequisitionModal, RejectRequisitionModal } from "./OfficeRequisitionModals";
 
 const STATUS_BADGE: Record<RequisitionStatus, BadgeVariant> = {
   pending: "warning",
@@ -33,27 +36,43 @@ const STATUS_BADGE: Record<RequisitionStatus, BadgeVariant> = {
   rejected: "danger",
 };
 
-export function OfficeRequisitionsView({ officeId }: { officeId: string }) {
+export function OfficeRequisitionsView({
+  officeId,
+  currentActorUserId,
+}: {
+  officeId: string;
+  currentActorUserId?: string;
+}) {
   const [statusFilter, setStatusFilter] = useState<"all" | RequisitionStatus>("all");
   const [createOpen, setCreateOpen] = useState(false);
   const [rejectTarget, setRejectTarget] = useState<OfficeRequisitionDto | null>(null);
+  const [disburseTarget, setDisburseTarget] = useState<OfficeRequisitionDto | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
   const [purpose, setPurpose] = useState("");
   const [amountInput, setAmountInput] = useState("");
   const [fileId, setFileId] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
+  const [rowErrors, setRowErrors] = useState<Record<string, string>>({});
   const [amountError, setAmountError] = useState<string | null>(null);
+  const [pendingTransition, setPendingTransition] = useState<{
+    id: string;
+    action: "approve" | "disburse" | "reject";
+  } | null>(null);
 
   const reqQuery = useOfficeRequisitions(
     officeId,
     statusFilter === "all" ? {} : { status: statusFilter }
   );
   const settingsQuery = useOfficeSettings(officeId);
+  const staffsQuery = useOfficeStaffs(officeId);
   const filesQuery = useOfficeFiles(officeId, { lifecycleStatus: "active" });
   const createMutation = useCreateOfficeRequisition(officeId);
   const transitionMutation = useTransitionOfficeRequisition(officeId);
 
-  const officeCurrency: CurrencyCode = (settingsQuery.data?.currency ?? "USD") as CurrencyCode;
+  const officeCurrency: CurrencyCode | undefined = settingsQuery.data?.currency;
+  const currencyReady = Boolean(officeCurrency) && !settingsQuery.isError;
+  const activeActorId =
+    currentActorUserId ?? (staffsQuery.data?.items[1] ?? staffsQuery.data?.items[0])?.userId;
 
   const handleTransition = async (
     req: OfficeRequisitionDto,
@@ -61,6 +80,13 @@ export function OfficeRequisitionsView({ officeId }: { officeId: string }) {
     reason?: string
   ) => {
     setActionError(null);
+    setRowErrors((prev) => {
+      if (!prev[req.id]) return prev;
+      const next = { ...prev };
+      delete next[req.id];
+      return next;
+    });
+    setPendingTransition({ id: req.id, action });
     try {
       await transitionMutation.mutateAsync({
         requisitionId: req.id,
@@ -70,13 +96,21 @@ export function OfficeRequisitionsView({ officeId }: { officeId: string }) {
         setRejectTarget(null);
         setRejectionReason("");
       }
+      if (action === "disburse") {
+        setDisburseTarget(null);
+      }
     } catch (err) {
-      setActionError(extractApiErrors(err).formError ?? "Requisition transition failed.");
+      const msg = extractApiErrors(err).formError ?? "Requisition transition failed.";
+      setActionError(msg);
+      setRowErrors((prev) => ({ ...prev, [req.id]: msg }));
+    } finally {
+      setPendingTransition(null);
     }
   };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!officeCurrency) return;
     setAmountError(null);
     const parsed = parseMajorInput(amountInput, officeCurrency);
     if (!parsed.ok || parsed.minor <= 0) {
@@ -102,24 +136,40 @@ export function OfficeRequisitionsView({ officeId }: { officeId: string }) {
     {
       key: "requisitionNo",
       header: "Req #",
-      render: (row) => <span className={styles.mono}>{row.requisitionNo}</span>,
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => row.requisitionNo,
+      sortValue: (row) => row.requisitionNo,
+      render: (row, ctx) => <span className={styles.mono}>{ctx.highlight(row.requisitionNo)}</span>,
     },
     {
       key: "requestedByName",
       header: "Requester",
-      render: (row) => row.requestedByName,
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => row.requestedByName,
+      sortValue: (row) => row.requestedByName,
+      render: (row, ctx) => ctx.highlight(row.requestedByName),
     },
     {
       key: "fileLabel",
       header: "File",
-      render: (row) => row.fileLabel ?? "—",
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => row.fileLabel ?? "",
+      sortValue: (row) => row.fileLabel ?? "",
+      render: (row, ctx) => (row.fileLabel ? ctx.highlight(row.fileLabel) : "—"),
     },
     {
       key: "purpose",
       header: "Purpose",
-      render: (row) => (
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => row.purpose,
+      sortValue: (row) => row.purpose,
+      render: (row, ctx) => (
         <div>
-          <div>{row.purpose}</div>
+          <div>{ctx.highlight(row.purpose)}</div>
           {row.decidedByName ? (
             <div className={styles.muted}>
               Decided by {row.decidedByName}
@@ -133,71 +183,118 @@ export function OfficeRequisitionsView({ officeId }: { officeId: string }) {
       key: "amountMinor",
       header: "Amount",
       align: "right",
-      render: (row) => formatMoney(row.amountMinor, row.currency),
+      sortable: true,
+      filterable: true,
+      sortType: "number",
+      filterValue: (row) => formatMoney(row.amountMinor, row.currency),
+      sortValue: (row) => row.amountMinor,
+      render: (row, ctx) => ctx.highlight(formatMoney(row.amountMinor, row.currency)),
     },
     {
       key: "status",
       header: "Status",
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => row.status,
+      sortValue: (row) => row.status,
       render: (row) => <Badge variant={STATUS_BADGE[row.status]}>{row.status}</Badge>,
     },
     {
       key: "actions",
       header: "Actions",
       align: "right",
-      render: (row) => (
-        <div className={styles.actionsRow}>
-          {row.status === "pending" ? (
-            <Button
-              size="sm"
-              variant="secondary"
-              loading={transitionMutation.isPending}
-              onClick={() => handleTransition(row, "approve")}
-            >
-              Approve
-            </Button>
-          ) : null}
-          {row.status === "approved" ? (
-            <Button
-              size="sm"
-              variant="primary"
-              loading={transitionMutation.isPending}
-              onClick={() => handleTransition(row, "disburse")}
-            >
-              Disburse
-            </Button>
-          ) : null}
-          {row.status === "pending" || row.status === "approved" ? (
-            <Button
-              size="sm"
-              variant="danger-soft"
-              onClick={() => {
-                setRejectTarget(row);
-                setRejectionReason("");
-              }}
-            >
-              Reject
-            </Button>
-          ) : null}
-        </div>
-      ),
+      hideable: false,
+      render: (row) => {
+        const isOwnRequisition = Boolean(
+          activeActorId && row.requestedByUserId.toLowerCase() === activeActorId.toLowerCase()
+        );
+        const rowBusy = pendingTransition?.id === row.id;
+        const rowErr = rowErrors[row.id];
+
+        return (
+          <div className={styles.actionsCell}>
+            <div className={styles.actionsRow}>
+              {row.status === "pending" ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  loading={rowBusy && pendingTransition?.action === "approve"}
+                  disabled={Boolean(pendingTransition) || isOwnRequisition}
+                  title={
+                    isOwnRequisition
+                      ? "Requesters cannot approve their own requisition"
+                      : "Approve requisition"
+                  }
+                  onClick={() => handleTransition(row, "approve")}
+                >
+                  Approve
+                </Button>
+              ) : null}
+              {row.status === "approved" ? (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  loading={rowBusy && pendingTransition?.action === "disburse"}
+                  disabled={Boolean(pendingTransition)}
+                  onClick={() => setDisburseTarget(row)}
+                >
+                  Disburse
+                </Button>
+              ) : null}
+              {row.status === "pending" || row.status === "approved" ? (
+                <Button
+                  size="sm"
+                  variant="danger-soft"
+                  disabled={Boolean(pendingTransition)}
+                  onClick={() => {
+                    setRejectTarget(row);
+                    setRejectionReason("");
+                  }}
+                >
+                  Reject
+                </Button>
+              ) : null}
+            </div>
+            {rowErr ? <span className={styles.rowError}>{rowErr}</span> : null}
+          </div>
+        );
+      },
     },
   ];
 
-  const createErr = extractApiErrors(createMutation.error);
+  const disburseConfirmState: MoneyConfirmState | null = disburseTarget
+    ? {
+        title: `Disburse ${disburseTarget.requisitionNo}`,
+        description: `Disburse ${formatMoney(disburseTarget.amountMinor, disburseTarget.currency)} to ${disburseTarget.requestedByName}'s wallet? This creates a credit ledger entry.`,
+        confirmLabel: "Confirm Disburse",
+        variant: "default",
+      }
+    : null;
 
   return (
     <div className={styles.page}>
       <div className={styles.header}>
         <div className={styles.titleGroup}>
-          <h1 className={styles.title}>Requisitions</h1>
+          <div className={styles.actionsRow}>
+            <h1 className={styles.title}>Requisitions</h1>
+            {officeCurrency ? <Badge variant="mono">{officeCurrency}</Badge> : null}
+          </div>
           <p className={styles.subtitle}>
             Approve, reject, or disburse funds directly into staff wallets.
           </p>
         </div>
-        <Button variant="primary" onClick={() => setCreateOpen(true)}>
+        <Button variant="primary" disabled={!currencyReady} onClick={() => setCreateOpen(true)}>
           New Requisition
         </Button>
       </div>
+
+      {settingsQuery.isError ? (
+        <OfficeQueryErrorAlert
+          title="Failed to load office settings"
+          error={settingsQuery.error}
+          onRetry={() => settingsQuery.refetch()}
+        />
+      ) : null}
 
       <div className={styles.toolbar}>
         <SegmentedPills
@@ -220,6 +317,8 @@ export function OfficeRequisitionsView({ officeId }: { officeId: string }) {
       ) : (
         <DataTable
           ariaLabel="Office requisitions"
+          enableToolbar
+          searchPlaceholder="Search requisitions..."
           columns={columns}
           rows={reqQuery.data?.items ?? []}
           rowKey={(row) => row.id}
@@ -229,91 +328,44 @@ export function OfficeRequisitionsView({ officeId }: { officeId: string }) {
         />
       )}
 
-      <Modal
+      <CreateRequisitionModal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="New Requisition"
-        footer={
-          <div className={styles.modalFooter}>
-            <Button variant="secondary" onClick={() => setCreateOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              form="create-requisition-form"
-              variant="primary"
-              loading={createMutation.isPending}
-            >
-              Submit
-            </Button>
-          </div>
-        }
-      >
-        <form id="create-requisition-form" className={styles.formGrid} onSubmit={handleCreate}>
-          {createErr.formError ? (
-            <Alert variant="danger" title="Submission failed" description={createErr.formError} />
-          ) : null}
-          <Input
-            label="Purpose"
-            required
-            value={purpose}
-            error={createErr.fieldErrors.purpose}
-            onChange={(e) => setPurpose(e.target.value)}
-            placeholder="Port clearance fees"
-          />
-          <Input
-            label={`Amount (${officeCurrency})`}
-            required
-            value={amountInput}
-            error={amountError ?? createErr.fieldErrors.amountMinor}
-            onChange={(e) => setAmountInput(e.target.value)}
-            placeholder="250.00"
-          />
-          <Select
-            label="Linked File (Optional)"
-            value={fileId}
-            options={[
-              { value: "", label: "None" },
-              ...(filesQuery.data?.items ?? []).map((f) => ({
-                value: f.id,
-                label: `${f.fileCode} — ${f.title}`,
-              })),
-            ]}
-            onChange={(e) => setFileId(e.target.value)}
-          />
-        </form>
-      </Modal>
+        onSubmit={handleCreate}
+        purpose={purpose}
+        onPurposeChange={setPurpose}
+        amountInput={amountInput}
+        onAmountInputChange={setAmountInput}
+        fileId={fileId}
+        onFileIdChange={setFileId}
+        files={filesQuery.data?.items ?? []}
+        officeCurrency={officeCurrency}
+        currencyReady={currencyReady}
+        settingsError={settingsQuery.error}
+        isSettingsError={settingsQuery.isError}
+        onRetrySettings={() => void settingsQuery.refetch()}
+        amountError={amountError}
+        createError={createMutation.error}
+        isPending={createMutation.isPending}
+      />
 
-      <Modal
-        open={Boolean(rejectTarget)}
+      <RejectRequisitionModal
+        target={rejectTarget}
+        rejectionReason={rejectionReason}
+        onReasonChange={setRejectionReason}
         onClose={() => setRejectTarget(null)}
-        title={`Reject ${rejectTarget?.requisitionNo ?? ""}`}
-        footer={
-          <div className={styles.modalFooter}>
-            <Button variant="secondary" onClick={() => setRejectTarget(null)}>
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              loading={transitionMutation.isPending}
-              disabled={!rejectionReason.trim()}
-              onClick={() =>
-                rejectTarget && handleTransition(rejectTarget, "reject", rejectionReason.trim())
-              }
-            >
-              Confirm Reject
-            </Button>
-          </div>
+        onConfirm={() =>
+          rejectTarget && void handleTransition(rejectTarget, "reject", rejectionReason.trim())
         }
-      >
-        <Textarea
-          label="Rejection Reason"
-          required
-          value={rejectionReason}
-          onChange={(e) => setRejectionReason(e.target.value)}
-          placeholder="Explain why this requisition is rejected"
-        />
-      </Modal>
+        isPending={pendingTransition?.action === "reject"}
+      />
+
+      <MoneyActionConfirmDialog
+        state={disburseConfirmState}
+        loading={pendingTransition?.action === "disburse"}
+        onClose={() => setDisburseTarget(null)}
+        onConfirm={() => disburseTarget && void handleTransition(disburseTarget, "disburse")}
+      />
     </div>
   );
 }

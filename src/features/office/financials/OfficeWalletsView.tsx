@@ -24,21 +24,33 @@ export function OfficeWalletsView({ officeId }: { officeId: string }) {
     {
       key: "staffName",
       header: "Staff",
-      render: (row) => (
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => `${row.staffName} ${row.staffEmail}`,
+      sortValue: (row) => row.staffName,
+      render: (row, ctx) => (
         <div>
-          <div>{row.staffName}</div>
-          <div className={styles.muted}>{row.staffEmail}</div>
+          <div>{ctx.highlight(row.staffName)}</div>
+          <div className={styles.muted}>{ctx.highlight(row.staffEmail)}</div>
         </div>
       ),
     },
     {
       key: "officeRole",
       header: "Role",
-      render: (row) => row.officeRole,
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => row.officeRole,
+      sortValue: (row) => row.officeRole,
+      render: (row, ctx) => ctx.highlight(row.officeRole),
     },
     {
       key: "staffStatus",
       header: "Status",
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => row.staffStatus,
+      sortValue: (row) => row.staffStatus,
       render: (row) => (
         <Badge variant={row.staffStatus === "active" ? "success" : "warning"}>
           {row.staffStatus}
@@ -49,9 +61,14 @@ export function OfficeWalletsView({ officeId }: { officeId: string }) {
       key: "balanceMinor",
       header: "Balance",
       align: "right",
-      render: (row) => (
+      sortable: true,
+      filterable: true,
+      sortType: "number",
+      filterValue: (row) => formatMoney(row.balanceMinor, row.currency),
+      sortValue: (row) => row.balanceMinor,
+      render: (row, ctx) => (
         <span className={row.balanceMinor < 0 ? styles.negativeAmount : styles.positiveAmount}>
-          {formatMoney(row.balanceMinor, row.currency)}
+          {ctx.highlight(formatMoney(row.balanceMinor, row.currency))}
         </span>
       ),
     },
@@ -59,6 +76,7 @@ export function OfficeWalletsView({ officeId }: { officeId: string }) {
       key: "actions",
       header: "Ledger",
       align: "right",
+      hideable: false,
       render: (row) => (
         <Button size="sm" variant="secondary" onClick={() => setSelectedWallet(row)}>
           View Ledger
@@ -71,6 +89,10 @@ export function OfficeWalletsView({ officeId }: { officeId: string }) {
     {
       key: "type",
       header: "Type",
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => (row.referenceType === "expense_reversal" ? "reversal" : row.type),
+      sortValue: (row) => row.type,
       render: (row) => (
         <Badge
           variant={
@@ -88,22 +110,36 @@ export function OfficeWalletsView({ officeId }: { officeId: string }) {
     {
       key: "description",
       header: "Description",
-      render: (row) => row.description,
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => row.description,
+      sortValue: (row) => row.description,
+      render: (row, ctx) => ctx.highlight(row.description),
     },
     {
       key: "amountMinor",
       header: "Amount",
       align: "right",
-      render: (row) =>
-        `${row.type === "credit" ? "+" : "-"}${formatMoney(row.amountMinor, row.currency)}`,
+      sortable: true,
+      filterable: true,
+      sortType: "number",
+      filterValue: (row) => formatMoney(row.amountMinor, row.currency),
+      sortValue: (row) => row.amountMinor,
+      render: (row, ctx) =>
+        `${row.type === "credit" ? "+" : "-"}${ctx.highlight(formatMoney(row.amountMinor, row.currency))}`,
     },
     {
       key: "balanceAfterMinor",
       header: "Balance After",
       align: "right",
-      render: (row) => (
+      sortable: true,
+      filterable: true,
+      sortType: "number",
+      filterValue: (row) => formatMoney(row.balanceAfterMinor, row.currency),
+      sortValue: (row) => row.balanceAfterMinor,
+      render: (row, ctx) => (
         <span className={row.balanceAfterMinor < 0 ? styles.negativeAmount : undefined}>
-          {formatMoney(row.balanceAfterMinor, row.currency)}
+          {ctx.highlight(formatMoney(row.balanceAfterMinor, row.currency))}
         </span>
       ),
     },
@@ -131,6 +167,8 @@ export function OfficeWalletsView({ officeId }: { officeId: string }) {
       ) : (
         <DataTable
           ariaLabel="Office wallets"
+          enableToolbar
+          searchPlaceholder="Search staff wallets..."
           columns={walletColumns}
           rows={walletsQuery.data?.items ?? []}
           rowKey={(row) => row.id}
@@ -155,6 +193,8 @@ export function OfficeWalletsView({ officeId }: { officeId: string }) {
         ) : (
           <DataTable
             ariaLabel="Wallet ledger transactions"
+            enableToolbar
+            searchPlaceholder="Search ledger entries..."
             columns={txnColumns}
             rows={txnsQuery.data?.items ?? []}
             rowKey={(row) => row.id}

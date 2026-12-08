@@ -31,6 +31,14 @@ import {
 } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
 
+function clientDetailsSummary(fields: OfficeConfiguredFields): string {
+  return Object.entries(fields)
+    .filter(([, val]) => val !== null && val !== "")
+    .slice(0, 2)
+    .map(([, val]) => String(val))
+    .join(" · ");
+}
+
 export function OfficeClientsView({ officeId }: { officeId: string }) {
   const [lifecycleStatus, setLifecycleStatus] = useState<OfficeRecordLifecycleStatus>("active");
   const [search, setSearch] = useState("");
@@ -39,6 +47,7 @@ export function OfficeClientsView({ officeId }: { officeId: string }) {
   const [name, setName] = useState("");
   const [fields, setFields] = useState<OfficeConfiguredFields>({});
   const [actionError, setActionError] = useState<string | null>(null);
+  const [pendingClientId, setPendingClientId] = useState<string | null>(null);
 
   const clientsQuery = useOfficeClients(officeId, {
     lifecycleStatus,
@@ -89,6 +98,7 @@ export function OfficeClientsView({ officeId }: { officeId: string }) {
 
   const handleArchive = async (client: OfficeClientDto) => {
     setActionError(null);
+    setPendingClientId(client.id);
     try {
       await archiveMutation.mutateAsync({
         clientId: client.id,
@@ -96,6 +106,8 @@ export function OfficeClientsView({ officeId }: { officeId: string }) {
       });
     } catch (err) {
       setActionError(extractApiErrors(err).formError ?? "Unable to update archive status.");
+    } finally {
+      setPendingClientId(null);
     }
   };
 
@@ -103,28 +115,40 @@ export function OfficeClientsView({ officeId }: { officeId: string }) {
     {
       key: "code",
       header: "Code",
-      render: (row) => <span className={styles.mono}>{row.code}</span>,
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => row.code,
+      sortValue: (row) => row.code,
+      render: (row, ctx) => <span className={styles.mono}>{ctx.highlight(row.code)}</span>,
     },
     {
       key: "name",
       header: "Client Name",
-      render: (row) => row.name,
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => row.name,
+      sortValue: (row) => row.name,
+      render: (row, ctx) => ctx.highlight(row.name),
     },
     {
       key: "fields",
       header: "Details",
-      render: (row) => {
-        const summary = Object.entries(row.fields)
-          .filter(([, val]) => val !== null && val !== "")
-          .slice(0, 2)
-          .map(([, val]) => String(val))
-          .join(" · ");
-        return <span className={styles.muted}>{summary || "—"}</span>;
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => clientDetailsSummary(row.fields),
+      sortValue: (row) => clientDetailsSummary(row.fields),
+      render: (row, ctx) => {
+        const summary = clientDetailsSummary(row.fields);
+        return <span className={styles.muted}>{summary ? ctx.highlight(summary) : "—"}</span>;
       },
     },
     {
       key: "lifecycleStatus",
       header: "Status",
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => row.lifecycleStatus,
+      sortValue: (row) => row.lifecycleStatus,
       render: (row) => (
         <Badge variant={row.lifecycleStatus === "active" ? "success" : "neutral"}>
           {row.lifecycleStatus}
@@ -135,17 +159,24 @@ export function OfficeClientsView({ officeId }: { officeId: string }) {
       key: "actions",
       header: "Actions",
       align: "right",
+      hideable: false,
       render: (row) => (
         <div className={styles.actionsRow}>
           {row.lifecycleStatus === "active" ? (
-            <Button size="sm" variant="secondary" onClick={() => openEdit(row)}>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={pendingClientId !== null}
+              onClick={() => openEdit(row)}
+            >
               Edit
             </Button>
           ) : null}
           <Button
             size="sm"
             variant={row.lifecycleStatus === "archived" ? "secondary" : "danger-soft"}
-            loading={archiveMutation.isPending}
+            loading={pendingClientId === row.id}
+            disabled={pendingClientId !== null}
             onClick={() => handleArchive(row)}
           >
             {row.lifecycleStatus === "archived" ? "Unarchive" : "Archive"}
@@ -179,14 +210,6 @@ export function OfficeClientsView({ officeId }: { officeId: string }) {
             { id: "archived", label: "Archived" },
           ]}
         />
-        <div className={styles.searchWrap}>
-          <Input
-            aria-label="Search clients"
-            placeholder="Search clients..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
       </div>
 
       {actionError ? <Alert variant="danger" title="Action failed" description={actionError} /> : null}
@@ -196,6 +219,11 @@ export function OfficeClientsView({ officeId }: { officeId: string }) {
       ) : (
         <DataTable
           ariaLabel="Office clients"
+          enableToolbar
+          searchQuery={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search clients..."
+          searchAriaLabel="Search clients"
           columns={columns}
           rows={clientsQuery.data?.items ?? []}
           rowKey={(row) => row.id}

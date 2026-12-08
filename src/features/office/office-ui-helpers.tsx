@@ -2,7 +2,16 @@
 
 import React from "react";
 import { isApiError } from "@/api";
-import { Alert, Button, Checkbox, Input, Select, Textarea } from "@/components/ui";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  ConfirmDialog,
+  Input,
+  Select,
+  Textarea,
+  type ConfirmDialogVariant,
+} from "@/components/ui";
 import type { OfficeConfiguredFields, OfficeConfiguredFieldValue } from "@/contracts";
 import type { OfficeFieldConfig } from "@/lib/office-sections-config";
 
@@ -31,9 +40,11 @@ export function extractApiErrors(error: unknown): {
 export function OfficeQueryErrorAlert({
   error,
   onRetry,
+  title = "Failed to load records",
 }: {
   error: unknown;
   onRetry?: () => void;
+  title?: string;
 }) {
   if (isApiError(error) && error.status === 403) {
     return (
@@ -48,7 +59,7 @@ export function OfficeQueryErrorAlert({
   return (
     <Alert
       variant="danger"
-      title="Failed to load records"
+      title={title}
       description={message}
       action={
         onRetry ? (
@@ -57,6 +68,39 @@ export function OfficeQueryErrorAlert({
           </Button>
         ) : undefined
       }
+    />
+  );
+}
+
+export interface MoneyConfirmState {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  variant: ConfirmDialogVariant;
+}
+
+/** Shared confirmation dialog for money-moving office actions (disburse, void, restore). */
+export function MoneyActionConfirmDialog({
+  state,
+  loading,
+  onClose,
+  onConfirm,
+}: {
+  state: MoneyConfirmState | null;
+  loading: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <ConfirmDialog
+      open={Boolean(state)}
+      onClose={onClose}
+      onConfirm={onConfirm}
+      title={state?.title ?? ""}
+      description={state?.description ?? ""}
+      confirmLabel={state?.confirmLabel ?? "Confirm"}
+      variant={state?.variant ?? "default"}
+      loading={loading}
     />
   );
 }

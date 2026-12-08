@@ -12,7 +12,6 @@ import {
   Badge,
   Button,
   DataTable,
-  Input,
   SegmentedPills,
   type DataTableColumn,
 } from "@/components/ui";
@@ -29,6 +28,7 @@ export function OfficeFilesView({ officeId }: { officeId: string }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingFile, setEditingFile] = useState<OfficeFileDto | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [pendingFileId, setPendingFileId] = useState<string | null>(null);
 
   const filesQuery = useOfficeFiles(officeId, {
     lifecycleStatus,
@@ -45,6 +45,7 @@ export function OfficeFilesView({ officeId }: { officeId: string }) {
 
   const handleToggleArchive = async (file: OfficeFileDto) => {
     setActionError(null);
+    setPendingFileId(file.id);
     try {
       await archiveMutation.mutateAsync({
         fileId: file.id,
@@ -52,6 +53,8 @@ export function OfficeFilesView({ officeId }: { officeId: string }) {
       });
     } catch (err) {
       setActionError(extractApiErrors(err).formError ?? "Failed to update archive status.");
+    } finally {
+      setPendingFileId(null);
     }
   };
 
@@ -59,21 +62,37 @@ export function OfficeFilesView({ officeId }: { officeId: string }) {
     {
       key: "fileCode",
       header: "File Code",
-      render: (row) => <span className={styles.mono}>{row.fileCode}</span>,
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => row.fileCode,
+      sortValue: (row) => row.fileCode,
+      render: (row, ctx) => <span className={styles.mono}>{ctx.highlight(row.fileCode)}</span>,
     },
     {
       key: "title",
       header: "Title",
-      render: (row) => row.title,
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => row.title,
+      sortValue: (row) => row.title,
+      render: (row, ctx) => ctx.highlight(row.title),
     },
     {
       key: "clientName",
       header: "Client",
-      render: (row) => row.clientName ?? "—",
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => row.clientName ?? "",
+      sortValue: (row) => row.clientName ?? "",
+      render: (row, ctx) => (row.clientName ? ctx.highlight(row.clientName) : "—"),
     },
     {
       key: "stageLabel",
       header: "Stage",
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => row.stageLabel,
+      sortValue: (row) => row.stageLabel,
       render: (row) => (
         <Badge variant={row.isTerminalStage ? "success" : "info"}>{row.stageLabel}</Badge>
       ),
@@ -82,18 +101,25 @@ export function OfficeFilesView({ officeId }: { officeId: string }) {
       key: "totalExpensesMinor",
       header: "Total Expenses",
       align: "right",
-      render: (row) => formatMoney(row.totalExpensesMinor, row.currency),
+      sortable: true,
+      filterable: true,
+      sortType: "number",
+      filterValue: (row) => formatMoney(row.totalExpensesMinor, row.currency),
+      sortValue: (row) => row.totalExpensesMinor,
+      render: (row, ctx) => ctx.highlight(formatMoney(row.totalExpensesMinor, row.currency)),
     },
     {
       key: "actions",
       header: "Actions",
       align: "right",
+      hideable: false,
       render: (row) => (
         <div className={styles.actionsRow}>
           {row.lifecycleStatus === "active" ? (
             <Button
               size="sm"
               variant="secondary"
+              disabled={pendingFileId !== null}
               onClick={() => {
                 setEditingFile(row);
                 setModalOpen(true);
@@ -105,7 +131,8 @@ export function OfficeFilesView({ officeId }: { officeId: string }) {
           <Button
             size="sm"
             variant={row.lifecycleStatus === "archived" ? "secondary" : "danger-soft"}
-            loading={archiveMutation.isPending}
+            loading={pendingFileId === row.id}
+            disabled={pendingFileId !== null}
             onClick={() => handleToggleArchive(row)}
           >
             {row.lifecycleStatus === "archived" ? "Unarchive" : "Archive"}
@@ -147,14 +174,6 @@ export function OfficeFilesView({ officeId }: { officeId: string }) {
             { id: "archived", label: "Archived" },
           ]}
         />
-        <div className={styles.searchWrap}>
-          <Input
-            aria-label="Search files"
-            placeholder="Search by code, title, or client..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
       </div>
 
       {actionError ? <Alert variant="danger" title="Action failed" description={actionError} /> : null}
@@ -164,6 +183,11 @@ export function OfficeFilesView({ officeId }: { officeId: string }) {
       ) : (
         <DataTable
           ariaLabel="Office files"
+          enableToolbar
+          searchQuery={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search by code, title, or client..."
+          searchAriaLabel="Search files"
           columns={columns}
           rows={filesQuery.data?.items ?? []}
           rowKey={(row) => row.id}

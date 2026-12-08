@@ -7,7 +7,6 @@ import {
   Badge,
   Button,
   DataTable,
-  Input,
   SegmentedPills,
   type DataTableColumn,
 } from "@/components/ui";
@@ -20,6 +19,7 @@ export function OfficeStaffsView({ officeId }: { officeId: string }) {
   const [statusFilter, setStatusFilter] = useState<"all" | WalletStaffStatus>("all");
   const [search, setSearch] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
+  const [pendingStaffId, setPendingStaffId] = useState<string | null>(null);
 
   const settingsQuery = useOfficeSettings(officeId);
   const staffsQuery = useOfficeStaffs(officeId, {
@@ -30,6 +30,7 @@ export function OfficeStaffsView({ officeId }: { officeId: string }) {
 
   const handleToggleStatus = async (staff: OfficeStaffDto) => {
     setActionError(null);
+    setPendingStaffId(staff.id);
     try {
       await updateMutation.mutateAsync({
         staffId: staff.id,
@@ -37,6 +38,8 @@ export function OfficeStaffsView({ officeId }: { officeId: string }) {
       });
     } catch (err) {
       setActionError(extractApiErrors(err).formError ?? "Unable to update staff status.");
+    } finally {
+      setPendingStaffId(null);
     }
   };
 
@@ -44,26 +47,42 @@ export function OfficeStaffsView({ officeId }: { officeId: string }) {
     {
       key: "staffCode",
       header: "Code",
-      render: (row) => <span className={styles.mono}>{row.staffCode}</span>,
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => row.staffCode,
+      sortValue: (row) => row.staffCode,
+      render: (row, ctx) => <span className={styles.mono}>{ctx.highlight(row.staffCode)}</span>,
     },
     {
       key: "name",
       header: "Staff Member",
-      render: (row) => (
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => `${row.name} ${row.email}`,
+      sortValue: (row) => row.name,
+      render: (row, ctx) => (
         <div>
-          <div>{row.name}</div>
-          <div className={styles.muted}>{row.email}</div>
+          <div>{ctx.highlight(row.name)}</div>
+          <div className={styles.muted}>{ctx.highlight(row.email)}</div>
         </div>
       ),
     },
     {
       key: "officeRole",
       header: "Role",
-      render: (row) => row.officeRole,
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => row.officeRole,
+      sortValue: (row) => row.officeRole,
+      render: (row, ctx) => ctx.highlight(row.officeRole),
     },
     {
       key: "staffStatus",
       header: "Status",
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => row.staffStatus,
+      sortValue: (row) => row.staffStatus,
       render: (row) => (
         <Badge variant={row.staffStatus === "active" ? "success" : "warning"}>
           {row.staffStatus === "active" ? "Active" : "On Leave"}
@@ -74,13 +93,18 @@ export function OfficeStaffsView({ officeId }: { officeId: string }) {
       key: "walletBalanceMinor",
       header: "Wallet Balance",
       align: "right",
-      render: (row) => (
+      sortable: true,
+      filterable: true,
+      sortType: "number",
+      filterValue: (row) => formatMoney(row.walletBalanceMinor, row.currency),
+      sortValue: (row) => row.walletBalanceMinor,
+      render: (row, ctx) => (
         <span
           className={
             row.walletBalanceMinor < 0 ? styles.negativeAmount : styles.positiveAmount
           }
         >
-          {formatMoney(row.walletBalanceMinor, row.currency)}
+          {ctx.highlight(formatMoney(row.walletBalanceMinor, row.currency))}
         </span>
       ),
     },
@@ -88,11 +112,13 @@ export function OfficeStaffsView({ officeId }: { officeId: string }) {
       key: "actions",
       header: "Actions",
       align: "right",
+      hideable: false,
       render: (row) => (
         <Button
           size="sm"
           variant="secondary"
-          loading={updateMutation.isPending}
+          loading={pendingStaffId === row.id}
+          disabled={pendingStaffId !== null}
           onClick={() => handleToggleStatus(row)}
         >
           {row.staffStatus === "active" ? "Set On Leave" : "Set Active"}
@@ -125,14 +151,6 @@ export function OfficeStaffsView({ officeId }: { officeId: string }) {
             { id: "on_leave", label: "On Leave" },
           ]}
         />
-        <div className={styles.searchWrap}>
-          <Input
-            aria-label="Search staffs"
-            placeholder="Search by name, email, or code..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
       </div>
 
       {actionError ? <Alert variant="danger" title="Update failed" description={actionError} /> : null}
@@ -142,6 +160,11 @@ export function OfficeStaffsView({ officeId }: { officeId: string }) {
       ) : (
         <DataTable
           ariaLabel="Office staffs"
+          enableToolbar
+          searchQuery={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search by name, email, or code..."
+          searchAriaLabel="Search staffs"
           columns={columns}
           rows={staffsQuery.data?.items ?? []}
           rowKey={(row) => row.id}
