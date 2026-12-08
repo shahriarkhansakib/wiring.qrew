@@ -204,7 +204,7 @@
   },
   "src/features/platform/PlanModals.tsx": {
     "no-restricted-syntax": {
-      "count": 132
+      "count": 41
     }
   },
   "src/features/platform/PlansEntitlementsView.tsx": {

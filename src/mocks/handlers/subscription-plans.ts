@@ -215,16 +215,6 @@ export const subscriptionPlanHandlers = [
     const input = body.data;
 
     const renaming = input.name !== undefined || input.key !== undefined;
-    if (renaming && !plan.isCustom) {
-      const details = (["name", "key"] as const)
-        .filter((field) => input[field] !== undefined)
-        .map((field) => ({
-          field,
-          code: CODES.builtInImmutable,
-          message: `A built-in plan's ${field} cannot change`,
-        }));
-      return errorResponse(400, CODES.builtInImmutable, "Built-in plans keep their name and key", details);
-    }
 
     const currentCurrency = normalizePlanCurrency(plan.currency);
     const currency = input.currency ?? currentCurrency;
@@ -283,8 +273,8 @@ export const subscriptionPlanHandlers = [
     const query = DeleteSubscriptionPlanQuerySchema.safeParse(searchParams(request));
     if (!query.success) return validationErrorResponse(query.error, "Invalid reassignTo");
 
-    if (!plan.isCustom) {
-      return errorResponse(409, CODES.builtIn, "Built-in plans cannot be deleted");
+    if (db.getSubscriptionPlans().length <= 1) {
+      return errorResponse(409, CODES.builtIn, "At least one subscription tier must remain");
     }
 
     let target: SubscriptionPlan | null = null;

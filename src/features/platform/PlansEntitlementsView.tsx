@@ -246,23 +246,23 @@ export function PlansEntitlementsView() {
   const matrixRows = buildMatrixRows(plans);
 
   const openDeletePlanModal = (plan: SubscriptionPlanDto) => {
-    if (!plan.isCustom) {
-      showToast("Built-in subscription tiers cannot be removed.", "warning");
+    if (plans.length <= 1) {
+      showToast("At least one subscription tier must remain.", "warning");
       return;
     }
     openModal({
-      title: `Remove Custom Tier: ${plan.name}`,
+      title: `Delete Tier: ${plan.name}`,
       maxWidth: "500px",
-      content: <DeletePlanModalContent plan={plan} onCancel={closeModal} />,
+      content: <DeletePlanModalContent key={plan.id} plan={plan} onCancel={closeModal} />,
     });
   };
 
   const openCreatePlanModal = () => {
     openModal({
       title: "Add Custom Subscription Tier",
-      maxWidth: "780px",
-      className: "modal-lg",
-      content: <PlanEditorModalContent existingPlan={null} onCancel={closeModal} />,
+      maxWidth: "920px",
+      className: "modal-xl",
+      content: <PlanEditorModalContent key="create-plan" existingPlan={null} onCancel={closeModal} />,
     });
   };
 
@@ -273,10 +273,11 @@ export function PlansEntitlementsView() {
     }
     openModal({
       title: `Edit Subscription Plan: ${plan.name}`,
-      maxWidth: "780px",
-      className: "modal-lg",
+      maxWidth: "920px",
+      className: "modal-xl",
       content: (
         <PlanEditorModalContent
+          key={plan.id}
           existingPlan={plan}
           onCancel={closeModal}
           onRequestDelete={(targetPlan) => {
@@ -739,22 +740,15 @@ export function PlansEntitlementsView() {
                       </div>
                     ) : plan.badge ? (
                       <div
-                        style={{
-                          position: "absolute",
-                          top: "-12px",
-                          left: "20px",
-                          background: hasCustomColor ? `${tierColor}18` : "var(--bg-subtle)",
-                          color: hasCustomColor ? tierColor : "var(--text-muted)",
-                          border: hasCustomColor
-                            ? `1px solid ${tierColor}55`
-                            : "1px solid var(--border-default)",
-                          fontSize: "10.5px",
-                          fontWeight: 600,
-                          textTransform: "uppercase",
-                          letterSpacing: "0.04em",
-                          padding: "2px 10px",
-                          borderRadius: "var(--radius-full)",
-                        }}
+                        className="plan-card-badge"
+                        style={
+                          {
+                            "--local-badge-bg": hasCustomColor ? tierColor : "var(--text-primary)",
+                            "--local-badge-fg": hasCustomColor
+                              ? "var(--text-on-accent)"
+                              : "var(--bg-surface)",
+                          } as React.CSSProperties
+                        }
                       >
                         {plan.badge}
                       </div>
@@ -1088,7 +1082,7 @@ export function PlansEntitlementsView() {
                           View {tenantsCount} Enrolled Tenant{tenantsCount === 1 ? "" : "s"} &rarr;
                         </span>
                       </button>
-                      {plan.isCustom ? (
+                      {plans.length > 1 ? (
                         <button
                           type="button"
                           className="btn btn-ghost"
@@ -1103,7 +1097,7 @@ export function PlansEntitlementsView() {
                           }}
                         >
                           <QrewIcon name="trash" />
-                          <span>Remove Custom Tier</span>
+                          <span>Delete Tier</span>
                         </button>
                       ) : null}
                     </div>

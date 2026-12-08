@@ -25,6 +25,8 @@ export interface QrewRepository {
   saveAsync(data: PlatformStateData): Promise<void>;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export class LocalStorageQrewRepository implements QrewRepository {
   loadSync(): PlatformStateData {
     if (typeof window === "undefined") {
@@ -37,7 +39,15 @@ export class LocalStorageQrewRepository implements QrewRepository {
       const stored = window.localStorage.getItem(STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored) as Partial<PlatformStateData>;
-        if (!Array.isArray(parsed.tenants) || !Array.isArray(parsed.offices) || !Array.isArray(parsed.users)) {
+        if (
+          !Array.isArray(parsed.tenants) ||
+          !Array.isArray(parsed.offices) ||
+          !Array.isArray(parsed.users) ||
+          parsed.tenants.some((t) => !t?.id || !UUID_RE.test(t.id) || !t.slug) ||
+          parsed.offices.some((o) => !o?.id || !UUID_RE.test(o.id) || !o.slug) ||
+          (Array.isArray(parsed.subscriptionPlans) &&
+            parsed.subscriptionPlans.some((p) => !p?.id || !UUID_RE.test(p.id)))
+        ) {
           return this.resetSync();
         }
         const merged: PlatformStateData = {

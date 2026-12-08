@@ -139,7 +139,7 @@ export function updateSubscriptionPlan(
   const old = ctx.data.subscriptionPlans[idx];
   const nextUpdates: UpdateSubscriptionPlanInput = { ...updates };
 
-  if (old.isCustom && typeof nextUpdates.name === "string") {
+  if (typeof nextUpdates.name === "string") {
     const trimmedName = nextUpdates.name.trim();
     if (!trimmedName) {
       throw new Error("Tier name is required.");
@@ -226,9 +226,9 @@ export function deleteSubscriptionPlan(
   if (idx === -1) return null;
 
   const target = ctx.data.subscriptionPlans[idx];
-  if (!target.isCustom) {
+  if (ctx.data.subscriptionPlans.length <= 1) {
     throw new Error(
-      "Built-in subscription tiers cannot be removed. Use Reset Defaults to restore baseline pricing.",
+      "At least one subscription tier must remain. Use Reset Defaults to restore baseline pricing.",
     );
   }
 

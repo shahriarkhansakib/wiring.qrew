@@ -18,10 +18,10 @@
   },
   "src/features/super-admin/permission-catalog.css": {
     "color-no-hex": 36,
-    "declaration-property-value-disallowed-list": 11,
-    "qrew/known-tokens": 88,
+    "declaration-property-value-disallowed-list": 10,
+    "qrew/known-tokens": 86,
     "qrew/no-ad-hoc-tokens": 32,
-    "scale-unlimited/declaration-strict-value": 122
+    "scale-unlimited/declaration-strict-value": 117
   },
   "src/styles/account.css": {
     "scale-unlimited/declaration-strict-value": 67

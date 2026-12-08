@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { DataStore, type QrewRepository } from "../data-store";
-import { DEFAULT_DATA } from "../seed-data";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { DataStore, LocalStorageQrewRepository, type QrewRepository } from "../data-store";
+import { DEFAULT_DATA, STORAGE_KEY } from "../seed-data";
 import type { PlatformStateData } from "../types";
 import { SEED_IDS } from "@/lib/seed-ids";
 
@@ -179,19 +179,31 @@ describe("DataStore RBAC and cascade invariants", () => {
     expect(renamed?.name).toBe("Maritime Elite");
     expect(store.getTenantById(SEED_IDS.tenant.sst)?.plan).toBe("Maritime Elite");
 
-    // Built-in tiers cannot be deleted
-    expect(() => store.deleteSubscriptionPlan(SEED_IDS.plan.starter)).toThrow(/Built-in/);
+    // Built-in tiers can also be renamed and deleted when other tiers remain
+    const renamedStarter = store.updateSubscriptionPlan(SEED_IDS.plan.starter, {
+      name: "Starter Plus",
+      key: "Starter Plus",
+    });
+    expect(renamedStarter?.name).toBe("Starter Plus");
+    const delStarter = store.deleteSubscriptionPlan(SEED_IDS.plan.starter);
+    expect(delStarter).not.toBeNull();
+    expect(store.getSubscriptionPlans()).toHaveLength(4);
 
     // Deleting custom tier reassigns enrolled tenants to chosen fallback
     const delResult = store.deleteSubscriptionPlan(created.id, "Professional");
     expect(delResult?.reassignedCount).toBe(1);
     expect(delResult?.fallbackPlanKey).toBe("Professional");
     expect(store.getTenantById(SEED_IDS.tenant.sst)?.plan).toBe("Professional");
-    expect(store.getSubscriptionPlans()).toHaveLength(4);
+    expect(store.getSubscriptionPlans()).toHaveLength(3);
+
+    // Deleting the last remaining tier is rejected
+    store.deleteSubscriptionPlan(SEED_IDS.plan.standard);
+    store.deleteSubscriptionPlan(SEED_IDS.plan.enterprise);
+    expect(() => store.deleteSubscriptionPlan(SEED_IDS.plan.professional)).toThrow(/At least one/);
 
     // Custom tier added again is cleared on resetSubscriptionPlans
     store.createSubscriptionPlan({ name: "Temp Tier", monthlyPrice: 99, annualPrice: 79 });
-    expect(store.getSubscriptionPlans()).toHaveLength(5);
+    expect(store.getSubscriptionPlans()).toHaveLength(2);
     const resetPlans = store.resetSubscriptionPlans();
     expect(resetPlans).toHaveLength(4);
     expect(resetPlans.every((p) => !p.isCustom)).toBe(true);
@@ -304,5 +316,73 @@ describe("DataStore RBAC and cascade invariants", () => {
       .getOfficeStaff(SEED_IDS.office.chittagong)
       .find((s) => s.userId === SEED_IDS.user.fahim);
     expect(fahimAfter?.officeRole).toBe("Office Staff");
+  });
+});
+
+describe("LocalStorageQrewRepository", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("resets stale snapshots containing non-UUIDv7 IDs back to DEFAULT_DATA", () => {
+    const storeMap = new Map<string, string>();
+    storeMap.set(
+      STORAGE_KEY,
+      JSON.stringify({
+        ...DEFAULT_DATA,
+        tenants: [{ ...DEFAULT_DATA.tenants[0], id: "ten_sst" }],
+      })
+    );
+
+    const mockStorage = {
+      getItem: (key: string) => storeMap.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        storeMap.set(key, value);
+      },
+      removeItem: (key: string) => {
+        storeMap.delete(key);
+      },
+    };
+
+    vi.stubGlobal("window", { localStorage: mockStorage });
+    vi.stubGlobal("localStorage", mockStorage);
+
+    const repo = new LocalStorageQrewRepository();
+    const loaded = repo.loadSync();
+
+    expect(loaded.tenants[0]?.id).toBe(SEED_IDS.tenant.sst);
+    expect(loaded.tenants[0]?.slug).toBe("sst");
+    const persisted = JSON.parse(storeMap.get(STORAGE_KEY) ?? "{}") as PlatformStateData;
+    expect(persisted.tenants[0]?.id).toBe(SEED_IDS.tenant.sst);
+  });
+
+  it("resets stale snapshots missing tenant or office slugs back to DEFAULT_DATA", () => {
+    const storeMap = new Map<string, string>();
+    storeMap.set(
+      STORAGE_KEY,
+      JSON.stringify({
+        ...DEFAULT_DATA,
+        offices: [{ ...DEFAULT_DATA.offices[0], slug: "" }],
+      })
+    );
+
+    const mockStorage = {
+      getItem: (key: string) => storeMap.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        storeMap.set(key, value);
+      },
+      removeItem: (key: string) => {
+        storeMap.delete(key);
+      },
+    };
+
+    vi.stubGlobal("window", { localStorage: mockStorage });
+    vi.stubGlobal("localStorage", mockStorage);
+
+    const repo = new LocalStorageQrewRepository();
+    const loaded = repo.loadSync();
+
+    expect(loaded.offices[0]?.id).toBe(SEED_IDS.office.chittagong);
+    expect(loaded.offices[0]?.slug).toBe("chittagong-store");
   });
 });

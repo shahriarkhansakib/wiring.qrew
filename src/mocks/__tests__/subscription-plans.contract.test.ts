@@ -398,27 +398,13 @@ describe("PATCH /api/v1/platform/subscription-plans/{planId}", () => {
   });
 
   describe("error cases", () => {
-    it("answers 400 PLAN_BUILT_IN_IMMUTABLE when a built-in plan's name changes", async () => {
-      const { status, body } = await rawRequest(`${PLANS}/${STARTER_UUID}`, {
-        method: "PATCH",
-        body: { name: "Beginner" },
+    it("renames a preset plan and keeps its key in sync", async () => {
+      const updated = await api.platform.subscriptionPlans.update(STARTER_UUID, {
+        name: "Beginner",
+        key: "Beginner",
       });
-      expect(status).toBe(400);
-      const error = envelope(body);
-      expect(error.code).toBe(CODES.builtInImmutable);
-      expect(error.details?.[0]?.field).toBe("name");
-      expect(getStore().getSubscriptionPlan(SEED_IDS.plan.starter)?.name).toBe("Starter");
-    });
-
-    it("answers 400 PLAN_BUILT_IN_IMMUTABLE naming key when only the key changes", async () => {
-      const { status, body } = await rawRequest(`${PLANS}/${STARTER_UUID}`, {
-        method: "PATCH",
-        body: { key: "beginner" },
-      });
-      expect(status).toBe(400);
-      const error = envelope(body);
-      expect(error.code).toBe(CODES.builtInImmutable);
-      expect(error.details?.map((d) => d.field)).toEqual(["key"]);
+      expect(updated.name).toBe("Beginner");
+      expect(updated.key).toBe("Beginner");
     });
 
     it("answers 422 for an empty body", async () => {
@@ -499,8 +485,11 @@ describe("DELETE /api/v1/platform/subscription-plans/{planId}", () => {
       expect(getStore().getTenantById(SEED_IDS.tenant.sst)?.plan).toBe("Maritime VIP");
     });
 
-    it("answers 409 PLAN_BUILT_IN for a built-in plan", async () => {
-      const error = await rejection(api.platform.subscriptionPlans.remove(STARTER_UUID));
+    it("answers 409 PLAN_BUILT_IN when deleting the last remaining plan", async () => {
+      await api.platform.subscriptionPlans.remove(STARTER_UUID);
+      await api.platform.subscriptionPlans.remove(SEED_IDS.plan.standard);
+      await api.platform.subscriptionPlans.remove(PROFESSIONAL_UUID, { reassignTo: ENTERPRISE_UUID });
+      const error = await rejection(api.platform.subscriptionPlans.remove(ENTERPRISE_UUID));
       expect([error.status, error.code]).toEqual([409, CODES.builtIn]);
     });
 

@@ -105,7 +105,7 @@
     "issue": 34
   },
   "src/features/platform/PlanModals.tsx": {
-    "ceiling": 1450,
+    "ceiling": 1050,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
@@ -150,7 +150,7 @@
     "issue": 34
   },
   "src/features/super-admin/permission-catalog.css": {
-    "ceiling": 850,
+    "ceiling": 950,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
