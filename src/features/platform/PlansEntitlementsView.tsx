@@ -10,6 +10,7 @@ import { formatMoney } from "@/lib/money";
 import { DeletePlanModalContent, PlanEditorModalContent } from "./PlanModals";
 import { PlanTenantsPanel } from "./PlanTenantsPanel";
 import { PLAN_PAGE } from "./plans-query";
+import styles from "./PlansEntitlementsView.module.css";
 
 /**
  * Platform → Plans & Entitlements. Reads and writes only through the API
@@ -253,16 +254,16 @@ export function PlansEntitlementsView() {
     openModal({
       title: `Remove Custom Tier: ${plan.name}`,
       maxWidth: "500px",
-      content: <DeletePlanModalContent plan={plan} onCancel={closeModal} />,
+      content: <DeletePlanModalContent key={plan.id} plan={plan} onCancel={closeModal} />,
     });
   };
 
   const openCreatePlanModal = () => {
     openModal({
       title: "Add Custom Subscription Tier",
-      maxWidth: "780px",
-      className: "modal-lg",
-      content: <PlanEditorModalContent existingPlan={null} onCancel={closeModal} />,
+      maxWidth: "920px",
+      className: "modal-xl",
+      content: <PlanEditorModalContent key="create-plan" existingPlan={null} onCancel={closeModal} />,
     });
   };
 
@@ -273,10 +274,11 @@ export function PlansEntitlementsView() {
     }
     openModal({
       title: `Edit Subscription Plan: ${plan.name}`,
-      maxWidth: "780px",
-      className: "modal-lg",
+      maxWidth: "920px",
+      className: "modal-xl",
       content: (
         <PlanEditorModalContent
+          key={plan.id}
           existingPlan={plan}
           onCancel={closeModal}
           onRequestDelete={(targetPlan) => {
@@ -739,22 +741,15 @@ export function PlansEntitlementsView() {
                       </div>
                     ) : plan.badge ? (
                       <div
-                        style={{
-                          position: "absolute",
-                          top: "-12px",
-                          left: "20px",
-                          background: hasCustomColor ? `${tierColor}18` : "var(--bg-subtle)",
-                          color: hasCustomColor ? tierColor : "var(--text-muted)",
-                          border: hasCustomColor
-                            ? `1px solid ${tierColor}55`
-                            : "1px solid var(--border-default)",
-                          fontSize: "10.5px",
-                          fontWeight: 600,
-                          textTransform: "uppercase",
-                          letterSpacing: "0.04em",
-                          padding: "2px 10px",
-                          borderRadius: "var(--radius-full)",
-                        }}
+                        className={styles.cardBadge}
+                        style={
+                          {
+                            "--local-badge-bg": hasCustomColor ? tierColor : "var(--text-primary)",
+                            "--local-badge-fg": hasCustomColor
+                              ? "var(--text-on-accent)"
+                              : "var(--bg-surface)",
+                          } as React.CSSProperties
+                        }
                       >
                         {plan.badge}
                       </div>
