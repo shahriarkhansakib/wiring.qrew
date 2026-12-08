@@ -1,9 +1,12 @@
 // Copied from qrew1 (never edited here).
+export * from "./qrew1/auth";
+export * from "./qrew1/authz";
 export * from "./qrew1/common";
 export * from "./qrew1/platform";
 export * from "./qrew1/tenancy";
 
 // Proposed additions to qrew1 (written here first).
+export * from "./proposed/account-hub";
 export * from "./proposed/platform-tenants";
 export * from "./proposed/currency";
 export * from "./proposed/subscription-plans";

@@ -29,11 +29,6 @@
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
-  "src/features/account/AccountHubView.tsx": {
-    "ceiling": 450,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
   "src/features/member/MemberView.tsx": {
     "ceiling": 450,
     "reason": "legacy: split in its refactor issue",
@@ -105,12 +100,12 @@
     "issue": 34
   },
   "src/features/platform/PlanModals.tsx": {
-    "ceiling": 1450,
+    "ceiling": 950,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
   "src/features/platform/PlansEntitlementsView.tsx": {
-    "ceiling": 1500,
+    "ceiling": 1450,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
@@ -130,12 +125,12 @@
     "issue": 34
   },
   "src/features/qrewflow/QrewFlowView.tsx": {
-    "ceiling": 1150,
+    "ceiling": 1050,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
   "src/features/qrewflow/components/WorkflowCanvas.tsx": {
-    "ceiling": 600,
+    "ceiling": 500,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
@@ -150,7 +145,7 @@
     "issue": 34
   },
   "src/features/super-admin/permission-catalog.css": {
-    "ceiling": 850,
+    "ceiling": 750,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
