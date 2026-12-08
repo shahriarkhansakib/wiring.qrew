@@ -367,3 +367,23 @@ export class WorkflowsStore {
 }
 
 export const workflowsStore = new WorkflowsStore();
+
+export function getDefaultPublishedWorkflowVersion(
+  _db: unknown,
+  officeId: string,
+) {
+  const workspace = workflowsStore.getWorkspace(officeId);
+  const defaultWf =
+    workspace.workflows.find((w) => w.published) ?? workspace.workflows[0];
+  return {
+    workflow: defaultWf,
+    version: {
+      id: defaultWf.id,
+      workflowId: defaultWf.id,
+      version: defaultWf.version,
+      publishedAt: defaultWf.updatedAt,
+      states: defaultWf.states,
+      transitions: defaultWf.transitions,
+    },
+  };
+}
