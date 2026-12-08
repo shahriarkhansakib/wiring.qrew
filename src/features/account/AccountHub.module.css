@@ -1,0 +1,278 @@
+/* Screen-specific layout and link styles for Qrew Account Hub & /t/[slug] */
+
+.page {
+  width: 100%;
+  max-width: var(--content-max-width);
+}
+
+.identityStrip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--type-table-size);
+  line-height: var(--type-table-lh);
+}
+
+.mutedText {
+  color: var(--text-muted);
+}
+
+.identityName {
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+
+.inlineCode {
+  font-family: var(--font-mono);
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-secondary);
+}
+
+.slugBadge {
+  font-family: var(--font-mono);
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-xs);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+}
+
+.hubGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.panelHeading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.panelIcon {
+  color: var(--text-link);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cardHeaderSplit {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.toolbarControls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  flex-wrap: wrap;
+}
+
+.searchField {
+  min-width: 210px;
+}
+
+.orgRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background-color: var(--bg-subtle);
+  flex-wrap: wrap;
+}
+
+.orgInfo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  min-width: 0;
+  flex: 1;
+}
+
+.orgTitleRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.orgName {
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-lh);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.orgMetaRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-muted);
+}
+
+.orgActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.primaryLink,
+.secondaryLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1-5);
+  min-height: var(--control-h-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--type-table-size);
+  line-height: var(--type-table-lh);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.primaryLink {
+  background-color: var(--accent-default);
+  border: 1px solid var(--accent-default);
+  color: var(--text-on-accent);
+}
+
+.primaryLink:hover {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.secondaryLink {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  color: var(--text-primary);
+}
+
+.secondaryLink:hover {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--border-strong);
+}
+
+.primaryLink:focus-visible,
+.secondaryLink:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: var(--space-0-5);
+}
+
+.helperCopy {
+  margin: 0;
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-muted);
+}
+
+.fullWidthButton {
+  width: 100%;
+  justify-content: center;
+}
+
+.monitorSubline {
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-muted);
+  margin-top: var(--space-0-5);
+}
+
+.monitorSectionTitle {
+  margin: 0 0 var(--space-2);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-lh);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.monitorLogList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.monitorLogItem {
+  padding: var(--space-2-5) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.monitorLogText {
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-primary);
+}
+
+.monitorLogTime {
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-lh);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.redirectShell {
+  min-height: 60dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6) var(--space-4);
+}
+
+.redirectInner {
+  width: 100%;
+  max-width: 560px;
+}
+
+.redirectStatusText {
+  margin: 0;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-lh);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+@media (max-width: 1023px) {
+  .hubGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 639px) {
+  .orgActions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .searchField {
+    width: 100%;
+    min-width: 0;
+  }
+}

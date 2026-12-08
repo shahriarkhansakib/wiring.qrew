@@ -14,30 +14,6 @@
       "count": 134
     }
   },
-  "src/features/account/AccountHubView.tsx": {
-    "no-restricted-imports": {
-      "count": 2
-    },
-    "no-restricted-syntax": {
-      "count": 12
-    }
-  },
-  "src/features/account/MonitoringModalContent.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 12
-    }
-  },
-  "src/features/account/TenantSlugRedirectClient.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
   "src/features/auth/SignInView.tsx": {
     "no-restricted-imports": {
       "count": 1

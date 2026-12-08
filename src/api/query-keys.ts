@@ -1,4 +1,5 @@
 import type {
+  AuditLogQuery,
   ListOfficeClientsQuery,
   ListOfficeExpensesQuery,
   ListOfficeFilesQuery,
@@ -63,6 +64,17 @@ export const officeKeys = {
 };
 
 export const queryKeys = {
+  account: {
+    all: ["account"] as const,
+    me: () => ["account", "me"] as const,
+    tenants: {
+      all: ["account", "tenants"] as const,
+      list: () => ["account", "tenants", "list"] as const,
+      auditLogs: (tenantId: string, query: Partial<AuditLogQuery> = {}) =>
+        ["account", "tenants", tenantId, "audit-logs", query] as const,
+    },
+    portal: (tenantSlug: string) => ["account", "portal", tenantSlug] as const,
+  },
   platform: {
     all: ["platform"] as const,
     tenants: {

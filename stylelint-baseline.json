@@ -23,9 +23,6 @@
     "qrew/no-ad-hoc-tokens": 32,
     "scale-unlimited/declaration-strict-value": 105
   },
-  "src/styles/account.css": {
-    "scale-unlimited/declaration-strict-value": 67
-  },
   "src/styles/chatbot.css": {
     "color-no-hex": 4,
     "declaration-property-value-disallowed-list": 4,
