@@ -6,7 +6,7 @@ import {
   useCreateOfficeExpense,
   useOfficeExpenses,
   useOfficeFiles,
-  useOfficeWallets,
+  useOfficeSettings,
 } from "@/api";
 import {
   Alert,
@@ -34,15 +34,12 @@ export function OfficeExpensesView({ officeId }: { officeId: string }) {
   const [actionError, setActionError] = useState<string | null>(null);
 
   const expensesQuery = useOfficeExpenses(officeId, { lifecycleStatus });
+  const settingsQuery = useOfficeSettings(officeId);
   const filesQuery = useOfficeFiles(officeId, { lifecycleStatus: "active" });
-  const walletsQuery = useOfficeWallets(officeId);
   const createMutation = useCreateOfficeExpense(officeId);
   const archiveMutation = useArchiveOfficeExpense(officeId);
 
-  const officeCurrency: CurrencyCode = (expensesQuery.data?.items[0]?.currency ??
-    walletsQuery.data?.items[0]?.currency ??
-    filesQuery.data?.items[0]?.currency ??
-    "USD") as CurrencyCode;
+  const officeCurrency: CurrencyCode = (settingsQuery.data?.currency ?? "USD") as CurrencyCode;
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,7 +52,6 @@ export function OfficeExpensesView({ officeId }: { officeId: string }) {
     try {
       await createMutation.mutateAsync({
         description: description.trim(),
-        currency: officeCurrency,
         amountMinor: parsed.minor,
         fileId: fileId || null,
       });

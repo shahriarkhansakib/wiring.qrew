@@ -5,7 +5,7 @@ import {
   useCreateOfficeRequisition,
   useOfficeFiles,
   useOfficeRequisitions,
-  useOfficeWallets,
+  useOfficeSettings,
   useTransitionOfficeRequisition,
 } from "@/api";
 import {
@@ -48,15 +48,12 @@ export function OfficeRequisitionsView({ officeId }: { officeId: string }) {
     officeId,
     statusFilter === "all" ? {} : { status: statusFilter }
   );
+  const settingsQuery = useOfficeSettings(officeId);
   const filesQuery = useOfficeFiles(officeId, { lifecycleStatus: "active" });
-  const walletsQuery = useOfficeWallets(officeId);
   const createMutation = useCreateOfficeRequisition(officeId);
   const transitionMutation = useTransitionOfficeRequisition(officeId);
 
-  const officeCurrency: CurrencyCode = (reqQuery.data?.items[0]?.currency ??
-    walletsQuery.data?.items[0]?.currency ??
-    filesQuery.data?.items[0]?.currency ??
-    "USD") as CurrencyCode;
+  const officeCurrency: CurrencyCode = (settingsQuery.data?.currency ?? "USD") as CurrencyCode;
 
   const handleTransition = async (
     req: OfficeRequisitionDto,
@@ -89,7 +86,6 @@ export function OfficeRequisitionsView({ officeId }: { officeId: string }) {
     try {
       await createMutation.mutateAsync({
         purpose: purpose.trim(),
-        currency: officeCurrency,
         amountMinor: parsed.minor,
         fileId: fileId || null,
       });

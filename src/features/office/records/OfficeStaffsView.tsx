@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useOfficeStaffs, useUpdateOfficeStaff } from "@/api";
+import { useOfficeSettings, useOfficeStaffs, useUpdateOfficeStaff } from "@/api";
 import {
   Alert,
   Badge,
@@ -21,6 +21,7 @@ export function OfficeStaffsView({ officeId }: { officeId: string }) {
   const [search, setSearch] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
 
+  const settingsQuery = useOfficeSettings(officeId);
   const staffsQuery = useOfficeStaffs(officeId, {
     ...(statusFilter !== "all" ? { staffStatus: statusFilter } : {}),
     ...(search.trim() ? { search: search.trim() } : {}),
@@ -104,7 +105,12 @@ export function OfficeStaffsView({ officeId }: { officeId: string }) {
     <div className={styles.page}>
       <div className={styles.header}>
         <div className={styles.titleGroup}>
-          <h1 className={styles.title}>Staffs</h1>
+          <div className={styles.actionsRow}>
+            <h1 className={styles.title}>Staffs</h1>
+            {settingsQuery.data?.currency ? (
+              <Badge variant="mono">{settingsQuery.data.currency}</Badge>
+            ) : null}
+          </div>
           <p className={styles.subtitle}>Manage office staff roles, availability, and wallet balances.</p>
         </div>
       </div>

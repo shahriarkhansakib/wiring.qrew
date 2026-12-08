@@ -99,6 +99,11 @@ describe("Office UI views & DataTable", () => {
     };
 
     const qc = new QueryClient();
+    qc.setQueryData(officeKeys.settings.detail(OFFICE_ID), {
+      officeId: OFFICE_ID,
+      currency: "USD",
+      updatedAt: "2026-12-03T00:00:00.000Z",
+    });
     qc.setQueryData(officeKeys.files.list(OFFICE_ID, { lifecycleStatus: "active" }), {
       items: [file],
       meta: META,
@@ -116,6 +121,7 @@ describe("Office UI views & DataTable", () => {
     expect(html).toContain("UI Integration File");
     expect(html).toContain("Apex Shipping Lines Ltd.");
     expect(html).toContain("Completed");
+    expect(html).toContain("USD");
     expect(html).toContain("$245");
   });
 
@@ -166,6 +172,11 @@ describe("Office UI views & DataTable", () => {
     ];
 
     const qc = new QueryClient();
+    qc.setQueryData(officeKeys.settings.detail(OFFICE_ID), {
+      officeId: OFFICE_ID,
+      currency: "USD",
+      updatedAt: "2026-12-03T00:00:00.000Z",
+    });
     qc.setQueryData(officeKeys.requisitions.list(OFFICE_ID, {}), {
       items: reqs,
       meta: { ...META, totalItems: 2 },
@@ -248,6 +259,11 @@ describe("Office UI views & DataTable", () => {
     };
 
     const qc = new QueryClient();
+    qc.setQueryData(officeKeys.settings.detail(OFFICE_ID), {
+      officeId: OFFICE_ID,
+      currency: "USD",
+      updatedAt: "2026-12-03T00:00:00.000Z",
+    });
     qc.setQueryData(officeKeys.wallets.list(OFFICE_ID, {}), { items: [wallet], meta: META });
     qc.setQueryData(officeKeys.expenses.list(OFFICE_ID, { lifecycleStatus: "active" }), {
       items: [expense],

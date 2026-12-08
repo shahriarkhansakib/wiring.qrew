@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useOfficeWalletTransactions, useOfficeWallets } from "@/api";
+import { useOfficeSettings, useOfficeWalletTransactions, useOfficeWallets } from "@/api";
 import {
   Badge,
   Button,
@@ -16,6 +16,7 @@ import styles from "../office-views.module.css";
 
 export function OfficeWalletsView({ officeId }: { officeId: string }) {
   const [selectedWallet, setSelectedWallet] = useState<OfficeWalletDto | null>(null);
+  const settingsQuery = useOfficeSettings(officeId);
   const walletsQuery = useOfficeWallets(officeId);
   const txnsQuery = useOfficeWalletTransactions(officeId, selectedWallet?.id ?? "");
 
@@ -112,7 +113,12 @@ export function OfficeWalletsView({ officeId }: { officeId: string }) {
     <div className={styles.page}>
       <div className={styles.header}>
         <div className={styles.titleGroup}>
-          <h1 className={styles.title}>Staff Wallets</h1>
+          <div className={styles.actionsRow}>
+            <h1 className={styles.title}>Staff Wallets</h1>
+            {settingsQuery.data?.currency ? (
+              <Badge variant="mono">{settingsQuery.data.currency}</Badge>
+            ) : null}
+          </div>
           <p className={styles.subtitle}>
             Track wallet balances and immutable ledger entries. Negative balances indicate expenses
             exceeding disbursements.

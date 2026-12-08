@@ -5,6 +5,7 @@ import {
   useArchiveOfficeFile,
   useOfficeClients,
   useOfficeFiles,
+  useOfficeSettings,
 } from "@/api";
 import {
   Alert,
@@ -33,6 +34,7 @@ export function OfficeFilesView({ officeId }: { officeId: string }) {
     lifecycleStatus,
     ...(search.trim() ? { search: search.trim() } : {}),
   });
+  const settingsQuery = useOfficeSettings(officeId);
   const clientsQuery = useOfficeClients(officeId, { lifecycleStatus: "active" });
   const archiveMutation = useArchiveOfficeFile(officeId);
 
@@ -117,7 +119,12 @@ export function OfficeFilesView({ officeId }: { officeId: string }) {
     <div className={styles.page}>
       <div className={styles.header}>
         <div className={styles.titleGroup}>
-          <h1 className={styles.title}>Files</h1>
+          <div className={styles.actionsRow}>
+            <h1 className={styles.title}>Files</h1>
+            {settingsQuery.data?.currency ? (
+              <Badge variant="mono">{settingsQuery.data.currency}</Badge>
+            ) : null}
+          </div>
           <p className={styles.subtitle}>Manage office files, QrewFlow stages, and linked expenses.</p>
         </div>
         <Button
