@@ -117,7 +117,7 @@ export function getOfficePageFields(
   const page = db.getOfficeWorkspaceConfig(officeId).pages[pageId];
   const coreKeys = CORE_DTO_FIELD_KEYS[pageId];
   return (page?.fields ?? [])
-    .filter((field) => !coreKeys?.has(field.key))
+    .filter((field) => !field.isSystem && !coreKeys?.has(field.key))
     .map((field) => ({
       key: field.key,
       label: field.label,

@@ -15,6 +15,10 @@ import type {
  */
 export const officeKeys = {
   all: (officeId: string) => ["offices", officeId] as const,
+  config: {
+    all: (officeId: string) => ["offices", officeId, "config"] as const,
+    detail: (officeId: string) => ["offices", officeId, "config", "detail"] as const,
+  },
   settings: {
     all: (officeId: string) => ["offices", officeId, "settings"] as const,
     detail: (officeId: string) => ["offices", officeId, "settings", "detail"] as const,
