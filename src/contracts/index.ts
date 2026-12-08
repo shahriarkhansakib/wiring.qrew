@@ -12,3 +12,4 @@ export * from "./proposed/office-files";
 export * from "./proposed/office-financials";
 export * from "./proposed/office-records";
 export * from "./proposed/office-settings";
+export * from "./proposed/workflows";
