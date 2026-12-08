@@ -1,0 +1,18 @@
+/* Scoped card badge styling for PlansEntitlementsView */
+
+.cardBadge {
+  position: absolute;
+  top: -12px;
+  left: var(--space-5);
+  background: var(--local-badge-bg, var(--text-primary));
+  color: var(--local-badge-fg, var(--bg-surface));
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-lh);
+  font-weight: var(--weight-bold);
+  text-transform: uppercase;
+  letter-spacing: var(--type-label-tracking);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-xs);
+  white-space: nowrap;
+}

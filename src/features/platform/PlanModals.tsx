@@ -22,6 +22,7 @@ import { Alert, Input, Select } from "@/components/ui";
 import { QrewIcon } from "@/components/ui/Icons";
 import { currencyName, formatMoney, minorToInputValue, parseMajorInput } from "@/lib/money";
 import { PLAN_PAGE } from "./plans-query";
+import styles from "./PlanModals.module.css";
 
 type PlanEntitlement = PlanEntitlementDto;
 
@@ -163,13 +164,10 @@ export function PlanEditorModalContent({
   const [newFeatureName, setNewFeatureName] = useState("");
 
   const effectiveColor = accentColor || (isPopular ? "#0D9488" : "#2563EB");
-  const hasCustomColor = Boolean(accentColor);
   const monthlyParsed = parseMajorInput(monthlyPrice, currency);
   const annualParsed = parseMajorInput(annualPrice, currency);
   const monthlyMinor = monthlyParsed.ok ? monthlyParsed.minor : null;
   const annualMinor = annualParsed.ok ? annualParsed.minor : null;
-  const monthlyPreview = monthlyMinor === null ? "—" : formatMoney(monthlyMinor, currency);
-  const annualPreview = annualMinor === null ? "—" : formatMoney(annualMinor, currency);
   const savingsPct =
     monthlyMinor !== null && annualMinor !== null && monthlyMinor > 0 && annualMinor < monthlyMinor
       ? Math.round(((monthlyMinor - annualMinor) * 100) / monthlyMinor)
@@ -179,7 +177,6 @@ export function PlanEditorModalContent({
     []
   );
   const includedCount = entitlements.filter((e) => e.included).length;
-  const previewPill = isPopular ? `★ ${badge.trim() || "Best Choice"}` : badge.trim();
 
   const handleToggleBestChoice = (next: boolean) => {
     setIsPopular(next);
@@ -297,12 +294,12 @@ export function PlanEditorModalContent({
 
   return (
     <>
-      <div className="modal-body" id="modal-body">
-        <form
-          id="plan-editor-form"
-          onSubmit={handleSave}
-          style={{ display: "flex", flexDirection: "column", gap: "16px", width: "100%", boxSizing: "border-box" }}
-        >
+      <div
+        className={`modal-body ${styles.editorBody}`}
+        id="modal-body"
+        style={{ "--local-plan-accent": effectiveColor } as React.CSSProperties}
+      >
+        <form id="plan-editor-form" className={styles.editorForm} onSubmit={handleSave}>
           {formError ? (
             <Alert
               variant="danger"
@@ -312,231 +309,33 @@ export function PlanEditorModalContent({
             />
           ) : null}
 
-          {/* Live Preview Banner */}
-          <div
-            style={{
-              borderRadius: "12px",
-              border: `1.5px solid ${hasCustomColor || isPopular ? effectiveColor : "var(--border-default)"}`,
-              borderTopWidth: hasCustomColor || isPopular ? "4px" : "1.5px",
-              background: "var(--bg-surface)",
-              padding: "16px 18px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "16px",
-              boxShadow: isPopular ? `0 6px 20px ${effectiveColor}24` : "var(--shadow-xs)",
-              transition: "border-color 0.2s ease, box-shadow 0.2s ease",
-            }}
-          >
-            <div style={{ minWidth: 0, flex: 1 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "5px" }}>
-                <span
-                  style={{
-                    fontSize: "10.5px",
-                    fontWeight: 700,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.05em",
-                    color: "var(--text-muted)",
-                  }}
-                >
-                  {isCustomTier ? "Custom Tier" : "Core Plan"}
-                </span>
-                {previewPill ? (
-                  <span
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "4px",
-                      padding: "2px 9px",
-                      borderRadius: "999px",
-                      fontSize: "10.5px",
-                      fontWeight: 700,
-                      textTransform: "uppercase",
-                      letterSpacing: "0.04em",
-                      background: isPopular
-                        ? effectiveColor
-                        : hasCustomColor
-                        ? `${effectiveColor}18`
-                        : "var(--bg-subtle)",
-                      color: isPopular
-                        ? "#ffffff"
-                        : hasCustomColor
-                        ? effectiveColor
-                        : "var(--text-secondary)",
-                    }}
-                  >
-                    {previewPill}
-                  </span>
-                ) : null}
-                {!isCreate && existingPlan ? (
-                  <span
-                    style={{
-                      fontSize: "11px",
-                      color: "var(--text-muted)",
-                      fontFamily: "var(--font-mono, monospace)",
-                    }}
-                  >
-                    ID: {existingPlan.id}
-                  </span>
-                ) : null}
-              </div>
-              <div
-                style={{
-                  fontSize: "18px",
-                  fontWeight: 800,
-                  color: "var(--text-primary)",
-                  lineHeight: 1.25,
-                }}
-              >
-                {name.trim() || "Untitled Tier"}
-              </div>
-              <div
-                style={{
-                  fontSize: "12.5px",
-                  color: "var(--text-muted)",
-                  marginTop: "3px",
-                  lineHeight: 1.4,
-                }}
-              >
-                {tagline.trim() || "Configure target audience, quotas, and pricing below."}
-              </div>
-            </div>
-
-            <div style={{ textAlign: "right", flexShrink: 0 }}>
-              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "flex-end", gap: "2px" }}>
-                <span
-                  style={{
-                    fontSize: "24px",
-                    fontWeight: 800,
-                    letterSpacing: "-0.02em",
-                    color: hasCustomColor ? effectiveColor : "var(--text-primary)",
-                  }}
-                >
-                  {monthlyPreview}
-                </span>
-                <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>/mo</span>
-              </div>
-              <div style={{ fontSize: "11.5px", color: "var(--text-muted)", marginTop: "2px" }}>
-                {annualPreview}/mo billed annually
-              </div>
-            </div>
-          </div>
-
-          {/* Section 1: Spotlight ("Best Choice") & Tier Color */}
-          <div
-            style={{
-              background: "var(--bg-subtle)",
-              border: "1px solid var(--border-default)",
-              borderRadius: "10px",
-              padding: "16px",
-              display: "flex",
-              flexDirection: "column",
-              gap: "14px",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px" }}>
-              <div
-                style={{
-                  fontSize: "12px",
-                  fontWeight: 700,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.05em",
-                  color: "var(--text-secondary)",
-                }}
-              >
-                Spotlight &amp; Appearance
-              </div>
-              <span
-                style={{
-                  fontSize: "11.5px",
-                  fontWeight: 600,
-                  color: accentColor || "var(--text-muted)",
-                }}
-              >
-                {accentColor ? `Accent ${accentColor}` : "Theme Default"}
+          {/* Top Bar: Tier Pill + Spotlight + Accent Color */}
+          <div className={styles.topBar}>
+            <div className={styles.topLeft}>
+              <span className={styles.tierPill}>
+                {isPopular ? `★ ${name.trim() || "Untitled Tier"}` : name.trim() || "Untitled Tier"}
               </span>
-            </div>
-
-            <label
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "14px",
-                padding: "12px 14px",
-                borderRadius: "8px",
-                background: isPopular ? `${effectiveColor}0D` : "var(--bg-surface)",
-                border: `1.5px solid ${isPopular ? effectiveColor : "var(--border-default)"}`,
-                cursor: "pointer",
-                userSelect: "none",
-                transition: "border-color 0.18s ease, background-color 0.18s ease",
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={isPopular}
-                onChange={(e) => handleToggleBestChoice(e.target.checked)}
-                style={{ position: "absolute", opacity: 0, pointerEvents: "none" }}
-              />
-              <div style={{ minWidth: 0 }}>
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    fontSize: "13.5px",
-                    fontWeight: 700,
-                    color: "var(--text-primary)",
-                  }}
-                >
-                  <span>Set as &ldquo;Best Choice&rdquo; Tier</span>
-                  <span
-                    style={{
-                      fontSize: "10.5px",
-                      fontWeight: 700,
-                      padding: "2px 7px",
-                      borderRadius: "999px",
-                      background: "rgba(13,148,136,0.12)",
-                      color: "#0f766e",
-                    }}
-                  >
-                    ★ Spotlight
-                  </span>
-                </div>
-                <div style={{ fontSize: "12px", color: "var(--text-muted)", marginTop: "3px", lineHeight: 1.4 }}>
-                  Highlights this plan with the top spotlight badge across cards. Enabling it automatically moves Best Choice off any other tier.
-                </div>
-              </div>
-              <span
-                aria-hidden="true"
-                style={{
-                  position: "relative",
-                  width: "42px",
-                  height: "24px",
-                  borderRadius: "999px",
-                  background: isPopular ? effectiveColor : "#cbd5e1",
-                  transition: "background-color 0.18s ease",
-                  flexShrink: 0,
-                }}
+              <label
+                className={styles.spotlight}
+                title="Highlights this plan with the top spotlight badge across cards and moves Best Choice off any other tier."
               >
-                <span
-                  style={{
-                    position: "absolute",
-                    top: "3px",
-                    left: "3px",
-                    width: "18px",
-                    height: "18px",
-                    borderRadius: "50%",
-                    background: "#ffffff",
-                    boxShadow: "0 1px 3px rgba(0, 0, 0, 0.22)",
-                    transform: isPopular ? "translateX(18px)" : "translateX(0)",
-                    transition: "transform 0.18s ease",
-                  }}
+                <input
+                  type="checkbox"
+                  className={styles.hiddenInput}
+                  checked={isPopular}
+                  onChange={(e) => handleToggleBestChoice(e.target.checked)}
                 />
-              </span>
-            </label>
+                <span
+                  aria-hidden="true"
+                  className={`${styles.switchTrack}${isPopular ? ` ${styles.switchTrackOn}` : ""}`}
+                >
+                  <span className={styles.switchThumb} />
+                </span>
+                <span>Best Choice ★</span>
+              </label>
+            </div>
 
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+            <div className={styles.colors}>
               {COLOR_PRESETS.map((preset) => {
                 const isSelected = accentColor === preset.hex;
                 return (
@@ -545,161 +344,53 @@ export function PlanEditorModalContent({
                     type="button"
                     title={`${preset.label} (${preset.hex})`}
                     aria-label={`${preset.label} (${preset.hex})`}
+                    aria-pressed={isSelected}
+                    className={`${styles.swatch}${isSelected ? ` ${styles.swatchSelected}` : ""}`}
+                    style={{ "--local-swatch-color": preset.hex } as React.CSSProperties}
                     onClick={() => setAccentColor(preset.hex)}
-                    style={{
-                      width: "28px",
-                      height: "28px",
-                      borderRadius: "50%",
-                      border: "2px solid transparent",
-                      background: preset.hex,
-                      cursor: "pointer",
-                      padding: 0,
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      boxShadow: isSelected ? `0 0 0 2px #ffffff, 0 0 0 4px ${preset.hex}` : "none",
-                      transform: isSelected ? "scale(1.06)" : "scale(1)",
-                      transition: "transform 0.15s ease, box-shadow 0.15s ease",
-                    }}
                   >
-                    {isSelected ? (
-                      <svg
-                        width="13"
-                        height="13"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="#ffffff"
-                        strokeWidth="3"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <polyline points="20 6 9 17 4 12" />
-                      </svg>
-                    ) : null}
+                    {isSelected ? <QrewIcon name="check" /> : null}
                   </button>
                 );
               })}
 
-              <label
-                title="Pick any custom hex color"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  height: "30px",
-                  padding: "0 10px 0 6px",
-                  borderRadius: "999px",
-                  border: "1px solid var(--border-default)",
-                  background: "var(--bg-surface)",
-                  fontSize: "11.5px",
-                  fontWeight: 600,
-                  color: "var(--text-secondary)",
-                  cursor: "pointer",
-                }}
-              >
+              <label className={styles.customColor} title="Pick any custom hex color">
                 <input
                   type="color"
+                  className={styles.colorInput}
                   value={effectiveColor}
                   onChange={(e) => setAccentColor(e.target.value.toUpperCase())}
-                  style={{
-                    width: "20px",
-                    height: "20px",
-                    padding: 0,
-                    border: "none",
-                    borderRadius: "50%",
-                    background: "transparent",
-                    cursor: "pointer",
-                  }}
                 />
-                <span>Custom Color</span>
+                <span>Custom</span>
               </label>
 
               <button
                 type="button"
-                className="btn btn-ghost"
-                style={{
-                  height: "28px",
-                  fontSize: "11.5px",
-                  padding: "0 10px",
-                  opacity: accentColor ? 1 : 0.5,
-                }}
+                className={`btn btn-ghost ${styles.defaultBtn}${accentColor ? "" : ` ${styles.defaultBtnMuted}`}`}
                 onClick={() => setAccentColor("")}
               >
-                Use Default
+                Default
               </button>
             </div>
           </div>
 
-          {/* Section 2: Tier Identity & Commercial Pricing */}
-          <div
-            style={{
-              background: "var(--bg-subtle)",
-              border: "1px solid var(--border-default)",
-              borderRadius: "10px",
-              padding: "16px",
-              display: "flex",
-              flexDirection: "column",
-              gap: "12px",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px" }}>
-              <div
-                style={{
-                  fontSize: "12px",
-                  fontWeight: 700,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.05em",
-                  color: "var(--text-secondary)",
-                }}
-              >
-                Identity &amp; Pricing
-              </div>
-              <span
-                style={{
-                  fontSize: "11px",
-                  fontWeight: 700,
-                  padding: "2px 8px",
-                  borderRadius: "999px",
-                  background: "rgba(22,163,74,0.12)",
-                  color: "#15803d",
-                }}
-              >
-                {savingsPct !== null ? `Annual saves ${savingsPct}%` : "Standard billing"}
-              </span>
-            </div>
-
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: canEditName ? "1.15fr 1fr" : "1fr",
-                gap: "12px",
-              }}
-            >
+          {/* Card: Identity, Pricing & Quotas */}
+          <div className={styles.card}>
+            <div className={`${styles.identityGrid}${canEditName ? ` ${styles.identityGridWithName}` : ""}`}>
               {canEditName ? (
                 <div>
-                  <label
-                    htmlFor={fieldId("name")}
-                    className="form-label"
-                    style={{
-                      fontSize: "12px",
-                      fontWeight: 600,
-                      color: "var(--text-primary)",
-                      display: "block",
-                      marginBottom: "5px",
-                    }}
-                  >
-                    Tier Name <span style={{ color: "var(--status-danger)" }}>*</span>
+                  <label htmlFor={fieldId("name")} className={styles.fieldLabel}>
+                    Tier Name <span className={styles.reqMark}>*</span>
                   </label>
                   <input
                     id={fieldId("name")}
                     aria-describedby={fieldErrors.name ? errorId("name") : undefined}
                     type="text"
-                    className="form-input"
+                    className={`form-input ${styles.textInput}`}
                     value={name}
                     aria-invalid={fieldErrors.name ? true : undefined}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Maritime VIP, Custom Fleet"
-                    style={{ width: "100%", boxSizing: "border-box", fontSize: "13.5px", fontWeight: 600 }}
+                    placeholder="e.g. Maritime VIP"
                     required
                   />
                   {fieldErrors.name ? (
@@ -709,30 +400,20 @@ export function PlanEditorModalContent({
                   ) : null}
                 </div>
               ) : null}
+
               <div>
-                <label
-                  htmlFor={fieldId("badge")}
-                  className="form-label"
-                  style={{
-                    fontSize: "12px",
-                    fontWeight: 600,
-                    color: "var(--text-primary)",
-                    display: "block",
-                    marginBottom: "5px",
-                  }}
-                >
+                <label htmlFor={fieldId("badge")} className={styles.fieldLabel}>
                   Badge Text (optional)
                 </label>
                 <input
                   id={fieldId("badge")}
                   aria-describedby={fieldErrors.badge ? errorId("badge") : undefined}
                   type="text"
-                  className="form-input"
+                  className={`form-input ${styles.textInput}`}
                   value={badge}
                   aria-invalid={fieldErrors.badge ? true : undefined}
                   onChange={(e) => setBadge(e.target.value)}
-                  placeholder="e.g. Best Choice, Best Value, Custom Tier"
-                  style={{ width: "100%", boxSizing: "border-box", fontSize: "13px" }}
+                  placeholder="e.g. Best Choice, Best Value"
                 />
                 {fieldErrors.badge ? (
                   <span id={errorId("badge")} className="plan-field-error" role="alert">
@@ -740,40 +421,30 @@ export function PlanEditorModalContent({
                   </span>
                 ) : null}
               </div>
+
+              <div>
+                <label htmlFor={fieldId("tagline")} className={styles.fieldLabel}>
+                  Description &amp; Target Audience
+                </label>
+                <input
+                  id={fieldId("tagline")}
+                  aria-describedby={fieldErrors.tagline ? errorId("tagline") : undefined}
+                  type="text"
+                  className={`form-input ${styles.textInput}`}
+                  value={tagline}
+                  aria-invalid={fieldErrors.tagline ? true : undefined}
+                  onChange={(e) => setTagline(e.target.value)}
+                  placeholder="e.g. Tailored for high-volume port operators."
+                />
+                {fieldErrors.tagline ? (
+                  <span id={errorId("tagline")} className="plan-field-error" role="alert">
+                    {fieldErrors.tagline}
+                  </span>
+                ) : null}
+              </div>
             </div>
 
-            <div>
-              <label
-                htmlFor={fieldId("tagline")}
-                className="form-label"
-                style={{
-                  fontSize: "12px",
-                  fontWeight: 600,
-                  color: "var(--text-primary)",
-                  display: "block",
-                  marginBottom: "5px",
-                }}
-              >
-                Tier Description &amp; Target Audience
-              </label>
-              <input
-                id={fieldId("tagline")}
-                aria-describedby={fieldErrors.tagline ? errorId("tagline") : undefined}
-                type="text"
-                className="form-input"
-                value={tagline}
-                aria-invalid={fieldErrors.tagline ? true : undefined}
-                onChange={(e) => setTagline(e.target.value)}
-                placeholder="e.g. Tailored for high-volume port operators."
-                style={{ width: "100%", boxSizing: "border-box", fontSize: "13px" }}
-              />
-              {fieldErrors.tagline ? (
-                <span id={errorId("tagline")} className="plan-field-error" role="alert">
-                  {fieldErrors.tagline}
-                </span>
-              ) : null}
-            </div>
-
+            {/* Pricing */}
             <div className="plan-price-grid">
               <Select
                 label="Currency"
@@ -782,7 +453,6 @@ export function PlanEditorModalContent({
                 options={currencyOptions}
                 onChange={(event) => setCurrency(event.target.value)}
                 error={fieldErrors.currency}
-                hint="Both prices are in this currency"
               />
               <Input
                 label="Monthly rate"
@@ -793,10 +463,9 @@ export function PlanEditorModalContent({
                 onChange={(event) => setMonthlyPrice(event.target.value)}
                 rightSlot={currency}
                 error={fieldErrors.monthlyPrice}
-                hint="Per month, billed monthly"
               />
               <Input
-                label="Annual rate (per month)"
+                label={savingsPct !== null ? `Annual rate/mo (-${savingsPct}%)` : "Annual rate/mo"}
                 required
                 inputMode="decimal"
                 autoComplete="off"
@@ -804,54 +473,25 @@ export function PlanEditorModalContent({
                 onChange={(event) => setAnnualPrice(event.target.value)}
                 rightSlot={currency}
                 error={fieldErrors.annualPrice}
-                hint="Per month, billed once a year"
               />
             </div>
-          </div>
 
-          {/* Section 3: Resource Limits & Quotas */}
-          <div
-            style={{
-              background: "var(--bg-subtle)",
-              border: "1px solid var(--border-default)",
-              borderRadius: "10px",
-              padding: "16px",
-              display: "flex",
-              flexDirection: "column",
-              gap: "12px",
-            }}
-          >
-            <div
-              style={{
-                fontSize: "12px",
-                fontWeight: 700,
-                textTransform: "uppercase",
-                letterSpacing: "0.05em",
-                color: "var(--text-secondary)",
-              }}
-            >
-              Resource Limits &amp; Quotas
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "10px" }}>
+            {/* Quotas & Custom SLA */}
+            <div className={`${styles.quotasGrid}${isCustomTier ? ` ${styles.quotasGridWithSla}` : ""}`}>
               <div>
-                <label
-                  htmlFor={fieldId("offices")}
-                  className="form-label"
-                  style={{ fontSize: "11.5px", fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}
-                >
+                <label htmlFor={fieldId("offices")} className={styles.fieldLabel}>
                   Max Offices
                 </label>
                 <input
                   id={fieldId("offices")}
                   aria-describedby={fieldErrors.offices ? errorId("offices") : undefined}
                   type="number"
-                  className="form-input"
+                  className={`form-input ${styles.textInput}`}
                   value={offices}
                   aria-invalid={fieldErrors.offices ? true : undefined}
                   onChange={(e) => setOffices(e.target.value)}
                   min={1}
                   max={999}
-                  style={{ width: "100%", boxSizing: "border-box", fontSize: "13px", fontWeight: 600 }}
                 />
                 {fieldErrors.offices ? (
                   <span id={errorId("offices")} className="plan-field-error" role="alert">
@@ -860,24 +500,19 @@ export function PlanEditorModalContent({
                 ) : null}
               </div>
               <div>
-                <label
-                  htmlFor={fieldId("staff")}
-                  className="form-label"
-                  style={{ fontSize: "11.5px", fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}
-                >
+                <label htmlFor={fieldId("staff")} className={styles.fieldLabel}>
                   Max Staff
                 </label>
                 <input
                   id={fieldId("staff")}
                   aria-describedby={fieldErrors.staff ? errorId("staff") : undefined}
                   type="number"
-                  className="form-input"
+                  className={`form-input ${styles.textInput}`}
                   value={staff}
                   aria-invalid={fieldErrors.staff ? true : undefined}
                   onChange={(e) => setStaff(e.target.value)}
                   min={1}
                   max={9999}
-                  style={{ width: "100%", boxSizing: "border-box", fontSize: "13px", fontWeight: 600 }}
                 />
                 {fieldErrors.staff ? (
                   <span id={errorId("staff")} className="plan-field-error" role="alert">
@@ -886,24 +521,19 @@ export function PlanEditorModalContent({
                 ) : null}
               </div>
               <div>
-                <label
-                  htmlFor={fieldId("storageGB")}
-                  className="form-label"
-                  style={{ fontSize: "11.5px", fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}
-                >
+                <label htmlFor={fieldId("storageGB")} className={styles.fieldLabel}>
                   Storage (GB)
                 </label>
                 <input
                   id={fieldId("storageGB")}
                   aria-describedby={fieldErrors.storageGB ? errorId("storageGB") : undefined}
                   type="number"
-                  className="form-input"
+                  className={`form-input ${styles.textInput}`}
                   value={storageGB}
                   aria-invalid={fieldErrors.storageGB ? true : undefined}
                   onChange={(e) => setStorageGB(e.target.value)}
                   min={1}
                   max={10000}
-                  style={{ width: "100%", boxSizing: "border-box", fontSize: "13px", fontWeight: 600 }}
                 />
                 {fieldErrors.storageGB ? (
                   <span id={errorId("storageGB")} className="plan-field-error" role="alert">
@@ -912,24 +542,19 @@ export function PlanEditorModalContent({
                 ) : null}
               </div>
               <div>
-                <label
-                  htmlFor={fieldId("invoicesPerMonth")}
-                  className="form-label"
-                  style={{ fontSize: "11.5px", fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}
-                >
+                <label htmlFor={fieldId("invoicesPerMonth")} className={styles.fieldLabel}>
                   Invoices / mo
                 </label>
                 <input
                   id={fieldId("invoicesPerMonth")}
                   aria-describedby={fieldErrors.invoicesPerMonth ? errorId("invoicesPerMonth") : undefined}
                   type="number"
-                  className="form-input"
+                  className={`form-input ${styles.textInput}`}
                   value={invoicesPerMonth}
                   aria-invalid={fieldErrors.invoicesPerMonth ? true : undefined}
                   onChange={(e) => setInvoicesPerMonth(e.target.value)}
                   min={1}
                   max={99999}
-                  style={{ width: "100%", boxSizing: "border-box", fontSize: "13px", fontWeight: 600 }}
                 />
                 {fieldErrors.invoicesPerMonth ? (
                   <span id={errorId("invoicesPerMonth")} className="plan-field-error" role="alert">
@@ -937,221 +562,131 @@ export function PlanEditorModalContent({
                   </span>
                 ) : null}
               </div>
+              {isCustomTier ? (
+                <>
+                  <div>
+                    <label htmlFor={fieldId("auditRetention")} className={styles.fieldLabel}>
+                      Audit Retention
+                    </label>
+                    <input
+                      id={fieldId("auditRetention")}
+                      aria-describedby={fieldErrors.auditRetention ? errorId("auditRetention") : undefined}
+                      type="text"
+                      className={`form-input ${styles.textInput}`}
+                      value={auditRetention}
+                      aria-invalid={fieldErrors.auditRetention ? true : undefined}
+                      onChange={(e) => setAuditRetention(e.target.value)}
+                      placeholder="e.g. 1 Year"
+                    />
+                    {fieldErrors.auditRetention ? (
+                      <span id={errorId("auditRetention")} className="plan-field-error" role="alert">
+                        {fieldErrors.auditRetention}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div>
+                    <label htmlFor={fieldId("supportSla")} className={styles.fieldLabel}>
+                      Support SLA
+                    </label>
+                    <input
+                      id={fieldId("supportSla")}
+                      aria-describedby={fieldErrors.supportSla ? errorId("supportSla") : undefined}
+                      type="text"
+                      className={`form-input ${styles.textInput}`}
+                      value={supportSla}
+                      aria-invalid={fieldErrors.supportSla ? true : undefined}
+                      onChange={(e) => setSupportSla(e.target.value)}
+                      placeholder="e.g. 2h Expedited"
+                    />
+                    {fieldErrors.supportSla ? (
+                      <span id={errorId("supportSla")} className="plan-field-error" role="alert">
+                        {fieldErrors.supportSla}
+                      </span>
+                    ) : null}
+                  </div>
+                </>
+              ) : null}
             </div>
-
-            {isCustomTier ? (
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-                <div>
-                  <label
-                    htmlFor={fieldId("auditRetention")}
-                    className="form-label"
-                    style={{ fontSize: "11.5px", fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}
-                  >
-                    Audit Trail Retention
-                  </label>
-                  <input
-                    id={fieldId("auditRetention")}
-                    aria-describedby={fieldErrors.auditRetention ? errorId("auditRetention") : undefined}
-                    type="text"
-                    className="form-input"
-                    value={auditRetention}
-                    aria-invalid={fieldErrors.auditRetention ? true : undefined}
-                    onChange={(e) => setAuditRetention(e.target.value)}
-                    placeholder="e.g. 1 Year, Unlimited Vault"
-                    style={{ width: "100%", boxSizing: "border-box", fontSize: "13px" }}
-                  />
-                  {fieldErrors.auditRetention ? (
-                    <span id={errorId("auditRetention")} className="plan-field-error" role="alert">
-                      {fieldErrors.auditRetention}
-                    </span>
-                  ) : null}
-                </div>
-                <div>
-                  <label
-                    htmlFor={fieldId("supportSla")}
-                    className="form-label"
-                    style={{ fontSize: "11.5px", fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}
-                  >
-                    Support Response SLA
-                  </label>
-                  <input
-                    id={fieldId("supportSla")}
-                    aria-describedby={fieldErrors.supportSla ? errorId("supportSla") : undefined}
-                    type="text"
-                    className="form-input"
-                    value={supportSla}
-                    aria-invalid={fieldErrors.supportSla ? true : undefined}
-                    onChange={(e) => setSupportSla(e.target.value)}
-                    placeholder="e.g. 2h Expedited, 15m Dedicated TAM"
-                    style={{ width: "100%", boxSizing: "border-box", fontSize: "13px" }}
-                  />
-                  {fieldErrors.supportSla ? (
-                    <span id={errorId("supportSla")} className="plan-field-error" role="alert">
-                      {fieldErrors.supportSla}
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-            ) : null}
           </div>
 
-          {/* Section 4: Feature & Capability Entitlements (Pill Switches) */}
-          <div
-            style={{
-              background: "var(--bg-subtle)",
-              border: "1px solid var(--border-default)",
-              borderRadius: "10px",
-              padding: "16px",
-              display: "flex",
-              flexDirection: "column",
-              gap: "12px",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "8px",
-                flexWrap: "wrap",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <div
-                  style={{
-                    fontSize: "12px",
-                    fontWeight: 700,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.05em",
-                    color: "var(--text-secondary)",
-                  }}
-                >
-                  Feature Entitlements
-                </div>
-                <span
-                  style={{
-                    fontSize: "11px",
-                    fontWeight: 700,
-                    padding: "2px 8px",
-                    borderRadius: "999px",
-                    background: "var(--bg-surface)",
-                    border: "1px solid var(--border-default)",
-                    color: "var(--text-muted)",
-                  }}
-                >
-                  {includedCount} / {entitlements.length} enabled
+          {/* Feature Entitlements (No Inner Scroll) */}
+          <div className={styles.entitlements}>
+            <div className={styles.entitlementsHead}>
+              <div className={styles.entitlementsTitleWrap}>
+                <span className={styles.entitlementsTitle}>Feature Entitlements</span>
+                <span className={styles.entitlementsCount}>
+                  {includedCount}/{entitlements.length}
                 </span>
-              </div>
-              <div style={{ display: "flex", gap: "6px" }}>
                 <button
                   type="button"
-                  className="btn btn-ghost"
-                  style={{ height: "26px", fontSize: "11px", padding: "0 9px" }}
+                  className={`btn btn-ghost ${styles.miniBtn}`}
                   onClick={() => setEntitlements((prev) => prev.map((e) => ({ ...e, included: true })))}
                 >
                   Enable All
                 </button>
                 <button
                   type="button"
-                  className="btn btn-ghost"
-                  style={{ height: "26px", fontSize: "11px", padding: "0 9px" }}
+                  className={`btn btn-ghost ${styles.miniBtn}`}
                   onClick={() => setEntitlements((prev) => prev.map((e) => ({ ...e, included: false })))}
                 >
                   Clear All
                 </button>
               </div>
+
+              <div className={styles.addWrap}>
+                <input
+                  type="text"
+                  className={`form-input ${styles.addInput}`}
+                  value={newFeatureName}
+                  onChange={(e) => setNewFeatureName(e.target.value)}
+                  aria-label="New feature name"
+                  aria-describedby={fieldErrors.entitlements ? errorId("entitlements") : undefined}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddFeature();
+                    }
+                  }}
+                  placeholder="Add custom capability…"
+                />
+                <button
+                  type="button"
+                  className={`btn btn-secondary ${styles.addBtn}`}
+                  onClick={handleAddFeature}
+                >
+                  <QrewIcon name="plus" />
+                  <span>Add</span>
+                </button>
+              </div>
             </div>
 
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "1fr 1fr",
-                gap: "8px 10px",
-                maxHeight: "220px",
-                overflowY: "auto",
-              }}
-            >
+            <div className={styles.entitlementsGrid}>
               {entitlements.map((ent, idx) => (
                 <div
                   key={`${ent.name}-${idx}`}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: "8px",
-                    padding: "8px 10px",
-                    borderRadius: "7px",
-                    background: "var(--bg-surface)",
-                    border: ent.included
-                      ? `1px solid ${effectiveColor}55`
-                      : "1px solid var(--border-subtle)",
-                    opacity: ent.included ? 1 : 0.84,
-                  }}
+                  className={`${styles.featureRow}${ent.included ? ` ${styles.featureRowOn}` : ""}`}
                 >
-                  <label
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: "10px",
-                      fontSize: "12.5px",
-                      color: "var(--text-primary)",
-                      cursor: "pointer",
-                      flex: 1,
-                      userSelect: "none",
-                    }}
-                  >
-                    <span style={{ lineHeight: 1.35, fontWeight: ent.included ? 600 : 400 }}>
-                      {ent.name}
-                    </span>
+                  <label className={styles.featureLabel} title={ent.name}>
+                    <span className={styles.featureName}>{ent.name}</span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      className={styles.hiddenInput}
+                      checked={ent.included}
+                      onChange={(e) => handleToggleEntitlement(idx, e.target.checked)}
+                    />
                     <span
-                      style={{
-                        position: "relative",
-                        display: "inline-block",
-                        width: "36px",
-                        height: "20px",
-                        borderRadius: "999px",
-                        background: ent.included ? effectiveColor : "#cbd5e1",
-                        transition: "background-color 0.16s ease",
-                        flexShrink: 0,
-                      }}
+                      aria-hidden="true"
+                      className={`${styles.switchTrack}${ent.included ? ` ${styles.switchTrackOn}` : ""}`}
                     >
-                      <input
-                        type="checkbox"
-                        role="switch"
-                        checked={ent.included}
-                        onChange={(e) => handleToggleEntitlement(idx, e.target.checked)}
-                        style={{
-                          position: "absolute",
-                          opacity: 0,
-                          width: 0,
-                          height: 0,
-                          pointerEvents: "none",
-                        }}
-                      />
-                      <span
-                        aria-hidden="true"
-                        style={{
-                          position: "absolute",
-                          top: "2px",
-                          left: "2px",
-                          width: "16px",
-                          height: "16px",
-                          borderRadius: "50%",
-                          background: "#ffffff",
-                          boxShadow: "0 1px 2px rgba(0, 0, 0, 0.22)",
-                          transform: ent.included ? "translateX(16px)" : "translateX(0)",
-                          transition: "transform 0.16s ease",
-                        }}
-                      />
+                      <span className={styles.switchThumb} />
                     </span>
                   </label>
                   {isCustomTier ? (
                     <button
                       type="button"
-                      className="btn btn-ghost"
+                      className={`btn btn-ghost ${styles.removeFeatureBtn}`}
                       title="Remove feature line"
-                      style={{ padding: "2px 4px", height: "auto", color: "var(--text-muted)", flexShrink: 0 }}
                       onClick={() => handleRemoveEntitlement(idx)}
                     >
                       <QrewIcon name="close" />
@@ -1161,33 +696,6 @@ export function PlanEditorModalContent({
               ))}
             </div>
 
-            <div style={{ display: "flex", gap: "8px" }}>
-              <input
-                type="text"
-                className="form-input"
-                value={newFeatureName}
-                onChange={(e) => setNewFeatureName(e.target.value)}
-                aria-label="New feature name"
-                aria-describedby={fieldErrors.entitlements ? errorId("entitlements") : undefined}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleAddFeature();
-                  }
-                }}
-                placeholder="Add custom capability (e.g. Dedicated VPN Tunnel)"
-                style={{ flex: 1, fontSize: "12.5px", height: "34px", background: "var(--bg-surface)" }}
-              />
-              <button
-                type="button"
-                className="btn btn-secondary"
-                style={{ height: "34px", fontSize: "12px", whiteSpace: "nowrap" }}
-                onClick={handleAddFeature}
-              >
-                <QrewIcon name="plus" />
-                <span>Add Feature</span>
-              </button>
-            </div>
             {fieldErrors.entitlements ? (
               <span id={errorId("entitlements")} className="plan-field-error" role="alert">
                 {fieldErrors.entitlements}
@@ -1197,45 +705,38 @@ export function PlanEditorModalContent({
         </form>
       </div>
 
-      <div className="modal-footer">
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "10px",
-            width: "100%",
-          }}
-        >
+      <div
+        className="modal-footer"
+        style={{ "--local-plan-accent": effectiveColor } as React.CSSProperties}
+      >
+        <div className={styles.footer}>
           <div>
-            {!isCreate && existingPlan?.isCustom && onRequestDelete ? (
+            {!isCreate && existingPlan && onRequestDelete ? (
               <button
                 type="button"
-                className="btn btn-ghost"
-                style={{
-                  color: "var(--status-danger)",
-                  border: "1px solid rgba(220,38,38,0.25)",
-                  fontSize: "12.5px",
+                className={`btn btn-ghost ${styles.deleteBtn}`}
+                disabled={!existingPlan.isCustom}
+                title={
+                  existingPlan.isCustom
+                    ? `Remove ${existingPlan.name}`
+                    : "Built-in tiers cannot be removed. Use Reset Defaults to restore baseline pricing."
+                }
+                onClick={() => {
+                  if (existingPlan.isCustom) onRequestDelete(existingPlan);
                 }}
-                onClick={() => onRequestDelete(existingPlan)}
               >
                 <QrewIcon name="trash" />
                 <span>Remove Tier</span>
               </button>
             ) : null}
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <div className={styles.footerActions}>
             <button type="button" className="btn btn-secondary" onClick={onCancel}>
               Cancel
             </button>
             <button
               type="button"
-              className="btn btn-primary"
-              style={{
-                background: effectiveColor,
-                borderColor: effectiveColor,
-                color: "#ffffff",
-              }}
+              className={`btn btn-primary ${styles.saveBtn}`}
               onClick={() => handleSave()}
               disabled={saving}
               aria-busy={saving || undefined}
