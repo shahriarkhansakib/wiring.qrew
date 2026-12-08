@@ -29,11 +29,6 @@
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
-  "src/features/account/AccountHubView.tsx": {
-    "ceiling": 450,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
   "src/features/member/MemberView.tsx": {
     "ceiling": 450,
     "reason": "legacy: split in its refactor issue",

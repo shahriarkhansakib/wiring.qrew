@@ -1,3 +1,4 @@
+import { accountHandlers } from "./account";
 import { controlHandlers } from "./controls";
 import { notFoundHandlers } from "./not-found";
 import { officeConfigHandlers } from "./office-config";
@@ -16,6 +17,7 @@ import { workflowHandlers } from "./workflows";
  */
 export const handlers = [
   ...controlHandlers,
+  ...accountHandlers,
   ...platformTenantHandlers,
   ...subscriptionPlanHandlers,
   ...officeFileHandlers,

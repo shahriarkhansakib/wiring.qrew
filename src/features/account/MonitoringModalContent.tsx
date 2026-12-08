@@ -1,138 +1,231 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import Link from "next/link";
-import { useQrewStore } from "@/components/providers/StoreProvider";
-import { StatusBadge } from "@/components/ui/Badges";
-import { QrewIcon } from "@/components/ui/Icons";
+import { useRouter } from "next/navigation";
+import { isApiError, useAccountTenants, useTenantAuditLogs } from "@/api";
+import {
+  Alert,
+  Button,
+  EmptyState,
+  Grid,
+  Modal,
+  QrewIcon,
+  Skeleton,
+  Stack,
+  StatCard,
+  StatusBadge,
+} from "@/components/ui";
 import { routes } from "@/lib/routes";
+import {
+  asTenantSlug,
+  formatAuditLogDescription,
+  formatIsoDateShort,
+  formatIsoDateTimeShort,
+  isUnauthorizedError,
+} from "./account-helpers";
+import styles from "./AccountHub.module.css";
+
+interface MonitoringModalContentProps {
+  tenantId: string;
+  tenantName?: string;
+  open?: boolean;
+  onClose: () => void;
+}
 
 export function MonitoringModalContent({
   tenantId,
+  tenantName,
+  open = true,
   onClose,
-}: {
-  tenantId: string;
-  onClose: () => void;
-}) {
-  const { store } = useQrewStore();
-  const tenant = store.getTenantById(tenantId);
+}: MonitoringModalContentProps) {
+  const router = useRouter();
+  const tenantsQuery = useAccountTenants();
+  const logsQuery = useTenantAuditLogs(open ? tenantId : "", { limit: 4 });
 
-  if (!tenant) {
-    return (
-      <>
-        <div className="modal-body">
-          <p style={{ color: "var(--text-muted)", fontSize: "13px" }}>
-            Organization details are unavailable.
-          </p>
-        </div>
-        <div className="modal-footer">
-          <button type="button" className="btn btn-secondary" onClick={onClose}>
-            Close
-          </button>
-        </div>
-      </>
-    );
-  }
+  const tenant = tenantsQuery.data?.find((item) => item.id === tenantId) ?? null;
 
-  const slug = tenant.slug;
-  const recentLogs = store
-    .getAuditLogs()
-    .filter(
-      (log) =>
-        log.resourceId === tenant.id ||
-        log.description.toLowerCase().includes(tenant.name.toLowerCase())
-    )
-    .slice(0, 4);
+  useEffect(() => {
+    if (open && (isUnauthorizedError(tenantsQuery.error) || isUnauthorizedError(logsQuery.error))) {
+      onClose();
+      router.replace(routes.signIn());
+    }
+  }, [open, tenantsQuery.error, logsQuery.error, onClose, router]);
 
-  return (
+  const footer = tenant ? (
     <>
-      <div className="modal-body" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "12px",
-            flexWrap: "wrap",
-          }}
-        >
+      <Button variant="secondary" size="sm" onClick={onClose}>
+        Close
+      </Button>
+      <Link
+        href={routes.tenantSuperAdmin(asTenantSlug(tenant.slug), "overview")}
+        className={styles.secondaryLink}
+        onClick={onClose}
+      >
+        <QrewIcon name="activity" size={14} />
+        <span>Tenant Super Admin</span>
+      </Link>
+      <Link
+        href={routes.tenantPortal(asTenantSlug(tenant.slug))}
+        className={styles.primaryLink}
+        onClick={onClose}
+      >
+        <span>Open workspace</span>
+        <QrewIcon name="externalLink" size={13} />
+      </Link>
+    </>
+  ) : (
+    <Button variant="secondary" size="sm" onClick={onClose}>
+      Close
+    </Button>
+  );
+
+  const renderLogs = () => {
+    if (logsQuery.isPending) {
+      return (
+        <Stack gap="2" role="status" aria-live="polite" aria-busy="true">
+          <span className="sr-only">Loading recent activity…</span>
+          {[0, 1].map((idx) => (
+            <div key={idx} className={styles.monitorLogItem} aria-hidden="true">
+              <Skeleton width="75%" />
+              <Skeleton width="35%" />
+            </div>
+          ))}
+        </Stack>
+      );
+    }
+
+    if (logsQuery.error) {
+      if (isApiError(logsQuery.error) && logsQuery.error.isForbidden) {
+        return (
+          <Alert
+            variant="warning"
+            title="Activity logs restricted"
+            description={logsQuery.error.message}
+          />
+        );
+      }
+      return (
+        <Alert
+          variant="danger"
+          title="Couldn't load recent activity"
+          description={logsQuery.error.message}
+          action={
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void logsQuery.refetch()}
+              loading={logsQuery.isFetching}
+            >
+              Retry
+            </Button>
+          }
+        />
+      );
+    }
+
+    const recentLogs = logsQuery.data ?? [];
+    if (recentLogs.length === 0) {
+      return (
+        <p className={styles.helperCopy}>
+          No recent activity recorded for this organization yet.
+        </p>
+      );
+    }
+
+    return (
+      <ul className={styles.monitorLogList}>
+        {recentLogs.map((log) => (
+          <li key={log.id} className={styles.monitorLogItem}>
+            <div className={styles.monitorLogText}>
+              <strong>{log.actorName || log.actorEmail || "System"}</strong> ·{" "}
+              {formatAuditLogDescription(log)}
+            </div>
+            <div className={styles.monitorLogTime}>{formatIsoDateTimeShort(log.createdAt)}</div>
+          </li>
+        ))}
+      </ul>
+    );
+  };
+
+  const renderBody = () => {
+    if (tenantsQuery.isPending) {
+      return (
+        <Stack gap="4" role="status" aria-live="polite" aria-busy="true">
+          <span className="sr-only">Loading organization monitoring details…</span>
+          <Skeleton width="55%" height="var(--space-5)" />
+          <Grid columns={{ base: 1, sm: 3 }} gap="2-5">
+            <Skeleton variant="rect" height="var(--space-16)" />
+            <Skeleton variant="rect" height="var(--space-16)" />
+            <Skeleton variant="rect" height="var(--space-16)" />
+          </Grid>
+        </Stack>
+      );
+    }
+
+    if (tenantsQuery.error) {
+      return (
+        <Alert
+          variant="danger"
+          title="Couldn't load organization"
+          description={tenantsQuery.error.message}
+          action={
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void tenantsQuery.refetch()}
+              loading={tenantsQuery.isFetching}
+            >
+              Retry
+            </Button>
+          }
+        />
+      );
+    }
+
+    if (!tenant) {
+      return (
+        <EmptyState
+          icon="building2"
+          size="sm"
+          title="Organization unavailable"
+          description="This organization could not be found or is no longer accessible."
+        />
+      );
+    }
+
+    return (
+      <Stack gap="4">
+        <Stack direction="horizontal" justify="between" align="center" gap="3" wrap>
           <div>
-            <strong style={{ fontSize: "15px", color: "var(--text-primary)" }}>{tenant.name}</strong>
-            <div style={{ fontSize: "12px", color: "var(--text-muted)", marginTop: "2px" }}>
-              Sub-platform: <code>/t/{slug}</code> · Plan: {tenant.plan}
+            <strong className={styles.orgName}>{tenant.name}</strong>
+            <div className={styles.monitorSubline}>
+              Sub-platform: <code className={styles.inlineCode}>/t/{tenant.slug}</code> · Plan:{" "}
+              {tenant.plan}
             </div>
           </div>
           <StatusBadge status={tenant.status} />
-        </div>
+        </Stack>
 
-        <div className="account-monitor-stats">
-          <div className="account-monitor-stat">
-            <span className="account-monitor-stat-label">Offices</span>
-            <strong className="account-monitor-stat-value">{tenant.officeCount}</strong>
-          </div>
-          <div className="account-monitor-stat">
-            <span className="account-monitor-stat-label">Members</span>
-            <strong className="account-monitor-stat-value">{tenant.memberCount}</strong>
-          </div>
-          <div className="account-monitor-stat">
-            <span className="account-monitor-stat-label">Created</span>
-            <strong className="account-monitor-stat-value" style={{ fontSize: "14px" }}>
-              {tenant.createdAt}
-            </strong>
-          </div>
-        </div>
+        <Grid columns={{ base: 1, sm: 3 }} gap="2-5">
+          <StatCard label="Offices" value={tenant.officeCount} />
+          <StatCard label="Members" value={tenant.memberCount} />
+          <StatCard label="Created" value={formatIsoDateShort(tenant.createdAt)} />
+        </Grid>
 
         <div>
-          <h4
-            style={{
-              margin: "0 0 8px",
-              fontSize: "12px",
-              fontWeight: 700,
-              textTransform: "uppercase",
-              letterSpacing: "0.05em",
-              color: "var(--text-muted)",
-            }}
-          >
-            Recent Activity
-          </h4>
-          {recentLogs.length === 0 ? (
-            <p style={{ margin: 0, fontSize: "12.5px", color: "var(--text-muted)" }}>
-              No recent activity recorded for this organization yet.
-            </p>
-          ) : (
-            <ul className="account-monitor-log-list">
-              {recentLogs.map((log) => (
-                <li key={log.id} className="account-monitor-log-item">
-                  <div style={{ fontSize: "12.5px", color: "var(--text-primary)" }}>
-                    <strong>{log.actor}</strong> · {log.description}
-                  </div>
-                  <div style={{ fontSize: "11px", color: "var(--text-muted)" }}>
-                    {log.timestamp}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+          <h4 className={styles.monitorSectionTitle}>Recent Activity</h4>
+          {renderLogs()}
         </div>
-      </div>
+      </Stack>
+    );
+  };
 
-      <div className="modal-footer">
-        <button type="button" className="btn btn-secondary" onClick={onClose}>
-          Close
-        </button>
-        <Link
-          href={routes.tenantSuperAdmin(tenant.slug, "overview")}
-          className="btn btn-secondary"
-          onClick={onClose}
-        >
-          <QrewIcon name="activity" size={14} />
-          <span>Tenant Super Admin</span>
-        </Link>
-        <Link href={routes.tenantPortal(slug)} className="btn btn-primary" onClick={onClose}>
-          <span>Open workspace</span>
-          <QrewIcon name="externalLink" size={13} />
-        </Link>
-      </div>
-    </>
+  const modalTitle = tenant ? `Monitoring — ${tenant.name}` : tenantName ? `Monitoring — ${tenantName}` : "Monitoring";
+
+  return (
+    <Modal open={open} onClose={onClose} title={modalTitle} size="md" footer={footer}>
+      {renderBody()}
+    </Modal>
   );
 }

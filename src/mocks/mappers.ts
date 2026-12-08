@@ -1,16 +1,26 @@
 import {
   OfficeLifecycleStatusSchema,
   TenantLifecycleStatusSchema,
+  type AccountTenantItemDto,
+  type AuditLogDto,
   type OfficeLifecycleStatus,
   type PlatformTenantListItemDto,
   type PlatformTenantOfficeDto,
+  type SubscriptionPlanDto,
   type TenantLifecycleStatus,
+  type TenantPortalSummaryDto,
 } from "@/contracts";
-import type { SubscriptionPlanDto } from "@/contracts";
 import { PLAN_QUOTA_MAX, PLAN_TEXT_LIMITS } from "@/contracts";
 import { normalizePlanCurrency } from "@/lib/data-store";
 import { majorNumberToMinor } from "@/lib/money";
-import type { OfficeWithCounts, SubscriptionPlan, TenantWithCounts } from "@/lib/types";
+import type {
+  AuditLogEntry,
+  OfficeWithCounts,
+  SubscriptionPlan,
+  TenantMember,
+  TenantWithCounts,
+  User,
+} from "@/lib/types";
 
 /**
  * DataStore records → contract DTOs. The rules here are what the real backend computes, so
@@ -31,6 +41,9 @@ const EPOCH_ISO = new Date(0).toISOString();
 export function toIsoTimestamp(value: string | undefined | null): string {
   if (!value) return EPOCH_ISO;
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return `${value}T00:00:00.000Z`;
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value)) {
+    return `${value.replace(" ", "T")}.000Z`;
+  }
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? EPOCH_ISO : parsed.toISOString();
 }
@@ -128,5 +141,97 @@ export function toSubscriptionPlanDto(
       }))
       .filter((entitlement) => entitlement.name.length > 0),
     tenantCount: tenants.filter((tenant) => isTenantOnPlan(tenant, plan.key)).length,
+  };
+}
+
+export function toTenantPortalSummary(tenant: TenantWithCounts): TenantPortalSummaryDto {
+  const lifecycleStatus = toLifecycleStatus(tenant.status);
+  return {
+    id: tenant.id,
+    name: tenant.name,
+    slug: tenant.slug,
+    status: lifecycleStatus === "suspended" ? "suspended" : "active",
+  };
+}
+
+export function toAccountTenantItem(
+  tenant: TenantWithCounts,
+  holder: User | null,
+  memberships: ReadonlyArray<TenantMember>,
+): AccountTenantItemDto {
+  const lifecycleStatus = toLifecycleStatus(tenant.status);
+  const isOwner =
+    (holder !== null && tenant.qrewAccountUserId === holder.id) ||
+    (holder !== null && tenant.ownerEmail.toLowerCase() === holder.email.toLowerCase());
+  const membership = holder
+    ? memberships.find((m) => m.tenantId === tenant.id && m.userId === holder.id)
+    : undefined;
+
+  const rawMembershipStatus = (membership?.status ?? "Active").toLowerCase();
+  const membershipStatus =
+    rawMembershipStatus === "suspended"
+      ? "suspended"
+      : rawMembershipStatus === "revoked"
+        ? "revoked"
+        : "active";
+
+  const roleMap: Record<string, string> = {
+    "tenant admin": "tenant_admin",
+    "tenant manager": "tenant_manager",
+    "tenant member": "tenant_member",
+  };
+  const roleKey = isOwner
+    ? "tenant_owner"
+    : membership
+      ? roleMap[membership.tenantRole.toLowerCase()] ??
+        membership.tenantRole.toLowerCase().replace(/\s+/g, "_")
+      : "tenant_owner";
+
+  return {
+    id: tenant.id,
+    name: tenant.name,
+    slug: tenant.slug,
+    status: lifecycleStatus === "suspended" ? "suspended" : "active",
+    createdAt: toIsoTimestamp(tenant.createdAt),
+    roleKey,
+    membershipStatus,
+    plan: tenant.plan ?? "Enterprise",
+    officeCount: tenant.officeCount,
+    memberCount: tenant.memberCount,
+  };
+}
+
+export function toAuditLogDto(
+  entry: AuditLogEntry,
+  context: {
+    tenantId: string | null;
+    officeIds: ReadonlySet<string>;
+    users: ReadonlyArray<User>;
+  },
+): AuditLogDto {
+  const actorName = entry.actor?.trim() || null;
+  const actorUser = actorName
+    ? context.users.find((u) => u.name.toLowerCase() === actorName.toLowerCase())
+    : undefined;
+  const isOfficeTarget =
+    context.officeIds.has(entry.resourceId) || entry.resourceType.toLowerCase().includes("office");
+
+  return {
+    id: entry.id,
+    actorUserId: actorUser?.id ?? null,
+    actorEmail: actorUser?.email ?? null,
+    actorName,
+    tenantId: context.tenantId,
+    officeId: context.officeIds.has(entry.resourceId) ? entry.resourceId : null,
+    scopeType: isOfficeTarget
+      ? "office"
+      : entry.action === "SIGN_UP" || entry.action === "SIGN_IN"
+        ? "authn"
+        : "tenant",
+    action: entry.action,
+    targetType: entry.resourceType,
+    targetId: entry.resourceId,
+    metadata: { description: entry.description },
+    createdAt: toIsoTimestamp(entry.timestamp),
   };
 }

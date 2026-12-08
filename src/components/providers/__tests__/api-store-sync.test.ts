@@ -8,6 +8,7 @@ function clientWithCachedQueries() {
   const queryClient = new QueryClient();
   queryClient.setQueryData(queryKeys.platform.tenants.list(), []);
   queryClient.setQueryData(queryKeys.platform.tenants.offices("t1"), []);
+  queryClient.setQueryData(queryKeys.account.tenants.list(), []);
   queryClient.setQueryData(["profile", "me"], {});
   return queryClient;
 }
@@ -24,7 +25,7 @@ afterEach(() => {
 
 describe("bindQueryCacheToDataStore", () => {
   describe("happy paths", () => {
-    it("invalidates every platform query when DataStore changes in mock mode", () => {
+    it("invalidates platform and account queries when DataStore changes in mock mode", () => {
       const queryClient = clientWithCachedQueries();
       unbind = bindQueryCacheToDataStore(queryClient, { mode: "mock" });
 
@@ -32,11 +33,12 @@ describe("bindQueryCacheToDataStore", () => {
 
       expect(isInvalidated(queryClient, queryKeys.platform.tenants.list())).toBe(true);
       expect(isInvalidated(queryClient, queryKeys.platform.tenants.offices("t1"))).toBe(true);
+      expect(isInvalidated(queryClient, queryKeys.account.tenants.list())).toBe(true);
     });
   });
 
   describe("edge cases", () => {
-    it("leaves queries outside ['platform', ...] alone", () => {
+    it("leaves queries outside platform and account alone", () => {
       const queryClient = clientWithCachedQueries();
       unbind = bindQueryCacheToDataStore(queryClient, { mode: "mock" });
 

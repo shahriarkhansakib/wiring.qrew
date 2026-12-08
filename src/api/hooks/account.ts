@@ -1,0 +1,56 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { AuditLogQuery, CreateTenantRequest } from "@/contracts";
+import { api } from "../endpoints";
+import { queryKeys } from "../query-keys";
+
+/** Current authenticated universal user for Account Hub (`GET /api/v1/me`). */
+export function useMe() {
+  return useQuery({
+    queryKey: queryKeys.account.me(),
+    queryFn: ({ signal }) => api.account.getMe(signal),
+  });
+}
+
+/** Organizations accessible from the signed-in universal account (`GET /api/v1/tenants`). */
+export function useAccountTenants() {
+  return useQuery({
+    queryKey: queryKeys.account.tenants.list(),
+    queryFn: ({ signal }) => api.account.listTenants(signal),
+  });
+}
+
+/** Provisions a new tenant from Account Hub (`POST /api/v1/tenants`). */
+export function useCreateAccountTenant() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateTenantRequest) => api.account.createTenant(body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.account.tenants.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.platform.tenants.all });
+    },
+  });
+}
+
+/** Resolves `/t/[slug]` against `GET /api/v1/t/{tenantSlug}`. */
+export function useTenantPortalSummary(tenantSlug: string) {
+  const trimmed = tenantSlug.trim();
+  return useQuery({
+    queryKey: queryKeys.account.portal(trimmed),
+    queryFn: ({ signal }) => api.account.getPortalSummary(trimmed, signal),
+    enabled: trimmed.length > 0,
+  });
+}
+
+/** Recent audit events for a tenant's Monitoring modal (`GET /api/v1/tenants/{tenantId}/audit-logs`). */
+export function useTenantAuditLogs(
+  tenantId: string,
+  query: Partial<AuditLogQuery> = {},
+) {
+  return useQuery({
+    queryKey: queryKeys.account.tenants.auditLogs(tenantId, query),
+    queryFn: ({ signal }) => api.account.listTenantAuditLogs(tenantId, query, signal),
+    enabled: Boolean(tenantId),
+  });
+}

@@ -40,8 +40,10 @@ Nothing in CI compares `qrew1/` with qrew1, so keeping it a faithful copy is up 
 | Export | qrew1 file | Used by |
 | :--- | :--- | :--- |
 | `ApiErrorSchema`, `ApiErrorDetailSchema`, `UuidSchema`, `UuidV7Schema`, `PaginationQuerySchema`, `PaginationMetaSchema`, `createPaginatedResponseSchema`, `HealthResponseSchema` | `common.ts` (whole file) | error envelope, ids, future paginated lists |
+| `AuthenticatedUserDtoSchema`, `SessionResponseDtoSchema` | `auth.ts` (whole file) | current authenticated account holder & MFA status (`GET /api/v1/me`) |
+| `AuditScopeTypeSchema`, `AuditLogDtoSchema`, `AuditLogQuerySchema` | `authz.ts` | tenant audit logs (`GET /api/v1/tenants/{tenantId}/audit-logs`) |
 | `PlatformTenantSummaryDtoSchema` | `platform.ts` | base of the tenant list item (also the plan's tenants) |
-| `OfficeDtoSchema` | `tenancy.ts` | base of the tenant office item |
+| `SlugSchema`, `CreateTenantRequestSchema`, `TenantDtoSchema`, `TenantWithRoleDtoSchema`, `OfficeDtoSchema`, `TenantPortalSummaryDtoSchema` | `tenancy.ts` | account-hub tenant list/create, portal slug redirect, and office base item |
 
 ## Proposed changes to qrew1
 
@@ -61,6 +63,7 @@ Proposed upstream in [qrew1#9](https://github.com/shahriarkhansakib/qrew1/issues
 | Office Settings API ([proposed/office-settings.ts](proposed/office-settings.ts)) | `GET` / `PATCH /api/v1/offices/{officeId}/settings` for each office's single ISO 4217 `currency` (prototype defaults to `DEFAULT_PLAN_CURRENCY`; locked once money records exist). | Proposed (`@upstream pending`, Issue #43). |
 | Office configured page fields API ([proposed/office-config.ts](proposed/office-config.ts)) | Per-office **published** configured field definitions (`files`, `customers`, `staffs`) from the Configuration Center, never unpublished drafts. | Proposed (`@upstream pending`, Issue #65). |
 | Office Workflows API ([proposed/workflows.ts](proposed/workflows.ts)) | Office-scoped QrewFlow folders, workflow graphs, publish validation (`422 VALIDATION_ERROR` with `details[]`), and immutable published `versions[]` keyed by `workflowVersionId`. | Proposed (`@upstream pending`, Issue #32 / #61). |
+| `AccountTenantItemDtoSchema` (`TenantWithRoleDto` + `plan`, `officeCount`, `memberCount`) ([proposed/account-hub.ts](proposed/account-hub.ts)) | Account Hub's Monitoring modal displays `plan`, `officeCount`, and `memberCount` alongside `TenantWithRoleDto`. `qrew1`'s `TenantWithRoleDto` does not include those summary counters yet. | Proposed (`@upstream pending`, Issue #82). |
 
 ## Endpoints
 
@@ -68,6 +71,21 @@ Proposed upstream in [qrew1#9](https://github.com/shahriarkhansakib/qrew1/issues
 | :--- | :--- | :--- | :--- |
 | `GET /api/v1/platform/tenants` | `PlatformTenantListItemDto[]` (bare array), every tenant in store order | 403 | `platform:tenants:read` |
 | `GET /api/v1/platform/tenants/{tenantId}/offices` (proposed) | `PlatformTenantOfficeDto[]` | 422 `VALIDATION_ERROR` (`tenantId` not a UUIDv7), 403, 404 `TENANT_NOT_FOUND` | `platform:tenants:read` |
+
+### Account Hub & Tenant Portal (Issue #82)
+
+| Endpoint | Success | Errors | Permission |
+| :--- | :--- | :--- | :--- |
+| `GET /api/v1/me` (`qrew1`) | 200 `SessionResponseDto` (`{ authenticated: true, user }`) | 401 `UNAUTHORIZED` | authenticated universal session |
+| `GET /api/v1/tenants` (`qrew1` + `AccountTenantItemDto` proposed fields) | 200 `AccountTenantItemDto[]` (bare array) | 401 `UNAUTHORIZED`, 403 `FORBIDDEN` | universal customer user |
+| `POST /api/v1/tenants` (`qrew1` + `AccountTenantItemDto` response) | **201** `AccountTenantItemDto` | 400 (non-JSON), 401 `UNAUTHORIZED`, 403 `FORBIDDEN`, 409 `TENANT_SLUG_TAKEN` (`details[].field = "slug"`), 422 `VALIDATION_ERROR` | universal customer user |
+| `GET /api/v1/t/{tenantSlug}` (`qrew1`) | 200 `TenantPortalSummaryDto` (`{ id, name, slug, status }`) | 422 `VALIDATION_ERROR` (bad slug), 404 `TENANT_NOT_FOUND` | public slug lookup |
+| `GET /api/v1/tenants/{tenantId}/audit-logs?limit` (`qrew1`) | 200 `AuditLogDto[]` (newest first) | 422 `VALIDATION_ERROR`, 401, 403, 404 `TENANT_NOT_FOUND` | `shared.audit.event.read` |
+
+Account Hub rules:
+- **Slug uniqueness:** User-supplied `slug` on `POST /api/v1/tenants` is never auto-suffixed; a clash returns `409 TENANT_SLUG_TAKEN` with `details: [{ field: "slug", message }]`.
+- **Suspended portal redirect:** `GET /api/v1/t/{tenantSlug}` resolves suspended tenants (`status: "suspended"`) as 200 so `/t/[slug]` redirects to `/tenant/{slug}/overview`.
+- **Audit log description:** `AuditLogDto.metadata.description` carries the human-readable event text when present (mock populates it from `AuditLogEntry.description`).
 
 ### Subscription plans (proposed)
 
