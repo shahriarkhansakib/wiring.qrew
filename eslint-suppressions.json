@@ -162,19 +162,6 @@
       "count": 10
     }
   },
-  "src/features/super-admin/SuperAdminPlatformAccessView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 27
-    }
-  },
-  "src/features/super-admin/SuperAdminPlatformSettingsView.tsx": {
-    "no-restricted-syntax": {
-      "count": 14
-    }
-  },
   "src/features/tenant/TenantMemberOfficeModals.tsx": {
     "no-restricted-imports": {
       "count": 1

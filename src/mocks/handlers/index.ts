@@ -10,6 +10,8 @@ import { officeFinancialHandlers } from "./office-financials";
 import { officeRecordHandlers } from "./office-records";
 import { officeRequisitionHandlers } from "./office-requisitions";
 import { officeSettingsHandlers } from "./office-settings";
+import { platformAccessHandlers } from "./platform-access";
+import { platformSettingsHandlers } from "./platform-settings";
 import { platformTenantHandlers } from "./platform-tenants";
 import { subscriptionPlanHandlers } from "./subscription-plans";
 import { themePackageHandlers } from "./theme-packages";
@@ -33,6 +35,8 @@ export const handlers = [
   ...officeConfigHandlers,
   ...officeEcommerceHandlers,
   ...workflowHandlers,
+  ...platformAccessHandlers,
+  ...platformSettingsHandlers,
   ...themePackageHandlers,
   ...memberHandlers,
   ...notFoundHandlers,

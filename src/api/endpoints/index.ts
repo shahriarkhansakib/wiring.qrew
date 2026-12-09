@@ -7,6 +7,8 @@ import { officeFilesApi } from "./office-files";
 import { officeFinancialsApi } from "./office-financials";
 import { officeRecordsApi } from "./office-records";
 import { officeSettingsApi } from "./office-settings";
+import { platformAccessApi } from "./platform-access";
+import { platformSettingsApi } from "./platform-settings";
 import { platformTenantsApi } from "./platform-tenants";
 import { subscriptionPlansApi } from "./subscription-plans";
 import { themePackagesApi } from "./theme-packages";
@@ -32,6 +34,8 @@ export const api = {
     workflows: workflowsApi,
   },
   superAdmin: {
+    platformAccess: platformAccessApi,
+    platformSettings: platformSettingsApi,
     themePackages: themePackagesApi,
   },
   member: memberApi,
