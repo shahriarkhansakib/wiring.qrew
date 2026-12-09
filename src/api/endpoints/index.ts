@@ -1,5 +1,6 @@
 import { accountApi } from "./account";
 import { authApi } from "./auth";
+import { memberApi } from "./member";
 import { officeConfigApi } from "./office-config";
 import { officeFilesApi } from "./office-files";
 import { officeFinancialsApi } from "./office-financials";
@@ -27,4 +28,5 @@ export const api = {
   offices: {
     workflows: workflowsApi,
   },
+  member: memberApi,
 };

@@ -19,5 +19,6 @@ export function bindQueryCacheToDataStore(
   return subscribe(() => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.platform.all });
     void queryClient.invalidateQueries({ queryKey: queryKeys.account.all });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.member.all });
   });
 }

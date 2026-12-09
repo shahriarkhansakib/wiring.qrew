@@ -98,4 +98,11 @@ export const queryKeys = {
   offices: {
     workflows: (officeId: string) => ["offices", officeId, "workflows"] as const,
   },
+  member: {
+    all: ["member"] as const,
+    byUser: (userId: string) => ["member", userId] as const,
+    workspace: (userId: string) => ["member", userId, "workspace"] as const,
+    tasks: (userId: string) => ["member", userId, "tasks"] as const,
+    activities: (userId: string) => ["member", userId, "activities"] as const,
+  },
 };
