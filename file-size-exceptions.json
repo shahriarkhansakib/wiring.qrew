@@ -174,11 +174,6 @@
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
-  "src/styles/landing.css": {
-    "ceiling": 1250,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
   "src/styles/office-config.css": {
     "ceiling": 3900,
     "reason": "legacy: split in its refactor issue",

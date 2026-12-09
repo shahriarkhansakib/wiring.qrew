@@ -49,6 +49,7 @@ Add these to the **page** URL (handlers read `window.location.search` on each re
 | [`handlers/office-ecommerce.ts`](handlers/office-ecommerce.ts) | Office e-commerce products, stock movements, orders, reviews, customers, suppliers, and presigned media upload handlers (`src/contracts/proposed/office-ecommerce.ts`) |
 | [`handlers/theme-packages.ts`](handlers/theme-packages.ts) | `GET`/`PUT /super-admin/tenants/:tenantId/theme-package` and `POST .../reset` — per-tenant deliverable Theme Packages with bundle validation and expired grant fallback |
 | [`handlers/member.ts`](handlers/member.ts) | Member workspace (`/members/{userId}/workspace`), checklist tasks (`GET/POST/PATCH`), and activities (`GET`) |
+| [`handlers/landing.ts`](handlers/landing.ts) | Public platform (`GET /landing/platform`) and tenant (`GET /landing/tenants/:tenantSlug`) landing payloads with delivered Theme Package branding flags |
 | [`http.ts`](http.ts) | `errorResponse()` (qrew1 envelope, qrew1 error codes, a `requestId`) and `validationErrorResponse()` (422, one `details[]` entry per Zod issue) |
 | [`inject.ts`](inject.ts) | Parses the `mock_*` parameters |
 | [`mappers.ts`](mappers.ts) | DataStore records → DTOs; the backend rules for each field are written there. The store keeps plan prices in major units for the unmigrated screens; `toSubscriptionPlanDto` turns them into minor units of the plan's currency (`src/lib/money.ts`, through decimal strings) and the handlers convert back on writes |

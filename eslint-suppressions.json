@@ -30,19 +30,6 @@
       "count": 30
     }
   },
-  "src/features/landing/PlatformLandingView.tsx": {
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
-  "src/features/landing/TenantLandingView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
   "src/features/office-config/FileDetailsGrid.tsx": {
     "no-restricted-syntax": {
       "count": 34

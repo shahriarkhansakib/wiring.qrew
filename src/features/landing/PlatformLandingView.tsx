@@ -3,19 +3,22 @@
 import React, { useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePlatformLanding } from "@/api";
 import { useQrewTheme } from "@/components/providers/QrewThemeProvider";
 import { useShellLayout } from "@/components/providers/ShellLayoutProvider";
 import { HashRedirectShim } from "@/components/shell/HashRedirectShim";
 import { DEMO_PERSONAS_ENABLED, useOpenPersonaModal } from "@/components/shell/PersonaModal";
 import { WorkspaceSwitcherPills } from "@/components/shell/WorkspaceSwitcherPills";
-import { QrewIcon } from "@/components/ui/Icons";
-import { routes } from "@/lib/routes";
+import { Alert, Button, EmptyState, QrewIcon, Skeleton, Stack } from "@/components/ui";
 import { assetPath } from "@/lib/asset-path";
+import { routes } from "@/lib/routes";
+import styles from "./Landing.module.css";
 
 export function PlatformLandingView() {
   const { setShellFlags } = useShellLayout();
   const { theme, governance, togglePersonalMode } = useQrewTheme();
   const openPersonaModal = useOpenPersonaModal();
+  const landingQuery = usePlatformLanding();
 
   useEffect(() => {
     setShellFlags({ workspace: "landing", isLandingMode: true, isProfileMode: false });
@@ -23,47 +26,49 @@ export function PlatformLandingView() {
 
   const resolvedDark = theme.resolvedMode === "dark";
   const themeLabel = resolvedDark ? "Switch to Light Mode" : "Switch to Dark Mode";
-  const toggleTheme = () => togglePersonalMode();
+  const data = landingQuery.data;
 
   return (
     <>
       <HashRedirectShim />
-      <div className="landing-page">
-        <header className="landing-navbar">
-          <div className="landing-container landing-navbar-inner">
-            <div className="landing-navbar-left">
-              <Link href={routes.landing()} className="landing-brand">
-                <div className="landing-brand-logo has-img">
+      <div className={styles.page}>
+        <header className={styles.navbar}>
+          <div className={`${styles.container} ${styles.navbarInner}`}>
+            <div className={styles.navbarLeft}>
+              <Link href={routes.landing()} className={styles.brand}>
+                <span className={styles.brandLogoImgWrap}>
                   <Image
                     src={assetPath("/assets/logo.png")}
-                    alt="Qrew"
+                    alt={data?.brandName ?? "Qrew"}
                     width={32}
                     height={32}
-                    className="brand-logo-img"
+                    className={styles.brandLogoImg}
                     priority
                   />
-                </div>
-                <span className="landing-brand-title">Qrew</span>
+                </span>
+                <span className={styles.brandTitle}>{data?.brandName ?? "Qrew"}</span>
               </Link>
             </div>
 
-            <div className="landing-domain-badge">
-              <span className="landing-domain-dot" />
-              <span>url: qrew.com</span>
+            <div className={styles.domainBadge}>
+              <span className={styles.domainDot} aria-hidden="true" />
+              <span>url: {data?.domain ?? "qrew.com"}</span>
             </div>
 
-            <div className="landing-navbar-right">
+            <div className={styles.navbarRight}>
               <WorkspaceSwitcherPills mode="navigate" />
 
-              <div className="landing-auth-buttons">
+              <div className={styles.authButtons}>
                 {governance.effectiveFeatures.allowModeSwitch ? (
-                  <button
-                    type="button"
-                    className="landing-theme-toggle"
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    iconOnly
+                    className={styles.themeToggle}
                     id="landing-theme-toggle"
                     title={themeLabel}
                     aria-label={themeLabel}
-                    onClick={toggleTheme}
+                    onClick={() => togglePersonalMode()}
                   >
                     <span className="theme-toggle-icon-sun" aria-hidden="true">
                       <QrewIcon name="sun" />
@@ -71,12 +76,12 @@ export function PlatformLandingView() {
                     <span className="theme-toggle-icon-moon" aria-hidden="true">
                       <QrewIcon name="moon" />
                     </span>
-                  </button>
+                  </Button>
                 ) : null}
-                <Link href={routes.signIn()} className="btn btn-secondary landing-auth-btn landing-signin-btn">
+                <Link href={routes.signIn()} className={styles.navSecondaryLink}>
                   Sign In
                 </Link>
-                <Link href={routes.signUp()} className="btn btn-primary landing-auth-btn landing-signup-btn">
+                <Link href={routes.signUp()} className={styles.navPrimaryLink}>
                   Sign Up
                 </Link>
               </div>
@@ -84,48 +89,72 @@ export function PlatformLandingView() {
           </div>
         </header>
 
-        <section className="landing-hero">
-          <div className="landing-container">
-            <h1 className="landing-hero-title">
-              Hierarchical Multi-Tenant Access Control &amp; Operations Mesh
-            </h1>
+        <main className={styles.hero}>
+          <div className={`${styles.container} ${styles.heroContent}`}>
+            {landingQuery.isPending ? (
+              <Stack gap="6" align="center" aria-busy="true" aria-label="Loading platform landing">
+                <Skeleton height={44} width="70%" />
+                <Skeleton height={40} width="40%" />
+                <Skeleton height={96} width="100%" />
+              </Stack>
+            ) : landingQuery.isError || !data ? (
+              <div className={styles.feedbackWrap}>
+                <Alert
+                  variant="danger"
+                  title="Unable to load platform landing"
+                  description={
+                    landingQuery.error instanceof Error
+                      ? landingQuery.error.message
+                      : "Could not load landing content."
+                  }
+                  action={
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => void landingQuery.refetch()}
+                    >
+                      Retry
+                    </Button>
+                  }
+                />
+              </div>
+            ) : (
+              <>
+                <h1 className={styles.heroTitle}>{data.heroTitle}</h1>
 
-            <div className="landing-cta-group">
-              <Link href={routes.platform("overview")} className="btn btn-primary landing-btn-lg">
-                <span>Launch Demo Platform</span>
-                <QrewIcon name="arrowRight" />
-              </Link>
-              {DEMO_PERSONAS_ENABLED ? (
-                <button
-                  type="button"
-                  className="btn btn-secondary landing-btn-lg"
-                  onClick={openPersonaModal}
-                >
-                  <span>Explore Personas</span>
-                </button>
-              ) : null}
-            </div>
+                <div className={styles.ctaGroup}>
+                  <Link href={routes.platform("overview")} className={styles.ctaPrimaryLink}>
+                    <span>Launch Demo Platform</span>
+                    <QrewIcon name="arrowRight" />
+                  </Link>
+                  {DEMO_PERSONAS_ENABLED ? (
+                    <Button variant="secondary" size="lg" onClick={openPersonaModal}>
+                      Explore Personas
+                    </Button>
+                  ) : null}
+                </div>
 
-            <div className="hero-ribbon">
-              <div className="hero-ribbon-item">
-                <div className="hero-ribbon-val">4 Isolated Tiers</div>
-                <div className="hero-ribbon-label">Platform → Tenant → Office → Dept</div>
-              </div>
-              <div className="hero-ribbon-item">
-                <div className="hero-ribbon-val">Next.js App Router</div>
-                <div className="hero-ribbon-label">TypeScript &amp; Modular Workspaces</div>
-              </div>
-              <div className="hero-ribbon-item">
-                <div className="hero-ribbon-val">Tamper-Evident</div>
-                <div className="hero-ribbon-label">Chronological audit activity trail</div>
-              </div>
-              <div className="hero-ribbon-item">
-                <div className="hero-ribbon-val">Contextual RBAC</div>
-                <div className="hero-ribbon-label">Strict tier permission isolation</div>
-              </div>
-            </div>
+                {data.highlights.length > 0 ? (
+                  <div className={styles.ribbon}>
+                    {data.highlights.map((item) => (
+                      <div key={item.title} className={styles.ribbonItem}>
+                        <div className={styles.ribbonValue}>{item.title}</div>
+                        <div className={styles.ribbonLabel}>{item.subtitle}</div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className={styles.feedbackWrap}>
+                    <EmptyState
+                      title="No platform highlights published"
+                      description="Platform architecture highlights will appear here once configured."
+                    />
+                  </div>
+                )}
+              </>
+            )}
           </div>
-        </section>
+        </main>
       </div>
     </>
   );

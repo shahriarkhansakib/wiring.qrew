@@ -109,4 +109,5 @@ export {
   useMemberWorkspace,
   useUpdateMemberTaskStatus,
 } from "./hooks/member";
+export { usePlatformLanding, useTenantLanding } from "./hooks/landing";
 export { createQueryClient } from "./query-client";

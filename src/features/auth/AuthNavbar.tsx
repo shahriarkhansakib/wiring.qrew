@@ -19,32 +19,32 @@ export function AuthNavbar({ mode }: AuthNavbarProps) {
   const themeLabel = resolvedDark ? "Switch to Light Mode" : "Switch to Dark Mode";
 
   return (
-    <header className="landing-navbar">
-      <div className="landing-container landing-navbar-inner">
-        <div className="landing-navbar-left">
-          <Link href={routes.landing()} className="landing-brand">
-            <div className="landing-brand-logo has-img">
+    <header className={styles.navbar}>
+      <div className={`${styles.container} ${styles.navbarInner}`}>
+        <div className={styles.navbarLeft}>
+          <Link href={routes.landing()} className={styles.brand}>
+            <span className={styles.brandLogoImgWrap}>
               <Image
                 src={assetPath("/assets/logo.png")}
                 alt="Qrew"
                 width={32}
                 height={32}
-                className="brand-logo-img"
+                className={styles.brandLogoImg}
                 priority
               />
-            </div>
-            <span className="landing-brand-title">Qrew</span>
+            </span>
+            <span className={styles.brandTitle}>Qrew</span>
           </Link>
         </div>
 
-        <div className="landing-navbar-right">
-          <div className="landing-auth-buttons">
+        <div className={styles.navbarRight}>
+          <div className={styles.authButtons}>
             {governance.effectiveFeatures.allowModeSwitch ? (
               <Button
                 variant="ghost"
                 size="sm"
                 iconOnly
-                className="landing-theme-toggle"
+                className={styles.themeToggle}
                 title={themeLabel}
                 aria-label={themeLabel}
                 onClick={() => togglePersonalMode()}

@@ -55,10 +55,10 @@ export function SignUpView() {
   };
 
   return (
-    <div className="landing-page auth-page">
+    <div className={styles.page}>
       <AuthNavbar mode="sign-up" />
 
-      <main className="auth-main">
+      <main className={styles.main}>
         <Card className={styles.authCard}>
           <CardContent className={styles.authCardBody}>
             <Stack gap="5">

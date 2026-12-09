@@ -17,7 +17,7 @@ export default function TenantLandingPage({
   params: Promise<{ tenantSlug: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="landing-page" />}>
+    <Suspense fallback={<div aria-busy="true" />}>
       <TenantLandingContent params={params} />
     </Suspense>
   );
