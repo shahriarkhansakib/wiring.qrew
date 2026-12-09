@@ -19,6 +19,8 @@ import type { OfficePageId } from "@/lib/office-sections-config";
 import { getDefaultPublishedWorkflowVersion } from "@/lib/store/workflows";
 import type { WorkflowVersionRecord } from "@/lib/types";
 import { errorResponse, validationErrorResponse } from "./http";
+import { seedOfficeEcommerceState } from "./office-ecommerce-seed";
+import type { OfficeEcommerceMockState } from "./office-ecommerce-state";
 
 export interface OfficeWorkflowStage {
   key: string;
@@ -46,6 +48,7 @@ export interface OfficeMockState {
   expenses: OfficeExpenseDto[];
   wallets: OfficeWalletDto[];
   transactions: OfficeWalletTransactionDto[];
+  ecommerce: OfficeEcommerceMockState;
   seq: { file: number; client: number; req: number; exp: number; staff: number };
 }
 
@@ -107,6 +110,9 @@ const CORE_DTO_FIELD_KEYS: Readonly<Record<string, ReadonlySet<string>>> = {
   files: new Set(["fileCode", "title", "clientName", "status"]),
   customers: new Set(["name"]),
   staffs: new Set(["name", "email", "officeRole", "status", "assignedAt"]),
+  products: new Set(["name", "sku", "price", "category", "description", "minimum"]),
+  suppliers: new Set(["name", "contactPerson", "email", "phone", "address", "website", "notes", "status"]),
+  orders: new Set(["customer", "email", "phone", "address", "shippingMethod", "paymentStatus", "status"]),
 };
 
 export function getOfficePageFields(
@@ -306,6 +312,7 @@ function seedOfficeState(db: DataStore, officeId: string): OfficeMockState {
     expenses: [],
     wallets,
     transactions: [],
+    ecommerce: seedOfficeEcommerceState(db, officeId, currency, newUuidV7),
     seq: { file: 2, client: 2, req: 2, exp: 1, staff: staffs.length + 1 },
   };
 }
@@ -350,7 +357,9 @@ export function hasOfficeMoneyRecords(state: OfficeMockState): boolean {
     state.wallets.some((w) => w.balanceMinor !== 0) ||
     state.requisitions.length > 0 ||
     state.expenses.length > 0 ||
-    state.transactions.length > 0
+    state.transactions.length > 0 ||
+    state.ecommerce.products.length > 0 ||
+    state.ecommerce.orders.length > 0
   );
 }
 

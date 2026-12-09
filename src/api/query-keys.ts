@@ -1,5 +1,10 @@
 import type {
   AuditLogQuery,
+  ListEcommerceCustomersQuery,
+  ListEcommerceOrdersQuery,
+  ListEcommerceProductsQuery,
+  ListEcommerceReviewsQuery,
+  ListEcommerceSuppliersQuery,
   ListOfficeClientsQuery,
   ListOfficeExpensesQuery,
   ListOfficeFilesQuery,
@@ -7,6 +12,7 @@ import type {
   ListOfficeStaffsQuery,
   ListOfficeWalletTransactionsQuery,
   ListOfficeWalletsQuery,
+  ListStockMovementsQuery,
   SubscriptionPlanListQuery,
 } from "@/contracts";
 
@@ -61,9 +67,28 @@ export const officeKeys = {
     list: (officeId: string, query: Partial<ListOfficeStaffsQuery> = {}) =>
       ["offices", officeId, "staffs", "list", query] as const,
   },
+  ecommerce: {
+    all: (officeId: string) => ["offices", officeId, "ecommerce"] as const,
+    products: (officeId: string, query: Partial<ListEcommerceProductsQuery> = {}) =>
+      ["offices", officeId, "ecommerce", "products", query] as const,
+    stockMovements: (officeId: string, query: Partial<ListStockMovementsQuery> = {}) =>
+      ["offices", officeId, "ecommerce", "stock-movements", query] as const,
+    orders: (officeId: string, query: Partial<ListEcommerceOrdersQuery> = {}) =>
+      ["offices", officeId, "ecommerce", "orders", query] as const,
+    reviews: (officeId: string, query: Partial<ListEcommerceReviewsQuery> = {}) =>
+      ["offices", officeId, "ecommerce", "reviews", query] as const,
+    customers: (officeId: string, query: Partial<ListEcommerceCustomersQuery> = {}) =>
+      ["offices", officeId, "ecommerce", "customers", query] as const,
+    suppliers: (officeId: string, query: Partial<ListEcommerceSuppliersQuery> = {}) =>
+      ["offices", officeId, "ecommerce", "suppliers", query] as const,
+  },
 };
 
 export const queryKeys = {
+  auth: {
+    all: ["auth"] as const,
+    demoPresets: () => ["auth", "demo-presets"] as const,
+  },
   account: {
     all: ["account"] as const,
     me: () => ["account", "me"] as const,
@@ -93,5 +118,18 @@ export const queryKeys = {
   office: officeKeys,
   offices: {
     workflows: (officeId: string) => ["offices", officeId, "workflows"] as const,
+  },
+  superAdmin: {
+    themePackages: {
+      all: ["super-admin", "theme-packages"] as const,
+      detail: (tenantId: string) => ["super-admin", "theme-packages", tenantId] as const,
+    },
+  },
+  member: {
+    all: ["member"] as const,
+    byUser: (userId: string) => ["member", userId] as const,
+    workspace: (userId: string) => ["member", userId, "workspace"] as const,
+    tasks: (userId: string) => ["member", userId, "tasks"] as const,
+    activities: (userId: string) => ["member", userId, "activities"] as const,
   },
 };

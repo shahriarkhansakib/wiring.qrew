@@ -208,8 +208,30 @@ export const OFFICE_ERROR_CODES = {
   expenseNotFound: "OFFICE_EXPENSE_NOT_FOUND",
   /** 404: wallet does not exist for this staff member in this office. */
   walletNotFound: "OFFICE_WALLET_NOT_FOUND",
+  /** 404: e-commerce product does not exist in this office. */
+  productNotFound: "OFFICE_PRODUCT_NOT_FOUND",
+  /** 404: e-commerce order does not exist in this office. */
+  orderNotFound: "OFFICE_ORDER_NOT_FOUND",
+  /** 404: e-commerce customer does not exist in this office. */
+  customerNotFound: "OFFICE_CUSTOMER_NOT_FOUND",
+  /** 404: e-commerce supplier does not exist in this office. */
+  supplierNotFound: "OFFICE_SUPPLIER_NOT_FOUND",
+  /** 404: e-commerce review does not exist in this office. */
+  reviewNotFound: "OFFICE_REVIEW_NOT_FOUND",
+  /** 404: presigned media object does not exist in this office. */
+  mediaNotFound: "OFFICE_MEDIA_NOT_FOUND",
   /** 409: archived records are read-only until unarchived. */
   recordArchived: "OFFICE_RECORD_ARCHIVED",
+  /** 409: duplicate SKU inside the office. */
+  productSkuConflict: "OFFICE_PRODUCT_SKU_CONFLICT",
+  /** 409: duplicate active customer email inside the office. */
+  customerEmailConflict: "OFFICE_CUSTOMER_EMAIL_CONFLICT",
+  /** 409: duplicate active supplier name or email inside the office. */
+  supplierConflict: "OFFICE_SUPPLIER_CONFLICT",
+  /** 409: stock operation exceeds available units. */
+  insufficientStock: "OFFICE_INSUFFICIENT_STOCK",
+  /** 409: invalid e-commerce order status transition. */
+  orderInvalidTransition: "OFFICE_ORDER_INVALID_TRANSITION",
   /** 409: invalid requisition lifecycle transition (e.g. disbursed -> approve). */
   requisitionInvalidTransition: "REQUISITION_INVALID_TRANSITION",
   /** 409/422: file workflow stage transition is invalid for the current workflow. */
@@ -245,6 +267,21 @@ export const OFFICE_PERMISSION_KEYS = {
   staffsManage: "office:staffs:manage",
   settingsRead: "office:settings:read",
   settingsManage: "office:settings:manage",
+  ecommerceProductsRead: "office:ecommerce:products:read",
+  ecommerceProductsManage: "office:ecommerce:products:manage",
+  ecommerceProductsArchive: "office:ecommerce:products:archive",
+  ecommerceInventoryRead: "office:ecommerce:inventory:read",
+  ecommerceInventoryAdjust: "office:ecommerce:inventory:adjust",
+  ecommerceOrdersRead: "office:ecommerce:orders:read",
+  ecommerceOrdersCreate: "office:ecommerce:orders:create",
+  ecommerceOrdersManage: "office:ecommerce:orders:manage",
+  ecommerceCustomersRead: "office:ecommerce:customers:read",
+  ecommerceCustomersManage: "office:ecommerce:customers:manage",
+  ecommerceCustomersArchive: "office:ecommerce:customers:archive",
+  ecommerceSuppliersRead: "office:ecommerce:suppliers:read",
+  ecommerceSuppliersManage: "office:ecommerce:suppliers:manage",
+  ecommerceSuppliersArchive: "office:ecommerce:suppliers:archive",
+  ecommerceReviewsManage: "office:ecommerce:reviews:manage",
 } as const;
 
 export type OfficePermissionKey = (typeof OFFICE_PERMISSION_KEYS)[keyof typeof OFFICE_PERMISSION_KEYS];

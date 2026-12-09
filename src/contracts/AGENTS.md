@@ -61,16 +61,25 @@ Proposed upstream in [qrew1#9](https://github.com/shahriarkhansakib/qrew1/issues
 | Office Financials API ([proposed/office-financials.ts](proposed/office-financials.ts)) | Requisitions (`pending -> approved \| rejected`, `approved -> disbursed \| rejected`), Expenses, Wallets (`active` \| `on_leave`), and Wallet Ledger Transactions (`credit` \| `debit`). | Proposed (`@upstream pending`, Issue #43). |
 | Office Clients & Staffs API ([proposed/office-records.ts](proposed/office-records.ts)) | Office Clients (dynamic config `fields`, soft-archive only) and Office Staffs (`walletBalanceMinor` + `currency` + dynamic `fields`). | Proposed (`@upstream pending`, Issue #43). |
 | Office Settings API ([proposed/office-settings.ts](proposed/office-settings.ts)) | `GET` / `PATCH /api/v1/offices/{officeId}/settings` for each office's single ISO 4217 `currency` (prototype defaults to `DEFAULT_PLAN_CURRENCY`; locked once money records exist). | Proposed (`@upstream pending`, Issue #43). |
-| Office configured page fields API ([proposed/office-config.ts](proposed/office-config.ts)) | Per-office **published** configured field definitions (`files`, `customers`, `staffs`) from the Configuration Center, never unpublished drafts. | Proposed (`@upstream pending`, Issue #65). |
+| Member workspace API ([proposed/member.ts](proposed/member.ts)) | `MemberWorkspaceDto` (with `TenantPortalSummaryDto` & `OfficeDto` from `qrew1`), `MemberTaskDto`, `MemberActivityDto` (ISO 8601 `createdAt`), and member checklist read/create/toggle endpoints. | Proposed (`@upstream pending`, Issue #80). |
+| Office configured page fields API ([proposed/office-config.ts](proposed/office-config.ts)) | Per-office **published** configured field definitions (`files`, `customers`, `staffs`, `products`, `suppliers`, `orders`) from the Configuration Center, never unpublished drafts. | Proposed (`@upstream pending`, Issue #65 / #78). |
+| Office E-commerce API ([proposed/office-ecommerce.ts](proposed/office-ecommerce.ts), [proposed/office-ecommerce-crm.ts](proposed/office-ecommerce-crm.ts)) | Office-scoped Products, Inventory stock movements, Orders, Reviews, Customers, Suppliers, and presigned product image uploads (`image/jpeg \| image/png \| image/webp`, max 2 MB, no base64 `data:` strings). Inherited office currency in minor units, dynamic configured fields, soft-archive only (`409 OFFICE_RECORD_ARCHIVED`). | Proposed (`@upstream pending`, Issue #78). |
 | Office Workflows API ([proposed/workflows.ts](proposed/workflows.ts)) | Office-scoped QrewFlow folders, workflow graphs, publish validation (`422 VALIDATION_ERROR` with `details[]`), and immutable published `versions[]` keyed by `workflowVersionId`. | Proposed (`@upstream pending`, Issue #32 / #61). |
+| Tenant Theme Packages API ([proposed/theme-packages.ts](proposed/theme-packages.ts)) | Per-tenant Theme Package (`GET`/`PUT /super-admin/tenants/{tenantId}/theme-package`, `POST .../reset`) with bundle/default-preset validation and expired temporary override fallback. | Proposed (`@upstream pending`, Issue #90). |
 | `AccountTenantItemDtoSchema` (`TenantWithRoleDto` + `plan`, `officeCount`, `memberCount`) ([proposed/account-hub.ts](proposed/account-hub.ts)) | Account Hub's Monitoring modal displays `plan`, `officeCount`, and `memberCount` alongside `TenantWithRoleDto`. `qrew1`'s `TenantWithRoleDto` does not include those summary counters yet. | Proposed (`@upstream pending`, Issue #82). |
+| Auth Sign In, Sign Up & Demo Presets ([proposed/auth.ts](proposed/auth.ts)) | `SignInRequestSchema`, `SignUpRequestSchema`, `AuthSessionResponseDtoSchema` (`SessionResponseDto` + `defaultRedirectPath`), and mock-only `DemoAuthPresetDtoSchema`. `qrew1` handles sign-in/sign-up via Better Auth (`/api/auth/*`) rather than `/api/v1/auth/*` DTOs. | Proposed (`@upstream pending`, Issue #83). |
 
 ## Endpoints
 
 | Endpoint | Response | Errors | Permission |
 | :--- | :--- | :--- | :--- |
 | `GET /api/v1/platform/tenants` | `PlatformTenantListItemDto[]` (bare array), every tenant in store order | 403 | `platform:tenants:read` |
+| `POST /api/v1/platform/tenants` (proposed) | 201 `PlatformTenantListItemDto` | 422 `VALIDATION_ERROR`, 403, 409 `TENANT_SLUG_CONFLICT` | `platform:tenants:manage` |
+| `PATCH /api/v1/platform/tenants/{tenantId}` (proposed) | 200 `PlatformTenantListItemDto` | 422 `VALIDATION_ERROR`, 403, 404 `TENANT_NOT_FOUND`, 409 `TENANT_SLUG_CONFLICT` | `platform:tenants:manage` |
+| `POST /api/v1/platform/tenants/{tenantId}/archive` (proposed) | 200 `PlatformTenantListItemDto` | 422 `VALIDATION_ERROR`, 403, 404 `TENANT_NOT_FOUND` | `platform:tenants:manage` |
+| `DELETE /api/v1/platform/tenants/{tenantId}` (proposed) | 200 `DeletePlatformTenantResponse` (archive & 0 offices only) | 422 `VALIDATION_ERROR`, 403, 404 `TENANT_NOT_FOUND`, 409 `TENANT_NOT_ARCHIVED` / `TENANT_NOT_EMPTY` | `platform:tenants:manage` |
 | `GET /api/v1/platform/tenants/{tenantId}/offices` (proposed) | `PlatformTenantOfficeDto[]` | 422 `VALIDATION_ERROR` (`tenantId` not a UUIDv7), 403, 404 `TENANT_NOT_FOUND` | `platform:tenants:read` |
+| `POST /api/v1/platform/tenants/{tenantId}/offices` (proposed) | 201 `PlatformTenantOfficeDto` | 422 `VALIDATION_ERROR`, 403, 404 `TENANT_NOT_FOUND`, 409 `TENANT_ARCHIVED` / `OFFICE_SLUG_CONFLICT` | `platform:tenants:manage` |
 
 ### Account Hub & Tenant Portal (Issue #82)
 
@@ -86,6 +95,19 @@ Account Hub rules:
 - **Slug uniqueness:** User-supplied `slug` on `POST /api/v1/tenants` is never auto-suffixed; a clash returns `409 TENANT_SLUG_TAKEN` with `details: [{ field: "slug", message }]`.
 - **Suspended portal redirect:** `GET /api/v1/t/{tenantSlug}` resolves suspended tenants (`status: "suspended"`) as 200 so `/t/[slug]` redirects to `/tenant/{slug}/overview`.
 - **Audit log description:** `AuditLogDto.metadata.description` carries the human-readable event text when present (mock populates it from `AuditLogEntry.description`).
+
+### Auth (`/sign-in` & `/sign-up`, Issue #83)
+
+| Endpoint | Success | Errors | Permission |
+| :--- | :--- | :--- | :--- |
+| `GET /api/v1/auth/demo-presets` (mock only) | 200 `DemoAuthPresetDto[]` | 403, 500 (via `mock_error`) | public in mock mode only |
+| `POST /api/v1/auth/sign-in` (proposed) | 200 `AuthSessionResponseDto` | 400 (non-JSON), 401 `INVALID_CREDENTIALS`, 403, 422 `VALIDATION_ERROR` | public |
+| `POST /api/v1/auth/sign-up` (proposed) | **201** `AuthSessionResponseDto` | 400 (non-JSON), 403, 409 `EMAIL_ALREADY_REGISTERED` (`details[].field = "email"`), 422 `VALIDATION_ERROR` | public |
+
+Auth rules:
+- **Sign-in verification:** Requires trimmed `email` and non-empty `password` (1–128 chars → `422` if blank/invalid); verifies password against mock seed demo accounts or accounts registered via sign-up, returning `401 INVALID_CREDENTIALS` (`"Invalid email or password"`) on unknown email or password mismatch.
+- **Sign-up validation & uniqueness:** Requires `name` (trimmed 2–120 chars), valid `email`, and `password` (8–128 chars); duplicate email (case-insensitive) returns `409 EMAIL_ALREADY_REGISTERED` with `details: [{ field: "email", message }]`.
+- **Demo accounts:** Fictional credentials live exclusively in mock seed data (`src/mocks/demo-credentials.ts`), never in UI components or `http` builds.
 
 ### Subscription plans (proposed)
 
@@ -143,6 +165,7 @@ Plan rules:
 | Endpoint | Success | Errors | Permission |
 | :--- | :--- | :--- | :--- |
 | `GET /api/v1/offices/{officeId}/config` | 200 `OfficeConfiguredPagesDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office:settings:read` |
+| `POST /api/v1/offices/{officeId}/config/clear-renamed-fields` | 200 `ClearRenamedOfficeFieldsResponse` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office:settings:manage` |
 | `GET /api/v1/offices/{officeId}/settings` | 200 `OfficeSettingsDto` | 403, 404 `OFFICE_NOT_FOUND` | `office:settings:read` |
 | `PATCH /api/v1/offices/{officeId}/settings` | 200 `OfficeSettingsDto` | 422 `VALIDATION_ERROR` (unknown or lowercase currency code), 403, 404 `OFFICE_NOT_FOUND`, 409 `OFFICE_CURRENCY_LOCKED` | `office:settings:manage` |
 | `GET /api/v1/offices/{officeId}/files?page&pageSize&lifecycleStatus&stageKey&clientId&search` | 200 `{ items: OfficeFileDto[], meta }` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office:files:read` |
@@ -193,6 +216,22 @@ Office rules (runtime `409`/`404`/`403` and atomic disbursement handler behavior
   - **Office Manager / Approver (non-finance):** `office:settings:read`, `office:files:read`, `office:files:manage`, `office:files:archive`, `office:files:stage:advance`, `office:clients:read`, `office:clients:manage`, `office:clients:archive`, `office:staffs:read`, `office:requisitions:read`, `office:requisitions:create`, `office:requisitions:update-amount`, `office:requisitions:approve`, `office:requisitions:reject`, `office:expenses:read`, `office:expenses:create`, `office:expenses:archive`, `office:wallets:read` (self-scoped only).
   - **Finance / Accountant:** `office:settings:read`, `office:files:read`, `office:clients:read`, `office:staffs:read`, `office:requisitions:read`, `office:requisitions:approve`, `office:requisitions:reject`, `office:requisitions:disburse`, `office:expenses:read`, `office:expenses:create`, `office:expenses:archive`, `office:wallets:read` (office-wide).
   - **Staff / Member (`office:read`):** `office:settings:read`, `office:files:read`, `office:files:manage`, `office:files:stage:advance`, `office:clients:read`, `office:requisitions:read`, `office:requisitions:create`, `office:expenses:read`, `office:expenses:create`, `office:wallets:read` (self-scoped only).
+
+### Member workspace (proposed, Issue #80)
+
+| Endpoint | Success | Errors | Permission |
+| :--- | :--- | :--- | :--- |
+| `GET /api/v1/members/{userId}/workspace` | 200 `MemberWorkspaceDto` | 422 `VALIDATION_ERROR`, 403, 404 `MEMBER_NOT_FOUND` | `member:workspace:read` (not enforced yet, #3) |
+| `GET /api/v1/members/{userId}/tasks` | 200 `MemberTaskDto[]` | 422 `VALIDATION_ERROR`, 403, 404 `MEMBER_NOT_FOUND` | `member:tasks:read` (not enforced yet, #3) |
+| `POST /api/v1/members/{userId}/tasks` | **201** `MemberTaskDto` | 400 (bad JSON), 422 `VALIDATION_ERROR`, 403, 404 `MEMBER_NOT_FOUND` / `DEPARTMENT_NOT_FOUND`, 409 `MEMBER_NOT_ASSIGNED` / `MEMBER_TASK_DUPLICATE` | `member:tasks:create` (not enforced yet, #3) |
+| `PATCH /api/v1/members/{userId}/tasks/{taskId}` | 200 `MemberTaskDto` | 400 (bad JSON), 422 `VALIDATION_ERROR`, 403, 404 `MEMBER_NOT_FOUND` / `MEMBER_TASK_NOT_FOUND`, 409 `MEMBER_TASK_INVALID_TRANSITION` / `MEMBER_TASK_CONFLICT` | `member:tasks:update` (not enforced yet, #3) |
+| `GET /api/v1/members/{userId}/activities` | 200 `MemberActivityDto[]` | 422 `VALIDATION_ERROR`, 403, 404 `MEMBER_NOT_FOUND` | `member:activities:read` (not enforced yet, #3) |
+
+Member workspace rules:
+- **Unassigned users:** A known user with no active `officeStaff` assignment returns `200` on `GET /workspace` with `tenant: null`, `office: null`, and `assignment: null` (`MemberView` shows the `"No office assignment"` empty state); `POST /tasks` rejects unassigned users with `409 MEMBER_NOT_ASSIGNED`.
+- **Task validation & duplicates:** `.strict()` create payloads require `deptId` (UUIDv7 belonging to a department inside the member's assigned office **or** a department where the member has an explicit `departmentMembers` row — supporting specialist cross-office department assignments in seed data such as Mongla office staff belonging to Chittagong Security; any other department returns `404 DEPARTMENT_NOT_FOUND`), trimmed `title` (1–200 chars), allowed `category` and `priority`, and trimmed `dueTime` (1–60 chars). Creating a non-completed (`Pending` or `In Progress`) task with the same normalized title in the same department returns `409 MEMBER_TASK_DUPLICATE`.
+- **Allowed status transitions & optimistic concurrency:** Allowed transitions are `Pending → Completed`, `In Progress → Completed`, and `Completed → In Progress`; any other transition returns `409 MEMBER_TASK_INVALID_TRANSITION`. If `expectedStatus` is sent and differs from the current status (e.g. updated in another tab), `PATCH` returns `409 MEMBER_TASK_CONFLICT`.
+- **Own-data scope & demo switcher:** Task lookups and updates require `task.userId === userId` (cross-user task IDs return `404 MEMBER_TASK_NOT_FOUND`). Creating or toggling a task appends a shift/task event with an ISO 8601 `createdAt` timestamp to the member's activity feed. `MemberWorkspaceDto` does not return other users (`switchableMembers`); the Member switcher bar is strictly client-side and mock/demo-only (`#3`).
 
 ### Rules for every endpoint
 

@@ -7,6 +7,7 @@ export * from "./qrew1/tenancy";
 
 // Proposed additions to qrew1 (written here first).
 export * from "./proposed/account-hub";
+export * from "./proposed/auth";
 export * from "./proposed/platform-tenants";
 export * from "./proposed/currency";
 export * from "./proposed/subscription-plans";
@@ -16,4 +17,8 @@ export * from "./proposed/office-financials";
 export * from "./proposed/office-records";
 export * from "./proposed/office-settings";
 export * from "./proposed/office-config";
+export * from "./proposed/office-ecommerce";
+export * from "./proposed/office-ecommerce-crm";
 export * from "./proposed/workflows";
+export * from "./proposed/theme-packages";
+export * from "./proposed/member";

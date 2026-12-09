@@ -1,7 +1,10 @@
 import { accountHandlers } from "./account";
+import { authHandlers } from "./auth";
 import { controlHandlers } from "./controls";
+import { memberHandlers } from "./member";
 import { notFoundHandlers } from "./not-found";
 import { officeConfigHandlers } from "./office-config";
+import { officeEcommerceHandlers } from "./office-ecommerce";
 import { officeFileHandlers } from "./office-files";
 import { officeFinancialHandlers } from "./office-financials";
 import { officeRecordHandlers } from "./office-records";
@@ -9,6 +12,7 @@ import { officeRequisitionHandlers } from "./office-requisitions";
 import { officeSettingsHandlers } from "./office-settings";
 import { platformTenantHandlers } from "./platform-tenants";
 import { subscriptionPlanHandlers } from "./subscription-plans";
+import { themePackageHandlers } from "./theme-packages";
 import { workflowHandlers } from "./workflows";
 
 /**
@@ -17,6 +21,7 @@ import { workflowHandlers } from "./workflows";
  */
 export const handlers = [
   ...controlHandlers,
+  ...authHandlers,
   ...accountHandlers,
   ...platformTenantHandlers,
   ...subscriptionPlanHandlers,
@@ -26,6 +31,9 @@ export const handlers = [
   ...officeRecordHandlers,
   ...officeSettingsHandlers,
   ...officeConfigHandlers,
+  ...officeEcommerceHandlers,
   ...workflowHandlers,
+  ...themePackageHandlers,
+  ...memberHandlers,
   ...notFoundHandlers,
 ];

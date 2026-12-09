@@ -9,12 +9,21 @@
     "qrew/no-ad-hoc-tokens": 23,
     "scale-unlimited/declaration-strict-value": 96
   },
+  "src/features/platform/PlatformArchiveView.module.css": {
+    "qrew/known-tokens": 2
+  },
+  "src/features/platform/PlatformModals.module.css": {
+    "qrew/known-tokens": 1
+  },
   "src/features/qrewflow/qrewflow.css": {
     "color-no-hex": 94,
     "declaration-property-value-disallowed-list": 4,
     "qrew/known-tokens": 8,
     "qrew/no-ad-hoc-tokens": 23,
     "scale-unlimited/declaration-strict-value": 86
+  },
+  "src/features/super-admin/SuperAdminThemeSettingsView.module.css": {
+    "qrew/known-tokens": 2
   },
   "src/features/super-admin/permission-catalog.css": {
     "color-no-hex": 36,
@@ -46,19 +55,10 @@
     "color-no-hex": 2,
     "scale-unlimited/declaration-strict-value": 223
   },
-  "src/styles/member.css": {
-    "color-no-hex": 2,
-    "scale-unlimited/declaration-strict-value": 32
-  },
   "src/styles/office-config.css": {
     "color-no-hex": 31,
     "declaration-property-value-disallowed-list": 14,
     "scale-unlimited/declaration-strict-value": 501
-  },
-  "src/styles/office.css": {
-    "color-no-hex": 15,
-    "declaration-property-value-disallowed-list": 2,
-    "scale-unlimited/declaration-strict-value": 246
   },
   "src/styles/roles-permissions.css": {
     "color-no-hex": 2,

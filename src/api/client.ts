@@ -124,3 +124,47 @@ export async function apiFetch<TSchema extends z.ZodType | null>(
   }
   return parsed.data as ApiResult<TSchema>;
 }
+
+/** Uploads binary bytes directly to a presigned URL (keeps all `fetch` calls inside client.ts). */
+export async function apiUploadPresigned(
+  uploadUrl: string,
+  body: Blob | ArrayBuffer,
+  headers: Record<string, string> = {}
+): Promise<void> {
+  await ensureMockReady();
+
+  let response: Response;
+  try {
+    response = await fetch(uploadUrl, {
+      method: "PUT",
+      headers,
+      body,
+    });
+  } catch (cause) {
+    throw new ApiError({
+      status: 0,
+      code: CLIENT_ERROR_CODES.network,
+      message: "Could not reach the upload URL. Check your connection and try again.",
+      cause,
+    });
+  }
+
+  if (!response.ok) {
+    let payload: unknown = null;
+    try {
+      payload = await readJson(response);
+    } catch {
+      payload = null;
+    }
+    const envelope = ApiErrorSchema.safeParse(payload);
+    if (envelope.success) {
+      const { code, message, details, requestId } = envelope.data.error;
+      throw new ApiError({ status: response.status, code, message, details, requestId });
+    }
+    throw new ApiError({
+      status: response.status,
+      code: CLIENT_ERROR_CODES.invalidResponse,
+      message: `Image upload failed with status ${response.status}.`,
+    });
+  }
+}

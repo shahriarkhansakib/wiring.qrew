@@ -14,22 +14,6 @@
       "count": 134
     }
   },
-  "src/features/auth/SignInView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 5
-    }
-  },
-  "src/features/auth/SignUpView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 6
-    }
-  },
   "src/features/department/DepartmentModals.tsx": {
     "no-restricted-imports": {
       "count": 1
@@ -57,22 +41,6 @@
     },
     "no-restricted-syntax": {
       "count": 3
-    }
-  },
-  "src/features/member/MemberModals.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 7
-    }
-  },
-  "src/features/member/MemberView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 41
     }
   },
   "src/features/office-config/FileDetailsGrid.tsx": {
@@ -118,9 +86,6 @@
     },
     "no-restricted-syntax": {
       "count": 49
-    },
-    "qrew/import-boundaries": {
-      "count": 2
     }
   },
   "src/features/office-config/StudioModals.tsx": {
@@ -144,40 +109,6 @@
       "count": 46
     }
   },
-  "src/features/office/DynamicFields.tsx": {
-    "no-restricted-syntax": {
-      "count": 7
-    }
-  },
-  "src/features/office/EcommerceModals.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 66
-    }
-  },
-  "src/features/office/EcommerceShared.tsx": {
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
-  "src/features/office/OfficeEcommerceViews.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 49
-    }
-  },
-  "src/features/office/OfficeStaffAndStandardViews.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 24
-    }
-  },
   "src/features/platform/PlanModals.tsx": {
     "no-restricted-syntax": {
       "count": 44
@@ -186,22 +117,6 @@
   "src/features/platform/PlansEntitlementsView.tsx": {
     "no-restricted-syntax": {
       "count": 117
-    }
-  },
-  "src/features/platform/PlatformArchiveView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 28
-    }
-  },
-  "src/features/platform/TenantModals.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 74
     }
   },
   "src/features/profile/ProfileView.tsx": {
@@ -260,11 +175,6 @@
       "count": 14
     }
   },
-  "src/features/super-admin/SuperAdminThemeSettingsView.tsx": {
-    "no-restricted-syntax": {
-      "count": 50
-    }
-  },
   "src/features/tenant/TenantMemberOfficeModals.tsx": {
     "no-restricted-imports": {
       "count": 1
@@ -292,9 +202,6 @@
     },
     "no-restricted-syntax": {
       "count": 14
-    },
-    "qrew/import-boundaries": {
-      "count": 1
     }
   },
   "src/features/tenant/TenantOverviewView.tsx": {
@@ -303,9 +210,6 @@
     },
     "no-restricted-syntax": {
       "count": 10
-    },
-    "qrew/import-boundaries": {
-      "count": 1
     }
   },
   "src/features/tenant/TenantRolesView.tsx": {

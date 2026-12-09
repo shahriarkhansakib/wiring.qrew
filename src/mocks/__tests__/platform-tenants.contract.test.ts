@@ -48,6 +48,7 @@ describe("GET /api/v1/platform/tenants", () => {
         officeCount: source?.officeCount,
         createdAt: `${source?.createdAt}T00:00:00.000Z`,
         ownerName: source?.ownerName,
+        ownerEmail: source?.ownerEmail,
         planKey: "Enterprise",
         lifecycleStatus: "active",
       });
@@ -59,6 +60,7 @@ describe("GET /api/v1/platform/tenants", () => {
       expect(itemKeys).toEqual(expect.arrayContaining(summaryKeys));
       expect(itemKeys.filter((k) => !summaryKeys.includes(k)).sort()).toEqual([
         "lifecycleStatus",
+        "ownerEmail",
         "ownerName",
         "planKey",
       ]);
@@ -230,6 +232,104 @@ describe("GET /api/v1/platform/tenants/{tenantId}/offices (proposed)", () => {
       await expect(api.platform.tenants.listOffices(SST_UUID)).rejects.toMatchObject({
         status: 500,
       });
+    });
+  });
+});
+
+describe("Platform Tenants & Offices mutations", () => {
+  describe("happy paths", () => {
+    it("creates, updates, archives, restores, and deletes an empty tenant", async () => {
+      const created = await api.platform.tenants.create({
+        name: "Maritime Co",
+        slug: "maritime-co",
+        ownerName: "Amina Rahman",
+        ownerEmail: "amina@maritime.test",
+        planKey: "Growth",
+      });
+      expect(created.slug).toBe("maritime-co");
+      expect(created.lifecycleStatus).toBe("active");
+
+      const updated = await api.platform.tenants.update(created.id, {
+        name: "Maritime Corp",
+        lifecycleStatus: "trial",
+      });
+      expect(updated.name).toBe("Maritime Corp");
+      expect(updated.lifecycleStatus).toBe("trial");
+
+      const archived = await api.platform.tenants.archive(created.id, { archived: true });
+      expect(archived.status).toBe("suspended");
+
+      const restored = await api.platform.tenants.archive(created.id, { archived: false });
+      expect(restored.status).toBe("active");
+
+      await api.platform.tenants.archive(created.id, { archived: true });
+      const deleted = await api.platform.tenants.delete(created.id);
+      expect(deleted).toEqual({ deleted: true, id: created.id });
+    });
+
+    it("creates an office under an active tenant", async () => {
+      const office = await api.platform.tenants.createOffice(SST_UUID, {
+        name: "Khulna Depot",
+        slug: "khulna-depot",
+        location: "Khulna",
+      });
+      expect(office.slug).toBe("khulna-depot");
+      expect(office.location).toBe("Khulna");
+    });
+  });
+
+  describe("edge cases", () => {
+    it("auto-generates a unique slug when omitted on create", async () => {
+      const created = await api.platform.tenants.create({ name: "Auto Slug Org" });
+      expect(created.slug).toMatch(/^auto-slug-org/);
+    });
+  });
+
+  describe("error cases", () => {
+    it("returns 409 TENANT_SLUG_CONFLICT on duplicate slug and 422 on invalid payload", async () => {
+      const duplicate = await rawRequest("/platform/tenants", {
+        method: "POST",
+        body: { name: "Dup", slug: "sst" },
+      });
+      expect(duplicate.status).toBe(409);
+      expect(ApiErrorSchema.parse(duplicate.body).error.code).toBe("TENANT_SLUG_CONFLICT");
+
+      const invalid = await rawRequest("/platform/tenants", {
+        method: "POST",
+        body: { name: "" },
+      });
+      expect(invalid.status).toBe(422);
+      expect(ApiErrorSchema.parse(invalid.body).error.code).toBe("VALIDATION_ERROR");
+    });
+
+    it("returns 409 TENANT_NOT_ARCHIVED or TENANT_NOT_EMPTY when deleting ineligible tenants", async () => {
+      const activeDel = await rawRequest(`/platform/tenants/${SST_UUID}`, { method: "DELETE" });
+      expect(activeDel.status).toBe(409);
+      expect(ApiErrorSchema.parse(activeDel.body).error.code).toBe("TENANT_NOT_ARCHIVED");
+
+      await api.platform.tenants.archive(SST_UUID, { archived: true });
+      const nonEmptyDel = await rawRequest(`/platform/tenants/${SST_UUID}`, { method: "DELETE" });
+      expect(nonEmptyDel.status).toBe(409);
+      expect(ApiErrorSchema.parse(nonEmptyDel.body).error.code).toBe("TENANT_NOT_EMPTY");
+    });
+
+    it("returns 409 TENANT_ARCHIVED when creating an office for a suspended tenant", async () => {
+      await api.platform.tenants.archive(SST_UUID, { archived: true });
+      const res = await rawRequest(`/platform/tenants/${SST_UUID}/offices`, {
+        method: "POST",
+        body: { name: "Blocked Office" },
+      });
+      expect(res.status).toBe(409);
+      expect(ApiErrorSchema.parse(res.body).error.code).toBe("TENANT_ARCHIVED");
+    });
+
+    it("returns 404 TENANT_NOT_FOUND for unknown tenantId on mutations", async () => {
+      const res = await rawRequest(`/platform/tenants/${UNKNOWN_UUID}/archive`, {
+        method: "POST",
+        body: { archived: true },
+      });
+      expect(res.status).toBe(404);
+      expect(ApiErrorSchema.parse(res.body).error.code).toBe("TENANT_NOT_FOUND");
     });
   });
 });

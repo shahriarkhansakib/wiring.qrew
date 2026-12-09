@@ -11,6 +11,7 @@ export {
   useTenantAuditLogs,
   useTenantPortalSummary,
 } from "./hooks/account";
+export { useDemoAuthPresets, useSignIn, useSignUp } from "./hooks/auth";
 export {
   useAdvanceOfficeFileStage,
   useArchiveOfficeFile,
@@ -40,8 +41,36 @@ export {
 } from "./hooks/office-records";
 export { useOfficeSettings, useUpdateOfficeSettings } from "./hooks/office-settings";
 export {
+  useAdjustEcommerceStock,
+  useArchiveEcommerceCustomer,
+  useArchiveEcommerceProduct,
+  useArchiveEcommerceSupplier,
+  useCreateEcommerceCustomer,
+  useCreateEcommerceOrder,
+  useCreateEcommerceProduct,
+  useCreateEcommerceSupplier,
+  useEcommerceCustomers,
+  useEcommerceOrders,
+  useEcommerceProducts,
+  useEcommerceReviews,
+  useEcommerceStockMovements,
+  useEcommerceSuppliers,
+  useUpdateEcommerceCustomer,
+  useUpdateEcommerceOrderFields,
+  useUpdateEcommerceOrderStatus,
+  useUpdateEcommerceProduct,
+  useUpdateEcommerceReviewStatus,
+  useUpdateEcommerceSupplier,
+  useUploadProductImage,
+} from "./hooks/office-ecommerce";
+export {
+  useArchiveTenant,
+  useCreateTenant,
+  useCreateTenantOffice,
+  useDeleteTenant,
   useTenantOffices,
   useTenants,
+  useUpdateTenant,
   type TenantOfficesResult,
   type TenantOfficesState,
 } from "./hooks/platform-tenants";
@@ -55,8 +84,8 @@ export {
   type PlanTenantsResult,
   type PlanTenantsState,
 } from "./hooks/subscription-plans";
-export { useOfficeConfig } from "./hooks/office-config";
-export { getOfficeConfig } from "./endpoints/office-config";
+export { useClearRenamedOfficeFields, useOfficeConfig } from "./hooks/office-config";
+export { clearRenamedOfficeFields, getOfficeConfig } from "./endpoints/office-config";
 export {
   useCreateWorkflow,
   useCreateWorkflowFolder,
@@ -68,4 +97,16 @@ export {
   useSaveWorkflowGraph,
   useUpdateWorkflow,
 } from "./hooks/workflows";
+export {
+  useResetTenantThemePackage,
+  useTenantThemePackage,
+  useUpdateTenantThemePackage,
+} from "./hooks/theme-packages";
+export {
+  useCreateMemberTask,
+  useMemberActivities,
+  useMemberTasks,
+  useMemberWorkspace,
+  useUpdateMemberTaskStatus,
+} from "./hooks/member";
 export { createQueryClient } from "./query-client";

@@ -29,11 +29,6 @@
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
-  "src/features/member/MemberView.tsx": {
-    "ceiling": 450,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
   "src/features/office-config/FileDetailsGrid.tsx": {
     "ceiling": 1900,
     "reason": "legacy: split in its refactor issue",
@@ -74,31 +69,6 @@
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
-  "src/features/office/EcommerceModals.tsx": {
-    "ceiling": 2150,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/features/office/OfficeEcommerceViews.tsx": {
-    "ceiling": 2250,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/features/office/OfficeStaffAndStandardViews.tsx": {
-    "ceiling": 950,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/features/office/ecommerce-data.ts": {
-    "ceiling": 650,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/features/office/useEcommerceStore.ts": {
-    "ceiling": 700,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
   "src/features/platform/PlanModals.tsx": {
     "ceiling": 950,
     "reason": "legacy: split in its refactor issue",
@@ -110,12 +80,7 @@
     "issue": 34
   },
   "src/features/platform/PlatformTenantsView.tsx": {
-    "ceiling": 600,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/features/platform/TenantModals.tsx": {
-    "ceiling": 800,
+    "ceiling": 650,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
@@ -136,11 +101,6 @@
   },
   "src/features/super-admin/SuperAdminPermissionCatalogView.tsx": {
     "ceiling": 550,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/features/super-admin/SuperAdminThemeSettingsView.tsx": {
-    "ceiling": 650,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
@@ -221,11 +181,6 @@
   },
   "src/styles/office-config.css": {
     "ceiling": 3900,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/styles/office.css": {
-    "ceiling": 2200,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },

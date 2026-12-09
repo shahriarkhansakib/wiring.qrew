@@ -1,0 +1,167 @@
+/* Screen-specific layout and primitive overrides for /sign-in and /sign-up */
+
+.navPrimaryLink,
+.navSecondaryLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-h-md);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--type-table-size);
+  line-height: var(--type-table-lh);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.navPrimaryLink {
+  background-color: var(--accent-default);
+  border: 1px solid var(--accent-default);
+  color: var(--text-on-accent);
+}
+
+.navPrimaryLink:hover {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.navSecondaryLink {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  color: var(--text-primary);
+}
+
+.navSecondaryLink:hover {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--border-strong);
+}
+
+.navPrimaryLink:focus-visible,
+.navSecondaryLink:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: var(--space-0-5);
+}
+
+.authCard {
+  width: 100%;
+  max-width: 560px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.authCardBody {
+  padding: var(--space-6);
+}
+
+.eyebrow {
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-lh);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+  color: var(--text-link);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--type-h1-size);
+  line-height: var(--type-h1-lh);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--type-h1-tracking);
+  color: var(--text-primary);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: var(--type-table-size);
+  line-height: var(--type-body-lh);
+  color: var(--text-secondary);
+}
+
+.inlineCode {
+  font-family: var(--font-mono);
+  font-size: var(--type-sm-size);
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-xs);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  color: var(--text-primary);
+}
+
+.submitBtn {
+  width: 100%;
+  justify-content: center;
+}
+
+.demoSection {
+  border-top: 1px solid var(--border-default);
+  padding-top: var(--space-4);
+}
+
+.demoTitle {
+  margin: 0;
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  font-weight: var(--weight-bold);
+  text-transform: uppercase;
+  letter-spacing: var(--type-label-tracking);
+  color: var(--text-primary);
+}
+
+.demoDesc {
+  margin: var(--space-0-5) 0 0;
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-muted);
+}
+
+.skeletonPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
+  border: 1px dashed var(--border-strong);
+}
+
+.footerSwitch {
+  margin: 0;
+  text-align: center;
+  font-size: var(--type-table-size);
+  line-height: var(--type-table-lh);
+  color: var(--text-muted);
+}
+
+.authLink {
+  color: var(--text-link);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+
+.authLink:hover {
+  text-decoration: underline;
+}
+
+.authLink:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: var(--space-0-5);
+  border-radius: var(--radius-xs);
+}
+
+@media (max-width: 639px) {
+  .authCard {
+  width: 100%;
+  max-width: 560px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.authCardBody {
+    padding: var(--space-5) var(--space-4);
+  }
+}
