@@ -52,10 +52,6 @@
     "color-no-hex": 2,
     "scale-unlimited/declaration-strict-value": 223
   },
-  "src/styles/member.css": {
-    "color-no-hex": 2,
-    "scale-unlimited/declaration-strict-value": 32
-  },
   "src/styles/office-config.css": {
     "color-no-hex": 31,
     "declaration-property-value-disallowed-list": 14,

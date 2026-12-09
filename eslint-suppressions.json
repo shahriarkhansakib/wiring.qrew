@@ -43,22 +43,6 @@
       "count": 3
     }
   },
-  "src/features/member/MemberModals.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 7
-    }
-  },
-  "src/features/member/MemberView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 41
-    }
-  },
   "src/features/office-config/FileDetailsGrid.tsx": {
     "no-restricted-syntax": {
       "count": 34

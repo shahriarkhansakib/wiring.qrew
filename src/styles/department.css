@@ -129,3 +129,20 @@
     border-top: 1px solid var(--border-subtle);
   }
 }
+
+/* Transitional checkbox selector still referenced by unmigrated DepartmentView */
+.member-checklist-checkbox {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  border: 2px solid var(--text-muted);
+  border-radius: var(--radius-xs);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  background: transparent;
+  transition:
+    border-color var(--motion-duration-fast) var(--motion-ease-standard),
+    background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}

@@ -74,4 +74,11 @@ export {
   useSaveWorkflowGraph,
   useUpdateWorkflow,
 } from "./hooks/workflows";
+export {
+  useCreateMemberTask,
+  useMemberActivities,
+  useMemberTasks,
+  useMemberWorkspace,
+  useUpdateMemberTaskStatus,
+} from "./hooks/member";
 export { createQueryClient } from "./query-client";

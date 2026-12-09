@@ -1,8 +1,18 @@
 import {
+  MEMBER_TASK_CATEGORIES,
+  MEMBER_TASK_PRIORITIES,
+  MEMBER_TASK_STATUSES,
   OfficeLifecycleStatusSchema,
   TenantLifecycleStatusSchema,
   type AccountTenantItemDto,
   type AuditLogDto,
+  type MemberActivityDto,
+  type MemberTaskCategory,
+  type MemberTaskDto,
+  type MemberTaskPriority,
+  type MemberTaskStatus,
+  type MemberWorkspaceDto,
+  type OfficeDto,
   type OfficeLifecycleStatus,
   type PlatformTenantListItemDto,
   type PlatformTenantOfficeDto,
@@ -15,8 +25,15 @@ import { normalizePlanCurrency } from "@/lib/data-store";
 import { majorNumberToMinor } from "@/lib/money";
 import type {
   AuditLogEntry,
+  Department,
+  DepartmentMember,
+  MemberActivity,
+  MemberTask,
+  Office,
+  OfficeStaff,
   OfficeWithCounts,
   SubscriptionPlan,
+  Tenant,
   TenantMember,
   TenantWithCounts,
   User,
@@ -234,5 +251,112 @@ export function toAuditLogDto(
     targetId: entry.resourceId,
     metadata: { description: entry.description },
     createdAt: toIsoTimestamp(entry.timestamp),
+  };
+}
+
+function normalizeTaskStatus(status: string | undefined): MemberTaskStatus {
+  return MEMBER_TASK_STATUSES.includes(status as MemberTaskStatus)
+    ? (status as MemberTaskStatus)
+    : "Pending";
+}
+
+function normalizeTaskPriority(priority: string | undefined): MemberTaskPriority {
+  return MEMBER_TASK_PRIORITIES.includes(priority as MemberTaskPriority)
+    ? (priority as MemberTaskPriority)
+    : "Normal";
+}
+
+function normalizeTaskCategory(category: string | undefined): MemberTaskCategory {
+  return MEMBER_TASK_CATEGORIES.includes(category as MemberTaskCategory)
+    ? (category as MemberTaskCategory)
+    : "Operations";
+}
+
+export function toMemberTaskDto(task: MemberTask): MemberTaskDto {
+  return {
+    id: task.id,
+    userId: task.userId,
+    deptId: task.deptId,
+    title: task.title,
+    status: normalizeTaskStatus(task.status),
+    priority: normalizeTaskPriority(task.priority),
+    dueTime: task.dueTime,
+    category: normalizeTaskCategory(task.category),
+  };
+}
+
+export function toMemberActivityDto(activity: MemberActivity): MemberActivityDto {
+  return {
+    id: activity.id,
+    userId: activity.userId,
+    title: activity.title,
+    description: activity.description,
+    timestamp: activity.timestamp,
+    type: activity.type,
+  };
+}
+
+export function toMemberWorkspaceDto(params: {
+  user: User;
+  tenant: Tenant | null;
+  office: Office | null;
+  officeStaff: OfficeStaff | null;
+  department: Department | null;
+  departmentMember: DepartmentMember | null;
+  switchableMembers: ReadonlyArray<User>;
+}): MemberWorkspaceDto {
+  const { user, tenant, office, officeStaff, department, departmentMember, switchableMembers } =
+    params;
+
+  const tenantDto: TenantPortalSummaryDto | null = tenant
+    ? {
+        id: tenant.id,
+        name: tenant.name,
+        slug: tenant.slug,
+        status: toLifecycleStatus(tenant.status) === "suspended" ? "suspended" : "active",
+      }
+    : null;
+
+  const officeDto: OfficeDto | null = office
+    ? {
+        id: office.id,
+        tenantId: office.tenantId,
+        name: office.name,
+        slug: office.slug,
+        status: toOfficeLifecycleStatus(office.status) === "archived" ? "archived" : "active",
+        createdAt: toIsoTimestamp(office.createdAt),
+      }
+    : null;
+
+  const assignment =
+    officeStaff && office && tenant
+      ? {
+          officeRole: officeStaff.officeRole,
+          department: department
+            ? {
+                id: department.id,
+                officeId: department.officeId,
+                name: department.name,
+                code: department.code,
+                leadName: department.leadName,
+              }
+            : null,
+          departmentRole: departmentMember?.deptRole ?? null,
+          shift: departmentMember?.shift ?? "Morning (08:00 - 16:00)",
+          dutyStatus: departmentMember?.status ?? "On Duty",
+        }
+      : null;
+
+  return {
+    member: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      status: user.status,
+    },
+    tenant: tenantDto,
+    office: officeDto,
+    assignment,
+    switchableMembers: switchableMembers.map((u) => ({ id: u.id, name: u.name })),
   };
 }
