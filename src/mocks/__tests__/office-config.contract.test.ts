@@ -46,6 +46,9 @@ describe("Office Config MSW contract", () => {
     expect(res.pages.files.some((f) => f.key === "vesselImo" && f.required)).toBe(true);
     expect(res.pages.customers.length).toBeGreaterThan(0);
     expect(res.pages.staffs.length).toBeGreaterThan(0);
+    expect(Array.isArray(res.pages.products)).toBe(true);
+    expect(Array.isArray(res.pages.suppliers)).toBe(true);
+    expect(Array.isArray(res.pages.orders)).toBe(true);
   });
 
   it("returns empty arrays (not missing keys) when an office has no configured fields for a page", async () => {
