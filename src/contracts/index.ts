@@ -25,3 +25,4 @@ export * from "./proposed/workflows";
 export * from "./proposed/theme-packages";
 export * from "./proposed/member";
 export * from "./proposed/landing";
+export * from "./proposed/profile";

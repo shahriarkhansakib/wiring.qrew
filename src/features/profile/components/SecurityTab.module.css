@@ -1,0 +1,291 @@
+.securityHeading {
+  font-size: var(--type-h3-size);
+  font-weight: var(--weight-bold);
+  line-height: var(--type-h3-lh);
+  color: var(--text-primary);
+  margin: 0 0 var(--space-1);
+}
+
+.securitySubtext {
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-muted);
+  margin: 0 0 var(--space-3);
+}
+
+.passwordForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 680px;
+}
+
+.currentPasswordField {
+  max-width: 330px;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.twoFaHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+
+.twoFaTitleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  flex-wrap: wrap;
+}
+
+.twoFaTitle {
+  font-size: var(--type-h3-size);
+  font-weight: var(--weight-bold);
+  line-height: var(--type-h3-lh);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.twoFaDescription {
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-muted);
+  margin: var(--space-1-5) 0 0;
+  max-width: 560px;
+}
+
+.twoFaBox {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-5);
+  transition: border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.twoFaBoxActive {
+  border-color: var(--accent-border);
+}
+
+.twoFaBoxRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.twoFaProviderMeta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.twoFaIconTile {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface-hover);
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.twoFaIconTileActive {
+  background-color: var(--accent-subtle);
+  color: var(--text-link);
+}
+
+.twoFaProviderTitle {
+  font-size: var(--type-table-size);
+  font-weight: var(--weight-semibold);
+  line-height: var(--type-table-lh);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.twoFaProviderHint {
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-muted);
+  margin-top: var(--space-0-5);
+}
+
+.twoFaActiveActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.twoFaActiveIndicator {
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--status-success-text);
+  font-weight: var(--weight-semibold);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.twoFaReadyText {
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-muted);
+}
+
+.modalBannerSuccess {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  color: var(--status-success-text);
+  font-size: var(--type-body-size);
+  font-weight: var(--weight-bold);
+  line-height: var(--type-body-lh);
+}
+
+.modalCopy {
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.modalFooterActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.stepCard {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+}
+
+.stepHeader {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+
+.stepNum {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background-color: var(--accent-default);
+  color: var(--text-on-accent);
+  font-size: var(--type-label-size);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-none);
+  margin-right: var(--space-2);
+  flex-shrink: 0;
+}
+
+.stepTitle {
+  font-size: var(--type-table-size);
+  font-weight: var(--weight-bold);
+  line-height: var(--type-table-lh);
+  color: var(--text-primary);
+}
+
+.qrContainer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-3);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  width: fit-content;
+  margin: var(--space-2-5) auto;
+  box-shadow: var(--shadow-sm);
+}
+
+.qrSurface {
+  fill: var(--bg-surface);
+}
+
+.qrModule {
+  fill: var(--text-primary);
+}
+
+.qrAccent {
+  fill: var(--accent-default);
+}
+
+.secretPrompt {
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-muted);
+  margin-bottom: var(--space-1-5);
+}
+
+.secretBox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2-5);
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: var(--type-mono-size);
+  font-weight: var(--weight-semibold);
+  line-height: var(--type-mono-lh);
+  color: var(--text-primary);
+  letter-spacing: 1.5px;
+}
+
+.codeInput {
+  letter-spacing: 8px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: var(--type-h2-size);
+  font-weight: var(--weight-bold);
+  height: var(--control-h-lg);
+}
+
+.backupGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.backupCode {
+  padding: var(--space-2) var(--space-2-5);
+  background-color: var(--bg-canvas);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: var(--type-mono-size);
+  font-weight: var(--weight-semibold);
+  line-height: var(--type-mono-lh);
+  color: var(--text-primary);
+  text-align: center;
+}
+
+@media (max-width: 860px) {
+  .formGrid {
+    grid-template-columns: 1fr;
+    gap: var(--space-3);
+  }
+}

@@ -2,6 +2,7 @@
 
 import React, { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import { Skeleton } from "@/components/ui";
 import { ProfileView } from "@/features/profile/ProfileView";
 
 function ProfilePageInner() {
@@ -26,7 +27,7 @@ function ProfilePageInner() {
 
 export default function ProfilePage() {
   return (
-    <Suspense fallback={<div className="settings-container" />}>
+    <Suspense fallback={<Skeleton variant="rect" height="calc(var(--space-16) * 4)" />}>
       <ProfilePageInner />
     </Suspense>
   );

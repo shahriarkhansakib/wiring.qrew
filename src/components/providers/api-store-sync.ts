@@ -21,5 +21,7 @@ export function bindQueryCacheToDataStore(
     void queryClient.invalidateQueries({ queryKey: queryKeys.account.all });
     void queryClient.invalidateQueries({ queryKey: queryKeys.member.all });
     void queryClient.invalidateQueries({ queryKey: queryKeys.superAdmin.all });
+    void queryClient.invalidateQueries({ queryKey: ["profile", "detail"] });
+    void queryClient.invalidateQueries({ queryKey: ["profile", "appearance"] });
   });
 }

@@ -1,62 +1,19 @@
 import { HttpResponse, http } from "msw";
-import {
-  ThemePackageParamsSchema,
-  UpdateTenantThemePackageRequestSchema,
-  type TenantThemePackageDto,
-  type ThemePresetDto,
-  type ThemeRuleDto,
-} from "@/contracts";
-import {
-  createDefaultThemePackage,
-  getEffectiveTenantFeatures,
-  type TenantThemePackage,
-} from "@/lib/theme-governance";
+import { ThemePackageParamsSchema, UpdateTenantThemePackageRequestSchema } from "@/contracts";
 import type { DataStore } from "@/lib/data-store";
-import type { Tenant } from "@/lib/types";
+import { createDefaultThemePackage, type TenantThemePackage } from "@/lib/theme-governance";
 import type { ThemePreset, ThemeRule } from "@/theme";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import { nowIso, parseJsonBody } from "../office-state";
+import {
+  getOrInitThemePackage,
+  setThemePackage,
+  toTenantThemePackageDto,
+  type ThemePackageRecord,
+} from "../theme-package-state";
 
 const THEME_PACKAGE_BASE = "*/api/v1/super-admin/tenants/:tenantId/theme-package";
-
-interface PackageRecord {
-  pkg: TenantThemePackage;
-  updatedAt: string;
-}
-
-const packageStoreByDb = new WeakMap<DataStore, Map<string, PackageRecord>>();
-
-function getPackageMap(db: DataStore): Map<string, PackageRecord> {
-  let map = packageStoreByDb.get(db);
-  if (!map) {
-    map = new Map();
-    packageStoreByDb.set(db, map);
-  }
-  return map;
-}
-
-function toDto(tenant: Tenant, record: PackageRecord): TenantThemePackageDto {
-  const { pkg, updatedAt } = record;
-  const evalResult = getEffectiveTenantFeatures(tenant, pkg, new Date());
-  return {
-    tenantId: tenant.id,
-    includedBuiltInIds: [...pkg.includedBuiltInIds],
-    packagePresets: pkg.packagePresets as unknown as ThemePresetDto[],
-    defaultPresetId: pkg.defaultPresetId,
-    defaultMode: pkg.defaultMode,
-    useWorkspaceRules: pkg.useWorkspaceRules,
-    workspaceRules: pkg.workspaceRules as unknown as ThemeRuleDto[],
-    featureAccessMode: pkg.featureAccessMode,
-    grantType: pkg.grantType,
-    grantExpiresAt: pkg.grantExpiresAt ?? null,
-    grantNote: pkg.grantNote ?? null,
-    customFeatures: { ...pkg.customFeatures },
-    effectiveFeatures: { ...evalResult.features },
-    overrideExpired: evalResult.expired,
-    updatedAt,
-  };
-}
 
 function resolveTenant(db: DataStore, params: Record<string, unknown>) {
   const parsed = ThemePackageParamsSchema.safeParse({ tenantId: params.tenantId });
@@ -77,16 +34,8 @@ export const themePackageHandlers = [
     const resolved = resolveTenant(db, params);
     if ("response" in resolved) return resolved.response;
 
-    const map = getPackageMap(db);
-    let record = map.get(resolved.tenant.id);
-    if (!record) {
-      record = {
-        pkg: createDefaultThemePackage(resolved.tenant.id, resolved.tenant.plan),
-        updatedAt: nowIso(),
-      };
-      map.set(resolved.tenant.id, record);
-    }
-    return HttpResponse.json(toDto(resolved.tenant, record));
+    const record = getOrInitThemePackage(db, resolved.tenant);
+    return HttpResponse.json(toTenantThemePackageDto(resolved.tenant, record));
   }),
 
   http.put(THEME_PACKAGE_BASE, async ({ params, request }) => {
@@ -116,10 +65,10 @@ export const themePackageHandlers = [
       customFeatures: { ...data.customFeatures },
     };
 
-    const record: PackageRecord = { pkg: nextPkg, updatedAt: nowIso() };
-    getPackageMap(db).set(resolved.tenant.id, record);
+    const record: ThemePackageRecord = { pkg: nextPkg, updatedAt: nowIso() };
+    setThemePackage(db, resolved.tenant.id, record);
     notifyMockDbChanged();
-    return HttpResponse.json(toDto(resolved.tenant, record));
+    return HttpResponse.json(toTenantThemePackageDto(resolved.tenant, record));
   }),
 
   http.post(`${THEME_PACKAGE_BASE}/reset`, ({ params }) => {
@@ -127,12 +76,12 @@ export const themePackageHandlers = [
     const resolved = resolveTenant(db, params);
     if ("response" in resolved) return resolved.response;
 
-    const record: PackageRecord = {
+    const record: ThemePackageRecord = {
       pkg: createDefaultThemePackage(resolved.tenant.id, resolved.tenant.plan),
       updatedAt: nowIso(),
     };
-    getPackageMap(db).set(resolved.tenant.id, record);
+    setThemePackage(db, resolved.tenant.id, record);
     notifyMockDbChanged();
-    return HttpResponse.json(toDto(resolved.tenant, record));
+    return HttpResponse.json(toTenantThemePackageDto(resolved.tenant, record));
   }),
 ];

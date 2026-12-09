@@ -71,6 +71,7 @@ Proposed upstream in [qrew1#9](https://github.com/shahriarkhansakib/qrew1/issues
 | `AccountTenantItemDtoSchema` (`TenantWithRoleDto` + `plan`, `officeCount`, `memberCount`) ([proposed/account-hub.ts](proposed/account-hub.ts)) | Account Hub's Monitoring modal displays `plan`, `officeCount`, and `memberCount` alongside `TenantWithRoleDto`. `qrew1`'s `TenantWithRoleDto` does not include those summary counters yet. | Proposed (`@upstream pending`, Issue #82). |
 | Auth Sign In, Sign Up & Demo Presets ([proposed/auth.ts](proposed/auth.ts)) | `SignInRequestSchema`, `SignUpRequestSchema`, `AuthSessionResponseDtoSchema` (`SessionResponseDto` + `defaultRedirectPath`), and mock-only `DemoAuthPresetDtoSchema`. `qrew1` handles sign-in/sign-up via Better Auth (`/api/auth/*`) rather than `/api/v1/auth/*` DTOs. | Proposed (`@upstream pending`, Issue #83). |
 | Public Platform & Tenant Landing ([proposed/landing.ts](proposed/landing.ts)) | `PlatformLandingDtoSchema` (`GET /api/v1/landing/platform`) and `TenantLandingDtoSchema` (`GET /api/v1/landing/tenants/{tenantSlug}`, extending qrew1's `TenantPortalSummaryDtoSchema` with public domain, counts, delivered Theme Package branding flags, and workspace links). | Proposed (`@upstream pending`, Issue #84). |
+| Profile, Personal Appearance & Two-Factor ([proposed/profile.ts](proposed/profile.ts)) | User profile (`GET/PATCH/DELETE /api/v1/profile`), password change (`POST /profile/password`), TOTP 2FA enrol/confirm/backup-codes/disable, and per-user Appearance preferences bounded by the tenant Theme Package (`GET/PUT /profile/appearance`, `POST .../reset`). | Proposed (`@upstream pending`, Issue #81). |
 
 ## Endpoints
 
@@ -253,6 +254,27 @@ Super Admin Access & Settings rules:
 - **Separation of duties:** A user holding an active/existing `"Tenant Admin"` membership cannot be promoted to `"Platform Owner"` (`409 PLATFORM_ROLE_CONFLICT`).
 - **Last platform admin protection:** Demoting, suspending, or deleting a user that would leave `0` active `"Platform Owner"` accounts or `0` combined active `"Platform Owner"` + `"Platform Admin"` accounts returns `409 LAST_PLATFORM_ADMIN`.
 - **Locked vs editable platform settings:** Ten baseline safety invariants (`mfaRequirement`, `reauthForSensitiveActions`, `revokeSessionsOnRoleChange`, `platformRootDomain`, `tenantSubdomainFormat`, `customDomainVerificationRequired`, `tlsEnforcement`, `coreSecurityEventLogging`, `sensitiveActionLogging`, `adminAuditOwnActions`) cannot be changed via `PATCH` (`409 PLATFORM_SETTING_LOCKED`); the 9 editable settings enforce typed bounds (`422 VALIDATION_ERROR`) and keep *Data Retention & Recovery* fields editable.
+
+### Profile, Appearance & Two-Factor (proposed, Issue #81)
+
+| Endpoint | Success | Errors | Permission |
+| :--- | :--- | :--- | :--- |
+| `GET /api/v1/profile?workspace&tenantId&officeId&deptId&userId` | 200 `ProfileDto \| null` | 422 `VALIDATION_ERROR`, 403, 404 `PROFILE_NOT_FOUND` | authenticated caller (self) |
+| `PATCH /api/v1/profile?...` | 200 `ProfileDto` | 400 (bad JSON), 422 `VALIDATION_ERROR`, 403, 404 `PROFILE_NOT_FOUND`, 409 `EMAIL_ALREADY_REGISTERED` | authenticated caller (self) |
+| `DELETE /api/v1/profile?...` | 200 `ProfileDto` (restores defaults) | 422 `VALIDATION_ERROR`, 403, 404 `PROFILE_NOT_FOUND` | authenticated caller (self) |
+| `POST /api/v1/profile/password?...` | 200 `ChangePasswordResponse` | 400 (bad JSON), 422 `VALIDATION_ERROR` / `INVALID_CURRENT_PASSWORD`, 403, 404 `PROFILE_NOT_FOUND` | authenticated caller (self) |
+| `POST /api/v1/profile/two-factor/enroll?...` | 200 `TwoFactorEnrollResponse` | 422 `VALIDATION_ERROR`, 403, 404 `PROFILE_NOT_FOUND`, 409 `TWO_FACTOR_ALREADY_ENABLED` | authenticated caller (self) |
+| `POST /api/v1/profile/two-factor/confirm?...` | 200 `TwoFactorConfirmResponse` | 400 (bad JSON), 422 `VALIDATION_ERROR` / `INVALID_TWO_FACTOR_CODE`, 403, 404 `PROFILE_NOT_FOUND`, 409 `TWO_FACTOR_NOT_ENROLLED` / `TWO_FACTOR_ALREADY_ENABLED` | authenticated caller (self) |
+| `GET /api/v1/profile/two-factor/backup-codes?...` | 200 `TwoFactorBackupCodesResponse` | 422 `VALIDATION_ERROR`, 403, 404 `PROFILE_NOT_FOUND`, 409 `TWO_FACTOR_NOT_ENABLED` | authenticated caller (self) |
+| `POST /api/v1/profile/two-factor/disable?...` | 200 `TwoFactorDisableResponse` | 422 `VALIDATION_ERROR`, 403, 404 `PROFILE_NOT_FOUND`, 409 `TWO_FACTOR_NOT_ENABLED` | authenticated caller (self) |
+| `GET /api/v1/profile/appearance?workspace&tenantId&officeId&deptId&userId` | 200 `ProfileAppearanceDto \| null` | 422 `VALIDATION_ERROR`, 403, 404 `TENANT_NOT_FOUND` | authenticated caller (self) |
+| `PUT /api/v1/profile/appearance?...` | 200 `ProfileAppearanceDto` | 400 (bad JSON), 403 `APPEARANCE_FEATURE_DISABLED`, 404 `TENANT_NOT_FOUND`, 422 `VALIDATION_ERROR` | authenticated caller (self, gated by tenant Theme Package) |
+| `POST /api/v1/profile/appearance/reset?...` | 200 `ProfileAppearanceDto` | 422 `VALIDATION_ERROR`, 403, 404 `TENANT_NOT_FOUND` | authenticated caller (self) |
+
+Profile & Appearance rules:
+- **Per-user isolation:** Profile, 2FA, and personal appearance changes affect only the signed-in user within their resolved scope (`tenantId` or `__platform__`).
+- **Tenant Theme Package bounds:** `PUT /api/v1/profile/appearance` rejects `globalMode` when `!allowModeSwitch` (`403`), `presetId` selection when `!allowPresetSwitch && !allowSeedBuilder` (`403`), unknown or unbundled `presetId` (`422 VALIDATION_ERROR`), `customPresets` edits when `!allowSeedBuilder` (`403`), token `overrides` when `!allowTokenOverrides` (`403`), and `customRules`/`useCustomRules` when `!allowWorkspaceRules` (`403`).
+- **Two-factor lifecycle:** `enroll` generates a runtime TOTP key and URI (never seeded), `confirm` validates a 6-digit code and returns single-use recovery codes, `backup-codes` requires active 2FA (`409` otherwise), and `disable` requires active 2FA (`409` otherwise).
 
 ### Rules for every endpoint
 

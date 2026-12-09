@@ -14,6 +14,7 @@ import { officeSettingsHandlers } from "./office-settings";
 import { platformAccessHandlers } from "./platform-access";
 import { platformSettingsHandlers } from "./platform-settings";
 import { platformTenantHandlers } from "./platform-tenants";
+import { profileHandlers } from "./profile";
 import { subscriptionPlanHandlers } from "./subscription-plans";
 import { themePackageHandlers } from "./theme-packages";
 import { workflowHandlers } from "./workflows";
@@ -41,5 +42,6 @@ export const handlers = [
   ...themePackageHandlers,
   ...memberHandlers,
   ...landingHandlers,
+  ...profileHandlers,
   ...notFoundHandlers,
 ];
