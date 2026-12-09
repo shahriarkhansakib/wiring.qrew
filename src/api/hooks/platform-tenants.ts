@@ -1,8 +1,20 @@
 "use client";
 
 import { useCallback } from "react";
-import { useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query";
-import type { PlatformTenantOfficeListResponse } from "@/contracts";
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from "@tanstack/react-query";
+import type {
+  ArchivePlatformTenantRequest,
+  CreatePlatformTenantOfficeRequest,
+  CreatePlatformTenantRequest,
+  PlatformTenantOfficeListResponse,
+  UpdatePlatformTenantRequest,
+} from "@/contracts";
 import { api } from "../endpoints";
 import { queryKeys } from "../query-keys";
 
@@ -57,5 +69,57 @@ export function useTenantOffices(tenantIds: readonly string[]): TenantOfficesRes
         api.platform.tenants.listOffices(tenantId, signal),
     })),
     combine,
+  });
+}
+
+export function useCreateTenant() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreatePlatformTenantRequest) => api.platform.tenants.create(body),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.platform.tenants.all }),
+  });
+}
+
+export function useUpdateTenant() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ tenantId, body }: { tenantId: string; body: UpdatePlatformTenantRequest }) =>
+      api.platform.tenants.update(tenantId, body),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.platform.tenants.all }),
+  });
+}
+
+export function useArchiveTenant() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ tenantId, body }: { tenantId: string; body: ArchivePlatformTenantRequest }) =>
+      api.platform.tenants.archive(tenantId, body),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.platform.tenants.all }),
+  });
+}
+
+export function useDeleteTenant() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (tenantId: string) => api.platform.tenants.delete(tenantId),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.platform.tenants.all }),
+  });
+}
+
+export function useCreateTenantOffice() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      tenantId,
+      body,
+    }: {
+      tenantId: string;
+      body: CreatePlatformTenantOfficeRequest;
+    }) => api.platform.tenants.createOffice(tenantId, body),
+    onSettled: (_data, _error, { tenantId }) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.platform.tenants.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.platform.tenants.offices(tenantId) }),
+      ]),
   });
 }

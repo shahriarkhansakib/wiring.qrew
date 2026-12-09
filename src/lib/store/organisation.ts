@@ -267,16 +267,13 @@ export function addMemberActivity(
   type = "general",
 ): MemberActivity {
   if (!ctx.data.memberActivity) ctx.data.memberActivity = [];
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const now = new Date();
-  const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
 
   const newActivity: MemberActivity = {
     id: uuidV7(),
     userId,
     title,
     description,
-    timestamp: `Today, ${timeStr}`,
+    timestamp: new Date().toISOString(),
     type,
   };
   ctx.data.memberActivity.unshift(newActivity);

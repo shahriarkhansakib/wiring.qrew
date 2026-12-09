@@ -11,6 +11,7 @@ export {
   useTenantAuditLogs,
   useTenantPortalSummary,
 } from "./hooks/account";
+export { useDemoAuthPresets, useSignIn, useSignUp } from "./hooks/auth";
 export {
   useAdvanceOfficeFileStage,
   useArchiveOfficeFile,
@@ -40,8 +41,13 @@ export {
 } from "./hooks/office-records";
 export { useOfficeSettings, useUpdateOfficeSettings } from "./hooks/office-settings";
 export {
+  useArchiveTenant,
+  useCreateTenant,
+  useCreateTenantOffice,
+  useDeleteTenant,
   useTenantOffices,
   useTenants,
+  useUpdateTenant,
   type TenantOfficesResult,
   type TenantOfficesState,
 } from "./hooks/platform-tenants";
@@ -73,4 +79,11 @@ export {
   useTenantThemePackage,
   useUpdateTenantThemePackage,
 } from "./hooks/theme-packages";
+export {
+  useCreateMemberTask,
+  useMemberActivities,
+  useMemberTasks,
+  useMemberWorkspace,
+  useUpdateMemberTaskStatus,
+} from "./hooks/member";
 export { createQueryClient } from "./query-client";
