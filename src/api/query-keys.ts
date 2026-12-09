@@ -13,6 +13,7 @@ import type {
   ListOfficeWalletTransactionsQuery,
   ListOfficeWalletsQuery,
   ListStockMovementsQuery,
+  ProfileContextQuery,
   SubscriptionPlanListQuery,
 } from "@/contracts";
 
@@ -146,5 +147,11 @@ export const queryKeys = {
     all: ["landing"] as const,
     platform: () => ["landing", "platform"] as const,
     tenant: (tenantSlug: string) => ["landing", "tenants", tenantSlug] as const,
+  },
+  profile: {
+    all: ["profile"] as const,
+    detail: (ctx: ProfileContextQuery = {}) => ["profile", "detail", ctx] as const,
+    appearance: (ctx: ProfileContextQuery = {}) => ["profile", "appearance", ctx] as const,
+    backupCodes: (ctx: ProfileContextQuery = {}) => ["profile", "backup-codes", ctx] as const,
   },
 };

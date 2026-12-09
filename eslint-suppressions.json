@@ -90,19 +90,6 @@
       "count": 117
     }
   },
-  "src/features/profile/ProfileView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 89
-    }
-  },
-  "src/features/profile/TwoFactorModals.tsx": {
-    "no-restricted-syntax": {
-      "count": 58
-    }
-  },
   "src/features/qrewflow/QrewFlowView.tsx": {
     "no-restricted-syntax": {
       "count": 19

@@ -40,9 +40,9 @@
     "scale-unlimited/declaration-strict-value": 36
   },
   "src/styles/components.css": {
-    "color-no-hex": 30,
+    "color-no-hex": 23,
     "declaration-property-value-disallowed-list": 5,
-    "scale-unlimited/declaration-strict-value": 293
+    "scale-unlimited/declaration-strict-value": 213
   },
   "src/styles/design-overview.css": {
     "scale-unlimited/declaration-strict-value": 92

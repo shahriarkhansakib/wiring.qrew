@@ -84,11 +84,6 @@
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
-  "src/features/profile/ProfileView.tsx": {
-    "ceiling": 1150,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
   "src/features/qrewflow/QrewFlowView.tsx": {
     "ceiling": 1050,
     "reason": "legacy: split in its refactor issue",
@@ -165,7 +160,7 @@
     "issue": 34
   },
   "src/styles/components.css": {
-    "ceiling": 2600,
+    "ceiling": 2150,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },

@@ -121,4 +121,17 @@ export {
   useUpdateMemberTaskStatus,
 } from "./hooks/member";
 export { usePlatformLanding, useTenantLanding } from "./hooks/landing";
+export {
+  useChangePassword,
+  useConfirmTwoFactor,
+  useDisableTwoFactor,
+  useEnrollTwoFactor,
+  useProfile,
+  useProfileAppearance,
+  useResetProfile,
+  useResetProfileAppearance,
+  useTwoFactorBackupCodes,
+  useUpdateProfile,
+  useUpdateProfileAppearance,
+} from "./hooks/profile";
 export { createQueryClient } from "./query-client";

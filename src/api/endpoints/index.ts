@@ -11,6 +11,7 @@ import { officeSettingsApi } from "./office-settings";
 import { platformAccessApi } from "./platform-access";
 import { platformSettingsApi } from "./platform-settings";
 import { platformTenantsApi } from "./platform-tenants";
+import { profileApi } from "./profile";
 import { subscriptionPlansApi } from "./subscription-plans";
 import { themePackagesApi } from "./theme-packages";
 import { workflowsApi } from "./workflows";
@@ -41,4 +42,5 @@ export const api = {
   },
   member: memberApi,
   landing: landingApi,
+  profile: profileApi,
 };
