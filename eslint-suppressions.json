@@ -14,22 +14,6 @@
       "count": 134
     }
   },
-  "src/features/department/DepartmentModals.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 13
-    }
-  },
-  "src/features/department/DepartmentView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 30
-    }
-  },
   "src/features/landing/PlatformLandingView.tsx": {
     "no-restricted-syntax": {
       "count": 2
