@@ -44,10 +44,6 @@
     "declaration-property-value-disallowed-list": 5,
     "scale-unlimited/declaration-strict-value": 293
   },
-  "src/styles/department.css": {
-    "color-no-hex": 1,
-    "scale-unlimited/declaration-strict-value": 27
-  },
   "src/styles/design-overview.css": {
     "scale-unlimited/declaration-strict-value": 92
   },
