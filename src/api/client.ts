@@ -143,7 +143,7 @@ export async function apiUploadPresigned(
   } catch (cause) {
     throw new ApiError({
       status: 0,
-      code: CLIENT_ERROR_CODES.networkError,
+      code: CLIENT_ERROR_CODES.network,
       message: "Could not reach the upload URL. Check your connection and try again.",
       cause,
     });

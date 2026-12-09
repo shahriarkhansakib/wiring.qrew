@@ -27,6 +27,7 @@ export type OfficePageFieldConfigDto = z.infer<typeof OfficePageFieldConfigDtoSc
  */
 export const OfficeConfiguredPagesDtoSchema = z.object({
   officeId: UuidV7Schema,
+  mode: z.enum(["ecommerce", "standard"]).optional(),
   pages: z.object({
     files: z.array(OfficePageFieldConfigDtoSchema),
     customers: z.array(OfficePageFieldConfigDtoSchema),

@@ -7,7 +7,6 @@ import { officeKeys, useClearRenamedOfficeFields } from "@/api";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { QrewIcon } from "@/components/ui/Icons";
-import { ecommerceController } from "@/features/office/useEcommerceStore";
 import {
   sanitizeFieldKey,
   type OfficeFieldConfig,
@@ -257,8 +256,14 @@ export function OfficeSectionConfigView({
                 closeModal();
                 mutate((s) => s.saveOfficePageConfig(officeId, pageId, draftPage));
                 void queryClient.invalidateQueries({ queryKey: officeKeys.config.detail(officeId) });
-                ecommerceController.clearRenamedFieldData(pageId, renamedKeys);
-                if (pageId === "files" || pageId === "customers" || pageId === "staffs") {
+                if (
+                  pageId === "files" ||
+                  pageId === "customers" ||
+                  pageId === "staffs" ||
+                  pageId === "products" ||
+                  pageId === "suppliers" ||
+                  pageId === "orders"
+                ) {
                   clearRenamedOfficeFields.mutate({ pageId, fieldKeys: renamedKeys });
                 }
                 showToast(

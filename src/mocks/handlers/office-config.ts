@@ -49,6 +49,7 @@ export const officeConfigHandlers = [
     const workspace = db.getOfficeWorkspaceConfig(officeId);
     const payload: OfficeConfiguredPagesDto = {
       officeId,
+      mode: workspace.mode,
       pages: {
         files: workspace.pages.files?.fields ?? [],
         customers: workspace.pages.customers?.fields ?? [],
