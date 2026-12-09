@@ -1,21 +1,139 @@
-/* Scoped layout and tag-group styles for SuperAdminPermissionCatalogView */
+/* Scoped CSS Module for SuperAdminPermissionCatalogView and subcomponents */
 
-.filterGroup .filterBtn.filterReadActive {
+.root {
+  padding-bottom: calc(var(--space-16) + var(--space-8));
+  font-variant-numeric: tabular-nums;
+}
+
+.chrome {
+  position: sticky;
+  top: var(--topbar-height);
+  z-index: var(--z-raised);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  padding: var(--space-2) var(--space-5) 0;
+  box-shadow: var(--shadow-xs);
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-3) 0;
+}
+
+.searchWrap {
+  position: relative;
+  flex: 1 1 calc(var(--space-16) * 4);
+  min-width: calc(var(--space-16) * 3);
+}
+
+.kbdHint {
+  font-family: var(--font-mono);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-lh);
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xs);
+  padding: 0 var(--space-1);
+  pointer-events: none;
+}
+
+.filterGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.filterBtn {
+  border-color: transparent;
+}
+
+.filterBtn.filterReadActive {
   background: var(--status-info-bg);
   color: var(--status-info-text);
+  border-color: var(--status-info-border);
   box-shadow: var(--shadow-xs);
 }
 
-.filterGroup .filterBtn.filterWriteActive {
+.filterBtn.filterWriteActive {
   background: var(--status-success-bg);
   color: var(--status-success-text);
+  border-color: var(--status-success-border);
   box-shadow: var(--shadow-xs);
 }
 
-.filterGroup .filterBtn.filterDangerActive {
+.filterBtn.filterDangerActive {
   background: var(--status-danger-bg);
   color: var(--status-danger-text);
+  border-color: var(--status-danger-border);
   box-shadow: var(--shadow-xs);
+}
+
+.toolbarEnd {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.scopeStat {
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+}
+
+.panelBody {
+  min-width: 0;
+}
+
+.categoryCard {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+}
+
+.categoryHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-4) var(--space-5);
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.categoryTitleWrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.categoryTitle {
+  margin: 0;
+  font-size: var(--type-h2-size);
+  line-height: var(--type-h2-lh);
+  font-weight: var(--weight-bold);
+  color: var(--text-primary);
+}
+
+.groupList {
+  display: flex;
+  flex-direction: column;
 }
 
 .typeGroup {
@@ -80,6 +198,32 @@
   color: var(--text-muted);
 }
 
+.chipBtn {
+  border-radius: var(--radius-full);
+}
+
+.chipPartial {
+  border-color: var(--accent-border);
+}
+
+.chipActiveRead {
+  background: var(--status-info-bg);
+  color: var(--status-info-text);
+  border-color: var(--status-info-border);
+}
+
+.chipActiveWrite {
+  background: var(--status-success-bg);
+  color: var(--status-success-text);
+  border-color: var(--status-success-border);
+}
+
+.chipActiveDanger {
+  background: var(--status-danger-bg);
+  color: var(--status-danger-text);
+  border-color: var(--status-danger-border);
+}
+
 .permCard {
   display: flex;
   flex-direction: column;
@@ -89,8 +233,9 @@
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   background: var(--bg-surface);
-  cursor: pointer;
-  transition: background var(--motion-duration-fast), border-color var(--motion-duration-fast);
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    border-color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
 .permCard:hover {
@@ -117,10 +262,25 @@
   min-width: 0;
 }
 
+.rowHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
 .permTitle {
   font-size: var(--type-body-size);
   font-weight: var(--weight-semibold);
   line-height: var(--type-h3-lh);
+  cursor: pointer;
+}
+
+.rowDesc {
+  margin: 0;
+  font-size: var(--type-table-size);
+  line-height: var(--type-table-lh);
+  color: var(--text-muted);
 }
 
 .permMeta {
@@ -131,11 +291,71 @@
   flex-wrap: wrap;
 }
 
+.permKey {
+  font-family: var(--font-mono);
+  font-size: var(--type-label-size);
+  line-height: var(--type-mono-lh);
+  font-weight: var(--weight-medium);
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-xs);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.selectionDock {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-5);
+  transform: translateX(-50%);
+  z-index: var(--z-toast);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  max-width: calc(100vw - var(--space-6));
+  padding: var(--space-2-5) var(--space-4);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.dockSummary {
+  font-size: var(--type-table-size);
+  line-height: var(--type-table-lh);
+}
+
+.dockCount {
+  font-weight: var(--weight-bold);
+}
+
+.dockActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 @media (max-width: 720px) {
+  .chrome {
+    padding: var(--space-2) var(--space-3) 0;
+  }
+
+  .toolbarEnd {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .categoryHead {
+    padding: var(--space-3);
+  }
+
   .typeGroup {
     grid-template-columns: minmax(0, 1fr);
     padding: var(--space-3);
   }
+
   .permCard {
     padding: var(--space-3);
   }

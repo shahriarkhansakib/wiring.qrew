@@ -113,6 +113,7 @@ export {
   useTenantThemePackage,
   useUpdateTenantThemePackage,
 } from "./hooks/theme-packages";
+export { usePermissionCatalog } from "./hooks/permission-catalog";
 export {
   useCreateMemberTask,
   useMemberActivities,

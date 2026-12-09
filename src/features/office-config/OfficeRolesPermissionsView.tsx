@@ -1,13 +1,16 @@
 ﻿"use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import { usePermissionCatalog, isApiError } from "@/api";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
+import { Alert, Button, Skeleton, Stack } from "@/components/ui";
 import { QrewIcon } from "@/components/ui/Icons";
 import {
-  PERMISSION_CATALOG_DATA,
+  applyCatalogPermissionToggle,
+  isCatalogPermissionGranted,
   type PermissionAccessType,
-} from "@/features/super-admin/permission-catalog-data";
+} from "@/contracts";
 import type { RoleDefinition } from "@/lib/types";
 import { DEFAULT_CONTEXT_IDS } from "@/lib/routes";
 import "./office-roles.css";
@@ -548,9 +551,16 @@ export function OfficeRolesPermissionsView({
     ? selectedCandidateId
     : eligibleTenantMembers[0]?.userId || "";
 
-  const categoriesEntries = Object.entries(PERMISSION_CATALOG_DATA.office.categories);
-  const allCatalogPerms = categoriesEntries.flatMap(([, list]) => list);
+  const catalogQuery = usePermissionCatalog({ scope: "office" });
+  const officeCatalogScope = catalogQuery.data?.scopes[0];
+  const categoriesEntries = useMemo(
+    () => (officeCatalogScope?.categories ?? []).map((cat) => [cat.name, cat.permissions] as const),
+    [officeCatalogScope]
+  );
+  const allCatalogPerms = useMemo(() => categoriesEntries.flatMap(([, list]) => list), [categoriesEntries]);
   const grantedSet = new Set(activeRole?.permissions || []);
+  const isGranted = (perm: (typeof allCatalogPerms)[number]) => isCatalogPermissionGranted(perm, grantedSet);
+  const grantedCatalogCount = allCatalogPerms.filter(isGranted).length;
   const roleColor = activeRole?.color || "#5865F2";
 
   const queryLower = searchQuery.toLowerCase().trim();
@@ -559,7 +569,8 @@ export function OfficeRolesPermissionsView({
       const visible = perms.filter((p) => {
         const typeMatch = activeFilter === "all" || p.type === activeFilter;
         const textMatch =
-          !queryLower || `${p.key} ${p.title} ${p.description}`.toLowerCase().includes(queryLower);
+          !queryLower ||
+          `${p.key} ${p.title} ${p.description} ${p.legacyKeys.join(" ")}`.toLowerCase().includes(queryLower);
         return typeMatch && textMatch;
       });
       return { catName, perms, visible };
@@ -567,16 +578,12 @@ export function OfficeRolesPermissionsView({
     .filter((c) => c.visible.length > 0);
 
   const allVisiblePerms = filteredCategories.flatMap((c) => c.visible);
-  const allVisibleGranted =
-    allVisiblePerms.length > 0 && allVisiblePerms.every((p) => grantedSet.has(p.key));
+  const allVisibleGranted = allVisiblePerms.length > 0 && allVisiblePerms.every(isGranted);
 
-  const updateActiveRolePerms = (nextSet: Set<string>) => {
+  const toggleOfficePerms = (perms: typeof allCatalogPerms, grant: boolean) => {
     if (!activeRole) return;
-    mutate((s) =>
-      s.updateOfficeRole(activeRole.id, {
-        permissions: Array.from(nextSet),
-      })
-    );
+    const nextPermissions = applyCatalogPermissionToggle(activeRole.permissions, perms, grant);
+    mutate((s) => s.updateOfficeRole(activeRole.id, { permissions: nextPermissions }));
   };
 
   const handleOpenCreateRoleModal = () => {
@@ -886,7 +893,7 @@ export function OfficeRolesPermissionsView({
                 >
                   <span>Permissions</span>
                   <span className="orp-tab-count">
-                    {activeRole.permissions.length} / {allCatalogPerms.length}
+                    {catalogQuery.data ? `${grantedCatalogCount} / ${allCatalogPerms.length}` : activeRole.permissions.length}
                   </span>
                 </button>
                 <button
@@ -912,6 +919,36 @@ export function OfficeRolesPermissionsView({
             </div>
 
             {activeTab === "permissions" ? (
+              catalogQuery.isPending ? (
+                <Stack gap="3" role="status" aria-live="polite" aria-busy="true">
+                  <Skeleton variant="rect" height="var(--space-16)" />
+                  <Skeleton variant="rect" height="calc(var(--space-16) * 2)" />
+                </Stack>
+              ) : catalogQuery.isError && !catalogQuery.data ? (
+                isApiError(catalogQuery.error) && catalogQuery.error.isForbidden ? (
+                  <Alert
+                    variant="warning"
+                    title="You don't have access to the office permission catalog"
+                    description="Viewing catalog capabilities requires role-studio access."
+                  />
+                ) : (
+                  <Alert
+                    variant="danger"
+                    title="Couldn't load office permission catalog"
+                    description={catalogQuery.error.message}
+                    action={
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => void catalogQuery.refetch()}
+                        loading={catalogQuery.isFetching}
+                      >
+                        Retry
+                      </Button>
+                    }
+                  />
+                )
+              ) : (
               <>
                 <div className="orp-controls">
                   <div className="orp-search">
@@ -951,7 +988,7 @@ export function OfficeRolesPermissionsView({
                     }}
                   >
                     <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--orp-muted)" }}>
-                      {grantedSet.size} of {allCatalogPerms.length} granted
+                      {grantedCatalogCount} of {allCatalogPerms.length} granted
                     </span>
                     <button
                       type="button"
@@ -965,12 +1002,7 @@ export function OfficeRolesPermissionsView({
                         color: "#FFFFFF",
                       }}
                       onClick={() => {
-                        const nextSet = new Set(activeRole.permissions);
-                        allVisiblePerms.forEach((p) => {
-                          if (allVisibleGranted) nextSet.delete(p.key);
-                          else nextSet.add(p.key);
-                        });
-                        updateActiveRolePerms(nextSet);
+                        toggleOfficePerms(allVisiblePerms, !allVisibleGranted);
                         showToast(
                           `${allVisibleGranted ? "Revoked" : "Granted"} ${allVisiblePerms.length} permissions for ${activeRole.name}`,
                           "info"
@@ -1005,8 +1037,8 @@ export function OfficeRolesPermissionsView({
                   </div>
                 ) : (
                   filteredCategories.map(({ catName, perms, visible }) => {
-                    const totalCatGranted = perms.filter((p) => grantedSet.has(p.key)).length;
-                    const visCatGranted = visible.filter((p) => grantedSet.has(p.key)).length;
+                    const totalCatGranted = perms.filter(isGranted).length;
+                    const visCatGranted = visible.filter(isGranted).length;
                     const allCatOn = visible.length > 0 && visCatGranted === visible.length;
                     const partialCat = visCatGranted > 0 && visCatGranted < visible.length;
 
@@ -1025,14 +1057,7 @@ export function OfficeRolesPermissionsView({
                                 ref={(el) => {
                                   if (el) el.indeterminate = partialCat;
                                 }}
-                                onChange={(e) => {
-                                  const nextSet = new Set(activeRole.permissions);
-                                  visible.forEach((p) => {
-                                    if (e.target.checked) nextSet.add(p.key);
-                                    else nextSet.delete(p.key);
-                                  });
-                                  updateActiveRolePerms(nextSet);
-                                }}
+                                onChange={(e) => toggleOfficePerms(visible, e.target.checked)}
                               />
                               <span className="orp-track" aria-hidden="true">
                                 <span className="orp-thumb">
@@ -1065,7 +1090,7 @@ export function OfficeRolesPermissionsView({
                             {ACCESS_TYPES.map((typeMeta) => {
                               const grp = visible.filter((p) => p.type === typeMeta.id);
                               if (grp.length === 0) return null;
-                              const grpGranted = grp.filter((p) => grantedSet.has(p.key)).length;
+                              const grpGranted = grp.filter(isGranted).length;
                               const grpAllOn = grpGranted === grp.length;
                               const grpPartial = grpGranted > 0 && grpGranted < grp.length;
                               const lbl = grpAllOn
@@ -1080,12 +1105,7 @@ export function OfficeRolesPermissionsView({
                                   type="button"
                                   className={`orp-chip-btn ${typeMeta.id}${grpAllOn ? " is-on" : ""}${grpPartial ? " is-partial" : ""}`}
                                   onClick={() => {
-                                    const nextSet = new Set(activeRole.permissions);
-                                    grp.forEach((p) => {
-                                      if (grpAllOn) nextSet.delete(p.key);
-                                      else nextSet.add(p.key);
-                                    });
-                                    updateActiveRolePerms(nextSet);
+                                    toggleOfficePerms(grp, !grpAllOn);
                                     showToast(
                                       `${grpAllOn ? "Revoked" : "Granted"} ${grp.length} ${typeMeta.label} permissions in ${catName}`,
                                       "info"
@@ -1112,8 +1132,8 @@ export function OfficeRolesPermissionsView({
 
                         <div>
                           {visible.map((p) => {
-                            const isOn = grantedSet.has(p.key);
-                            const isSensitive = /sensitive$/.test(p.key);
+                            const isOn = isGranted(p);
+                            const isSensitive = p.sensitive || /sensitive$/.test(p.key);
                             return (
                               <label key={p.key} className={`orp-row${isOn ? " is-on" : ""}`}>
                                 <div style={{ minWidth: 0, flex: 1 }}>
@@ -1158,12 +1178,7 @@ export function OfficeRolesPermissionsView({
                                       role="switch"
                                       aria-label={p.title}
                                       checked={isOn}
-                                      onChange={() => {
-                                        const nextSet = new Set(activeRole.permissions);
-                                        if (isOn) nextSet.delete(p.key);
-                                        else nextSet.add(p.key);
-                                        updateActiveRolePerms(nextSet);
-                                      }}
+                                      onChange={() => toggleOfficePerms([p], !isOn)}
                                     />
                                     <span className="orp-track" aria-hidden="true">
                                       <span className="orp-thumb">
@@ -1186,6 +1201,7 @@ export function OfficeRolesPermissionsView({
                   })
                 )}
               </>
+              )
             ) : activeTab === "members" ? (
               <div className="orp-card" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                 <div>

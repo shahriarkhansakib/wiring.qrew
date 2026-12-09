@@ -94,16 +94,6 @@
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
-  "src/features/super-admin/SuperAdminPermissionCatalogView.tsx": {
-    "ceiling": 550,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/features/super-admin/permission-catalog.css": {
-    "ceiling": 750,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
   "src/features/tenant/TenantRolesView.tsx": {
     "ceiling": 1050,
     "reason": "legacy: split in its refactor issue",
