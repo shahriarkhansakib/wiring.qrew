@@ -1,277 +1,267 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { useQrewStore } from "@/components/providers/StoreProvider";
+import {
+  isApiError,
+  useDeletePlatformUser,
+  usePlatformRoles,
+  usePlatformUsers,
+  useUpdatePlatformUser,
+} from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
-import { RoleBadge, StatusBadge } from "@/components/ui/Badges";
+import {
+  Alert,
+  Badge,
+  Button,
+  ConfirmDialog,
+  Grid,
+  PageHeader,
+  Section,
+  Skeleton,
+  Stack,
+  StatCard,
+} from "@/components/ui";
 import { QrewIcon } from "@/components/ui/Icons";
+import type { PlatformUserDto } from "@/contracts";
+import { CreatePlatformUserModal, EditPlatformUserModal } from "./PlatformAccessModals";
+import { PlatformAccessTableSection } from "./PlatformAccessTableSection";
+import { SAFETY_CONSTRAINTS, computePlatformAccessMetrics } from "./platform-access-helpers";
+import styles from "./SuperAdminPlatformAccessView.module.css";
 
-const SAFETY_CONSTRAINTS: Array<[string, string]> = [
-  ["Platform Owner is the highest authority — no second-administrator approval needed", "Enforced"],
-  ["No invitation workflow — only existing Super Admin creates accounts directly", "Enforced"],
-  ["MFA is mandatory — temporary bypass is prohibited", "Enforced"],
-  ["Platform roles are separate from tenant/office roles", "Enforced"],
-  ["Last usable Super Admin is protected from deletion/suspension", "Enforced"],
-];
+type PendingConfirmAction =
+  | { type: "toggle-status"; user: PlatformUserDto }
+  | { type: "delete"; user: PlatformUserDto };
 
 export function SuperAdminPlatformAccessView() {
-  const { store } = useQrewStore();
   const { showToast } = useUiFeedback();
+  const usersQuery = usePlatformUsers();
+  const rolesQuery = usePlatformRoles();
+  const updateMutation = useUpdatePlatformUser();
+  const deleteMutation = useDeletePlatformUser();
+
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<PlatformUserDto | null>(null);
+  const [pendingAction, setPendingAction] = useState<PendingConfirmAction | null>(null);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
 
-  const users = store.getPlatformUsers();
+  const users = useMemo(() => usersQuery.data ?? [], [usersQuery.data]);
+  const roles = useMemo(() => rolesQuery.data ?? [], [rolesQuery.data]);
+  const metrics = useMemo(() => computePlatformAccessMetrics(users), [users]);
 
-  const filteredUsers = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return users.filter((u) => {
-      const matchesRole = !roleFilter || u.platformRole === roleFilter;
-      const matchesQuery =
-        !q ||
-        u.name.toLowerCase().includes(q) ||
-        u.email.toLowerCase().includes(q) ||
-        u.platformRole.toLowerCase().includes(q) ||
-        u.status.toLowerCase().includes(q);
-      return matchesRole && matchesQuery;
-    });
-  }, [users, searchQuery, roleFilter]);
+  const handleConfirmAction = async () => {
+    if (!pendingAction) return;
+    setConfirmError(null);
+    const { user, type } = pendingAction;
+
+    try {
+      if (type === "toggle-status") {
+        const nextStatus = user.status === "active" ? "suspended" : "active";
+        await updateMutation.mutateAsync({
+          userId: user.id,
+          body: { status: nextStatus },
+        });
+        showToast(
+          nextStatus === "active" ? `Activated "${user.name}".` : `Suspended "${user.name}".`,
+          "success"
+        );
+      } else {
+        await deleteMutation.mutateAsync(user.id);
+        showToast(`Removed administrator "${user.name}".`, "success");
+      }
+      setPendingAction(null);
+    } catch (err) {
+      if (isApiError(err) && err.isNotFound) {
+        showToast("That administrator account no longer exists.", "info");
+        setPendingAction(null);
+        return;
+      }
+      setConfirmError(
+        isApiError(err)
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Could not complete action."
+      );
+    }
+  };
+
+  const isMutatingConfirm = updateMutation.isPending || deleteMutation.isPending;
 
   return (
-    <>
-      <div className="page-header" style={{ marginBottom: "24px" }}>
-        <div className="page-title-group">
-          <h1 className="page-title">Platform Access</h1>
-          <p className="page-subtitle">
-            Create and manage platform administrator accounts, roles, and authentication security
-          </p>
-        </div>
-        <div className="page-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => showToast("Account creation flow coming in full build.", "info")}
-          >
-            <QrewIcon name="plus" /> Create Administrator
-          </button>
-        </div>
-      </div>
+    <Stack gap="6">
+      <PageHeader
+        title="Platform Access"
+        description="Create and manage platform administrator accounts, roles, and authentication security"
+        actions={
+          <Button variant="primary" onClick={() => setCreateOpen(true)}>
+            <QrewIcon name="plus" />
+            <span>Create Administrator</span>
+          </Button>
+        }
+      />
 
-      <div className="metrics-grid" style={{ marginBottom: "24px" }}>
-        <div className="metric-card">
-          <div className="metric-header">
-            <span className="metric-label">Total Administrators</span>
-            <div className="metric-icon-wrap">
-              <QrewIcon name="users" />
-            </div>
-          </div>
-          <div className="metric-value-row">
-            <div className="metric-value">{users.length}</div>
-            <div className="metric-subtext">Platform accounts</div>
-          </div>
-        </div>
-
-        <div className="metric-card">
-          <div className="metric-header">
-            <span className="metric-label">Super Admins</span>
-            <div className="metric-icon-wrap" style={{ color: "var(--text-link)" }}>
-              <QrewIcon name="shield" />
-            </div>
-          </div>
-          <div className="metric-value-row">
-            <div className="metric-value">
-              {users.filter((u) => u.platformRole === "Platform Owner").length}
-            </div>
-            <div className="metric-subtext">Highest authority</div>
-          </div>
-        </div>
-
-        <div className="metric-card">
-          <div className="metric-header">
-            <span className="metric-label">MFA Enrolled</span>
-            <div className="metric-icon-wrap" style={{ color: "#22c55e" }}>
-              <QrewIcon name="check" />
-            </div>
-          </div>
-          <div className="metric-value-row">
-            <div className="metric-value">{users.length}</div>
-            <div className="metric-subtext">100% — mandatory</div>
-          </div>
-        </div>
-
-        <div className="metric-card">
-          <div className="metric-header">
-            <span className="metric-label">Active Accounts</span>
-            <div className="metric-icon-wrap">
-              <QrewIcon name="activity" />
-            </div>
-          </div>
-          <div className="metric-value-row">
-            <div className="metric-value">
-              {users.filter((u) => u.status === "Active").length}
-            </div>
-            <div className="metric-subtext">No suspensions</div>
-          </div>
-        </div>
-      </div>
-
-      <div className="card">
-        <div className="card-header" style={{ flexWrap: "wrap", gap: "12px" }}>
-          <div>
-            <h2 className="card-title">Administrator Accounts</h2>
-            <p className="card-subtitle">Direct-creation only — no invitations</p>
-          </div>
-          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-            <div style={{ position: "relative" }}>
-              <input
-                type="text"
-                className="form-input"
-                placeholder="Search by name or email…"
-                style={{ paddingLeft: "30px", width: "220px" }}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-              <span
-                style={{
-                  position: "absolute",
-                  left: "9px",
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  color: "var(--text-muted)",
-                  display: "flex",
-                }}
+      {usersQuery.isPending ? (
+        <Stack gap="6" role="status" aria-live="polite" aria-busy="true">
+          <Grid columns={{ base: 1, sm: 2, lg: 4 }} gap="4">
+            {[0, 1, 2, 3].map((idx) => (
+              <Skeleton key={idx} variant="rect" height="var(--space-16)" />
+            ))}
+          </Grid>
+          <Skeleton variant="rect" height="calc(var(--space-16) * 4)" />
+        </Stack>
+      ) : usersQuery.isError && !usersQuery.data ? (
+        isApiError(usersQuery.error) && usersQuery.error.isForbidden ? (
+          <Alert
+            variant="warning"
+            title="You don't have access to platform administrators"
+            description="Viewing platform accounts needs the platform:access:read permission. Ask a platform owner to grant it."
+          />
+        ) : (
+          <Alert
+            variant="danger"
+            title="Couldn't load platform administrators"
+            description={usersQuery.error.message}
+            action={
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void usersQuery.refetch()}
+                loading={usersQuery.isFetching}
               >
-                <QrewIcon name="search" />
-              </span>
-            </div>
-            <select
-              className="form-input"
-              style={{ width: "150px", fontSize: "13px" }}
-              value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
-            >
-              <option value="">All Roles</option>
-              <option value="Platform Owner">Platform Owner</option>
-              <option value="Platform Admin">Platform Admin</option>
-              <option value="Platform User">Platform User</option>
-            </select>
-          </div>
-        </div>
+                Retry
+              </Button>
+            }
+          />
+        )
+      ) : (
+        <>
+          <Grid columns={{ base: 1, sm: 2, lg: 4 }} gap="4">
+            <StatCard
+              label="Total Administrators"
+              value={metrics.totalCount}
+              hint="Platform accounts"
+              icon={<QrewIcon name="users" />}
+            />
+            <StatCard
+              label="Super Admins"
+              value={metrics.ownerCount}
+              hint="Highest authority"
+              icon={<QrewIcon name="shield" />}
+            />
+            <StatCard
+              label="MFA Enrolled"
+              value={metrics.mfaEnrolledCount}
+              hint="100% — mandatory"
+              icon={<QrewIcon name="check" />}
+            />
+            <StatCard
+              label="Active Accounts"
+              value={metrics.activeCount}
+              hint={
+                metrics.suspendedCount > 0
+                  ? `${metrics.suspendedCount} suspended`
+                  : "No suspensions"
+              }
+              icon={<QrewIcon name="activity" />}
+            />
+          </Grid>
 
-        <div className="table-wrapper" style={{ border: "none", boxShadow: "none" }}>
-          <table className="data-table" id="sa-pa-table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Assigned Role</th>
-                <th>MFA</th>
-                <th>Account Status</th>
-                <th>Joined</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredUsers.map((u) => (
-                <tr key={u.id} data-role={u.platformRole}>
-                  <td>
-                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                      <div
-                        className="user-avatar"
-                        style={{
-                          width: "30px",
-                          height: "30px",
-                          fontSize: "12px",
-                          background: "var(--accent-default)",
-                        }}
-                      >
-                        {u.name.charAt(0).toUpperCase()}
-                      </div>
-                      <strong>{u.name}</strong>
-                    </div>
-                  </td>
-                  <td style={{ color: "var(--text-muted)", fontSize: "13px" }}>{u.email}</td>
-                  <td>
-                    <RoleBadge roleName={u.platformRole} level="platform" />
-                  </td>
-                  <td>
-                    <span className="badge badge-active">
-                      <span className="badge-dot" />
-                      Enrolled
-                    </span>
-                  </td>
-                  <td>
-                    <StatusBadge status={u.status} />
-                  </td>
-                  <td style={{ color: "var(--text-muted)", fontSize: "13px" }}>
-                    {u.createdAt}
-                  </td>
-                  <td>
-                    <div style={{ display: "flex", gap: "6px" }}>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        title="Edit roles"
-                        onClick={() => showToast("Role editor coming in full build.", "info")}
-                      >
-                        <QrewIcon name="edit" />
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        title="More actions"
-                        onClick={() => showToast("Account actions coming in full build.", "info")}
-                      >
-                        <QrewIcon name="moreVertical" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+          <PlatformAccessTableSection
+            users={users}
+            roles={roles}
+            searchQuery={searchQuery}
+            roleFilter={roleFilter}
+            onSearchChange={setSearchQuery}
+            onRoleFilterChange={setRoleFilter}
+            onOpenCreate={() => setCreateOpen(true)}
+            onOpenEdit={(user) => setEditingUser(user)}
+            onToggleStatus={(user) => {
+              setConfirmError(null);
+              setPendingAction({ type: "toggle-status", user });
+            }}
+            onDelete={(user) => {
+              setConfirmError(null);
+              setPendingAction({ type: "delete", user });
+            }}
+          />
+        </>
+      )}
 
-      <div className="card" style={{ marginTop: "20px" }}>
-        <div className="card-header">
-          <div>
-            <h2 className="card-title">Safety Constraints</h2>
-            <p className="card-subtitle">Non-negotiable platform rules</p>
-          </div>
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
-          {SAFETY_CONSTRAINTS.map(([rule, status], i) => (
-            <div
-              key={rule}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "12px 20px",
-                borderBottom:
-                  i < SAFETY_CONSTRAINTS.length - 1
-                    ? "1px solid var(--border-subtle)"
-                    : undefined,
-              }}
-            >
-              <span style={{ fontSize: "13px" }}>{rule}</span>
-              <span
-                style={{
-                  fontSize: "10px",
-                  fontWeight: 700,
-                  padding: "2px 8px",
-                  borderRadius: "3px",
-                  background: "var(--status-danger-bg)",
-                  color: "var(--status-danger)",
-                  border: "1px solid var(--status-danger-border)",
-                }}
-              >
-                {status}
-              </span>
+      <Section
+        title="Safety Constraints"
+        description="Non-negotiable platform rules"
+        variant="surface"
+      >
+        <div className={styles.constraintsList}>
+          {SAFETY_CONSTRAINTS.map((item) => (
+            <div key={item.rule} className={styles.constraintRow}>
+              <span className={styles.constraintRule}>{item.rule}</span>
+              <Badge variant="danger">{item.status}</Badge>
             </div>
           ))}
         </div>
-      </div>
-    </>
+      </Section>
+
+      {createOpen ? (
+        <CreatePlatformUserModal open roles={roles} onClose={() => setCreateOpen(false)} />
+      ) : null}
+
+      {editingUser ? (
+        <EditPlatformUserModal
+          key={editingUser.id}
+          user={editingUser}
+          roles={roles}
+          onClose={() => setEditingUser(null)}
+        />
+      ) : null}
+
+      {pendingAction ? (
+        <ConfirmDialog
+          open
+          onClose={() => {
+            setConfirmError(null);
+            setPendingAction(null);
+          }}
+          onConfirm={() => void handleConfirmAction()}
+          loading={isMutatingConfirm}
+          variant={
+            pendingAction.type === "delete" || pendingAction.user.status === "active"
+              ? "danger"
+              : "default"
+          }
+          icon={pendingAction.type === "delete" ? "trash" : "alert"}
+          title={
+            pendingAction.type === "delete"
+              ? `Remove ${pendingAction.user.name}?`
+              : pendingAction.user.status === "active"
+                ? `Suspend ${pendingAction.user.name}?`
+                : `Activate ${pendingAction.user.name}?`
+          }
+          confirmLabel={
+            pendingAction.type === "delete"
+              ? "Remove Administrator"
+              : pendingAction.user.status === "active"
+                ? "Suspend Account"
+                : "Activate Account"
+          }
+          description={
+            <Stack gap="3">
+              <span>
+                {pendingAction.type === "delete"
+                  ? `This permanently deletes "${pendingAction.user.name}" (${pendingAction.user.email}) and removes their tenant and office memberships.`
+                  : pendingAction.user.status === "active"
+                    ? `Suspending "${pendingAction.user.name}" blocks their platform access until re-activated.`
+                    : `Re-activating "${pendingAction.user.name}" restores their "${pendingAction.user.platformRole}" platform access.`}
+              </span>
+              {confirmError ? (
+                <Alert variant="danger" title="Action blocked" description={confirmError} />
+              ) : null}
+            </Stack>
+          }
+        />
+      ) : null}
+    </Stack>
   );
 }

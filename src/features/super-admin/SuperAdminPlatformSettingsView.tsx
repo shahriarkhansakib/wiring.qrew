@@ -1,164 +1,301 @@
 "use client";
 
-import React from "react";
+import React, { useMemo, useState } from "react";
+import { isApiError, usePlatformSettings, useUpdatePlatformSettings } from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
+import {
+  Alert,
+  Badge,
+  Button,
+  EmptyState,
+  Input,
+  PageHeader,
+  Section,
+  Skeleton,
+  Stack,
+} from "@/components/ui";
 import { QrewIcon } from "@/components/ui/Icons";
-
-interface SettingField {
-  label: string;
-  hint: string;
-  value: string;
-  locked: boolean;
-}
-
-const SETTING_SECTIONS: Array<{ title: string; fields: SettingField[] }> = [
-  {
-    title: "Security & Authentication",
-    fields: [
-      { label: "MFA Requirement", hint: "Mandatory for all platform admins", value: "Mandatory", locked: true },
-      { label: "Reauthentication for sensitive actions", hint: "Step-up auth required", value: "Enabled", locked: true },
-      { label: "Failed login lockout threshold", hint: "Attempts before lockout", value: "5 attempts", locked: false },
-      { label: "Password policy", hint: "Complexity requirements", value: "Strong (min 12 chars, mixed)", locked: false },
-    ],
-  },
-  {
-    title: "Sessions & Access Safety",
-    fields: [
-      { label: "Admin session lifetime", hint: "Maximum session duration", value: "8 hours", locked: false },
-      { label: "Idle timeout", hint: "Inactivity before session ends", value: "30 minutes", locked: false },
-      { label: "Revoke sessions on role change", hint: "Force re-login after role changes", value: "Enabled", locked: true },
-      { label: "Concurrent session limit", hint: "Per administrator account", value: "1 (enforced)", locked: false },
-    ],
-  },
-  {
-    title: "Platform Domains & Custom Domains",
-    fields: [
-      { label: "Platform root domain", hint: "Read-only", value: "qrew.com", locked: true },
-      { label: "Tenant subdomain format", hint: "Naming convention enforced", value: "<tenant>.qrew.com", locked: true },
-      { label: "Custom domain verification required", hint: "DNS verification before activation", value: "Yes", locked: true },
-      { label: "TLS enforcement", hint: "All traffic must use TLS", value: "Mandatory", locked: true },
-    ],
-  },
-  {
-    title: "Audit & Logging",
-    fields: [
-      { label: "Core security event logging", hint: "Cannot be disabled", value: "Always on", locked: true },
-      { label: "Sensitive action logging", hint: "Actor, before/after values, outcome", value: "Enabled", locked: true },
-      { label: "Audit log retention", hint: "Default retention period", value: "365 days", locked: false },
-      { label: "Admin audit own actions", hint: "Self-actions are always logged", value: "Mandatory", locked: true },
-    ],
-  },
-  {
-    title: "Data Retention & Recovery",
-    fields: [
-      { label: "Account recovery window", hint: "Time to restore after deletion", value: "TBD — pending policy decision", locked: false },
-      { label: "Legal hold support", hint: "Prevent purge during active holds", value: "Planned", locked: false },
-      { label: "Tenant archive retention", hint: "Post-deletion data window", value: "TBD", locked: false },
-    ],
-  },
-];
+import type { EditablePlatformSettingKey } from "@/contracts";
+import { parseApiFormErrors } from "./platform-access-helpers";
+import {
+  PLATFORM_SETTINGS_SECTIONS,
+  buildSettingsPatchPayload,
+  getSettingInputValue,
+  type PlatformSettingsDraftOverrides,
+} from "./platform-settings-helpers";
+import styles from "./SuperAdminPlatformSettingsView.module.css";
 
 export function SuperAdminPlatformSettingsView() {
   const { showToast } = useUiFeedback();
+  const settingsQuery = usePlatformSettings();
+  const updateMutation = useUpdatePlatformSettings();
+
+  const [draftOverrides, setDraftOverrides] = useState<PlatformSettingsDraftOverrides>({});
+  const [editingKeys, setEditingKeys] = useState<Record<string, boolean>>({});
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const settings = settingsQuery.data ?? null;
+
+  const pendingPatch = useMemo(() => {
+    if (!settings) {
+      return { patch: {}, changedKeys: [], fieldErrors: {} };
+    }
+    return buildSettingsPatchPayload(settings, draftOverrides);
+  }, [settings, draftOverrides]);
+
+  const hasDirtyChanges =
+    pendingPatch.changedKeys.length > 0 || Object.keys(draftOverrides).length > 0;
+
+  const openInlineEditor = (key: EditablePlatformSettingKey) => {
+    if (!settings) return;
+    setEditingKeys((prev) => ({ ...prev, [key]: true }));
+    setDraftOverrides((prev) =>
+      prev[key] !== undefined ? prev : { ...prev, [key]: String(settings[key]) }
+    );
+    setFormError(null);
+  };
+
+  const cancelInlineEditor = (key: EditablePlatformSettingKey) => {
+    setEditingKeys((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    setDraftOverrides((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    setFormError(null);
+  };
+
+  const handleDiscard = () => {
+    setDraftOverrides({});
+    setEditingKeys({});
+    setFieldErrors({});
+    setFormError(null);
+  };
+
+  const handleSave = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!settings) return;
+
+    const result = buildSettingsPatchPayload(settings, draftOverrides);
+    if (Object.keys(result.fieldErrors).length > 0) {
+      setFieldErrors(result.fieldErrors);
+      setFormError("Please fix the highlighted setting errors before saving.");
+      return;
+    }
+
+    if (result.changedKeys.length === 0) {
+      handleDiscard();
+      showToast("No changes to save.", "info");
+      return;
+    }
+
+    setFieldErrors({});
+    setFormError(null);
+    try {
+      await updateMutation.mutateAsync(result.patch);
+      setDraftOverrides({});
+      setEditingKeys({});
+      showToast("Platform settings updated.", "success");
+    } catch (err) {
+      const parsed = parseApiFormErrors(err, "Failed to update platform settings.");
+      setFieldErrors(parsed.fieldErrors);
+      setFormError(parsed.formError);
+    }
+  };
 
   return (
-    <>
-      <div className="page-header" style={{ marginBottom: "24px" }}>
-        <div className="page-title-group">
-          <h1 className="page-title">Platform Settings</h1>
-          <p className="page-subtitle">
-            Global Qrew platform policies and security controls — Super Admin only
-          </p>
-        </div>
-        <div className="page-actions">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => showToast("Changes saved.", "success")}
-          >
-            <QrewIcon name="check" /> Save Changes
-          </button>
-        </div>
-      </div>
-
-      <div
-        style={{
-          background: "var(--status-danger-bg)",
-          border: "1px solid var(--status-danger-border)",
-          borderRadius: "var(--radius-md)",
-          padding: "12px 16px",
-          marginBottom: "24px",
-          display: "flex",
-          alignItems: "center",
-          gap: "10px",
-        }}
-      >
-        <span style={{ color: "var(--status-danger)", display: "flex" }}>
-          <QrewIcon name="alert" />
-        </span>
-        <span style={{ fontSize: "13px", color: "var(--status-danger)", fontWeight: 600 }}>
-          Changes here affect all tenants and offices platform-wide. High-impact changes require
-          re-authentication.
-        </span>
-      </div>
-
-      {SETTING_SECTIONS.map((section) => (
-        <div className="card" key={section.title} style={{ marginBottom: "16px" }}>
-          <div className="card-header">
-            <h2 className="card-title">{section.title}</h2>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column" }}>
-            {section.fields.map((f, i) => (
-              <div
-                key={f.label}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  padding: "14px 20px",
-                  borderBottom:
-                    i < section.fields.length - 1
-                      ? "1px solid var(--border-subtle)"
-                      : undefined,
-                }}
+    <form onSubmit={(e) => void handleSave(e)}>
+      <Stack gap="6">
+        <PageHeader
+          title="Platform Settings"
+          description="Global Qrew platform policies and security controls — Super Admin only"
+          actions={
+            <div className={styles.headerActions}>
+              {hasDirtyChanges ? (
+                <Button
+                  variant="secondary"
+                  onClick={handleDiscard}
+                  disabled={updateMutation.isPending}
+                >
+                  Discard
+                </Button>
+              ) : null}
+              <Button
+                type="submit"
+                variant={pendingPatch.changedKeys.length > 0 ? "primary" : "secondary"}
+                disabled={!settings || !hasDirtyChanges}
+                loading={updateMutation.isPending}
               >
-                <div>
-                  <div style={{ fontSize: "14px", fontWeight: 600 }}>{f.label}</div>
-                  <div style={{ fontSize: "11px", color: "var(--text-muted)", marginTop: "2px" }}>
-                    {f.hint}
-                  </div>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                  <span style={{ fontSize: "13px" }}>{f.value}</span>
-                  {f.locked ? (
-                    <span
-                      style={{
-                        fontSize: "10px",
-                        fontWeight: 700,
-                        padding: "2px 6px",
-                        borderRadius: "3px",
-                        background: "var(--status-danger-bg)",
-                        color: "var(--status-danger)",
-                        border: "1px solid var(--status-danger-border)",
-                      }}
-                    >
-                      LOCKED
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => showToast("Edit coming in full build.", "info")}
-                    >
-                      <QrewIcon name="edit" />
-                    </button>
-                  )}
-                </div>
-              </div>
+                <QrewIcon name="check" />
+                <span>Save Changes</span>
+              </Button>
+            </div>
+          }
+        />
+
+        {settingsQuery.isPending ? (
+          <Stack gap="4" role="status" aria-live="polite" aria-busy="true">
+            {[0, 1, 2].map((idx) => (
+              <Skeleton key={idx} variant="rect" height="calc(var(--space-16) * 2.5)" />
             ))}
-          </div>
-        </div>
-      ))}
-    </>
+          </Stack>
+        ) : settingsQuery.isError && settingsQuery.data === undefined ? (
+          isApiError(settingsQuery.error) && settingsQuery.error.isForbidden ? (
+            <Alert
+              variant="warning"
+              title="You don't have access to platform settings"
+              description="Viewing global platform policies needs the platform:settings:read permission. Ask a platform owner to grant it."
+            />
+          ) : (
+            <Alert
+              variant="danger"
+              title="Couldn't load platform settings"
+              description={settingsQuery.error.message}
+              action={
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void settingsQuery.refetch()}
+                  loading={settingsQuery.isFetching}
+                >
+                  Retry
+                </Button>
+              }
+            />
+          )
+        ) : !settings ? (
+          <EmptyState
+            icon={<QrewIcon name="settings" />}
+            title="No platform settings found"
+            description="Global platform policy configuration has not been initialized yet."
+            action={
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void settingsQuery.refetch()}
+                loading={settingsQuery.isFetching}
+              >
+                Reload
+              </Button>
+            }
+          />
+        ) : (
+          <>
+            <Alert
+              variant="danger"
+              title="Platform-Wide Policy Scope"
+              description="Changes here affect all tenants and offices platform-wide. High-impact changes require re-authentication."
+            />
+
+            {formError ? (
+              <Alert
+                variant="danger"
+                title="Could not save platform settings"
+                description={formError}
+              />
+            ) : null}
+
+            {PLATFORM_SETTINGS_SECTIONS.map((section) => (
+              <Section key={section.id} title={section.title} variant="surface">
+                <div className={styles.sectionList}>
+                  {section.fields.map((field) => {
+                    const isEditing = !field.locked && Boolean(editingKeys[field.key]);
+                    const isModified =
+                      !field.locked && pendingPatch.changedKeys.includes(field.key);
+
+                    return (
+                      <div key={field.key} className={styles.settingRow}>
+                        <div className={styles.settingMeta}>
+                          <div className={styles.settingLabel}>{field.label}</div>
+                          <div className={styles.settingHint}>{field.hint}</div>
+                        </div>
+
+                        <div className={styles.settingControl}>
+                          {field.locked ? (
+                            <>
+                              <span className={styles.settingValue}>
+                                {field.formatValue(settings)}
+                              </span>
+                              <Badge variant="danger">LOCKED</Badge>
+                            </>
+                          ) : isEditing ? (
+                            <div className={styles.inlineEditor}>
+                              <Input
+                                size="sm"
+                                containerClassName={styles.inlineInputWrap}
+                                aria-label={field.label}
+                                type={field.inputType === "number" ? "number" : "text"}
+                                min={field.min}
+                                max={field.max}
+                                maxLength={field.maxLength}
+                                hint={field.boundsHint}
+                                error={fieldErrors[field.key]}
+                                value={getSettingInputValue(
+                                  settings,
+                                  draftOverrides,
+                                  field.key
+                                )}
+                                onChange={(e) => {
+                                  const nextVal = e.target.value;
+                                  setDraftOverrides((prev) => ({
+                                    ...prev,
+                                    [field.key]: nextVal,
+                                  }));
+                                  setFieldErrors((prev) => ({
+                                    ...prev,
+                                    [field.key]: "",
+                                  }));
+                                  setFormError(null);
+                                }}
+                              />
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                aria-label={`Cancel editing ${field.label}`}
+                                title="Cancel edit"
+                                onClick={() => cancelInlineEditor(field.key)}
+                                disabled={updateMutation.isPending}
+                              >
+                                <QrewIcon name="close" />
+                              </Button>
+                            </div>
+                          ) : (
+                            <>
+                              <span className={styles.settingValue}>
+                                {field.formatValue(settings)}
+                              </span>
+                              {isModified ? <Badge variant="accent">Modified</Badge> : null}
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                aria-label={`Edit ${field.label}`}
+                                title={`Edit ${field.label}`}
+                                onClick={() => openInlineEditor(field.key)}
+                              >
+                                <QrewIcon name="edit" />
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </Section>
+            ))}
+          </>
+        )}
+      </Stack>
+    </form>
   );
 }

@@ -1,0 +1,96 @@
+.mutedText {
+  color: var(--text-muted);
+  font-size: var(--type-table-size);
+}
+
+.userCell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  min-width: 0;
+}
+
+.userName {
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.roleFilterWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-width: calc(var(--space-16) * 2.5);
+}
+
+.actionsCell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.constraintsList {
+  display: flex;
+  flex-direction: column;
+}
+
+.constraintRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.constraintRow:last-child {
+  border-bottom: none;
+}
+
+.constraintRule {
+  font-size: var(--type-table-size);
+  line-height: var(--type-table-lh);
+  color: var(--text-primary);
+}
+
+.modalFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.modalIdentity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+
+.modalIdentityMeta {
+  min-width: 0;
+}
+
+.modalIdentityName {
+  font-size: var(--type-body-size);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.modalIdentityEmail {
+  font-size: var(--type-sm-size);
+  color: var(--text-muted);
+}
+
+@media (max-width: 639px) {
+  .constraintRow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+}
