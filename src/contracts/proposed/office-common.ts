@@ -1,0 +1,278 @@
+// @upstream pending
+// PROPOSED ADDITIONS TO qrew1 — dynamic Office configured-fields contract & validator
+// (driven by src/lib/office-sections-config.ts), followed by shared error codes,
+// permission keys, route params, and monetary primitives. Listed in src/contracts/AGENTS.md.
+import { z } from "zod";
+import { UuidV7Schema } from "../qrew1/common";
+import { MAX_MINOR_AMOUNT } from "./currency";
+
+// ---------------------------------------------------------------------------
+// 1. Dynamic Configured Fields (driven by OfficePageConfig.fields)
+// ---------------------------------------------------------------------------
+
+/** Field types supported by `OfficeFieldConfig` in `src/lib/office-sections-config.ts`. */
+export const OfficeConfiguredFieldTypeSchema = z.enum([
+  "text",
+  "number",
+  "email",
+  "tel",
+  "url",
+  "date",
+  "textarea",
+  "select",
+  "checkbox",
+]);
+
+export type OfficeConfiguredFieldType = z.infer<typeof OfficeConfiguredFieldTypeSchema>;
+
+export interface OfficeConfiguredFieldRule {
+  key: string;
+  label: string;
+  type: OfficeConfiguredFieldType;
+  required: boolean;
+  options?: readonly string[];
+}
+
+/** Allowed scalar values for dynamic fields configured in `office-sections-config.ts`. */
+export const OfficeConfiguredFieldValueSchema = z.union([
+  z.string(),
+  z.number().finite(),
+  z.boolean(),
+  z.null(),
+]);
+
+export type OfficeConfiguredFieldValue = z.infer<typeof OfficeConfiguredFieldValueSchema>;
+
+export const OfficeConfiguredFieldKeySchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .regex(/^[a-zA-Z][a-zA-Z0-9_]*$/, "Expected alphanumeric/underscore field key");
+
+/**
+ * Dynamic key-value map driven by `OfficePageConfig.fields` in `src/lib/office-sections-config.ts`.
+ * Records for Clients, Staffs, Files, and Financials carry a fixed core plus this `fields` map;
+ * no hard-coded office-specific columns (such as `category` or `contactPerson`) live here.
+ */
+export const OfficeConfiguredFieldsSchema = z.record(
+  OfficeConfiguredFieldKeySchema,
+  OfficeConfiguredFieldValueSchema
+);
+
+export type OfficeConfiguredFields = z.infer<typeof OfficeConfiguredFieldsSchema>;
+
+function isEmptyConfiguredValue(value: OfficeConfiguredFieldValue | undefined): boolean {
+  if (value === undefined || value === null) return true;
+  if (typeof value === "string") return value.trim().length === 0;
+  return false;
+}
+
+function buildSingleFieldSchema(rule: OfficeConfiguredFieldRule): z.ZodType<OfficeConfiguredFieldValue> {
+  let base: z.ZodType<OfficeConfiguredFieldValue>;
+
+  switch (rule.type) {
+    case "number":
+      base = z.number().finite({ message: `${rule.label} must be a finite number` });
+      break;
+    case "checkbox":
+      base = z.boolean({ message: `${rule.label} must be a boolean` });
+      break;
+    case "email":
+      base = z
+        .string({ message: `${rule.label} must be a string` })
+        .trim()
+        .refine((v) => v === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), {
+          message: `${rule.label} must be a valid email address`,
+        });
+      break;
+    case "url":
+      base = z
+        .string({ message: `${rule.label} must be a string` })
+        .trim()
+        .refine((v) => v === "" || /^https?:\/\/.+/.test(v), {
+          message: `${rule.label} must be a valid http(s) URL`,
+        });
+      break;
+    case "select": {
+      const allowed = rule.options ?? [];
+      base = z
+        .string({ message: `${rule.label} must be a string` })
+        .trim()
+        .refine((v) => v === "" || allowed.length === 0 || allowed.includes(v), {
+          message: `${rule.label} must be one of the configured options`,
+        });
+      break;
+    }
+    case "text":
+    case "textarea":
+    case "tel":
+    case "date":
+    default:
+      base = z.string({ message: `${rule.label} must be a string` });
+      break;
+  }
+
+  return rule.required ? base : base.nullable();
+}
+
+/**
+ * Builds a strict Zod object schema from an office page's configured `OfficeFieldConfig[]`.
+ * Unknown field keys are rejected, and non-partial parses enforce `required` fields.
+ */
+export function buildConfiguredFieldsSchema(
+  fieldConfigs: readonly OfficeConfiguredFieldRule[],
+  options: { partial?: boolean } = {}
+) {
+  const partial = options.partial ?? false;
+  const shape: Record<string, z.ZodTypeAny> = {};
+
+  for (const rule of fieldConfigs) {
+    const fieldSchema = buildSingleFieldSchema(rule);
+    if (partial || !rule.required) {
+      shape[rule.key] = fieldSchema.optional();
+    } else if (rule.type === "number" || rule.type === "checkbox") {
+      shape[rule.key] = fieldSchema;
+    } else {
+      shape[rule.key] = fieldSchema.refine((v) => !isEmptyConfiguredValue(v), {
+        message: `${rule.label} is required`,
+      });
+    }
+  }
+
+  return z.object(shape).strict();
+}
+
+export interface ConfiguredFieldsValidationResult {
+  valid: boolean;
+  data?: OfficeConfiguredFields;
+  details: Array<{ field: string; message: string }>;
+}
+
+/**
+ * Validates submitted `fields` against the office page's configured `OfficeFieldConfig[]`,
+ * returning structured `422 VALIDATION_ERROR` details (`field: "fields.<key>"`).
+ */
+export function validateOfficeConfiguredFields(
+  fields: unknown,
+  fieldConfigs: readonly OfficeConfiguredFieldRule[],
+  options: { partial?: boolean } = {}
+): ConfiguredFieldsValidationResult {
+  if (typeof fields !== "object" || fields === null || Array.isArray(fields)) {
+    return {
+      valid: false,
+      details: [{ field: "fields", message: "Expected an object of configured fields" }],
+    };
+  }
+
+  const schema = buildConfiguredFieldsSchema(fieldConfigs, options);
+  const parsed = schema.safeParse(fields);
+  if (parsed.success) {
+    return { valid: true, data: parsed.data as OfficeConfiguredFields, details: [] };
+  }
+
+  const details = parsed.error.issues.map((issue) => {
+    if (issue.code === "unrecognized_keys" && issue.keys.length > 0) {
+      return {
+        field: `fields.${issue.keys[0]}`,
+        message: `Unknown configured field "${issue.keys[0]}"`,
+      };
+    }
+    const key = issue.path[0] ? String(issue.path[0]) : "";
+    return {
+      field: key ? `fields.${key}` : "fields",
+      message: issue.message,
+    };
+  });
+
+  return { valid: false, details };
+}
+
+// ---------------------------------------------------------------------------
+// 2. Shared Error Codes, Permission Keys, Route Params & Monetary Primitives
+// ---------------------------------------------------------------------------
+
+/** Error codes returned by Office workspace endpoints (alongside qrew1's VALIDATION_ERROR, FORBIDDEN, ...). */
+export const OFFICE_ERROR_CODES = {
+  /** 404: office does not exist in caller scope. */
+  officeNotFound: "OFFICE_NOT_FOUND",
+  /** 404: file does not exist in this office. */
+  fileNotFound: "OFFICE_FILE_NOT_FOUND",
+  /** 404: client does not exist in this office. */
+  clientNotFound: "OFFICE_CLIENT_NOT_FOUND",
+  /** 404: staff assignment does not exist in this office. */
+  staffNotFound: "OFFICE_STAFF_NOT_FOUND",
+  /** 404: requisition does not exist in this office. */
+  requisitionNotFound: "OFFICE_REQUISITION_NOT_FOUND",
+  /** 404: expense does not exist in this office. */
+  expenseNotFound: "OFFICE_EXPENSE_NOT_FOUND",
+  /** 404: wallet does not exist for this staff member in this office. */
+  walletNotFound: "OFFICE_WALLET_NOT_FOUND",
+  /** 409: archived records are read-only until unarchived. */
+  recordArchived: "OFFICE_RECORD_ARCHIVED",
+  /** 409: invalid requisition lifecycle transition (e.g. disbursed -> approve). */
+  requisitionInvalidTransition: "REQUISITION_INVALID_TRANSITION",
+  /** 409/422: file workflow stage transition is invalid for the current workflow. */
+  fileStageInvalid: "OFFICE_FILE_STAGE_INVALID",
+  /** 409: office currency is locked once money records exist (wallets, requisitions, expenses, or ledger transactions). */
+  currencyLocked: "OFFICE_CURRENCY_LOCKED",
+  /** 422: request validation failed (one details[] entry per field). */
+  validationError: "VALIDATION_ERROR",
+} as const;
+
+export type OfficeErrorCode = (typeof OFFICE_ERROR_CODES)[keyof typeof OFFICE_ERROR_CODES];
+
+/** Permission keys enforced by Office workspace endpoints. */
+export const OFFICE_PERMISSION_KEYS = {
+  filesRead: "office:files:read",
+  filesManage: "office:files:manage",
+  filesArchive: "office:files:archive",
+  filesStageAdvance: "office:files:stage:advance",
+  expensesRead: "office:expenses:read",
+  expensesCreate: "office:expenses:create",
+  expensesArchive: "office:expenses:archive",
+  requisitionsRead: "office:requisitions:read",
+  requisitionsCreate: "office:requisitions:create",
+  requisitionsUpdateAmount: "office:requisitions:update-amount",
+  requisitionsApprove: "office:requisitions:approve",
+  requisitionsReject: "office:requisitions:reject",
+  requisitionsDisburse: "office:requisitions:disburse",
+  walletsRead: "office:wallets:read",
+  clientsRead: "office:clients:read",
+  clientsManage: "office:clients:manage",
+  clientsArchive: "office:clients:archive",
+  staffsRead: "office:staffs:read",
+  staffsManage: "office:staffs:manage",
+  settingsRead: "office:settings:read",
+  settingsManage: "office:settings:manage",
+} as const;
+
+export type OfficePermissionKey = (typeof OFFICE_PERMISSION_KEYS)[keyof typeof OFFICE_PERMISSION_KEYS];
+
+/** Route parameters for every `/api/v1/offices/{officeId}/...` endpoint. */
+export const OfficeRouteParamsSchema = z
+  .object({
+    officeId: UuidV7Schema,
+  })
+  .strict();
+
+export type OfficeRouteParams = z.infer<typeof OfficeRouteParamsSchema>;
+
+/** Soft-archive lifecycle state shared across Office files, clients, and expenses. */
+export const OfficeRecordLifecycleStatusSchema = z.enum(["active", "archived"]);
+
+export type OfficeRecordLifecycleStatus = z.infer<typeof OfficeRecordLifecycleStatusSchema>;
+
+/** Staff availability status shared across Office Staffs and Staff Wallets. */
+export const WalletStaffStatusSchema = z.enum(["active", "on_leave"]);
+
+export type WalletStaffStatus = z.infer<typeof WalletStaffStatusSchema>;
+
+/** Strictly positive monetary amount in integer minor units (e.g. cents, poisha); rejects 0, negatives, floats. */
+export const PositiveMinorAmountSchema = z.int().min(1).max(MAX_MINOR_AMOUNT);
+
+/** Signed monetary balance/delta in integer minor units (wallets can go negative when expenses exceed disbursements). */
+export const SignedMinorAmountSchema = z.int().min(-MAX_MINOR_AMOUNT).max(MAX_MINOR_AMOUNT);
+
+/** Strict ISO 8601 timestamp string with UTC (`Z`) or explicit offset. */
+export const IsoDateTimeSchema = z.iso.datetime({ offset: true });

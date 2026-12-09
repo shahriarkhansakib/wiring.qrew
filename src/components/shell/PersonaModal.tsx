@@ -4,68 +4,80 @@ import React, { useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
-import { routes } from "@/lib/routes";
+import { Badge, Button, type BadgeVariant } from "@/components/ui";
+import { routes, SEED_SLUGS } from "@/lib/routes";
+import { SEED_IDS } from "@/lib/seed-ids";
+import styles from "./PersonaModal.module.css";
 
 export const DEMO_PERSONAS_ENABLED = process.env.NEXT_PUBLIC_ENABLE_DEMO_PERSONAS !== "false";
 
-interface DemoPersona {
+export type PersonaAvatarVariant = "platform" | "tenant" | "office" | "member";
+
+export interface DemoPersona {
   userId: string;
   name: string;
   initial: string;
   roleLabel: string;
-  badgeClass: string;
-  avatarBg: string;
+  badgeVariant: BadgeVariant;
+  avatarVariant: PersonaAvatarVariant;
   description: string;
   buttonLabel: string;
   href: string;
 }
 
-const DEMO_PERSONAS: DemoPersona[] = [
+export const DEMO_PERSONAS: DemoPersona[] = [
   {
-    userId: "usr_sakib",
+    userId: SEED_IDS.user.sakib,
     name: "Sakib",
     initial: "S",
     roleLabel: "Platform Owner",
-    badgeClass: "persona-role-badge badge-role platform",
-    avatarBg: "var(--accent-default)",
+    badgeVariant: "accent",
+    avatarVariant: "platform",
     description: "Global infrastructure, tenants CRUD, platform audit visibility.",
     buttonLabel: "Enter as Platform Owner",
     href: routes.platform("overview"),
   },
   {
-    userId: "usr_rafiq",
+    userId: SEED_IDS.user.rafiq,
     name: "Rafiqul Islam",
     initial: "R",
     roleLabel: "Tenant Admin",
-    badgeClass: "persona-role-badge badge-role tenant",
-    avatarBg: "var(--status-warning)",
+    badgeVariant: "warning",
+    avatarVariant: "tenant",
     description: "SST organization, branch offices CRUD, member pool.",
     buttonLabel: "Enter as Tenant Admin",
-    href: routes.tenant("ten_sst", "overview"),
+    href: routes.tenant(SEED_SLUGS.tenant.sst, "overview"),
   },
   {
-    userId: "usr_jack",
+    userId: SEED_IDS.user.jack,
     name: "Jack Rahman",
     initial: "J",
     roleLabel: "Office Supervisor",
-    badgeClass: "persona-role-badge badge-role office",
-    avatarBg: "var(--status-info)",
+    badgeVariant: "info",
+    avatarVariant: "office",
     description: "Chittagong Store, departments, and on-site staff deployment.",
     buttonLabel: "Enter as Office Admin",
-    href: routes.office("ten_sst", "off_ctg_port", "overview"),
+    href: routes.office(SEED_SLUGS.tenant.sst, SEED_SLUGS.office.chittagong, "overview"),
   },
   {
-    userId: "usr_nusrat",
+    userId: SEED_IDS.user.nusrat,
     name: "Nusrat Jahan",
     initial: "N",
     roleLabel: "Office Staff",
-    badgeClass: "persona-role-badge",
-    avatarBg: "var(--text-muted)",
+    badgeVariant: "neutral",
+    avatarVariant: "member",
     description: "Chittagong Port member, daily operational duties & personal tasks.",
     buttonLabel: "Enter as Member",
-    href: routes.member("usr_nusrat", "overview"),
+    href: routes.member(SEED_IDS.user.nusrat, "overview"),
   },
 ];
+
+const AVATAR_VARIANT_CLASS: Record<PersonaAvatarVariant, string> = {
+  platform: styles.personaModalAvatarPlatform,
+  tenant: styles.personaModalAvatarTenant,
+  office: styles.personaModalAvatarOffice,
+  member: styles.personaModalAvatarMember,
+};
 
 export function useOpenPersonaModal() {
   const router = useRouter();
@@ -77,79 +89,32 @@ export function useOpenPersonaModal() {
 
     openModal({
       title: "1-Click Persona Login",
+      size: "lg",
       body: (
         <>
-          <p style={{ fontSize: "13.5px", color: "var(--text-muted)", marginBottom: "20px" }}>
+          <p className={styles.personaModalIntro}>
             Select any persona to jump directly into their contextual workspace experience.
           </p>
-          <div
-            className="personas-grid"
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-              gap: "14px",
-            }}
-          >
+          <div className={styles.personaModalGrid}>
             {DEMO_PERSONAS.map((p) => (
-              <div
-                key={p.userId}
-                style={{
-                  background: "var(--bg-subtle)",
-                  border: "1px solid var(--border-default)",
-                  borderRadius: "var(--radius-md)",
-                  padding: "16px",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "10px",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+              <div key={p.userId} className={styles.personaModalCard}>
+                <div className={styles.personaModalCardHead}>
                   <div
-                    className="persona-avatar"
-                    style={{
-                      backgroundColor: p.avatarBg,
-                      width: "38px",
-                      height: "38px",
-                      fontSize: "15px",
-                    }}
+                    className={`${styles.personaModalAvatar} ${AVATAR_VARIANT_CLASS[p.avatarVariant]}`}
+                    aria-hidden="true"
                   >
                     {p.initial}
                   </div>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: "14px", color: "var(--text-primary)" }}>
-                      {p.name}
-                    </div>
-                    <span
-                      className={p.badgeClass}
-                      style={
-                        p.badgeClass === "persona-role-badge"
-                          ? {
-                              background: "var(--bg-subtle)",
-                              color: "var(--text-primary)",
-                              border: "1px solid var(--border-default)",
-                              fontSize: "10px",
-                            }
-                          : { fontSize: "10px" }
-                      }
-                    >
-                      {p.roleLabel}
-                    </span>
+                  <div className={styles.personaModalIdentity}>
+                    <div className={styles.personaModalName}>{p.name}</div>
+                    <Badge variant={p.badgeVariant}>{p.roleLabel}</Badge>
                   </div>
                 </div>
-                <p
-                  style={{
-                    fontSize: "12px",
-                    color: "var(--text-muted)",
-                    margin: 0,
-                    lineHeight: 1.4,
-                  }}
-                >
-                  {p.description}
-                </p>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  style={{ marginTop: "auto", width: "100%" }}
+                <p className={styles.personaModalDesc}>{p.description}</p>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  className={styles.personaModalCta}
                   onClick={() => {
                     mutate((s) => s.setCurrentUser(p.userId));
                     closeModal();
@@ -157,16 +122,16 @@ export function useOpenPersonaModal() {
                   }}
                 >
                   {p.buttonLabel}
-                </button>
+                </Button>
               </div>
             ))}
           </div>
         </>
       ),
       footer: (
-        <button type="button" className="btn btn-secondary" onClick={closeModal}>
+        <Button variant="secondary" size="sm" onClick={closeModal}>
           Close
-        </button>
+        </Button>
       ),
     });
   }, [openModal, closeModal, mutate, router]);

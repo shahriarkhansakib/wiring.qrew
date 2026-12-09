@@ -5,7 +5,7 @@ import { UiComponentsOverviewView } from "@/features/ui-components/UiComponentsO
 import { UiComponentsTableView } from "@/features/ui-components/UiComponentsTableView";
 
 export function generateStaticParams() {
-  return [{ view: "overview" }, { view: "table" }];
+  return [{ view: "design-system" }, { view: "table" }];
 }
 
 async function UiComponentsViewContent({ params }: { params: Promise<{ view: string }> }) {
@@ -14,7 +14,7 @@ async function UiComponentsViewContent({ params }: { params: Promise<{ view: str
   if (view === "table") {
     return <UiComponentsTableView />;
   }
-  if (view === "overview") {
+  if (view === "design-system" || view === "overview") {
     return <UiComponentsOverviewView />;
   }
 

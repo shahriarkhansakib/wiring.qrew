@@ -1,0 +1,393 @@
+.topbar {
+  height: var(--topbar-height);
+  background-color: var(--bg-canvas);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border-default);
+  padding: 0 var(--space-6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+}
+
+.topbarLeft {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.mobileMenuBtn,
+.mobileMenuBtn:global(.qrew-ui-btn) {
+  display: none;
+  background-color: transparent;
+  border: 1px solid var(--border-default);
+  padding: var(--space-1-5);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+:global(body.profile-mode) .mobileMenuBtn {
+  display: none;
+}
+
+.topbarProfileBrand {
+  display: none;
+  align-items: center;
+  gap: var(--space-2-5);
+  min-width: 0;
+}
+
+:global(body.profile-mode) .topbarProfileBrand {
+  display: flex;
+}
+
+.topbarProfileBrandLink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+}
+
+.topbarBrandLogo {
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  flex-shrink: 0;
+  background-color: var(--local-topbar-logo-bg, var(--accent-default));
+  color: var(--text-on-accent);
+  font-size: var(--type-table-size);
+  font-weight: var(--weight-bold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.topbarBrandLogo.hasImg {
+  background-color: transparent;
+}
+
+.brandLogoImg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.topbarBrandInfo {
+  display: flex;
+  flex-direction: column;
+  line-height: var(--type-label-lh);
+  min-width: 0;
+}
+
+.topbarBrandName {
+  font-weight: var(--weight-bold);
+  font-size: var(--type-body-size);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbarBrandBadge {
+  font-size: var(--type-label-size);
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: var(--type-label-tracking);
+}
+
+.topbarPlatformBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: var(--space-1) var(--space-3);
+  background-color: var(--bg-subtle);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: var(--type-sm-size);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    border-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.topbarPlatformBtnHidden {
+  display: none;
+}
+
+.topbarPlatformBtn:hover {
+  background-color: var(--accent-subtle);
+  border-color: var(--accent-default);
+  color: var(--text-link);
+}
+
+.topbarPlatformBtn svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  flex-shrink: 0;
+  transition: transform var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.topbarPlatformBtn:hover svg {
+  transform: translateX(calc(var(--space-0-5) * -1));
+}
+
+.topbarCenter {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+.topbarDomainBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: var(--space-1) var(--space-3);
+  background-color: var(--bg-subtle);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: var(--type-mono-size);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  letter-spacing: var(--type-mono-tracking);
+  text-transform: lowercase;
+  cursor: default;
+  user-select: all;
+}
+
+.topbarDomainDot {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-full);
+  background-color: var(--local-domain-dot-color, var(--accent-default));
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.topbarRight {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.topbarActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.topbarAccountSecurityBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  height: var(--control-h-md);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: var(--type-sm-size);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    border-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.topbarAccountSecurityBtn:hover {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--accent-border);
+  color: var(--text-link);
+}
+
+.topbarThemeToggle,
+.topbarThemeToggle:global(.qrew-ui-btn) {
+  background-color: var(--bg-subtle);
+  border: 1px dashed var(--border-default);
+  color: var(--text-primary);
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  padding: 0;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    border-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard),
+    transform var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.topbarThemeToggle:hover:not(:disabled),
+.topbarThemeToggle:global(.qrew-ui-btn):hover:not(:disabled) {
+  background-color: var(--bg-surface-hover);
+  color: var(--text-link);
+  border-color: var(--accent-default);
+}
+
+.topbarThemeToggle:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.topbarThemeToggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.themeToggleIconSun,
+.themeToggleIconMoon,
+:global(html[data-mode="dark"]) .themeToggleIconSun {
+  align-items: center;
+  justify-content: center;
+  line-height: var(--leading-none);
+}
+
+.themeToggleIconSun,
+:global(html[data-mode="dark"]) .themeToggleIconMoon {
+  display: none;
+}
+
+.themeToggleIconMoon {
+  display: inline-flex;
+  color: var(--text-primary);
+}
+
+:global(html[data-mode="dark"]) .themeToggleIconSun {
+  display: inline-flex;
+  color: var(--status-warning);
+}
+
+.iconBtn,
+.iconBtn:global(.qrew-ui-btn) {
+  background-color: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+  padding: 0;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard),
+    border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.iconBtn:hover:not(:disabled),
+.iconBtn:global(.qrew-ui-btn):hover:not(:disabled) {
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+  border-color: var(--border-default);
+}
+
+.notificationBadge {
+  position: absolute;
+  top: var(--space-1-5);
+  right: var(--space-1-5);
+  width: var(--space-1-5);
+  height: var(--space-1-5);
+  border-radius: var(--radius-full);
+  background-color: var(--accent-default);
+}
+
+@media (max-width: 1024px) {
+  .topbar {
+    padding: 0 var(--space-4);
+  }
+}
+
+@media (max-width: 960px) {
+  .topbarCenter {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .mobileMenuBtn,
+  .mobileMenuBtn:global(.qrew-ui-btn) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .topbar {
+    padding: 0 var(--space-3);
+    height: calc(var(--topbar-height) - var(--space-1));
+  }
+}
+
+@media (max-width: 639px) {
+  .topbarAccountSecurityBtn span {
+    display: none;
+  }
+
+  .topbarAccountSecurityBtn {
+    padding: 0 var(--space-2);
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar {
+    padding: 0 var(--space-2-5);
+    height: calc(var(--topbar-height) - var(--space-2));
+    gap: var(--space-2);
+  }
+
+  .topbarLeft,
+  .topbarRight {
+    gap: var(--space-2);
+  }
+
+  .topbarPlatformBtn {
+    padding: var(--space-1) var(--space-2);
+    font-size: var(--type-label-size);
+    gap: var(--space-1);
+  }
+}
+
+@media (max-width: 375px) {
+  .topbarPlatformBtn span,
+  .topbarProfileBrand span {
+    display: none;
+  }
+
+  .iconBtn,
+  .iconBtn:global(.qrew-ui-btn) {
+    width: var(--control-h-sm);
+    height: var(--control-h-sm);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topbarThemeToggle, .iconBtn {
+    transition: none;
+  }
+}

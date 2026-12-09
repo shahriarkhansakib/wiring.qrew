@@ -4,6 +4,7 @@ import { formatOfficeMoney, sanitizeFieldKey } from "../office-sections-config";
 import { DEFAULT_DATA } from "../seed-data";
 import type { PlatformStateData } from "../types";
 import { buildWorkspaceContext, getSidebarConfig } from "../workspace-config";
+import { SEED_IDS } from "@/lib/seed-ids";
 
 class MemoryRepo implements QrewRepository {
   private state: PlatformStateData;
@@ -38,19 +39,19 @@ describe("Office Config <-> Office dynamic integration", () => {
   it("propagates renamed labels and disabled pages from office-config into both sidebars", () => {
     const store = new DataStore(new MemoryRepo(), DEFAULT_DATA);
 
-    store.saveOfficePageConfig("off_ctg_port", "customers", {
+    store.saveOfficePageConfig(SEED_IDS.office.chittagong, "customers", {
       sidebarLabel: "Clients",
       title: "Client Directory",
       singularName: "Client",
       pluralName: "Clients",
     });
-    store.saveOfficePageConfig("off_ctg_port", "suppliers", {
+    store.saveOfficePageConfig(SEED_IDS.office.chittagong, "suppliers", {
       enabled: false,
     });
 
     const officeCtx = buildWorkspaceContext(store, "office", "dashboard", {
-      tenantId: "ten_sst",
-      officeId: "off_ctg_port",
+      tenantId: SEED_IDS.tenant.sst,
+      officeId: SEED_IDS.office.chittagong,
     });
     const officeLabels = getSidebarConfig(officeCtx).items.map((item) => item.label);
     expect(officeLabels).toContain("Clients");
@@ -58,8 +59,8 @@ describe("Office Config <-> Office dynamic integration", () => {
     expect(officeLabels).not.toContain("Suppliers");
 
     const cfgCtx = buildWorkspaceContext(store, "office-config", "customers-config", {
-      tenantId: "ten_sst",
-      officeId: "off_ctg_port",
+      tenantId: SEED_IDS.tenant.sst,
+      officeId: SEED_IDS.office.chittagong,
     });
     const cfgLabels = getSidebarConfig(cfgCtx).items.map((item) => item.label);
     expect(cfgLabels).toContain("Clients Config");
@@ -68,13 +69,13 @@ describe("Office Config <-> Office dynamic integration", () => {
   it("persists custom fields, editable dropdown options, mode switching, and resets cleanly", () => {
     const store = new DataStore(new MemoryRepo(), DEFAULT_DATA);
 
-    store.saveOfficeWorkspaceConfig("off_mgl_port", {
+    store.saveOfficeWorkspaceConfig(SEED_IDS.office.mongla, {
       mode: "ecommerce",
       currencyCode: "USD",
       currencySymbol: "$",
     });
 
-    store.saveOfficePageConfig("off_mgl_port", "products", (page) => ({
+    store.saveOfficePageConfig(SEED_IDS.office.mongla, "products", (page) => ({
       ...page,
       fields: [
         ...page.fields,
@@ -95,19 +96,19 @@ describe("Office Config <-> Office dynamic integration", () => {
       },
     }));
 
-    const updated = store.getOfficeWorkspaceConfig("off_mgl_port");
+    const updated = store.getOfficeWorkspaceConfig(SEED_IDS.office.mongla);
     expect(updated.mode).toBe("ecommerce");
     expect(formatOfficeMoney(1250, updated)).toBe("$1,250");
     expect(updated.pages.products.fields.some((f) => f.key === "origin_port")).toBe(true);
     expect(updated.pages.products.lists.categories).toContain("Maritime Gear");
 
-    store.resetOfficeWorkspaceConfig("off_mgl_port", "products");
-    const afterPageReset = store.getOfficeWorkspaceConfig("off_mgl_port");
+    store.resetOfficeWorkspaceConfig(SEED_IDS.office.mongla, "products");
+    const afterPageReset = store.getOfficeWorkspaceConfig(SEED_IDS.office.mongla);
     expect(afterPageReset.pages.products.fields.some((f) => f.key === "origin_port")).toBe(false);
     expect(afterPageReset.mode).toBe("ecommerce");
 
-    store.resetOfficeWorkspaceConfig("off_mgl_port");
-    const afterFullReset = store.getOfficeWorkspaceConfig("off_mgl_port");
+    store.resetOfficeWorkspaceConfig(SEED_IDS.office.mongla);
+    const afterFullReset = store.getOfficeWorkspaceConfig(SEED_IDS.office.mongla);
     expect(afterFullReset.mode).toBe("standard");
     expect(afterFullReset.currencySymbol).toBe("৳");
   });

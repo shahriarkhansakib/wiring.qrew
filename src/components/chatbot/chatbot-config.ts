@@ -1,5 +1,5 @@
 import type { ParsedAppRoute } from "@/lib/routes";
-import { ECOMMERCE_OFFICE_ID } from "@/features/office/ecommerce-data";
+import { SEED_IDS } from "@/lib/seed-ids";
 
 export interface ChatbotConfig {
   id: string;
@@ -202,11 +202,14 @@ const EXACT_RESPONSES: Record<string, string> = {
     "Review the configuration and use Publish only after verifying that the enabled modules and fields match the tenant requirements.",
 };
 
-export function resolveChatbotConfig(route: ParsedAppRoute | null): ChatbotConfig | null {
+export function resolveChatbotConfig(
+  route: ParsedAppRoute | null,
+  officeId?: string
+): ChatbotConfig | null {
   if (!route || route.isProfile) return null;
   if (route.workspace === "landing") return CHATBOT_CONFIGS.landing;
   if (route.workspace === "tenant-landing") return CHATBOT_CONFIGS["tenant-landing"];
-  if (route.workspace === "office" && route.officeId === ECOMMERCE_OFFICE_ID) {
+  if (route.workspace === "office" && officeId === SEED_IDS.office.chittagong) {
     return CHATBOT_CONFIGS["office-ecommerce"];
   }
   if (route.workspace === "office") return CHATBOT_CONFIGS.office;

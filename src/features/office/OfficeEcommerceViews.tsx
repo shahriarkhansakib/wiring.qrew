@@ -32,7 +32,6 @@ import {
   StockHistoryTable,
   StockStatusBadge,
 } from "./EcommerceShared";
-import { OfficeStaffsView, OfficeStandardRecordsView } from "./OfficeStaffAndStandardViews";
 import { useEcommerceStore } from "./useEcommerceStore";
 
 function salesDateKey(date: Date): string {
@@ -175,17 +174,16 @@ function SalesOverviewChart({
 }
 
 function EcommerceDashboardView({
-  tenantId,
   officeId,
   officeName,
 }: {
-  tenantId: string;
   officeId: string;
   officeName: string;
 }) {
   const { state } = useEcommerceStore();
   const { store } = useQrewStore();
   const { openOrderDetails } = useEcommerceModals(officeId);
+  const { tenantSlug, officeSlug } = store.getOfficeRouteSlugs(officeId);
 
   const wsConfig = store.getOfficeWorkspaceConfig(officeId);
   const currencySymbol = wsConfig.currencySymbol;
@@ -339,7 +337,7 @@ function EcommerceDashboardView({
               {page.actions.showViewAllLinks !== false && ordersPage.enabled ? (
                 <Link
                   className="btn btn-secondary btn-sm"
-                  href={routes.office(tenantId, officeId, "orders")}
+                  href={routes.office(tenantSlug, officeSlug, "orders")}
                 >
                   View All
                 </Link>
@@ -387,7 +385,7 @@ function EcommerceDashboardView({
               {page.actions.showViewAllLinks !== false && inventoryPage.enabled ? (
                 <Link
                   className="btn btn-secondary btn-sm"
-                  href={routes.office(tenantId, officeId, "inventory")}
+                  href={routes.office(tenantSlug, officeSlug, "inventory")}
                 >
                   {inventoryPage.sidebarLabel}
                 </Link>
@@ -429,7 +427,7 @@ function EcommerceDashboardView({
               {page.actions.showViewAllLinks !== false && inventoryPage.enabled ? (
                 <Link
                   className="btn btn-secondary btn-sm"
-                  href={routes.office(tenantId, officeId, "inventory")}
+                  href={routes.office(tenantSlug, officeSlug, "inventory")}
                 >
                   View history
                 </Link>
@@ -2132,17 +2130,16 @@ const PAGE_TO_CONFIG_VIEW: Record<string, string> = {
 };
 
 export function OfficeWorkspaceView({
-  tenantId,
   officeId,
   view,
 }: {
-  tenantId: string;
   officeId: string;
   view: string;
 }) {
   const router = useRouter();
   const { store } = useQrewStore();
   const office = store.getOfficeById(officeId);
+  const { tenantSlug, officeSlug } = store.getOfficeRouteSlugs(officeId);
   const wsConfig = store.getOfficeWorkspaceConfig(officeId);
   const ecommerce = wsConfig.mode === "ecommerce";
 
@@ -2160,9 +2157,9 @@ export function OfficeWorkspaceView({
       !ecommerce &&
       (view === "orders" || view === "products" || view === "inventory" || view === "suppliers")
     ) {
-      router.replace(routes.office(tenantId, officeId, "dashboard"));
+      router.replace(routes.office(tenantSlug, officeSlug, "dashboard"));
     }
-  }, [ecommerce, view, router, tenantId, officeId]);
+  }, [ecommerce, view, router, tenantSlug, officeSlug]);
 
   const pageCfg =
     wsConfig.pages[resolvedPageKey as keyof typeof wsConfig.pages] || wsConfig.pages.dashboard;
@@ -2175,7 +2172,7 @@ export function OfficeWorkspaceView({
         description="This page has been disabled in Office Configuration for this branch."
         action={
           <Link
-            href={routes.officeConfig(tenantId, officeId, configView)}
+            href={routes.officeConfig(tenantSlug, officeSlug, configView)}
             className="btn btn-primary"
           >
             Enable in Office Config
@@ -2188,16 +2185,12 @@ export function OfficeWorkspaceView({
   if (view === "clients") {
     return <EcommerceCustomersView key={officeId} officeId={officeId} />;
   }
-  if (view === "staffs" || view === "staff") {
-    return <OfficeStaffsView key={officeId} tenantId={tenantId} officeId={officeId} />;
-  }
 
   if (ecommerce) {
     if (view === "dashboard" || view === "overview") {
       return (
         <EcommerceDashboardView
           key={officeId}
-          tenantId={tenantId}
           officeId={officeId}
           officeName={office?.name || "Chittagong Store"}
         />
@@ -2210,22 +2203,8 @@ export function OfficeWorkspaceView({
     return (
       <EcommerceDashboardView
         key={officeId}
-        tenantId={tenantId}
         officeId={officeId}
         officeName={office?.name || "Chittagong Store"}
-      />
-    );
-  }
-
-  if (view === "files") {
-    return <OfficeStandardRecordsView key={`${officeId}_files`} officeId={officeId} pageId="files" />;
-  }
-  if (view === "financials") {
-    return (
-      <OfficeStandardRecordsView
-        key={`${officeId}_financials`}
-        officeId={officeId}
-        pageId="financials"
       />
     );
   }
@@ -2233,7 +2212,6 @@ export function OfficeWorkspaceView({
   return (
     <EcommerceDashboardView
       key={officeId}
-      tenantId={tenantId}
       officeId={officeId}
       officeName={office?.name || "Office"}
     />

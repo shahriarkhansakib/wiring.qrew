@@ -1,0 +1,32 @@
+import { accountApi } from "./account";
+import { authApi } from "./auth";
+import { memberApi } from "./member";
+import { officeConfigApi } from "./office-config";
+import { officeFilesApi } from "./office-files";
+import { officeFinancialsApi } from "./office-financials";
+import { officeRecordsApi } from "./office-records";
+import { officeSettingsApi } from "./office-settings";
+import { platformTenantsApi } from "./platform-tenants";
+import { subscriptionPlansApi } from "./subscription-plans";
+import { workflowsApi } from "./workflows";
+
+/** Typed endpoint functions, grouped the way the `/api/v1` paths are. */
+export const api = {
+  auth: authApi,
+  account: accountApi,
+  platform: {
+    tenants: platformTenantsApi,
+    subscriptionPlans: subscriptionPlansApi,
+  },
+  office: {
+    config: officeConfigApi,
+    settings: officeSettingsApi,
+    files: officeFilesApi,
+    ...officeFinancialsApi,
+    ...officeRecordsApi,
+  },
+  offices: {
+    workflows: workflowsApi,
+  },
+  member: memberApi,
+};

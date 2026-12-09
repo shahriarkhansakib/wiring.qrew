@@ -2,31 +2,42 @@
 
 import React from "react";
 import Link from "next/link";
-import { QrewIcon } from "@/components/ui/Icons";
-import { WORKSPACE_DEMO_PRESETS, type WorkspaceDemoPreset } from "@/features/auth/demo-credentials";
+import { Button, QrewIcon } from "@/components/ui";
+import {
+  WORKSPACE_SWITCHER_LINKS,
+  type WorkspaceSwitcherItem,
+} from "./workspace-switcher-links";
 
-interface WorkspaceSwitcherPillsProps {
+export type { WorkspaceSwitcherItem } from "./workspace-switcher-links";
+
+interface WorkspaceSwitcherPillsProps<TItem extends WorkspaceSwitcherItem = WorkspaceSwitcherItem> {
   mode?: "navigate" | "select";
+  items?: readonly TItem[];
   selectedId?: string | null;
-  onSelect?: (preset: WorkspaceDemoPreset) => void;
+  onSelect?: (preset: TItem) => void;
   ariaLabel?: string;
   className?: string;
 }
 
-export function WorkspaceSwitcherPills({
+export function WorkspaceSwitcherPills<
+  TItem extends WorkspaceSwitcherItem = WorkspaceSwitcherItem,
+>({
   mode = "navigate",
+  items,
   selectedId = null,
   onSelect,
   ariaLabel = "Workspaces",
   className = "",
-}: WorkspaceSwitcherPillsProps) {
+}: WorkspaceSwitcherPillsProps<TItem>) {
+  const pillItems = (items ?? WORKSPACE_SWITCHER_LINKS) as readonly TItem[];
+
   return (
     <div
       className={`workspace-tabs${className ? ` ${className}` : ""}`}
       role={mode === "navigate" ? "tablist" : "group"}
       aria-label={ariaLabel}
     >
-      {WORKSPACE_DEMO_PRESETS.map((item) => {
+      {pillItems.map((item) => {
         const isSelected = mode === "select" && selectedId === item.id;
         const inner = (
           <>
@@ -43,9 +54,10 @@ export function WorkspaceSwitcherPills({
 
         if (mode === "select") {
           return (
-            <button
+            <Button
               key={item.id}
-              type="button"
+              variant="ghost"
+              size="sm"
               className={`workspace-tab${isSelected ? " active" : ""}`}
               title={`Fill demo credentials for ${item.label}`}
               aria-pressed={isSelected}
@@ -53,7 +65,7 @@ export function WorkspaceSwitcherPills({
               onClick={() => onSelect?.(item)}
             >
               {inner}
-            </button>
+            </Button>
           );
         }
 
@@ -96,7 +108,7 @@ export function WorkspaceSwitcherPills({
         return (
           <Link
             key={item.id}
-            href={item.href}
+            href={item.href ?? "/"}
             className="workspace-tab"
             role="tab"
             title={item.title}

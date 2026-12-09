@@ -1,20 +1,12 @@
 import React, { Suspense } from "react";
 import { RouteSuspenseFallback } from "@/components/shell/RouteSuspenseFallback";
 import { DepartmentView } from "@/features/department/DepartmentView";
+import { SEED_IDS } from "@/lib/seed-ids";
 
-const STATIC_DEPT_IDS = [
-  "dept_ctg_ops",
-  "dept_ctg_log",
-  "dept_ctg_sec",
-  "dept_ctg_cust",
-  "dept_mgl_ops",
-  "dept_dhk_ops",
-  "dept_syl_ops",
-];
 const DEPT_VIEWS = ["overview", "members", "queue"];
 
 export function generateStaticParams() {
-  return STATIC_DEPT_IDS.flatMap((deptId) =>
+  return Object.values(SEED_IDS.department).flatMap((deptId) =>
     DEPT_VIEWS.map((view) => ({ deptId, view }))
   );
 }

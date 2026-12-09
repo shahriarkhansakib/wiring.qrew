@@ -1,0 +1,108 @@
+import type {
+  AuditLogQuery,
+  ListOfficeClientsQuery,
+  ListOfficeExpensesQuery,
+  ListOfficeFilesQuery,
+  ListOfficeRequisitionsQuery,
+  ListOfficeStaffsQuery,
+  ListOfficeWalletTransactionsQuery,
+  ListOfficeWalletsQuery,
+  SubscriptionPlanListQuery,
+} from "@/contracts";
+
+/**
+ * Every TanStack Query key in the app. Keys are arrays that start with the resource path,
+ * so `invalidateQueries({ queryKey: queryKeys.platform.all })` refreshes all platform data.
+ */
+export const officeKeys = {
+  all: (officeId: string) => ["offices", officeId] as const,
+  config: {
+    all: (officeId: string) => ["offices", officeId, "config"] as const,
+    detail: (officeId: string) => ["offices", officeId, "config", "detail"] as const,
+  },
+  settings: {
+    all: (officeId: string) => ["offices", officeId, "settings"] as const,
+    detail: (officeId: string) => ["offices", officeId, "settings", "detail"] as const,
+  },
+  files: {
+    all: (officeId: string) => ["offices", officeId, "files"] as const,
+    list: (officeId: string, query: Partial<ListOfficeFilesQuery> = {}) =>
+      ["offices", officeId, "files", "list", query] as const,
+    detail: (officeId: string, fileId: string) =>
+      ["offices", officeId, "files", "detail", fileId] as const,
+  },
+  requisitions: {
+    all: (officeId: string) => ["offices", officeId, "requisitions"] as const,
+    list: (officeId: string, query: Partial<ListOfficeRequisitionsQuery> = {}) =>
+      ["offices", officeId, "requisitions", "list", query] as const,
+  },
+  expenses: {
+    all: (officeId: string) => ["offices", officeId, "expenses"] as const,
+    list: (officeId: string, query: Partial<ListOfficeExpensesQuery> = {}) =>
+      ["offices", officeId, "expenses", "list", query] as const,
+  },
+  wallets: {
+    all: (officeId: string) => ["offices", officeId, "wallets"] as const,
+    list: (officeId: string, query: Partial<ListOfficeWalletsQuery> = {}) =>
+      ["offices", officeId, "wallets", "list", query] as const,
+    transactions: (
+      officeId: string,
+      walletId: string,
+      query: Partial<ListOfficeWalletTransactionsQuery> = {}
+    ) => ["offices", officeId, "wallets", walletId, "transactions", query] as const,
+  },
+  clients: {
+    all: (officeId: string) => ["offices", officeId, "clients"] as const,
+    list: (officeId: string, query: Partial<ListOfficeClientsQuery> = {}) =>
+      ["offices", officeId, "clients", "list", query] as const,
+  },
+  staffs: {
+    all: (officeId: string) => ["offices", officeId, "staffs"] as const,
+    list: (officeId: string, query: Partial<ListOfficeStaffsQuery> = {}) =>
+      ["offices", officeId, "staffs", "list", query] as const,
+  },
+};
+
+export const queryKeys = {
+  auth: {
+    all: ["auth"] as const,
+    demoPresets: () => ["auth", "demo-presets"] as const,
+  },
+  account: {
+    all: ["account"] as const,
+    me: () => ["account", "me"] as const,
+    tenants: {
+      all: ["account", "tenants"] as const,
+      list: () => ["account", "tenants", "list"] as const,
+      auditLogs: (tenantId: string, query: Partial<AuditLogQuery> = {}) =>
+        ["account", "tenants", tenantId, "audit-logs", query] as const,
+    },
+    portal: (tenantSlug: string) => ["account", "portal", tenantSlug] as const,
+  },
+  platform: {
+    all: ["platform"] as const,
+    tenants: {
+      all: ["platform", "tenants"] as const,
+      list: () => ["platform", "tenants", "list"] as const,
+      offices: (tenantId: string) => ["platform", "tenants", tenantId, "offices"] as const,
+    },
+    subscriptionPlans: {
+      all: ["platform", "subscription-plans"] as const,
+      list: (query: SubscriptionPlanListQuery = {}) =>
+        ["platform", "subscription-plans", "list", query] as const,
+      tenants: (planId: string, query: SubscriptionPlanListQuery = {}) =>
+        ["platform", "subscription-plans", planId, "tenants", query] as const,
+    },
+  },
+  office: officeKeys,
+  offices: {
+    workflows: (officeId: string) => ["offices", officeId, "workflows"] as const,
+  },
+  member: {
+    all: ["member"] as const,
+    byUser: (userId: string) => ["member", userId] as const,
+    workspace: (userId: string) => ["member", userId, "workspace"] as const,
+    tasks: (userId: string) => ["member", userId, "tasks"] as const,
+    activities: (userId: string) => ["member", userId, "activities"] as const,
+  },
+};

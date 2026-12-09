@@ -1,0 +1,99 @@
+.notificationsPopover {
+  position: absolute;
+  top: calc(100% + var(--space-1-5));
+  right: var(--space-16);
+  width: 320px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  display: none;
+  flex-direction: column;
+  z-index: var(--z-dropdown);
+  overflow: hidden;
+}
+
+.notificationsPopover.show {
+  display: flex;
+  animation: dropdownIn var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+@keyframes dropdownIn {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--space-1) * -1));
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.notificationsHeader {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: var(--bg-subtle);
+}
+
+.notificationsTitle {
+  font-size: var(--type-table-size);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.notificationsSubtitle {
+  font-size: var(--type-label-size);
+  color: var(--text-muted);
+}
+
+.notificationsList {
+  max-height: 320px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.notificationItem {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.notificationItem:hover {
+  background-color: var(--bg-subtle);
+}
+
+.notificationDesc {
+  font-size: var(--type-sm-size);
+  color: var(--text-primary);
+}
+
+.notificationTime {
+  font-size: var(--type-label-size);
+  color: var(--text-muted);
+}
+
+@media (max-width: 480px) {
+  .notificationsPopover {
+    right: var(--space-1);
+    width: min(300px, calc(100vw - var(--space-3)));
+    max-width: calc(100vw - var(--space-3));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notificationsPopover.show {
+    animation: none;
+  }
+
+  .notificationItem {
+    transition: none;
+  }
+}

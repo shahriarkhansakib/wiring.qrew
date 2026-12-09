@@ -1,0 +1,35 @@
+import { accountHandlers } from "./account";
+import { authHandlers } from "./auth";
+import { controlHandlers } from "./controls";
+import { memberHandlers } from "./member";
+import { notFoundHandlers } from "./not-found";
+import { officeConfigHandlers } from "./office-config";
+import { officeFileHandlers } from "./office-files";
+import { officeFinancialHandlers } from "./office-financials";
+import { officeRecordHandlers } from "./office-records";
+import { officeRequisitionHandlers } from "./office-requisitions";
+import { officeSettingsHandlers } from "./office-settings";
+import { platformTenantHandlers } from "./platform-tenants";
+import { subscriptionPlanHandlers } from "./subscription-plans";
+import { workflowHandlers } from "./workflows";
+
+/**
+ * Order matters: the delay / error-injection handler stays first and the 404 catch-all
+ * stays last.
+ */
+export const handlers = [
+  ...controlHandlers,
+  ...authHandlers,
+  ...accountHandlers,
+  ...platformTenantHandlers,
+  ...subscriptionPlanHandlers,
+  ...officeFileHandlers,
+  ...officeRequisitionHandlers,
+  ...officeFinancialHandlers,
+  ...officeRecordHandlers,
+  ...officeSettingsHandlers,
+  ...officeConfigHandlers,
+  ...workflowHandlers,
+  ...memberHandlers,
+  ...notFoundHandlers,
+];

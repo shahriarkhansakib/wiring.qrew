@@ -6,7 +6,7 @@ import { useQrewStore } from "@/components/providers/StoreProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { RoleBadge, StatusBadge } from "@/components/ui/Badges";
 import { QrewIcon } from "@/components/ui/Icons";
-import { EditTenantModalContent } from "@/features/platform/TenantModals";
+import { EditTenantModalContent } from "./TenantWorkspaceModals";
 import { routes } from "@/lib/routes";
 import { TenantNotFoundCard } from "./TenantNotFoundCard";
 
@@ -166,7 +166,7 @@ export function TenantOverviewView({ tenantId }: { tenantId: string }) {
                   <tr key={o.id}>
                     <td>
                       <Link
-                        href={routes.office(tenant.id, o.id, "overview")}
+                        href={routes.office(tenant.slug, o.slug, "overview")}
                         className="table-row-link"
                       >
                         <strong>{o.name}</strong>

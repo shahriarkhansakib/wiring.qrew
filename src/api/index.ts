@@ -1,0 +1,84 @@
+// Screens import from here: hooks, ApiError and query keys. Endpoint functions are exported
+// for non-React callers and tests; screens should prefer the hooks.
+export { API_MODE, type ApiMode } from "./config";
+export { api } from "./endpoints";
+export { ApiError, isApiError, CLIENT_ERROR_CODES, type ApiErrorDetail } from "./errors";
+export { queryKeys, officeKeys } from "./query-keys";
+export {
+  useAccountTenants,
+  useCreateAccountTenant,
+  useMe,
+  useTenantAuditLogs,
+  useTenantPortalSummary,
+} from "./hooks/account";
+export { useDemoAuthPresets, useSignIn, useSignUp } from "./hooks/auth";
+export {
+  useAdvanceOfficeFileStage,
+  useArchiveOfficeFile,
+  useCreateOfficeFile,
+  useOfficeFile,
+  useOfficeFiles,
+  useUpdateOfficeFile,
+} from "./hooks/office-files";
+export {
+  useArchiveOfficeExpense,
+  useCreateOfficeExpense,
+  useCreateOfficeRequisition,
+  useOfficeExpenses,
+  useOfficeRequisitions,
+  useOfficeWalletTransactions,
+  useOfficeWallets,
+  useTransitionOfficeRequisition,
+  useUpdateOfficeRequisitionAmount,
+} from "./hooks/office-financials";
+export {
+  useArchiveOfficeClient,
+  useCreateOfficeClient,
+  useOfficeClients,
+  useOfficeStaffs,
+  useUpdateOfficeClient,
+  useUpdateOfficeStaff,
+} from "./hooks/office-records";
+export { useOfficeSettings, useUpdateOfficeSettings } from "./hooks/office-settings";
+export {
+  useArchiveTenant,
+  useCreateTenant,
+  useCreateTenantOffice,
+  useDeleteTenant,
+  useTenantOffices,
+  useTenants,
+  useUpdateTenant,
+  type TenantOfficesResult,
+  type TenantOfficesState,
+} from "./hooks/platform-tenants";
+export {
+  useCreatePlan,
+  useDeletePlan,
+  usePlanTenants,
+  useResetPlans,
+  useSubscriptionPlans,
+  useUpdatePlan,
+  type PlanTenantsResult,
+  type PlanTenantsState,
+} from "./hooks/subscription-plans";
+export { useClearRenamedOfficeFields, useOfficeConfig } from "./hooks/office-config";
+export { clearRenamedOfficeFields, getOfficeConfig } from "./endpoints/office-config";
+export {
+  useCreateWorkflow,
+  useCreateWorkflowFolder,
+  useDeleteWorkflow,
+  useDeleteWorkflowFolder,
+  useOfficeWorkflows,
+  usePublishWorkflow,
+  useRenameWorkflowFolder,
+  useSaveWorkflowGraph,
+  useUpdateWorkflow,
+} from "./hooks/workflows";
+export {
+  useCreateMemberTask,
+  useMemberActivities,
+  useMemberTasks,
+  useMemberWorkspace,
+  useUpdateMemberTaskStatus,
+} from "./hooks/member";
+export { createQueryClient } from "./query-client";

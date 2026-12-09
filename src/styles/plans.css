@@ -1,0 +1,223 @@
+/* Platform → Plans & Entitlements: loading, empty and per-plan tenant states. */
+
+.plans-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-6);
+}
+
+.plans-skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+}
+
+.plans-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-6);
+  background: var(--bg-surface);
+  border: 1px dashed var(--border-default);
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+
+.plans-empty-title {
+  font-size: var(--type-h3-size);
+  line-height: var(--type-h3-lh);
+  font-weight: var(--type-h3-weight);
+  color: var(--text-primary);
+}
+
+.plans-empty-desc {
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-muted);
+}
+
+.plans-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.plans-truncated-note {
+  margin: 0 0 var(--space-4);
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-muted);
+}
+
+/* Tenants Distribution tab */
+
+.plan-tenants {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.plan-tenants-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.plan-tenants-heading {
+  min-width: 0;
+}
+
+.plan-tenants-title {
+  margin: 0;
+  font-size: var(--type-h2-size);
+  line-height: var(--type-h2-lh);
+  font-weight: var(--type-h2-weight);
+  color: var(--text-primary);
+}
+
+.plan-tenants-desc {
+  margin: var(--space-0-5) 0 0;
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-muted);
+}
+
+.plan-tenants-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.plan-tenants-link {
+  height: var(--control-h-sm);
+  font-size: var(--type-sm-size);
+}
+
+.plan-tenants-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+}
+
+.plan-tenants-group-header,
+.plan-tenants-group-identity,
+.plan-tenants-group-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.plan-tenants-group-header {
+  justify-content: space-between;
+}
+
+.plan-tenants-group-identity {
+  min-width: 0;
+}
+
+.plan-tenants-fee {
+  font-size: var(--type-table-size);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.plan-tenants-quota,
+.plan-tenants-count,
+.plan-tenants-owner,
+.plan-tenants-empty,
+.plan-tenants-more {
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-muted);
+}
+
+.plan-tenants-empty,
+.plan-tenants-more {
+  margin: 0;
+}
+
+.plan-tenants-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.plan-tenants-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--type-table-size);
+  line-height: var(--type-table-lh);
+  text-align: left;
+}
+
+.plan-tenants-table th {
+  padding: var(--space-2) var(--space-3);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+}
+
+.plan-tenants-table td {
+  padding: var(--space-2-5) var(--space-3);
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+
+.plan-tenants-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.plan-tenants-name {
+  font-weight: var(--weight-semibold);
+}
+
+.plan-tenants-num,
+.plan-tenants-date {
+  font-family: var(--font-mono);
+  font-size: var(--type-mono-size);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Plan editor and delete modal additions */
+
+.plan-form-alert {
+  margin-bottom: var(--space-1);
+}
+
+.plan-price-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.plan-field-error {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--status-danger-text);
+}
+
+@media (max-width: 639px) {
+  .plan-price-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

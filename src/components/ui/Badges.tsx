@@ -1,5 +1,7 @@
 import React from "react";
-import { QrewIcon } from "./Icons";
+import { PageHeader } from "./page-header";
+
+export { EmptyState, type EmptyStateProps } from "./empty-state";
 
 export function StatusBadge({ status }: { status?: string }) {
   const s = (status || "Active").toLowerCase();
@@ -29,14 +31,14 @@ export function RoleBadge({
   color?: string | null;
 }) {
   return (
-    <span className={`badge-role ${level}`} style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+    <span className={`badge-role ${level}`} style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-1-5)" }}>
       {color ? (
         <span
           aria-hidden="true"
           style={{
-            width: "8px",
-            height: "8px",
-            borderRadius: "9999px",
+            width: "var(--space-2)",
+            height: "var(--space-2)",
+            borderRadius: "var(--radius-full)",
             backgroundColor: color,
             flexShrink: 0,
           }}
@@ -56,38 +58,6 @@ export function ActionBadge({ action }: { action: string }) {
   return <span className={`badge-action ${cls}`}>{action}</span>;
 }
 
-export function EmptyState({
-  title = "No records found",
-  description = "There are no items matching this criteria.",
-  action,
-}: {
-  title?: string;
-  description?: string;
-  action?: React.ReactNode;
-}) {
-  return (
-    <div className="empty-state">
-      <div className="empty-icon">
-        <QrewIcon name="info" />
-      </div>
-      <div className="empty-title">{title}</div>
-      <div className="empty-desc">{description}</div>
-      {action ? <div style={{ marginTop: "6px" }}>{action}</div> : null}
-    </div>
-  );
-}
-
 export function BlankTitledPage({ title }: { title: string }) {
-  return (
-    <div className="page-header" style={{ marginBottom: "24px" }}>
-      <div className="page-title-group">
-        <h1
-          className="page-title"
-          style={{ fontSize: "24px", fontWeight: 700, color: "var(--text-primary)", margin: 0 }}
-        >
-          {title}
-        </h1>
-      </div>
-    </div>
-  );
+  return <PageHeader title={title} />;
 }

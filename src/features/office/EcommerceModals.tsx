@@ -26,6 +26,7 @@ import {
   StockHistoryTable,
 } from "./EcommerceShared";
 import { useEcommerceStore } from "./useEcommerceStore";
+import { SEED_IDS } from "@/lib/seed-ids";
 
 const PRODUCT_CATEGORIES = [
   "Food & Beverage",
@@ -1675,7 +1676,7 @@ function CreateOrderModalContent({ officeId }: { officeId: string }) {
   );
 }
 
-export function useEcommerceModals(officeId = "off_ctg_port") {
+export function useEcommerceModals(officeId: string = SEED_IDS.office.chittagong) {
   const { state } = useEcommerceStore();
   const { store } = useQrewStore();
   const { openModal, closeModal } = useUiFeedback();

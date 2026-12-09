@@ -1,0 +1,220 @@
+.userProfileMenu {
+  position: relative;
+}
+
+.userProfileTrigger,
+.userProfileTrigger:global(.qrew-ui-btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: auto;
+  padding: var(--space-0-5);
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background-color: transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.userProfileTrigger:hover:not(:disabled),
+.userProfileTrigger.active,
+.userProfileTrigger:global(.qrew-ui-btn):hover:not(:disabled) {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.userProfileTrigger:hover .userAvatar {
+  box-shadow: var(--shadow-sm);
+}
+
+.userProfileTrigger .userMeta,
+.userProfileTrigger > svg {
+  display: none;
+}
+
+.userAvatar {
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+  border-radius: var(--radius-sm);
+  background-color: var(--local-user-avatar-bg, var(--brand-dark));
+  color: var(--text-on-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--type-sm-size);
+  font-weight: var(--weight-semibold);
+  overflow: hidden;
+  transition: box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.userAvatarPhoto {
+  background-color: transparent;
+}
+
+.userAvatarImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  display: block;
+}
+
+.userMeta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.userName {
+  font-size: var(--type-table-size);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  line-height: var(--type-label-lh);
+}
+
+.userRoleTag {
+  font-size: var(--type-label-size);
+  color: var(--text-link);
+  font-weight: var(--weight-medium);
+  transition: color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.dropdownMenu {
+  position: absolute;
+  top: calc(100% + var(--space-1-5));
+  right: 0;
+  width: 240px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-1-5);
+  display: none;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  z-index: var(--z-dropdown);
+}
+
+.dropdownMenu.show {
+  display: flex;
+  animation: dropdownIn var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+@keyframes dropdownIn {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--space-1) * -1));
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.dropdownHeader {
+  padding: var(--space-2-5) var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius-sm);
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.dropdownHeaderClickable {
+  cursor: pointer;
+}
+
+.dropdownHeader:hover {
+  background-color: var(--bg-subtle);
+}
+
+.dropdownUserTitle {
+  font-size: var(--type-table-size);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.dropdownUserEmail {
+  font-size: var(--type-sm-size);
+  color: var(--text-muted);
+}
+
+.dropdownUserRole {
+  font-size: var(--type-label-size);
+  color: var(--text-link);
+  font-weight: var(--weight-semibold);
+  margin-top: var(--space-0-5);
+  transition: color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.dropdownItem,
+.dropdownItem:global(.qrew-ui-btn) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  height: auto;
+  gap: var(--space-2-5);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--type-table-size);
+  font-weight: var(--weight-regular);
+  color: var(--text-primary);
+  background-color: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.dropdownItem:hover:not(:disabled),
+.dropdownItem:global(.qrew-ui-btn):hover:not(:disabled) {
+  background-color: var(--bg-subtle);
+  color: var(--text-link);
+}
+
+.dropdownItem.danger:hover:not(:disabled),
+.dropdownItem.danger:global(.qrew-ui-btn):hover:not(:disabled) {
+  background-color: var(--status-danger-bg);
+  color: var(--status-danger-text);
+}
+
+@media (max-width: 768px) {
+  .userMeta {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .dropdownMenu {
+    right: var(--space-1);
+    width: min(230px, calc(100vw - var(--space-3)));
+    max-width: calc(100vw - var(--space-3));
+  }
+
+  .userAvatar {
+    width: var(--control-h-sm);
+    height: var(--control-h-sm);
+    font-size: var(--type-label-size);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .userProfileTrigger,
+  .userAvatar,
+  .userRoleTag,
+  .dropdownHeader,
+  .dropdownUserRole,
+  .dropdownItem {
+    transition: none;
+  }
+
+  .dropdownMenu.show {
+    animation: none;
+  }
+}

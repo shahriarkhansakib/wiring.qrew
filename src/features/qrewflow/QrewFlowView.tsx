@@ -11,26 +11,28 @@ import {
   ArrowLeft,
   Check,
   CircleHelp,
-  Copy,
   Download,
   FileUp,
   HelpCircle,
-  Pencil,
   Play,
   Plus,
   Redo2,
   Rocket,
   Settings2,
   ShieldCheck,
-  Trash2,
   Undo2,
   Workflow,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useOfficeWorkflows } from "@/api";
+import { SEED_IDS } from "@/lib/seed-ids";
+import { uuidV7 } from "@/lib/uuid-v7";
 import { useQrewTheme } from "@/components/providers/QrewThemeProvider";
 import { useAppShell } from "@/components/shell/AppShell";
 import WorkflowCanvas from "@/features/qrewflow/components/WorkflowCanvas";
 import WorkflowPreviewModal from "@/features/qrewflow/components/WorkflowPreviewModal";
+import { WorkflowsTableView } from "@/features/qrewflow/components/WorkflowsTableView";
+import { dtoToWorkspace } from "@/features/qrewflow/lib/mappers";
 import {
   deserializeWorkspace,
   initialWorkspace,
@@ -55,8 +57,9 @@ type CanvasSnapshot = Pick<WorkflowFile, "nodes" | "edges">;
 type CanvasHistory = { past: CanvasSnapshot[]; future: CanvasSnapshot[] };
 type CanvasDragSnapshot = { workflowId: string; snapshot: CanvasSnapshot };
 
-function createId(prefix: string) {
-  return `${prefix}-${crypto.randomUUID()}`;
+function createId(_prefix: string) {
+  void _prefix;
+  return uuidV7();
 }
 
 function formatLastUpdated(value?: string) {
@@ -126,16 +129,38 @@ function newWorkflow(id: string, name: string, folderId: string): WorkflowFile {
   };
 }
 
-export function QrewFlowView() {
+export function QrewFlowView({ officeId = SEED_IDS.office.chittagong }: { officeId?: string }) {
   const { theme: qrewTheme } = useQrewTheme();
   const { setStudioMode } = useAppShell();
   const theme: "light" | "dark" = qrewTheme.resolvedMode === "dark" ? "dark" : "light";
+  const workflowsQuery = useOfficeWorkflows(officeId);
 
-  const [workspace, setWorkspace] = useState<WorkflowWorkspace>(initialWorkspace);
-  const [activeWorkflowId, setActiveWorkflowId] = useState(initialWorkspace.workflows[0]?.id ?? "");
+  const [draftWorkspace, setDraftWorkspace] = useState<WorkflowWorkspace | null>(null);
+  const workspace = useMemo(
+    () => draftWorkspace ?? (workflowsQuery.data ? dtoToWorkspace(workflowsQuery.data) : initialWorkspace),
+    [draftWorkspace, workflowsQuery.data],
+  );
+  const setWorkspace = useCallback(
+    (updater: WorkflowWorkspace | ((prev: WorkflowWorkspace) => WorkflowWorkspace)) => {
+      setDraftWorkspace((prev) => {
+        const base = prev ?? (workflowsQuery.data ? dtoToWorkspace(workflowsQuery.data) : initialWorkspace);
+        return typeof updater === "function" ? updater(base) : updater;
+      });
+    },
+    [workflowsQuery.data],
+  );
+  const [selectedWorkflowId, setSelectedWorkflowId] = useState("");
+  const activeWorkflowId = useMemo(
+    () =>
+      workspace.workflows.some((w) => w.id === selectedWorkflowId)
+        ? selectedWorkflowId
+        : (workspace.workflows[0]?.id ?? ""),
+    [selectedWorkflowId, workspace.workflows],
+  );
+  const setActiveWorkflowId = setSelectedWorkflowId;
   const [view, setView] = useState<"table" | "editor">("table");
   const [selection, setSelection] = useState<string | null>(null);
-  const [hydrated, setHydrated] = useState(false);
+  const hydrated = !workflowsQuery.isPending;
   const [notice, setNotice] = useState<{ kind: "success" | "error" | "info"; text: string } | null>(null);
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -162,36 +187,7 @@ export function QrewFlowView() {
     });
   }, [activeWorkflowId, historyRevision]);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      try {
-        const saved =
-          window.localStorage.getItem(STORAGE_KEY) ??
-          window.localStorage.getItem(LEGACY_STORAGE_KEY);
-        if (saved) {
-          const parsed = deserializeWorkspace(JSON.parse(saved));
-          if (parsed.workflows.length) {
-            setWorkspace(parsed);
-            setActiveWorkflowId(parsed.workflows[0].id);
-          }
-        } else {
-          setWorkspace((current) => ({
-            ...current,
-            workflows: current.workflows.map((workflow) => ({
-              ...workflow,
-              updatedAt: workflow.updatedAt ?? new Date().toISOString(),
-            })),
-          }));
-        }
-      } catch (error) {
-        console.error("Could not restore the saved workflow workspace.", error);
-        setNotice({ kind: "error", text: "Saved workspace could not be loaded. The demo workspace is ready." });
-      } finally {
-        setHydrated(true);
-      }
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, []);
+
 
   useEffect(() => {
     if (!hydrated) return;
@@ -235,7 +231,7 @@ export function QrewFlowView() {
           : workflow,
       ),
     }));
-  }, [activeWorkflowId]);
+  }, [activeWorkflowId, setWorkspace]);
 
   const recordCanvasHistory = useCallback((workflowId: string, snapshot: CanvasSnapshot) => {
     let history = historyRef.current.get(workflowId);
@@ -448,6 +444,30 @@ export function QrewFlowView() {
     onEdgesChange(new EdgeChangeset([{ id: edgeId, type: "remove" }]));
     setSelection(null);
   }, [onEdgesChange]);
+
+  const updateEdgeLabel = useCallback((edgeId: string, label: string) => {
+    const trimmed = label.trim();
+    if (!trimmed) return;
+    pushCanvasHistory();
+    updateActiveWorkflow((workflow) => ({
+      ...workflow,
+      published: false,
+      edges: workflow.edges.map((edge) =>
+        edge.id === edgeId
+          ? {
+              ...edge,
+              data: {
+                triggerType: "manual",
+                allowedRoles: ["tenant_owner", "office_manager", "staff"],
+                event: "",
+                ...edge.data,
+                label: trimmed,
+              },
+            }
+          : edge,
+      ),
+    }));
+  }, [pushCanvasHistory, updateActiveWorkflow]);
 
   const insertNodeOnEdge = useCallback((edgeId: string) => {
     const edge = edges.find((item) => item.id === edgeId);
@@ -811,113 +831,18 @@ export function QrewFlowView() {
       </header>
 
       {view === "table" ? (
-        <section className="min-h-0 flex-1 overflow-y-auto bg-slate-50 px-5 py-8">
-          <div className="mx-auto max-w-6xl">
-            <div className="mb-6">
-              <div>
-                <h1 className="text-xl font-bold tracking-tight text-slate-900">Workflows</h1>
-                <p className="mt-1 text-[12px] text-slate-500">Manage lifecycle workflows and open a graph to edit it.</p>
-              </div>
-            </div>
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[650px] border-collapse text-left">
-                  <thead>
-                    <tr className="border-b border-slate-100 bg-slate-50/80 text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">
-                      <th scope="col" className="px-5 py-3">Workflow</th>
-                      <th scope="col" className="px-4 py-3">Status</th>
-                      <th scope="col" className="px-4 py-3">Last updated</th>
-                      <th scope="col" className="px-4 py-3">States</th>
-                      <th scope="col" className="px-4 py-3 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {workspace.workflows.map((workflow) => (
-                      <tr
-                        key={workflow.id}
-                        tabIndex={0}
-                        aria-label={`Open ${workflow.name}`}
-                        onClick={() => openWorkflow(workflow.id)}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter" || event.key === " ") {
-                            event.preventDefault();
-                            openWorkflow(workflow.id);
-                          }
-                        }}
-                        className="group cursor-pointer transition-colors hover:bg-blue-50/40 focus:bg-blue-50/50 focus:outline-none"
-                      >
-                        <th scope="row" className="px-5 py-4 text-left">
-                          <span className="block text-[12px] font-semibold text-slate-800">{workflow.name}</span>
-                          <span className="mt-1 block text-[10px] text-slate-400">
-                            {folders.find((folder) => folder.id === workflow.folderId)?.name ?? "Workspace"}
-                          </span>
-                        </th>
-                        <td className="px-4 py-4">
-                          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold ${workflow.published ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
-                            <span className={`h-1.5 w-1.5 rounded-full ${workflow.published ? "bg-emerald-500" : "bg-amber-500"}`} />
-                            {workflow.published ? "Published" : "Draft"}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4 text-[11px] text-slate-500">{formatLastUpdated(workflow.updatedAt)}</td>
-                        <td className="px-4 py-4 text-[11px] text-slate-500">{workflow.nodes.length}</td>
-                        <td className="px-4 py-4">
-                          <div className="flex justify-end gap-1">
-                            <button
-                              type="button"
-                              title="Rename workflow"
-                              aria-label={`Rename ${workflow.name}`}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                const name = window.prompt("Rename workflow", workflow.name)?.trim();
-                                if (name) renameWorkflow(workflow.id, name);
-                              }}
-                              className="icon-button"
-                            >
-                              <Pencil size={14} />
-                            </button>
-                            <button
-                              type="button"
-                              title="Duplicate workflow"
-                              aria-label={`Duplicate ${workflow.name}`}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                duplicateWorkflow(workflow.id);
-                              }}
-                              className="icon-button"
-                            >
-                              <Copy size={14} />
-                            </button>
-                            <button
-                              type="button"
-                              title="Delete workflow"
-                              aria-label={`Delete ${workflow.name}`}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                deleteWorkflow(workflow.id);
-                              }}
-                              className="icon-button hover:text-rose-600"
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                    {workspace.workflows.length === 0 && (
-                      <tr>
-                        <td colSpan={5} className="px-5 py-14 text-center">
-                          <Workflow size={24} className="mx-auto text-slate-300" />
-                          <p className="mt-3 text-[12px] font-semibold text-slate-600">No workflows yet</p>
-                          <p className="mt-1 text-[10px] text-slate-400">Create a workflow to start designing a lifecycle.</p>
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </section>
+        <WorkflowsTableView
+          workflows={workspace.workflows}
+          folders={folders}
+          isLoading={workflowsQuery.isPending}
+          errorMessage={workflowsQuery.error ? "Could not load office workflows." : null}
+          onRetry={() => void workflowsQuery.refetch()}
+          onOpenWorkflow={openWorkflow}
+          onRenameWorkflow={renameWorkflow}
+          onDuplicateWorkflow={duplicateWorkflow}
+          onDeleteWorkflow={deleteWorkflow}
+          formatLastUpdated={formatLastUpdated}
+        />
       ) : (
         <section className="grid min-h-0 flex-1 grid-cols-1">
           <div className="relative min-h-0 min-w-0 bg-[#f7f8fb]">
@@ -944,6 +869,7 @@ export function QrewFlowView() {
                 onAddState={addStateAtPosition}
                 onRegisterAddState={registerAddState}
                 onDeleteEdge={deleteEdge}
+                onUpdateEdgeLabel={updateEdgeLabel}
                 onDeleteNode={(id) => {
                   onNodesChange(new NodeChangeset([{ id, type: "remove" }]));
                   setSelection(null);

@@ -6,17 +6,32 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
-    "test": "vitest run"
+    "lint": "node scripts/check-eslint-inline-config.mjs && eslint",
+    "lint:prune": "eslint --prune-suppressions",
+    "lint:css": "node scripts/check-global-styles.mjs && node scripts/stylelint-baseline.mjs",
+    "lint:css:baseline": "node scripts/stylelint-baseline.mjs --update",
+    "check:css-modules": "node scripts/check-css-module-keys.mjs",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:scripts": "vitest run --config scripts/vitest.config.mjs",
+    "test:smoke": "node scripts/smoke-render.mjs",
+    "agents:sync": "node scripts/sync-agent-config.mjs",
+    "agents:check": "node scripts/sync-agent-config.mjs --check && node scripts/check-feature-docs.mjs",
+    "check:size": "node scripts/file-size-budget.mjs",
+    "check:contracts": "node scripts/check-contracts.mjs"
   },
   "dependencies": {
+    "@tanstack/react-query": "5.108.4",
     "@xyflow/react": "13.0.3",
     "lucide-react": "1.78.0",
+    "msw": "2.15.0",
     "next": "16.4.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
+    "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
@@ -25,9 +40,16 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "playwright-core": "^1.65.1",
+    "stylelint": "^18.2.0",
+    "stylelint-declaration-strict-value": "^1.13.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.1"
   },
-  "packageManager": "pnpm@12.21.0"
+  "packageManager": "pnpm@12.21.0",
+  "msw": {
+    "workerDirectory": [
+      "public"
+    ]
+  }
 }

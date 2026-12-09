@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
+import { SEED_IDS } from "@/lib/seed-ids";
 
 export function CreateDeptTaskModalContent({
   deptId,
@@ -19,7 +20,7 @@ export function CreateDeptTaskModalContent({
   const [category, setCategory] = useState("Inspection");
   const [priority, setPriority] = useState("Normal");
   const [dueTime, setDueTime] = useState("03:00 PM");
-  const [assigneeId, setAssigneeId] = useState(members[0]?.userId || "usr_nusrat");
+  const [assigneeId, setAssigneeId] = useState(members[0]?.userId || SEED_IDS.user.nusrat);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleSubmit = (e?: React.FormEvent) => {
@@ -131,7 +132,7 @@ export function CreateDeptTaskModalContent({
                 onChange={(e) => setAssigneeId(e.target.value)}
               >
                 {members.length === 0 ? (
-                  <option value="usr_nusrat">Default Staff</option>
+                  <option value={SEED_IDS.user.nusrat}>Default Staff</option>
                 ) : (
                   members.map((m) => (
                     <option key={m.userId} value={m.userId}>

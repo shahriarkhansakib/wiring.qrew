@@ -11,8 +11,8 @@ Platform → Tenant → Office → Department → Member
 | Level | Owns | Key Workspaces |
 |---|---|---|
 | **Platform / Super Admin** | Tenants (CRUD, suspend, restore, delete), platform access, permission catalog, platform settings, per-tenant Theme Packages | `/platform/*`, `/super-admin/*` |
-| **Tenant / Tenant Super Admin** | Branch offices (CRUD), tenant member pool, tenant roles, company profile, domain & plan settings | `/tenant/[tenantId]/*`, `/tenant-super-admin/[tenantId]/*` |
-| **Office / Office Admin / Office Config** | Branch dashboard, invoice template studio (DAG formula engine + file details grid), role permissions, staff management | `/office/[tenantId]/[officeId]/*`, `/office-admin/...`, `/office-config/...` |
+| **Tenant / Tenant Super Admin** | Branch offices (CRUD), tenant member pool, tenant roles, company profile, domain & plan settings | `/tenant/[tenantSlug]/*`, `/tenant-super-admin/[tenantSlug]/*` |
+| **Office / Office Admin / Office Config** | Branch dashboard, invoice template studio (DAG formula engine + file details grid), role permissions, staff management | `/office/[tenantSlug]/[officeSlug]/*`, `/office-admin/...`, `/office-config/...` |
 | **Department** | Department KPIs, staff roster, operational task queue | `/department/[deptId]/*` |
 | **Member** | Personal schedule, assigned duties, shift details, team contacts, activity feed | `/member/[userId]/*` |
 | **UI Components** | Interactive component showcase & filterable/resizable expense data table | `/ui-components/*` |

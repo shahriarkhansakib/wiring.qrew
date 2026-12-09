@@ -1,13 +1,14 @@
 import React, { Suspense } from "react";
 import { RouteSuspenseFallback } from "@/components/shell/RouteSuspenseFallback";
 import { MemberView } from "@/features/member/MemberView";
+import { SEED_IDS } from "@/lib/seed-ids";
 
 const STATIC_MEMBER_IDS = [
-  "usr_nusrat",
-  "usr_sakib",
-  "usr_rafiq",
-  "usr_jack",
-  "usr_tanvir",
+  SEED_IDS.user.nusrat,
+  SEED_IDS.user.sakib,
+  SEED_IDS.user.rafiq,
+  SEED_IDS.user.jack,
+  SEED_IDS.user.tanvir,
 ];
 
 export function generateStaticParams() {

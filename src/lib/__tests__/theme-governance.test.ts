@@ -27,6 +27,7 @@ import {
   parseCssColor,
   resolveThemeForPath,
 } from "@/theme";
+import { SEED_IDS } from "@/lib/seed-ids";
 
 function createTestStore() {
   return new DataStore({
@@ -40,8 +41,8 @@ function createTestStore() {
 
 describe("Theme governance: per-tenant Theme Packages & personal override isolation", () => {
   it("resolves plan-default checkboxes and Super Admin permanent/temporary overrides", () => {
-    const enterprise = { id: "ten_sst", plan: "Enterprise" };
-    const professional = { id: "ten_apex", plan: "Professional" };
+    const enterprise = { id: SEED_IDS.tenant.sst, plan: "Enterprise" };
+    const professional = { id: SEED_IDS.tenant.apex, plan: "Professional" };
     const starter = { id: "ten_basic", plan: "Starter" };
 
     expect(getPlanDefaultThemeFeatures(enterprise.plan)).toMatchObject({
@@ -98,8 +99,8 @@ describe("Theme governance: per-tenant Theme Packages & personal override isolat
 
   it("isolates delivered Theme Packages between tenants and Qrew Internal", () => {
     const store = createTestStore();
-    const sst = store.getTenantById("ten_sst")!;
-    const apex = store.getTenantById("ten_apex")!;
+    const sst = store.getTenantById(SEED_IDS.tenant.sst)!;
+    const apex = store.getTenantById(SEED_IDS.tenant.apex)!;
     const adminConfig = getDefaultAdminThemeConfig();
 
     const sstCraftedPreset = {
@@ -126,7 +127,7 @@ describe("Theme governance: per-tenant Theme Packages & personal override isolat
 
     // SST package bundles ONLY its selected presets, while live Qrew workspaces keep their own colors
     const sstGov = resolveQrewThemeGovernance({
-      pathname: "/office/ten_sst/off_ctg_port/dashboard",
+      pathname: "/office/sst/chittagong-store/dashboard",
       activeTenant: sst,
       adminConfig,
       personalStore,
@@ -141,7 +142,7 @@ describe("Theme governance: per-tenant Theme Packages & personal override isolat
 
     // Tenant and Office Admin routes under SST also retain their own Qrew workspace colors
     const sstTenantGov = resolveQrewThemeGovernance({
-      pathname: "/tenant/ten_sst/overview",
+      pathname: "/tenant/sst/overview",
       activeTenant: sst,
       adminConfig,
       personalStore,
@@ -150,7 +151,7 @@ describe("Theme governance: per-tenant Theme Packages & personal override isolat
     expect(sstTenantGov.inheritedMode).toBe("auto");
 
     const sstOfficeAdminGov = resolveQrewThemeGovernance({
-      pathname: "/office-admin/ten_sst/off_ctg_port/overview",
+      pathname: "/office-admin/sst/chittagong-store/overview",
       activeTenant: sst,
       adminConfig,
       personalStore,
@@ -160,7 +161,7 @@ describe("Theme governance: per-tenant Theme Packages & personal override isolat
 
     // Apex Logistics does NOT see SST's crafted preset or SST's dark default
     const apexGov = resolveQrewThemeGovernance({
-      pathname: "/tenant/ten_apex/overview",
+      pathname: "/tenant/apex/overview",
       activeTenant: apex,
       adminConfig,
       personalStore,
@@ -183,7 +184,7 @@ describe("Theme governance: per-tenant Theme Packages & personal override isolat
 
     // Office Config stays isolated on Qrew Internal's Plum preset even for SST routes
     const officeConfigGov = resolveQrewThemeGovernance({
-      pathname: "/office-config/ten_sst/off_ctg_port/overview",
+      pathname: "/office-config/sst/chittagong-store/overview",
       activeTenant: null,
       adminConfig,
       personalStore,
@@ -196,8 +197,8 @@ describe("Theme governance: per-tenant Theme Packages & personal override isolat
 
   it("isolates personal overrides per tenant and enforces package feature checkboxes", () => {
     const store = createTestStore();
-    const sst = store.getTenantById("ten_sst")!;
-    const apex = store.getTenantById("ten_apex")!;
+    const sst = store.getTenantById(SEED_IDS.tenant.sst)!;
+    const apex = store.getTenantById(SEED_IDS.tenant.apex)!;
     const adminConfig = getDefaultAdminThemeConfig();
 
     const sstPkg = createDefaultThemePackage(sst.id, sst.plan);
@@ -213,14 +214,14 @@ describe("Theme governance: per-tenant Theme Packages & personal override isolat
 
     // 1. Personal override applies inside SST when SST checkboxes allow it
     const sstPersonalGov = resolveQrewThemeGovernance({
-      pathname: "/office/ten_sst/off_ctg_port/dashboard",
+      pathname: "/office/sst/chittagong-store/dashboard",
       activeTenant: sst,
       adminConfig,
       personalStore,
     });
     expect(sstPersonalGov.isPersonalOverrideApplied).toBe(true);
     const resolvedSstPersonal = resolveThemeForPath({
-      pathname: "/office/ten_sst/off_ctg_port/dashboard",
+      pathname: "/office/sst/chittagong-store/dashboard",
       state: sstPersonalGov.controlledState,
       systemPrefersDark: false,
       provisionedPresetsOverride: sstPersonalGov.bundledPresets,
@@ -235,7 +236,7 @@ describe("Theme governance: per-tenant Theme Packages & personal override isolat
     // 2. SST personal preset override does NOT leak into Apex or Super Admin
     //    (while personal globalMode stays synced across all routes)
     const apexGov = resolveQrewThemeGovernance({
-      pathname: "/tenant/ten_apex/overview",
+      pathname: "/tenant/apex/overview",
       activeTenant: apex,
       adminConfig,
       personalStore,
@@ -261,14 +262,14 @@ describe("Theme governance: per-tenant Theme Packages & personal override isolat
     };
 
     const sstLockedGov = resolveQrewThemeGovernance({
-      pathname: "/office/ten_sst/off_ctg_port/dashboard",
+      pathname: "/office/sst/chittagong-store/dashboard",
       activeTenant: sst,
       adminConfig,
       personalStore,
     });
     expect(sstLockedGov.hasPersonalPresetOrRuleOverride).toBe(false);
     const resolvedLocked = resolveThemeForPath({
-      pathname: "/office/ten_sst/off_ctg_port/dashboard",
+      pathname: "/office/sst/chittagong-store/dashboard",
       state: sstLockedGov.controlledState,
       systemPrefersDark: false,
       provisionedPresetsOverride: sstLockedGov.bundledPresets,
@@ -292,38 +293,38 @@ describe("Theme governance: per-tenant Theme Packages & personal override isolat
       resolveActiveTenantIdFromRoute("/super-admin/theme-settings", "", null, null, store)
     ).toBeNull();
     expect(
-      resolveActiveTenantIdFromRoute("/office-config/ten_sst/off_ctg_port/overview", "", null, null, store)
+      resolveActiveTenantIdFromRoute("/office-config/sst/chittagong-store/overview", "", null, null, store)
     ).toBeNull();
     expect(
-      resolveActiveTenantIdFromRoute("/profile", "?tab=appearance&ws=office-config&tenantId=ten_sst", null, null, store)
+      resolveActiveTenantIdFromRoute("/profile", `?tab=appearance&ws=office-config&tenantId=${SEED_IDS.tenant.sst}`, null, null, store)
     ).toBeNull();
     expect(
-      resolveActiveTenantIdFromRoute("/tenant/ten_apex/overview", "", null, null, store)
-    ).toBe("ten_apex");
+      resolveActiveTenantIdFromRoute("/tenant/apex/overview", "", null, null, store)
+    ).toBe(SEED_IDS.tenant.apex);
     expect(
-      resolveActiveTenantIdFromRoute("/department/dept_ctg_ops/overview", "", null, null, store)
-    ).toBe("ten_sst");
+      resolveActiveTenantIdFromRoute(`/department/${SEED_IDS.department.chittagongOps}/overview`, "", null, null, store)
+    ).toBe(SEED_IDS.tenant.sst);
     expect(
-      resolveActiveTenantIdFromRoute("/member/usr_nusrat/overview", "", null, null, store)
-    ).toBe("ten_sst");
+      resolveActiveTenantIdFromRoute(`/member/${SEED_IDS.user.nusrat}/overview`, "", null, null, store)
+    ).toBe(SEED_IDS.tenant.sst);
     expect(
       resolveActiveTenantIdFromRoute(
         "/profile",
-        "?tab=appearance&ws=tenant&tenantId=ten_apex",
+        `?tab=appearance&ws=tenant&tenantId=${SEED_IDS.tenant.apex}`,
         null,
         null,
         store
       )
-    ).toBe("ten_apex");
+    ).toBe(SEED_IDS.tenant.apex);
 
-    expect(getBundledPresetsForPackage(createDefaultThemePackage("ten_sst")).length).toBeGreaterThan(0);
+    expect(getBundledPresetsForPackage(createDefaultThemePackage(SEED_IDS.tenant.sst)).length).toBeGreaterThan(0);
     expect(getWorkspacePageTitle("super-admin", "theme-settings")).toBeNull();
     expect(routes.superAdmin("theme-settings")).toBe("/super-admin/theme-settings");
   });
 
   it("enforces uniform System / Light / Dark mode across all routes regardless of workspace rules", () => {
     const store = createTestStore();
-    const sst = store.getTenantById("ten_sst")!;
+    const sst = store.getTenantById(SEED_IDS.tenant.sst)!;
     const adminConfig = getDefaultAdminThemeConfig();
     const personalStore = getDefaultPersonalThemeStore();
 
@@ -352,10 +353,10 @@ describe("Theme governance: per-tenant Theme Packages & personal override isolat
       { pathname: "/", tenant: null },
       { pathname: "/platform/overview", tenant: null },
       { pathname: "/super-admin/theme-settings", tenant: null },
-      { pathname: "/tenant-landing/ten_sst", tenant: sst },
-      { pathname: "/tenant/ten_sst/overview", tenant: sst },
-      { pathname: "/office/ten_sst/off_ctg_port/dashboard", tenant: sst },
-      { pathname: "/office-config/ten_sst/off_ctg_port/overview", tenant: null },
+      { pathname: "/tenant-landing/sst", tenant: sst },
+      { pathname: "/tenant/sst/overview", tenant: sst },
+      { pathname: "/office/sst/chittagong-store/dashboard", tenant: sst },
+      { pathname: "/office-config/sst/chittagong-store/overview", tenant: null },
     ];
 
     // System ("auto") follows OS preference on every route

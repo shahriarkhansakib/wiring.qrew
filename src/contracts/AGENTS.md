@@ -1,0 +1,274 @@
+# API contracts (`src/contracts/`)
+
+Zod 4 schemas for every request and response the app exchanges with `/api/v1`. They are the
+API spec the backend team builds from: the client (`src/api/`) parses every response with
+them, and the mock backend (`src/mocks/`) validates every request with them.
+
+**Contract changes need the code owner's review** (`.github/CODEOWNERS`; the same applies to
+`src/mocks/`).
+
+## Source of truth
+
+| Folder | What | Rule |
+| :--- | :--- | :--- |
+| [`qrew1/`](qrew1) | Copied **verbatim** from qrew1 `packages/contracts/src` (`@qrew/contracts`) | What qrew1 implements today, so `NEXT_PUBLIC_API_MODE=http` keeps working. **Never edit by hand** (a should-fix in review); see "Contract lifecycle". |
+| [`proposed/`](proposed) | What the UI needs beyond qrew1, written here first | Only additive (`.extend()` a copied schema, or a new schema or endpoint). Listed in the table below. |
+
+- **qrew1 source commit:** `ad5229128717f59f8e0faf47c1138816d75e251e` (`shahriarkhansakib/qrew1`, zod `4.6.7`).
+- Each copied file's header names its source file, the commit and which exports it copies. The
+  only change allowed in a copy: relative imports drop qrew1's `.js` suffix.
+- The rule for every screen: **copied schemas are never edited; UI needs beyond qrew1 go into
+  clearly marked proposed additions.** A proposed schema extends the copied one, so a qrew1
+  response stays valid against both (a test checks this for the tenant list).
+
+## Contract lifecycle
+
+Contracts are designed in this repository, then adopted by qrew1.
+
+1. **Design in `proposed/`.** A new contract, and a change to an existing qrew1 endpoint, both
+   start there. Never edit `qrew1/` for them.
+2. **Name the upstream issue.** The file's leading comment has
+   `// @upstream shahriarkhansakib/qrew1#N`, or `// @upstream pending` while no qrew1 issue
+   exists yet. `pnpm check:contracts` fails without it.
+3. **Move on adoption.** Once qrew1 implements it, copy qrew1's file into `qrew1/` and delete the
+   proposed one, in one PR ("Re-syncing from qrew1" below).
+
+Nothing in CI compares `qrew1/` with qrew1, so keeping it a faithful copy is up to review.
+
+## Copied from qrew1
+
+| Export | qrew1 file | Used by |
+| :--- | :--- | :--- |
+| `ApiErrorSchema`, `ApiErrorDetailSchema`, `UuidSchema`, `UuidV7Schema`, `PaginationQuerySchema`, `PaginationMetaSchema`, `createPaginatedResponseSchema`, `HealthResponseSchema` | `common.ts` (whole file) | error envelope, ids, future paginated lists |
+| `AuthenticatedUserDtoSchema`, `SessionResponseDtoSchema` | `auth.ts` (whole file) | current authenticated account holder & MFA status (`GET /api/v1/me`) |
+| `AuditScopeTypeSchema`, `AuditLogDtoSchema`, `AuditLogQuerySchema` | `authz.ts` | tenant audit logs (`GET /api/v1/tenants/{tenantId}/audit-logs`) |
+| `PlatformTenantSummaryDtoSchema` | `platform.ts` | base of the tenant list item (also the plan's tenants) |
+| `SlugSchema`, `CreateTenantRequestSchema`, `TenantDtoSchema`, `TenantWithRoleDtoSchema`, `OfficeDtoSchema`, `TenantPortalSummaryDtoSchema` | `tenancy.ts` | account-hub tenant list/create, portal slug redirect, and office base item |
+
+## Proposed changes to qrew1
+
+Proposed upstream in [qrew1#9](https://github.com/shahriarkhansakib/qrew1/issues/9) (tenants) and [qrew1#10](https://github.com/shahriarkhansakib/qrew1/issues/10) (subscription plans).
+
+| Schema or endpoint | Why the UI needs it | Status |
+| :--- | :--- | :--- |
+| Paginate `GET /api/v1/platform/tenants` (`{ items, meta }`) | The tenant list grows with every customer. | Proposed. The prototype keeps qrew1's bare array until qrew1 decides. |
+| `PlatformTenantListItemDtoSchema` = summary + `ownerName`, `planKey`, `lifecycleStatus` ([proposed/platform-tenants.ts](proposed/platform-tenants.ts)) | All Tenants shows the owner (and opens their profile), the plan, and filters by Active / Trial / Expired / Pending / Suspended / Cancelled. qrew1's `status` only has `active` / `suspended`. | Proposed; served by the mock. |
+| `GET /api/v1/platform/tenants/{tenantId}/offices` → `PlatformTenantOfficeDto[]` (`OfficeDto` + `location`, `staffCount`, `lifecycleStatus`) | All Tenants nests each tenant's offices under it, searches office names and locations, and shows suspended offices as Suspended. qrew1's office `status` only has `active` / `archived`. | Proposed; served by the mock. Add `lifecycleStatus` to qrew1#9. |
+| The whole subscription plans API ([proposed/subscription-plans.ts](proposed/subscription-plans.ts), endpoints below) | Plans & Entitlements lists, creates, edits, deletes and resets plans, and shows the tenants on each plan. qrew1 has no plans API. | Proposed; served by the mock. Proposed upstream in [qrew1#10](https://github.com/shahriarkhansakib/qrew1/issues/10). |
+| `CurrencyCodeSchema`, `MinorAmountSchema` ([proposed/currency.ts](proposed/currency.ts)) | Every plan has its own ISO 4217 currency; amounts are integer minor units. | Proposed with the plans API. |
+| Office common primitives, error codes & permission keys ([proposed/office-common.ts](proposed/office-common.ts)) | Shared `officeId` route params, `OFFICE_ERROR_CODES`, `OFFICE_PERMISSION_KEYS`, integer minor-unit amounts, and dynamic `OfficeConfiguredFieldsSchema` driven by `office-sections-config.ts`. | Proposed (`@upstream pending`, Issue #43). |
+| Office Files & QrewFlow stages API ([proposed/office-files.ts](proposed/office-files.ts)) | Files list/create/update/stage-advance/soft-archive with QrewFlow workflow tracking, integer `totalExpensesMinor`, attachments, and invoices. | Proposed (`@upstream pending`, Issue #43). |
+| Office Financials API ([proposed/office-financials.ts](proposed/office-financials.ts)) | Requisitions (`pending -> approved \| rejected`, `approved -> disbursed \| rejected`), Expenses, Wallets (`active` \| `on_leave`), and Wallet Ledger Transactions (`credit` \| `debit`). | Proposed (`@upstream pending`, Issue #43). |
+| Office Clients & Staffs API ([proposed/office-records.ts](proposed/office-records.ts)) | Office Clients (dynamic config `fields`, soft-archive only) and Office Staffs (`walletBalanceMinor` + `currency` + dynamic `fields`). | Proposed (`@upstream pending`, Issue #43). |
+| Office Settings API ([proposed/office-settings.ts](proposed/office-settings.ts)) | `GET` / `PATCH /api/v1/offices/{officeId}/settings` for each office's single ISO 4217 `currency` (prototype defaults to `DEFAULT_PLAN_CURRENCY`; locked once money records exist). | Proposed (`@upstream pending`, Issue #43). |
+| Member workspace API ([proposed/member.ts](proposed/member.ts)) | `MemberWorkspaceDto` (with `TenantPortalSummaryDto` & `OfficeDto` from `qrew1`), `MemberTaskDto`, `MemberActivityDto` (ISO 8601 `createdAt`), and member checklist read/create/toggle endpoints. | Proposed (`@upstream pending`, Issue #80). |
+| Office configured page fields API ([proposed/office-config.ts](proposed/office-config.ts)) | Per-office **published** configured field definitions (`files`, `customers`, `staffs`) from the Configuration Center, never unpublished drafts. | Proposed (`@upstream pending`, Issue #65). |
+| Office Workflows API ([proposed/workflows.ts](proposed/workflows.ts)) | Office-scoped QrewFlow folders, workflow graphs, publish validation (`422 VALIDATION_ERROR` with `details[]`), and immutable published `versions[]` keyed by `workflowVersionId`. | Proposed (`@upstream pending`, Issue #32 / #61). |
+| `AccountTenantItemDtoSchema` (`TenantWithRoleDto` + `plan`, `officeCount`, `memberCount`) ([proposed/account-hub.ts](proposed/account-hub.ts)) | Account Hub's Monitoring modal displays `plan`, `officeCount`, and `memberCount` alongside `TenantWithRoleDto`. `qrew1`'s `TenantWithRoleDto` does not include those summary counters yet. | Proposed (`@upstream pending`, Issue #82). |
+| Auth Sign In, Sign Up & Demo Presets ([proposed/auth.ts](proposed/auth.ts)) | `SignInRequestSchema`, `SignUpRequestSchema`, `AuthSessionResponseDtoSchema` (`SessionResponseDto` + `defaultRedirectPath`), and mock-only `DemoAuthPresetDtoSchema`. `qrew1` handles sign-in/sign-up via Better Auth (`/api/auth/*`) rather than `/api/v1/auth/*` DTOs. | Proposed (`@upstream pending`, Issue #83). |
+
+## Endpoints
+
+| Endpoint | Response | Errors | Permission |
+| :--- | :--- | :--- | :--- |
+| `GET /api/v1/platform/tenants` | `PlatformTenantListItemDto[]` (bare array), every tenant in store order | 403 | `platform:tenants:read` |
+| `POST /api/v1/platform/tenants` (proposed) | 201 `PlatformTenantListItemDto` | 422 `VALIDATION_ERROR`, 403, 409 `TENANT_SLUG_CONFLICT` | `platform:tenants:manage` |
+| `PATCH /api/v1/platform/tenants/{tenantId}` (proposed) | 200 `PlatformTenantListItemDto` | 422 `VALIDATION_ERROR`, 403, 404 `TENANT_NOT_FOUND`, 409 `TENANT_SLUG_CONFLICT` | `platform:tenants:manage` |
+| `POST /api/v1/platform/tenants/{tenantId}/archive` (proposed) | 200 `PlatformTenantListItemDto` | 422 `VALIDATION_ERROR`, 403, 404 `TENANT_NOT_FOUND` | `platform:tenants:manage` |
+| `DELETE /api/v1/platform/tenants/{tenantId}` (proposed) | 200 `DeletePlatformTenantResponse` (archive & 0 offices only) | 422 `VALIDATION_ERROR`, 403, 404 `TENANT_NOT_FOUND`, 409 `TENANT_NOT_ARCHIVED` / `TENANT_NOT_EMPTY` | `platform:tenants:manage` |
+| `GET /api/v1/platform/tenants/{tenantId}/offices` (proposed) | `PlatformTenantOfficeDto[]` | 422 `VALIDATION_ERROR` (`tenantId` not a UUIDv7), 403, 404 `TENANT_NOT_FOUND` | `platform:tenants:read` |
+| `POST /api/v1/platform/tenants/{tenantId}/offices` (proposed) | 201 `PlatformTenantOfficeDto` | 422 `VALIDATION_ERROR`, 403, 404 `TENANT_NOT_FOUND`, 409 `TENANT_ARCHIVED` / `OFFICE_SLUG_CONFLICT` | `platform:tenants:manage` |
+
+### Account Hub & Tenant Portal (Issue #82)
+
+| Endpoint | Success | Errors | Permission |
+| :--- | :--- | :--- | :--- |
+| `GET /api/v1/me` (`qrew1`) | 200 `SessionResponseDto` (`{ authenticated: true, user }`) | 401 `UNAUTHORIZED` | authenticated universal session |
+| `GET /api/v1/tenants` (`qrew1` + `AccountTenantItemDto` proposed fields) | 200 `AccountTenantItemDto[]` (bare array) | 401 `UNAUTHORIZED`, 403 `FORBIDDEN` | universal customer user |
+| `POST /api/v1/tenants` (`qrew1` + `AccountTenantItemDto` response) | **201** `AccountTenantItemDto` | 400 (non-JSON), 401 `UNAUTHORIZED`, 403 `FORBIDDEN`, 409 `TENANT_SLUG_TAKEN` (`details[].field = "slug"`), 422 `VALIDATION_ERROR` | universal customer user |
+| `GET /api/v1/t/{tenantSlug}` (`qrew1`) | 200 `TenantPortalSummaryDto` (`{ id, name, slug, status }`) | 422 `VALIDATION_ERROR` (bad slug), 404 `TENANT_NOT_FOUND` | public slug lookup |
+| `GET /api/v1/tenants/{tenantId}/audit-logs?limit` (`qrew1`) | 200 `AuditLogDto[]` (newest first) | 422 `VALIDATION_ERROR`, 401, 403, 404 `TENANT_NOT_FOUND` | `shared.audit.event.read` |
+
+Account Hub rules:
+- **Slug uniqueness:** User-supplied `slug` on `POST /api/v1/tenants` is never auto-suffixed; a clash returns `409 TENANT_SLUG_TAKEN` with `details: [{ field: "slug", message }]`.
+- **Suspended portal redirect:** `GET /api/v1/t/{tenantSlug}` resolves suspended tenants (`status: "suspended"`) as 200 so `/t/[slug]` redirects to `/tenant/{slug}/overview`.
+- **Audit log description:** `AuditLogDto.metadata.description` carries the human-readable event text when present (mock populates it from `AuditLogEntry.description`).
+
+### Auth (`/sign-in` & `/sign-up`, Issue #83)
+
+| Endpoint | Success | Errors | Permission |
+| :--- | :--- | :--- | :--- |
+| `GET /api/v1/auth/demo-presets` (mock only) | 200 `DemoAuthPresetDto[]` | 403, 500 (via `mock_error`) | public in mock mode only |
+| `POST /api/v1/auth/sign-in` (proposed) | 200 `AuthSessionResponseDto` | 400 (non-JSON), 401 `INVALID_CREDENTIALS`, 403, 422 `VALIDATION_ERROR` | public |
+| `POST /api/v1/auth/sign-up` (proposed) | **201** `AuthSessionResponseDto` | 400 (non-JSON), 403, 409 `EMAIL_ALREADY_REGISTERED` (`details[].field = "email"`), 422 `VALIDATION_ERROR` | public |
+
+Auth rules:
+- **Sign-in verification:** Requires trimmed `email` and non-empty `password` (1–128 chars → `422` if blank/invalid); verifies password against mock seed demo accounts or accounts registered via sign-up, returning `401 INVALID_CREDENTIALS` (`"Invalid email or password"`) on unknown email or password mismatch.
+- **Sign-up validation & uniqueness:** Requires `name` (trimmed 2–120 chars), valid `email`, and `password` (8–128 chars); duplicate email (case-insensitive) returns `409 EMAIL_ALREADY_REGISTERED` with `details: [{ field: "email", message }]`.
+- **Demo accounts:** Fictional credentials live exclusively in mock seed data (`src/mocks/demo-credentials.ts`), never in UI components or `http` builds.
+
+### Subscription plans (proposed)
+
+| Endpoint | Success | Errors | Permission |
+| :--- | :--- | :--- | :--- |
+| `GET /api/v1/platform/subscription-plans?page&pageSize` | 200 `{ items: SubscriptionPlanDto[], meta }`, catalog order (built-ins, then custom plans by creation) | 422 (qrew1 pagination: `page` ≥ 1, `pageSize` 1–100), 403 | `platform:plans:read` |
+| `GET /api/v1/platform/subscription-plans/{planId}` | 200 `SubscriptionPlanDto` | 422 (`planId` not a UUIDv7), 403, 404 `PLAN_NOT_FOUND` | `platform:plans:read` |
+| `GET /api/v1/platform/subscription-plans/{planId}/tenants?page&pageSize` | 200 `{ items: PlatformTenantListItemDto[], meta }`, store order | 422, 403, 404 `PLAN_NOT_FOUND` | `platform:plans:read` |
+| `POST /api/v1/platform/subscription-plans` | **201** `SubscriptionPlanDto` | 422 `VALIDATION_ERROR` (one `details[]` per field; 400 for a body that is not JSON), 403, 409 `PLAN_NAME_TAKEN` | `platform:plans:manage` |
+| `PATCH /api/v1/platform/subscription-plans/{planId}` | 200 `SubscriptionPlanDto` | 422 `VALIDATION_ERROR`, 400 `PLAN_BUILT_IN_IMMUTABLE` or a body that is not JSON, 403, 404, 409 `PLAN_NAME_TAKEN` | `platform:plans:manage` |
+| `DELETE /api/v1/platform/subscription-plans/{planId}?reassignTo={planId}` | **204**, no body | 422 (`reassignTo` malformed, unknown or the same plan), 403, 404 (also a second delete), 409 `PLAN_BUILT_IN`, 409 `PLAN_IN_USE` | `platform:plans:manage` |
+| `POST /api/v1/platform/subscription-plans/reset` | 200 `{ items, meta }` (page 1, pageSize 25) | 403 | `platform:plans:manage` |
+
+Plan rules:
+
+- **Money:** `monthlyPriceMinor` and `annualPriceMinor` are integers ≥ 0 in minor units (poisha,
+  cents) of the plan's own `currency` (ISO 4217, from the table in `proposed/currency.ts`; the
+  exponent says how many minor units make one major unit). At most 10^12 minor units
+  (`MAX_MINOR_AMOUNT`). Fractions, negatives, larger amounts, a missing or unknown currency → 422. `annualPriceMinor` is the price **per month** when billed annually.
+  Totals across plans are summed per currency, never converted. No float arithmetic on amounts.
+- **Create:** `name`, `currency` and both prices are required; unknown fields → 422. `name` is
+  trimmed, 1–80 characters; `key` defaults to the name. `tagline` ≤ 160, `badge` ≤ 40,
+  `auditRetention` / `supportSla` ≤ 40, `accentColor` `#RRGGBB` (returned upper case, null = theme
+  default). Omitted text defaults: `tagline` and `badge` "", `auditRetention` "1 Year",
+  `supportSla` "4h Priority". Quotas are integers 1–1,000,000; missing ones default to 10 offices,
+  50 staff, 500 clients, 250 GB, 2,500 invoices a month. Missing or empty `entitlements` give the baseline
+  feature list, all off; at most 50, names 1–80 and unique (case-insensitive). Created plans are
+  custom (`isCustom: true`).
+- **Unique:** no two plans share a name, or a key, ignoring case → 409 `PLAN_NAME_TAKEN` with a
+  `details[]` entry for each clashing field (`name`, `key`).
+- **Update:** every field optional, at least one. Quotas merge; `entitlements` replaces the list.
+  A built-in plan rejects `name` or `key` with 400 `PLAN_BUILT_IN_IMMUTABLE` (one detail per
+  field). Changing `currency` needs both prices in the new currency (422 naming each missing
+  price). Renaming a key moves every tenant on the old key to the new one.
+- **Best Choice:** at most one plan has `isPopular`. Setting it demotes every other plan and clears
+  their "Most Popular" / "Best Choice" badge.
+- **Delete:** built-in → 409 `PLAN_BUILT_IN`. With tenants on the plan and no `reassignTo` → 409
+  `PLAN_IN_USE`, `details: [{ field: 'reassignTo', message: 'N tenants use this plan' }]`. With
+  `reassignTo`, the tenants move to that plan first.
+- **Reset:** restores the built-in set (prices, quotas, entitlements), deletes every custom plan,
+  and moves the tenants of each deleted custom plan to Enterprise. Other tenants keep their plan.
+- **`tenantCount`** counts tenants whose plan key equals the plan's key, ignoring case.
+- Every write adds an audit log entry (`CREATE_` / `UPDATE_` / `DELETE_SUBSCRIPTION_PLAN`,
+  `RESET_SUBSCRIPTION_PLANS`).
+
+### Office workspace (proposed, Issue #43)
+
+**Dynamic Configured Fields (Core Rule):**
+- Per-office field definitions come from `OfficePageConfig.fields` (`src/lib/office-sections-config.ts`, persisted per office in the store/API).
+- Records for **Clients**, **Staffs**, **Files**, and **Financials** each store a fixed core (`id`, `officeId`, timestamps, etc.) plus a dynamic `fields` map (`OfficeConfiguredFieldsSchema`) keyed by the office's `OfficeFieldConfig[]`.
+- `validateOfficeConfiguredFields(fields, pageFieldConfigs, { partial })` / `buildConfiguredFieldsSchema(fieldConfigs)` validate submitted `fields` against the office's config — unknown keys, missing required fields, and wrong value types (`number`, `checkbox`, `email`, `url`, `select` options, `text`/`textarea`/`tel`/`date`) return `422 VALIDATION_ERROR` with one `details[]` entry per failing field (`details: [{ field: "fields.<key>", message }]`).
+- Field editability is governed by the office's page config (`showInForm` / `enabled`) plus the record's edit permission (`office:files:manage`, `office:clients:manage`, `office:staffs:manage`) — there are no separate per-field RBAC keys.
+- No hard-coded office-specific columns (such as `category` or `contactPerson`) live in the contracts.
+
+| Endpoint | Success | Errors | Permission |
+| :--- | :--- | :--- | :--- |
+| `GET /api/v1/offices/{officeId}/config` | 200 `OfficeConfiguredPagesDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office:settings:read` |
+| `POST /api/v1/offices/{officeId}/config/clear-renamed-fields` | 200 `ClearRenamedOfficeFieldsResponse` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office:settings:manage` |
+| `GET /api/v1/offices/{officeId}/settings` | 200 `OfficeSettingsDto` | 403, 404 `OFFICE_NOT_FOUND` | `office:settings:read` |
+| `PATCH /api/v1/offices/{officeId}/settings` | 200 `OfficeSettingsDto` | 422 `VALIDATION_ERROR` (unknown or lowercase currency code), 403, 404 `OFFICE_NOT_FOUND`, 409 `OFFICE_CURRENCY_LOCKED` | `office:settings:manage` |
+| `GET /api/v1/offices/{officeId}/files?page&pageSize&lifecycleStatus&stageKey&clientId&search` | 200 `{ items: OfficeFileDto[], meta }` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office:files:read` |
+| `POST /api/v1/offices/{officeId}/files` | 201 `OfficeFileDto` | 422 `VALIDATION_ERROR`, 403, 404 | `office:files:manage` |
+| `PATCH /api/v1/offices/{officeId}/files/{fileId}` | 200 `OfficeFileDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_FILE_NOT_FOUND`, 409 `OFFICE_RECORD_ARCHIVED` | `office:files:manage` |
+| `POST /api/v1/offices/{officeId}/files/{fileId}/stage` | 200 `OfficeFileDto` | 422 `VALIDATION_ERROR` (unknown `targetStageKey` in `workflowVersionId`), 403, 404, 409 `OFFICE_RECORD_ARCHIVED` / `OFFICE_FILE_STAGE_INVALID` (unreachable stage) | `office:files:manage` / `office:files:stage:advance` |
+| `POST /api/v1/offices/{officeId}/files/{fileId}/archive` | 200 `OfficeFileDto` | 422 `VALIDATION_ERROR`, 403, 404 | `office:files:archive` |
+| `GET /api/v1/offices/{officeId}/requisitions?page&pageSize&status&search` | 200 `{ items: OfficeRequisitionDto[], meta }` | 422 `VALIDATION_ERROR`, 403, 404 | `office:requisitions:read` |
+| `POST /api/v1/offices/{officeId}/requisitions` | 201 `OfficeRequisitionDto` | 422 `VALIDATION_ERROR` (`amountMinor` int > 0; rejects `currency`), 403, 404 | `office:requisitions:create` |
+| `PATCH /api/v1/offices/{officeId}/requisitions/{requisitionId}/amount` | 200 `OfficeRequisitionDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_REQUISITION_NOT_FOUND`, 409 `REQUISITION_INVALID_TRANSITION` | `office:requisitions:update-amount` |
+| `POST /api/v1/offices/{officeId}/requisitions/{requisitionId}/transition` | 200 `TransitionRequisitionResponse` (`{ requisition, ledgerTransaction }`) | 422 `VALIDATION_ERROR` (missing `rejectionReason` or currency mismatch), 403 `FORBIDDEN` (self-approval or missing role), 404, 409 `REQUISITION_INVALID_TRANSITION` | `office:requisitions:approve` / `reject` / `disburse` |
+| `GET /api/v1/offices/{officeId}/expenses?page&pageSize&lifecycleStatus&fileId&spentByUserId&search` | 200 `{ items: OfficeExpenseDto[], meta }` | 422 `VALIDATION_ERROR`, 403, 404 | `office:expenses:read` |
+| `POST /api/v1/offices/{officeId}/expenses` | 201 `OfficeExpenseDto` | 422 `VALIDATION_ERROR` (`amountMinor` int > 0, rejects `currency`, or currency mismatch), 403, 404 | `office:expenses:create` |
+| `POST /api/v1/offices/{officeId}/expenses/{expenseId}/archive` | 200 `OfficeExpenseDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_EXPENSE_NOT_FOUND` | `office:expenses:archive` |
+| `GET /api/v1/offices/{officeId}/wallets?page&pageSize&staffStatus&search` | 200 `{ items: OfficeWalletDto[], meta }` | 422 `VALIDATION_ERROR`, 403, 404 | `office:wallets:read` |
+| `GET /api/v1/offices/{officeId}/wallets/{walletId}/transactions?page&pageSize&type&search` | 200 `{ items: OfficeWalletTransactionDto[], meta }` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_WALLET_NOT_FOUND` | `office:wallets:read` |
+| `GET /api/v1/offices/{officeId}/clients?page&pageSize&lifecycleStatus&search` | 200 `{ items: OfficeClientDto[], meta }` | 422 `VALIDATION_ERROR`, 403, 404 | `office:clients:read` |
+| `POST /api/v1/offices/{officeId}/clients` | 201 `OfficeClientDto` | 422 `VALIDATION_ERROR`, 403, 404 | `office:clients:manage` |
+| `PATCH /api/v1/offices/{officeId}/clients/{clientId}` | 200 `OfficeClientDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_CLIENT_NOT_FOUND`, 409 `OFFICE_RECORD_ARCHIVED` | `office:clients:manage` |
+| `POST /api/v1/offices/{officeId}/clients/{clientId}/archive` | 200 `OfficeClientDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_CLIENT_NOT_FOUND` | `office:clients:archive` |
+| `GET /api/v1/offices/{officeId}/staffs?page&pageSize&staffStatus&officeRole&search` | 200 `{ items: OfficeStaffDto[], meta }` | 422 `VALIDATION_ERROR`, 403, 404 | `office:staffs:read` |
+| `PATCH /api/v1/offices/{officeId}/staffs/{staffId}` | 200 `OfficeStaffDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_STAFF_NOT_FOUND` | `office:staffs:manage` |
+| `GET /api/v1/offices/{officeId}/workflows` | 200 `WorkflowWorkspaceResponse` (`{ folders, workflows }`) | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office:workflows:read` |
+| `POST /api/v1/offices/{officeId}/workflow-folders` | **201** `WorkflowFolderDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` / `FOLDER_NOT_FOUND` (`parentId`) | `office:workflows:manage` |
+| `PATCH /api/v1/offices/{officeId}/workflow-folders/{folderId}` | 200 `WorkflowFolderDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` / `FOLDER_NOT_FOUND` | `office:workflows:manage` |
+| `DELETE /api/v1/offices/{officeId}/workflow-folders/{folderId}` | **204**, no body | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` / `FOLDER_NOT_FOUND`, 409 `FOLDER_NOT_EMPTY` | `office:workflows:manage` |
+| `POST /api/v1/offices/{officeId}/workflows` | **201** `WorkflowDetailDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` / `FOLDER_NOT_FOUND` | `office:workflows:manage` |
+| `GET /api/v1/offices/{officeId}/workflows/{workflowId}` | 200 `WorkflowDetailDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` / `WORKFLOW_NOT_FOUND` | `office:workflows:read` |
+| `PATCH /api/v1/offices/{officeId}/workflows/{workflowId}` | 200 `WorkflowDetailDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` / `WORKFLOW_NOT_FOUND` / `FOLDER_NOT_FOUND` | `office:workflows:manage` |
+| `DELETE /api/v1/offices/{officeId}/workflows/{workflowId}` | **204**, no body | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` / `WORKFLOW_NOT_FOUND` | `office:workflows:manage` |
+| `PUT /api/v1/offices/{officeId}/workflows/{workflowId}/graph` | 200 `WorkflowDetailDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` / `WORKFLOW_NOT_FOUND` | `office:workflows:manage` |
+| `POST /api/v1/offices/{officeId}/workflows/{workflowId}/publish` | 200 `WorkflowDetailDto` | 422 `VALIDATION_ERROR` (graph rules `details[]`), 403, 404 `OFFICE_NOT_FOUND` / `WORKFLOW_NOT_FOUND` | `office:workflows:manage` |
+
+Office rules (runtime `409`/`404`/`403` and atomic disbursement handler behavior will be exercised with MSW mock handlers in PR 3):
+- **Published Office Configuration:** `GET /api/v1/offices/{officeId}/config` returns the **published** configuration of the office (from the Configuration Center's draft → preview → publish lifecycle), never an unpublished draft. Pages with no configured fields return empty arrays (`files: []`, `customers: []`, `staffs: []`), never missing keys.
+- **Currency Inheritance & Consistency:** The office currency comes from the office settings (`GET /api/v1/offices/{officeId}/settings`). Prototype behaviour: a new office's settings row starts with `DEFAULT_PLAN_CURRENCY` (`USD`) until an admin changes it; the backend decides the real default at office creation. The server stamps the office currency on every new requisition, expense, file, wallet, and ledger transaction (create requests omit `currency`, and `.strict()` rejects clients that send it with `422 VALIDATION_ERROR`). Currency can only change while the office has no money records: once any wallet balance, requisition, expense, or ledger transaction exists, `PATCH /api/v1/offices/{officeId}/settings` with a different currency answers `409 OFFICE_CURRENCY_LOCKED`; sending the same value is a no-op `200`. Because the currency is locked once money exists, a mismatch cannot happen; the backend still asserts equality on disbursement and expense creation and answers `422 VALIDATION_ERROR` (`details: [{ field: "currency", message }]`) if it ever does not hold. All monetary amounts are integer minor units (`PositiveMinorAmountSchema` > 0; `SignedMinorAmountSchema` for wallet balances).
+- **Wallets, Negative Balances & Expense Ledger:** Wallets **may go negative** when expenses exceed disbursements (product decision — never `409` on expense creation). Creating an expense debits the staff wallet (`type: "debit"`, `referenceType: "expense"`). Archiving/voiding an expense creates a compensating `credit` reversal (`referenceType: "expense_reversal"`) and subtracts `amountMinor` from the linked file's `totalExpensesMinor`. Un-archiving (`archived: false`) an archived expense re-applies it: creates a new `debit` transaction (`referenceType: "expense"`, same `referenceId`), reduces the staff wallet balance (which may go negative), and restores the linked file's `totalExpensesMinor`. Every ledger transaction's `amountMinor` is a positive magnitude (`> 0`); the sign comes from `type` (`credit` adds, `debit` subtracts).
+- **Requisition Decisions, Self-Approval & Transition Response:** `OfficeRequisitionDto` carries `decidedBy`, `decidedByName`, `decidedAt`, and `rejectionReason` (all `null` while `pending`; populated on `approved`/`rejected`, with `rejectionReason` required when transitioning to `rejected` -> `422 VALIDATION_ERROR` if missing or blank). A requester **cannot** approve their own requisition (`requestedByUserId === actorUserId` -> `403 FORBIDDEN`). Requisitions have terminal states `disbursed` and `rejected` and no `lifecycleStatus` or archive endpoint. `POST .../transition` returns `TransitionRequisitionResponseSchema` (`{ requisition, ledgerTransaction }`), where `ledgerTransaction` is non-null iff `requisition.status === "disbursed"`, and `null` for `approved` / `rejected`.
+- **QrewFlow Workflow Versioning & Stage Transitions:** Each office is seeded with a default published `created -> completed` workflow in QrewFlow data (`published: true`, `version: "1.0"`, `publishedVersionId` populated). Every folder, workflow, state, transition, and version id is a UUIDv7, and every route validates `officeId` (`404 OFFICE_NOT_FOUND` when unknown). Publishing freezes an immutable `WorkflowVersionDto` snapshot into `versions[]` (and updates `publishedVersionId`); `PUT .../graph` on a published workflow bumps the working draft version (`published: false`) without mutating any published `WorkflowVersionDto`, while renaming or moving (`PATCH .../workflows/{workflowId}`) never unpublishes or bumps the version. Folder deletion rejects non-empty folders (containing workflows or subfolders) with `409 FOLDER_NOT_EMPTY`, and unknown `folderId` / `parentId` values answer `404 FOLDER_NOT_FOUND`. `OfficeFileDto` stores both `workflowId` and `workflowVersionId`, keeping existing files pinned to the `workflowVersionId` they started on. Advancing stage returns `422 VALIDATION_ERROR` when `targetStageKey` does not exist in `workflowVersionId`, and `409 OFFICE_FILE_STAGE_INVALID` when the stage exists in that version but is not reachable via a directed edge from the current `stageKey`.
+- **Soft-Archive:** Clients, Files, and Expenses are soft-archived (`lifecycleStatus: "archived"`), never hard-deleted; writes to archived Clients or Files fail with `409 OFFICE_RECORD_ARCHIVED`.
+- **Shared `OfficeStaffDtoSchema`:** `OfficeStaffDtoSchema` is shared with the Office Staff screen refactor (S-A-ALIF) and will be reconciled if that screen lands first.
+- **File Permission Split (`office:files:manage` vs `office:files:archive`):** `office:files:manage` governs creating files (`POST /files`), updating file metadata/configured fields (`PATCH /files/{fileId}`), and advancing QrewFlow stages (`POST /files/{fileId}/stage`, alongside `office:files:stage:advance`). `office:files:archive` is distinct and governs soft-archiving/restoring files (`POST /files/{fileId}/archive`).
+- **Wallet & Ledger Scope Rule ("Own Wallet" vs Office-Wide):**
+  - `Staff` (and non-finance `Approver`) has **self-scoped** wallet & ledger read access (`staffId === actorUserId` only; requesting another staff member's wallet or ledger transactions returns `403 FORBIDDEN`).
+  - `Office Admin` and `Accountant` have **office-wide** wallet & ledger read access across all staff in that office.
+- **Role-to-Permission Mapping (every key below exists in `OFFICE_PERMISSION_KEYS` in `proposed/office-common.ts`):**
+  - **Owner / Tenant Admin / Office Admin (`office:manage`):** `office:settings:read`, `office:settings:manage`, `office:files:read`, `office:files:manage`, `office:files:archive`, `office:files:stage:advance`, `office:clients:read`, `office:clients:manage`, `office:clients:archive`, `office:staffs:read`, `office:staffs:manage`, `office:requisitions:read`, `office:requisitions:create`, `office:requisitions:update-amount`, `office:requisitions:approve`, `office:requisitions:reject`, `office:requisitions:disburse`, `office:expenses:read`, `office:expenses:create`, `office:expenses:archive`, `office:wallets:read` (office-wide).
+  - **Office Manager / Approver (non-finance):** `office:settings:read`, `office:files:read`, `office:files:manage`, `office:files:archive`, `office:files:stage:advance`, `office:clients:read`, `office:clients:manage`, `office:clients:archive`, `office:staffs:read`, `office:requisitions:read`, `office:requisitions:create`, `office:requisitions:update-amount`, `office:requisitions:approve`, `office:requisitions:reject`, `office:expenses:read`, `office:expenses:create`, `office:expenses:archive`, `office:wallets:read` (self-scoped only).
+  - **Finance / Accountant:** `office:settings:read`, `office:files:read`, `office:clients:read`, `office:staffs:read`, `office:requisitions:read`, `office:requisitions:approve`, `office:requisitions:reject`, `office:requisitions:disburse`, `office:expenses:read`, `office:expenses:create`, `office:expenses:archive`, `office:wallets:read` (office-wide).
+  - **Staff / Member (`office:read`):** `office:settings:read`, `office:files:read`, `office:files:manage`, `office:files:stage:advance`, `office:clients:read`, `office:requisitions:read`, `office:requisitions:create`, `office:expenses:read`, `office:expenses:create`, `office:wallets:read` (self-scoped only).
+
+### Member workspace (proposed, Issue #80)
+
+| Endpoint | Success | Errors | Permission |
+| :--- | :--- | :--- | :--- |
+| `GET /api/v1/members/{userId}/workspace` | 200 `MemberWorkspaceDto` | 422 `VALIDATION_ERROR`, 403, 404 `MEMBER_NOT_FOUND` | `member:workspace:read` (not enforced yet, #3) |
+| `GET /api/v1/members/{userId}/tasks` | 200 `MemberTaskDto[]` | 422 `VALIDATION_ERROR`, 403, 404 `MEMBER_NOT_FOUND` | `member:tasks:read` (not enforced yet, #3) |
+| `POST /api/v1/members/{userId}/tasks` | **201** `MemberTaskDto` | 400 (bad JSON), 422 `VALIDATION_ERROR`, 403, 404 `MEMBER_NOT_FOUND` / `DEPARTMENT_NOT_FOUND`, 409 `MEMBER_NOT_ASSIGNED` / `MEMBER_TASK_DUPLICATE` | `member:tasks:create` (not enforced yet, #3) |
+| `PATCH /api/v1/members/{userId}/tasks/{taskId}` | 200 `MemberTaskDto` | 400 (bad JSON), 422 `VALIDATION_ERROR`, 403, 404 `MEMBER_NOT_FOUND` / `MEMBER_TASK_NOT_FOUND`, 409 `MEMBER_TASK_INVALID_TRANSITION` / `MEMBER_TASK_CONFLICT` | `member:tasks:update` (not enforced yet, #3) |
+| `GET /api/v1/members/{userId}/activities` | 200 `MemberActivityDto[]` | 422 `VALIDATION_ERROR`, 403, 404 `MEMBER_NOT_FOUND` | `member:activities:read` (not enforced yet, #3) |
+
+Member workspace rules:
+- **Unassigned users:** A known user with no active `officeStaff` assignment returns `200` on `GET /workspace` with `tenant: null`, `office: null`, and `assignment: null` (`MemberView` shows the `"No office assignment"` empty state); `POST /tasks` rejects unassigned users with `409 MEMBER_NOT_ASSIGNED`.
+- **Task validation & duplicates:** `.strict()` create payloads require `deptId` (UUIDv7 belonging to a department inside the member's assigned office **or** a department where the member has an explicit `departmentMembers` row — supporting specialist cross-office department assignments in seed data such as Mongla office staff belonging to Chittagong Security; any other department returns `404 DEPARTMENT_NOT_FOUND`), trimmed `title` (1–200 chars), allowed `category` and `priority`, and trimmed `dueTime` (1–60 chars). Creating a non-completed (`Pending` or `In Progress`) task with the same normalized title in the same department returns `409 MEMBER_TASK_DUPLICATE`.
+- **Allowed status transitions & optimistic concurrency:** Allowed transitions are `Pending → Completed`, `In Progress → Completed`, and `Completed → In Progress`; any other transition returns `409 MEMBER_TASK_INVALID_TRANSITION`. If `expectedStatus` is sent and differs from the current status (e.g. updated in another tab), `PATCH` returns `409 MEMBER_TASK_CONFLICT`.
+- **Own-data scope & demo switcher:** Task lookups and updates require `task.userId === userId` (cross-user task IDs return `404 MEMBER_TASK_NOT_FOUND`). Creating or toggling a task appends a shift/task event with an ISO 8601 `createdAt` timestamp to the member's activity feed. `MemberWorkspaceDto` does not return other users (`switchableMembers`); the Member switcher bar is strictly client-side and mock/demo-only (`#3`).
+
+### Rules for every endpoint
+
+Rules the backend applies (the mock implements them in [`../mocks/mappers.ts`](../mocks/mappers.ts)):
+
+- Tenant `status` is `suspended` exactly when `lifecycleStatus` is `suspended`; otherwise `active`.
+- Office `lifecycleStatus` is `active`, `suspended` or `archived`; office `status` is `archived`
+  exactly when `lifecycleStatus` is `archived`; otherwise `active`.
+- `memberCount` and `officeCount` count every membership and office of the tenant.
+- Dates are ISO 8601 strings. The mock turns a missing store date into the Unix epoch; the
+  backend stores `createdAt` as NOT NULL, so that never happens there.
+- An unknown `/api/v1` route answers 404 `ROUTE_NOT_FOUND` with the error envelope.
+
+## Slugs and ids
+
+Rules the backend applies (the prototype implements them in `src/lib/slugs.ts`,
+`src/lib/route-resolver.ts` and `DataStore`):
+
+- Every record id is a UUIDv7. Data and API calls use ids only.
+- Routes use slugs for tenants and offices (`/tenant/{tenantSlug}`,
+  `/office/{tenantSlug}/{officeSlug}`) and ids for everything else.
+- A tenant slug is unique across the platform; an office slug is unique within its tenant.
+- A slug is lowercase letters, digits and single hyphens, 2–63 characters, made from the name.
+  A clash appends `-2`, `-3`; a name with no usable characters gives `tenant` or `office`.
+  A tenant slug the user types (account hub) is rejected when taken, not suffixed.
+- Renaming never changes a slug. The prototype has no slug editing; qrew1 allows it
+  (`UpdateTenantRequest.slug`), and then the old slug answers "not found" — no redirect, because
+  there is no slug history and a freed slug can be taken by another organisation.
+- An unknown slug or id is "not found", never another record. An office slug is looked up only
+  inside the tenant in the route.
+- Needed from the API and not in any copied contract yet: resolving a tenant and an office by slug.
+- Resolving a slug or id is not access control (#3).
+
+## Re-syncing from qrew1
+
+1. Pick the qrew1 commit; diff `packages/contracts/src` against the copies here.
+2. Replace each copied export verbatim (keep the header; update the commit in it and above).
+3. If qrew1 now ships something from the proposed table, delete the proposed schema (and its file
+   once empty) in the same PR, point the
+   imports at the copy, and mark the row "Adopted in qrew1 `<commit>`".
+4. Run `pnpm typecheck` and `pnpm test`: the contract tests in `src/mocks/__tests__/` fail when
+   a mock no longer matches.

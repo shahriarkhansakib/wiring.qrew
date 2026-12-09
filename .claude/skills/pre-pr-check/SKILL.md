@@ -1,0 +1,57 @@
+---
+name: pre-pr-check
+description: Run the quick CI checks locally with quiet output (CI runs the full gate), then confirm the issue branch is safe to push and open as a draft pull request into main. Use before saying a task is finished, before pushing, and before opening a PR.
+---
+
+# Pre-PR check
+
+## 1. Run the quick checks
+
+**The full CI run is the gate:** the `verify` job in `.github/workflows/ci.yml` runs every step,
+including the build, on every pull request. Locally you run only the quick checks below, in the
+CI's order. If CI changes, follow `ci.yml` and update this list. Run them from the repository
+root, report each result honestly (failures too), stop at the first failure, fix it, and start
+again from that step. When CI fails, fix the cause and re-run locally only what failed.
+
+| CI step | Local command | When |
+| --- | --- | --- |
+| Install dependencies | `pnpm install --frozen-lockfile` (if it fails, run `pnpm install` and commit `pnpm-lock.yaml`) | `package.json` or the lockfile changed |
+| Lint | `pnpm lint` | always |
+| Lint CSS | `pnpm lint:css` | always |
+| Check CSS Module keys | `pnpm check:css-modules` | always |
+| Check file size budget | `pnpm check:size` | always |
+| Check API contracts | `pnpm check:contracts` | always |
+| Check agent config is in sync | `pnpm agents:check` (if it fails, run `pnpm agents:sync` and commit the result) | agent files changed (`AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`), `scripts/`, or a feature folder added |
+| Test repository scripts | `pnpm test:scripts --reporter=dot` | agent files, `scripts/` or a lint config changed |
+| Typecheck | `pnpm typecheck` | always |
+| Run unit tests | `pnpm test --reporter=dot` | always |
+| Build + warning check | `pnpm build` (piped to log) + `node scripts/check-build-warnings.mjs <log>` | when touching routing (`src/app/` routes), config files, `next.config.ts`, `src/components/shell/`, `src/styles/`, or any `*.module.css`; otherwise CI covers it |
+| Smoke render | `pnpm test:smoke` | when touching `src/components/shell/`, `src/styles/`, any `*.module.css`, or `next.config.ts` (and attach light, dark, and `375px` screenshots to the PR) |
+
+## 2. Confirm before pushing
+
+- You are on an issue branch named `<type>/<issue>-<slug>`, never `main`
+  (`git branch --show-current`).
+- Commits use conventional messages (`<type>(<scope>): <what>`) with no AI attribution. Several
+  commits are fine: the PR is squash-merged.
+- Every changed folder's `AGENTS.md` still describes what the code does.
+- New or changed test suites use happy / edge / error sections.
+- `git diff origin/main...HEAD` contains no `.env` file, no secret, key, token or password, no
+  real personal or client data, no network call, no debug logs and no unrelated changes. Never
+  open a `.env` file to check; check the diff.
+
+## 3. Push and open the draft PR
+
+```sh
+git push -u origin <type>/<issue>-<slug>
+gh pr create --draft --base main --title "<type>(<scope>): <what>" --body-file <pr.md>
+```
+
+`<pr.md>` follows `.github/pull_request_template.md`, contains `Closes #<issue>` and has the short
+shape the `task` skill describes (step 8): summary, read these closely, preview link and click
+path, checks. Report the PR URL, the check results from step 1 in one line, and anything left
+open.
+
+Never push to `main`, never force-push, never rebase, amend or reset pushed commits, never skip
+hooks (`--no-verify`), never mark the PR ready for review, and never merge. If a hook fails,
+stop, fix the cause or ask.

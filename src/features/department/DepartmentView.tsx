@@ -16,8 +16,10 @@ export function DepartmentView({ deptId }: { deptId: string }) {
   const { store, mutate } = useQrewStore();
   const { openModal, closeModal, showToast } = useUiFeedback();
 
-  const dept = store.getDepartmentById(deptId) || store.getDepartments()[0];
-  if (!dept) {
+  const dept = store.getDepartmentById(deptId);
+  const office = dept ? store.getOfficeById(dept.officeId) : null;
+  const tenant = office?.tenant;
+  if (!dept || !office || !tenant) {
     return (
       <div className="empty-state">
         <div className="empty-title">Department Not Found</div>
@@ -28,15 +30,6 @@ export function DepartmentView({ deptId }: { deptId: string }) {
     );
   }
 
-  const office = store.getOfficeById(dept.officeId) || {
-    id: dept.officeId,
-    name: "Office Branch",
-    tenantId: "ten_sst",
-  };
-  const tenant = store.getTenantById(office.tenantId) || {
-    id: office.tenantId,
-    name: "Tenant Organization",
-  };
   const deptMembers = store.getDepartmentMembers(dept.id);
   const tasks = store.getTasksByDepartment(dept.id);
   const onDutyCount = deptMembers.filter((m) => m.status === "On Duty").length;
@@ -71,14 +64,14 @@ export function DepartmentView({ deptId }: { deptId: string }) {
           <div className="dept-title-group">
             <div className="dept-breadcrumb">
               <Link
-                href={routes.tenantLanding(tenant.id)}
+                href={routes.tenantLanding(tenant.slug)}
                 style={{ color: "var(--text-muted)", textDecoration: "none" }}
               >
                 {tenant.name}
               </Link>
               <span>/</span>
               <Link
-                href={routes.office(tenant.id, office.id, "overview")}
+                href={routes.office(tenant.slug, office.slug, "overview")}
                 style={{ color: "var(--text-muted)", textDecoration: "none" }}
               >
                 {office.name}
@@ -110,7 +103,7 @@ export function DepartmentView({ deptId }: { deptId: string }) {
         </div>
 
         <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-          <Link href={routes.tenantLanding(tenant.id)} className="btn btn-secondary btn-sm">
+          <Link href={routes.tenantLanding(tenant.slug)} className="btn btn-secondary btn-sm">
             &larr; {tenant.name} Landing
           </Link>
           <button

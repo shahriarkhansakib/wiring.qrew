@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
+import { formatStorePrice } from "@/lib/money";
 import { getTenantDomain } from "@/lib/workspace-config";
 
 function TenantSettingsForms({
@@ -417,14 +418,14 @@ function TenantSettingsForms({
 export function TenantSettingsView({ tenantId }: { tenantId: string }) {
   const { store, version } = useQrewStore();
   const tenant =
-    version >= 0 ? store.getTenantById(tenantId) || store.getTenants()[0] : undefined;
+    version >= 0 ? store.getTenantById(tenantId) : undefined;
   if (!tenant) return null;
 
   const currentDomain = getTenantDomain(store, tenant.id);
   const planName = tenant.plan || "Enterprise";
   const planRecord = store.getSubscriptionPlan(planName);
   const planBillingText = planRecord
-    ? `Annual ($${Number(planRecord.annualPrice || 0).toLocaleString("en-US")}/mo)`
+    ? `Annual (${formatStorePrice(planRecord.annualPrice, planRecord.currency)}/mo)`
     : "Annual ($1,200/mo)";
   const planOfficesText = planRecord
     ? planRecord.quotas.offices >= 999

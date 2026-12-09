@@ -1,0 +1,102 @@
+.appShell {
+  display: flex;
+  min-height: 100vh;
+  position: relative;
+}
+
+.mainWrapper {
+  flex: 1;
+  margin-left: var(--sidebar-width);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100vh;
+}
+
+:global(html[data-sidebar-collapsed="true"]) .mainWrapper {
+  margin-left: var(--sidebar-collapsed-width);
+}
+
+:global(body.is-resizing) .mainWrapper {
+  transition: none;
+}
+
+:global(body.profile-mode) .mainWrapper {
+  margin-left: 0;
+  width: 100%;
+  transition: none;
+}
+
+.sidebarBackdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background-color: var(--bg-overlay);
+  backdrop-filter: blur(2px);
+  z-index: var(--z-dropdown);
+  opacity: 0;
+  transition: opacity var(--motion-duration-fast) var(--motion-ease-standard);
+  pointer-events: none;
+}
+
+.sidebarBackdropActive {
+  display: block;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.contentArea {
+  flex: 1;
+  padding: var(--space-6);
+  max-width: var(--content-max-width);
+  width: 100%;
+  margin: 0 auto;
+}
+
+@media (min-width: 1440px) {
+  .contentArea {
+    max-width: 1600px;
+    margin: 0 auto;
+    width: 100%;
+  }
+}
+
+@media (max-width: 1024px) {
+  .contentArea {
+    padding: var(--space-5) var(--space-4);
+  }
+}
+
+@media (max-width: 768px) {
+  .mainWrapper,
+  :global(html[data-sidebar-collapsed="true"]) .mainWrapper {
+    margin-left: 0;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .contentArea {
+    padding: var(--space-4) var(--space-3);
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+}
+
+@media (max-width: 480px) {
+  .contentArea {
+    padding: var(--space-3) var(--space-2-5);
+  }
+}
+
+@media (max-width: 375px) {
+  .contentArea {
+    padding: var(--space-2-5) var(--space-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mainWrapper,
+  .sidebarBackdrop {
+    transition: none;
+  }
+}

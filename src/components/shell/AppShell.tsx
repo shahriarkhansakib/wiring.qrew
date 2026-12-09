@@ -14,10 +14,14 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useShellLayout } from "@/components/providers/ShellLayoutProvider";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { parseRouteFromPathname, type ProfileRouteContext } from "@/lib/routes";
+import { RouteNotFound } from "./RouteNotFound";
+import { RouteSuspenseFallback } from "./RouteSuspenseFallback";
+import { useRouteResolution } from "./useRouteResolution";
 import type { WorkspaceId } from "@/lib/types";
 import { buildWorkspaceContext, getSidebarConfig } from "@/lib/workspace-config";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
+import styles from "./AppShell.module.css";
 
 const ACTIVE_WORKSPACE_SESSION_KEY = "qrew_active_workspace";
 const ACTIVE_CONTEXT_SESSION_KEY = "qrew_active_context";
@@ -150,17 +154,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     [pathname, syntheticParams, fallbackWs]
   );
 
+  // The route boundary: slugs and ids from the URL become record ids. /profile has no
+  // record in its path; its query and session ids are only context.
+  const resolution = useRouteResolution(parsed.isProfile ? {} : parsed);
+  const routeIds = resolution?.found ? resolution.ids : null;
+  const routeResolved = routeIds !== null;
+
   const ctx = useMemo(
     () => ({
       ...buildWorkspaceContext(store, parsed.workspace, parsed.view, {
-        tenantId: parsed.tenantId ?? (parsed.isProfile ? fallbackContext.tenantId : undefined),
-        officeId: parsed.officeId ?? (parsed.isProfile ? fallbackContext.officeId : undefined),
+        tenantId: parsed.isProfile
+          ? parsed.tenantId ?? fallbackContext.tenantId
+          : routeIds?.tenantId,
+        officeId: parsed.isProfile
+          ? parsed.officeId ?? fallbackContext.officeId
+          : routeIds?.officeId,
         deptId: parsed.deptId ?? (parsed.isProfile ? fallbackContext.deptId : undefined),
         userId: parsed.userId ?? (parsed.isProfile ? fallbackContext.userId : undefined),
       }),
       version,
     }),
-    [store, version, parsed, fallbackContext]
+    [store, version, parsed, fallbackContext, routeIds?.tenantId, routeIds?.officeId]
   );
 
   const sidebarConfig = useMemo(() => getSidebarConfig(ctx), [ctx]);
@@ -172,6 +186,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       isProfileMode: parsed.isProfile,
     });
     if (
+      routeResolved &&
       parsed.workspace &&
       parsed.workspace !== "landing" &&
       parsed.workspace !== "tenant-landing" &&
@@ -198,6 +213,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     ctx.deptId,
     ctx.userId,
     setShellFlags,
+    routeResolved,
   ]);
 
   const handleProfileQuery = useCallback(
@@ -227,12 +243,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     [pathname]
   );
 
+  // No shell around these: its sidebar would show some other organization.
+  if (!resolution) return <RouteSuspenseFallback />;
+  if (!resolution.found) return <RouteNotFound missing={resolution.missing} />;
+
   return (
     <ShellContext.Provider value={shellCtxValue}>
       <Suspense fallback={null}>
         <ProfileQueryReader onQuery={handleProfileQuery} />
       </Suspense>
-      <div className="app-shell">
+      <div className={styles.appShell}>
         <Sidebar
           config={sidebarConfig}
           ctx={ctx}
@@ -241,13 +261,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         />
 
         <div
-          className={`sidebar-backdrop${mobileOpen ? " active" : ""}`}
+          className={`${styles.sidebarBackdrop}${mobileOpen ? ` ${styles.sidebarBackdropActive}` : ""}`}
           id="sidebar-backdrop"
           aria-hidden="true"
           onClick={closeMobile}
         />
 
-        <div className="main-wrapper">
+        <div className={styles.mainWrapper}>
           <Topbar
             sidebarConfig={sidebarConfig}
             ctx={ctx}
@@ -257,7 +277,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           />
 
           <main
-            className={`content-area${studioMode ? " studio-mode" : ""}`}
+            className={`${styles.contentArea} content-area${studioMode ? " studio-mode" : ""}`}
             id="main-content"
             role="main"
           >

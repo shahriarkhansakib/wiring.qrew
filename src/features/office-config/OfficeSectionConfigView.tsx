@@ -2,10 +2,11 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
+import { officeKeys, useClearRenamedOfficeFields } from "@/api";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { QrewIcon } from "@/components/ui/Icons";
-import { clearRenamedStandardOrStaffFieldData } from "@/features/office/OfficeStaffAndStandardViews";
 import { ecommerceController } from "@/features/office/useEcommerceStore";
 import {
   sanitizeFieldKey,
@@ -17,7 +18,6 @@ import {
 import { routes } from "@/lib/routes";
 
 interface OfficeSectionConfigViewProps {
-  tenantId: string;
   officeId: string;
   pageId: OfficePageId;
 }
@@ -128,14 +128,16 @@ const FIELD_TYPES: Array<{ value: OfficeFieldType; label: string }> = [
 ];
 
 export function OfficeSectionConfigView({
-  tenantId,
   officeId,
   pageId,
 }: OfficeSectionConfigViewProps) {
   const { store, version, mutate } = useQrewStore();
+  const queryClient = useQueryClient();
+  const clearRenamedOfficeFields = useClearRenamedOfficeFields(officeId);
   const { showToast, confirmDialog, openModal, closeModal } = useUiFeedback();
 
   const office = store.getOfficeById(officeId);
+  const { tenantSlug, officeSlug } = store.getOfficeRouteSlugs(officeId);
   const savedPage = store.getOfficeWorkspaceConfig(officeId, version).pages[pageId];
 
   const [draftPage, setDraftPage] = useState<OfficePageConfig>(() =>
@@ -254,8 +256,11 @@ export function OfficeSectionConfigView({
               onClick={() => {
                 closeModal();
                 mutate((s) => s.saveOfficePageConfig(officeId, pageId, draftPage));
+                void queryClient.invalidateQueries({ queryKey: officeKeys.config.detail(officeId) });
                 ecommerceController.clearRenamedFieldData(pageId, renamedKeys);
-                clearRenamedStandardOrStaffFieldData(officeId, pageId, renamedKeys);
+                if (pageId === "files" || pageId === "customers" || pageId === "staffs") {
+                  clearRenamedOfficeFields.mutate({ pageId, fieldKeys: renamedKeys });
+                }
                 showToast(
                   `Updated ${renamedFields.length} field name(s) and cleared previous field data.`,
                   "warning"
@@ -278,6 +283,7 @@ export function OfficeSectionConfigView({
       showDoNotAskAgain: false,
       onConfirm: () => {
         mutate((s) => s.saveOfficePageConfig(officeId, pageId, draftPage));
+        void queryClient.invalidateQueries({ queryKey: officeKeys.config.detail(officeId) });
         showToast(`${page.sidebarLabel} configuration saved.`, "success");
       },
     });
@@ -450,7 +456,7 @@ export function OfficeSectionConfigView({
         <div className="page-title-group">
           <div className="oc-breadcrumb-row">
             <Link
-              href={routes.officeConfig(tenantId, officeId, "overview")}
+              href={routes.officeConfig(tenantSlug, officeSlug, "overview")}
               className="oc-breadcrumb-link"
             >
               Office Config
@@ -485,7 +491,7 @@ export function OfficeSectionConfigView({
             <QrewIcon name="check" /> Save Changes
           </button>
           <Link
-            href={routes.office(tenantId, officeId, OFFICE_TARGET_VIEW[pageId])}
+            href={routes.office(tenantSlug, officeSlug, OFFICE_TARGET_VIEW[pageId])}
             className="btn btn-secondary"
           >
             Open {savedPage.sidebarLabel} in Office <QrewIcon name="arrowRight" />
