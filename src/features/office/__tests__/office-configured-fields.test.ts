@@ -106,6 +106,9 @@ const NON_DEFAULT_CONFIG: OfficeConfiguredPagesDto = {
         showInDetails: true,
       },
     ],
+    products: [],
+    suppliers: [],
+    orders: [],
   },
 };
 

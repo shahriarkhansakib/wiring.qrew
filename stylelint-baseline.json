@@ -60,11 +60,6 @@
     "declaration-property-value-disallowed-list": 14,
     "scale-unlimited/declaration-strict-value": 501
   },
-  "src/styles/office.css": {
-    "color-no-hex": 15,
-    "declaration-property-value-disallowed-list": 2,
-    "scale-unlimited/declaration-strict-value": 246
-  },
   "src/styles/roles-permissions.css": {
     "color-no-hex": 2,
     "declaration-property-value-disallowed-list": 11,

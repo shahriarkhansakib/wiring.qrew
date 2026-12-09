@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useRouteResolution } from "@/components/shell/useRouteResolution";
-import { OfficeWorkspaceView } from "./OfficeEcommerceViews";
+import { EcommerceWorkspaceView } from "./ecommerce/EcommerceWorkspaceView";
 import { OfficeFilesView } from "./files/OfficeFilesView";
 import { OfficeExpensesView } from "./financials/OfficeExpensesView";
 import { OfficeFinancialsView } from "./financials/OfficeFinancialsView";
@@ -42,6 +42,6 @@ export function OfficeRouteView({
     case "staffs":
       return <OfficeStaffsView officeId={officeId!} />;
     default:
-      return <OfficeWorkspaceView officeId={officeId!} view={view} />;
+      return <EcommerceWorkspaceView officeId={officeId!} view={view} />;
   }
 }

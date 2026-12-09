@@ -25,6 +25,8 @@ function clearMoneyRecords(officeId: string) {
   state.requisitions = [];
   state.expenses = [];
   state.transactions = [];
+  state.ecommerce.products = [];
+  state.ecommerce.orders = [];
   for (const wallet of state.wallets) wallet.balanceMinor = 0;
   for (const staff of state.staffs) staff.walletBalanceMinor = 0;
   return state;
@@ -129,6 +131,44 @@ describe("Office Settings MSW contract", () => {
       });
       expect(lockedByExpAndTxn.status).toBe(409);
       expect(ApiErrorSchema.parse(lockedByExpAndTxn.body).error.code).toBe(
+        OFFICE_ERROR_CODES.currencyLocked
+      );
+
+      // 4. E-commerce product locks currency
+      clearMoneyRecords(officeId);
+      const prod = await api.office.ecommerce.products.create(officeId, {
+        name: "Lock Product",
+        sku: "QW-LOCK-1",
+        priceMinor: 10000,
+        category: "Food & Beverage",
+        description: "Locks currency",
+        minimum: 1,
+        initialStock: 5,
+      });
+      const lockedByProduct = await rawRequest(`/offices/${officeId}/settings`, {
+        method: "PATCH",
+        body: { currency: "BDT" },
+      });
+      expect(lockedByProduct.status).toBe(409);
+      expect(ApiErrorSchema.parse(lockedByProduct.body).error.code).toBe(
+        OFFICE_ERROR_CODES.currencyLocked
+      );
+
+      // 5. E-commerce order locks currency even if products array were cleared
+      await api.office.ecommerce.orders.create(officeId, {
+        customerName: "Lock Customer",
+        productId: prod.id,
+        quantity: 1,
+      });
+      const st = resolveOffice(getStore(), { officeId });
+      if ("response" in st) throw new Error("Expected resolved office");
+      st.state.ecommerce.products = [];
+      const lockedByOrder = await rawRequest(`/offices/${officeId}/settings`, {
+        method: "PATCH",
+        body: { currency: "BDT" },
+      });
+      expect(lockedByOrder.status).toBe(409);
+      expect(ApiErrorSchema.parse(lockedByOrder.body).error.code).toBe(
         OFFICE_ERROR_CODES.currencyLocked
       );
     });

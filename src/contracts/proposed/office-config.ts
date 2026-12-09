@@ -27,16 +27,27 @@ export type OfficePageFieldConfigDto = z.infer<typeof OfficePageFieldConfigDtoSc
  */
 export const OfficeConfiguredPagesDtoSchema = z.object({
   officeId: UuidV7Schema,
+  mode: z.enum(["ecommerce", "standard"]).optional(),
   pages: z.object({
     files: z.array(OfficePageFieldConfigDtoSchema),
     customers: z.array(OfficePageFieldConfigDtoSchema),
     staffs: z.array(OfficePageFieldConfigDtoSchema),
+    products: z.array(OfficePageFieldConfigDtoSchema),
+    suppliers: z.array(OfficePageFieldConfigDtoSchema),
+    orders: z.array(OfficePageFieldConfigDtoSchema),
   }),
 });
 
 export type OfficeConfiguredPagesDto = z.infer<typeof OfficeConfiguredPagesDtoSchema>;
 
-export const OfficeConfigurablePageIdSchema = z.enum(["files", "customers", "staffs"]);
+export const OfficeConfigurablePageIdSchema = z.enum([
+  "files",
+  "customers",
+  "staffs",
+  "products",
+  "suppliers",
+  "orders",
+]);
 
 export type OfficeConfigurablePageId = z.infer<typeof OfficeConfigurablePageIdSchema>;
 

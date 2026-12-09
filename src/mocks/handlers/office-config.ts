@@ -49,10 +49,14 @@ export const officeConfigHandlers = [
     const workspace = db.getOfficeWorkspaceConfig(officeId);
     const payload: OfficeConfiguredPagesDto = {
       officeId,
+      mode: workspace.mode,
       pages: {
         files: workspace.pages.files?.fields ?? [],
         customers: workspace.pages.customers?.fields ?? [],
         staffs: workspace.pages.staffs?.fields ?? [],
+        products: workspace.pages.products?.fields ?? [],
+        suppliers: workspace.pages.suppliers?.fields ?? [],
+        orders: workspace.pages.orders?.fields ?? [],
       },
     };
     return HttpResponse.json(payload);
@@ -70,14 +74,35 @@ export const officeConfigHandlers = [
     if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
 
     const { pageId, fieldKeys } = parsedBody.data;
-    const targetRecords =
-      pageId === "files"
-        ? resolved.state.files
-        : pageId === "customers"
-          ? resolved.state.clients
-          : resolved.state.staffs;
-
-    const clearedCount = clearFieldKeysFromRecords(targetRecords, fieldKeys, nowIso());
+    const timestamp = nowIso();
+    let clearedCount = 0;
+    if (pageId === "files") {
+      clearedCount = clearFieldKeysFromRecords(resolved.state.files, fieldKeys, timestamp);
+    } else if (pageId === "customers") {
+      clearedCount =
+        clearFieldKeysFromRecords(resolved.state.clients, fieldKeys, timestamp) +
+        clearFieldKeysFromRecords(resolved.state.ecommerce.customers, fieldKeys, timestamp);
+    } else if (pageId === "staffs") {
+      clearedCount = clearFieldKeysFromRecords(resolved.state.staffs, fieldKeys, timestamp);
+    } else if (pageId === "products") {
+      clearedCount = clearFieldKeysFromRecords(
+        resolved.state.ecommerce.products,
+        fieldKeys,
+        timestamp
+      );
+    } else if (pageId === "suppliers") {
+      clearedCount = clearFieldKeysFromRecords(
+        resolved.state.ecommerce.suppliers,
+        fieldKeys,
+        timestamp
+      );
+    } else if (pageId === "orders") {
+      clearedCount = clearFieldKeysFromRecords(
+        resolved.state.ecommerce.orders,
+        fieldKeys,
+        timestamp
+      );
+    }
     if (clearedCount > 0) {
       notifyMockDbChanged();
     }

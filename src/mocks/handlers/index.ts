@@ -4,6 +4,7 @@ import { controlHandlers } from "./controls";
 import { memberHandlers } from "./member";
 import { notFoundHandlers } from "./not-found";
 import { officeConfigHandlers } from "./office-config";
+import { officeEcommerceHandlers } from "./office-ecommerce";
 import { officeFileHandlers } from "./office-files";
 import { officeFinancialHandlers } from "./office-financials";
 import { officeRecordHandlers } from "./office-records";
@@ -30,6 +31,7 @@ export const handlers = [
   ...officeRecordHandlers,
   ...officeSettingsHandlers,
   ...officeConfigHandlers,
+  ...officeEcommerceHandlers,
   ...workflowHandlers,
   ...themePackageHandlers,
   ...memberHandlers,
