@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { API_MODE } from "@/api";
 import { DEMO_PERSONAS_ENABLED } from "@/components/shell/PersonaModal";
 import {
   Avatar,
@@ -15,13 +16,23 @@ import {
 } from "@/components/ui";
 import type { MemberWorkspaceDto } from "@/contracts";
 import { routes } from "@/lib/routes";
+import { SEED_IDS } from "@/lib/seed-ids";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import styles from "../Member.module.css";
+
+/** Client-side demo switcher bar entries; kept out of production Member workspace contracts (#3). */
+const DEMO_MEMBER_SWITCHERS = [
+  { id: SEED_IDS.user.sakib, name: "Sakib" },
+  { id: SEED_IDS.user.mina, name: "Mina Chowdhury" },
+  { id: SEED_IDS.user.jack, name: "Jack Rahman" },
+  { id: SEED_IDS.user.fahim, name: "Fahim Karim" },
+  { id: SEED_IDS.user.nusrat, name: "Nusrat Jahan" },
+] as const;
 
 /** Hero identity card and demo switcher / navigation toolbar for a Member workspace. */
 export function MemberHero({ workspace }: { workspace: MemberWorkspaceDto }) {
   const router = useRouter();
-  const { member, tenant, office, assignment, switchableMembers } = workspace;
+  const { member, tenant, office, assignment } = workspace;
 
   if (!tenant || !office || !assignment) {
     return null;
@@ -93,10 +104,10 @@ export function MemberHero({ workspace }: { workspace: MemberWorkspaceDto }) {
         variant="surface"
         ariaLabel="Member navigation and demo member switcher"
         start={
-          DEMO_PERSONAS_ENABLED && switchableMembers.length > 0 ? (
+          DEMO_PERSONAS_ENABLED && API_MODE === "mock" ? (
             <>
               <span className={styles.switchLabel}>Switch Member:</span>
-              {switchableMembers.map((candidate) => (
+              {DEMO_MEMBER_SWITCHERS.map((candidate) => (
                 <Button
                   key={candidate.id}
                   type="button"

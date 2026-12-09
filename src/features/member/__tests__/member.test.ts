@@ -5,6 +5,7 @@ import {
   computeChecklistStats,
   extractMemberActionError,
   extractMemberTaskFormErrors,
+  formatMemberActivityTimestamp,
   getInitialLetter,
   getNextTaskStatus,
   getPriorityBadgeVariant,
@@ -55,6 +56,17 @@ describe("Member workspace pure helpers", () => {
       expect(getPriorityBadgeVariant("Low")).toBe("neutral");
       expect(getInitialLetter("Nusrat Jahan")).toBe("N");
     });
+
+    it("formats ISO 8601 activity timestamps relative to now", () => {
+      const now = new Date(2026, 11, 9, 14, 0, 0, 0);
+      const todayIso = new Date(2026, 11, 9, 7, 54, 0, 0).toISOString();
+      const yesterdayIso = new Date(2026, 11, 8, 15, 15, 0, 0).toISOString();
+      const olderIso = new Date(2026, 9, 18, 9, 5, 0, 0).toISOString();
+
+      expect(formatMemberActivityTimestamp(todayIso, now)).toBe("Today, 07:54 AM");
+      expect(formatMemberActivityTimestamp(yesterdayIso, now)).toBe("Yesterday, 03:15 PM");
+      expect(formatMemberActivityTimestamp(olderIso, now)).toBe("Oct 18, 2026, 09:05 AM");
+    });
   });
 
   describe("edge cases", () => {
@@ -82,6 +94,21 @@ describe("Member workspace pure helpers", () => {
       expect(getInitialLetter("   ")).toBe("?");
       expect(getInitialLetter("  নুসরাত জাহান")).toBe("ন");
       expect(getInitialLetter("🚢 Harbor Desk")).toBe("🚢");
+    });
+
+    it("handles midnight boundary, noon/midnight clock labels, and invalid timestamps", () => {
+      const justPastMidnight = new Date(2026, 11, 9, 0, 5, 0, 0);
+      const lateYesterday = new Date(2026, 11, 8, 23, 55, 0, 0).toISOString();
+      const noonToday = new Date(2026, 11, 9, 12, 0, 0, 0).toISOString();
+      const midnightToday = new Date(2026, 11, 9, 0, 0, 0, 0).toISOString();
+
+      expect(formatMemberActivityTimestamp(lateYesterday, justPastMidnight)).toBe(
+        "Yesterday, 11:55 PM",
+      );
+      expect(formatMemberActivityTimestamp(noonToday, justPastMidnight)).toBe("Today, 12:00 PM");
+      expect(formatMemberActivityTimestamp(midnightToday, justPastMidnight)).toBe("Today, 12:00 AM");
+      expect(formatMemberActivityTimestamp("", justPastMidnight)).toBe("—");
+      expect(formatMemberActivityTimestamp("not-a-timestamp", justPastMidnight)).toBe("—");
     });
   });
 

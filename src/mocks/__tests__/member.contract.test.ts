@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { api, ApiError } from "@/api";
 import {
   ApiErrorSchema,
+  IsoDateTimeSchema,
   MEMBER_ERROR_CODES,
   MEMBER_TASK_LIMITS,
   MemberActivityListResponseSchema,
@@ -13,6 +14,7 @@ import {
 } from "@/contracts";
 import { SEED_IDS } from "@/lib/seed-ids";
 import { setMockControls } from "../inject";
+import { toMemberActivityIsoTimestamp } from "../member-mappers";
 import { rawRequest, setupMockApi } from "./helpers";
 
 const getStore = setupMockApi();
@@ -33,10 +35,12 @@ describe("Member workspace contracts", () => {
       expect(OfficeDtoSchema.safeParse(workspace.office).success).toBe(true);
       expect(workspace.assignment?.department?.id).toBe(SEED_IDS.department.chittagongOps);
       expect(workspace.assignment?.department?.code).toBe("OPS");
-      expect(workspace.switchableMembers.length).toBeGreaterThanOrEqual(1);
+      expect(workspace.member.status).toBe("active");
+      expect(workspace.assignment?.dutyStatus).toBe("On Duty");
+      expect("switchableMembers" in workspace).toBe(false);
     });
 
-    it("lists member tasks and activities scoped to the member", async () => {
+    it("lists member tasks and activities scoped to the member with ISO 8601 createdAt", async () => {
       const tasksRes = await rawRequest(`/members/${SEED_IDS.user.nusrat}/tasks`);
       expect(tasksRes.status).toBe(200);
       const tasks = MemberTaskListResponseSchema.parse(tasksRes.body);
@@ -48,6 +52,21 @@ describe("Member workspace contracts", () => {
       const activities = MemberActivityListResponseSchema.parse(actRes.body);
       expect(activities.length).toBeGreaterThanOrEqual(1);
       expect(activities.every((a) => a.userId === SEED_IDS.user.nusrat)).toBe(true);
+      expect(activities.every((a) => IsoDateTimeSchema.safeParse(a.createdAt).success)).toBe(true);
+
+      const refNow = new Date(2026, 11, 9, 14, 0, 0, 0);
+      expect(toMemberActivityIsoTimestamp("Today, 07:54 AM", refNow)).toBe(
+        new Date(2026, 11, 9, 7, 54, 0, 0).toISOString(),
+      );
+      expect(toMemberActivityIsoTimestamp("Yesterday, 03:15 PM", refNow)).toBe(
+        new Date(2026, 11, 8, 15, 15, 0, 0).toISOString(),
+      );
+      expect(toMemberActivityIsoTimestamp("Today, 14:30", refNow)).toBe(
+        new Date(2026, 11, 9, 14, 30, 0, 0).toISOString(),
+      );
+      expect(toMemberActivityIsoTimestamp("2026-10-18T10:00:00.000Z", refNow)).toBe(
+        "2026-10-18T10:00:00.000Z",
+      );
     });
 
     it("creates a duty via POST and prepends a matching activity event", async () => {
@@ -72,6 +91,8 @@ describe("Member workspace contracts", () => {
       const activities = await api.member.listActivities(SEED_IDS.user.nusrat);
       expect(activities[0].title).toBe("New Task Assigned");
       expect(activities[0].description).toContain("Inspect Berth 7 crane intercoms");
+      expect(IsoDateTimeSchema.safeParse(activities[0].createdAt).success).toBe(true);
+      expect(activities[0].type).toBe("task");
     });
 
     it("transitions task status via PATCH and records activity history", async () => {
@@ -140,6 +161,9 @@ describe("Member workspace contracts", () => {
       }
       const tanvirTasks = await api.member.listTasks(SEED_IDS.user.tanvir);
       expect(tanvirTasks.length).toBeGreaterThanOrEqual(21);
+
+      // Seed rule: Tanvir is officeStaff in Mongla Office but explicitly belongs to Chittagong Security.
+      expect(tanvirTasks[0].deptId).toBe(SEED_IDS.department.chittagongSecurity);
 
       const newAssigned = getStore().createPlatformUser({
         name: "Single Task Member",

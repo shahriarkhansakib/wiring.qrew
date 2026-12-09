@@ -14,7 +14,7 @@ import { apiFetch } from "../client";
 
 /** Member workspace API (`/api/v1/members/{userId}/...`). */
 export const memberApi = {
-  /** GET /api/v1/members/{userId}/workspace — profile, tenant/office/department assignment, and demo switcher list. */
+  /** GET /api/v1/members/{userId}/workspace — profile and tenant/office/department assignment. */
   getWorkspace(userId: string, signal?: AbortSignal): Promise<MemberWorkspaceDto> {
     return apiFetch(`/members/${encodeURIComponent(userId)}/workspace`, {
       schema: MemberWorkspaceDtoSchema,

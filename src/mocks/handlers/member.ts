@@ -12,7 +12,7 @@ import {
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
-import { toMemberActivityDto, toMemberTaskDto, toMemberWorkspaceDto } from "../mappers";
+import { toMemberActivityDto, toMemberTaskDto, toMemberWorkspaceDto } from "../member-mappers";
 
 const MEMBER_BASE = "*/api/v1/members/:userId";
 
@@ -92,7 +92,6 @@ export const memberHandlers = [
         officeStaff,
         department,
         departmentMember,
-        switchableMembers: db.getPlatformUsers().slice(0, 5),
       }),
     );
   }),
@@ -131,6 +130,9 @@ export const memberHandlers = [
       );
     }
 
+    // Prototype seed data allows specialist cross-office department memberships (e.g. Mongla staff
+    // holding a Chittagong Security department assignment), so accept departments inside the
+    // member's assigned office OR explicit `departmentMembers` assignments for this user.
     const isMemberDept = (db.data.departmentMembers || []).some(
       (dm) =>
         dm.userId.toLowerCase() === user.id.toLowerCase() &&
@@ -143,7 +145,7 @@ export const memberHandlers = [
       return errorResponse(
         404,
         CODES.departmentNotFound,
-        "Selected department was not found in the member's office",
+        "Selected department was not found in the member's office or department assignments",
       );
     }
 

@@ -130,7 +130,7 @@
   }
 }
 
-/* Transitional checkbox selector still referenced by unmigrated DepartmentView */
+/* Transitional checkbox selector still referenced by unmigrated DepartmentView; remove when #79 replaces DepartmentView. */
 .member-checklist-checkbox {
   width: var(--icon-md);
   height: var(--icon-md);

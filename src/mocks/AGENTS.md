@@ -50,6 +50,7 @@ Add these to the **page** URL (handlers read `window.location.search` on each re
 | [`http.ts`](http.ts) | `errorResponse()` (qrew1 envelope, qrew1 error codes, a `requestId`) and `validationErrorResponse()` (422, one `details[]` entry per Zod issue) |
 | [`inject.ts`](inject.ts) | Parses the `mock_*` parameters |
 | [`mappers.ts`](mappers.ts) | DataStore records → DTOs; the backend rules for each field are written there. The store keeps plan prices in major units for the unmigrated screens; `toSubscriptionPlanDto` turns them into minor units of the plan's currency (`src/lib/money.ts`, through decimal strings) and the handlers convert back on writes |
+| [`member-mappers.ts`](member-mappers.ts) | Member DataStore records → DTOs (status/dutyStatus/activity type enums and relative activity timestamps converted to strict ISO 8601 `createdAt`) |
 
 ## Add a handler
 

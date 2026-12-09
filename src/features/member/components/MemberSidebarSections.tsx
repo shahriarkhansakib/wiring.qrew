@@ -15,7 +15,11 @@ import {
   Stack,
 } from "@/components/ui";
 import type { MemberActivityDto, MemberWorkspaceDto } from "@/contracts";
-import { extractMemberActionError, getInitialLetter } from "../lib/member-helpers";
+import {
+  extractMemberActionError,
+  formatMemberActivityTimestamp,
+  getInitialLetter,
+} from "../lib/member-helpers";
 import styles from "../Member.module.css";
 
 interface MemberSidebarSectionsProps {
@@ -133,7 +137,9 @@ export function MemberSidebarSections({
                   <div className={styles.activityBody}>
                     <div className={styles.activityTitle}>{activity.title}</div>
                     <div className={styles.activityDesc}>{activity.description}</div>
-                    <div className={styles.activityTime}>{activity.timestamp}</div>
+                    <div className={styles.activityTime}>
+                      {formatMemberActivityTimestamp(activity.createdAt)}
+                    </div>
                   </div>
                 </div>
               ))}

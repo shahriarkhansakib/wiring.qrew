@@ -5,11 +5,12 @@
 import { z } from "zod";
 import { UuidV7Schema } from "../qrew1/common";
 import { OfficeDtoSchema, TenantPortalSummaryDtoSchema } from "../qrew1/tenancy";
+import { IsoDateTimeSchema } from "./office-common";
 
 export const MEMBER_ERROR_CODES = {
   /** 404: target user does not exist. */
   memberNotFound: "MEMBER_NOT_FOUND",
-  /** 404: department does not exist in the member's assigned office. */
+  /** 404: department is not inside the member's assigned office or active department memberships. */
   departmentNotFound: "DEPARTMENT_NOT_FOUND",
   /** 404: task does not exist in the target member's checklist. */
   taskNotFound: "MEMBER_TASK_NOT_FOUND",
@@ -30,6 +31,18 @@ export type MemberErrorCode = (typeof MEMBER_ERROR_CODES)[keyof typeof MEMBER_ER
 export const MEMBER_TASK_STATUSES = ["Pending", "In Progress", "Completed"] as const;
 export const MemberTaskStatusSchema = z.enum(MEMBER_TASK_STATUSES);
 export type MemberTaskStatus = z.infer<typeof MemberTaskStatusSchema>;
+
+export const MEMBER_ACCOUNT_STATUSES = ["active", "inactive", "suspended"] as const;
+export const MemberAccountStatusSchema = z.enum(MEMBER_ACCOUNT_STATUSES);
+export type MemberAccountStatus = z.infer<typeof MemberAccountStatusSchema>;
+
+export const MEMBER_DUTY_STATUSES = ["On Duty", "Upcoming", "Off Duty"] as const;
+export const MemberDutyStatusSchema = z.enum(MEMBER_DUTY_STATUSES);
+export type MemberDutyStatus = z.infer<typeof MemberDutyStatusSchema>;
+
+export const MEMBER_ACTIVITY_TYPES = ["checkin", "task", "system", "general"] as const;
+export const MemberActivityTypeSchema = z.enum(MEMBER_ACTIVITY_TYPES);
+export type MemberActivityType = z.infer<typeof MemberActivityTypeSchema>;
 
 export const MEMBER_TASK_PRIORITIES = ["High", "Normal", "Low"] as const;
 export const MemberTaskPrioritySchema = z.enum(MEMBER_TASK_PRIORITIES);
@@ -84,17 +97,10 @@ export const MemberSummaryDtoSchema = z.object({
   id: UuidV7Schema,
   name: z.string(),
   email: z.string(),
-  status: z.string(),
+  status: MemberAccountStatusSchema,
 });
 
 export type MemberSummaryDto = z.infer<typeof MemberSummaryDtoSchema>;
-
-export const MemberSwitchCandidateDtoSchema = z.object({
-  id: UuidV7Schema,
-  name: z.string(),
-});
-
-export type MemberSwitchCandidateDto = z.infer<typeof MemberSwitchCandidateDtoSchema>;
 
 export const MemberDepartmentDtoSchema = z.object({
   id: UuidV7Schema,
@@ -107,22 +113,22 @@ export const MemberDepartmentDtoSchema = z.object({
 export type MemberDepartmentDto = z.infer<typeof MemberDepartmentDtoSchema>;
 
 export const MemberAssignmentDtoSchema = z.object({
-  officeRole: z.string(),
+  /** Configured office role label (supports per-office custom roles, matching `OfficeStaffDtoSchema`). */
+  officeRole: z.string().trim().min(1).max(120),
   department: MemberDepartmentDtoSchema.nullable(),
   departmentRole: z.string().nullable(),
   shift: z.string(),
-  dutyStatus: z.string(),
+  dutyStatus: MemberDutyStatusSchema,
 });
 
 export type MemberAssignmentDto = z.infer<typeof MemberAssignmentDtoSchema>;
 
-/** `GET /api/v1/members/{userId}/workspace` — profile, office/department context, and demo switcher list. */
+/** `GET /api/v1/members/{userId}/workspace` — member profile and office/department context. */
 export const MemberWorkspaceDtoSchema = z.object({
   member: MemberSummaryDtoSchema,
   tenant: TenantPortalSummaryDtoSchema.nullable(),
   office: OfficeDtoSchema.nullable(),
   assignment: MemberAssignmentDtoSchema.nullable(),
-  switchableMembers: z.array(MemberSwitchCandidateDtoSchema),
 });
 
 export type MemberWorkspaceDto = z.infer<typeof MemberWorkspaceDtoSchema>;
@@ -183,8 +189,9 @@ export const MemberActivityDtoSchema = z.object({
   userId: UuidV7Schema,
   title: z.string(),
   description: z.string(),
-  timestamp: z.string(),
-  type: z.string(),
+  /** ISO 8601 UTC timestamp (`IsoDateTimeSchema`); UI formats relative Today/Yesterday labels. */
+  createdAt: IsoDateTimeSchema,
+  type: MemberActivityTypeSchema,
 });
 
 export type MemberActivityDto = z.infer<typeof MemberActivityDtoSchema>;

@@ -5,7 +5,7 @@ import type { CreateMemberTaskRequest, UpdateMemberTaskStatusRequest } from "@/c
 import { api } from "../endpoints";
 import { queryKeys } from "../query-keys";
 
-/** Member profile, office/department assignment, and demo switcher list. */
+/** Member profile and office/department assignment. */
 export function useMemberWorkspace(userId: string) {
   const trimmed = userId.trim();
   return useQuery({
