@@ -1,6 +1,7 @@
 import { accountHandlers } from "./account";
 import { authHandlers } from "./auth";
 import { controlHandlers } from "./controls";
+import { landingHandlers } from "./landing";
 import { memberHandlers } from "./member";
 import { notFoundHandlers } from "./not-found";
 import { officeConfigHandlers } from "./office-config";
@@ -39,5 +40,6 @@ export const handlers = [
   ...platformSettingsHandlers,
   ...themePackageHandlers,
   ...memberHandlers,
+  ...landingHandlers,
   ...notFoundHandlers,
 ];

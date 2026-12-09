@@ -1,5 +1,6 @@
 import { accountApi } from "./account";
 import { authApi } from "./auth";
+import { landingApi } from "./landing";
 import { memberApi } from "./member";
 import { officeConfigApi } from "./office-config";
 import { officeEcommerceApi } from "./office-ecommerce";
@@ -39,4 +40,5 @@ export const api = {
     themePackages: themePackagesApi,
   },
   member: memberApi,
+  landing: landingApi,
 };

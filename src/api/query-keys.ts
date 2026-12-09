@@ -142,4 +142,9 @@ export const queryKeys = {
     tasks: (userId: string) => ["member", userId, "tasks"] as const,
     activities: (userId: string) => ["member", userId, "activities"] as const,
   },
+  landing: {
+    all: ["landing"] as const,
+    platform: () => ["landing", "platform"] as const,
+    tenant: (tenantSlug: string) => ["landing", "tenants", tenantSlug] as const,
+  },
 };
