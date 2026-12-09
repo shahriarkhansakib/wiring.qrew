@@ -8,6 +8,7 @@ import { officeFilesApi } from "./office-files";
 import { officeFinancialsApi } from "./office-financials";
 import { officeRecordsApi } from "./office-records";
 import { officeSettingsApi } from "./office-settings";
+import { permissionCatalogApi } from "./permission-catalog";
 import { platformAccessApi } from "./platform-access";
 import { platformSettingsApi } from "./platform-settings";
 import { platformTenantsApi } from "./platform-tenants";
@@ -40,6 +41,7 @@ export const api = {
     platformSettings: platformSettingsApi,
     themePackages: themePackagesApi,
   },
+  permissionCatalog: permissionCatalogApi,
   member: memberApi,
   landing: landingApi,
   profile: profileApi,
