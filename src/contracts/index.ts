@@ -18,4 +18,5 @@ export * from "./proposed/office-records";
 export * from "./proposed/office-settings";
 export * from "./proposed/office-config";
 export * from "./proposed/workflows";
+export * from "./proposed/theme-packages";
 export * from "./proposed/member";

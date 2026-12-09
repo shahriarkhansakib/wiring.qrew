@@ -98,6 +98,12 @@ export const queryKeys = {
   offices: {
     workflows: (officeId: string) => ["offices", officeId, "workflows"] as const,
   },
+  superAdmin: {
+    themePackages: {
+      all: ["super-admin", "theme-packages"] as const,
+      detail: (tenantId: string) => ["super-admin", "theme-packages", tenantId] as const,
+    },
+  },
   member: {
     all: ["member"] as const,
     byUser: (userId: string) => ["member", userId] as const,

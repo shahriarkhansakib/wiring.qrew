@@ -124,11 +124,6 @@
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
-  "src/features/super-admin/SuperAdminThemeSettingsView.tsx": {
-    "ceiling": 650,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
   "src/features/super-admin/permission-catalog.css": {
     "ceiling": 750,
     "reason": "legacy: split in its refactor issue",

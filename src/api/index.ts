@@ -75,6 +75,11 @@ export {
   useUpdateWorkflow,
 } from "./hooks/workflows";
 export {
+  useResetTenantThemePackage,
+  useTenantThemePackage,
+  useUpdateTenantThemePackage,
+} from "./hooks/theme-packages";
+export {
   useCreateMemberTask,
   useMemberActivities,
   useMemberTasks,

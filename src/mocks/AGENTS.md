@@ -46,6 +46,7 @@ Add these to the **page** URL (handlers read `window.location.search` on each re
 | [`handlers/subscription-plans.ts`](handlers/subscription-plans.ts) | The plans API: list, get, tenants on a plan, create, update, delete, reset (rules in `src/contracts/AGENTS.md`) |
 | [`handlers/workflows.ts`](handlers/workflows.ts) | Office-scoped QrewFlow folders, workflow graphs, and publish versioning backed by `DataStore` (`workflowWorkspaces`, persisted in `localStorage`) and synced with `office-state.ts` (`workflowVersions`) |
 | [`handlers/office-config.ts`](handlers/office-config.ts) | `GET /api/v1/offices/:officeId/config` and `POST /api/v1/offices/:officeId/config/clear-renamed-fields` — serves published configured page fields and clears renamed field keys from office records |
+| [`handlers/theme-packages.ts`](handlers/theme-packages.ts) | `GET`/`PUT /super-admin/tenants/:tenantId/theme-package` and `POST .../reset` — per-tenant deliverable Theme Packages with bundle validation and expired grant fallback |
 | [`handlers/member.ts`](handlers/member.ts) | Member workspace (`/members/{userId}/workspace`), checklist tasks (`GET/POST/PATCH`), and activities (`GET`) |
 | [`http.ts`](http.ts) | `errorResponse()` (qrew1 envelope, qrew1 error codes, a `requestId`) and `validationErrorResponse()` (422, one `details[]` entry per Zod issue) |
 | [`inject.ts`](inject.ts) | Parses the `mock_*` parameters |
