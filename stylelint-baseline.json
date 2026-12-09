@@ -25,13 +25,6 @@
   "src/features/super-admin/SuperAdminThemeSettingsView.module.css": {
     "qrew/known-tokens": 2
   },
-  "src/features/super-admin/permission-catalog.css": {
-    "color-no-hex": 36,
-    "declaration-property-value-disallowed-list": 10,
-    "qrew/known-tokens": 80,
-    "qrew/no-ad-hoc-tokens": 32,
-    "scale-unlimited/declaration-strict-value": 105
-  },
   "src/styles/chatbot.css": {
     "color-no-hex": 4,
     "declaration-property-value-disallowed-list": 4,

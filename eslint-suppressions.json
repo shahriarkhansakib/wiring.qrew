@@ -46,9 +46,6 @@
     },
     "no-restricted-syntax": {
       "count": 148
-    },
-    "qrew/import-boundaries": {
-      "count": 1
     }
   },
   "src/features/office-config/OfficeSectionConfigView.tsx": {
@@ -113,11 +110,6 @@
   "src/features/qrewflow/components/WorkflowPreviewModal.tsx": {
     "no-restricted-syntax": {
       "count": 16
-    }
-  },
-  "src/features/super-admin/SuperAdminPermissionCatalogView.tsx": {
-    "no-restricted-syntax": {
-      "count": 10
     }
   },
   "src/features/tenant/TenantMemberOfficeModals.tsx": {
