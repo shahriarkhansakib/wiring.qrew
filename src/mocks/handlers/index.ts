@@ -9,6 +9,7 @@ import { officeRequisitionHandlers } from "./office-requisitions";
 import { officeSettingsHandlers } from "./office-settings";
 import { platformTenantHandlers } from "./platform-tenants";
 import { subscriptionPlanHandlers } from "./subscription-plans";
+import { themePackageHandlers } from "./theme-packages";
 import { workflowHandlers } from "./workflows";
 
 /**
@@ -27,5 +28,6 @@ export const handlers = [
   ...officeSettingsHandlers,
   ...officeConfigHandlers,
   ...workflowHandlers,
+  ...themePackageHandlers,
   ...notFoundHandlers,
 ];

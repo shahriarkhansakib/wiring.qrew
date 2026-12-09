@@ -16,6 +16,9 @@
     "qrew/no-ad-hoc-tokens": 23,
     "scale-unlimited/declaration-strict-value": 86
   },
+  "src/features/super-admin/SuperAdminThemeSettingsView.module.css": {
+    "qrew/known-tokens": 2
+  },
   "src/features/super-admin/permission-catalog.css": {
     "color-no-hex": 36,
     "declaration-property-value-disallowed-list": 10,

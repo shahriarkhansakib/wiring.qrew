@@ -68,4 +68,9 @@ export {
   useSaveWorkflowGraph,
   useUpdateWorkflow,
 } from "./hooks/workflows";
+export {
+  useResetTenantThemePackage,
+  useTenantThemePackage,
+  useUpdateTenantThemePackage,
+} from "./hooks/theme-packages";
 export { createQueryClient } from "./query-client";
