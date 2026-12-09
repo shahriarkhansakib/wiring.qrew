@@ -14,22 +14,6 @@
       "count": 134
     }
   },
-  "src/features/department/DepartmentModals.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 13
-    }
-  },
-  "src/features/department/DepartmentView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 30
-    }
-  },
   "src/features/office-config/FileDetailsGrid.tsx": {
     "no-restricted-syntax": {
       "count": 34
@@ -147,19 +131,6 @@
   "src/features/super-admin/SuperAdminPermissionCatalogView.tsx": {
     "no-restricted-syntax": {
       "count": 10
-    }
-  },
-  "src/features/super-admin/SuperAdminPlatformAccessView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 27
-    }
-  },
-  "src/features/super-admin/SuperAdminPlatformSettingsView.tsx": {
-    "no-restricted-syntax": {
-      "count": 14
     }
   },
   "src/features/tenant/TenantMemberOfficeModals.tsx": {

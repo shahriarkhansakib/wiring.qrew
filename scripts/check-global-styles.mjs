@@ -18,7 +18,6 @@ const GLOBALS_FILE = "src/app/globals.css";
 export const ALLOWED_STYLE_FILES = [
   "chatbot.css",
   "components.css",
-  "department.css",
   "design-overview.css",
   "office-config.css",
   "plans.css",
@@ -35,7 +34,6 @@ export const ALLOWED_GLOBAL_IMPORTS = [
   "../styles/components.css",
   "../styles/ui-primitives.css",
   "../styles/design-overview.css",
-  "../styles/department.css",
   "../styles/office-config.css",
   "../components/theme/theme-studio.css",
   "../styles/ui-components.css",

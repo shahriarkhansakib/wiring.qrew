@@ -9,6 +9,8 @@ export * from "./qrew1/tenancy";
 export * from "./proposed/account-hub";
 export * from "./proposed/auth";
 export * from "./proposed/platform-tenants";
+export * from "./proposed/platform-access";
+export * from "./proposed/platform-settings";
 export * from "./proposed/currency";
 export * from "./proposed/subscription-plans";
 export * from "./proposed/office-common";
