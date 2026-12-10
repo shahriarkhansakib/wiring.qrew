@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Button, Input } from "@/components/ui";
+import styles from "./FileExplorer.module.css";
 import {
   ChevronDown,
   ChevronRight,
@@ -116,8 +118,11 @@ export default function FileExplorer({
 
     return (
       <div key={folder.id}>
-        <div className="group flex h-8 items-center gap-1 rounded-md pr-1 hover:bg-slate-100/80" style={{ paddingLeft: `${depth * 14 + 4}px` }}>
-          <button
+        <div
+          className={`${styles.treeRow} group flex h-8 items-center gap-1 rounded-md pr-1 hover:bg-slate-100/80`}
+          style={{ "--local-pl": `${depth * 14 + 4}px` }}
+        >
+          <Button variant="ghost" size="sm"
             type="button"
             className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
             onClick={() => toggleFolder(folder.id)}
@@ -125,8 +130,8 @@ export default function FileExplorer({
             {isExpanded ? <ChevronDown size={13} className="shrink-0 text-slate-400" /> : <ChevronRight size={13} className="shrink-0 text-slate-400" />}
             <FolderIcon size={14} className="shrink-0 text-amber-500" />
             <span className="truncate text-[11px] font-semibold text-slate-700">{folder.name}</span>
-          </button>
-          <button
+          </Button>
+          <Button variant="ghost" size="sm"
             type="button"
             title="Create folder inside"
             className="hidden rounded p-1 text-slate-400 hover:bg-white hover:text-blue-600 group-hover:block"
@@ -136,8 +141,8 @@ export default function FileExplorer({
             }}
           >
             <Plus size={12} />
-          </button>
-          <button
+          </Button>
+          <Button variant="ghost" size="sm"
             type="button"
             title="Create workflow in folder"
             className="hidden rounded p-1 text-slate-400 hover:bg-white hover:text-blue-600 group-hover:block"
@@ -147,8 +152,8 @@ export default function FileExplorer({
             }}
           >
             <FileJson2 size={12} />
-          </button>
-          <button
+          </Button>
+          <Button variant="ghost" size="sm"
             type="button"
             title="Folder actions"
             className="hidden rounded p-1 text-slate-400 hover:bg-white hover:text-slate-700 group-hover:block"
@@ -163,17 +168,17 @@ export default function FileExplorer({
             }}
           >
             <MoreHorizontal size={13} />
-          </button>
+          </Button>
         </div>
         {isExpanded && (
           <div>
             {folderWorkflows.map((workflow) => (
               <div
                 key={workflow.id}
-                className={`group flex h-8 items-center gap-1 rounded-md pr-1 ${activeWorkflowId === workflow.id ? "bg-blue-50 text-blue-700" : "hover:bg-slate-100/80"}`}
-                style={{ paddingLeft: `${(depth + 1) * 14 + 17}px` }}
+                className={`${styles.treeRow} group flex h-8 items-center gap-1 rounded-md pr-1 ${activeWorkflowId === workflow.id ? "bg-blue-50 text-blue-700" : "hover:bg-slate-100/80"}`}
+                style={{ "--local-pl": `${(depth + 1) * 14 + 17}px` }}
               >
-                <button
+                <Button variant="ghost" size="sm"
                   type="button"
                   className="flex min-w-0 flex-1 items-center gap-2 text-left"
                   onClick={() => {
@@ -184,9 +189,9 @@ export default function FileExplorer({
                   <FileJson2 size={13} className={activeWorkflowId === workflow.id ? "shrink-0 text-blue-500" : "shrink-0 text-slate-400"} />
                   <span className="truncate text-[11px] font-medium">{workflow.name}</span>
                   {workflow.published && <span className="ml-auto mr-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />}
-                </button>
+                </Button>
                 <div className="hidden items-center gap-0.5 group-hover:flex">
-                  <button
+                  <Button variant="ghost" size="sm"
                     type="button"
                     title="Rename workflow"
                     className="rounded p-1 text-slate-400 hover:bg-white hover:text-blue-600"
@@ -196,23 +201,23 @@ export default function FileExplorer({
                     }}
                   >
                     <Pencil size={11} />
-                  </button>
-                  <button
+                  </Button>
+                  <Button variant="ghost" size="sm"
                     type="button"
                     title="Duplicate workflow"
                     className="rounded p-1 text-slate-400 hover:bg-white hover:text-blue-600"
                     onClick={() => onDuplicateWorkflow(workflow.id)}
                   >
                     <Copy size={11} />
-                  </button>
-                  <button
+                  </Button>
+                  <Button variant="ghost" size="sm"
                     type="button"
                     title="Delete workflow"
                     className="rounded p-1 text-slate-400 hover:bg-white hover:text-rose-600"
                     onClick={() => onDeleteWorkflow(workflow.id)}
                   >
                     <Trash2 size={11} />
-                  </button>
+                  </Button>
                 </div>
               </div>
             ))}
@@ -225,7 +230,7 @@ export default function FileExplorer({
 
   return (
     <div ref={menuRef} className="relative">
-      <button
+      <Button variant="ghost" size="sm"
         type="button"
         aria-expanded={open}
         aria-controls="workflow-files-menu"
@@ -235,7 +240,7 @@ export default function FileExplorer({
         <FolderOpen size={13} />
         Files
         <ChevronDown size={12} className={`transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
+      </Button>
 
       {open && (
         <div
@@ -250,7 +255,7 @@ export default function FileExplorer({
               <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">Workspace files</span>
             </div>
             <div className="flex items-center gap-1">
-              <button
+              <Button variant="ghost" size="sm"
                 type="button"
                 title="Create new folder"
                 className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
@@ -260,8 +265,8 @@ export default function FileExplorer({
                 }}
               >
                 <Folder size={14} />
-              </button>
-              <button
+              </Button>
+              <Button variant="ghost" size="sm"
                 type="button"
                 title="Create new workflow file"
                 className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-blue-600"
@@ -273,23 +278,23 @@ export default function FileExplorer({
                 }}
               >
                 <Plus size={15} />
-              </button>
+              </Button>
             </div>
           </div>
 
           <div className="shrink-0 px-3 pt-3">
             <label className="flex h-8 items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 focus-within:border-blue-300 focus-within:bg-white">
               <Search size={13} className="text-slate-400" />
-              <input
+              <Input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search workflows..."
                 className="min-w-0 flex-1 bg-transparent text-[11px] text-slate-700 outline-none placeholder:text-slate-400"
               />
               {query && (
-                <button type="button" onClick={() => setQuery("")} className="text-[10px] text-slate-400 hover:text-slate-700">
+                <Button variant="ghost" size="sm" type="button" onClick={() => setQuery("")} className="text-[10px] text-slate-400 hover:text-slate-700">
                   Clear
-                </button>
+                </Button>
               )}
             </label>
           </div>
@@ -297,7 +302,7 @@ export default function FileExplorer({
           <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 pt-4">
             <div className="mb-2 flex items-center justify-between px-2">
               <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">Workspace</span>
-              <button
+              <Button variant="ghost" size="sm"
                 type="button"
                 onClick={() => {
                   const name = askName("New workflow name");
@@ -307,7 +312,7 @@ export default function FileExplorer({
                 className="text-[10px] font-medium text-blue-600 hover:text-blue-700"
               >
                 New flow
-              </button>
+              </Button>
             </div>
             {folders.filter((folder) => folder.parentId === null).map((folder) => renderFolder(folder))}
             {folders.length === 0 && (

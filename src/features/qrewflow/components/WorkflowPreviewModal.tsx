@@ -2,8 +2,10 @@
 
 import { Play, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Button } from "@/components/ui";
 import { layoutWorkflow } from "@/features/qrewflow/lib/workflow";
 import type { StateFlowNode, TransitionFlowEdge } from "@/features/qrewflow/types/workflow";
+import styles from "./WorkflowPreviewModal.module.css";
 
 const NODE_WIDTH = 240;
 const NODE_HEIGHT = 86;
@@ -102,7 +104,7 @@ export default function WorkflowPreviewModal({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <button
+            <Button variant="ghost" size="sm"
               type="button"
               onClick={stepBack}
               disabled={visitedNodeIds.length <= 1}
@@ -110,15 +112,15 @@ export default function WorkflowPreviewModal({
               title="Go back one step"
             >
               Step Back
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost" size="sm"
               type="button"
               onClick={reset}
               className="flex h-8 items-center gap-1.5 rounded-md border border-slate-200 px-2.5 text-[10px] font-semibold text-slate-600 hover:bg-slate-50"
             >
               <RotateCcw size={12} /> Reset
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost" size="sm"
               type="button"
               title="Close runner"
               aria-label="Close runner"
@@ -126,15 +128,15 @@ export default function WorkflowPreviewModal({
               className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
             >
               <X size={15} />
-            </button>
+            </Button>
           </div>
         </header>
 
-        <div className="relative min-h-0 flex-1 overflow-auto bg-[#f7f8fb]">
+        <div className={`relative min-h-0 flex-1 overflow-auto ${styles.previewCanvas}`}>
           {nodes.length > 0 && (
             <div
-              className="relative mx-auto my-6"
-              style={{ width: graph.width, height: graph.height }}
+              className={`${styles.svgCanvas} relative mx-auto my-6`}
+              style={{ "--local-w": `${graph.width}px`, "--local-h": `${graph.height}px` }}
             >
               <svg
                 aria-hidden="true"
@@ -143,10 +145,10 @@ export default function WorkflowPreviewModal({
               >
                 <defs>
                   <marker id="runner-arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                    <path d="M 0 0 L 10 5 L 0 10 z" fill="#2563eb" />
+                    <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--accent-default)" />
                   </marker>
                   <marker id="runner-arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                    <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8" />
+                    <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--text-muted)" />
                   </marker>
                 </defs>
                 {edges.map((edge) => {
@@ -236,7 +238,7 @@ export default function WorkflowPreviewModal({
                       <path
                         d={`M ${sourceX} ${sourceY} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${targetX} ${targetY}`}
                         fill="none"
-                        stroke={active ? "#2563eb" : "#94a3b8"}
+                        stroke={active ? "var(--accent-default)" : "var(--text-muted)"}
                         strokeWidth={active ? 3 : 2}
                         opacity={active ? 1 : 0.6}
                         markerEnd={`url(#runner-arrow-${active ? "active" : "muted"})`}
@@ -249,13 +251,13 @@ export default function WorkflowPreviewModal({
                             width={labelWidth}
                             height={22}
                             rx={6}
-                            fill={active ? "#eff6ff" : "#ffffff"}
-                            stroke={active ? "#bfdbfe" : "#cbd5e1"}
+                            fill={active ? "var(--accent-subtle)" : "var(--bg-surface)"}
+                            stroke={active ? "var(--accent-border)" : "var(--border-default)"}
                           />
                           <text
                             textAnchor="middle"
                             dominantBaseline="central"
-                            fill={active ? "#1d4ed8" : "#475569"}
+                            fill={active ? "var(--text-link)" : "var(--text-secondary)"}
                             fontSize="10"
                             fontWeight={active ? "600" : "400"}
                           >
@@ -291,14 +293,14 @@ export default function WorkflowPreviewModal({
                 } as const;
 
                 return (
-                  <button
+                  <Button variant="ghost" size="sm"
                     key={node.id}
                     type="button"
                     disabled={!isAvailable}
                     onClick={() => advanceTo(node.id)}
                     aria-label={isAvailable ? `Advance to ${node.data.label}` : `${node.data.label}: ${statusLabels[status]}`}
                     className={`run-node-${status} absolute flex flex-col items-center justify-center rounded-xl border-2 px-4 py-2 text-center transition-colors disabled:cursor-default ${isAvailable ? "cursor-pointer" : ""} ${statusStyles[status]}`}
-                    style={{ left: node.left, top: node.top, width: NODE_WIDTH, height: NODE_HEIGHT }}
+                    style={{ "--local-left": `${node.left}px`, "--local-top": `${node.top}px`, "--local-w": `${NODE_WIDTH}px`, "--local-h": `${NODE_HEIGHT}px` }}
                   >
                     <span className={`absolute left-2 top-2 rounded border px-1.5 py-0.5 text-[8px] font-bold tracking-wide ${
                       node.data.type === "initial"
@@ -321,7 +323,7 @@ export default function WorkflowPreviewModal({
                     }`}>
                       {statusLabels[status]}
                     </span>
-                  </button>
+                  </Button>
                 );
               })}
             </div>
