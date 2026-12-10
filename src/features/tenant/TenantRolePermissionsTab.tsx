@@ -1,10 +1,22 @@
 "use client";
 
 import React from "react";
-import { Button, EmptyState, Input, QrewIcon, Stack, Switch } from "@/components/ui";
+import { Badge, Button, EmptyState, Input, QrewIcon, Stack, Switch } from "@/components/ui";
 import type { PermissionCatalogItemDto } from "@/contracts";
 import type { PermissionCategoryGroup } from "./role-studio-utils";
 import styles from "./TenantRolesView.module.css";
+
+const TYPE_LABEL: Record<PermissionCatalogItemDto["type"], string> = {
+  read: "View",
+  write: "Modify",
+  danger: "Destructive",
+};
+
+const TYPE_VARIANT: Record<PermissionCatalogItemDto["type"], "info" | "success" | "danger"> = {
+  read: "info",
+  write: "success",
+  danger: "danger",
+};
 
 interface TenantRolePermissionsTabProps {
   readonly permFilter: string;
@@ -44,7 +56,7 @@ export function TenantRolePermissionsTab({
           <Input
             id="perm-filter"
             type="text"
-            size="sm"
+            size="md"
             aria-label="Search permissions"
             value={permFilter}
             onChange={(e) => onPermFilterChange(e.target.value)}
@@ -54,7 +66,7 @@ export function TenantRolePermissionsTab({
         </div>
         <Button
           type="button"
-          size="sm"
+          size="md"
           variant={showSelectedOnly ? "primary" : "secondary"}
           aria-pressed={showSelectedOnly}
           data-testid="show-selected-permissions-btn"
@@ -64,7 +76,7 @@ export function TenantRolePermissionsTab({
           <span>Selected only ({selectedCount})</span>
         </Button>
         {!isReadOnly && selectedCount > 0 ? (
-          <Button type="button" size="sm" variant="ghost" onClick={onClearPermissions}>
+          <Button type="button" size="md" variant="secondary" onClick={onClearPermissions}>
             Clear permissions
           </Button>
         ) : null}
@@ -119,10 +131,15 @@ export function TenantRolePermissionsTab({
                 <ul className={styles.permList}>
                   {items.map((perm) => (
                     <li key={perm.key} className={styles.permRow}>
-                      <span className={styles.permText}>
+                      <div className={styles.permText}>
+                        <div className={styles.permTitleRow}>
+                          <span className={styles.permTitle}>{perm.title}</span>
+                          <Badge variant={TYPE_VARIANT[perm.type]}>{TYPE_LABEL[perm.type]}</Badge>
+                          {perm.sensitive ? <Badge variant="warning">Sensitive</Badge> : null}
+                        </div>
                         <code className={styles.permKey}>{perm.key}</code>
                         <span className={styles.permDesc}>{perm.description}</span>
-                      </span>
+                      </div>
                       <Switch
                         ariaLabel={perm.key}
                         disabled={isReadOnly}

@@ -422,6 +422,7 @@ export function TenantRolesView({ tenantId }: { readonly tenantId: string }) {
     <Stack direction="vertical" gap="6">
       <PageHeader
         title="Roles & Permissions"
+        description="Configure tenant-wide and office-scoped roles using the canonical permission catalog."
         actions={
           <Button
             type="button"
@@ -438,6 +439,7 @@ export function TenantRolesView({ tenantId }: { readonly tenantId: string }) {
 
       <Section
         id="roles"
+        variant="surface"
         title="Roles"
         description="Each role is a named set of permissions from the canonical permission catalog. Custom roles can be assigned to tenant members."
         actions={

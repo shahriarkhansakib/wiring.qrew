@@ -80,7 +80,7 @@ export function TenantRoleListRail({
 
       <Input
         type="text"
-        size="sm"
+        size="md"
         aria-label="Filter roles"
         placeholder="Search roles"
         value={roleSearch}

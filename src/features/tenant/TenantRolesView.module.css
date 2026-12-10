@@ -5,7 +5,7 @@
   align-items: start;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1024px) {
   .split {
     grid-template-columns: 1fr;
   }
@@ -46,10 +46,13 @@
 
 .roleBtn {
   width: 100%;
+  height: auto;
+  min-height: 44px;
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: var(--space-2-5);
-  padding: var(--space-2) var(--space-2-5);
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   border: 1px solid transparent;
   background: transparent;
@@ -132,9 +135,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
-  background: var(--bg-surface);
+  background: var(--bg-canvas);
   padding: var(--space-5);
 }
 
@@ -316,27 +319,48 @@
 .permList {
   list-style: none;
   margin: var(--space-0);
-  padding: var(--space-0);
+  padding: var(--space-2-5);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2-5);
+}
+
+@media (max-width: 1024px) {
+  .permList {
+    grid-template-columns: 1fr;
+  }
 }
 
 .permRow {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-2-5) var(--space-3);
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.permList > li:last-child .permRow {
-  border-bottom: none;
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
 }
 
 .permText {
   display: flex;
   flex-direction: column;
-  gap: var(--space-0-5);
+  gap: var(--space-1);
   min-width: 0;
+}
+
+.permTitleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  flex-wrap: wrap;
+}
+
+.permTitle {
+  font-size: var(--type-table-size);
+  line-height: var(--type-table-lh);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
 }
 
 .permKey {
