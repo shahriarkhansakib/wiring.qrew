@@ -69,16 +69,6 @@
       "count": 46
     }
   },
-  "src/features/platform/PlanModals.tsx": {
-    "no-restricted-syntax": {
-      "count": 44
-    }
-  },
-  "src/features/platform/PlansEntitlementsView.tsx": {
-    "no-restricted-syntax": {
-      "count": 117
-    }
-  },
   "src/features/qrewflow/QrewFlowView.tsx": {
     "no-restricted-syntax": {
       "count": 19

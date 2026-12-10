@@ -20,7 +20,6 @@ export const ALLOWED_STYLE_FILES = [
   "components.css",
   "design-overview.css",
   "office-config.css",
-  "plans.css",
   "tokens.css",
   "ui-components.css",
   "ui-primitives.css",
@@ -37,7 +36,6 @@ export const ALLOWED_GLOBAL_IMPORTS = [
   "../components/theme/theme-studio.css",
   "../styles/ui-components.css",
   "../styles/chatbot.css",
-  "../styles/plans.css",
   "tailwindcss/utilities.css",
   "../features/qrewflow/qrewflow.css",
 ];

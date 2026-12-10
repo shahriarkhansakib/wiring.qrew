@@ -59,16 +59,6 @@
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
-  "src/features/platform/PlanModals.tsx": {
-    "ceiling": 950,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/features/platform/PlansEntitlementsView.tsx": {
-    "ceiling": 1450,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
   "src/features/platform/PlatformTenantsView.tsx": {
     "ceiling": 650,
     "reason": "legacy: split in its refactor issue",

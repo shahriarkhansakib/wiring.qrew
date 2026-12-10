@@ -409,3 +409,74 @@
     max-width: none;
   }
 }
+
+.fieldError {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--status-danger-text);
+}
+
+.formAlert {
+  margin-bottom: var(--space-1);
+}
+
+.deletePromptRow {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.deleteAlertIcon {
+  color: var(--status-danger-text);
+  flex-shrink: 0;
+  margin-top: var(--space-0-5);
+}
+
+.deletePromptText {
+  font-size: var(--type-table-size);
+  line-height: var(--type-body-lh);
+  color: var(--text-primary);
+}
+
+.deleteReassignBox {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+}
+
+.deleteReassignTitle {
+  font-size: var(--type-sm-size);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  margin-bottom: var(--space-1-5);
+}
+
+.deleteFooter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2-5);
+  width: 100%;
+}
+
+.divider {
+  height: 1px;
+  background: var(--border-subtle);
+  margin: var(--space-3) var(--space-0);
+}
+
+.pricingGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2-5);
+}
+
+@media (max-width: 720px) {
+  .pricingGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
