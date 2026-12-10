@@ -102,22 +102,16 @@ const TransitionEdge = memo(function TransitionEdge(props: EdgeProps<TransitionF
         stroke="transparent"
         strokeWidth={edgeStrokeWidth}
         markerEnd={props.markerEnd}
-        className="pointer-events-none"
+        className={styles.markerPath}
       />
       <EdgeLabelRenderer>
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          className={`${styles.edgeLabelButton} nodrag nopan absolute z-[1000] flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-1 text-[10px] font-medium shadow-md transition-opacity ${
-            showLabel
-              ? "pointer-events-auto opacity-100"
-              : "pointer-events-none opacity-0"
-          } ${
-            selected
-              ? "border-blue-200 bg-blue-50 text-blue-700"
-              : "border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-700"
-          }`}
+          className={`nodrag nopan ${styles.edgeLabelButton} ${
+            showLabel ? styles.edgeLabelVisible : styles.edgeLabelHidden
+          } ${selected ? styles.edgeLabelSelected : ""}`}
           style={{ "--local-tx": `${labelX}px`, "--local-ty": `${labelY}px` }}
           onMouseEnter={() => onEdgeActionsMouseEnter(id)}
           onMouseLeave={onEdgeActionsMouseLeave}
@@ -129,7 +123,7 @@ const TransitionEdge = memo(function TransitionEdge(props: EdgeProps<TransitionF
           aria-label={`Transition ${data?.label ?? "Continue"}`}
         >
           <span>{data?.label ?? "Continue"}</span>
-          <LockKeyhole size={10} className="text-slate-400" />
+          <LockKeyhole size={10} className={styles.lockIcon} />
         </Button>
       </EdgeLabelRenderer>
     </>

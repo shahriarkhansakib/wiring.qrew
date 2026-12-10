@@ -287,13 +287,12 @@ function CanvasInner(props: WorkflowCanvasProps) {
       }}
     >
     <div ref={canvasRef} className={styles.workflowCanvas}>
-      <div className="absolute right-5 top-5 z-10">
+      <div className={styles.autoLayoutWrap}>
         <Button
           type="button"
           variant="secondary"
           size="sm"
           onClick={handleAutoLayout}
-          className="flex items-center gap-2 text-[11px] font-medium"
         >
           <AlignHorizontalDistributeCenter size={14} />
           Auto layout
