@@ -37,7 +37,6 @@ export const ALLOWED_GLOBAL_IMPORTS = [
   "../styles/ui-components.css",
   "../styles/chatbot.css",
   "tailwindcss/utilities.css",
-  "../features/qrewflow/qrewflow.css",
 ];
 
 function walk(dir, prefix = "") {
@@ -87,7 +86,7 @@ export function checkGlobalStyles({
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const problems = checkGlobalStyles();
   if (problems.length > 0) {
-    console.error(problems.map((problem) => `✗ ${problem}`).join("\n"));
+    console.error(problems.map((problem) => `âœ— ${problem}`).join("\n"));
     process.exit(1);
   }
 }

@@ -69,31 +69,6 @@
       "count": 46
     }
   },
-  "src/features/qrewflow/QrewFlowView.tsx": {
-    "no-restricted-syntax": {
-      "count": 19
-    }
-  },
-  "src/features/qrewflow/components/FileExplorer.tsx": {
-    "no-restricted-syntax": {
-      "count": 16
-    }
-  },
-  "src/features/qrewflow/components/TransitionEdge.tsx": {
-    "no-restricted-syntax": {
-      "count": 5
-    }
-  },
-  "src/features/qrewflow/components/WorkflowCanvas.tsx": {
-    "no-restricted-syntax": {
-      "count": 6
-    }
-  },
-  "src/features/qrewflow/components/WorkflowPreviewModal.tsx": {
-    "no-restricted-syntax": {
-      "count": 16
-    }
-  },
   "src/features/tenant/TenantMemberOfficeModals.tsx": {
     "no-restricted-imports": {
       "count": 1

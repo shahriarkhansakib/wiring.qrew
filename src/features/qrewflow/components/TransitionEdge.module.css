@@ -1,0 +1,8 @@
+.edgePath {
+  stroke: var(--local-edge-stroke, var(--text-secondary));
+  stroke-width: var(--local-edge-width, 2);
+}
+
+.edgeLabelButton {
+  transform: translate(-50%, -50%) translate(var(--local-tx, 0px), var(--local-ty, 0px));
+}

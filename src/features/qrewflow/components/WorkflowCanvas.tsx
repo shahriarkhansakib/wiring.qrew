@@ -7,14 +7,14 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
-  type Connection,
-  type EdgeChangeset,
-  type NodeChangeset,
-  type XYPosition,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { AlignHorizontalDistributeCenter } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useWorkflowCanvasHover } from "@/features/qrewflow/components/useWorkflowCanvasHover";
+import { useContextMenuDismiss } from "@/features/qrewflow/components/useContextMenuDismiss";
+import { Button } from "@/components/ui";
+import styles from "./WorkflowCanvas.module.css";
 import {
   EdgeContextMenu,
   NodeContextMenu,
@@ -28,36 +28,12 @@ import {
 import StateNode from "@/features/qrewflow/components/StateNode";
 import TransitionEdge from "@/features/qrewflow/components/TransitionEdge";
 import { slugify } from "@/features/qrewflow/lib/workflow";
-import type { StateFlowNode, StateNodeData, StateType, TransitionFlowEdge } from "@/features/qrewflow/types/workflow";
+import type { WorkflowCanvasProps } from "@/features/qrewflow/components/WorkflowCanvas.types";
+import type { StateFlowNode, StateType, TransitionFlowEdge } from "@/features/qrewflow/types/workflow";
 
 const nodeTypes = { state: StateNode };
 const edgeTypes = { transition: TransitionEdge };
 
-interface WorkflowCanvasProps {
-  workflowId: string;
-  theme: "light" | "dark";
-  nodes: StateFlowNode[];
-  edges: TransitionFlowEdge[];
-  onNodesChange: (changes: NodeChangeset<StateFlowNode>) => void;
-  onEdgesChange: (changes: EdgeChangeset<TransitionFlowEdge>) => void;
-  onConnect: (connection: Connection) => void;
-  isValidConnection: (connection: Connection | TransitionFlowEdge) => boolean;
-  onNodeClick: (node: StateFlowNode) => void;
-  onUpdateNodeData: (id: string, data: StateNodeData) => void;
-  onEdgeClick: (edge: TransitionFlowEdge) => void;
-  onSelectionChange: (selection: { nodes: StateFlowNode[]; edges: TransitionFlowEdge[] }) => void;
-  selectedNodeId: string | null;
-  onPaneClick: () => void;
-  onNodeDragStart: () => void;
-  onNodeDragStop: () => void;
-  onAutoLayout: () => void;
-  onAddState: (position: XYPosition) => void;
-  onRegisterAddState: (addState: () => void) => void;
-  onDeleteEdge: (edgeId: string) => void;
-  onUpdateEdgeLabel: (edgeId: string, label: string) => void;
-  onDeleteNode: (nodeId: string) => void;
-  onInsertNodeOnEdge: (edgeId: string) => void;
-}
 
 function CanvasInner(props: WorkflowCanvasProps) {
   const { fitView, screenToFlowPosition } = useReactFlow();
@@ -75,7 +51,13 @@ function CanvasInner(props: WorkflowCanvasProps) {
     onUpdateNodeData,
   } = props;
   const [pendingSource, setPendingSource] = useState<PendingConnectionSource | null>(null);
-  const [hoveredEdgeId, setHoveredEdgeId] = useState<string | null>(null);
+  const {
+    hoveredEdgeId,
+    onEdgeMouseEnter,
+    onEdgeMouseLeave,
+    onEdgeActionsMouseEnter,
+    onEdgeActionsMouseLeave,
+  } = useWorkflowCanvasHover();
   const [nodeContextMenu, setNodeContextMenu] = useState<NodeContextMenuState | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [isRenamingNode, setIsRenamingNode] = useState(false);
@@ -85,7 +67,7 @@ function CanvasInner(props: WorkflowCanvasProps) {
   const renderedEdges = useMemo(
     () =>
       props.edges.map((edge) => {
-        const strokeColor = edge.selected ? "#4f7ff0" : props.theme === "dark" ? "#94a3b8" : "#334155";
+        const strokeColor = edge.selected ? "var(--accent-default)" : "var(--text-secondary)";
         return {
           ...edge,
           zIndex: edge.id === hoveredEdgeId ? 1000 : edge.zIndex,
@@ -102,20 +84,11 @@ function CanvasInner(props: WorkflowCanvasProps) {
           },
         };
       }),
-    [hoveredEdgeId, props.edges, props.theme],
+    [hoveredEdgeId, props.edges],
   );
   const canvasRef = useRef<HTMLDivElement>(null);
   const nodeContextMenuRef = useRef<HTMLDivElement>(null);
   const edgeContextMenuRef = useRef<HTMLDivElement>(null);
-  const clearHoveredEdgeTimer = useRef<number | null>(null);
-
-  const cancelHoveredEdgeClear = useCallback(() => {
-    if (clearHoveredEdgeTimer.current !== null) {
-      window.clearTimeout(clearHoveredEdgeTimer.current);
-      clearHoveredEdgeTimer.current = null;
-    }
-  }, []);
-
   const onHandleClick = useCallback(
     (nodeId: string, type: "source" | "target", handleId: string) => {
       if (!pendingSource) {
@@ -144,26 +117,6 @@ function CanvasInner(props: WorkflowCanvasProps) {
     },
     [onConnect, pendingSource],
   );
-  const onEdgeMouseEnter = useCallback(
-    (_: React.MouseEvent, edge: TransitionFlowEdge) => {
-      cancelHoveredEdgeClear();
-      setHoveredEdgeId(edge.id);
-    },
-    [cancelHoveredEdgeClear],
-  );
-  const onEdgeMouseLeave = useCallback(() => {
-    cancelHoveredEdgeClear();
-    clearHoveredEdgeTimer.current = window.setTimeout(() => setHoveredEdgeId(null), 180);
-  }, [cancelHoveredEdgeClear]);
-  const onEdgeActionsMouseEnter = useCallback((edgeId: string) => {
-    cancelHoveredEdgeClear();
-    setHoveredEdgeId(edgeId);
-  }, [cancelHoveredEdgeClear]);
-  const onEdgeActionsMouseLeave = useCallback(() => {
-    cancelHoveredEdgeClear();
-    clearHoveredEdgeTimer.current = window.setTimeout(() => setHoveredEdgeId(null), 120);
-  }, [cancelHoveredEdgeClear]);
-
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setPendingSource(null);
@@ -172,49 +125,8 @@ function CanvasInner(props: WorkflowCanvasProps) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  useEffect(() => {
-    if (!nodeContextMenu) return;
-    const closeOnOutsideClick = (event: PointerEvent) => {
-      if (event.target instanceof Node && !nodeContextMenuRef.current?.contains(event.target)) {
-        setNodeContextMenu(null);
-        setIsRenamingNode(false);
-      }
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setNodeContextMenu(null);
-        setIsRenamingNode(false);
-      }
-    };
-    document.addEventListener("pointerdown", closeOnOutsideClick);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOnOutsideClick);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [nodeContextMenu]);
-
-  useEffect(() => {
-    if (!edgeContextMenu) return;
-    const closeOnOutsideClick = (event: PointerEvent) => {
-      if (event.target instanceof Node && !edgeContextMenuRef.current?.contains(event.target)) {
-        setEdgeContextMenu(null);
-        setIsRenamingEdge(false);
-      }
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setEdgeContextMenu(null);
-        setIsRenamingEdge(false);
-      }
-    };
-    document.addEventListener("pointerdown", closeOnOutsideClick);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOnOutsideClick);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [edgeContextMenu]);
+  useContextMenuDismiss(Boolean(nodeContextMenu), nodeContextMenuRef, useCallback(() => { setNodeContextMenu(null); setIsRenamingNode(false); }, []));
+  useContextMenuDismiss(Boolean(edgeContextMenu), edgeContextMenuRef, useCallback(() => { setEdgeContextMenu(null); setIsRenamingEdge(false); }, []));
 
   useEffect(() => {
     onRegisterAddState(() => {
@@ -230,10 +142,9 @@ function CanvasInner(props: WorkflowCanvasProps) {
 
   useEffect(
     () => () => {
-      cancelHoveredEdgeClear();
       onRegisterAddState(() => {});
     },
-    [cancelHoveredEdgeClear, onRegisterAddState],
+    [onRegisterAddState],
   );
 
   useEffect(() => {
@@ -375,16 +286,18 @@ function CanvasInner(props: WorkflowCanvasProps) {
         onEdgeContextMenu: openEdgeContextMenu,
       }}
     >
-    <div ref={canvasRef} className="workflow-canvas relative h-full min-h-[480px] w-full">
+    <div ref={canvasRef} className={styles.workflowCanvas}>
       <div className="absolute right-5 top-5 z-10">
-        <button
+        <Button
           type="button"
+          variant="secondary"
+          size="sm"
           onClick={handleAutoLayout}
-          className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-medium text-slate-600 shadow-sm transition hover:border-blue-200 hover:text-blue-700"
+          className="flex items-center gap-2 text-[11px] font-medium"
         >
           <AlignHorizontalDistributeCenter size={14} />
           Auto layout
-        </button>
+        </Button>
       </div>
       <ReactFlow<StateFlowNode, TransitionFlowEdge>
           nodes={props.nodes}
@@ -415,11 +328,11 @@ function CanvasInner(props: WorkflowCanvasProps) {
             animated: false,
             markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18 },
           }}
-          connectionLineStyle={{ stroke: "#7c9df5", strokeWidth: 2 }}
-          className="bg-[#f7f8fb]"
+          connectionLineStyle={{ stroke: "var(--accent-default)", strokeWidth: 2 }}
+          className={styles.reactFlowCanvas}
           proOptions={{ hideAttribution: true }}
         >
-          <Background color="#dce2eb" gap={20} size={1} />
+          <Background color="var(--border-subtle)" gap={20} size={1} />
           <Controls position="bottom-left" showInteractive={false} />
       </ReactFlow>
       {nodeContextMenu && (
