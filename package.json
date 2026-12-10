@@ -20,7 +20,10 @@
     "check:size": "node scripts/file-size-budget.mjs",
     "check:contracts": "node scripts/check-contracts.mjs",
     "spec:openapi": "node scripts/generate-openapi.mjs",
-    "spec:openapi:check": "node scripts/generate-openapi.mjs --check"
+    "spec:openapi:check": "node scripts/generate-openapi.mjs --check",
+    "schema:check": "node scripts/check-schema-sql.mjs && node scripts/generate-schema-jsonb-manifest.mjs --check",
+    "schema:jsonb": "node scripts/generate-schema-jsonb-manifest.mjs",
+    "schema:erd": "node scripts/build-schema-erd.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.4",
@@ -34,6 +37,7 @@
   },
   "devDependencies": {
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
+    "@liam-hq/cli": "^0.7.24",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",

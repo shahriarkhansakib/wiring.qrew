@@ -24,7 +24,9 @@
 .DS_Store
 Thumbs.db
 *.pem
-docs/
+docs/*
+!docs/schema/
+docs/schema/erd/
 
 # debug
 npm-debug.log*
