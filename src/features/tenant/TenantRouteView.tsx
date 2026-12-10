@@ -28,3 +28,10 @@ export function TenantRouteView({ tenantSlug, view }: { tenantSlug: string; view
       return <TenantOverviewView tenantId={tenantId} />;
   }
 }
+
+/** Route boundary for `/tenant-super-admin/[tenantSlug]/setting`. */
+export function TenantSettingsRouteView({ tenantSlug }: { tenantSlug: string }) {
+  const resolution = useRouteResolution({ tenantSlug });
+  if (!resolution?.found) return null;
+  return <TenantSettingsView tenantId={resolution.ids.tenantId!} />;
+}

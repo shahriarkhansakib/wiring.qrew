@@ -1,7 +1,7 @@
 # Tenant workspace (`src/features/tenant/`)
 
 ## What
-`/tenant/[tenantSlug]/[view]`: `TenantRouteView` picks overview, offices, members, roles or settings.
+`/tenant/[tenantSlug]/[view]`: `TenantRouteView` picks overview, offices, members, roles or settings. `TenantSettingsRouteView` also mounts `TenantSettingsView` at `/tenant-super-admin/[tenantSlug]/setting`.
 
 ## How
 - **Roles & Permissions** (`TenantRolesView.tsx`, `TenantRoleListRail.tsx`, `TenantRoleEditorPanel.tsx`, `TenantRolePermissionsTab.tsx`, `role-studio-utils.ts`, `TenantRolesView.module.css`): split master-detail role studio backed by `src/api` hooks (`useTenantRoles`, `usePermissionCatalog`, `useCreateTenantRole`, `useUpdateTenantRole`, `useDeleteTenantRole`) and `@/components/ui` primitives.

@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
 import { RouteSuspenseFallback } from "@/components/shell/RouteSuspenseFallback";
 import { BlankTitledPage } from "@/components/ui/Badges";
+import { TenantSettingsRouteView } from "@/features/tenant/TenantRouteView";
 import { getWorkspacePageTitle, SEED_SLUGS, WORKSPACE_BLANK_TITLES } from "@/lib/routes";
 
 export function generateStaticParams() {
@@ -17,7 +18,10 @@ async function TenantSuperAdminContent({
 }: {
   params: Promise<{ tenantSlug: string; view: string }>;
 }) {
-  const { view } = await params;
+  const { tenantSlug, view } = await params;
+  if (view === "setting" || view === "settings") {
+    return <TenantSettingsRouteView tenantSlug={tenantSlug} />;
+  }
   return (
     <BlankTitledPage
       title={getWorkspacePageTitle("tenant-super-admin", view) || "Overview"}
