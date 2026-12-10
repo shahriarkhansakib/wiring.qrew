@@ -35,19 +35,19 @@ Qrew is a multi-tenant B2B SaaS platform (`Platform → Tenant → Office → De
   - `pnpm dev` — development server (http://localhost:3000)
   - `pnpm lint` — inline ESLint config guard, then ESLint (Next.js + design system rules, checked against `eslint-suppressions.json`)
   - `pnpm lint:prune` — prune unused ESLint suppressions (`eslint --prune-suppressions`)
-  - `pnpm lint:css` — global stylesheet lock, then Stylelint design system check against `stylelint-baseline.json`
+  - `pnpm lint:css` — global stylesheet and plain feature/component CSS lock, then Stylelint design system check against `stylelint-baseline.json`
   - `pnpm lint:css:baseline` — regenerate `stylelint-baseline.json` after fixing CSS violations
   - `pnpm typecheck` — generates Next.js route types (`next typegen`), then `tsc --noEmit`
   - `pnpm test` — Vitest unit tests (`src/**/*.test.ts`)
   - `pnpm test:scripts` — tests for the repository scripts in `scripts/`
   - `pnpm check:size` — file size budget against `file-size-exceptions.json` (`--write` updates it)
-  - `pnpm check:contracts` — `@upstream` header on every proposed contract, and a contract test for every mock handler
+  - `pnpm check:contracts` — SHA-256 integrity manifest lock on `src/contracts/qrew1/`, `@upstream` header on every proposed contract, and a contract test for every mock handler
   - `pnpm build` — production build
   - `pnpm agents:sync` / `pnpm agents:check` — regenerate / check the Claude Code files (see "Agent configuration"); the check also requires every feature folder's `AGENTS.md`
 - Don't run `next build` locally: CI builds every PR. Run it only when the change touches routing, config or `next.config.ts` (`pre-pr-check` skill), or when asked.
 
 ## Feature structure
-Each folder in `src/features/` has its own `AGENTS.md` (`## What`, `## How`, `## Why`, `## Data`), keeps its files within the size budget or records why not, does not import another feature's internals and keeps screen-specific styles in CSS Modules. CI checks all but the last, which review checks (CI only blocks new global stylesheets).
+Each folder in `src/features/` has its own `AGENTS.md` (`## What`, `## How`, `## Why`, `## Data`), keeps its files within the size budget or records why not, does not import another feature's internals and keeps screen-specific styles in CSS Modules. CI checks all of these (including blocking new global stylesheets and new plain `.css` files under `src/features/` and `src/components/`).
 
 - Layout, rules and the reason for each: [`.agents/references/feature-structure.md`](.agents/references/feature-structure.md).
 - Refactoring a screen: the [`refactor-screen`](.agents/skills/refactor-screen/SKILL.md) skill.
@@ -89,7 +89,7 @@ CI enforces the design system on all new and changed UI code while ratcheting do
 - Plan first: read the issue and every comment, post a short plan on the issue, then implement. Stop and wait only when an open question would change product behaviour (what a user sees or can do, a product decision nobody has made) or the owner asked you to wait. Agents use the `task` skill for the whole loop.
 - Tests use **happy paths**, **edge cases**, **error cases** sections (`test-suite` skill).
 - Before pushing, run the quick checks locally (`pre-pr-check` skill; the full CI run is the gate), then review the branch (`reviewer` subagent in Claude Code, or `.agents/skills/task/review-checklist.md` in other tools).
-- Agents don't click through the app or take screenshots unless the issue or a reviewer asks; a person checks the Vercel preview.
+- No screenshots on logic/data-only PRs (a person checks the Vercel preview), **except** PRs touching `src/components/shell/`, `src/styles/`, any `*.module.css`, or `next.config.ts` (or when the issue or a reviewer explicitly asks) **must** run `pnpm test:smoke` and attach light, dark, and `375px` screenshots to the PR.
 
 ## Git
 Trunk-based: `main` is the only long-lived branch. Every change flows **issue → branch → plan on the issue → draft PR into `main` → CI `verify` → squash merge**.

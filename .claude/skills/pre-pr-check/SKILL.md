@@ -26,7 +26,7 @@ again from that step. When CI fails, fix the cause and re-run locally only what 
 | Typecheck | `pnpm typecheck` | always |
 | Run unit tests | `pnpm test --reporter=dot` | always |
 | Build + warning check | `pnpm build` (piped to log) + `node scripts/check-build-warnings.mjs <log>` | when touching routing (`src/app/` routes), config files, `next.config.ts`, `src/components/shell/`, `src/styles/`, or any `*.module.css`; otherwise CI covers it |
-| Smoke render | `pnpm test:smoke` | when touching `src/components/shell/`, `src/styles/`, any `*.module.css`, or `next.config.ts` (and attach light, dark, and `375px` screenshots to the PR) |
+| Smoke render | `pnpm test:smoke` | when touching `src/components/shell/`, `src/styles/`, any `*.module.css`, or `next.config.ts`, or when the issue or a reviewer explicitly asks (attach light, dark, and `375px` screenshots to the PR; no screenshots on logic/data-only PRs) |
 
 ## 2. Confirm before pushing
 
@@ -47,10 +47,7 @@ git push -u origin <type>/<issue>-<slug>
 gh pr create --draft --base main --title "<type>(<scope>): <what>" --body-file <pr.md>
 ```
 
-`<pr.md>` follows `.github/pull_request_template.md`, contains `Closes #<issue>` and has the short
-shape the `task` skill describes (step 8): summary, read these closely, preview link and click
-path, checks. Report the PR URL, the check results from step 1 in one line, and anything left
-open.
+Write `<pr.md>` in the OS temp directory (never inside the repository working tree). `<pr.md>` follows `.github/pull_request_template.md`, contains `Closes #<issue>` and has the short shape the `task` skill describes (step 8): summary, read these closely, click path (omit uncreated Vercel preview URLs at `gh pr create` time), and checks. Report the PR URL, the check results from step 1 in one line, anything left open, and whether CODEOWNERS review is required (`src/contracts/`, `src/mocks/`).
 
 Never push to `main`, never force-push, never rebase, amend or reset pushed commits, never skip
 hooks (`--no-verify`), never mark the PR ready for review, and never merge. If a hook fails,

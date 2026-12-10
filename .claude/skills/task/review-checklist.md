@@ -71,7 +71,7 @@ are visible.
 - A new entry or a raised `ceiling` in `file-size-exceptions.json` without a convincing reason is a
   **should-fix**.
 - A new `qrew/import-boundaries` suppression, or a new allowlist entry in
-  `scripts/check-global-styles.mjs`, is a **blocker**.
+  `scripts/check-global-styles.mjs` (global styles or plain feature/component `.css`), is a **blocker**.
 - A feature's `AGENTS.md`, `## Data` above all, matches what the changed screens do.
 - Screen-specific CSS is a CSS Module next to its component, not new rules in `src/styles/`.
 
@@ -89,9 +89,10 @@ are visible.
 - No colored/highlighted left borders (`border-left: 3px solid ...`) anywhere in the UI.
 - A PR that grows `eslint-suppressions.json` or `stylelint-baseline.json` is a **blocker**; new
   violations must be fixed, and fixed violations must prune/update the baseline.
-- If the diff touches `src/components/shell/`, `src/styles/`, any `*.module.css`, or `next.config.ts`,
-  `pnpm test:smoke` must be run and light, dark, and `375px` screenshots attached to the PR
-  (**should-fix** if missing).
+- If the diff touches `src/components/shell/`, `src/styles/`, any `*.module.css`, or `next.config.ts`
+  (or if the issue or a reviewer explicitly asks), `pnpm test:smoke` must be run and light, dark,
+  and `375px` screenshots attached to the PR (**should-fix** if missing). Logic/data-only PRs do
+  not need screenshots.
 
 ## Tests
 
