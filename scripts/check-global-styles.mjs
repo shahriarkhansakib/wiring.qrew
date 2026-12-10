@@ -33,7 +33,6 @@ export const ALLOWED_GLOBAL_IMPORTS = [
   "../styles/ui-primitives.css",
   "../styles/design-overview.css",
   "../styles/office-config.css",
-  "../components/theme/theme-studio.css",
   "../styles/ui-components.css",
   "../styles/chatbot.css",
   "tailwindcss/utilities.css",
