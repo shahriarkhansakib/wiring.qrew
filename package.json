@@ -18,7 +18,9 @@
     "agents:sync": "node scripts/sync-agent-config.mjs",
     "agents:check": "node scripts/sync-agent-config.mjs --check && node scripts/check-feature-docs.mjs",
     "check:size": "node scripts/file-size-budget.mjs",
-    "check:contracts": "node scripts/check-contracts.mjs"
+    "check:contracts": "node scripts/check-contracts.mjs",
+    "spec:openapi": "node scripts/generate-openapi.mjs",
+    "spec:openapi:check": "node scripts/generate-openapi.mjs --check"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.4",

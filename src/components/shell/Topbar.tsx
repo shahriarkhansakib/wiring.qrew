@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { API_MODE } from "@/api/config";
 import { useQrewTheme } from "@/components/providers/QrewThemeProvider";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
@@ -16,6 +17,7 @@ import {
   type SidebarConfig,
   type WorkspaceRuntimeContext,
 } from "@/lib/workspace-config";
+import { TopbarMockControls } from "./TopbarMockControls";
 import { TopbarNotifications } from "./TopbarNotifications";
 import { TopbarUserMenu } from "./TopbarUserMenu";
 import styles from "./Topbar.module.css";
@@ -191,6 +193,8 @@ export function Topbar({
 
       <div className={styles.topbarRight}>
         <div className={styles.topbarActions}>
+          {API_MODE === "mock" ? <TopbarMockControls /> : null}
+
           {ctx.workspace === "qrew-account" && !isProfile ? (
             <Link
               href={routes.profile("security", "qrew-account")}

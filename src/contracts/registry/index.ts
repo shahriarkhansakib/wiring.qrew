@@ -1,0 +1,80 @@
+import {
+  ACCOUNT_HUB_ENDPOINTS,
+  AUTH_ENDPOINTS,
+  LANDING_ENDPOINTS,
+} from "./auth-account-landing";
+import { OFFICE_ECOMMERCE_ENDPOINTS } from "./office-ecommerce";
+import {
+  OFFICE_FINANCIALS_ENDPOINTS,
+  OFFICE_ROLES_ENDPOINTS,
+} from "./office-finance-roles";
+import {
+  OFFICE_CONFIG_ENDPOINTS,
+  OFFICE_FILES_ENDPOINTS,
+  OFFICE_RECORDS_ENDPOINTS,
+  OFFICE_SETTINGS_ENDPOINTS,
+} from "./office-operations";
+import {
+  PERMISSION_CATALOG_ENDPOINTS,
+  PLATFORM_ACCESS_ENDPOINTS,
+  PLATFORM_SETTINGS_ENDPOINTS,
+  THEME_PACKAGES_ENDPOINTS,
+} from "./platform-admin";
+import {
+  PLATFORM_TENANTS_ENDPOINTS,
+  SUBSCRIPTION_PLANS_ENDPOINTS,
+} from "./platform-tenants-plans";
+import { MEMBER_ENDPOINTS, PROFILE_ENDPOINTS } from "./profile-member";
+import { TENANT_ROLES_ENDPOINTS, TENANT_SETTINGS_ENDPOINTS } from "./tenant";
+import type { EndpointDefinition } from "./types";
+import { WORKFLOWS_ENDPOINTS } from "./workflows";
+
+export * from "./types";
+
+export const DOMAIN_DESCRIPTIONS: Readonly<Record<string, string>> = {
+  "account-hub": "Authenticated session, account-holder tenants, portal slug lookup, and audit logs.",
+  auth: "Sign in, sign up, and mock-mode demo credential presets.",
+  landing: "Public platform and tenant landing pages.",
+  member: "Member workspace context, shift checklist tasks, and activity feed.",
+  "office-config": "Published office page field configurations and renamed-field cleanup.",
+  "office-ecommerce": "Office-scoped e-commerce products, media uploads, inventory, orders, reviews, customers, and suppliers.",
+  "office-files": "Office files and QrewFlow stage advancement.",
+  "office-financials": "Office requisitions, expenses, staff wallets, and ledger transactions.",
+  "office-records": "Office clients and staff records with dynamic configured fields.",
+  "office-roles": "Office-scoped RBAC role studio and staff role assignments.",
+  "office-settings": "Per-office ISO 4217 currency configuration.",
+  "permission-catalog": "Canonical shared permission catalog across platform, tenant, and office scopes.",
+  "platform-access": "Super Admin platform administrator directory and role assignments.",
+  "platform-settings": "Super Admin global platform safety invariants and editable policies.",
+  "platform-tenants": "Platform Admin tenant directory, lifecycle management, and nested office creation.",
+  profile: "Personal profile, password management, TOTP two-factor auth, and Theme Package-bounded appearance.",
+  "subscription-plans": "Platform subscription plan catalog, quotas, entitlements, and tenant reassignment.",
+  "tenant-roles": "Tenant-scoped RBAC role studio for tenant and office roles.",
+  "tenant-settings": "Tenant organization profile, custom domain, and plan summary.",
+  "theme-packages": "Per-tenant Theme Package deliverable configuration in Super Admin.",
+  workflows: "Office-scoped QrewFlow folders, workflow graphs, and immutable published versions.",
+};
+
+export const API_ENDPOINTS: readonly EndpointDefinition[] = [
+  ...AUTH_ENDPOINTS,
+  ...ACCOUNT_HUB_ENDPOINTS,
+  ...LANDING_ENDPOINTS,
+  ...PLATFORM_TENANTS_ENDPOINTS,
+  ...SUBSCRIPTION_PLANS_ENDPOINTS,
+  ...PERMISSION_CATALOG_ENDPOINTS,
+  ...PLATFORM_ACCESS_ENDPOINTS,
+  ...PLATFORM_SETTINGS_ENDPOINTS,
+  ...THEME_PACKAGES_ENDPOINTS,
+  ...TENANT_ROLES_ENDPOINTS,
+  ...TENANT_SETTINGS_ENDPOINTS,
+  ...PROFILE_ENDPOINTS,
+  ...MEMBER_ENDPOINTS,
+  ...OFFICE_SETTINGS_ENDPOINTS,
+  ...OFFICE_CONFIG_ENDPOINTS,
+  ...OFFICE_FILES_ENDPOINTS,
+  ...OFFICE_FINANCIALS_ENDPOINTS,
+  ...OFFICE_RECORDS_ENDPOINTS,
+  ...OFFICE_ROLES_ENDPOINTS,
+  ...OFFICE_ECOMMERCE_ENDPOINTS,
+  ...WORKFLOWS_ENDPOINTS,
+];

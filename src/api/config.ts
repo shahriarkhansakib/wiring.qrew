@@ -1,15 +1,98 @@
 /**
  * Which backend answers `/api/v1`:
  * - `mock` (default, Vercel previews included): MSW in the browser, backed by DataStore.
- * - `http`: a real qrew1 API at NEXT_PUBLIC_API_BASE_URL.
+ * - `hybrid`: MSW in the browser, bypassing `NEXT_PUBLIC_HTTP_PASSTHROUGH` prefixes to real HTTP.
+ * - `http`: a real qrew1 API at NEXT_PUBLIC_API_BASE_URL (MSW is never imported or started).
  *
  * NEXT_PUBLIC_* values are inlined at build time.
  */
-export type ApiMode = "mock" | "http";
+export type ApiMode = "mock" | "hybrid" | "http";
 
-export const API_MODE: ApiMode = process.env.NEXT_PUBLIC_API_MODE === "http" ? "http" : "mock";
+export function parseApiMode(raw: string | undefined): ApiMode {
+  if (raw === "http" || raw === "hybrid" || raw === "mock") {
+    return raw;
+  }
+  return "mock";
+}
+
+export const API_MODE: ApiMode = parseApiMode(process.env.NEXT_PUBLIC_API_MODE);
 
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
+
+export function parseHttpPassthrough(raw: string | undefined): string[] {
+  if (!raw) return [];
+  const seen = new Set<string>();
+  const prefixes: string[] = [];
+
+  for (const part of raw.split(",")) {
+    const trimmed = part.trim().replace(/\/+$/, "");
+    if (!trimmed) continue;
+    const normalized = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+    if (normalized === "/" || seen.has(normalized)) continue;
+    seen.add(normalized);
+    prefixes.push(normalized);
+  }
+
+  return prefixes;
+}
+
+export const HTTP_PASSTHROUGH_PREFIXES: readonly string[] = parseHttpPassthrough(
+  process.env.NEXT_PUBLIC_HTTP_PASSTHROUGH
+);
+
+export function matchesPassthroughPrefix(
+  pathname: string,
+  prefixes: readonly string[] = HTTP_PASSTHROUGH_PREFIXES,
+  basePath: string = BASE_PATH
+): boolean {
+  if (prefixes.length === 0) return false;
+
+  let path = pathname.split(/[?#]/, 1)[0] ?? "";
+  const normalizedBasePath = basePath.trim().replace(/\/+$/, "");
+  if (
+    normalizedBasePath &&
+    (path === normalizedBasePath || path.startsWith(`${normalizedBasePath}/`))
+  ) {
+    path = path.slice(normalizedBasePath.length) || "/";
+  }
+
+  if (path.length > 1) {
+    path = path.replace(/\/+$/, "") || "/";
+  }
+
+  return prefixes.some((rawPrefix) => {
+    const prefix = rawPrefix.trim().replace(/\/+$/, "");
+    if (!prefix || prefix === "/") return false;
+    return path === prefix || path.startsWith(`${prefix}/`);
+  });
+}
+
+export interface BackendRewrite {
+  source: string;
+  destination: string;
+}
+
+export function buildBackendRewrites(rawOrigin: string | undefined): BackendRewrite[] {
+  const trimmed = rawOrigin?.trim();
+  if (!trimmed) return [];
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return [];
+  }
+
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return [];
+  }
+
+  const origin = parsed.origin;
+  return [
+    { source: "/api/v1/:path*", destination: `${origin}/api/v1/:path*` },
+    { source: "/api/auth/:path*", destination: `${origin}/api/auth/:path*` },
+  ];
+}
 
 const DEFAULT_API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || `${BASE_PATH}/api/v1`;
 

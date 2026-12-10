@@ -8,6 +8,28 @@ export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 export type QueryValue = string | number | boolean | null | undefined;
 
+export type UnauthorizedHandler = (error: ApiError) => void;
+
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+
+/** Registers a global listener invoked whenever `apiFetch` receives a `401` response. */
+export function setOnUnauthorized(handler: UnauthorizedHandler | null): () => void {
+  unauthorizedHandler = handler;
+  return () => {
+    if (unauthorizedHandler === handler) {
+      unauthorizedHandler = null;
+    }
+  };
+}
+
+function notifyUnauthorized(error: ApiError): void {
+  try {
+    unauthorizedHandler?.(error);
+  } catch {
+    // Ignore listener errors so the rejected ApiError always surfaces to callers.
+  }
+}
+
 export interface ApiRequest<TSchema extends z.ZodType | null> {
   method?: HttpMethod;
   query?: Record<string, QueryValue>;
@@ -61,6 +83,7 @@ export async function apiFetch<TSchema extends z.ZodType | null>(
   try {
     response = await fetch(buildUrl(path, query), {
       method,
+      credentials: "include",
       signal,
       headers: {
         Accept: "application/json",
@@ -82,26 +105,38 @@ export async function apiFetch<TSchema extends z.ZodType | null>(
   try {
     payload = await readJson(response);
   } catch (cause) {
-    throw new ApiError({
+    const error = new ApiError({
       status: response.status,
       code: CLIENT_ERROR_CODES.invalidResponse,
       message: "The server sent a response that is not valid JSON.",
       cause,
     });
+    if (response.status === 401) {
+      notifyUnauthorized(error);
+    }
+    throw error;
   }
 
   if (!response.ok) {
     const envelope = ApiErrorSchema.safeParse(payload);
-    if (envelope.success) {
-      const { code, message, details, requestId } = envelope.data.error;
-      throw new ApiError({ status: response.status, code, message, details, requestId });
+    const error = envelope.success
+      ? new ApiError({
+          status: response.status,
+          code: envelope.data.error.code,
+          message: envelope.data.error.message,
+          details: envelope.data.error.details,
+          requestId: envelope.data.error.requestId,
+        })
+      : new ApiError({
+          status: response.status,
+          code: CLIENT_ERROR_CODES.invalidResponse,
+          message: `The server answered ${response.status} without a valid error body.`,
+          cause: envelope.error,
+        });
+    if (response.status === 401) {
+      notifyUnauthorized(error);
     }
-    throw new ApiError({
-      status: response.status,
-      code: CLIENT_ERROR_CODES.invalidResponse,
-      message: `The server answered ${response.status} without a valid error body.`,
-      cause: envelope.error,
-    });
+    throw error;
   }
 
   if (schema === null) {

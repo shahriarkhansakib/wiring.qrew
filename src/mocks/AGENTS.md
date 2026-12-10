@@ -11,6 +11,11 @@ the backend spec.
 ## How it runs
 
 - `NEXT_PUBLIC_API_MODE=mock` (the default, including Vercel previews) enables it.
+  `NEXT_PUBLIC_API_MODE=hybrid` starts MSW with `passthrough()` handlers prepended in
+  [`browser.ts`](browser.ts) for segment-bounded prefixes in `NEXT_PUBLIC_HTTP_PASSTHROUGH`,
+  forwarding matching requests to the real API (pair with `QREW_BACKEND_ORIGIN` in `next.config.ts`
+  for same-origin `/api/v1/*` and `/api/auth/*` cookie proxying) while all other `/api/v1/*`
+  requests remain mocked.
   `NEXT_PUBLIC_API_MODE=http` skips MSW entirely and calls the real API.
 - The worker starts lazily: `apiFetch` awaits `ensureMockReady()` (`src/api/mock-ready.ts`)
   before the first request, which dynamically imports [`browser.ts`](browser.ts) and registers

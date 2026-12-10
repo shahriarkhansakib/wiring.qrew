@@ -1,6 +1,11 @@
 {
-  "src/components/theme/theme-studio.css": {
-    "scale-unlimited/declaration-strict-value": 103
+  "src/components/theme/ThemeBuilder.module.css": {
+    "qrew/known-tokens": 14,
+    "scale-unlimited/declaration-strict-value": 1
+  },
+  "src/components/theme/ThemeCustomizer.module.css": {
+    "qrew/known-tokens": 21,
+    "scale-unlimited/declaration-strict-value": 1
   },
   "src/features/platform/PlatformArchiveView.module.css": {
     "qrew/known-tokens": 2
