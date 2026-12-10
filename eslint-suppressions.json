@@ -17,25 +17,9 @@
       "count": 28
     }
   },
-  "src/features/office-config/OfficeConfigOverviewView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 11
-    }
-  },
   "src/features/office-config/OfficeConfigRouteView.tsx": {
     "qrew/import-boundaries": {
       "count": 1
-    }
-  },
-  "src/features/office-config/OfficeSectionConfigView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 49
     }
   },
   "src/features/office-config/StudioModals.tsx": {
@@ -57,31 +41,6 @@
     },
     "no-restricted-syntax": {
       "count": 46
-    }
-  },
-  "src/features/qrewflow/QrewFlowView.tsx": {
-    "no-restricted-syntax": {
-      "count": 19
-    }
-  },
-  "src/features/qrewflow/components/FileExplorer.tsx": {
-    "no-restricted-syntax": {
-      "count": 16
-    }
-  },
-  "src/features/qrewflow/components/TransitionEdge.tsx": {
-    "no-restricted-syntax": {
-      "count": 5
-    }
-  },
-  "src/features/qrewflow/components/WorkflowCanvas.tsx": {
-    "no-restricted-syntax": {
-      "count": 6
-    }
-  },
-  "src/features/qrewflow/components/WorkflowPreviewModal.tsx": {
-    "no-restricted-syntax": {
-      "count": 16
     }
   },
   "src/features/tenant/TenantMemberOfficeModals.tsx": {

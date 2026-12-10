@@ -11,4 +11,3 @@
 @import "../styles/ui-components.css";
 
 @import "tailwindcss/utilities.css" source("../features/qrewflow");
-@import "../features/qrewflow/qrewflow.css";

@@ -37,11 +37,9 @@ export const ALLOWED_GLOBAL_IMPORTS = [
   "../styles/office-config.css",
   "../styles/ui-components.css",
   "tailwindcss/utilities.css",
-  "../features/qrewflow/qrewflow.css",
 ];
 
 export const ALLOWED_PLAIN_CSS_FILES = [
-  "src/features/qrewflow/qrewflow.css",
   "src/features/ui-components/table/table-folders.css",
   "src/features/ui-components/table/table-modals.css",
   "src/features/ui-components/table/table-nested.css",

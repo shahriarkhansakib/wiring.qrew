@@ -4,6 +4,7 @@ import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { memo } from "react";
 import { useCanvasInteraction } from "@/features/qrewflow/components/CanvasInteractionContext";
 import type { StateFlowNode } from "@/features/qrewflow/types/workflow";
+import styles from "./StateNode.module.css";
 
 const stateStyles = {
   initial: {
@@ -27,7 +28,7 @@ const StateNode = memo(function StateNode({ id, data, selected }: NodeProps<Stat
     <div
       data-state-type={data.type}
       data-selected={isSelected ? "true" : undefined}
-      className={`state-node flex min-h-14 w-[220px] items-center justify-center rounded-lg px-4 py-3 text-center transition-all ${
+      className={`${styles.stateNode} flex min-h-14 w-[220px] items-center justify-center rounded-lg px-4 py-3 text-center transition-all ${
         isSelected
           ? "border-[4px] shadow-[0_8px_20px_rgba(15,23,42,0.18)]"
           : "border-2 shadow-[0_4px_12px_rgba(20,35,60,0.1)]"

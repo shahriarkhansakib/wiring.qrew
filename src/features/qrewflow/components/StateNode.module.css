@@ -1,0 +1,21 @@
+.stateNode[data-state-type="initial"] {
+  border-color: var(--status-success-border);
+  background-color: var(--status-success-bg);
+  color: var(--status-success-text);
+}
+
+.stateNode[data-state-type="intermediate"] {
+  border-color: var(--status-info-border);
+  background-color: var(--status-info-bg);
+  color: var(--status-info-text);
+}
+
+.stateNode[data-state-type="final"] {
+  border-color: var(--accent-border);
+  background-color: var(--accent-subtle);
+  color: var(--text-link);
+}
+
+.stateNode[data-selected="true"] {
+  border-width: 4px;
+}

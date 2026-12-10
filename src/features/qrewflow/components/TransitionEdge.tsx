@@ -10,9 +10,11 @@ import {
 } from "@xyflow/react";
 import { LockKeyhole } from "lucide-react";
 import { memo, useMemo } from "react";
+import { Button } from "@/components/ui";
 import { useCanvasInteraction } from "@/features/qrewflow/components/CanvasInteractionContext";
 import { buildTransitionEdgePaths } from "@/features/qrewflow/lib/edge-geometry";
 import type { TransitionFlowEdge } from "@/features/qrewflow/types/workflow";
+import styles from "./TransitionEdge.module.css";
 
 const TransitionEdge = memo(function TransitionEdge(props: EdgeProps<TransitionFlowEdge>) {
   const {
@@ -83,12 +85,17 @@ const TransitionEdge = memo(function TransitionEdge(props: EdgeProps<TransitionF
   ]);
   const { setEdges } = useReactFlow();
 
-  const edgeStyle = props.style ?? { stroke: selected ? "#4f7ff0" : "#334155", strokeWidth: selected ? 2.5 : 2 };
-  const edgeStrokeWidth = edgeStyle.strokeWidth ?? (selected ? 2.5 : 2);
+  const edgeStroke = props.style?.stroke ?? (selected ? "var(--accent-default)" : "var(--text-secondary)");
+  const edgeStrokeWidth = props.style?.strokeWidth ?? (selected ? 2.5 : 2);
 
   return (
     <>
-      <BaseEdge id={id} path={path} style={edgeStyle} />
+      <BaseEdge
+        id={id}
+        path={path}
+        className={styles.edgePath}
+        style={{ "--local-edge-stroke": String(edgeStroke), "--local-edge-width": String(edgeStrokeWidth) }}
+      />
       <path
         d={markerPath}
         fill="none"
@@ -98,9 +105,11 @@ const TransitionEdge = memo(function TransitionEdge(props: EdgeProps<TransitionF
         className="pointer-events-none"
       />
       <EdgeLabelRenderer>
-        <button
+        <Button
           type="button"
-          className={`nodrag nopan absolute z-[1000] flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-1 text-[10px] font-medium shadow-md transition-opacity ${
+          variant="ghost"
+          size="sm"
+          className={`${styles.edgeLabelButton} nodrag nopan absolute z-[1000] flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-1 text-[10px] font-medium shadow-md transition-opacity ${
             showLabel
               ? "pointer-events-auto opacity-100"
               : "pointer-events-none opacity-0"
@@ -109,7 +118,7 @@ const TransitionEdge = memo(function TransitionEdge(props: EdgeProps<TransitionF
               ? "border-blue-200 bg-blue-50 text-blue-700"
               : "border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:text-blue-700"
           }`}
-          style={{ transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)` }}
+          style={{ "--local-tx": `${labelX}px`, "--local-ty": `${labelY}px` }}
           onMouseEnter={() => onEdgeActionsMouseEnter(id)}
           onMouseLeave={onEdgeActionsMouseLeave}
           onClick={(event) => {
@@ -121,7 +130,7 @@ const TransitionEdge = memo(function TransitionEdge(props: EdgeProps<TransitionF
         >
           <span>{data?.label ?? "Continue"}</span>
           <LockKeyhole size={10} className="text-slate-400" />
-        </button>
+        </Button>
       </EdgeLabelRenderer>
     </>
   );

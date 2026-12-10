@@ -9,11 +9,6 @@
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
-  "src/features/office-config/OfficeSectionConfigView.tsx": {
-    "ceiling": 1150,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
   "src/features/office-config/StudioModals.tsx": {
     "ceiling": 1200,
     "reason": "legacy: split in its refactor issue",
@@ -31,16 +26,6 @@
   },
   "src/features/platform/PlatformTenantsView.tsx": {
     "ceiling": 650,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/features/qrewflow/QrewFlowView.tsx": {
-    "ceiling": 1050,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/features/qrewflow/components/WorkflowCanvas.tsx": {
-    "ceiling": 500,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },

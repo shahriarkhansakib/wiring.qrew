@@ -1,0 +1,3 @@
+.treeRow {
+  padding-left: var(--local-pl, 4px);
+}

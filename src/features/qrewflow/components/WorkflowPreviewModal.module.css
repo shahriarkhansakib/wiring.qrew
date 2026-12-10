@@ -1,0 +1,15 @@
+.previewCanvas {
+  background: var(--bg-canvas);
+}
+
+.svgCanvas {
+  width: var(--local-w, 100%);
+  height: var(--local-h, 100%);
+}
+
+.nodeButton {
+  left: var(--local-left, 0px);
+  top: var(--local-top, 0px);
+  width: var(--local-w, 180px);
+  height: var(--local-h, 54px);
+}
