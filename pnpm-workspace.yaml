@@ -1,4 +1,6 @@
 allowBuilds:
+  "@prisma/engines": false
+  "@swc/core": false
   msw: false
   sharp: false
   unrs-resolver: false
