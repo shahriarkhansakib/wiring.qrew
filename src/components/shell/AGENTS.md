@@ -5,6 +5,7 @@ Navigation shell around authenticated workspace routes (`AppShell`, `Sidebar`, `
 ## Styling & CSS Modules
 
 - All shell layout and chrome styles live in colocated CSS Modules (`AppShell.module.css`, `Sidebar.module.css`, `SidebarPanels.module.css`, `Topbar.module.css`, `TopbarMockControls.module.css`, `TopbarNotifications.module.css`, `TopbarUserMenu.module.css`, `PersonaModal.module.css`, `RouteNotFound.module.css`, `RouteSuspenseFallback.module.css`) with **zero Stylelint violations** and **zero raw scale/color tokens**.
+- `Sidebar.tsx` delegates nav/footer rendering to `SidebarNavSection.tsx` and collapse persistence to `sidebar-collapsed-store.ts`.
 - `src/styles/shell.css` has been removed; there is no global shell stylesheet.
 - Global document state selectors are scoped explicitly with `:global(...)`:
   - `html[data-sidebar-collapsed="true"]` — set synchronously by `SIDEBAR_PREPAINT_SCRIPT` in `src/app/layout.tsx` before hydration and kept in sync by `Sidebar.tsx` so collapsed desktop widths apply with zero flash.

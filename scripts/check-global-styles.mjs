@@ -19,7 +19,6 @@ const GLOBALS_FILE = "src/app/globals.css";
 const SCOPED_STYLE_DIRS = ["src/features", "src/components"];
 
 export const ALLOWED_STYLE_FILES = [
-  "chatbot.css",
   "components.css",
   "design-overview.css",
   "office-config.css",
@@ -37,7 +36,6 @@ export const ALLOWED_GLOBAL_IMPORTS = [
   "../styles/design-overview.css",
   "../styles/office-config.css",
   "../styles/ui-components.css",
-  "../styles/chatbot.css",
   "tailwindcss/utilities.css",
 ];
 
