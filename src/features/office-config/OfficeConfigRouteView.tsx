@@ -27,7 +27,15 @@ export function OfficeConfigRouteView({
   const officeId = resolution.ids.officeId!;
 
   if (view === "overview") {
-    return <OfficeConfigOverviewView key={officeId} tenantId={tenantId} officeId={officeId} />;
+    return (
+      <OfficeConfigOverviewView
+        key={officeId}
+        tenantId={tenantId}
+        officeId={officeId}
+        tenantSlug={tenantSlug}
+        officeSlug={officeSlug}
+      />
+    );
   }
   if (view === "workflows" || view === "qrewflow") {
     return <QrewFlowView key={officeId} officeId={officeId} />;
@@ -46,6 +54,8 @@ export function OfficeConfigRouteView({
         key={`${officeId}_${mappedPageId}`}
         officeId={officeId}
         pageId={mappedPageId}
+        tenantSlug={tenantSlug}
+        officeSlug={officeSlug}
       />
     );
   }

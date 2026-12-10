@@ -4,12 +4,30 @@
 `/office-config/[tenantSlug]/[officeSlug]/[view]`: `OfficeConfigRouteView` picks overview, section config, invoice templates, roles and permissions, or QrewFlow.
 
 ## How
-The invoice header grid logic is pure code in `header-grid.ts` (tested). Renaming a field also clears that field's data held by `office`. Office Roles & Permissions is split into `OfficeRolesPermissionsView.tsx`, `useOfficeRolesStudio.ts`, `OfficeRoleListRail.tsx`, `OfficeRolePermissionsPanel.tsx`, `OfficeRoleStaffPanel.tsx`, `OfficeRoleModals.tsx`, `office-roles-helpers.ts`, and `OfficeRolesPermissionsView.module.css`.
+- **Overview & Section Config** are split into `OfficeConfigOverviewView.tsx`, `useOfficeConfigOverview.ts`, `OfficeConfigPagesDirectory.tsx`, `OfficeSectionConfigView.tsx`, `useOfficeSectionConfig.ts`, `OfficeSectionWidgetsActions.tsx`, `OfficeSectionFieldsEditor.tsx`, `OfficeSectionListsEditor.tsx`, `OfficeSectionModals.tsx`, `OfficeConfigStateGuard.tsx`, `office-section-config-meta.ts` (pure helpers, tested in `__tests__/office-section-config.test.ts`), and `OfficeConfigShared.module.css`.
+- **Office Roles & Permissions** is split into `OfficeRolesPermissionsView.tsx`, `useOfficeRolesStudio.ts`, `OfficeRoleListRail.tsx`, `OfficeRolePermissionsPanel.tsx`, `OfficeRoleStaffPanel.tsx`, `OfficeRoleModals.tsx`, `office-roles-helpers.ts`, and `OfficeRolesPermissionsView.module.css`.
+- The invoice header grid logic is pure code in `header-grid.ts` (tested).
 
 ## Why
 Where an office's sections, fields, documents and roles are set up.
 
 ## Data
+- **Office Config Overview & Section Config (`/office-config/[tenantSlug]/[officeSlug]/overview`, `/*-config`):** Migrated to `src/api` hooks (`useOfficeConfigWorkspace`, `useOfficeConfigPreview`, `useSaveOfficeConfigDraft`, `usePublishOfficeConfig`, `useResetOfficeConfig`, plus `useOfficeConfig` / `useClearRenamedOfficeFields` for published field consumers) backed by `src/contracts/proposed/office-config.ts` and `src/contracts/proposed/office-common.ts`.
+  - **Endpoints:**
+    - `GET /api/v1/offices/{officeId}/config/workspace` → `OfficeConfigWorkspaceDto` (office/tenant metadata, published `facility` & `workspaceConfig`, unpublished `facilityDraft` & `draft`, `status`, `version`).
+    - `GET /api/v1/offices/{officeId}/config/preview` → `OfficeConfigPreviewDto` (`changedPages[]`, `renamedFieldsByPage`).
+    - `PUT /api/v1/offices/{officeId}/config/draft` → saves unpublished draft without altering `GET /api/v1/offices/{officeId}/config`.
+    - `POST /api/v1/offices/{officeId}/config/publish` → promotes draft/inline changes to published config and clears renamed field values on record-backed pages when `confirmClearRenamedFields: true`.
+    - `POST /api/v1/offices/{officeId}/config/reset` → discards draft (`scope: "draft"`) or restores defaults (`scope: "page"` | `"all"`).
+    - `GET /api/v1/offices/{officeId}/config` & `POST .../clear-renamed-fields` → published field definitions and explicit field-data cleanup for Office runtime screens.
+  - **Rules:**
+    - **Draft vs Published isolation:** `GET /config` always returns the published configuration; `PUT /config/draft` never leaks into Office runtime screens until `POST /config/publish` runs.
+    - **Field keys & system fields:** Built-in system fields (`isSystem: true`) cannot be removed (`409 OFFICE_CONFIG_SYSTEM_FIELD_LOCKED`). Field keys within a page must be unique (`422 VALIDATION_ERROR`), and custom `select` fields require at least one non-empty option (`422 VALIDATION_ERROR`).
+    - **Rename vs delete & data cleanup:** Renaming a field label on a record-backed page (`files`, `customers`, `staffs`, `products`, `suppliers`, `orders`) requires `confirmClearRenamedFields: true` on publish (`409 OFFICE_CONFIG_RENAME_CONFIRMATION_REQUIRED` otherwise) and clears stored values for those field keys across that office's records via the API instead of cross-feature store calls.
+    - **Currency lock & sync:** `currencyCode` validates against `CurrencyCodeSchema` (ISO 4217; no free-text `currencySymbol`). Changing `currencyCode` on draft/publish when any money record exists returns `409 OFFICE_CURRENCY_LOCKED`; publishing or resetting (`scope: "all"`) syncs `resolved.state.currency` (`GET /settings`) and derives `currencySymbol` for legacy `DataStore`.
+    - **Optimistic concurrency:** Writes carrying `expectedVersion` fail with `409 OFFICE_CONFIG_CONFLICT` when another session updated the office configuration first.
+    - **Reset:** `scope: "page"` requires `pageId` (`422 VALIDATION_ERROR`).
+    - **Who may edit:** `office:settings:read` / `office:settings:manage` (not enforced yet in mock mode, #3).
 - **Office Roles & Permissions (`/office-config/[tenantSlug]/[officeSlug]/roles-permissions`):** Migrated to `src/api` hooks (`useOfficeRoles`, `useCreateOfficeRole`, `useUpdateOfficeRole`, `useDuplicateOfficeRole`, `useResetOfficeRole`, `useDeleteOfficeRole`, `useAssignOfficeRoleMember`, `useUpdateOfficeRoleMember`, `useRemoveOfficeRoleMember`) and `usePermissionCatalog({ scope: "office" })` (`src/contracts/proposed/office-roles.ts`, `src/contracts/proposed/permission-catalog.ts`).
   - **Rules:**
     - Built-in system roles (`isSystem: true`) cannot be renamed or deleted (`409 ROLE_BUILT_IN`), though their permissions/color/description can be updated or reset to factory baseline (`POST .../reset`).
@@ -18,4 +36,4 @@ Where an office's sections, fields, documents and roles are set up.
     - `permissions[]` entries validate against `PermissionKeySchema` (`<scope>:<resource>:<action>`).
     - Assigning/reassigning/removing office staff (`.../roles/members`) requires a valid `userId` belonging to the parent tenant (`404 USER_NOT_FOUND` for unknown or cross-tenant users, `409 MEMBER_ALREADY_ASSIGNED` on duplicate assignment).
     - Who may edit roles: not enforced yet in mock mode (#3).
-- **Other views:** Old store (not migrated, #75/#76).
+- **Other views:** Invoice Templates (#76) and QrewFlow (#105) remain on the old store.
