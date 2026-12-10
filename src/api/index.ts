@@ -97,6 +97,16 @@ export {
   type PlanTenantsState,
 } from "./hooks/subscription-plans";
 export {
+  useArchiveInvoiceTemplate,
+  useCreateInvoiceTemplate,
+  useDeleteInvoiceTemplate,
+  useDuplicateInvoiceTemplate,
+  useOfficeInvoiceTemplateResources,
+  useOfficeInvoiceTemplates,
+  useSetDefaultInvoiceTemplate,
+  useUpdateInvoiceTemplate,
+} from "./hooks/office-invoice-templates";
+export {
   useClearRenamedOfficeFields,
   useOfficeConfig,
   useOfficeConfigPreview,

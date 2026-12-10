@@ -258,6 +258,8 @@ const OFFICE_SCOPE: PermissionCatalogScopeDto = {
     buildCategory("office", "Office Configuration & Settings", [
       [OFFICE_PERMISSION_KEYS.settingsRead, "View Office Config & Currency", "Office Settings", "read", "Inspect published configured page fields and active office currency settings."],
       [OFFICE_PERMISSION_KEYS.settingsManage, "Manage Office Config & Currency", "Configuration Center", "write", "Publish configured field schemas and set office currency prior to money records."],
+      [OFFICE_PERMISSION_KEYS.invoiceTemplatesRead, "View Invoice Templates", "Invoice Templates", "read", "Inspect office invoice templates, header grids, token pools, and formula definitions."],
+      [OFFICE_PERMISSION_KEYS.invoiceTemplatesManage, "Manage Invoice Templates", "Invoice Templates", "write", "Create, edit, duplicate, archive, set default, and delete office invoice templates."],
     ]),
     buildCategory("office", "Invoicing & Billing", [
       ["office:invoices:read", "View Invoices & Drafts", "Billing Ledger", "read", "View generated customer invoices, drafts, billing previews, and tax summaries.", ["invoice:view"]],

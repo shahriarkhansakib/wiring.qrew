@@ -220,6 +220,12 @@ export const OFFICE_ERROR_CODES = {
   reviewNotFound: "OFFICE_REVIEW_NOT_FOUND",
   /** 404: presigned media object does not exist in this office. */
   mediaNotFound: "OFFICE_MEDIA_NOT_FOUND",
+  /** 404: invoice template does not exist in this office. */
+  invoiceTemplateNotFound: "OFFICE_INVOICE_TEMPLATE_NOT_FOUND",
+  /** 409: invoice template is referenced by an issued invoice and cannot be deleted. */
+  invoiceTemplateInUse: "OFFICE_INVOICE_TEMPLATE_IN_USE",
+  /** 409: an office must keep a default template when active templates exist. */
+  invoiceTemplateDefaultRequired: "OFFICE_INVOICE_TEMPLATE_DEFAULT_REQUIRED",
   /** 409: archived records are read-only until unarchived. */
   recordArchived: "OFFICE_RECORD_ARCHIVED",
   /** 409: duplicate SKU inside the office. */
@@ -273,6 +279,8 @@ export const OFFICE_PERMISSION_KEYS = {
   staffsManage: "office:staffs:manage",
   settingsRead: "office:settings:read",
   settingsManage: "office:settings:manage",
+  invoiceTemplatesRead: "office:invoice-templates:read",
+  invoiceTemplatesManage: "office:invoice-templates:manage",
   ecommerceProductsRead: "office:ecommerce:products:read",
   ecommerceProductsManage: "office:ecommerce:products:manage",
   ecommerceProductsArchive: "office:ecommerce:products:archive",
