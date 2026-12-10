@@ -3,18 +3,13 @@
 import React, { useMemo } from "react";
 import Link from "next/link";
 import { isApiError, usePlanTenants, type PlanTenantsState } from "@/api";
-import type { PlatformTenantListItemDto, SubscriptionPlanDto } from "@/contracts";
 import { Alert, Badge, Button, Select, Skeleton } from "@/components/ui";
 import { StatusBadge } from "@/components/ui/Badges";
 import { QrewIcon } from "@/components/ui/Icons";
+import type { PlatformTenantListItemDto, SubscriptionPlanDto } from "@/contracts";
 import { formatMoney } from "@/lib/money";
 import { routes } from "@/lib/routes";
-
-/**
- * Plans & Entitlements → "Tenants Distribution": the tenants on each plan, read per plan
- * from `GET /subscription-plans/{planId}/tenants`. Each plan has its own loading, empty,
- * error (Retry) and forbidden state.
- */
+import styles from "./PlanTenantsPanel.module.css";
 
 const TENANT_PAGE = { page: 1, pageSize: 100 } as const;
 
@@ -26,10 +21,10 @@ function quota(value: number, unlimitedFrom: number): string {
   return value >= unlimitedFrom ? "Unlimited" : value.toLocaleString("en-US");
 }
 
-function PlanTenantRows({ tenants }: { tenants: PlatformTenantListItemDto[] }) {
+function PlanTenantRows({ tenants }: { readonly tenants: readonly PlatformTenantListItemDto[] }) {
   return (
-    <div className="table-responsive">
-      <table className="plan-tenants-table">
+    <div className={styles.tableWrap}>
+      <table className={styles.table}>
         <thead>
           <tr>
             <th scope="col">Tenant Organization</th>
@@ -43,15 +38,15 @@ function PlanTenantRows({ tenants }: { tenants: PlatformTenantListItemDto[] }) {
           {tenants.map((tenant) => (
             <tr key={tenant.id}>
               <td>
-                <div className="plan-tenants-name">{tenant.name}</div>
-                <div className="plan-tenants-owner">{tenant.ownerName || "Owner not assigned"}</div>
+                <div className={styles.link}>{tenant.name}</div>
+                <div className={styles.owner}>{tenant.ownerName || "Owner not assigned"}</div>
               </td>
               <td>
                 <StatusBadge status={statusLabel(tenant.lifecycleStatus)} />
               </td>
-              <td className="plan-tenants-num">{tenant.officeCount}</td>
-              <td className="plan-tenants-num">{tenant.memberCount}</td>
-              <td className="plan-tenants-date">{tenant.createdAt.slice(0, 10)}</td>
+              <td className={styles.num}>{tenant.officeCount}</td>
+              <td className={styles.num}>{tenant.memberCount}</td>
+              <td className={styles.date}>{tenant.createdAt.slice(0, 10)}</td>
             </tr>
           ))}
         </tbody>
@@ -60,10 +55,10 @@ function PlanTenantRows({ tenants }: { tenants: PlatformTenantListItemDto[] }) {
   );
 }
 
-function PlanTenantsBody({ state }: { state: PlanTenantsState | undefined }) {
+function PlanTenantsBody({ state }: { readonly state: PlanTenantsState | undefined }) {
   if (!state || state.isPending) {
     return (
-      <div role="status" aria-live="polite" aria-busy="true" className="plan-tenants-loading">
+      <div role="status" aria-live="polite" aria-busy="true" className={styles.loading}>
         <span className="sr-only">Loading tenants…</span>
         <Skeleton width="70%" />
         <Skeleton width="55%" />
@@ -95,13 +90,13 @@ function PlanTenantsBody({ state }: { state: PlanTenantsState | undefined }) {
   }
   const page = state.data;
   if (!page || page.items.length === 0) {
-    return <p className="plan-tenants-empty">No tenants are on this plan.</p>;
+    return <p className={styles.empty}>No tenants are on this plan.</p>;
   }
   return (
     <>
       <PlanTenantRows tenants={page.items} />
       {page.meta.totalItems > page.items.length ? (
-        <p className="plan-tenants-more">
+        <p className={styles.more}>
           Showing the first {page.items.length} of {page.meta.totalItems} tenants.
         </p>
       ) : null}
@@ -115,11 +110,10 @@ export function PlanTenantsPanel({
   onPlanFilterChange,
   onEditPlan,
 }: {
-  plans: SubscriptionPlanDto[];
-  /** `all` or a plan id. */
-  planFilter: string;
-  onPlanFilterChange: (value: string) => void;
-  onEditPlan: (plan: SubscriptionPlanDto) => void;
+  readonly plans: readonly SubscriptionPlanDto[];
+  readonly planFilter: string;
+  readonly onPlanFilterChange: (value: string) => void;
+  readonly onEditPlan: (plan: SubscriptionPlanDto) => void;
 }) {
   const selected = plans.some((p) => p.id === planFilter) ? planFilter : "all";
   const shownPlans = useMemo(
@@ -136,15 +130,17 @@ export function PlanTenantsPanel({
   ];
 
   return (
-    <section className="plan-tenants" aria-labelledby="plan-tenants-title">
-      <header className="plan-tenants-header">
-        <div className="plan-tenants-heading">
-          <h3 id="plan-tenants-title" className="plan-tenants-title">
+    <section className={styles.root} aria-labelledby="plan-tenants-title">
+      <header className={styles.header}>
+        <div>
+          <h3 id="plan-tenants-title" className={styles.title}>
             Tenant Plan Allocations
           </h3>
-          <p className="plan-tenants-desc">The tenants on each subscription tier, with its fee and quotas.</p>
+          <p className={styles.desc}>
+            The tenants on each subscription tier, with its fee and quotas.
+          </p>
         </div>
-        <div className="plan-tenants-controls">
+        <div className={styles.controls}>
           <Select
             aria-label="Show tenants on"
             size="sm"
@@ -152,29 +148,30 @@ export function PlanTenantsPanel({
             options={options}
             onChange={(event) => onPlanFilterChange(event.target.value)}
           />
-          <Link href={routes.platform("tenants")} className="btn btn-secondary plan-tenants-link">
+          <Link href={routes.platform("tenants")} className={styles.link}>
             Manage Tenants &rarr;
           </Link>
         </div>
       </header>
 
       {shownPlans.map((plan) => (
-        <article key={plan.id} className="plan-tenants-group" aria-label={`${plan.name} tenants`}>
-          <div className="plan-tenants-group-header">
-            <div className="plan-tenants-group-identity">
+        <article key={plan.id} className={styles.group} aria-label={`${plan.name} tenants`}>
+          <div className={styles.groupHeader}>
+            <div className={styles.groupIdentity}>
               <Badge variant={plan.isPopular ? "accent" : "neutral"}>
                 {plan.isPopular ? <span aria-hidden="true">★ </span> : null}
                 {plan.name}
               </Badge>
-              <span className="plan-tenants-fee">
+              <span className={styles.fee}>
                 {formatMoney(plan.monthlyPriceMinor, plan.currency)}/mo
               </span>
-              <span className="plan-tenants-quota">
-                {quota(plan.quotas.offices, 999)} Offices &bull; {quota(plan.quotas.staff, 999)} Seats
+              <span className={styles.date}>
+                {quota(plan.quotas.offices, 999)} Offices &bull; {quota(plan.quotas.staff, 999)}{" "}
+                Seats
               </span>
             </div>
-            <div className="plan-tenants-group-actions">
-              <span className="plan-tenants-count">
+            <div className={styles.groupActions}>
+              <span className={styles.count}>
                 {plan.tenantCount} {plan.tenantCount === 1 ? "tenant" : "tenants"}
               </span>
               <Button

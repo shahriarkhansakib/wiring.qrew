@@ -39,11 +39,6 @@
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
-  "src/features/office-config/OfficeRolesPermissionsView.tsx": {
-    "ceiling": 1450,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
   "src/features/office-config/OfficeSectionConfigView.tsx": {
     "ceiling": 1150,
     "reason": "legacy: split in its refactor issue",
@@ -61,21 +56,6 @@
   },
   "src/features/office-config/header-grid.ts": {
     "ceiling": 1050,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/features/office-config/office-roles.css": {
-    "ceiling": 700,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/features/platform/PlanModals.tsx": {
-    "ceiling": 950,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/features/platform/PlansEntitlementsView.tsx": {
-    "ceiling": 1450,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },

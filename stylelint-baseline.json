@@ -2,13 +2,6 @@
   "src/components/theme/theme-studio.css": {
     "scale-unlimited/declaration-strict-value": 103
   },
-  "src/features/office-config/office-roles.css": {
-    "color-no-hex": 22,
-    "declaration-property-value-disallowed-list": 7,
-    "qrew/known-tokens": 80,
-    "qrew/no-ad-hoc-tokens": 23,
-    "scale-unlimited/declaration-strict-value": 96
-  },
   "src/features/platform/PlatformArchiveView.module.css": {
     "qrew/known-tokens": 2
   },

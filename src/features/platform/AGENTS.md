@@ -11,13 +11,20 @@
     - **Archiving & read-only offices:** Archiving (`{ archived: true }`) sets `status` / `lifecycleStatus` to `suspended`. Archived tenants are read-only (`POST .../offices` rejects with `409 TENANT_ARCHIVED`). Restoring (`{ archived: false }`) returns the tenant to `active`.
     - **Permanent deletion:** Allowed only from Archive (`409 TENANT_NOT_ARCHIVED` if not suspended) and only when the tenant has 0 offices (`409 TENANT_NOT_EMPTY` otherwise).
     - **Validation & permissions:** Invalid payloads/IDs return `422 VALIDATION_ERROR`; unknown IDs return `404 TENANT_NOT_FOUND`. Permissions (`platform:tenants:read`, `platform:tenants:manage`) are not enforced in the mock yet (tracked in #3).
-- **Plans & Entitlements** (`PlansEntitlementsView.tsx`, `PlanModals.tsx`, `PlanTenantsPanel.tsx`): `/api/v1/platform/subscription-plans` (`src/contracts/proposed/subscription-plans.ts`).
+- **Plans & Entitlements** (`PlansEntitlementsView.tsx`, `PlanCardsGrid.tsx`, `PlanEntitlementMatrix.tsx`, `PlanTenantsPanel.tsx`, `PlanEditorModal.tsx`, `PlanEditorEntitlementsSection.tsx`, `PlanDeleteModal.tsx`, `PlanModals.tsx`, `plans-helpers.ts`):
+  - Endpoints: `GET /api/v1/platform/subscription-plans`, `GET .../subscription-plans/{planId}`, `GET .../subscription-plans/{planId}/tenants`, `POST .../subscription-plans`, `PATCH .../subscription-plans/{planId}`, `DELETE .../subscription-plans/{planId}?reassignTo={planId}`, `POST .../subscription-plans/reset`.
+  - Contract file: `src/contracts/proposed/subscription-plans.ts`.
+  - Rules:
+    - **Built-in immutability & delete protection:** Built-in plans (`isCustom: false`) reject `name`/`key` changes with `400 PLAN_BUILT_IN_IMMUTABLE` and reject deletion with `409 PLAN_BUILT_IN`. Custom plans with enrolled tenants require `?reassignTo={planId}` (`409 PLAN_IN_USE` otherwise).
+    - **Uniqueness:** Plan `name` and `key` are unique case-insensitively (`409 PLAN_NAME_TAKEN`).
+    - **Money & Best Choice:** Prices are integer minor units (`monthlyPriceMinor`, `annualPriceMinor`) in the plan's ISO 4217 `currency`, formatted with `formatMoney()` and parsed with `parseMajorInput()`. Setting `isPopular: true` promotes that plan and clears `isPopular` on all other plans.
+    - **Permissions:** `platform:plans:read` and `platform:plans:manage` are not enforced in mock mode yet (#3).
 
 ## What
 `/platform/tenants`, `/platform/plans-entitlements` and `/platform/archive`.
 
 ## How
-Plan Editor UX lives in `PlanModals.tsx` + `PlanModals.module.css` (single-screen Discord-style layout without inner scroll) and `PlansEntitlementsView.module.css` (opaque card badge), keyed per plan id so switching tiers always mounts fresh state. Tenant modals live in `TenantFormModals.tsx` and `TenantInfoAndDeleteModals.tsx` with `PlatformModals.module.css`. `PlatformArchiveView.tsx` uses `PlatformArchiveView.module.css`.
+Plan Editor UX lives in `PlanEditorModal.tsx`, `PlanEditorEntitlementsSection.tsx`, `PlanDeleteModal.tsx` (re-exported via `PlanModals.tsx`) + `PlanModals.module.css` (single-screen Discord-style layout without inner scroll), while `PlansEntitlementsView.tsx`, `PlanCardsGrid.tsx`, `PlanEntitlementMatrix.tsx`, and `PlanTenantsPanel.tsx` use `PlansEntitlementsView.module.css` and `PlanTenantsPanel.module.css`, keyed per plan id so switching tiers always mounts fresh state. Tenant modals live in `TenantFormModals.tsx` and `TenantInfoAndDeleteModals.tsx` with `PlatformModals.module.css`. `PlatformArchiveView.tsx` uses `PlatformArchiveView.module.css`.
 
 ## Why
 Qrew's own team manages tenants, archived organizations, and subscription plans here.

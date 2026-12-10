@@ -13,7 +13,7 @@ Global CSS loaded from `src/app/globals.css`. No new stylesheets may be added he
 - `tokens.css` — Permanent static scale tokens (`--space-*`, `--type-*`, `--z-*`, `--control-h-*`, `--icon-*`, `--motion-*`, brand palette) plus `@layer base` document metrics.
 - `ui-primitives.css` — Shared styles for `src/components/ui/` primitives (zero raw token violations).
 - `components.css` — Legacy shared rules kept only for unmigrated screens. Each screen refactor removes or moves the blocks it owns using the table below.
-- Screen-specific legacy stylesheets (`account.css`, `chatbot.css`, `design-overview.css`, `landing.css`, `office.css`, `office-config.css`, `plans.css`, `roles-permissions.css`, `ui-components.css`) — Retired by each screen's refactor issue.
+- Screen-specific legacy stylesheets (`account.css`, `chatbot.css`, `design-overview.css`, `landing.css`, `office.css`, `office-config.css`, `roles-permissions.css`, `ui-components.css`) — Retired by each screen's refactor issue.
 
 ## `components.css` Ownership Map
 

@@ -32,6 +32,10 @@ export const officeKeys = {
     all: (officeId: string) => ["offices", officeId, "settings"] as const,
     detail: (officeId: string) => ["offices", officeId, "settings", "detail"] as const,
   },
+  roles: {
+    all: (officeId: string) => ["offices", officeId, "roles"] as const,
+    list: (officeId: string) => ["offices", officeId, "roles", "list"] as const,
+  },
   files: {
     all: (officeId: string) => ["offices", officeId, "files"] as const,
     list: (officeId: string, query: Partial<ListOfficeFilesQuery> = {}) =>
