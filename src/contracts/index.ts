@@ -27,3 +27,5 @@ export * from "./proposed/theme-packages";
 export * from "./proposed/member";
 export * from "./proposed/landing";
 export * from "./proposed/profile";
+export * from "./proposed/tenant-roles";
+export * from "./proposed/tenant-settings";

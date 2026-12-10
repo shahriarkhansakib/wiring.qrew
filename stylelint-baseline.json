@@ -45,11 +45,6 @@
     "declaration-property-value-disallowed-list": 14,
     "scale-unlimited/declaration-strict-value": 501
   },
-  "src/styles/roles-permissions.css": {
-    "color-no-hex": 2,
-    "declaration-property-value-disallowed-list": 11,
-    "scale-unlimited/declaration-strict-value": 121
-  },
   "src/styles/ui-components.css": {
     "color-no-hex": 20,
     "declaration-property-value-disallowed-list": 19,

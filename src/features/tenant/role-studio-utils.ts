@@ -1,18 +1,15 @@
-import type { RoleStudioScopeType, TenantStudioRole } from "@/lib/types";
-import defaultPermissionsJson from "./permissions.json";
+import {
+  buildPermissionLookupMaps,
+  resolveCanonicalPermissionKey,
+  type PermissionCatalogDto,
+  type PermissionCatalogItemDto,
+  type TenantRoleScope,
+  type TenantStudioRoleDto,
+} from "@/contracts";
+import { ROLE_COLOR_PALETTE } from "@/lib/role-colors";
 
-export type PermissionScopeType = "platform" | "tenant" | "office" | "shared";
-export type RoleScope = "tenant" | "office";
+export type RoleScope = TenantRoleScope;
 export type EditorTab = "display" | "permissions";
-
-export interface PermissionCatalogItem {
-  readonly catalogCode: string;
-  readonly key: string;
-  readonly scopeType: PermissionScopeType;
-  readonly moduleKey: string;
-  readonly description: string;
-  readonly isActive: boolean;
-}
 
 export interface RoleDraft {
   readonly name: string;
@@ -23,18 +20,7 @@ export interface RoleDraft {
   readonly permissions: readonly string[];
 }
 
-export const ROLE_COLORS = [
-  "#5865f2",
-  "#57f287",
-  "#fee75c",
-  "#eb459e",
-  "#ed4245",
-  "#3ba55c",
-  "#faa61a",
-  "#9b59b6",
-  "#1abc9c",
-  "#e67e22",
-] as const;
+export const ROLE_COLORS = ROLE_COLOR_PALETTE;
 
 export const EMPTY_ROLE_DRAFT: RoleDraft = {
   name: "",
@@ -45,8 +31,6 @@ export const EMPTY_ROLE_DRAFT: RoleDraft = {
   permissions: [],
 };
 
-export const STORAGE_CUSTOM_PERMS_KEY = "qrew_tenant_custom_permissions_v1";
-
 export function roleColor(key: string): string {
   let hash = 0;
   for (let i = 0; i < key.length; i++) {
@@ -55,7 +39,7 @@ export function roleColor(key: string): string {
   return ROLE_COLORS[hash % ROLE_COLORS.length] ?? ROLE_COLORS[0];
 }
 
-export function resolveRoleColor(role: Pick<TenantStudioRole, "key" | "color">): string {
+export function resolveRoleColor(role: Pick<TenantStudioRoleDto, "key" | "color">): string {
   return role.color ?? roleColor(role.key);
 }
 
@@ -68,13 +52,45 @@ export function slugifyRoleKey(value: string): string {
     .slice(0, 63);
 }
 
-export function isEligible(
-  perm: PermissionCatalogItem,
-  scopeType: RoleScope | RoleStudioScopeType
+export function isEligiblePermission(
+  perm: PermissionCatalogItemDto,
+  scopeType: RoleScope
 ): boolean {
-  if (!perm.isActive || perm.key === "tenant.owner.transfer") return false;
-  if (scopeType === "office") return perm.scopeType === "office" || perm.scopeType === "shared";
-  return perm.scopeType !== "platform";
+  if (perm.key === "tenant:owner:transfer" || perm.legacyKeys.includes("tenant.owner.transfer")) {
+    return false;
+  }
+  if (scopeType === "office") {
+    return perm.scopeLevel === "office";
+  }
+  return perm.scopeLevel !== "platform";
+}
+
+export function flattenCatalogPermissions(
+  catalog: PermissionCatalogDto | undefined
+): PermissionCatalogItemDto[] {
+  if (!catalog) return [];
+  const items: PermissionCatalogItemDto[] = [];
+  for (const scope of catalog.scopes) {
+    for (const category of scope.categories) {
+      for (const perm of category.permissions) {
+        items.push(perm);
+      }
+    }
+  }
+  return items;
+}
+
+export function canonicalizeRolePermissions(
+  permissions: readonly string[],
+  catalogItems: readonly PermissionCatalogItemDto[]
+): string[] {
+  if (catalogItems.length === 0) return [...new Set(permissions)];
+  const { legacyToCanonical } = buildPermissionLookupMaps(catalogItems);
+  const resolved = new Set<string>();
+  for (const key of permissions) {
+    resolved.add(resolveCanonicalPermissionKey(key, legacyToCanonical));
+  }
+  return [...resolved];
 }
 
 export function sameSet(a: readonly string[], b: readonly string[]): boolean {
@@ -83,78 +99,59 @@ export function sameSet(a: readonly string[], b: readonly string[]): boolean {
   return b.every((item) => set.has(item));
 }
 
-export function draftFromRole(role: TenantStudioRole): RoleDraft {
+export function draftFromRole(
+  role: TenantStudioRoleDto,
+  catalogItems: readonly PermissionCatalogItemDto[] = []
+): RoleDraft {
   return {
     name: role.name,
     key: role.key,
     color: resolveRoleColor(role),
     scopeType: role.scopeType === "office" ? "office" : "tenant",
     officeId: role.officeId ?? "",
-    permissions: [...role.permissions],
+    permissions: canonicalizeRolePermissions(role.permissions, catalogItems),
   };
 }
 
-export function isValidScope(value: unknown): value is PermissionScopeType {
-  return value === "platform" || value === "tenant" || value === "office" || value === "shared";
+export interface PermissionCategoryGroup {
+  readonly category: string;
+  readonly all: readonly PermissionCatalogItemDto[];
+  readonly items: readonly PermissionCatalogItemDto[];
 }
 
-export function normalizePermissionsPayload(raw: unknown): PermissionCatalogItem[] {
-  const list = Array.isArray(raw)
-    ? raw
-    : raw && typeof raw === "object" && Array.isArray((raw as { permissions?: unknown }).permissions)
-      ? (raw as { permissions: unknown[] }).permissions
-      : null;
-
-  if (!list) {
-    throw new Error('JSON must be an array of permissions or an object with a "permissions" array.');
+export function groupPermissionsByCategory(
+  catalogItems: readonly PermissionCatalogItemDto[],
+  editorScope: RoleScope,
+  permFilter: string,
+  showSelectedOnly: boolean,
+  selectedSet: ReadonlySet<string>
+): PermissionCategoryGroup[] {
+  const q = permFilter.trim().toLowerCase();
+  const groups = new Map<string, PermissionCatalogItemDto[]>();
+  for (const perm of catalogItems) {
+    if (!isEligiblePermission(perm, editorScope)) continue;
+    if (
+      q &&
+      !perm.key.toLowerCase().includes(q) &&
+      !perm.title.toLowerCase().includes(q) &&
+      !perm.category.toLowerCase().includes(q) &&
+      !perm.description.toLowerCase().includes(q)
+    ) {
+      continue;
+    }
+    const list = groups.get(perm.category) ?? [];
+    list.push(perm);
+    groups.set(perm.category, list);
   }
-
-  const normalized: PermissionCatalogItem[] = [];
-  for (let i = 0; i < list.length; i++) {
-    const item = list[i];
-    if (!item || typeof item !== "object") continue;
-    const record = item as Record<string, unknown>;
-    const key = typeof record.key === "string" ? record.key.trim() : "";
-    if (!key) continue;
-
-    normalized.push({
-      catalogCode:
-        typeof record.catalogCode === 'string' && record.catalogCode.trim()
-          ? record.catalogCode.trim()
-          : `CUSTOM_${String(i + 1).padStart(4, "0")}`,
-      key,
-      scopeType: isValidScope(record.scopeType) ? record.scopeType : "tenant",
-      moduleKey:
-        typeof record.moduleKey === "string" && record.moduleKey.trim()
-          ? record.moduleKey.trim()
-          : "Custom",
-      description:
-        typeof record.description === "string" && record.description.trim()
-          ? record.description.trim()
-          : `Permission for ${key}`,
-      isActive: typeof record.isActive === "boolean" ? record.isActive : true,
-    });
-  }
-
-  if (normalized.length === 0) {
-    throw new Error(
-      'No valid permission objects (with a non-empty "key") were found in the JSON.'
-    );
-  }
-
-  return normalized;
-}
-
-export function mergePermissions(
-  base: readonly PermissionCatalogItem[],
-  incoming: readonly PermissionCatalogItem[]
-): PermissionCatalogItem[] {
-  const map = new Map<string, PermissionCatalogItem>();
-  for (const item of base) map.set(item.key, item);
-  for (const item of incoming) map.set(item.key, item);
-  return [...map.values()];
-}
-
-export function getBundledPermissions(): PermissionCatalogItem[] {
-  return normalizePermissionsPayload(defaultPermissionsJson);
+  return [...groups.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([category, all]) => {
+      all.sort((a, b) => a.key.localeCompare(b.key));
+      return {
+        category,
+        all,
+        items: showSelectedOnly ? all.filter((p) => selectedSet.has(p.key)) : all,
+      };
+    })
+    .filter((group) => group.items.length > 0);
 }

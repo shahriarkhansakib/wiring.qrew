@@ -3,12 +3,6 @@ import { DataStore, slugifyTenantName, type QrewRepository } from "../data-store
 import { parseRouteFromPathname, routes, SEED_SLUGS } from "../routes";
 import { DEFAULT_DATA } from "../seed-data";
 import type { PlatformStateData } from "../types";
-import {
-  getBundledPermissions,
-  isEligible,
-  mergePermissions,
-  normalizePermissionsPayload,
-} from "@/features/tenant/role-studio-utils";
 import { SEED_IDS } from "@/lib/seed-ids";
 
 class MemoryQrewRepository implements QrewRepository {
@@ -118,36 +112,7 @@ describe("Qrew Account Hub, Auth & Slug Routes", () => {
   });
 });
 
-describe("Tenant Roles Studio & JSON Permission Catalog", () => {
-  it("loads all 300 permissions from bundled permissions.json and filters eligibility by scope", () => {
-    const bundled = getBundledPermissions();
-    expect(bundled).toHaveLength(300);
-
-    const platformPerm = bundled.find((p) => p.scopeType === "platform");
-    const tenantPerm = bundled.find((p) => p.scopeType === "tenant" && p.key !== "tenant.owner.transfer");
-    const officePerm = bundled.find((p) => p.scopeType === "office");
-    const inactivePerm = bundled.find((p) => !p.isActive);
-    const ownerTransfer = bundled.find((p) => p.key === "tenant.owner.transfer");
-
-    expect(platformPerm).toBeDefined();
-    expect(tenantPerm).toBeDefined();
-    expect(officePerm).toBeDefined();
-    expect(inactivePerm).toBeDefined();
-    expect(ownerTransfer).toBeDefined();
-
-    expect(isEligible(platformPerm!, "tenant")).toBe(false);
-    expect(isEligible(tenantPerm!, "tenant")).toBe(true);
-    expect(isEligible(tenantPerm!, "office")).toBe(false);
-    expect(isEligible(officePerm!, "office")).toBe(true);
-    expect(isEligible(inactivePerm!, "tenant")).toBe(false);
-    expect(isEligible(ownerTransfer!, "tenant")).toBe(false);
-
-    const normalized = normalizePermissionsPayload({
-      permissions: [{ key: "custom.shipment.approve", scopeType: "tenant" }],
-    });
-    const merged = mergePermissions(bundled, normalized);
-    expect(merged).toHaveLength(301);
-  });
+describe("Tenant Roles Studio store methods", () => {
 
   it("creates, updates, renames, deletes custom roles and exposes them to TenantMembersView", () => {
     const store = createStore();

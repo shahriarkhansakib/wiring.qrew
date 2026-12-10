@@ -149,27 +149,6 @@
       "count": 10
     }
   },
-  "src/features/tenant/TenantRolesView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 38
-    }
-  },
-  "src/features/tenant/TenantSettingsView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 50
-    }
-  },
-  "src/features/tenant/role-studio-utils.ts": {
-    "no-restricted-syntax": {
-      "count": 10
-    }
-  },
   "src/features/ui-components/UiComponentsOverviewView.tsx": {
     "no-restricted-syntax": {
       "count": 6
@@ -211,11 +190,6 @@
   "src/features/ui-components/overview/TokenEditorSection.tsx": {
     "no-restricted-syntax": {
       "count": 9
-    }
-  },
-  "src/lib/__tests__/account-and-roles.test.ts": {
-    "qrew/import-boundaries": {
-      "count": 1
     }
   },
   "src/lib/__tests__/modal-and-confirm-dialog.test.ts": {
