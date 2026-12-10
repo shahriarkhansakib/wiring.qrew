@@ -1,0 +1,662 @@
+{
+  "sourceSql": "docs/schema/qrew1.sql",
+  "generatedBy": "node scripts/generate-schema-jsonb-manifest.mjs",
+  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "columnCount": 9,
+  "columns": {
+    "audit_logs.metadata": {
+      "table": "audit_logs",
+      "column": "metadata",
+      "kind": "semi-structured",
+      "schema": "AuditLogDtoSchema",
+      "field": "metadata",
+      "contract": "src/contracts/qrew1/authz.ts",
+      "indexPlan": "gin-jsonb-path-ops",
+      "description": "Append-only event metadata including human-readable description and diff context",
+      "jsonSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "propertyNames": {
+          "type": "string"
+        },
+        "additionalProperties": {}
+      }
+    },
+    "office_customers.fields": {
+      "table": "office_customers",
+      "column": "fields",
+      "kind": "config-driven-dynamic",
+      "schema": "OfficeConfiguredFieldsSchema",
+      "contract": "src/contracts/proposed/office-common.ts",
+      "indexPlan": "gin-jsonb-path-ops",
+      "description": "Per-office dynamic customer fields validated against office_page_configs.pages->customers",
+      "jsonSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+        },
+        "additionalProperties": {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "office_orders.fields": {
+      "table": "office_orders",
+      "column": "fields",
+      "kind": "config-driven-dynamic",
+      "schema": "OfficeConfiguredFieldsSchema",
+      "contract": "src/contracts/proposed/office-common.ts",
+      "indexPlan": "gin-jsonb-path-ops",
+      "description": "Per-office dynamic order fields validated against office_page_configs.pages->orders",
+      "jsonSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+        },
+        "additionalProperties": {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "office_page_configs.pages": {
+      "table": "office_page_configs",
+      "column": "pages",
+      "kind": "static-versioned",
+      "schema": "OfficeConfiguredPagesDtoSchema",
+      "field": "pages",
+      "contract": "src/contracts/proposed/office-config.ts",
+      "indexPlan": "opaque",
+      "description": "Published per-page field definitions (files, customers, staffs, products, suppliers, orders), schema_version=1",
+      "jsonSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "number",
+                    "email",
+                    "tel",
+                    "url",
+                    "date",
+                    "textarea",
+                    "select",
+                    "checkbox"
+                  ]
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "placeholder": {
+                  "type": "string"
+                },
+                "showInTable": {
+                  "type": "boolean"
+                },
+                "showInForm": {
+                  "type": "boolean"
+                },
+                "showInDetails": {
+                  "type": "boolean"
+                },
+                "isSystem": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "type",
+                "required",
+                "showInTable",
+                "showInForm",
+                "showInDetails"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "customers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "number",
+                    "email",
+                    "tel",
+                    "url",
+                    "date",
+                    "textarea",
+                    "select",
+                    "checkbox"
+                  ]
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "placeholder": {
+                  "type": "string"
+                },
+                "showInTable": {
+                  "type": "boolean"
+                },
+                "showInForm": {
+                  "type": "boolean"
+                },
+                "showInDetails": {
+                  "type": "boolean"
+                },
+                "isSystem": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "type",
+                "required",
+                "showInTable",
+                "showInForm",
+                "showInDetails"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "staffs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "number",
+                    "email",
+                    "tel",
+                    "url",
+                    "date",
+                    "textarea",
+                    "select",
+                    "checkbox"
+                  ]
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "placeholder": {
+                  "type": "string"
+                },
+                "showInTable": {
+                  "type": "boolean"
+                },
+                "showInForm": {
+                  "type": "boolean"
+                },
+                "showInDetails": {
+                  "type": "boolean"
+                },
+                "isSystem": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "type",
+                "required",
+                "showInTable",
+                "showInForm",
+                "showInDetails"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "number",
+                    "email",
+                    "tel",
+                    "url",
+                    "date",
+                    "textarea",
+                    "select",
+                    "checkbox"
+                  ]
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "placeholder": {
+                  "type": "string"
+                },
+                "showInTable": {
+                  "type": "boolean"
+                },
+                "showInForm": {
+                  "type": "boolean"
+                },
+                "showInDetails": {
+                  "type": "boolean"
+                },
+                "isSystem": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "type",
+                "required",
+                "showInTable",
+                "showInForm",
+                "showInDetails"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "suppliers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "number",
+                    "email",
+                    "tel",
+                    "url",
+                    "date",
+                    "textarea",
+                    "select",
+                    "checkbox"
+                  ]
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "placeholder": {
+                  "type": "string"
+                },
+                "showInTable": {
+                  "type": "boolean"
+                },
+                "showInForm": {
+                  "type": "boolean"
+                },
+                "showInDetails": {
+                  "type": "boolean"
+                },
+                "isSystem": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "type",
+                "required",
+                "showInTable",
+                "showInForm",
+                "showInDetails"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "number",
+                    "email",
+                    "tel",
+                    "url",
+                    "date",
+                    "textarea",
+                    "select",
+                    "checkbox"
+                  ]
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "placeholder": {
+                  "type": "string"
+                },
+                "showInTable": {
+                  "type": "boolean"
+                },
+                "showInForm": {
+                  "type": "boolean"
+                },
+                "showInDetails": {
+                  "type": "boolean"
+                },
+                "isSystem": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "type",
+                "required",
+                "showInTable",
+                "showInForm",
+                "showInDetails"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "files",
+          "customers",
+          "staffs",
+          "products",
+          "suppliers",
+          "orders"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "office_products.fields": {
+      "table": "office_products",
+      "column": "fields",
+      "kind": "config-driven-dynamic",
+      "schema": "OfficeConfiguredFieldsSchema",
+      "contract": "src/contracts/proposed/office-common.ts",
+      "indexPlan": "gin-jsonb-path-ops",
+      "description": "Per-office dynamic product attributes validated against office_page_configs.pages->products",
+      "jsonSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+        },
+        "additionalProperties": {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "office_staff.fields": {
+      "table": "office_staff",
+      "column": "fields",
+      "kind": "config-driven-dynamic",
+      "schema": "OfficeConfiguredFieldsSchema",
+      "contract": "src/contracts/proposed/office-common.ts",
+      "indexPlan": "gin-jsonb-path-ops",
+      "description": "Per-office dynamic fields validated against office_page_configs.pages->staffs",
+      "jsonSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+        },
+        "additionalProperties": {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "office_suppliers.fields": {
+      "table": "office_suppliers",
+      "column": "fields",
+      "kind": "config-driven-dynamic",
+      "schema": "OfficeConfiguredFieldsSchema",
+      "contract": "src/contracts/proposed/office-common.ts",
+      "indexPlan": "gin-jsonb-path-ops",
+      "description": "Per-office dynamic supplier fields validated against office_page_configs.pages->suppliers",
+      "jsonSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+        },
+        "additionalProperties": {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "subscription_plans.entitlements": {
+      "table": "subscription_plans",
+      "column": "entitlements",
+      "kind": "static-versioned",
+      "schema": "PlanEntitlementSchema",
+      "collection": "array",
+      "contract": "src/contracts/proposed/subscription-plans.ts",
+      "indexPlan": "opaque",
+      "description": "Ordered array of { name, included } feature flags (max 50)",
+      "jsonSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "included": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "included"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "subscription_plans.quotas": {
+      "table": "subscription_plans",
+      "column": "quotas",
+      "kind": "static-versioned",
+      "schema": "PlanQuotasSchema",
+      "contract": "src/contracts/proposed/subscription-plans.ts",
+      "indexPlan": "opaque",
+      "description": "Fixed 5-quota object (offices, staff, clients, storageGB, invoicesPerMonth)",
+      "jsonSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "offices": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "staff": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "clients": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "storageGB": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "invoicesPerMonth": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          }
+        },
+        "required": [
+          "offices",
+          "staff",
+          "clients",
+          "storageGB",
+          "invoicesPerMonth"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}
