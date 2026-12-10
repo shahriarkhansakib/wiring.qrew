@@ -7,6 +7,7 @@ import { officeEcommerceApi } from "./office-ecommerce";
 import { officeFilesApi } from "./office-files";
 import { officeFinancialsApi } from "./office-financials";
 import { officeRecordsApi } from "./office-records";
+import { officeRolesApi } from "./office-roles";
 import { officeSettingsApi } from "./office-settings";
 import { permissionCatalogApi } from "./permission-catalog";
 import { platformAccessApi } from "./platform-access";
@@ -30,6 +31,7 @@ export const api = {
   office: {
     config: officeConfigApi,
     ecommerce: officeEcommerceApi,
+    roles: officeRolesApi,
     settings: officeSettingsApi,
     files: officeFilesApi,
     ...officeFinancialsApi,

@@ -10,6 +10,7 @@ import { officeFileHandlers } from "./office-files";
 import { officeFinancialHandlers } from "./office-financials";
 import { officeRecordHandlers } from "./office-records";
 import { officeRequisitionHandlers } from "./office-requisitions";
+import { officeRoleHandlers } from "./office-roles";
 import { officeSettingsHandlers } from "./office-settings";
 import { platformAccessHandlers } from "./platform-access";
 import { permissionCatalogHandlers } from "./permission-catalog";
@@ -36,6 +37,7 @@ export const handlers = [
   ...officeRequisitionHandlers,
   ...officeFinancialHandlers,
   ...officeRecordHandlers,
+  ...officeRoleHandlers,
   ...officeSettingsHandlers,
   ...officeConfigHandlers,
   ...officeEcommerceHandlers,

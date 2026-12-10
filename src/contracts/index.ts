@@ -18,6 +18,7 @@ export * from "./proposed/office-common";
 export * from "./proposed/office-files";
 export * from "./proposed/office-financials";
 export * from "./proposed/office-records";
+export * from "./proposed/office-roles";
 export * from "./proposed/office-settings";
 export * from "./proposed/office-config";
 export * from "./proposed/office-ecommerce";
