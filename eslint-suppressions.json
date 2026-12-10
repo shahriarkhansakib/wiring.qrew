@@ -9,11 +9,6 @@
       "count": 8
     }
   },
-  "src/components/theme/ThemeCustomizer.tsx": {
-    "no-restricted-syntax": {
-      "count": 134
-    }
-  },
   "src/features/office-config/FileDetailsGrid.tsx": {
     "no-restricted-syntax": {
       "count": 34
