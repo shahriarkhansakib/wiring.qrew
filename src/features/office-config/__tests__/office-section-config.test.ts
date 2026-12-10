@@ -49,7 +49,7 @@ describe("office-section-config-meta helpers", () => {
   });
 
   describe("edge cases", () => {
-    it("ignores whitespace-only label differences and handles Bangla text in unique keys", () => {
+    it("ignores whitespace-only label differences and handles Bangla/digit-prefixed text in unique keys", () => {
       expect(
         findRenamedFields(
           [{ key: "notes", label: "Notes" }],
@@ -57,6 +57,7 @@ describe("office-section-config-meta helpers", () => {
         )
       ).toEqual([]);
       expect(buildUniqueFieldKey("নথি নম্বর", ["custom_field"])).toBe("custom_field_2");
+      expect(buildUniqueFieldKey("2FA Status", [])).toBe("f_2fa_status");
       expect(parseSelectOptions("   ,  ")).toEqual([]);
     });
 

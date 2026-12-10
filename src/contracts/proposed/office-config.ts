@@ -3,14 +3,18 @@
 // Listed in src/contracts/AGENTS.md.
 import { z } from "zod";
 import { UuidV7Schema } from "../qrew1/common";
-import { IsoDateTimeSchema, OfficeConfiguredFieldTypeSchema } from "./office-common";
+import {
+  IsoDateTimeSchema,
+  OfficeConfiguredFieldKeySchema,
+  OfficeConfiguredFieldTypeSchema,
+} from "./office-common";
 
 export const OfficeOperatingModeSchema = z.enum(["ecommerce", "standard"]);
 
 export type OfficeOperatingModeDto = z.infer<typeof OfficeOperatingModeSchema>;
 
 export const OfficePageFieldConfigDtoSchema = z.object({
-  key: z.string().trim().min(1).max(64),
+  key: OfficeConfiguredFieldKeySchema,
   label: z.string().trim().min(1).max(120),
   type: OfficeConfiguredFieldTypeSchema,
   required: z.boolean(),

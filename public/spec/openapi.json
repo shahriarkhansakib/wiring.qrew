@@ -15660,7 +15660,8 @@
                             "key": {
                               "type": "string",
                               "minLength": 1,
-                              "maxLength": 64
+                              "maxLength": 64,
+                              "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                             },
                             "label": {
                               "type": "string",
@@ -15869,7 +15870,8 @@
                             "key": {
                               "type": "string",
                               "minLength": 1,
-                              "maxLength": 64
+                              "maxLength": 64,
+                              "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                             },
                             "label": {
                               "type": "string",
@@ -16078,7 +16080,8 @@
                             "key": {
                               "type": "string",
                               "minLength": 1,
-                              "maxLength": 64
+                              "maxLength": 64,
+                              "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                             },
                             "label": {
                               "type": "string",
@@ -16287,7 +16290,8 @@
                             "key": {
                               "type": "string",
                               "minLength": 1,
-                              "maxLength": 64
+                              "maxLength": 64,
+                              "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                             },
                             "label": {
                               "type": "string",
@@ -16496,7 +16500,8 @@
                             "key": {
                               "type": "string",
                               "minLength": 1,
-                              "maxLength": 64
+                              "maxLength": 64,
+                              "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                             },
                             "label": {
                               "type": "string",
@@ -16705,7 +16710,8 @@
                             "key": {
                               "type": "string",
                               "minLength": 1,
-                              "maxLength": 64
+                              "maxLength": 64,
+                              "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                             },
                             "label": {
                               "type": "string",
@@ -16914,7 +16920,8 @@
                             "key": {
                               "type": "string",
                               "minLength": 1,
-                              "maxLength": 64
+                              "maxLength": 64,
+                              "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                             },
                             "label": {
                               "type": "string",
@@ -17123,7 +17130,8 @@
                             "key": {
                               "type": "string",
                               "minLength": 1,
-                              "maxLength": 64
+                              "maxLength": 64,
+                              "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                             },
                             "label": {
                               "type": "string",
@@ -17332,7 +17340,8 @@
                             "key": {
                               "type": "string",
                               "minLength": 1,
-                              "maxLength": 64
+                              "maxLength": 64,
+                              "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                             },
                             "label": {
                               "type": "string",
@@ -17808,7 +17817,8 @@
                             "key": {
                               "type": "string",
                               "minLength": 1,
-                              "maxLength": 64
+                              "maxLength": 64,
+                              "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                             },
                             "label": {
                               "type": "string",
@@ -18017,7 +18027,8 @@
                             "key": {
                               "type": "string",
                               "minLength": 1,
-                              "maxLength": 64
+                              "maxLength": 64,
+                              "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                             },
                             "label": {
                               "type": "string",
@@ -18226,7 +18237,8 @@
                             "key": {
                               "type": "string",
                               "minLength": 1,
-                              "maxLength": 64
+                              "maxLength": 64,
+                              "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                             },
                             "label": {
                               "type": "string",
@@ -18435,7 +18447,8 @@
                             "key": {
                               "type": "string",
                               "minLength": 1,
-                              "maxLength": 64
+                              "maxLength": 64,
+                              "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                             },
                             "label": {
                               "type": "string",
@@ -18644,7 +18657,8 @@
                             "key": {
                               "type": "string",
                               "minLength": 1,
-                              "maxLength": 64
+                              "maxLength": 64,
+                              "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                             },
                             "label": {
                               "type": "string",
@@ -18853,7 +18867,8 @@
                             "key": {
                               "type": "string",
                               "minLength": 1,
-                              "maxLength": 64
+                              "maxLength": 64,
+                              "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                             },
                             "label": {
                               "type": "string",
@@ -19062,7 +19077,8 @@
                             "key": {
                               "type": "string",
                               "minLength": 1,
-                              "maxLength": 64
+                              "maxLength": 64,
+                              "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                             },
                             "label": {
                               "type": "string",
@@ -19271,7 +19287,8 @@
                             "key": {
                               "type": "string",
                               "minLength": 1,
-                              "maxLength": 64
+                              "maxLength": 64,
+                              "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                             },
                             "label": {
                               "type": "string",
@@ -19480,7 +19497,8 @@
                             "key": {
                               "type": "string",
                               "minLength": 1,
-                              "maxLength": 64
+                              "maxLength": 64,
+                              "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                             },
                             "label": {
                               "type": "string",
@@ -19737,7 +19755,8 @@
                                 "key": {
                                   "type": "string",
                                   "minLength": 1,
-                                  "maxLength": 64
+                                  "maxLength": 64,
+                                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                 },
                                 "label": {
                                   "type": "string",
@@ -19946,7 +19965,8 @@
                                 "key": {
                                   "type": "string",
                                   "minLength": 1,
-                                  "maxLength": 64
+                                  "maxLength": 64,
+                                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                 },
                                 "label": {
                                   "type": "string",
@@ -20155,7 +20175,8 @@
                                 "key": {
                                   "type": "string",
                                   "minLength": 1,
-                                  "maxLength": 64
+                                  "maxLength": 64,
+                                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                 },
                                 "label": {
                                   "type": "string",
@@ -20364,7 +20385,8 @@
                                 "key": {
                                   "type": "string",
                                   "minLength": 1,
-                                  "maxLength": 64
+                                  "maxLength": 64,
+                                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                 },
                                 "label": {
                                   "type": "string",
@@ -20573,7 +20595,8 @@
                                 "key": {
                                   "type": "string",
                                   "minLength": 1,
-                                  "maxLength": 64
+                                  "maxLength": 64,
+                                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                 },
                                 "label": {
                                   "type": "string",
@@ -20782,7 +20805,8 @@
                                 "key": {
                                   "type": "string",
                                   "minLength": 1,
-                                  "maxLength": 64
+                                  "maxLength": 64,
+                                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                 },
                                 "label": {
                                   "type": "string",
@@ -20991,7 +21015,8 @@
                                 "key": {
                                   "type": "string",
                                   "minLength": 1,
-                                  "maxLength": 64
+                                  "maxLength": 64,
+                                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                 },
                                 "label": {
                                   "type": "string",
@@ -21200,7 +21225,8 @@
                                 "key": {
                                   "type": "string",
                                   "minLength": 1,
-                                  "maxLength": 64
+                                  "maxLength": 64,
+                                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                 },
                                 "label": {
                                   "type": "string",
@@ -21409,7 +21435,8 @@
                                 "key": {
                                   "type": "string",
                                   "minLength": 1,
-                                  "maxLength": 64
+                                  "maxLength": 64,
+                                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                 },
                                 "label": {
                                   "type": "string",
@@ -21604,7 +21631,8 @@
                     "key": {
                       "type": "string",
                       "minLength": 1,
-                      "maxLength": 64
+                      "maxLength": 64,
+                      "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                     },
                     "label": {
                       "type": "string",
@@ -21670,7 +21698,8 @@
                     "key": {
                       "type": "string",
                       "minLength": 1,
-                      "maxLength": 64
+                      "maxLength": 64,
+                      "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                     },
                     "label": {
                       "type": "string",
@@ -21736,7 +21765,8 @@
                     "key": {
                       "type": "string",
                       "minLength": 1,
-                      "maxLength": 64
+                      "maxLength": 64,
+                      "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                     },
                     "label": {
                       "type": "string",
@@ -21802,7 +21832,8 @@
                     "key": {
                       "type": "string",
                       "minLength": 1,
-                      "maxLength": 64
+                      "maxLength": 64,
+                      "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                     },
                     "label": {
                       "type": "string",
@@ -21868,7 +21899,8 @@
                     "key": {
                       "type": "string",
                       "minLength": 1,
-                      "maxLength": 64
+                      "maxLength": 64,
+                      "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                     },
                     "label": {
                       "type": "string",
@@ -21934,7 +21966,8 @@
                     "key": {
                       "type": "string",
                       "minLength": 1,
-                      "maxLength": 64
+                      "maxLength": 64,
+                      "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                     },
                     "label": {
                       "type": "string",
@@ -27236,7 +27269,8 @@
                     "key": {
                       "type": "string",
                       "minLength": 1,
-                      "maxLength": 64
+                      "maxLength": 64,
+                      "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                     },
                     "label": {
                       "type": "string",
@@ -27600,7 +27634,8 @@
                                 "key": {
                                   "type": "string",
                                   "minLength": 1,
-                                  "maxLength": 64
+                                  "maxLength": 64,
+                                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                 },
                                 "label": {
                                   "type": "string",
@@ -27809,7 +27844,8 @@
                                 "key": {
                                   "type": "string",
                                   "minLength": 1,
-                                  "maxLength": 64
+                                  "maxLength": 64,
+                                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                 },
                                 "label": {
                                   "type": "string",
@@ -28018,7 +28054,8 @@
                                 "key": {
                                   "type": "string",
                                   "minLength": 1,
-                                  "maxLength": 64
+                                  "maxLength": 64,
+                                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                 },
                                 "label": {
                                   "type": "string",
@@ -28227,7 +28264,8 @@
                                 "key": {
                                   "type": "string",
                                   "minLength": 1,
-                                  "maxLength": 64
+                                  "maxLength": 64,
+                                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                 },
                                 "label": {
                                   "type": "string",
@@ -28436,7 +28474,8 @@
                                 "key": {
                                   "type": "string",
                                   "minLength": 1,
-                                  "maxLength": 64
+                                  "maxLength": 64,
+                                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                 },
                                 "label": {
                                   "type": "string",
@@ -28645,7 +28684,8 @@
                                 "key": {
                                   "type": "string",
                                   "minLength": 1,
-                                  "maxLength": 64
+                                  "maxLength": 64,
+                                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                 },
                                 "label": {
                                   "type": "string",
@@ -28854,7 +28894,8 @@
                                 "key": {
                                   "type": "string",
                                   "minLength": 1,
-                                  "maxLength": 64
+                                  "maxLength": 64,
+                                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                 },
                                 "label": {
                                   "type": "string",
@@ -29063,7 +29104,8 @@
                                 "key": {
                                   "type": "string",
                                   "minLength": 1,
-                                  "maxLength": 64
+                                  "maxLength": 64,
+                                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                 },
                                 "label": {
                                   "type": "string",
@@ -29272,7 +29314,8 @@
                                 "key": {
                                   "type": "string",
                                   "minLength": 1,
-                                  "maxLength": 64
+                                  "maxLength": 64,
+                                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                 },
                                 "label": {
                                   "type": "string",
@@ -29529,7 +29572,8 @@
                                     "key": {
                                       "type": "string",
                                       "minLength": 1,
-                                      "maxLength": 64
+                                      "maxLength": 64,
+                                      "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                     },
                                     "label": {
                                       "type": "string",
@@ -29738,7 +29782,8 @@
                                     "key": {
                                       "type": "string",
                                       "minLength": 1,
-                                      "maxLength": 64
+                                      "maxLength": 64,
+                                      "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                     },
                                     "label": {
                                       "type": "string",
@@ -29947,7 +29992,8 @@
                                     "key": {
                                       "type": "string",
                                       "minLength": 1,
-                                      "maxLength": 64
+                                      "maxLength": 64,
+                                      "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                     },
                                     "label": {
                                       "type": "string",
@@ -30156,7 +30202,8 @@
                                     "key": {
                                       "type": "string",
                                       "minLength": 1,
-                                      "maxLength": 64
+                                      "maxLength": 64,
+                                      "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                     },
                                     "label": {
                                       "type": "string",
@@ -30365,7 +30412,8 @@
                                     "key": {
                                       "type": "string",
                                       "minLength": 1,
-                                      "maxLength": 64
+                                      "maxLength": 64,
+                                      "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                     },
                                     "label": {
                                       "type": "string",
@@ -30574,7 +30622,8 @@
                                     "key": {
                                       "type": "string",
                                       "minLength": 1,
-                                      "maxLength": 64
+                                      "maxLength": 64,
+                                      "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                     },
                                     "label": {
                                       "type": "string",
@@ -30783,7 +30832,8 @@
                                     "key": {
                                       "type": "string",
                                       "minLength": 1,
-                                      "maxLength": 64
+                                      "maxLength": 64,
+                                      "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                     },
                                     "label": {
                                       "type": "string",
@@ -30992,7 +31042,8 @@
                                     "key": {
                                       "type": "string",
                                       "minLength": 1,
-                                      "maxLength": 64
+                                      "maxLength": 64,
+                                      "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                     },
                                     "label": {
                                       "type": "string",
@@ -31201,7 +31252,8 @@
                                     "key": {
                                       "type": "string",
                                       "minLength": 1,
-                                      "maxLength": 64
+                                      "maxLength": 64,
+                                      "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                                     },
                                     "label": {
                                       "type": "string",
@@ -31622,7 +31674,8 @@
                     "key": {
                       "type": "string",
                       "minLength": 1,
-                      "maxLength": 64
+                      "maxLength": 64,
+                      "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
                     },
                     "label": {
                       "type": "string",

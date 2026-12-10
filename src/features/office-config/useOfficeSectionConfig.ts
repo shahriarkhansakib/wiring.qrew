@@ -3,7 +3,6 @@
 import { useState } from "react";
 import {
   isApiError,
-  useOfficeConfigPreview,
   useOfficeConfigWorkspace,
   usePublishOfficeConfig,
   useResetOfficeConfig,
@@ -17,6 +16,7 @@ import {
   findRenamedFields,
   getEffectiveWorkspace,
   hasPageConfigChanges,
+  isClearableFieldPageId,
 } from "./office-section-config-meta";
 
 interface LocalPageDraft {
@@ -27,7 +27,6 @@ interface LocalPageDraft {
 export function useOfficeSectionConfig(officeId: string, pageId: OfficeConfigurablePageId) {
   const { showToast, confirmDialog, openModal, closeModal } = useUiFeedback();
   const workspaceQuery = useOfficeConfigWorkspace(officeId);
-  const previewQuery = useOfficeConfigPreview(officeId, Boolean(workspaceQuery.data));
   const saveDraftMutation = useSaveOfficeConfigDraft(officeId);
   const publishMutation = usePublishOfficeConfig(officeId);
   const resetMutation = useResetOfficeConfig(officeId);
@@ -178,7 +177,7 @@ export function useOfficeSectionConfig(officeId: string, pageId: OfficeConfigura
 
   function handlePublishClick() {
     if (!serverData || !draftPage) return;
-    if (renamedFields.length > 0) {
+    if (renamedFields.length > 0 && isClearableFieldPageId(pageId)) {
       openRenameWarningModal();
       return;
     }
@@ -195,7 +194,7 @@ export function useOfficeSectionConfig(officeId: string, pageId: OfficeConfigura
   }
 
   function handleOpenPreview() {
-    openModal(buildConfigPreviewModal(previewQuery.data, closeModal));
+    openModal(buildConfigPreviewModal(officeId, hasLocalChanges, closeModal));
   }
 
   async function handleDiscard() {

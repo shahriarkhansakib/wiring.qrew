@@ -184,7 +184,8 @@ export function buildUniqueFieldKey(
   existingKeys: ReadonlyArray<string>,
   fallback = "custom_field"
 ): string {
-  const baseKey = sanitizeFieldKey(rawKeyOrLabel, fallback);
+  const sanitized = sanitizeFieldKey(rawKeyOrLabel, fallback);
+  const baseKey = /^[a-zA-Z]/.test(sanitized) ? sanitized : `f_${sanitized}`;
   const used = new Set(existingKeys);
   if (!used.has(baseKey)) return baseKey;
   let suffix = 2;

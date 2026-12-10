@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
+import { isApiError, useOfficeConfigPreview } from "@/api";
 import { Alert, Badge, Button, Skeleton, Stack } from "@/components/ui";
-import type { OfficeConfigPreviewDto, OfficeRenamedFieldSummary } from "@/contracts";
+import type { OfficeRenamedFieldSummary } from "@/contracts";
 import styles from "./OfficeConfigShared.module.css";
 
 interface RenameWarningBodyProps {
@@ -50,10 +51,45 @@ export function RenameWarningModalFooter({ onDiscard, onConfirm }: RenameWarning
   );
 }
 
-export function ConfigPreviewModalBody({ preview }: { preview?: OfficeConfigPreviewDto }) {
+export function ConfigPreviewModalBody({
+  officeId,
+  hasUnsavedChanges,
+}: {
+  officeId: string;
+  hasUnsavedChanges: boolean;
+}) {
+  const previewQuery = useOfficeConfigPreview(officeId);
+  if (previewQuery.isLoading) return <Skeleton height="96px" />;
+  if (previewQuery.isError) {
+    return (
+      <Alert
+        variant="danger"
+        title="Unable to load preview"
+        description={
+          isApiError(previewQuery.error)
+            ? previewQuery.error.message
+            : "An unexpected error occurred."
+        }
+        action={
+          <Button size="sm" variant="secondary" onClick={() => void previewQuery.refetch()}>
+            Retry
+          </Button>
+        }
+      />
+    );
+  }
+  const preview = previewQuery.data;
   if (!preview) return <Skeleton height="96px" />;
+
   return (
     <Stack direction="vertical" gap="3">
+      {hasUnsavedChanges ? (
+        <Alert
+          variant="warning"
+          title="Local edits not saved to draft yet"
+          description="Save Draft to include your newest local edits in the server preview."
+        />
+      ) : null}
       <Alert
         variant={preview.hasDraft ? "info" : "success"}
         title={
@@ -97,12 +133,13 @@ export function buildRenameWarningModal(params: {
 }
 
 export function buildConfigPreviewModal(
-  preview: OfficeConfigPreviewDto | undefined,
+  officeId: string,
+  hasUnsavedChanges: boolean,
   onClose: () => void
 ) {
   return {
     title: "Configuration Preview",
-    body: <ConfigPreviewModalBody preview={preview} />,
+    body: <ConfigPreviewModalBody officeId={officeId} hasUnsavedChanges={hasUnsavedChanges} />,
     footer: (
       <Button variant="secondary" onClick={onClose}>
         Close
