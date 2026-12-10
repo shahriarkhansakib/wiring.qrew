@@ -27,6 +27,8 @@ export const officeKeys = {
   config: {
     all: (officeId: string) => ["offices", officeId, "config"] as const,
     detail: (officeId: string) => ["offices", officeId, "config", "detail"] as const,
+    workspace: (officeId: string) => ["offices", officeId, "config", "workspace"] as const,
+    preview: (officeId: string) => ["offices", officeId, "config", "preview"] as const,
   },
   settings: {
     all: (officeId: string) => ["offices", officeId, "settings"] as const,

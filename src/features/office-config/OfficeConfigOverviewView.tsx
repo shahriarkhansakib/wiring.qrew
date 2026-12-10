@@ -1,366 +1,259 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
-import { useQrewStore } from "@/components/providers/StoreProvider";
-import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
-import { StatusBadge } from "@/components/ui/Badges";
-import { QrewIcon } from "@/components/ui/Icons";
-import type {
-  OfficeOperatingMode,
-  OfficePageId,
-  OfficeWorkspaceConfig,
-} from "@/lib/office-sections-config";
-import type { OfficeConfig } from "@/lib/types";
+import {
+  Badge,
+  Button,
+  Grid,
+  Input,
+  PageHeader,
+  QrewIcon,
+  Section,
+  Select,
+  Stack,
+  StatusBadge,
+} from "@/components/ui";
+import {
+  CURRENCY_CODES,
+  type CurrencyCode,
+  type OfficeOperatingModeDto,
+} from "@/contracts";
 import { routes } from "@/lib/routes";
+import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
+import { OfficeConfigPagesDirectory } from "./OfficeConfigPagesDirectory";
+import styles from "./OfficeConfigShared.module.css";
+import { OfficeConfigAlerts, OfficeConfigQueryBoundary } from "./OfficeConfigStateGuard";
+import { useOfficeConfigOverview } from "./useOfficeConfigOverview";
 
 interface OfficeConfigOverviewViewProps {
   tenantId: string;
   officeId: string;
+  tenantSlug?: string;
+  officeSlug?: string;
 }
 
-const ECOMMERCE_PAGE_LINKS: Array<{ pageId: OfficePageId; configView: string }> = [
-  { pageId: "dashboard", configView: "dashboard-config" },
-  { pageId: "customers", configView: "customers-config" },
-  { pageId: "products", configView: "products-config" },
-  { pageId: "inventory", configView: "inventory-config" },
-  { pageId: "suppliers", configView: "suppliers-config" },
-  { pageId: "orders", configView: "orders-config" },
-  { pageId: "staffs", configView: "staffs-config" },
+const MODE_OPTIONS = [
+  {
+    value: "ecommerce",
+    label: "E-Commerce (Dashboard, Customers, Products, Inventory, Suppliers, Orders, Staffs)",
+  },
+  {
+    value: "standard",
+    label: "Standard Operations (Dashboard, Clients, Files, Financials, Staffs)",
+  },
 ];
 
-const STANDARD_PAGE_LINKS: Array<{ pageId: OfficePageId; configView: string }> = [
-  { pageId: "dashboard", configView: "dashboard-config" },
-  { pageId: "customers", configView: "clients-config" },
-  { pageId: "files", configView: "files-config" },
-  { pageId: "financials", configView: "financials-config" },
-  { pageId: "staffs", configView: "staffs-config" },
-];
+const CURRENCY_OPTIONS = CURRENCY_CODES.map((code) => ({
+  value: code,
+  label: code,
+}));
 
 export function OfficeConfigOverviewView({
-  tenantId,
   officeId,
+  tenantSlug,
+  officeSlug,
 }: OfficeConfigOverviewViewProps) {
-  const { store, version, mutate } = useQrewStore();
-  const { showToast, confirmDialog } = useUiFeedback();
+  const vm = useOfficeConfigOverview(officeId);
 
-  const office = store.getOfficeById(officeId);
-  const tenant = store.getTenantById(tenantId);
-  const { tenantSlug, officeSlug } = store.getOfficeRouteSlugs(officeId);
-  const savedFacilityCfg = store.getOfficeConfig(officeId, version);
-  const savedWsConfig = store.getOfficeWorkspaceConfig(officeId, version);
+  const guardNode = OfficeConfigQueryBoundary({
+    title: "Office Configuration Overview",
+    description: "Edit workspace mode, currency, and facility metadata.",
+    isLoading: vm.workspaceQuery.isLoading,
+    isError: vm.workspaceQuery.isError,
+    error: vm.workspaceQuery.error,
+    hasData: Boolean(vm.serverData && vm.draftWsConfig && vm.draftFacility),
+    variant: "overview",
+    notFoundTitle: "Office Not Found",
+    notFoundDescription: "Select an office from the sidebar switcher to configure its workspace.",
+    onRetry: () => void vm.workspaceQuery.refetch(),
+  });
+  if (guardNode || !vm.serverData || !vm.draftWsConfig || !vm.draftFacility) return guardNode;
 
-  const [draftFacility, setDraftFacility] = useState<OfficeConfig>(() =>
-    structuredClone(savedFacilityCfg)
-  );
-  const [draftWsConfig, setDraftWsConfig] = useState<OfficeWorkspaceConfig>(() =>
-    structuredClone(savedWsConfig)
-  );
-
-  const facilityCfg = draftFacility;
-  const wsConfig = draftWsConfig;
-  const hasUnsavedChanges =
-    JSON.stringify(draftWsConfig) !== JSON.stringify(savedWsConfig) ||
-    JSON.stringify(draftFacility) !== JSON.stringify(savedFacilityCfg);
-
-  if (!office) {
-    return (
-      <div className="empty-state">
-        <div className="empty-title">Office Not Found</div>
-        <div className="empty-desc">
-          Select an office from the sidebar switcher to configure its workspace.
-        </div>
-      </div>
-    );
-  }
-
-  const pageLinks =
-    wsConfig.mode === "ecommerce" ? ECOMMERCE_PAGE_LINKS : STANDARD_PAGE_LINKS;
-
-  const handleModeChange = (mode: OfficeOperatingMode) => {
-    setDraftWsConfig((prev) => ({ ...prev, mode }));
-  };
-
-  const handleFacilityField = (patch: Partial<OfficeConfig>) => {
-    setDraftFacility((prev) => ({ ...prev, ...patch }));
-  };
-
-  const handleSave = () => {
-    confirmDialog({
-      title: "Save Office Overview Config",
-      message: `Apply workspace mode, currency, page visibility, and facility changes to "${office.name}"?`,
-      confirmText: "Save Changes",
-      confirmClass: "btn-primary",
-      showDoNotAskAgain: false,
-      onConfirm: () => {
-        mutate((s) => {
-          s.saveOfficeConfig(officeId, {
-            code: draftFacility.code,
-            tier: draftFacility.tier,
-            operatingHours: draftFacility.operatingHours,
-            primaryContact: draftFacility.primaryContact,
-          });
-          s.saveOfficeWorkspaceConfig(officeId, draftWsConfig);
-        });
-        showToast("Office overview configuration saved.", "success");
-      },
-    });
-  };
-
-  const handleDiscard = () => {
-    setDraftFacility(structuredClone(savedFacilityCfg));
-    setDraftWsConfig(structuredClone(savedWsConfig));
-    showToast("Unsaved changes discarded.", "info");
-  };
-
-  const handleResetAll = () => {
-    confirmDialog({
-      title: "Reset Office Configuration",
-      message: `Reset all page titles, fields, options, and visibility settings for "${office.name}" back to defaults?`,
-      confirmText: "Reset All",
-      confirmClass: "btn-danger",
-      showDoNotAskAgain: false,
-      onConfirm: () => {
-        const nextWs = mutate((s) => s.resetOfficeWorkspaceConfig(officeId));
-        setDraftWsConfig(structuredClone(nextWs));
-        showToast("Office configuration reset to defaults.", "success");
-      },
-    });
-  };
+  const { serverData, draftWsConfig, draftFacility } = vm;
+  const resolvedTenantSlug = tenantSlug || serverData.tenant.slug;
+  const resolvedOfficeSlug = officeSlug || serverData.office.slug;
 
   return (
-    <div className="oc-section-page">
-      <header className="page-header oc-section-header">
-        <div className="page-title-group">
-          <div className="oc-breadcrumb-row">
-            <span className="tpl-branch-pill">{tenant?.name || "Tenant"}</span>
-            <span className="oc-muted-dot">/</span>
-            <span className="oc-branch-name">{office.name}</span>
-            <StatusBadge status={office.status || "Active"} />
+    <Stack direction="vertical" gap="5">
+      <PageHeader
+        title="Office Configuration Overview"
+        description={
+          <>
+            Edit workspace mode, currency, and facility metadata, save a draft, or{" "}
+            <strong>Publish Changes</strong> so Office screens reflect them.
+          </>
+        }
+        badge={
+          <div className={styles.pageMetaRow}>
+            <Badge variant="accent">{serverData.tenant.name}</Badge>
+            <span className={styles.mutedSep}>/</span>
+            <span className={styles.branchName}>{serverData.office.name}</span>
+            <StatusBadge status={serverData.office.status} />
+            {vm.hasLocalChanges ? (
+              <Badge variant="warning">Unsaved</Badge>
+            ) : vm.hasServerDraft ? (
+              <Badge variant="info">Draft</Badge>
+            ) : (
+              <Badge variant="success">Published</Badge>
+            )}
           </div>
-          <h1 className="page-title">
-            Office Configuration Overview{" "}
-            {hasUnsavedChanges ? <span className="oc-unsaved-badge">Unsaved</span> : null}
-          </h1>
-          <p className="oc-section-subtitle">
-            Edit workspace mode, currency, and facility metadata, then click <strong>Save Changes</strong> to apply.
-          </p>
-        </div>
-        <div className="page-actions">
-          <button type="button" className="btn btn-secondary" onClick={handleResetAll}>
-            <QrewIcon name="refresh" /> Reset Defaults
-          </button>
-          {hasUnsavedChanges ? (
-            <button type="button" className="btn btn-secondary" onClick={handleDiscard}>
-              Discard
-            </button>
-          ) : null}
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={!hasUnsavedChanges}
-            onClick={handleSave}
-          >
-            <QrewIcon name="check" /> Save Changes
-          </button>
-          <Link
-            href={routes.office(tenantSlug, officeSlug, "dashboard")}
-            className="btn btn-secondary"
-          >
-            Open Office Section <QrewIcon name="arrowRight" />
-          </Link>
-        </div>
-      </header>
-
-      <div className="oc-config-grid-2">
-        <section className="oc-card">
-          <div className="oc-card-head">
-            <div>
-              <h2>Workspace Mode &amp; Currency</h2>
-              <p>Changes here immediately update the Office sidebar and formatting.</p>
-            </div>
-          </div>
-          <div className="oc-form-stack">
-            <div className="form-group">
-              <label className="form-label" htmlFor="oc-office-mode">
-                Office Operating Mode
-              </label>
-              <select
-                id="oc-office-mode"
-                className="form-select"
-                value={wsConfig.mode}
-                onChange={(e) => handleModeChange(e.target.value as OfficeOperatingMode)}
+        }
+        actions={
+          <Stack direction="horizontal" gap="2" wrap>
+            <Button
+              variant="secondary"
+              disabled={vm.isBusy}
+              leftIcon={<QrewIcon name="refresh" />}
+              onClick={vm.handleResetAll}
+            >
+              Reset Defaults
+            </Button>
+            {vm.hasLocalChanges || vm.hasServerDraft ? (
+              <Button
+                variant="secondary"
+                disabled={vm.isBusy}
+                onClick={() => void vm.handleDiscard()}
               >
-                <option value="ecommerce">
-                  E-Commerce (Dashboard, Customers, Products, Inventory, Suppliers, Orders, Staffs)
-                </option>
-                <option value="standard">
-                  Standard Operations (Dashboard, Clients, Files, Financials, Staffs)
-                </option>
-              </select>
-            </div>
-            <div className="oc-field-row-2">
-              <div className="form-group">
-                <label className="form-label" htmlFor="oc-currency-code">
-                  Currency Code
-                </label>
-                <input
-                  id="oc-currency-code"
-                  className="form-input"
-                  value={wsConfig.currencyCode}
-                  maxLength={8}
-                  onChange={(e) =>
-                    setDraftWsConfig((prev) => ({
-                      ...prev,
-                      currencyCode: e.target.value.toUpperCase(),
-                    }))
-                  }
-                />
-              </div>
-              <div className="form-group">
-                <label className="form-label" htmlFor="oc-currency-symbol">
-                  Currency Symbol
-                </label>
-                <input
-                  id="oc-currency-symbol"
-                  className="form-input"
-                  value={wsConfig.currencySymbol}
-                  maxLength={6}
-                  onChange={(e) =>
-                    setDraftWsConfig((prev) => ({
-                      ...prev,
-                      currencySymbol: e.target.value,
-                    }))
-                  }
-                />
-              </div>
-            </div>
-          </div>
-        </section>
+                Discard
+              </Button>
+            ) : null}
+            <Button
+              variant="secondary"
+              disabled={!vm.hasLocalChanges || vm.isBusy}
+              loading={vm.saveDraftMutation.isPending}
+              onClick={() => void vm.handleSaveDraft()}
+            >
+              Save Draft
+            </Button>
+            <Button
+              variant="primary"
+              disabled={(!vm.hasLocalChanges && !vm.hasServerDraft) || vm.isBusy}
+              loading={vm.publishMutation.isPending}
+              leftIcon={<QrewIcon name="check" />}
+              onClick={vm.handlePublishClick}
+            >
+              Publish Changes
+            </Button>
+            <Link
+              href={routes.office(
+                resolvedTenantSlug as TenantSlug,
+                resolvedOfficeSlug as OfficeSlug,
+                "dashboard"
+              )}
+              className="qrew-ui-btn qrew-ui-btn--secondary qrew-ui-btn--md"
+            >
+              Open Office Section <QrewIcon name="arrowRight" />
+            </Link>
+          </Stack>
+        }
+      />
 
-        <section className="oc-card">
-          <div className="oc-card-head">
-            <div>
-              <h2>Facility Specifications</h2>
-              <p>Branch metadata persisted in office configuration.</p>
-            </div>
-          </div>
-          <div className="oc-field-row-2">
-            <div className="form-group">
-              <label className="form-label" htmlFor="oc-fac-code">
-                Facility Code
-              </label>
-              <input
-                id="oc-fac-code"
-                className="form-input"
-                value={facilityCfg.code}
-                onChange={(e) => handleFacilityField({ code: e.target.value })}
-              />
-            </div>
-            <div className="form-group">
-              <label className="form-label" htmlFor="oc-fac-tier">
-                Tier
-              </label>
-              <input
-                id="oc-fac-tier"
-                className="form-input"
-                value={facilityCfg.tier}
-                onChange={(e) => handleFacilityField({ tier: e.target.value })}
-              />
-            </div>
-            <div className="form-group">
-              <label className="form-label" htmlFor="oc-fac-hours">
-                Operating Hours
-              </label>
-              <input
-                id="oc-fac-hours"
-                className="form-input"
-                value={facilityCfg.operatingHours}
-                onChange={(e) => handleFacilityField({ operatingHours: e.target.value })}
-              />
-            </div>
-            <div className="form-group">
-              <label className="form-label" htmlFor="oc-fac-contact">
-                Primary Contact
-              </label>
-              <input
-                id="oc-fac-contact"
-                className="form-input"
-                value={facilityCfg.primaryContact}
-                onChange={(e) => handleFacilityField({ primaryContact: e.target.value })}
-              />
-            </div>
-          </div>
-        </section>
-      </div>
+      <OfficeConfigAlerts
+        conflictBanner={vm.conflictBanner}
+        versionDrift={vm.versionDrift}
+        serverVersion={serverData.version}
+        formError={vm.formError}
+        onReloadLatest={() => {
+          vm.clearFeedback();
+          void vm.workspaceQuery.refetch();
+        }}
+        onDismissError={() => vm.setFormError(null)}
+      />
 
-      <section className="oc-card">
-        <div className="oc-card-head">
-          <div>
-            <h2>Configured Office Pages</h2>
-            <p>
-              Toggle visibility, rename titles, edit fields, or customize options for every page in{" "}
-              <strong>{office.name}</strong>.
-            </p>
-          </div>
-        </div>
-        <div className="oc-pages-directory-grid">
-          {pageLinks.map(({ pageId, configView }) => {
-            const pageCfg = wsConfig.pages[pageId];
-            const customFieldCount = pageCfg.fields.filter((f) => !f.isSystem).length;
-            const visibleFieldCount = pageCfg.fields.filter((f) => f.showInTable).length;
-            return (
-              <article key={pageId} className="oc-page-summary-card">
-                <div className="oc-page-summary-top">
-                  <div>
-                    <h3>{pageCfg.sidebarLabel} Config</h3>
-                    <span className="oc-page-target">
-                      Office title: <strong>{pageCfg.title}</strong>
-                    </span>
-                  </div>
-                  <label className="oc-switch" title="Show or hide this page in Office">
-                    <input
-                      type="checkbox"
-                      checked={pageCfg.enabled}
-                      onChange={(e) => {
-                        const enabled = e.target.checked;
-                        setDraftWsConfig((prev) => ({
-                          ...prev,
-                          pages: {
-                            ...prev.pages,
-                            [pageId]: { ...prev.pages[pageId], enabled },
-                          },
-                        }));
-                      }}
-                    />
-                    <span>{pageCfg.enabled ? "Visible" : "Hidden"}</span>
-                  </label>
-                </div>
-                <p className="oc-page-summary-desc">{pageCfg.description}</p>
-                <div className="oc-page-summary-meta">
-                  {pageCfg.fields.length > 0 ? (
-                    <span>
-                      {visibleFieldCount} table columns · {customFieldCount} custom fields
-                    </span>
-                  ) : (
-                    <span>
-                      {pageCfg.widgets.filter((w) => w.enabled).length}/{pageCfg.widgets.length} widgets active
-                    </span>
-                  )}
-                </div>
-                <div className="oc-page-summary-actions">
-                  <Link
-                    href={routes.officeConfig(tenantSlug, officeSlug, configView)}
-                    className="btn btn-secondary btn-sm"
-                  >
-                    Configure Page
-                  </Link>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      </section>
-    </div>
+      <Grid columns={{ base: 1, md: 2 }} gap="4">
+        <Section
+          variant="surface"
+          headingLevel="h2"
+          title="Workspace Mode & Currency"
+          description="Published changes update the Office sidebar and currency formatting."
+        >
+          <Stack direction="vertical" gap="4">
+            <Select
+              id="oc-office-mode"
+              label="Office Operating Mode"
+              value={draftWsConfig.mode}
+              options={MODE_OPTIONS}
+              error={vm.fieldErrors.mode}
+              onChange={(e) =>
+                vm.patchWs((prev) => ({
+                  ...prev,
+                  mode: e.target.value as OfficeOperatingModeDto,
+                }))
+              }
+            />
+            <Select
+              id="oc-currency-code"
+              label="Office Currency (ISO 4217)"
+              hint="Locked once money records exist for this office."
+              value={draftWsConfig.currencyCode}
+              options={CURRENCY_OPTIONS}
+              error={vm.fieldErrors.currencyCode}
+              onChange={(e) =>
+                vm.patchWs((prev) => ({
+                  ...prev,
+                  currencyCode: e.target.value as CurrencyCode,
+                }))
+              }
+            />
+          </Stack>
+        </Section>
+
+        <Section
+          variant="surface"
+          headingLevel="h2"
+          title="Facility Specifications"
+          description="Branch metadata persisted in office configuration."
+        >
+          <Grid columns={{ base: 1, sm: 2 }} gap="3">
+            <Input
+              id="oc-fac-code"
+              label="Facility Code"
+              value={draftFacility.code}
+              error={vm.fieldErrors["facility.code"]}
+              onChange={(e) => vm.patchFacility((prev) => ({ ...prev, code: e.target.value }))}
+            />
+            <Input
+              id="oc-fac-tier"
+              label="Tier"
+              value={draftFacility.tier}
+              error={vm.fieldErrors["facility.tier"]}
+              onChange={(e) => vm.patchFacility((prev) => ({ ...prev, tier: e.target.value }))}
+            />
+            <Input
+              id="oc-fac-hours"
+              label="Operating Hours"
+              value={draftFacility.operatingHours}
+              error={vm.fieldErrors["facility.operatingHours"]}
+              onChange={(e) =>
+                vm.patchFacility((prev) => ({ ...prev, operatingHours: e.target.value }))
+              }
+            />
+            <Input
+              id="oc-fac-contact"
+              label="Primary Contact"
+              value={draftFacility.primaryContact}
+              error={vm.fieldErrors["facility.primaryContact"]}
+              onChange={(e) =>
+                vm.patchFacility((prev) => ({ ...prev, primaryContact: e.target.value }))
+              }
+            />
+          </Grid>
+        </Section>
+      </Grid>
+
+      <OfficeConfigPagesDirectory
+        officeName={serverData.office.name}
+        tenantSlug={resolvedTenantSlug}
+        officeSlug={resolvedOfficeSlug}
+        wsConfig={draftWsConfig}
+        onTogglePageVisibility={(pageId, enabled) =>
+          vm.patchWs((prev) => ({
+            ...prev,
+            pages: { ...prev.pages, [pageId]: { ...prev.pages[pageId], enabled } },
+          }))
+        }
+      />
+    </Stack>
   );
 }

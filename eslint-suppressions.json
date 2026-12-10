@@ -22,25 +22,9 @@
       "count": 28
     }
   },
-  "src/features/office-config/OfficeConfigOverviewView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 11
-    }
-  },
   "src/features/office-config/OfficeConfigRouteView.tsx": {
     "qrew/import-boundaries": {
       "count": 1
-    }
-  },
-  "src/features/office-config/OfficeSectionConfigView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 49
     }
   },
   "src/features/office-config/StudioModals.tsx": {

@@ -96,8 +96,24 @@ export {
   type PlanTenantsResult,
   type PlanTenantsState,
 } from "./hooks/subscription-plans";
-export { useClearRenamedOfficeFields, useOfficeConfig } from "./hooks/office-config";
-export { clearRenamedOfficeFields, getOfficeConfig } from "./endpoints/office-config";
+export {
+  useClearRenamedOfficeFields,
+  useOfficeConfig,
+  useOfficeConfigPreview,
+  useOfficeConfigWorkspace,
+  usePublishOfficeConfig,
+  useResetOfficeConfig,
+  useSaveOfficeConfigDraft,
+} from "./hooks/office-config";
+export {
+  clearRenamedOfficeFields,
+  getOfficeConfig,
+  getOfficeConfigPreview,
+  getOfficeConfigWorkspace,
+  publishOfficeConfig,
+  resetOfficeConfig,
+  saveOfficeConfigDraft,
+} from "./endpoints/office-config";
 export {
   useCreateWorkflow,
   useCreateWorkflowFolder,
