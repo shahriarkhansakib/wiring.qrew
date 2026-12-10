@@ -45,7 +45,6 @@ export const ALLOWED_GLOBAL_IMPORTS = [
 
 export const ALLOWED_PLAIN_CSS_FILES = [
   "src/components/theme/theme-studio.css",
-  "src/features/office-config/office-roles.css",
   "src/features/qrewflow/qrewflow.css",
   "src/features/ui-components/table/table-folders.css",
   "src/features/ui-components/table/table-modals.css",
