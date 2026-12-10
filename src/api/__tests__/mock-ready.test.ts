@@ -31,7 +31,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("ensureMockReady (mock mode)", () => {
+describe("ensureMockReady", () => {
   describe("happy paths", () => {
     it("starts the MSW worker once with empty passthrough prefixes in mock mode", async () => {
       vi.stubEnv("NEXT_PUBLIC_API_MODE", "mock");

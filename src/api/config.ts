@@ -60,7 +60,11 @@ export function matchesPassthroughPrefix(
     path = path.replace(/\/+$/, "") || "/";
   }
 
-  return prefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+  return prefixes.some((rawPrefix) => {
+    const prefix = rawPrefix.trim().replace(/\/+$/, "");
+    if (!prefix || prefix === "/") return false;
+    return path === prefix || path.startsWith(`${prefix}/`);
+  });
 }
 
 export interface BackendRewrite {
@@ -83,7 +87,7 @@ export function buildBackendRewrites(rawOrigin: string | undefined): BackendRewr
     return [];
   }
 
-  const origin = trimmed.replace(/\/+$/, "");
+  const origin = parsed.origin;
   return [
     { source: "/api/v1/:path*", destination: `${origin}/api/v1/:path*` },
     { source: "/api/auth/:path*", destination: `${origin}/api/auth/:path*` },

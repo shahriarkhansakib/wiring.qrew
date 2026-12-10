@@ -84,10 +84,15 @@ describe("api config and passthrough matching", () => {
         false
       );
       expect(matchesPassthroughPrefix("/api/v1/me", [], "")).toBe(false);
+      expect(matchesPassthroughPrefix("/api/v1/me", ["/api/v1/me/"], "")).toBe(true);
     });
 
-    it("strips trailing slashes on QREW_BACKEND_ORIGIN and omits rewrites when unset", async () => {
+    it("strips trailing slashes and paths on QREW_BACKEND_ORIGIN and omits rewrites when unset", async () => {
       expect(buildBackendRewrites("  http://localhost:4000///  ")).toEqual([
+        { source: "/api/v1/:path*", destination: "http://localhost:4000/api/v1/:path*" },
+        { source: "/api/auth/:path*", destination: "http://localhost:4000/api/auth/:path*" },
+      ]);
+      expect(buildBackendRewrites("http://localhost:4000/ignored?x=1#y")).toEqual([
         { source: "/api/v1/:path*", destination: "http://localhost:4000/api/v1/:path*" },
         { source: "/api/auth/:path*", destination: "http://localhost:4000/api/auth/:path*" },
       ]);
