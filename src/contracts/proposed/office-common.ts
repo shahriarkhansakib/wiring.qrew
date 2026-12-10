@@ -238,6 +238,12 @@ export const OFFICE_ERROR_CODES = {
   fileStageInvalid: "OFFICE_FILE_STAGE_INVALID",
   /** 409: office currency is locked once money records exist (wallets, requisitions, expenses, or ledger transactions). */
   currencyLocked: "OFFICE_CURRENCY_LOCKED",
+  /** 409: office configuration version mismatch (optimistic concurrency). */
+  configConflict: "OFFICE_CONFIG_CONFLICT",
+  /** 409: publishing renamed fields requires explicit confirmation to clear stored record values. */
+  configRenameConfirmationRequired: "OFFICE_CONFIG_RENAME_CONFIRMATION_REQUIRED",
+  /** 409: built-in system fields cannot be removed from an office page configuration. */
+  configSystemFieldLocked: "OFFICE_CONFIG_SYSTEM_FIELD_LOCKED",
   /** 422: request validation failed (one details[] entry per field). */
   validationError: "VALIDATION_ERROR",
 } as const;
