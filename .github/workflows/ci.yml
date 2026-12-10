@@ -53,6 +53,9 @@ jobs:
       - name: Check API contracts
         run: pnpm check:contracts
 
+      - name: Check OpenAPI spec
+        run: pnpm spec:openapi:check
+
       - name: Check agent config is in sync
         run: pnpm agents:check
 
