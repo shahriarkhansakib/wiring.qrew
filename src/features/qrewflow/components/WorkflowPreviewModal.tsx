@@ -25,7 +25,9 @@ export default function WorkflowPreviewModal({
   onClose,
 }: WorkflowPreviewModalProps) {
   const initialNodeId = nodes.find((node) => node.data.type === "initial")?.id ?? "";
-  const [visitedNodeIds, setVisitedNodeIds] = useState<string[]>(() => initialNodeId ? [initialNodeId] : []);
+  const [visitedNodeIds, setVisitedNodeIds] = useState<string[]>(() =>
+    initialNodeId ? [initialNodeId] : [],
+  );
   const currentStateId = visitedNodeIds.at(-1) ?? "";
   const stepCount = visitedNodeIds.length - 1;
 
@@ -43,8 +45,14 @@ export default function WorkflowPreviewModal({
     const maxX = laidOutNodes.length ? Math.max(...laidOutNodes.map((node) => node.position.x)) : 0;
     const minY = laidOutNodes.length ? Math.min(...laidOutNodes.map((node) => node.position.y)) : 0;
     const maxY = laidOutNodes.length ? Math.max(...laidOutNodes.map((node) => node.position.y)) : 0;
-    const width = Math.max(NODE_WIDTH + GRAPH_PADDING * 2, maxX - minX + NODE_WIDTH + GRAPH_PADDING * 2);
-    const height = Math.max(NODE_HEIGHT + GRAPH_PADDING * 2, maxY - minY + NODE_HEIGHT + GRAPH_PADDING * 2);
+    const width = Math.max(
+      NODE_WIDTH + GRAPH_PADDING * 2,
+      maxX - minX + NODE_WIDTH + GRAPH_PADDING * 2,
+    );
+    const height = Math.max(
+      NODE_HEIGHT + GRAPH_PADDING * 2,
+      maxY - minY + NODE_HEIGHT + GRAPH_PADDING * 2,
+    );
     const positionedNodes = laidOutNodes.map((node) => ({
       ...node,
       left: node.position.x - minX + GRAPH_PADDING,
@@ -64,25 +72,28 @@ export default function WorkflowPreviewModal({
   );
   const currentNode = nodes.find((node) => node.id === currentStateId);
 
-  const advanceTo = useCallback((targetId: string) => {
-    const validNextStep = edges.some(
-      (edge) => edge.source === currentStateId && edge.target === targetId,
-    );
-    if (!validNextStep) return;
-    setVisitedNodeIds((visited) => [...visited, targetId]);
-  }, [currentStateId, edges]);
+  const advanceTo = useCallback(
+    (targetId: string) => {
+      const validNextStep = edges.some(
+        (edge) => edge.source === currentStateId && edge.target === targetId,
+      );
+      if (!validNextStep) return;
+      setVisitedNodeIds((visited) => [...visited, targetId]);
+    },
+    [currentStateId, edges],
+  );
 
   const reset = () => {
     setVisitedNodeIds(initialNodeId ? [initialNodeId] : []);
   };
 
   const stepBack = () => {
-    setVisitedNodeIds((visited) => visited.length > 1 ? visited.slice(0, -1) : visited);
+    setVisitedNodeIds((visited) => (visited.length > 1 ? visited.slice(0, -1) : visited));
   };
 
   return (
     <div
-      className="fixed inset-0 z-[1260] grid place-items-center bg-slate-950/50 p-3 sm:p-5"
+      className={styles.backdrop}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -91,63 +102,73 @@ export default function WorkflowPreviewModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="workflow-run-title"
-        className="workflow-run-modal flex h-[min(90vh,960px)] w-[min(96vw,1440px)] min-h-[420px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-700 shadow-2xl"
+        className={styles.dialog}
       >
-        <header className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3 sm:px-5">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+        <header className={styles.header}>
+          <div className={styles.headerTitleGroup}>
+            <span className={styles.headerIcon}>
               <Play size={16} />
             </span>
-            <div className="min-w-0">
-              <h2 id="workflow-run-title" className="text-sm font-bold text-slate-900">Run Graph</h2>
-              <p className="truncate text-[11px] text-slate-500">{workflowName} · Step {stepCount}</p>
+            <div className={styles.headerMeta}>
+              <h2 id="workflow-run-title" className={styles.title}>
+                Run Graph
+              </h2>
+              <p className={styles.subtitle}>
+                {workflowName} · Step {stepCount}
+              </p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <Button variant="ghost" size="sm"
-              type="button"
-              onClick={stepBack}
-              disabled={visitedNodeIds.length <= 1}
-              className="flex h-8 items-center gap-1.5 rounded-md border border-slate-200 px-2.5 text-[10px] font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-              title="Go back one step"
+          <div className={styles.headerActions}>
+            <Button
+              variant="secondary" size="sm" type="button"
+              onClick={stepBack} disabled={visitedNodeIds.length <= 1} title="Go back one step"
             >
               Step Back
             </Button>
-            <Button variant="ghost" size="sm"
-              type="button"
-              onClick={reset}
-              className="flex h-8 items-center gap-1.5 rounded-md border border-slate-200 px-2.5 text-[10px] font-semibold text-slate-600 hover:bg-slate-50"
-            >
+            <Button variant="secondary" size="sm" type="button" onClick={reset}>
               <RotateCcw size={12} /> Reset
             </Button>
-            <Button variant="ghost" size="sm"
-              type="button"
-              title="Close runner"
-              aria-label="Close runner"
-              onClick={onClose}
-              className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            <Button
+              variant="ghost" size="sm" iconOnly type="button"
+              title="Close runner" aria-label="Close runner" onClick={onClose}
             >
               <X size={15} />
             </Button>
           </div>
         </header>
 
-        <div className={`relative min-h-0 flex-1 overflow-auto ${styles.previewCanvas}`}>
+        <div className={styles.previewCanvas}>
           {nodes.length > 0 && (
             <div
-              className={`${styles.svgCanvas} relative mx-auto my-6`}
+              className={styles.svgCanvas}
               style={{ "--local-w": `${graph.width}px`, "--local-h": `${graph.height}px` }}
             >
               <svg
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+                className={styles.edgesSvg}
                 viewBox={`0 0 ${graph.width} ${graph.height}`}
               >
                 <defs>
-                  <marker id="runner-arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <marker
+                    id="runner-arrow-active"
+                    viewBox="0 0 10 10"
+                    refX="8"
+                    refY="5"
+                    markerWidth="7"
+                    markerHeight="7"
+                    orient="auto-start-reverse"
+                  >
                     <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--accent-default)" />
                   </marker>
-                  <marker id="runner-arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <marker
+                    id="runner-arrow-muted"
+                    viewBox="0 0 10 10"
+                    refX="8"
+                    refY="5"
+                    markerWidth="7"
+                    markerHeight="7"
+                    orient="auto-start-reverse"
+                  >
                     <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--text-muted)" />
                   </marker>
                 </defs>
@@ -274,55 +295,23 @@ export default function WorkflowPreviewModal({
                 const isCurrent = node.id === currentStateId;
                 const isAvailable = availableNodeIds.has(node.id);
                 const status = isCurrent ? "current" : isAvailable ? "next" : "future";
-                const statusStyles = {
-                  current:
-                    "border-blue-600 bg-blue-50 text-slate-950 ring-4 ring-blue-300 shadow-[0_0_26px_rgba(37,99,235,0.42)]",
-                  next:
-                    "border-amber-500 bg-amber-50 text-slate-950 shadow-[0_0_18px_rgba(245,158,11,0.25)] hover:bg-amber-100 hover:shadow-lg focus-visible:ring-4 focus-visible:ring-amber-300",
-                  future: "border-slate-300 bg-slate-100 text-slate-600",
-                } as const;
-                const statusLabels = {
-                  current: "CURRENT",
-                  next: "NEXT · CLICK TO ADVANCE",
-                  future: "NOT REACHABLE YET",
-                } as const;
-                const stateTypeLabels = {
-                  initial: "INITIAL",
-                  intermediate: "INTERMEDIATE",
-                  final: "FINAL",
-                } as const;
+                const nodeStatusClass = status === "current" ? styles.nodeCurrent : status === "next" ? styles.nodeNext : styles.nodeFuture;
+                const statusPillClass = status === "current" ? styles.statusPillCurrent : status === "next" ? styles.statusPillNext : styles.statusPillFuture;
+                const typeBadgeClass = node.data.type === "initial" ? styles.typeInitial : node.data.type === "final" ? styles.typeFinal : styles.typeIntermediate;
+                const statusLabels = { current: "CURRENT", next: "NEXT · CLICK TO ADVANCE", future: "NOT REACHABLE YET" } as const;
+                const stateTypeLabels = { initial: "INITIAL", intermediate: "INTERMEDIATE", final: "FINAL" } as const;
 
                 return (
-                  <Button variant="ghost" size="sm"
-                    key={node.id}
-                    type="button"
-                    disabled={!isAvailable}
-                    onClick={() => advanceTo(node.id)}
+                  <Button
+                    variant="ghost" size="sm" key={node.id} type="button"
+                    disabled={!isAvailable} onClick={() => advanceTo(node.id)}
                     aria-label={isAvailable ? `Advance to ${node.data.label}` : `${node.data.label}: ${statusLabels[status]}`}
-                    className={`run-node-${status} absolute flex flex-col items-center justify-center rounded-xl border-2 px-4 py-2 text-center transition-colors disabled:cursor-default ${isAvailable ? "cursor-pointer" : ""} ${statusStyles[status]}`}
+                    className={`${styles.nodeButton} ${nodeStatusClass}`}
                     style={{ "--local-left": `${node.left}px`, "--local-top": `${node.top}px`, "--local-w": `${NODE_WIDTH}px`, "--local-h": `${NODE_HEIGHT}px` }}
                   >
-                    <span className={`absolute left-2 top-2 rounded border px-1.5 py-0.5 text-[8px] font-bold tracking-wide ${
-                      node.data.type === "initial"
-                        ? "border-emerald-200 bg-emerald-100 text-emerald-900"
-                        : node.data.type === "final"
-                          ? "border-violet-200 bg-violet-100 text-violet-900"
-                          : "border-blue-200 bg-blue-100 text-blue-900"
-                    }`}>
-                      {stateTypeLabels[node.data.type]}
-                    </span>
-                    <span className="mt-2 block max-w-full truncate text-[13px] font-semibold">
-                      {node.data.label || "Untitled state"}
-                    </span>
-                    <span className={`run-status-pill-${status} mt-1.5 rounded-full px-2 py-0.5 text-[8px] font-bold tracking-wide ${
-                      status === "current"
-                        ? "bg-blue-600 text-white"
-                        : status === "next"
-                          ? "bg-amber-500 text-white"
-                          : "bg-slate-200 text-slate-700"
-                    }`}>
-                      {statusLabels[status]}
-                    </span>
+                    <span className={`${styles.typeBadge} ${typeBadgeClass}`}>{stateTypeLabels[node.data.type]}</span>
+                    <span className={styles.nodeLabel}>{node.data.label || "Untitled state"}</span>
+                    <span className={`${styles.statusPill} ${statusPillClass}`}>{statusLabels[status]}</span>
                   </Button>
                 );
               })}
@@ -330,26 +319,30 @@ export default function WorkflowPreviewModal({
           )}
 
           {!initialNodeId && (
-            <div className="pointer-events-none absolute inset-0 grid place-items-center">
-              <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 shadow">
-                Add an Initial state to run this graph.
-              </p>
+            <div className={styles.warningOverlay}>
+              <p className={styles.warningBanner}>Add an Initial state to run this graph.</p>
             </div>
           )}
           {nodes.length === 0 && (
-            <div className="absolute inset-0 grid place-items-center text-sm text-slate-500">
-              This workflow has no states to run.
-            </div>
+            <div className={styles.emptyOverlay}>This workflow has no states to run.</div>
           )}
         </div>
 
-        <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-100 px-4 py-2.5 text-[10px] text-slate-600 sm:px-5">
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-blue-600" /> Current</span>
-            <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-amber-500" /> Next · click to advance</span>
-            <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-slate-400" /> Not reachable yet</span>
+        <footer className={styles.footer}>
+          <span className={styles.legend}>
+            <span className={styles.legendItem}>
+              <i className={`${styles.legendDot} ${styles.legendDotCurrent}`} /> Current
+            </span>
+            <span className={styles.legendItem}>
+              <i className={`${styles.legendDot} ${styles.legendDotNext}`} /> Next · click to advance
+            </span>
+            <span className={styles.legendItem}>
+              <i className={`${styles.legendDot} ${styles.legendDotFuture}`} /> Not reachable yet
+            </span>
           </span>
-          {currentNode && <span className="shrink-0">Current: {currentNode.data.label}</span>}
+          {currentNode && (
+            <span className={styles.currentStateFooter}>Current: {currentNode.data.label}</span>
+          )}
         </footer>
       </section>
     </div>

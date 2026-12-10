@@ -1,11 +1,23 @@
 "use client";
 
 import {
-  ArrowLeft, Check, CircleHelp, Download, FileUp, HelpCircle,
-  Play, Plus, Redo2, Rocket, Settings2, ShieldCheck, Undo2, Workflow,
+  ArrowLeft,
+  Check,
+  CircleHelp,
+  Download,
+  FileUp,
+  HelpCircle,
+  Play,
+  Plus,
+  Redo2,
+  Rocket,
+  Settings2,
+  ShieldCheck,
+  Undo2,
+  Workflow,
 } from "lucide-react";
 import { NodeChangeset } from "@xyflow/react";
-import { Button } from "@/components/ui";
+import { Button, Modal } from "@/components/ui";
 import { QrewFlowTutorialModal } from "@/features/qrewflow/components/QrewFlowTutorialModal";
 import WorkflowCanvas from "@/features/qrewflow/components/WorkflowCanvas";
 import WorkflowPreviewModal from "@/features/qrewflow/components/WorkflowPreviewModal";
@@ -28,134 +40,118 @@ export function QrewFlowView({ officeId }: QrewFlowViewProps) {
     registerAddState, addStateAtPosition, addStateAtCenterRef,
     autoLayout, deleteEdge, updateEdgeLabel, insertNodeOnEdge,
     updateNode, openWorkflow, createWorkflowFromTable, renameWorkflow,
-    duplicateWorkflow, deleteWorkflow,
-    validate, saveDraft, publish, exportJson, importJson,
-    setSelection, clearSelection, selectedNode,
-    handleNodeClick, handleEdgeClick, folders, workflowsQuery,
-    formatLastUpdated,
+    duplicateWorkflow, deleteWorkflow, validate, saveDraft, publish,
+    exportJson, importJson, setSelection, clearSelection, selectedNode,
+    handleNodeClick, handleEdgeClick, folders, workflowsQuery, formatLastUpdated,
   } = useQrewFlowWorkspace({ officeId });
+
+  const handleImportClick = () => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "application/json,.json";
+    input.onchange = () => {
+      void importJson(input.files?.[0]);
+    };
+    input.click();
+  };
+
   return (
-    <div
-      className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-slate-50 text-slate-800"
-    >
-      <header className="z-20 flex h-[62px] shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4">
-        <div className="flex min-w-0 items-center gap-2">
+    <div className={styles.root}>
+      <header className={styles.header}>
+        <div className={styles.headerGroup}>
           {view === "editor" ? (
             <>
-              <Button variant="ghost" size="sm"
+              <Button
+                variant="secondary"
+                size="sm"
                 type="button"
-                onClick={() => {
-                  setView("table");
-                  setSelection(null);
-                }}
-                className="flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 text-[10px] font-semibold text-slate-600 hover:bg-slate-50"
+                onClick={() => { setView("table"); setSelection(null); }}
               >
                 <ArrowLeft size={13} />
                 Go Back
               </Button>
-              <span className="hidden h-6 w-px bg-slate-200 sm:block" />
-              <span className="max-w-[160px] truncate text-[12px] font-semibold text-slate-800 sm:max-w-[240px]">
+              <span className={styles.headerDivider} />
+              <span className={styles.workflowTitle}>
                 {activeWorkflow?.name ?? "Workflow editor"}
               </span>
-              <div className="ml-1 flex items-center gap-1 border-l border-slate-200 pl-2">
-                <Button variant="ghost" size="sm"
-                  type="button"
-                  title="Undo (Ctrl+Z)"
-                  aria-label="Undo"
-                  disabled={!canUndo}
-                  onClick={() => restoreCanvasHistory("undo")}
-                  className="icon-button disabled:cursor-not-allowed disabled:opacity-40"
-                >
+              <div className={styles.historyGroup}>
+                <Button variant="ghost" size="sm" iconOnly type="button" title="Undo (Ctrl+Z)" aria-label="Undo" disabled={!canUndo} onClick={() => restoreCanvasHistory("undo")}>
                   <Undo2 size={15} />
                 </Button>
-                <Button variant="ghost" size="sm"
-                  type="button"
-                  title="Redo (Ctrl+Shift+Z)"
-                  aria-label="Redo"
-                  disabled={!canRedo}
-                  onClick={() => restoreCanvasHistory("redo")}
-                  className="icon-button disabled:cursor-not-allowed disabled:opacity-40"
-                >
+                <Button variant="ghost" size="sm" iconOnly type="button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled={!canRedo} onClick={() => restoreCanvasHistory("redo")}>
                   <Redo2 size={15} />
                 </Button>
               </div>
-              <Button variant="ghost" size="sm"
-                type="button"
-                disabled={!activeWorkflow}
-                onClick={() => addStateAtCenterRef.current()}
-                className="flex h-8 items-center gap-1.5 rounded-md bg-blue-600 px-2.5 text-[10px] font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-              >
+              <Button variant="primary" size="sm" type="button" disabled={!activeWorkflow} onClick={() => addStateAtCenterRef.current()}>
                 <Plus size={13} />
-                <span className="hidden sm:inline">Add state</span>
+                <span className={styles.buttonLabelDesktop}>Add state</span>
               </Button>
-              <Button variant="ghost" size="sm"
-                type="button"
-                onClick={validate}
-                className="hidden h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 text-[10px] font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 md:flex"
-              >
-                <ShieldCheck size={13} className="text-slate-400" />
+              <Button variant="secondary" size="sm" type="button" onClick={validate} className={styles.validateButton}>
+                <ShieldCheck size={13} className={styles.validateIcon} />
                 Validate
               </Button>
-              <Button variant="ghost" size="sm"
-                type="button"
-                disabled={!activeWorkflow}
-                onClick={saveDraft}
-                className="hidden h-9 flex-col items-start justify-center rounded-md border border-slate-200 bg-white px-2.5 text-left transition hover:border-slate-300 hover:bg-slate-50 md:flex"
-              >
-                <span className="text-[10px] font-semibold text-slate-600">Save Draft</span>
-                <span className="text-[8px] leading-3 text-slate-400">All changes are saved automatically</span>
+              <Button variant="secondary" size="sm" type="button" disabled={!activeWorkflow} onClick={saveDraft} className={styles.saveDraftButton}>
+                <span className={styles.saveDraftTitle}>Save Draft</span>
+                <span className={styles.saveDraftHint}>Auto-saved</span>
               </Button>
-              <Button variant="ghost" size="sm"
-                type="button"
-                disabled={!activeWorkflow}
-                onClick={publish}
-                className="flex h-8 items-center gap-1.5 rounded-md bg-slate-900 px-2.5 text-[10px] font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
-              >
+              <Button variant="secondary" size="sm" type="button" disabled={!activeWorkflow} onClick={publish} className={styles.publishButton}>
                 <Rocket size={12} />
-                <span className="hidden sm:inline">Publish</span>
+                <span className={styles.buttonLabelDesktop}>Publish</span>
               </Button>
             </>
           ) : (
-            <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white">
+            <div className={styles.brandWrap}>
+              <span className={styles.brandIcon}>
                 <Workflow size={16} />
               </span>
-              <span className="text-[14px] font-bold tracking-tight text-slate-800">Workflows</span>
+              <span className={styles.brandTitle}>Workflows</span>
             </div>
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+
+        <div className={styles.headerActions}>
           {view === "editor" && activeWorkflow && (
             <>
               <div
-                className={`hidden items-center gap-1.5 rounded-full px-2.5 py-1.5 sm:flex ${activeWorkflow.published ? "bg-emerald-50" : "bg-amber-50"}`}
+                className={`${styles.statusPill} ${
+                  activeWorkflow.published ? styles.pillSuccess : styles.pillWarning
+                }`}
               >
-                <span className={`h-1.5 w-1.5 rounded-full ${activeWorkflow.published ? "bg-emerald-500" : "bg-amber-500"}`} />
-                <span className={`text-[10px] font-semibold ${activeWorkflow.published ? "text-emerald-700" : "text-amber-700"}`}>
+                <span
+                  className={`${styles.dot} ${
+                    activeWorkflow.published ? styles.dotSuccess : styles.dotWarning
+                  }`}
+                />
+                <span>
                   {activeWorkflow.published ? "Published" : "Draft"} · v{activeWorkflow.version}
                 </span>
               </div>
               <div
                 title={validationIssues[0] ?? "All states can reach a final state."}
-                className={`hidden items-center gap-1.5 rounded-full px-2.5 py-1.5 lg:flex ${
-                  validationIssues.length ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"
+                className={`${styles.validationPill} ${
+                  validationIssues.length ? styles.pillDanger : styles.pillSuccess
                 }`}
               >
-                <span className={`h-1.5 w-1.5 rounded-full ${validationIssues.length ? "bg-rose-500" : "bg-emerald-500"}`} />
-                <span className="text-[10px] font-semibold">{validationIssues.length ? "Warning" : "Ready"}</span>
+                <span
+                  className={`${styles.dot} ${
+                    validationIssues.length ? styles.dotDanger : styles.dotSuccess
+                  }`}
+                />
+                <span>{validationIssues.length ? "Warning" : "Ready"}</span>
               </div>
             </>
           )}
-          <Button variant="ghost" size="sm" type="button" title="Import workspace JSON" onClick={() => { const input = document.createElement("input"); input.type = "file"; input.accept = "application/json,.json"; input.onchange = () => void importJson(input.files?.[0]); input.click(); }} className="icon-button hidden sm:flex">
+          <Button variant="ghost" size="sm" iconOnly type="button" title="Import workspace JSON" aria-label="Import workspace JSON" onClick={handleImportClick} className={styles.importExportButton}>
             <FileUp size={15} />
           </Button>
-          
-          <Button variant="ghost" size="sm" type="button" title="Export workspace JSON" onClick={exportJson} className="icon-button hidden sm:flex">
+          <Button variant="ghost" size="sm" iconOnly type="button" title="Export workspace JSON" aria-label="Export workspace JSON" onClick={exportJson} className={styles.importExportButton}>
             <Download size={15} />
           </Button>
           {view === "editor" && (
             <>
-              <Button variant="ghost" size="sm"
+              <Button
+                variant="ghost"
+                size="sm"
                 type="button"
                 title="Run Graph"
                 aria-label="Run Graph"
@@ -166,22 +162,18 @@ export function QrewFlowView({ officeId }: QrewFlowViewProps) {
                   }
                   setPreviewOpen(true);
                 }}
-                className="run-graph-button flex h-8 items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-2.5 text-[10px] font-semibold text-blue-700 transition hover:bg-blue-100"
+                className={styles.runGraphButton}
               >
                 <Play size={13} />
                 <span>Run Graph</span>
               </Button>
-              <Button variant="ghost" size="sm" type="button" title="Workflow editor help" aria-label="Help" onClick={() => setTutorialOpen(true)} className="icon-button">
+              <Button variant="ghost" size="sm" iconOnly type="button" title="Workflow editor help" aria-label="Help" onClick={() => setTutorialOpen(true)}>
                 <HelpCircle size={16} />
               </Button>
             </>
           )}
           {view === "table" && (
-            <Button variant="ghost" size="sm"
-              type="button"
-              onClick={createWorkflowFromTable}
-              className="flex h-8 items-center gap-1.5 rounded-md bg-blue-600 px-3 text-[10px] font-semibold text-white shadow-sm hover:bg-blue-700"
-            >
+            <Button variant="primary" size="sm" type="button" onClick={createWorkflowFromTable}>
               <Plus size={13} /> New workflow
             </Button>
           )}
@@ -202,8 +194,8 @@ export function QrewFlowView({ officeId }: QrewFlowViewProps) {
           formatLastUpdated={formatLastUpdated}
         />
       ) : (
-        <section className="grid min-h-0 flex-1 grid-cols-1">
-          <div className={`relative min-h-0 min-w-0 ${styles.canvasBackdrop}`}>
+        <section className={styles.workspaceGrid}>
+          <div className={styles.canvasBackdrop}>
             {activeWorkflow ? (
               <WorkflowCanvas
                 key={activeWorkflow.id}
@@ -235,31 +227,36 @@ export function QrewFlowView({ officeId }: QrewFlowViewProps) {
                 onInsertNodeOnEdge={insertNodeOnEdge}
               />
             ) : (
-              <div className="flex h-full flex-col items-center justify-center text-center">
-                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-500">
+              <div className={styles.emptyWorkspace}>
+                <div className={styles.emptyIcon}>
                   <Workflow size={25} />
                 </div>
-                <h2 className="text-sm font-semibold text-slate-700">Your workspace is ready</h2>
-                <p className="mt-1 max-w-xs text-[11px] leading-5 text-slate-400">Create a folder and workflow to start designing a lifecycle.</p>
-                <Button variant="ghost" size="sm"
+                <h2 className={styles.emptyTitle}>Your workspace is ready</h2>
+                <p className={styles.emptyText}>
+                  Create a folder and workflow to start designing a lifecycle.
+                </p>
+                <Button
+                  variant="primary"
+                  size="sm"
                   type="button"
                   onClick={createWorkflowFromTable}
-                  className="mt-4 flex h-8 items-center gap-1.5 rounded-md bg-blue-600 px-3 text-[10px] font-semibold text-white hover:bg-blue-700"
                 >
                   <Plus size={13} /> Create a workflow
                 </Button>
               </div>
             )}
             {notice?.kind === "error" && (
-              <div className="pointer-events-none absolute inset-0 z-40 grid place-items-center p-4">
-                <div role="alert" className="pointer-events-auto flex max-w-md items-start gap-3 rounded-xl border border-rose-200 bg-white px-5 py-4 text-[12px] leading-5 text-rose-800 shadow-2xl">
-                  <CircleHelp size={17} className="mt-0.5 shrink-0 text-rose-500" />
-                  <div className="min-w-0 flex-1">
+              <div className={styles.errorOverlay}>
+                <div role="alert" className={styles.errorCard}>
+                  <CircleHelp size={17} className={styles.errorIcon} />
+                  <div className={styles.errorBody}>
                     <p>{notice.text}</p>
-                    <Button variant="ghost" size="sm"
+                    <Button
+                      variant="danger-soft"
+                      size="sm"
                       type="button"
                       onClick={() => setNotice(null)}
-                      className="mt-3 rounded-md border border-rose-200 px-3 py-1.5 text-[10px] font-semibold text-rose-700 transition hover:bg-rose-50"
+                      className={styles.errorIgnore}
                     >
                       Ignore
                     </Button>
@@ -268,10 +265,17 @@ export function QrewFlowView({ officeId }: QrewFlowViewProps) {
               </div>
             )}
             {notice && notice.kind !== "error" && (
-              <div role="status" className={`absolute bottom-5 left-1/2 z-20 flex max-w-[90%] -translate-x-1/2 items-start gap-2 rounded-lg border px-3 py-2.5 text-[10px] leading-4 shadow-lg ${
-                notice.kind === "success" ? "border-emerald-200 bg-white text-emerald-700" : "border-slate-200 bg-white text-slate-600"
-              }`}>
-                {notice.kind === "success" ? <Check size={13} className="mt-0.5 shrink-0" /> : <CircleHelp size={13} className="mt-0.5 shrink-0" />}
+              <div
+                role="status"
+                className={`${styles.toast} ${
+                  notice.kind === "success" ? styles.toastSuccess : ""
+                }`}
+              >
+                {notice.kind === "success" ? (
+                  <Check size={13} className={styles.toastIcon} />
+                ) : (
+                  <CircleHelp size={13} className={styles.toastIcon} />
+                )}
                 <span>{notice.text}</span>
               </div>
             )}
@@ -289,71 +293,66 @@ export function QrewFlowView({ officeId }: QrewFlowViewProps) {
         />
       )}
 
-      {runWarningOpen && (
-        <div
-          className="fixed inset-0 z-[1270] grid place-items-center bg-slate-950/45 p-4"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setRunWarningOpen(false);
-          }}
-        >
-          <section
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="run-warning-title"
-            className="workflow-run-warning w-full max-w-md rounded-xl border border-amber-200 bg-white p-5 text-slate-700 shadow-2xl"
+      <Modal
+        open={runWarningOpen}
+        onClose={() => setRunWarningOpen(false)}
+        title="This graph is incomplete"
+        description="You can’t run the graph until its validation warnings are fixed."
+        size="sm"
+        footer={
+          <Button
+            variant="primary"
+            size="sm"
+            type="button"
+            onClick={() => setRunWarningOpen(false)}
           >
-            <div className="flex items-start gap-3">
-              <span className="run-warning-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
-                <CircleHelp size={18} />
-              </span>
-              <div>
-                <h2 id="run-warning-title" className="text-sm font-bold text-slate-900">
-                  This graph is incomplete
-                </h2>
-                <p className="mt-1 text-[12px] leading-5 text-slate-600">
-                  You can’t run the graph until its validation warnings are fixed.
-                </p>
-                {validationIssues[0] && (
-                  <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-900">
-                    {validationIssues[0]}
-                    {validationIssues.length > 1 && ` (+${validationIssues.length - 1} more warning${validationIssues.length === 2 ? "" : "s"})`}
-                  </p>
-                )}
-              </div>
-            </div>
-            <div className="mt-5 flex justify-end">
-              <Button variant="ghost" size="sm"
-                type="button"
-                autoFocus
-                onClick={() => setRunWarningOpen(false)}
-                className="rounded-md bg-amber-600 px-4 py-2 text-[11px] font-semibold text-white transition hover:bg-amber-700"
-              >
-                Close
-              </Button>
-            </div>
-          </section>
-        </div>
-      )}
+            Close
+          </Button>
+        }
+      >
+        {validationIssues[0] && (
+          <p className={styles.runWarningIssue}>
+            {validationIssues[0]}
+            {validationIssues.length > 1 &&
+              ` (+${validationIssues.length - 1} more warning${
+                validationIssues.length === 2 ? "" : "s"
+              })`}
+          </p>
+        )}
+      </Modal>
+
       <QrewFlowTutorialModal open={tutorialOpen} onClose={() => setTutorialOpen(false)} />
 
-      <footer className="flex h-[27px] shrink-0 items-center justify-between border-t border-slate-200 bg-white px-4 text-[9px] text-slate-400">
-        <div className="flex items-center gap-3">
-          <span className="flex items-center gap-1.5 font-medium text-emerald-600"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> All systems operational</span>
-          <span className="hidden sm:inline">·</span>
+      <footer className={styles.footer}>
+        <div className={styles.footerGroup}>
+          <span className={styles.footerStatus}>
+            <span className={`${styles.dot} ${styles.dotSuccess}`} /> All systems operational
+          </span>
+          <span className={styles.footerMeta}>·</span>
           {view === "editor" ? (
             <>
-              <span className="hidden sm:inline">{nodes.length} states</span>
-              <span className="hidden sm:inline">·</span>
-              <span className="hidden sm:inline">{edges.length} transitions</span>
+              <span className={styles.footerMeta}>{nodes.length} states</span>
+              <span className={styles.footerMeta}>·</span>
+              <span className={styles.footerMeta}>{edges.length} transitions</span>
             </>
           ) : (
-            <span className="hidden sm:inline">{workspace.workflows.length} workflows</span>
+            <span className={styles.footerMeta}>{workspace.workflows.length} workflows</span>
           )}
         </div>
-        <div className="flex items-center gap-3">
-          <span className="hidden sm:inline">Workflow schema v1</span>
-          <Button variant="ghost" size="sm" type="button" className="flex items-center gap-1 hover:text-slate-700"><Settings2 size={11} /> Settings</Button>
-          <Button variant="ghost" size="sm" type="button" className="flex items-center gap-1 hover:text-slate-700"><CircleHelp size={11} /> Help</Button>
+        <div className={styles.footerGroup}>
+          <span className={styles.footerMeta}>Workflow schema v1</span>
+          <Button variant="ghost" size="sm" type="button" className={styles.footerAction}>
+            <Settings2 size={11} /> Settings
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            type="button"
+            onClick={() => setTutorialOpen(true)}
+            className={styles.footerAction}
+          >
+            <CircleHelp size={11} /> Help
+          </Button>
         </div>
       </footer>
     </div>
