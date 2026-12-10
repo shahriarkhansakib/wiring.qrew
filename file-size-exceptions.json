@@ -1,26 +1,6 @@
 {
   "src/features/office-config/FileDetailsGrid.tsx": {
-    "ceiling": 1900,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/features/office-config/InvoiceTemplatesView.tsx": {
-    "ceiling": 1150,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/features/office-config/StudioModals.tsx": {
-    "ceiling": 1200,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/features/office-config/TokenPoolSidebar.tsx": {
-    "ceiling": 500,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/features/office-config/header-grid.ts": {
-    "ceiling": 1050,
+    "ceiling": 650,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
@@ -81,11 +61,6 @@
   },
   "src/styles/design-overview.css": {
     "ceiling": 1000,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/styles/office-config.css": {
-    "ceiling": 3900,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },

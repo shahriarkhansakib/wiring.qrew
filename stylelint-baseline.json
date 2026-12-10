@@ -28,11 +28,6 @@
   "src/styles/design-overview.css": {
     "scale-unlimited/declaration-strict-value": 92
   },
-  "src/styles/office-config.css": {
-    "color-no-hex": 31,
-    "declaration-property-value-disallowed-list": 14,
-    "scale-unlimited/declaration-strict-value": 501
-  },
   "src/styles/ui-components.css": {
     "color-no-hex": 20,
     "declaration-property-value-disallowed-list": 19,

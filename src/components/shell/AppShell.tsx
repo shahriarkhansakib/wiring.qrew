@@ -277,7 +277,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           />
 
           <main
-            className={`${styles.contentArea} content-area${studioMode ? " studio-mode" : ""}`}
+            className={`${styles.contentArea}${studioMode ? ` ${styles.contentAreaStudio}` : ""}`}
             id="main-content"
             role="main"
           >

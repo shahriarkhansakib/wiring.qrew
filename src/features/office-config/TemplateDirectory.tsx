@@ -1,12 +1,35 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { useQrewStore } from "@/components/providers/StoreProvider";
+import {
+  isApiError,
+  useArchiveInvoiceTemplate,
+  useCreateInvoiceTemplate,
+  useDeleteInvoiceTemplate,
+  useDuplicateInvoiceTemplate,
+  useOfficeInvoiceTemplates,
+  useSetDefaultInvoiceTemplate,
+} from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
-import { QrewIcon } from "@/components/ui/Icons";
-import { SegmentedPills } from "@/components/ui/SegmentedPills";
+import {
+  Alert,
+  Badge,
+  Button,
+  EmptyState,
+  Input,
+  PageHeader,
+  QrewIcon,
+  SegmentedPills,
+  Skeleton,
+  Stack,
+  Toolbar,
+} from "@/components/ui";
 import type { InvoiceTemplate } from "@/lib/types";
-import { CreateTemplateModalContent } from "./StudioModals";
+import { CreateTemplateModalContent } from "./TemplateCreateModal";
+import styles from "./TemplateDirectory.module.css";
+
+const PAGE_DESC =
+  "Build and manage reusable invoice structures, variable tokens, and formulas.";
 
 interface TemplateDirectoryProps {
   officeId: string;
@@ -15,36 +38,47 @@ interface TemplateDirectoryProps {
 }
 
 export function TemplateDirectory({ officeId, onOpenStudio }: TemplateDirectoryProps) {
-  const { store, mutate } = useQrewStore();
   const { showToast, openModal, closeModal, confirmDialog } = useUiFeedback();
-
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<"active" | "archived">("active");
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  const templates = store.getInvoiceTemplates(officeId);
+  const templatesQuery = useOfficeInvoiceTemplates(officeId);
+  const createTemplate = useCreateInvoiceTemplate(officeId);
+  const duplicateTemplate = useDuplicateInvoiceTemplate(officeId);
+  const setDefaultTemplate = useSetDefaultInvoiceTemplate(officeId);
+  const archiveTemplate = useArchiveInvoiceTemplate(officeId);
+  const deleteTemplate = useDeleteInvoiceTemplate(officeId);
+
+  const templates = useMemo(() => templatesQuery.data ?? [], [templatesQuery.data]);
 
   const { activeCount, archivedCount, filtered } = useMemo(() => {
     const active = templates.filter((t) => t.status !== "Archived");
     const archived = templates.filter((t) => t.status === "Archived");
-
     const q = searchTerm.trim().toLowerCase();
-    const list = (statusFilter === "archived" ? archived : active).filter((t) => {
-      if (!q) return true;
-      return (
+    const list = (statusFilter === "archived" ? archived : active).filter(
+      (t) =>
+        !q ||
         t.name.toLowerCase().includes(q) ||
         t.code.toLowerCase().includes(q) ||
         (t.description || "").toLowerCase().includes(q)
-      );
-    });
-
-    return {
-      activeCount: active.length,
-      archivedCount: archived.length,
-      filtered: list,
-    };
+    );
+    return { activeCount: active.length, archivedCount: archived.length, filtered: list };
   }, [templates, searchTerm, statusFilter]);
 
+  const runAction = async (fn: () => Promise<void>, fallback: string) => {
+    setActionError(null);
+    try {
+      await fn();
+    } catch (err) {
+      const msg = isApiError(err) ? err.message : fallback;
+      setActionError(msg);
+      showToast(msg, "danger");
+    }
+  };
+
   const handleOpenCreateModal = () => {
+    setActionError(null);
     const count = templates.length + 1;
     openModal({
       title: "Create New Invoice Template",
@@ -53,8 +87,8 @@ export function TemplateDirectory({ officeId, onOpenStudio }: TemplateDirectoryP
           defaultName={`Custom Template ${count}`}
           defaultCode={`INV-26-${String(count).padStart(3, "0")}`}
           onCancel={closeModal}
-          onCreate={(draftTemplate) => {
-            const created = mutate((s) => s.createInvoiceTemplate(officeId, draftTemplate));
+          onCreate={async (draftPayload) => {
+            const created = await createTemplate.mutateAsync(draftPayload);
             closeModal();
             showToast(`Template "${created.name}" created!`, "success");
             onOpenStudio(created);
@@ -64,219 +98,291 @@ export function TemplateDirectory({ officeId, onOpenStudio }: TemplateDirectoryP
     });
   };
 
-  const handleArchive = (tpl: InvoiceTemplate) => {
-    mutate((s) => s.archiveInvoiceTemplate(tpl.id));
-    showToast(`Template "${tpl.name}" moved to archives.`, "info");
-  };
-
-  const handleRestore = (tpl: InvoiceTemplate) => {
-    mutate((s) => s.unarchiveInvoiceTemplate(tpl.id));
-    showToast(`Template "${tpl.name}" restored to Active.`, "success");
-  };
-
   const handleDelete = (tpl: InvoiceTemplate) => {
+    setActionError(null);
     confirmDialog({
       title: "Delete Template Permanently",
       message: `Are you sure you want to permanently delete template "${tpl.name}" (${tpl.code})? This action cannot be undone.`,
       confirmText: "Delete Template",
       confirmClass: "btn-danger",
-      onConfirm: () => {
-        mutate((s) => s.deleteInvoiceTemplate(tpl.id));
-        showToast(`Template "${tpl.name}" deleted.`, "info");
-      },
+      onConfirm: () =>
+        void runAction(async () => {
+          await deleteTemplate.mutateAsync(tpl.id);
+          showToast(`Template "${tpl.name}" deleted.`, "info");
+        }, "Unable to delete template."),
     });
   };
 
-  return (
-    <div className="tpl-directory-container">
-      <header className="tpl-directory-header">
-        <div>
-          <h1 className="page-title" style={{ margin: 0, fontSize: "22px", fontWeight: 800 }}>
-            Invoice Templates
-          </h1>
-          <p
-            className="page-subtitle"
-            style={{ margin: "4px 0 0 0", fontSize: "13.5px", color: "var(--text-muted)" }}
-          >
-            Build and manage reusable invoice structures, variable tokens, and formulas.
-          </p>
-        </div>
+  const handleRestore = (tpl: InvoiceTemplate) =>
+    void runAction(async () => {
+      await archiveTemplate.mutateAsync({ templateId: tpl.id, body: { archived: false } });
+      showToast(`Template "${tpl.name}" restored to Active.`, "success");
+    }, "Unable to restore template.");
 
-        <button
-          type="button"
-          className="btn btn-primary"
-          id="btn-create-template-trigger"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "6px",
-            background: "#235F42",
-            borderColor: "#1B4B34",
-          }}
-          onClick={handleOpenCreateModal}
-        >
-          <QrewIcon name="plus" size={15} />
-          <span>Create Template</span>
-        </button>
-      </header>
+  const handleSetDefault = (tpl: InvoiceTemplate) =>
+    void runAction(async () => {
+      await setDefaultTemplate.mutateAsync(tpl.id);
+      showToast(`"${tpl.name}" is now the office default template.`, "success");
+    }, "Unable to set default template.");
 
-      <div className="tpl-filter-bar">
-        <div className="tpl-search-box">
-          <QrewIcon name="search" size={15} />
-          <input
-            type="search"
-            id="tpl-search-input"
-            className="tpl-search-input"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search templates by name, index, description..."
-            aria-label="Search invoice templates"
-          />
-        </div>
+  const handleDuplicate = (tpl: InvoiceTemplate) =>
+    void runAction(async () => {
+      const copy = await duplicateTemplate.mutateAsync(tpl.id);
+      showToast(`Duplicated "${tpl.name}" as "${copy.name}".`, "success");
+    }, "Unable to duplicate template.");
 
-        <SegmentedPills
-          id="tpl-status-filter-pills"
-          ariaLabel="Filter templates by status"
-          activeId={statusFilter}
-          options={[
-            { id: "active", label: `Active (${activeCount})` },
-            { id: "archived", label: `Archived (${archivedCount})` },
-          ]}
-          onChange={(next) => setStatusFilter(next === "archived" ? "archived" : "active")}
+  const handleArchive = (tpl: InvoiceTemplate) =>
+    void runAction(async () => {
+      await archiveTemplate.mutateAsync({ templateId: tpl.id, body: { archived: true } });
+      showToast(`Template "${tpl.name}" moved to archives.`, "info");
+    }, "Unable to archive template.");
+
+  if (templatesQuery.isLoading) {
+    return (
+      <Stack direction="vertical" gap="5">
+        <PageHeader title="Invoice Templates" description={PAGE_DESC} />
+        <Skeleton height="44px" />
+        <Skeleton height="280px" />
+      </Stack>
+    );
+  }
+
+  if (templatesQuery.isError) {
+    const err = templatesQuery.error;
+    const isForbidden = isApiError(err) && err.status === 403;
+    return (
+      <Stack direction="vertical" gap="5">
+        <PageHeader title="Invoice Templates" description={PAGE_DESC} />
+        <Alert
+          variant="danger"
+          title={isForbidden ? "Access denied" : "Unable to load invoice templates"}
+          description={isApiError(err) ? err.message : "An unexpected error occurred."}
+          action={
+            isForbidden ? undefined : (
+              <Button size="sm" variant="secondary" onClick={() => void templatesQuery.refetch()}>
+                Retry
+              </Button>
+            )
+          }
         />
-      </div>
+      </Stack>
+    );
+  }
 
-      <div className="tpl-table-wrap">
-        <table className="tpl-directory-table">
-          <thead>
-            <tr>
-              <th style={{ minWidth: "180px" }}>Template Name</th>
-              <th style={{ width: "110px" }}>Type</th>
-              <th style={{ width: "150px" }}>Index</th>
-              <th style={{ width: "140px" }}>Default Currency</th>
-              <th>Description</th>
-              <th style={{ width: "130px" }}>Last Updated</th>
-              <th style={{ width: "100px", textAlign: "center" }}>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={7}
-                  style={{
-                    padding: "36px",
-                    textAlign: "center",
-                    color: "var(--text-muted)",
-                  }}
-                >
-                  {statusFilter === "archived"
-                    ? "No archived templates found."
-                    : 'No active templates found. Click "Create Template" to get started.'}
-                </td>
-              </tr>
-            ) : (
-              filtered.map((tpl) => {
-                const resolvedType = (tpl.type || tpl.tag || (tpl.isDefault ? "standard" : "custom"))
-                  .toLowerCase()
-                  .includes("standard")
-                  ? "standard"
-                  : "custom";
+  return (
+    <div className={styles.directoryContainer}>
+      <PageHeader
+        title="Invoice Templates"
+        description={PAGE_DESC}
+        actions={
+          <Button id="btn-create-template-trigger" leftIcon={<QrewIcon name="plus" size={15} />} onClick={handleOpenCreateModal}>
+            Create Template
+          </Button>
+        }
+      />
 
-                return (
-                  <tr
-                    key={tpl.id}
-                    className="tpl-row-item"
-                    data-tplid={tpl.id}
-                    style={{ cursor: "pointer" }}
-                    onClick={(e) => {
-                      const target = e.target as HTMLElement;
-                      if (target.closest("button, a, input, select, textarea, .icon-btn")) return;
-                      onOpenStudio(tpl);
-                    }}
-                  >
-                    <td>
-                      <div className="tpl-name-cell">
-                        <span className="tpl-name-title">{tpl.name}</span>
-                      </div>
-                    </td>
-                    <td>
-                      <span
-                        className={`cell-type-text ${
-                          resolvedType === "standard" ? "type-standard" : "type-custom"
-                        }`}
-                      >
-                        {resolvedType.toUpperCase()}
-                      </span>
-                    </td>
-                    <td>
-                      <span className="cell-index-text">{tpl.code}</span>
-                    </td>
-                    <td>
-                      <span className="cell-currency-text">
-                        {tpl.currency || "USD"} ({tpl.currencySymbol || "$"})
-                      </span>
-                    </td>
-                    <td className="tpl-desc-cell" title={tpl.description || "—"}>
-                      {tpl.description || "—"}
-                    </td>
-                    <td style={{ whiteSpace: "nowrap", color: "var(--text-muted)" }}>
-                      {tpl.updatedAt || "—"}
-                    </td>
-                    <td>
-                      <div className="tpl-actions-cell">
-                        {statusFilter === "archived" ? (
-                          <>
-                            <button
-                              type="button"
-                              className="icon-btn btn-action-restore btn-restore-tpl"
-                              title="Restore Template"
-                              aria-label={`Restore ${tpl.name}`}
-                              onClick={() => handleRestore(tpl)}
-                            >
-                              <QrewIcon name="refresh" size={14} />
-                            </button>
-                            <button
-                              type="button"
-                              className="icon-btn btn-action-delete btn-delete-tpl"
-                              title="Delete Permanently"
-                              aria-label={`Delete ${tpl.name}`}
-                              onClick={() => handleDelete(tpl)}
-                            >
-                              <QrewIcon name="trash" size={14} />
-                            </button>
-                          </>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              className="icon-btn btn-action-edit btn-open-builder"
-                              title="Open Template Studio"
-                              aria-label={`Open Studio for ${tpl.name}`}
-                              onClick={() => onOpenStudio(tpl)}
-                            >
-                              <QrewIcon name="edit" size={14} />
-                            </button>
-                            <button
-                              type="button"
-                              className="icon-btn btn-action-archive btn-archive-tpl"
-                              title="Archive Template"
-                              aria-label={`Archive ${tpl.name}`}
-                              onClick={() => handleArchive(tpl)}
-                            >
-                              <QrewIcon name="archive" size={14} />
-                            </button>
-                          </>
-                        )}
-                      </div>
+      {actionError ? (
+        <Alert
+          variant="danger"
+          title="Template action failed"
+          description={actionError}
+          action={<Button size="sm" variant="ghost" onClick={() => setActionError(null)}>Dismiss</Button>}
+        />
+      ) : null}
+
+      {templates.length === 0 ? (
+        <EmptyState
+          icon="file"
+          title="No invoice templates yet"
+          description="Create your first invoice template to configure header grids, token pools, and billing formulas."
+          action={
+            <Button id="btn-create-template-empty" leftIcon={<QrewIcon name="plus" size={15} />} onClick={handleOpenCreateModal}>
+              Create Template
+            </Button>
+          }
+        />
+      ) : (
+        <>
+          <Toolbar
+            className={styles.filterBar}
+            start={
+              <div className={styles.searchWrap}>
+                <Input
+                  type="search"
+                  id="tpl-search-input"
+                  leftIcon={<QrewIcon name="search" size={15} />}
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Search templates by name, index, description..."
+                  aria-label="Search invoice templates"
+                />
+              </div>
+            }
+            end={
+              <SegmentedPills
+                id="tpl-status-filter-pills"
+                ariaLabel="Filter templates by status"
+                activeId={statusFilter}
+                options={[
+                  { id: "active", label: `Active (${activeCount})` },
+                  { id: "archived", label: `Archived (${archivedCount})` },
+                ]}
+                onChange={(next) => setStatusFilter(next === "archived" ? "archived" : "active")}
+              />
+            }
+          />
+
+          <div className={styles.tableWrap}>
+            <table className={styles.directoryTable}>
+              <thead>
+                <tr>
+                  <th className={styles.colName}>Template Name</th>
+                  <th className={styles.colType}>Type</th>
+                  <th className={styles.colIndex}>Index</th>
+                  <th className={styles.colCurrency}>Default Currency</th>
+                  <th>Description</th>
+                  <th className={styles.colUpdated}>Last Updated</th>
+                  <th className={styles.colActions}>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className={styles.emptyTableCell}>
+                      {statusFilter === "archived"
+                        ? "No archived templates found."
+                        : "No active templates match your search."}
                     </td>
                   </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+                ) : (
+                  filtered.map((tpl) => {
+                    const resolvedType = (tpl.type || tpl.tag || (tpl.isDefault ? "standard" : "custom"))
+                      .toLowerCase()
+                      .includes("standard")
+                      ? "standard"
+                      : "custom";
+
+                    return (
+                      <tr
+                        key={tpl.id}
+                        className={styles.directoryRow}
+                        data-tplid={tpl.id}
+                        onClick={(e) => {
+                          if ((e.target as HTMLElement).closest("button, a, input, select, textarea")) {
+                            return;
+                          }
+                          onOpenStudio(tpl);
+                        }}
+                      >
+                        <td>
+                          <div className={styles.nameCell}>
+                            <span className={styles.nameTitle}>{tpl.name}</span>
+                            {tpl.isDefault ? <Badge variant="success">Default</Badge> : null}
+                          </div>
+                        </td>
+                        <td>
+                          <span
+                            className={`${styles.typeText} ${
+                              resolvedType === "standard" ? styles.typeStandard : styles.typeCustom
+                            }`}
+                          >
+                            {resolvedType.toUpperCase()}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={styles.monoText}>{tpl.code}</span>
+                        </td>
+                        <td>
+                          <span className={styles.monoText}>
+                            {tpl.currency || "USD"} ({tpl.currencySymbol || "$"})
+                          </span>
+                        </td>
+                        <td className={styles.descCell} title={tpl.description || "—"}>
+                          {tpl.description || "—"}
+                        </td>
+                        <td className={styles.updatedCell}>{tpl.updatedAt || "—"}</td>
+                        <td>
+                          <div className={styles.actionsCell}>
+                            {statusFilter === "archived" ? (
+                              <>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  iconOnly
+                                  title="Restore Template"
+                                  aria-label={`Restore ${tpl.name}`}
+                                  onClick={() => handleRestore(tpl)}
+                                >
+                                  <QrewIcon name="refresh" size={14} />
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="danger-soft"
+                                  iconOnly
+                                  title="Delete Permanently"
+                                  aria-label={`Delete ${tpl.name}`}
+                                  onClick={() => handleDelete(tpl)}
+                                >
+                                  <QrewIcon name="trash" size={14} />
+                                </Button>
+                              </>
+                            ) : (
+                              <>
+                                {!tpl.isDefault ? (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    iconOnly
+                                    title="Set as Default Template"
+                                    aria-label={`Set ${tpl.name} as default`}
+                                    onClick={() => handleSetDefault(tpl)}
+                                  >
+                                    <QrewIcon name="check" size={14} />
+                                  </Button>
+                                ) : null}
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  iconOnly
+                                  title="Open Template Studio"
+                                  aria-label={`Open Studio for ${tpl.name}`}
+                                  onClick={() => onOpenStudio(tpl)}
+                                >
+                                  <QrewIcon name="edit" size={14} />
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  iconOnly
+                                  title="Duplicate Template"
+                                  aria-label={`Duplicate ${tpl.name}`}
+                                  onClick={() => handleDuplicate(tpl)}
+                                >
+                                  <QrewIcon name="layers" size={14} />
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  iconOnly
+                                  title="Archive Template"
+                                  aria-label={`Archive ${tpl.name}`}
+                                  onClick={() => handleArchive(tpl)}
+                                >
+                                  <QrewIcon name="archive" size={14} />
+                                </Button>
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </div>
   );
 }

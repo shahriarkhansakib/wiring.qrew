@@ -94,6 +94,14 @@
   }
 }
 
+.contentArea.contentAreaStudio {
+  padding: 0;
+  max-width: 100%;
+  margin: 0;
+  height: calc(100vh - var(--topbar-height));
+  overflow: hidden;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mainWrapper,
   .sidebarBackdrop {
