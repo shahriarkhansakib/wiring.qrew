@@ -1,0 +1,11 @@
+{
+  "source": "src/contracts/qrew1",
+  "generatedBy": "node scripts/check-contracts.mjs --update-qrew1",
+  "files": {
+    "auth.ts": "04cea07f965b339d02e372f5efb88f8324c269cca7432acc611556df0ab08885",
+    "authz.ts": "47d617d7c50f51d5f4afc8058cf6f61c9839cd2b7edfa4d256b2c7c40290c6a5",
+    "common.ts": "3eedf7e1fd5860dcba0539e89982fa9ff1bbabdbf19aad002339e6e235f433b7",
+    "platform.ts": "074de2bfc4d43a090db54470aedfa2271a96e75dcb9c0c79c61107ec21d95bba",
+    "tenancy.ts": "6649108d5b0c9d8184bba0c59139c43f4969e6bc84194db95b2834b056cb9231"
+  }
+}
