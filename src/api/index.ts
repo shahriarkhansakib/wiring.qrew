@@ -41,6 +41,17 @@ export {
 } from "./hooks/office-records";
 export { useOfficeSettings, useUpdateOfficeSettings } from "./hooks/office-settings";
 export {
+  useAssignOfficeRoleMember,
+  useCreateOfficeRole,
+  useDeleteOfficeRole,
+  useDuplicateOfficeRole,
+  useOfficeRoles,
+  useRemoveOfficeRoleMember,
+  useResetOfficeRole,
+  useUpdateOfficeRole,
+  useUpdateOfficeRoleMember,
+} from "./hooks/office-roles";
+export {
   useAdjustEcommerceStock,
   useArchiveEcommerceCustomer,
   useArchiveEcommerceProduct,

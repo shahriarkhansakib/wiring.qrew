@@ -40,14 +40,6 @@
       "count": 1
     }
   },
-  "src/features/office-config/OfficeRolesPermissionsView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 148
-    }
-  },
   "src/features/office-config/OfficeSectionConfigView.tsx": {
     "no-restricted-imports": {
       "count": 1
