@@ -1611,10 +1611,11 @@
             }
           },
           "409": {
-            "description": "Conflict (OFFICE_CONFIG_CONFLICT, OFFICE_CONFIG_SYSTEM_FIELD_LOCKED)",
+            "description": "Conflict (OFFICE_CONFIG_CONFLICT, OFFICE_CONFIG_SYSTEM_FIELD_LOCKED, OFFICE_CURRENCY_LOCKED)",
             "x-qrew-error-codes": [
               "OFFICE_CONFIG_CONFLICT",
-              "OFFICE_CONFIG_SYSTEM_FIELD_LOCKED"
+              "OFFICE_CONFIG_SYSTEM_FIELD_LOCKED",
+              "OFFICE_CURRENCY_LOCKED"
             ],
             "content": {
               "application/json": {
@@ -1796,11 +1797,12 @@
             }
           },
           "409": {
-            "description": "Conflict (OFFICE_CONFIG_CONFLICT, OFFICE_CONFIG_RENAME_CONFIRMATION_REQUIRED, OFFICE_CONFIG_SYSTEM_FIELD_LOCKED)",
+            "description": "Conflict (OFFICE_CONFIG_CONFLICT, OFFICE_CONFIG_RENAME_CONFIRMATION_REQUIRED, OFFICE_CONFIG_SYSTEM_FIELD_LOCKED, OFFICE_CURRENCY_LOCKED)",
             "x-qrew-error-codes": [
               "OFFICE_CONFIG_CONFLICT",
               "OFFICE_CONFIG_RENAME_CONFIRMATION_REQUIRED",
-              "OFFICE_CONFIG_SYSTEM_FIELD_LOCKED"
+              "OFFICE_CONFIG_SYSTEM_FIELD_LOCKED",
+              "OFFICE_CURRENCY_LOCKED"
             ],
             "content": {
               "application/json": {
@@ -15538,13 +15540,7 @@
               },
               "currencyCode": {
                 "type": "string",
-                "minLength": 1,
-                "maxLength": 8
-              },
-              "currencySymbol": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 6
+                "pattern": "^[A-Z]{3}$"
               },
               "pages": {
                 "type": "object",
@@ -17457,7 +17453,6 @@
             "required": [
               "mode",
               "currencyCode",
-              "currencySymbol",
               "pages"
             ],
             "additionalProperties": false
@@ -17580,7 +17575,12 @@
                 "type": "string"
               },
               "status": {
-                "type": "string"
+                "type": "string",
+                "enum": [
+                  "active",
+                  "suspended",
+                  "archived"
+                ]
               }
             },
             "required": [
@@ -17695,13 +17695,7 @@
               },
               "currencyCode": {
                 "type": "string",
-                "minLength": 1,
-                "maxLength": 8
-              },
-              "currencySymbol": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 6
+                "pattern": "^[A-Z]{3}$"
               },
               "pages": {
                 "type": "object",
@@ -19614,7 +19608,6 @@
             "required": [
               "mode",
               "currencyCode",
-              "currencySymbol",
               "pages"
             ],
             "additionalProperties": false
@@ -19633,13 +19626,7 @@
                   },
                   "currencyCode": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 8
-                  },
-                  "currencySymbol": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 6
+                    "pattern": "^[A-Z]{3}$"
                   },
                   "pages": {
                     "type": "object",
@@ -21552,7 +21539,6 @@
                 "required": [
                   "mode",
                   "currencyCode",
-                  "currencySymbol",
                   "pages"
                 ],
                 "additionalProperties": false
@@ -27091,13 +27077,7 @@
           },
           "currencyCode": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 8
-          },
-          "currencySymbol": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 6
+            "pattern": "^[A-Z]{3}$"
           },
           "facility": {
             "type": "object",
@@ -27397,7 +27377,12 @@
                     "type": "string"
                   },
                   "status": {
-                    "type": "string"
+                    "type": "string",
+                    "enum": [
+                      "active",
+                      "suspended",
+                      "archived"
+                    ]
                   }
                 },
                 "required": [
@@ -27512,13 +27497,7 @@
                   },
                   "currencyCode": {
                     "type": "string",
-                    "minLength": 1,
-                    "maxLength": 8
-                  },
-                  "currencySymbol": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 6
+                    "pattern": "^[A-Z]{3}$"
                   },
                   "pages": {
                     "type": "object",
@@ -29431,7 +29410,6 @@
                 "required": [
                   "mode",
                   "currencyCode",
-                  "currencySymbol",
                   "pages"
                 ],
                 "additionalProperties": false
@@ -29450,13 +29428,7 @@
                       },
                       "currencyCode": {
                         "type": "string",
-                        "minLength": 1,
-                        "maxLength": 8
-                      },
-                      "currencySymbol": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 6
+                        "pattern": "^[A-Z]{3}$"
                       },
                       "pages": {
                         "type": "object",
@@ -31369,7 +31341,6 @@
                     "required": [
                       "mode",
                       "currencyCode",
-                      "currencySymbol",
                       "pages"
                     ],
                     "additionalProperties": false
@@ -31496,13 +31467,7 @@
           },
           "currencyCode": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 8
-          },
-          "currencySymbol": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 6
+            "pattern": "^[A-Z]{3}$"
           },
           "facility": {
             "type": "object",

@@ -14,7 +14,11 @@ import {
   Stack,
   StatusBadge,
 } from "@/components/ui";
-import type { OfficeOperatingModeDto } from "@/contracts";
+import {
+  CURRENCY_CODES,
+  type CurrencyCode,
+  type OfficeOperatingModeDto,
+} from "@/contracts";
 import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import { OfficeConfigPagesDirectory } from "./OfficeConfigPagesDirectory";
@@ -39,6 +43,11 @@ const MODE_OPTIONS = [
     label: "Standard Operations (Dashboard, Clients, Files, Financials, Staffs)",
   },
 ];
+
+const CURRENCY_OPTIONS = CURRENCY_CODES.map((code) => ({
+  value: code,
+  label: code,
+}));
 
 export function OfficeConfigOverviewView({
   officeId,
@@ -173,31 +182,20 @@ export function OfficeConfigOverviewView({
                 }))
               }
             />
-            <Grid columns={{ base: 1, sm: 2 }} gap="3">
-              <Input
-                id="oc-currency-code"
-                label="Currency Code"
-                value={draftWsConfig.currencyCode}
-                maxLength={8}
-                error={vm.fieldErrors.currencyCode}
-                onChange={(e) =>
-                  vm.patchWs((prev) => ({
-                    ...prev,
-                    currencyCode: e.target.value.toUpperCase(),
-                  }))
-                }
-              />
-              <Input
-                id="oc-currency-symbol"
-                label="Currency Symbol"
-                value={draftWsConfig.currencySymbol}
-                maxLength={6}
-                error={vm.fieldErrors.currencySymbol}
-                onChange={(e) =>
-                  vm.patchWs((prev) => ({ ...prev, currencySymbol: e.target.value }))
-                }
-              />
-            </Grid>
+            <Select
+              id="oc-currency-code"
+              label="Office Currency (ISO 4217)"
+              hint="Locked once money records exist for this office."
+              value={draftWsConfig.currencyCode}
+              options={CURRENCY_OPTIONS}
+              error={vm.fieldErrors.currencyCode}
+              onChange={(e) =>
+                vm.patchWs((prev) => ({
+                  ...prev,
+                  currencyCode: e.target.value as CurrencyCode,
+                }))
+              }
+            />
           </Stack>
         </Section>
 

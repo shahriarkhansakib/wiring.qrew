@@ -3,11 +3,13 @@
 // Listed in src/contracts/AGENTS.md.
 import { z } from "zod";
 import { UuidV7Schema } from "../qrew1/common";
+import { CurrencyCodeSchema } from "./currency";
 import {
   IsoDateTimeSchema,
   OfficeConfiguredFieldKeySchema,
   OfficeConfiguredFieldTypeSchema,
 } from "./office-common";
+import { OfficeLifecycleStatusSchema } from "./platform-tenants";
 
 export const OfficeOperatingModeSchema = z.enum(["ecommerce", "standard"]);
 
@@ -121,8 +123,7 @@ export type OfficePageConfigDto = z.infer<typeof OfficePageConfigDtoSchema>;
 
 export const OfficeWorkspaceConfigDtoSchema = z.object({
   mode: OfficeOperatingModeSchema,
-  currencyCode: z.string().trim().min(1).max(8),
-  currencySymbol: z.string().trim().min(1).max(6),
+  currencyCode: CurrencyCodeSchema,
   pages: z.object({
     dashboard: OfficePageConfigDtoSchema,
     customers: OfficePageConfigDtoSchema,
@@ -156,7 +157,7 @@ export const OfficeConfigWorkspaceDtoSchema = z.object({
     id: UuidV7Schema,
     name: z.string(),
     slug: z.string(),
-    status: z.string(),
+    status: OfficeLifecycleStatusSchema,
   }),
   tenant: z.object({
     id: UuidV7Schema,
@@ -202,8 +203,7 @@ export type OfficeConfigPreviewDto = z.infer<typeof OfficeConfigPreviewDtoSchema
 export const SaveOfficeConfigDraftRequestSchema = z
   .object({
     mode: OfficeOperatingModeSchema.optional(),
-    currencyCode: z.string().trim().min(1).max(8).optional(),
-    currencySymbol: z.string().trim().min(1).max(6).optional(),
+    currencyCode: CurrencyCodeSchema.optional(),
     facility: OfficeFacilityPatchSchema.optional(),
     pageVisibility: z.partialRecord(OfficeConfigurablePageIdSchema, z.boolean()).optional(),
     pageId: OfficeConfigurablePageIdSchema.optional(),
@@ -218,8 +218,7 @@ export type SaveOfficeConfigDraftRequest = z.infer<typeof SaveOfficeConfigDraftR
 export const PublishOfficeConfigRequestSchema = z
   .object({
     mode: OfficeOperatingModeSchema.optional(),
-    currencyCode: z.string().trim().min(1).max(8).optional(),
-    currencySymbol: z.string().trim().min(1).max(6).optional(),
+    currencyCode: CurrencyCodeSchema.optional(),
     facility: OfficeFacilityPatchSchema.optional(),
     pageVisibility: z.partialRecord(OfficeConfigurablePageIdSchema, z.boolean()).optional(),
     pageId: OfficeConfigurablePageIdSchema.optional(),

@@ -1,6 +1,7 @@
 import { HttpResponse, http } from "msw";
 import {
   ClearRenamedOfficeFieldsRequestSchema,
+  CurrencyCodeSchema,
   OFFICE_ERROR_CODES,
   PublishOfficeConfigRequestSchema,
   ResetOfficeConfigRequestSchema,
@@ -14,7 +15,7 @@ import {
   type OfficeWorkspaceConfigDto,
   type PublishOfficeConfigResponse,
 } from "@/contracts";
-import type { OfficeWorkspaceConfig } from "@/lib/office-sections-config";
+import { DEFAULT_PLAN_CURRENCY } from "@/lib/data-store";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import {
@@ -24,10 +25,13 @@ import {
   clearRenamedKeysForPage,
   computeChangedPages,
   computeRenamedFieldsByPage,
+  deriveCurrencySymbol,
   readPublishedFacility,
+  syncOfficeCurrency,
+  toStoredWorkspaceConfig,
   validateOfficeConfigPatch,
 } from "../office-config-helpers";
-import { nowIso, parseJsonBody, resolveOffice } from "../office-state";
+import { hasOfficeMoneyRecords, nowIso, parseJsonBody, resolveOffice } from "../office-state";
 
 const CONFIG_BASE = "*/api/v1/offices/:officeId/config";
 
@@ -113,21 +117,35 @@ export const officeConfigHandlers = [
       );
     }
 
-    const published = structuredClone(
-      db.getOfficeWorkspaceConfig(resolved.state.officeId)
-    ) as OfficeWorkspaceConfigDto;
+    const published = buildOfficeConfigWorkspaceDto(db, resolved.state).published;
     const validationErr = validateOfficeConfigPatch(patch, published, true);
     if (validationErr) return validationErr;
 
+    if (
+      patch.currencyCode !== undefined &&
+      patch.currencyCode !== resolved.state.currency &&
+      hasOfficeMoneyRecords(resolved.state)
+    ) {
+      return errorResponse(
+        409,
+        OFFICE_ERROR_CODES.currencyLocked,
+        "Office currency cannot change once money records exist"
+      );
+    }
+
     const baseWs = (resolved.state.configDraft
-      ? structuredClone(resolved.state.configDraft)
+      ? {
+          mode: resolved.state.configDraft.mode,
+          currencyCode: CurrencyCodeSchema.parse(resolved.state.configDraft.currencyCode),
+          pages: structuredClone(resolved.state.configDraft.pages),
+        }
       : published) as OfficeWorkspaceConfigDto;
     const baseFacility = resolved.state.configFacilityDraft
       ? structuredClone(resolved.state.configFacilityDraft)
       : readPublishedFacility(db, resolved.state.officeId);
 
     const applied = applyOfficeConfigPatch(baseWs, baseFacility, patch);
-    resolved.state.configDraft = applied.workspace as OfficeWorkspaceConfig;
+    resolved.state.configDraft = toStoredWorkspaceConfig(applied.workspace);
     resolved.state.configFacilityDraft = applied.facility;
     resolved.state.configVersion += 1;
     resolved.state.configUpdatedAt = nowIso();
@@ -155,20 +173,33 @@ export const officeConfigHandlers = [
       );
     }
 
-    const published = structuredClone(
-      db.getOfficeWorkspaceConfig(resolved.state.officeId)
-    ) as OfficeWorkspaceConfigDto;
+    const published = buildOfficeConfigWorkspaceDto(db, resolved.state).published;
     const validationErr = validateOfficeConfigPatch(patch, published, false);
     if (validationErr) return validationErr;
 
     const baseWs = (resolved.state.configDraft
-      ? structuredClone(resolved.state.configDraft)
+      ? {
+          mode: resolved.state.configDraft.mode,
+          currencyCode: CurrencyCodeSchema.parse(resolved.state.configDraft.currencyCode),
+          pages: structuredClone(resolved.state.configDraft.pages),
+        }
       : published) as OfficeWorkspaceConfigDto;
     const baseFacility = resolved.state.configFacilityDraft
       ? structuredClone(resolved.state.configFacilityDraft)
       : readPublishedFacility(db, resolved.state.officeId);
 
     const applied = applyOfficeConfigPatch(baseWs, baseFacility, patch);
+    if (
+      applied.workspace.currencyCode !== resolved.state.currency &&
+      hasOfficeMoneyRecords(resolved.state)
+    ) {
+      return errorResponse(
+        409,
+        OFFICE_ERROR_CODES.currencyLocked,
+        "Office currency cannot change once money records exist"
+      );
+    }
+
     const renamedByPage = computeRenamedFieldsByPage(published, applied.workspace);
 
     const clearableRenames = (
@@ -201,10 +232,14 @@ export const officeConfigHandlers = [
       );
     }
 
+    if (applied.workspace.currencyCode !== resolved.state.currency) {
+      syncOfficeCurrency(resolved.state, applied.workspace.currencyCode, timestamp);
+    }
+
     db.saveOfficeConfig(resolved.state.officeId, applied.facility);
     db.saveOfficeWorkspaceConfig(
       resolved.state.officeId,
-      applied.workspace as OfficeWorkspaceConfig
+      toStoredWorkspaceConfig(applied.workspace)
     );
 
     resolved.state.configDraft = null;
@@ -260,6 +295,16 @@ export const officeConfigHandlers = [
       resolved.state.officeId,
       scope === "page" ? pageId : undefined
     );
+    if (scope === "all") {
+      const defaultCurrency = CurrencyCodeSchema.parse(DEFAULT_PLAN_CURRENCY);
+      if (!hasOfficeMoneyRecords(resolved.state) && resolved.state.currency !== defaultCurrency) {
+        syncOfficeCurrency(resolved.state, defaultCurrency, timestamp);
+      }
+      db.saveOfficeWorkspaceConfig(resolved.state.officeId, {
+        currencyCode: resolved.state.currency,
+        currencySymbol: deriveCurrencySymbol(resolved.state.currency),
+      });
+    }
     resolved.state.configDraft = null;
     resolved.state.configFacilityDraft = null;
     resolved.state.configVersion += 1;

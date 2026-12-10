@@ -1,5 +1,7 @@
 import {
+  CurrencyCodeSchema,
   OFFICE_ERROR_CODES,
+  type CurrencyCode,
   type OfficeClearableFieldPageId,
   type OfficeConfigWorkspaceDto,
   type OfficeConfigurablePageId,
@@ -10,7 +12,9 @@ import {
   type OfficeWorkspaceConfigDto,
 } from "@/contracts";
 import type { DataStore } from "@/lib/data-store";
+import type { OfficeWorkspaceConfig } from "@/lib/office-sections-config";
 import { errorResponse } from "./http";
+import { toOfficeLifecycleStatus } from "./mappers";
 import type { OfficeMockState } from "./office-state";
 
 export const ALL_OFFICE_PAGE_IDS: readonly OfficeConfigurablePageId[] = [
@@ -94,18 +98,75 @@ export function readPublishedFacility(db: DataStore, officeId: string): OfficeFa
   };
 }
 
+export function deriveCurrencySymbol(code: CurrencyCode): string {
+  try {
+    const part = new Intl.NumberFormat("en", {
+      style: "currency",
+      currency: code,
+      currencyDisplay: "narrowSymbol",
+    })
+      .formatToParts(0)
+      .find((entry) => entry.type === "currency");
+    return part?.value || code;
+  } catch {
+    return code;
+  }
+}
+
+export function syncOfficeCurrency(
+  state: OfficeMockState,
+  nextCurrency: CurrencyCode,
+  timestamp: string
+): void {
+  state.currency = nextCurrency;
+  state.settingsUpdatedAt = timestamp;
+  for (const wallet of state.wallets) {
+    wallet.currency = nextCurrency;
+    wallet.updatedAt = timestamp;
+  }
+  for (const staff of state.staffs) {
+    staff.currency = nextCurrency;
+    staff.updatedAt = timestamp;
+  }
+  for (const file of state.files) {
+    file.currency = nextCurrency;
+    file.updatedAt = timestamp;
+  }
+}
+
+export function toStoredWorkspaceConfig(dto: OfficeWorkspaceConfigDto): OfficeWorkspaceConfig {
+  return {
+    mode: dto.mode,
+    currencyCode: dto.currencyCode,
+    currencySymbol: deriveCurrencySymbol(dto.currencyCode),
+    pages: structuredClone(dto.pages) as OfficeWorkspaceConfig["pages"],
+  };
+}
+
+function toWorkspaceDto(
+  ws: OfficeWorkspaceConfig,
+  currencyCode: CurrencyCode
+): OfficeWorkspaceConfigDto {
+  return {
+    mode: ws.mode,
+    currencyCode,
+    pages: structuredClone(ws.pages) as OfficeWorkspaceConfigDto["pages"],
+  };
+}
+
 export function buildOfficeConfigWorkspaceDto(
   db: DataStore,
   state: OfficeMockState
 ): OfficeConfigWorkspaceDto {
   const office = db.getOfficeById(state.officeId);
   const tenant = office ? db.getTenantById(office.tenantId) : null;
-  const published = structuredClone(
-    db.getOfficeWorkspaceConfig(state.officeId)
-  ) as OfficeWorkspaceConfigDto;
+  const published = toWorkspaceDto(db.getOfficeWorkspaceConfig(state.officeId), state.currency);
   const facility = readPublishedFacility(db, state.officeId);
   const draft = state.configDraft
-    ? (structuredClone(state.configDraft) as OfficeWorkspaceConfigDto)
+    ? toWorkspaceDto(
+        state.configDraft,
+        CurrencyCodeSchema.parse(state.configDraft.currencyCode)
+      )
     : null;
   const facilityDraft = state.configFacilityDraft
     ? structuredClone(state.configFacilityDraft)
@@ -116,7 +177,7 @@ export function buildOfficeConfigWorkspaceDto(
       id: state.officeId,
       name: office?.name ?? "Office",
       slug: office?.slug ?? "office",
-      status: office?.status ?? "Active",
+      status: toOfficeLifecycleStatus(office?.status),
     },
     tenant: {
       id: tenant?.id ?? office?.tenantId ?? state.officeId,
@@ -170,8 +231,7 @@ export function computeChangedPages(
 
 export interface OfficeConfigWritePatch {
   mode?: OfficeWorkspaceConfigDto["mode"];
-  currencyCode?: string;
-  currencySymbol?: string;
+  currencyCode?: CurrencyCode;
   facility?: Partial<OfficeFacilityConfigDto>;
   pageVisibility?: Partial<Record<OfficeConfigurablePageId, boolean>>;
   pageId?: OfficeConfigurablePageId;
@@ -196,7 +256,6 @@ export function validateOfficeConfigPatch(
   const hasAnyPatch = Boolean(
     patch.mode !== undefined ||
       patch.currencyCode !== undefined ||
-      patch.currencySymbol !== undefined ||
       hasFacilityPatch ||
       hasVisibilityPatch ||
       patch.pageId !== undefined ||
@@ -272,8 +331,7 @@ export function applyOfficeConfigPatch(
   const nextFacility = structuredClone(baseFacility);
 
   if (patch.mode !== undefined) nextWs.mode = patch.mode;
-  if (patch.currencyCode !== undefined) nextWs.currencyCode = patch.currencyCode.toUpperCase();
-  if (patch.currencySymbol !== undefined) nextWs.currencySymbol = patch.currencySymbol;
+  if (patch.currencyCode !== undefined) nextWs.currencyCode = patch.currencyCode;
 
   if (patch.facility) {
     if (patch.facility.code !== undefined) nextFacility.code = patch.facility.code;

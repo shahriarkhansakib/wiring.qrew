@@ -90,7 +90,6 @@ export function useOfficeConfigOverview(officeId: string) {
     return {
       mode: draftWsConfig.mode,
       currencyCode: draftWsConfig.currencyCode,
-      currencySymbol: draftWsConfig.currencySymbol,
       facility: {
         code: draftFacility.code,
         tier: draftFacility.tier,

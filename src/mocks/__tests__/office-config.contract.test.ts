@@ -7,8 +7,12 @@ import {
   OfficeConfigPreviewDtoSchema,
   OfficeConfigWorkspaceDtoSchema,
   OfficeConfiguredPagesDtoSchema,
+  OfficeLifecycleStatusSchema,
+  OfficeSettingsDtoSchema,
   PublishOfficeConfigResponseSchema,
 } from "@/contracts";
+import { DEFAULT_PLAN_CURRENCY } from "@/lib/data-store";
+import { resolveOffice } from "../office-state";
 import { rawRequest, setupMockApi } from "./helpers";
 
 const getStore = setupMockApi();
@@ -20,6 +24,20 @@ function getFirstOfficeId() {
   const office = store.getTenants().flatMap((t) => store.getOfficesByTenant(t.id))[0];
   if (!office) throw new Error("Expected at least one seeded office");
   return office.id;
+}
+
+function clearMoneyRecords(officeId: string) {
+  const resolved = resolveOffice(getStore(), { officeId });
+  if ("response" in resolved) throw new Error("Expected resolved office state");
+  const { state } = resolved;
+  state.requisitions = [];
+  state.expenses = [];
+  state.transactions = [];
+  state.ecommerce.products = [];
+  state.ecommerce.orders = [];
+  for (const wallet of state.wallets) wallet.balanceMinor = 0;
+  for (const staff of state.staffs) staff.walletBalanceMinor = 0;
+  return state;
 }
 
 describe("Office Config MSW contract", () => {
@@ -70,6 +88,7 @@ describe("Office Config MSW contract", () => {
       expect(initial.status).toBe("published");
       expect(initial.draft).toBeNull();
       expect(initial.version).toBe(1);
+      expect(OfficeLifecycleStatusSchema.safeParse(initial.office.status).success).toBe(true);
 
       const filesPage = structuredClone(initial.published.pages.files);
       filesPage.title = "Operations Dossiers";
@@ -87,8 +106,7 @@ describe("Office Config MSW contract", () => {
       const drafted = OfficeConfigWorkspaceDtoSchema.parse(
         await api.office.config.saveDraft(officeId, {
           mode: "standard",
-          currencyCode: "USD",
-          currencySymbol: "$",
+          currencyCode: initial.published.currencyCode,
           facility: { code: "CTG-99" },
           pageId: "files",
           page: filesPage,
@@ -175,12 +193,50 @@ describe("Office Config MSW contract", () => {
       expect(updated?.fields.legacyTag).toBeUndefined();
     });
 
+    it("syncs currencyCode to /settings on publish and reset when no money records exist", async () => {
+      const officeId = getFirstOfficeId();
+      clearMoneyRecords(officeId);
+
+      const initial = await api.office.config.workspace(officeId);
+      const drafted = OfficeConfigWorkspaceDtoSchema.parse(
+        await api.office.config.saveDraft(officeId, {
+          currencyCode: "EUR",
+          expectedVersion: initial.version,
+        })
+      );
+      expect(drafted.draft?.currencyCode).toBe("EUR");
+
+      // Draft alone must not mutate /settings currency before publish
+      const settingsBefore = OfficeSettingsDtoSchema.parse(await api.office.settings.get(officeId));
+      expect(settingsBefore.currency).toBe(DEFAULT_PLAN_CURRENCY);
+
+      const published = PublishOfficeConfigResponseSchema.parse(
+        await api.office.config.publish(officeId, { expectedVersion: drafted.version })
+      );
+      expect(published.workspace.published.currencyCode).toBe("EUR");
+
+      const settingsAfterPublish = OfficeSettingsDtoSchema.parse(
+        await api.office.settings.get(officeId)
+      );
+      expect(settingsAfterPublish.currency).toBe("EUR");
+
+      const afterReset = OfficeConfigWorkspaceDtoSchema.parse(
+        await api.office.config.reset(officeId, { scope: "all" })
+      );
+      expect(afterReset.published.currencyCode).toBe(DEFAULT_PLAN_CURRENCY);
+
+      const settingsAfterReset = OfficeSettingsDtoSchema.parse(
+        await api.office.settings.get(officeId)
+      );
+      expect(settingsAfterReset.currency).toBe(DEFAULT_PLAN_CURRENCY);
+    });
+
     it("resets draft, single page, and full workspace config", async () => {
       const officeId = getFirstOfficeId();
       const initial = await api.office.config.workspace(officeId);
 
       const drafted = await api.office.config.saveDraft(officeId, {
-        currencyCode: "EUR",
+        mode: "standard",
         expectedVersion: initial.version,
       });
       expect(drafted.status).toBe("draft");
@@ -276,6 +332,18 @@ describe("Office Config MSW contract", () => {
   });
 
   describe("edge cases", () => {
+    it("allows saving draft with unchanged currencyCode even when money records exist", async () => {
+      const officeId = getFirstOfficeId();
+      const initial = await api.office.config.workspace(officeId);
+      const res = OfficeConfigWorkspaceDtoSchema.parse(
+        await api.office.config.saveDraft(officeId, {
+          currencyCode: initial.published.currencyCode,
+          expectedVersion: initial.version,
+        })
+      );
+      expect(res.draft?.currencyCode).toBe(initial.published.currencyCode);
+    });
+
     it("returns empty arrays (not missing keys) when an office has no configured fields for a page", async () => {
       const store = getStore();
       const officeId = getFirstOfficeId();
@@ -350,13 +418,13 @@ describe("Office Config MSW contract", () => {
       const officeId = getFirstOfficeId();
       const initial = await api.office.config.workspace(officeId);
       await api.office.config.saveDraft(officeId, {
-        currencyCode: "GBP",
+        facility: { code: "CTG-2" },
         expectedVersion: initial.version,
       });
 
       const staleRes = await rawRequest(`/offices/${officeId}/config/draft`, {
         method: "PUT",
-        body: { currencyCode: "EUR", expectedVersion: initial.version },
+        body: { facility: { code: "CTG-3" }, expectedVersion: initial.version },
       });
       expect(staleRes.status).toBe(409);
       expect(ApiErrorSchema.parse(staleRes.body).error.code).toBe(
@@ -392,6 +460,56 @@ describe("Office Config MSW contract", () => {
       expect(ApiErrorSchema.parse(locked.body).error.code).toBe(
         OFFICE_ERROR_CODES.configSystemFieldLocked
       );
+    });
+
+    it("rejects currencyCode changes with 409 OFFICE_CURRENCY_LOCKED when money records exist", async () => {
+      const officeId = getFirstOfficeId();
+      const initial = await api.office.config.workspace(officeId);
+      const lockedTarget = initial.published.currencyCode === "EUR" ? "GBP" : "EUR";
+
+      const draftLocked = await rawRequest(`/offices/${officeId}/config/draft`, {
+        method: "PUT",
+        body: { currencyCode: lockedTarget, expectedVersion: initial.version },
+      });
+      expect(draftLocked.status).toBe(409);
+      expect(ApiErrorSchema.parse(draftLocked.body).error.code).toBe(
+        OFFICE_ERROR_CODES.currencyLocked
+      );
+
+      const publishLocked = await rawRequest(`/offices/${officeId}/config/publish`, {
+        method: "POST",
+        body: { currencyCode: lockedTarget, expectedVersion: initial.version },
+      });
+      expect(publishLocked.status).toBe(409);
+      expect(ApiErrorSchema.parse(publishLocked.body).error.code).toBe(
+        OFFICE_ERROR_CODES.currencyLocked
+      );
+    });
+
+    it("rejects invalid or unknown currencyCode and disallowed currencySymbol with 422 VALIDATION_ERROR", async () => {
+      const officeId = getFirstOfficeId();
+      clearMoneyRecords(officeId);
+
+      for (const badBody of [
+        { currencyCode: "usd" },
+        { currencyCode: "ZZZ" },
+        { currencyCode: "US" },
+        { currencyCode: "USD", currencySymbol: "$" },
+      ]) {
+        const draftErr = await rawRequest(`/offices/${officeId}/config/draft`, {
+          method: "PUT",
+          body: badBody,
+        });
+        expect(draftErr.status).toBe(422);
+        expect(ApiErrorSchema.parse(draftErr.body).error.code).toBe("VALIDATION_ERROR");
+
+        const publishErr = await rawRequest(`/offices/${officeId}/config/publish`, {
+          method: "POST",
+          body: badBody,
+        });
+        expect(publishErr.status).toBe(422);
+        expect(ApiErrorSchema.parse(publishErr.body).error.code).toBe("VALIDATION_ERROR");
+      }
     });
 
     it("returns 422 VALIDATION_ERROR for duplicate field keys, empty select options, empty draft, or missing pageId on page reset", async () => {

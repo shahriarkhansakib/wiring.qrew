@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { OfficeWorkspaceConfigDto } from "@/contracts";
 import { createDefaultOfficeWorkspaceConfig } from "@/lib/office-sections-config";
 import { SEED_IDS } from "@/lib/seed-ids";
 import {
@@ -10,6 +11,15 @@ import {
   isClearableFieldPageId,
   parseSelectOptions,
 } from "../office-section-config-meta";
+
+function toDtoWorkspace(officeId: string): OfficeWorkspaceConfigDto {
+  const raw = createDefaultOfficeWorkspaceConfig(officeId);
+  return {
+    mode: raw.mode,
+    currencyCode: "BDT",
+    pages: raw.pages,
+  };
+}
 
 describe("office-section-config-meta helpers", () => {
   describe("happy paths", () => {
@@ -62,7 +72,7 @@ describe("office-section-config-meta helpers", () => {
     });
 
     it("tracks overview and page dirty detection accurately", () => {
-      const baseWs = createDefaultOfficeWorkspaceConfig(SEED_IDS.office.chittagong);
+      const baseWs = toDtoWorkspace(SEED_IDS.office.chittagong);
       const copyWs = structuredClone(baseWs);
       const facility = {
         code: "CTG-01",

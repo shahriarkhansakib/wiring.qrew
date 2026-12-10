@@ -55,6 +55,8 @@ export function usePublishOfficeConfig(officeId: string) {
       queryClient.setQueryData(officeKeys.config.workspace(officeId), workspace);
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: officeKeys.config.all(officeId) }),
+        queryClient.invalidateQueries({ queryKey: officeKeys.settings.all(officeId) }),
+        queryClient.invalidateQueries({ queryKey: officeKeys.wallets.all(officeId) }),
         queryClient.invalidateQueries({ queryKey: officeKeys.files.all(officeId) }),
         queryClient.invalidateQueries({ queryKey: officeKeys.clients.all(officeId) }),
         queryClient.invalidateQueries({ queryKey: officeKeys.staffs.all(officeId) }),
@@ -71,7 +73,11 @@ export function useResetOfficeConfig(officeId: string) {
       api.office.config.reset(officeId, body),
     onSuccess: (workspace) => {
       queryClient.setQueryData(officeKeys.config.workspace(officeId), workspace);
-      return queryClient.invalidateQueries({ queryKey: officeKeys.config.all(officeId) });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: officeKeys.config.all(officeId) }),
+        queryClient.invalidateQueries({ queryKey: officeKeys.settings.all(officeId) }),
+        queryClient.invalidateQueries({ queryKey: officeKeys.wallets.all(officeId) }),
+      ]);
     },
   });
 }
