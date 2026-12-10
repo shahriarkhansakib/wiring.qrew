@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
- * Locks the global CSS pile: no new file in `src/styles/` and no new `@import` in
- * `src/app/globals.css`. Screen-specific rules go in a CSS Module next to the component.
+ * Locks the global CSS pile and blocks new plain CSS under features/components:
+ *   - no new file in `src/styles/` and no new `@import` in `src/app/globals.css`;
+ *   - no new non-module `*.css` file under `src/features/` or `src/components/`.
+ * Screen-specific rules go in a CSS Module (`*.module.css`) next to the component.
  * Run by `pnpm lint:css`.
  *
  * The allowlists only shrink: an entry that no longer exists fails too, so a removed stylesheet
@@ -14,6 +16,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const STYLES_DIR = "src/styles";
 const GLOBALS_FILE = "src/app/globals.css";
+const SCOPED_STYLE_DIRS = ["src/features", "src/components"];
 
 export const ALLOWED_STYLE_FILES = [
   "chatbot.css",
@@ -39,6 +42,16 @@ export const ALLOWED_GLOBAL_IMPORTS = [
   "../features/qrewflow/qrewflow.css",
 ];
 
+export const ALLOWED_PLAIN_CSS_FILES = [
+  "src/components/theme/theme-studio.css",
+  "src/features/qrewflow/qrewflow.css",
+  "src/features/ui-components/table/table-folders.css",
+  "src/features/ui-components/table/table-modals.css",
+  "src/features/ui-components/table/table-nested.css",
+  "src/features/ui-components/table/table-tree.css",
+  "src/features/ui-components/table/table-views.css",
+];
+
 function walk(dir, prefix = "") {
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -54,15 +67,25 @@ function globalImports(rootDir) {
   return [...css.matchAll(/@import\s*(?:url\(\s*)?["']?([^"')\s;]+)/g)].map((match) => match[1]);
 }
 
+function plainScopedCssFiles(rootDir) {
+  return SCOPED_STYLE_DIRS.flatMap((dir) =>
+    walk(path.join(rootDir, dir), `${dir}/`).filter(
+      (file) => file.endsWith(".css") && !file.endsWith(".module.css"),
+    ),
+  ).sort();
+}
+
 export function checkGlobalStyles({
   rootDir = DEFAULT_ROOT,
   allowedFiles = ALLOWED_STYLE_FILES,
   allowedImports = ALLOWED_GLOBAL_IMPORTS,
+  allowedPlainCssFiles = ALLOWED_PLAIN_CSS_FILES,
 } = {}) {
   const files = walk(path.join(rootDir, STYLES_DIR)).filter(
     (file) => file !== "AGENTS.md" && file !== "CLAUDE.md",
   );
   const imports = globalImports(rootDir);
+  const plainCssFiles = plainScopedCssFiles(rootDir);
   const fix =
     "Use `@/components/ui` primitives and tokens, or a CSS Module (`Foo.module.css`) next to the component.";
   const prune = "Remove it from the allowlist in scripts/check-global-styles.mjs.";
@@ -74,12 +97,21 @@ export function checkGlobalStyles({
     ...imports
       .filter((specifier) => !allowedImports.includes(specifier))
       .map((specifier) => `${GLOBALS_FILE}: no new \`@import "${specifier}"\`. ${fix}`),
+    ...plainCssFiles
+      .filter((file) => !allowedPlainCssFiles.includes(file))
+      .map(
+        (file) =>
+          `${file}: no new plain CSS files under src/features/ or src/components/. ${fix}`,
+      ),
     ...allowedFiles
       .filter((file) => !files.includes(file))
       .map((file) => `${STYLES_DIR}/${file} no longer exists. ${prune}`),
     ...allowedImports
       .filter((specifier) => !imports.includes(specifier))
       .map((specifier) => `${GLOBALS_FILE} no longer imports "${specifier}". ${prune}`),
+    ...allowedPlainCssFiles
+      .filter((file) => !plainCssFiles.includes(file))
+      .map((file) => `${file} no longer exists. ${prune}`),
   ];
 }
 
