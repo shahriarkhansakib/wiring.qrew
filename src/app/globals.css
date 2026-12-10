@@ -9,6 +9,5 @@
 @import "../styles/design-overview.css";
 @import "../styles/office-config.css";
 @import "../styles/ui-components.css";
-@import "../styles/chatbot.css";
 
 @import "tailwindcss/utilities.css" source("../features/qrewflow");
