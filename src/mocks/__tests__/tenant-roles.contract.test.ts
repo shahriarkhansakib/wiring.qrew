@@ -183,6 +183,44 @@ describe("Tenant Roles MSW contract", () => {
       });
       expect(strictRes.status).toBe(422);
       ApiErrorSchema.parse(strictRes.body);
+
+      const badPermRes = await rawRequest(`/tenants/${tenantId}/roles`, {
+        method: "POST",
+        body: {
+          name: "Bad Perm Role",
+          key: "bad-perm-role",
+          scopeType: "tenant",
+          permissions: ["invalid_key"],
+        },
+      });
+      expect(badPermRes.status).toBe(422);
+      ApiErrorSchema.parse(badPermRes.body);
+
+      const missingOfficeRes = await rawRequest(`/tenants/${tenantId}/roles`, {
+        method: "POST",
+        body: {
+          name: "Missing Office Role",
+          key: "missing-office-role",
+          scopeType: "office",
+          permissions: [],
+        },
+      });
+      expect(missingOfficeRes.status).toBe(422);
+      ApiErrorSchema.parse(missingOfficeRes.body);
+
+      const unknownOfficeRes = await rawRequest(`/tenants/${tenantId}/roles`, {
+        method: "POST",
+        body: {
+          name: "Unknown Office Role",
+          key: "unknown-office-role",
+          scopeType: "office",
+          officeId: UNKNOWN_UUID_V7,
+          permissions: [],
+        },
+      });
+      expect(unknownOfficeRes.status).toBe(404);
+      const unknownOfficeErr = ApiErrorSchema.parse(unknownOfficeRes.body);
+      expect(unknownOfficeErr.error.code).toBe(TENANT_ROLE_ERROR_CODES.officeNotFound);
     });
   });
 });

@@ -3,10 +3,12 @@
 // Listed in src/contracts/AGENTS.md.
 import { z } from "zod";
 import { UuidV7Schema } from "../qrew1/common";
+import { PermissionKeySchema } from "./permission-catalog";
 
 export const TENANT_ROLE_ERROR_CODES = {
   validationError: "VALIDATION_ERROR",
   tenantNotFound: "TENANT_NOT_FOUND",
+  officeNotFound: "OFFICE_NOT_FOUND",
   roleNotFound: "ROLE_NOT_FOUND",
   roleBuiltIn: "ROLE_BUILT_IN",
   roleInUse: "ROLE_IN_USE",
@@ -65,9 +67,25 @@ export const CreateTenantRoleRequestSchema = z
       .optional(),
     scopeType: TenantRoleScopeSchema,
     officeId: UuidV7Schema.nullable().optional(),
-    permissions: z.array(z.string().trim().min(1)).max(500),
+    permissions: z.array(PermissionKeySchema).max(500),
   })
-  .strict();
+  .strict()
+  .superRefine((value, ctx) => {
+    if (value.scopeType === "office" && !value.officeId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["officeId"],
+        message: "Office-scoped roles require an officeId",
+      });
+    }
+    if (value.scopeType === "tenant" && value.officeId != null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["officeId"],
+        message: "Tenant-scoped roles cannot specify an officeId",
+      });
+    }
+  });
 
 export type CreateTenantRoleRequest = z.infer<typeof CreateTenantRoleRequestSchema>;
 
@@ -79,7 +97,7 @@ export const UpdateTenantRoleRequestSchema = z
       .trim()
       .regex(/^#[0-9a-f]{6}$/i, "Color must be a 6-digit hex code")
       .optional(),
-    permissions: z.array(z.string().trim().min(1)).max(500).optional(),
+    permissions: z.array(PermissionKeySchema).max(500).optional(),
   })
   .strict()
   .refine(

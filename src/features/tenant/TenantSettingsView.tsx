@@ -257,7 +257,7 @@ export function TenantSettingsView({ tenantId }: { readonly tenantId: string }) 
 
   return (
     <TenantSettingsForms
-      key={`${data.tenantId}-${data.name}-${data.domain}-${data.plan.name}`}
+      key={`${data.id}-${data.name}-${data.domain}-${data.plan.name}`}
       tenantId={tenantId}
       settings={data}
     />

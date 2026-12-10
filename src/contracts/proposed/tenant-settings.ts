@@ -2,7 +2,7 @@
 // PROPOSED ADDITIONS TO qrew1 — Tenant Settings contract (Issue #74).
 // Listed in src/contracts/AGENTS.md.
 import { z } from "zod";
-import { UuidV7Schema } from "../qrew1/common";
+import { TenantDtoSchema } from "../qrew1/tenancy";
 import { CurrencyCodeSchema, MinorAmountSchema } from "./currency";
 
 export const TENANT_SETTINGS_ERROR_CODES = {
@@ -13,22 +13,19 @@ export const TENANT_SETTINGS_ERROR_CODES = {
 
 export const TenantSettingsPlanSummaryDtoSchema = z.object({
   name: z.string(),
-  annualPriceMinor: MinorAmountSchema,
   currency: CurrencyCodeSchema,
+  monthlyPriceMinor: MinorAmountSchema,
+  annualPriceMinor: MinorAmountSchema,
   officesLimit: z.number().int().min(1),
   entitlements: z.array(z.string()),
 });
 
 export type TenantSettingsPlanSummaryDto = z.infer<typeof TenantSettingsPlanSummaryDtoSchema>;
 
-export const TenantSettingsDtoSchema = z.object({
-  tenantId: UuidV7Schema,
-  name: z.string(),
-  slug: z.string(),
+export const TenantSettingsDtoSchema = TenantDtoSchema.extend({
   domain: z.string(),
   ownerName: z.string(),
   ownerEmail: z.string(),
-  createdAt: z.string(),
   plan: TenantSettingsPlanSummaryDtoSchema,
 });
 

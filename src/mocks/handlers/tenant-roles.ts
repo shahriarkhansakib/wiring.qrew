@@ -109,7 +109,7 @@ export const tenantRoleHandlers = [
       parsedBody.data.officeId &&
       !db.getOfficesByTenant(resolved.tenantId).some((o) => o.id === parsedBody.data.officeId)
     ) {
-      details.push({ field: "officeId", message: "Selected office does not belong to this tenant." });
+      return errorResponse(404, CODES.officeNotFound, "Selected office was not found for this tenant.");
     }
     if (details.length > 0) {
       return errorResponse(422, CODES.validationError, details[0].message, details);

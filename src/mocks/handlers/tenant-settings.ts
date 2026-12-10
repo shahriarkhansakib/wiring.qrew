@@ -29,22 +29,32 @@ function toTenantSettingsDto(db: DataStore, tenantId: string): TenantSettingsDto
   const planName = tenant.plan || "Enterprise";
   const planRecord = db.getSubscriptionPlan(planName);
   const currency = planRecord?.currency ?? DEFAULT_PLAN_CURRENCY;
+  const monthlyPriceMinor = planRecord
+    ? majorNumberToMinor(planRecord.monthlyPrice, currency)
+    : majorNumberToMinor(1500, currency);
   const annualPriceMinor = planRecord
     ? majorNumberToMinor(planRecord.annualPrice, currency)
     : majorNumberToMinor(1200, currency);
 
+  const createdAtIso =
+    tenant.createdAt && /^\d{4}-\d{2}-\d{2}$/.test(tenant.createdAt)
+      ? `${tenant.createdAt}T00:00:00.000Z`
+      : tenant.createdAt || "2026-09-12T00:00:00.000Z";
+
   return {
-    tenantId: tenant.id,
+    id: tenant.id,
     name: tenant.name,
     slug: tenant.slug,
+    status: tenant.status === "suspended" ? "suspended" : "active",
+    createdAt: createdAtIso,
     domain: getTenantDomain(db, tenant.id),
     ownerName: tenant.ownerName || "Rafiqul Islam",
     ownerEmail: tenant.ownerEmail || "rafiq@sst.com",
-    createdAt: tenant.createdAt || "2026-09-12",
     plan: {
       name: planName,
-      annualPriceMinor,
       currency,
+      monthlyPriceMinor,
+      annualPriceMinor,
       officesLimit: planRecord ? planRecord.quotas.offices : 999,
       entitlements: planRecord
         ? planRecord.entitlements.filter((e) => e.included).map((e) => e.name)

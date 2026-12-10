@@ -23,7 +23,8 @@ describe("Tenant Settings MSW contract", () => {
       const tenantId = firstTenantId();
       const settings = TenantSettingsDtoSchema.parse(await api.tenant.settings.get(tenantId));
 
-      expect(settings.tenantId).toBe(tenantId);
+      expect(settings.id).toBe(tenantId);
+      expect(settings.plan.monthlyPriceMinor).toBeGreaterThanOrEqual(0);
       expect(settings.plan.annualPriceMinor).toBeGreaterThanOrEqual(0);
       expect(settings.plan.entitlements.length).toBeGreaterThan(0);
     });

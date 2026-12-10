@@ -144,7 +144,7 @@ export function TenantRoleDisplayTab({
             onDraftChange((prev) => ({
               ...prev,
               scopeType,
-              officeId: "",
+              officeId: scopeType === "office" ? (offices[0]?.id ?? "") : "",
               permissions: prev.permissions.filter((key) => {
                 const perm = catalogItems.find((p) => p.key === key);
                 return perm ? isEligiblePermission(perm, scopeType) : false;
@@ -156,14 +156,11 @@ export function TenantRoleDisplayTab({
         {effectiveDraft.scopeType === "office" && offices.length > 0 ? (
           <Select
             id="custom-role-office"
-            label="Specific office (optional)"
-            value={effectiveDraft.officeId}
+            label="Office"
+            value={effectiveDraft.officeId || offices[0]?.id || ""}
             disabled={!isCreating}
             error={fieldErrors.officeId}
-            options={[
-              { value: "", label: "All offices in tenant" },
-              ...offices.map((o) => ({ value: o.id, label: o.name })),
-            ]}
+            options={offices.map((o) => ({ value: o.id, label: o.name }))}
             onChange={(e) => onDraftChange((prev) => ({ ...prev, officeId: e.target.value }))}
           />
         ) : null}
