@@ -94,11 +94,6 @@
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
-  "src/features/tenant/TenantRolesView.tsx": {
-    "ceiling": 550,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
   "src/features/ui-components/UiComponentsOverviewView.tsx": {
     "ceiling": 450,
     "reason": "legacy: split in its refactor issue",

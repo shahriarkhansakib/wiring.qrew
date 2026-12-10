@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { api, isApiError } from "@/api";
 import {
   ApiErrorSchema,
+  PermissionKeySchema,
   TENANT_ROLE_ERROR_CODES,
   TenantRolesListDtoSchema,
   TenantStudioRoleDtoSchema,
@@ -20,13 +21,42 @@ const UNKNOWN_UUID_V7 = "0195a1b2-3c4d-7e8f-9a0b-999999999999";
 
 describe("Tenant Roles MSW contract", () => {
   describe("happy paths", () => {
-    it("lists tenant roles and offices", async () => {
+    it("lists tenant roles with canonical permission keys and offices", async () => {
       const tenantId = firstTenantId();
       const res = TenantRolesListDtoSchema.parse(await api.tenant.roles.list(tenantId));
 
       expect(res.roles.length).toBeGreaterThan(0);
       expect(res.offices.length).toBeGreaterThan(0);
       expect(res.roles.some((r) => r.isSystem)).toBe(true);
+      for (const role of res.roles) {
+        for (const perm of role.permissions) {
+          expect(PermissionKeySchema.safeParse(perm).success).toBe(true);
+        }
+      }
+    });
+
+    it("renames an in-use role while keeping member assignments synchronized", async () => {
+      const store = getStore();
+      const tenantId = firstTenantId();
+      const member = store.getTenantMembers(tenantId)[0];
+      if (!member) throw new Error("Expected at least one seeded tenant member");
+
+      const created = await api.tenant.roles.create(tenantId, {
+        name: "Original Role",
+        key: "original-role",
+        scopeType: "tenant",
+        permissions: ["tenant:overview:read"],
+      });
+      store.updateTenantMemberRole(tenantId, member.userId, created.name);
+
+      const renamed = TenantStudioRoleDtoSchema.parse(
+        await api.tenant.roles.update(tenantId, created.id, {
+          name: "Renamed Role",
+        })
+      );
+      expect(renamed.name).toBe("Renamed Role");
+      const refreshed = store.getTenantMembers(tenantId).find((m) => m.userId === member.userId);
+      expect(refreshed?.tenantRole).toBe("Renamed Role");
     });
 
     it("creates, updates, and deletes a custom role", async () => {

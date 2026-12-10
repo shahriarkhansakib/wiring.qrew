@@ -4,10 +4,13 @@
 import { z } from "zod";
 import { TenantDtoSchema } from "../qrew1/tenancy";
 import { CurrencyCodeSchema, MinorAmountSchema } from "./currency";
+import { TenantLifecycleStatusSchema } from "./platform-tenants";
 
 export const TENANT_SETTINGS_ERROR_CODES = {
   validationError: "VALIDATION_ERROR",
   tenantNotFound: "TENANT_NOT_FOUND",
+  planNotFound: "PLAN_NOT_FOUND",
+  domainTaken: "TENANT_DOMAIN_TAKEN",
   invalidJson: "INVALID_JSON",
 } as const;
 
@@ -23,6 +26,7 @@ export const TenantSettingsPlanSummaryDtoSchema = z.object({
 export type TenantSettingsPlanSummaryDto = z.infer<typeof TenantSettingsPlanSummaryDtoSchema>;
 
 export const TenantSettingsDtoSchema = TenantDtoSchema.extend({
+  lifecycleStatus: TenantLifecycleStatusSchema,
   domain: z.string(),
   ownerName: z.string(),
   ownerEmail: z.string(),

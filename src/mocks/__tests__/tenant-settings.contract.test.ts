@@ -76,6 +76,23 @@ describe("Tenant Settings MSW contract", () => {
       ApiErrorSchema.parse(emptyRes.body);
     });
 
+    it("returns 409 TENANT_DOMAIN_TAKEN when updating domain to one used by another tenant", async () => {
+      const store = getStore();
+      const tenants = store.getTenants();
+      if (tenants.length < 2) throw new Error("Expected at least two seeded tenants");
+      const [first, second] = tenants;
+      const secondSettings = await api.tenant.settings.get(second!.id);
+
+      await expect(
+        api.tenant.settings.update(first!.id, { domain: secondSettings.domain })
+      ).rejects.toSatisfy(
+        (err: unknown) =>
+          isApiError(err) &&
+          err.status === 409 &&
+          err.code === TENANT_SETTINGS_ERROR_CODES.domainTaken
+      );
+    });
+
     it("returns 404 TENANT_NOT_FOUND for unknown tenant id", async () => {
       await expect(api.tenant.settings.get(UNKNOWN_UUID_V7)).rejects.toSatisfy(
         (err: unknown) =>

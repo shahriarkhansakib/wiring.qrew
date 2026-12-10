@@ -1,10 +1,8 @@
-import {
-  buildPermissionLookupMaps,
-  resolveCanonicalPermissionKey,
-  type PermissionCatalogDto,
-  type PermissionCatalogItemDto,
-  type TenantRoleScope,
-  type TenantStudioRoleDto,
+import type {
+  PermissionCatalogDto,
+  PermissionCatalogItemDto,
+  TenantRoleScope,
+  TenantStudioRoleDto,
 } from "@/contracts";
 import { ROLE_COLOR_PALETTE } from "@/lib/role-colors";
 
@@ -80,73 +78,20 @@ export function flattenCatalogPermissions(
   return items;
 }
 
-const LEGACY_STUDIO_KEY_MAP: Readonly<Record<string, string>> = {
-  "office.read": "tenant:branches:read",
-  "office:read": "tenant:branches:read",
-  "office:create": "tenant:branches:create",
-  "office:list": "tenant:branches:read",
-  "office:manage": "tenant:branches:manage",
-  "tenant:read": "tenant:overview:read",
-  "tenant.member.read": "tenant:members:read",
-  "tenant.member.invite": "tenant:members:invite",
-  "tenant.member.revoke_invite": "tenant:members:revoke",
-  "tenant.member.assign_role": "tenant:members:edit_role",
-  "tenant.member.remove": "tenant:members:revoke",
-  "tenant.role.read": "tenant:roles:read",
-  "tenant.role.create": "tenant:roles:create",
-  "tenant.role.update": "tenant:roles:edit",
-  "tenant.role.delete": "tenant:roles:delete",
-  "tenant.role.grant_permission": "tenant:roles:edit",
-  "tenant.role.revoke_permission": "tenant:roles:edit",
-  "office.member.read": "office:staff:read",
-  "office.member.add": "office:staff:create",
-  "office.member.update": "office:staff:edit_role",
-  "office.member.remove": "office:staff:revoke",
-  "office.member.assign_role": "office:staff:edit_role",
-  "office.role.read": "office:roles:read",
-  "office.role.create": "office:roles:create",
-  "office.role.update": "office:roles:edit",
-  "office.role.delete": "office:roles:delete",
-  "office.role.grant_permission": "office:roles:edit",
-  "office.role.revoke_permission": "office:roles:edit",
-};
-
-export function canonicalizeRolePermissions(
-  permissions: readonly string[],
-  catalogItems: readonly PermissionCatalogItemDto[]
-): string[] {
-  if (catalogItems.length === 0) return [...new Set(permissions)];
-  const { byKey, legacyToCanonical } = buildPermissionLookupMaps(catalogItems);
-  const resolved = new Set<string>();
-  for (const key of permissions) {
-    const mapped = resolveCanonicalPermissionKey(key, legacyToCanonical);
-    if (byKey.has(mapped)) {
-      resolved.add(mapped);
-    } else {
-      const studioFallback = LEGACY_STUDIO_KEY_MAP[key];
-      resolved.add(studioFallback && byKey.has(studioFallback) ? studioFallback : mapped);
-    }
-  }
-  return [...resolved];
-}
-
 export function sameSet(a: readonly string[], b: readonly string[]): boolean {
   if (a.length !== b.length) return false;
   const set = new Set(a);
   return b.every((item) => set.has(item));
 }
 
-export function draftFromRole(
-  role: TenantStudioRoleDto,
-  catalogItems: readonly PermissionCatalogItemDto[] = []
-): RoleDraft {
+export function draftFromRole(role: TenantStudioRoleDto): RoleDraft {
   return {
     name: role.name,
     key: role.key,
     color: resolveRoleColor(role),
     scopeType: role.scopeType === "office" ? "office" : "tenant",
     officeId: role.officeId ?? "",
-    permissions: canonicalizeRolePermissions(role.permissions, catalogItems),
+    permissions: [...role.permissions],
   };
 }
 
@@ -191,4 +136,16 @@ export function groupPermissionsByCategory(
       };
     })
     .filter((group) => group.items.length > 0);
+}
+
+export function triggerCatalogJsonDownload(catalogItems: readonly PermissionCatalogItemDto[]): void {
+  const blob = new Blob([JSON.stringify(catalogItems, null, 2) + "\n"], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "permission-catalog.json";
+  a.click();
+  URL.revokeObjectURL(url);
 }

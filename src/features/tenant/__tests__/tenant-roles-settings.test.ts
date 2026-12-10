@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PermissionCatalogItemDto, TenantStudioRoleDto } from "@/contracts";
 import {
-  canonicalizeRolePermissions,
   draftFromRole,
   groupPermissionsByCategory,
   isEligiblePermission,
@@ -70,11 +69,8 @@ const SAMPLE_CATALOG: PermissionCatalogItemDto[] = [
 
 describe("Tenant Roles & Settings helpers", () => {
   describe("happy paths", () => {
-    it("slugifies role keys and canonicalizes legacy permission keys", () => {
+    it("slugifies role keys and builds drafts from canonical role DTOs", () => {
       expect(slugifyRoleKey("  Operations Lead!  ")).toBe("operations-lead");
-
-      const canonical = canonicalizeRolePermissions(["tenant:read", "file:view"], SAMPLE_CATALOG);
-      expect(canonical).toEqual(["tenant:overview:read", "office:files:read"]);
 
       const role: TenantStudioRoleDto = {
         id: "0195a1b2-3c4d-7e8f-9a0b-000000000001",
@@ -85,10 +81,10 @@ describe("Tenant Roles & Settings helpers", () => {
         name: "Operations Lead",
         color: "#5865f2",
         isSystem: false,
-        permissions: ["tenant:read"],
+        permissions: ["tenant:overview:read"],
         createdAt: "2026-01-01T00:00:00.000Z",
       };
-      const draft = draftFromRole(role, SAMPLE_CATALOG);
+      const draft = draftFromRole(role);
       expect(draft.permissions).toEqual(["tenant:overview:read"]);
     });
 
@@ -117,13 +113,15 @@ describe("Tenant Roles & Settings helpers", () => {
   });
 
   describe("error cases", () => {
-    it("preserves unknown keys cleanly when catalog is empty or key is unmapped", () => {
-      expect(canonicalizeRolePermissions(["custom:unknown:perm"], [])).toEqual([
-        "custom:unknown:perm",
-      ]);
-      expect(canonicalizeRolePermissions(["custom:unknown:perm"], SAMPLE_CATALOG)).toEqual([
-        "custom:unknown:perm",
-      ]);
+    it("returns no groups when search matches nothing", () => {
+      const groups = groupPermissionsByCategory(
+        SAMPLE_CATALOG,
+        "tenant",
+        "nonexistent-query",
+        false,
+        new Set()
+      );
+      expect(groups).toEqual([]);
     });
   });
 });

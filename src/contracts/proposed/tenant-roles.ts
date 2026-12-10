@@ -3,6 +3,7 @@
 // Listed in src/contracts/AGENTS.md.
 import { z } from "zod";
 import { UuidV7Schema } from "../qrew1/common";
+import { IsoDateTimeSchema } from "./office-common";
 import { PermissionKeySchema } from "./permission-catalog";
 
 export const TENANT_ROLE_ERROR_CODES = {
@@ -27,8 +28,8 @@ export const TenantStudioRoleDtoSchema = z.object({
   name: z.string().trim().min(2).max(80),
   color: z.string().regex(/^#[0-9a-f]{6}$/i).nullable(),
   isSystem: z.boolean(),
-  permissions: z.array(z.string().trim().min(1)),
-  createdAt: z.string(),
+  permissions: z.array(PermissionKeySchema),
+  createdAt: IsoDateTimeSchema,
 });
 
 export type TenantStudioRoleDto = z.infer<typeof TenantStudioRoleDtoSchema>;
