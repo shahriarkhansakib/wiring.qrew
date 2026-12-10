@@ -6,6 +6,7 @@ import {
   type OfficeClientDto,
   type OfficeConfiguredFieldRule,
   type OfficeExpenseDto,
+  type OfficeFacilityConfigDto,
   type OfficeFileDto,
   type OfficeRequisitionDto,
   type OfficeStaffDto,
@@ -15,7 +16,7 @@ import {
   type PaginationQuery,
 } from "@/contracts";
 import { DEFAULT_PLAN_CURRENCY, type DataStore } from "@/lib/data-store";
-import type { OfficePageId } from "@/lib/office-sections-config";
+import type { OfficePageId, OfficeWorkspaceConfig } from "@/lib/office-sections-config";
 import { getDefaultPublishedWorkflowVersion } from "@/lib/store/workflows";
 import type { WorkflowVersionRecord } from "@/lib/types";
 import { errorResponse, validationErrorResponse } from "./http";
@@ -49,6 +50,11 @@ export interface OfficeMockState {
   wallets: OfficeWalletDto[];
   transactions: OfficeWalletTransactionDto[];
   ecommerce: OfficeEcommerceMockState;
+  configDraft: OfficeWorkspaceConfig | null;
+  configFacilityDraft: OfficeFacilityConfigDto | null;
+  configVersion: number;
+  configUpdatedAt: string;
+  configPublishedAt: string | null;
   seq: { file: number; client: number; req: number; exp: number; staff: number };
 }
 
@@ -313,6 +319,11 @@ function seedOfficeState(db: DataStore, officeId: string): OfficeMockState {
     wallets,
     transactions: [],
     ecommerce: seedOfficeEcommerceState(db, officeId, currency, newUuidV7),
+    configDraft: null,
+    configFacilityDraft: null,
+    configVersion: 1,
+    configUpdatedAt: createdAt,
+    configPublishedAt: createdAt,
     seq: { file: 2, client: 2, req: 2, exp: 1, staff: staffs.length + 1 },
   };
 }
