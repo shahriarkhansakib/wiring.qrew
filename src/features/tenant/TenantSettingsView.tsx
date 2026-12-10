@@ -1,460 +1,265 @@
 "use client";
 
 import React, { useState } from "react";
-import { useQrewStore } from "@/components/providers/StoreProvider";
+import { isApiError, useTenantSettings, useUpdateTenantSettings } from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
-import { formatStorePrice } from "@/lib/money";
-import { getTenantDomain } from "@/lib/workspace-config";
+import {
+  Alert,
+  Badge,
+  Button,
+  DescriptionList,
+  EmptyState,
+  Input,
+  PageHeader,
+  Section,
+  Skeleton,
+  Stack,
+} from "@/components/ui";
+import type { TenantSettingsDto } from "@/contracts";
+import { formatMoney } from "@/lib/money";
+import styles from "./TenantSettingsView.module.css";
 
-function TenantSettingsForms({
-  tenantId,
-  initialName,
-  initialDomain,
-  ownerName,
-  ownerEmail,
-  planName,
-  planBroughtDate,
-  planBillingText,
-  planOfficesText,
-  planEntitlements,
-}: {
-  tenantId: string;
-  initialName: string;
-  initialDomain: string;
-  ownerName: string;
-  ownerEmail: string;
-  planName: string;
-  planBroughtDate: string;
-  planBillingText: string;
-  planOfficesText: string;
-  planEntitlements: string[];
-}) {
-  const { mutate } = useQrewStore();
+interface TenantSettingsFormsProps {
+  readonly tenantId: string;
+  readonly settings: TenantSettingsDto;
+}
+
+function mapFieldErrors(error: unknown): {
+  name?: string;
+  domain?: string;
+  form?: string;
+} {
+  if (!isApiError(error)) {
+    return { form: error instanceof Error ? error.message : "Unable to update settings." };
+  }
+  const next: { name?: string; domain?: string; form?: string } = {};
+  for (const detail of error.details) {
+    if (detail.field === "name" && !next.name) next.name = detail.message;
+    else if (detail.field === "domain" && !next.domain) next.domain = detail.message;
+  }
+  if (!next.name && !next.domain) {
+    next.form = error.message;
+  }
+  return next;
+}
+
+function TenantSettingsForms({ tenantId, settings }: TenantSettingsFormsProps) {
   const { showToast } = useUiFeedback();
+  const updateSettings = useUpdateTenantSettings(tenantId);
 
-  const [companyName, setCompanyName] = useState(initialName);
-  const [domainInput, setDomainInput] = useState(initialDomain);
+  const [companyName, setCompanyName] = useState(settings.name);
+  const [domainInput, setDomainInput] = useState(settings.domain);
+  const [fieldErrors, setFieldErrors] = useState<{
+    name?: string;
+    domain?: string;
+    form?: string;
+  }>({});
 
-  const handleCompanySubmit = (e: React.FormEvent) => {
+  async function handleCompanySubmit(e: React.FormEvent) {
     e.preventDefault();
     const clean = companyName.trim();
     if (!clean) return;
-    mutate((s) => s.updateTenant(tenantId, { name: clean }));
-    showToast("Company name updated successfully", "success");
-  };
+    setFieldErrors({});
+    try {
+      await updateSettings.mutateAsync({ name: clean });
+      showToast("Company name updated successfully", "success");
+    } catch (error) {
+      setFieldErrors(mapFieldErrors(error));
+    }
+  }
 
-  const handleDomainSubmit = (e: React.FormEvent) => {
+  async function handleDomainSubmit(e: React.FormEvent) {
     e.preventDefault();
     const clean = domainInput.trim();
     if (!clean) return;
-    mutate((s) => s.updateTenant(tenantId, { domain: clean }));
-    showToast("Custom domain updated successfully", "success");
-  };
+    setFieldErrors({});
+    try {
+      await updateSettings.mutateAsync({ domain: clean });
+      showToast("Custom domain updated successfully", "success");
+    } catch (error) {
+      setFieldErrors(mapFieldErrors(error));
+    }
+  }
+
+  const planBillingText = `Annual (${formatMoney(settings.plan.annualPriceMinor, settings.plan.currency)}/mo)`;
+  const planOfficesText =
+    settings.plan.officesLimit >= 999
+      ? "Unlimited Branches"
+      : `Up to ${settings.plan.officesLimit} Branches`;
 
   return (
-    <>
-      <div className="page-header" style={{ marginBottom: "24px" }}>
-        <div className="page-title-group">
-          <h1
-            className="page-title"
-            style={{ fontSize: "24px", fontWeight: 700, color: "var(--text-primary)", margin: 0 }}
-          >
-            Settings
-          </h1>
-          <p
-            className="page-subtitle"
-            style={{ fontSize: "14px", color: "var(--text-muted)", marginTop: "4px" }}
-          >
-            Manage organization profile, primary domain routing, and active subscription plan.
-          </p>
-        </div>
-      </div>
+    <Stack direction="vertical" gap="6">
+      <PageHeader
+        title="Settings"
+        description="Manage organization profile, primary domain routing, and active subscription plan."
+      />
 
-      <div style={{ display: "flex", flexDirection: "column", gap: "24px", maxWidth: "760px" }}>
-        <div
-          className="card"
-          style={{
-            background: "var(--bg-subtle)",
-            border: "1px solid var(--border-default)",
-            borderRadius: "8px",
-            padding: "24px",
-          }}
-        >
-          <h2
-            style={{
-              fontSize: "16px",
-              fontWeight: 600,
-              color: "var(--text-primary)",
-              margin: "0 0 16px 0",
-            }}
-          >
-            Company Profile
-          </h2>
-          <form
-            id="tenant-company-form"
-            style={{ display: "flex", flexDirection: "column", gap: "16px" }}
-            onSubmit={handleCompanySubmit}
-          >
-            <div>
-              <label
-                htmlFor="tenant-name-input"
-                style={{
-                  display: "block",
-                  fontSize: "13px",
-                  fontWeight: 500,
-                  color: "var(--text-primary)",
-                  marginBottom: "6px",
-                }}
-              >
-                Company Name
-              </label>
-              <input
-                type="text"
-                id="tenant-name-input"
-                className="form-input"
-                value={companyName}
-                onChange={(e) => setCompanyName(e.target.value)}
-                required
-                style={{
-                  width: "100%",
-                  padding: "8px 12px",
-                  border: "1px solid var(--border-default)",
-                  borderRadius: "6px",
-                  background: "var(--bg-canvas)",
-                  color: "var(--text-primary)",
-                  fontSize: "14px",
-                }}
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="tenant-owner-name"
-                style={{
-                  display: "block",
-                  fontSize: "13px",
-                  fontWeight: 500,
-                  color: "var(--text-primary)",
-                  marginBottom: "6px",
-                }}
-              >
-                Account Owner
-              </label>
-              <input
-                type="text"
-                id="tenant-owner-name"
-                className="form-input"
-                value={ownerName}
-                readOnly
-                style={{
-                  width: "100%",
-                  padding: "8px 12px",
-                  border: "1px solid var(--border-default)",
-                  borderRadius: "6px",
-                  background: "var(--bg-subtle)",
-                  color: "var(--text-muted)",
-                  fontSize: "14px",
-                  cursor: "not-allowed",
-                }}
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="tenant-owner-email"
-                style={{
-                  display: "block",
-                  fontSize: "13px",
-                  fontWeight: 500,
-                  color: "var(--text-primary)",
-                  marginBottom: "6px",
-                }}
-              >
-                Owner Email
-              </label>
-              <input
-                type="email"
-                id="tenant-owner-email"
-                className="form-input"
-                value={ownerEmail}
-                readOnly
-                style={{
-                  width: "100%",
-                  padding: "8px 12px",
-                  border: "1px solid var(--border-default)",
-                  borderRadius: "6px",
-                  background: "var(--bg-subtle)",
-                  color: "var(--text-muted)",
-                  fontSize: "14px",
-                  cursor: "not-allowed",
-                }}
-              />
-            </div>
-            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "8px" }}>
-              <button
-                type="submit"
-                className="btn btn-primary"
-                style={{
-                  background: "var(--accent-default)",
-                  color: "#fff",
-                  padding: "8px 16px",
-                  borderRadius: "6px",
-                  border: "none",
-                  fontWeight: 600,
-                  cursor: "pointer",
-                }}
-              >
-                Save Company Changes
-              </button>
-            </div>
-          </form>
-        </div>
+      <div className={styles.content}>
+        <Stack direction="vertical" gap="6">
+          {fieldErrors.form ? (
+            <Alert variant="danger" title="Update failed" description={fieldErrors.form} />
+          ) : null}
 
-        <div
-          className="card"
-          style={{
-            background: "var(--bg-subtle)",
-            border: "1px solid var(--border-default)",
-            borderRadius: "8px",
-            padding: "24px",
-          }}
-        >
-          <h2
-            style={{
-              fontSize: "16px",
-              fontWeight: 600,
-              color: "var(--text-primary)",
-              margin: "0 0 16px 0",
-            }}
-          >
-            Domain Configuration
-          </h2>
-          <form
-            id="tenant-domain-form"
-            style={{ display: "flex", flexDirection: "column", gap: "16px" }}
-            onSubmit={handleDomainSubmit}
-          >
-            <div>
-              <label
-                htmlFor="tenant-domain-input"
-                style={{
-                  display: "block",
-                  fontSize: "13px",
-                  fontWeight: 500,
-                  color: "var(--text-primary)",
-                  marginBottom: "6px",
-                }}
-              >
-                Custom Domain
-              </label>
-              <div
-                className="form-domain-input-group"
-                style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}
-              >
-                <input
+          <Section title="Company Profile">
+            <form id="tenant-company-form" onSubmit={(e) => void handleCompanySubmit(e)}>
+              <Stack direction="vertical" gap="4">
+                <Input
+                  id="tenant-name-input"
+                  label="Company Name"
                   type="text"
-                  id="tenant-domain-input"
-                  className="form-input"
-                  value={domainInput}
-                  onChange={(e) => setDomainInput(e.target.value)}
+                  value={companyName}
+                  onChange={(e) => setCompanyName(e.target.value)}
+                  error={fieldErrors.name}
                   required
-                  style={{
-                    flex: 1,
-                    padding: "8px 12px",
-                    border: "1px solid var(--border-default)",
-                    borderRadius: "6px",
-                    background: "var(--bg-canvas)",
-                    color: "var(--text-primary)",
-                    fontSize: "14px",
-                  }}
                 />
-                <span
-                  className="badge badge-active"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "4px",
-                    padding: "6px 10px",
-                    borderRadius: "4px",
-                    fontSize: "12px",
-                  }}
-                >
-                  <span className="badge-dot" />
-                  SSL Active
-                </span>
-              </div>
-              <p style={{ fontSize: "12px", color: "var(--text-muted)", marginTop: "4px" }}>
-                Tenant landing and workspace traffic will resolve to this domain.
-              </p>
-            </div>
-            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "8px" }}>
-              <button
-                type="submit"
-                className="btn btn-primary"
-                style={{
-                  background: "var(--accent-default)",
-                  color: "#fff",
-                  padding: "8px 16px",
-                  borderRadius: "6px",
-                  border: "none",
-                  fontWeight: 600,
-                  cursor: "pointer",
-                }}
-              >
-                Save Domain Settings
-              </button>
-            </div>
-          </form>
-        </div>
+                <Input
+                  id="tenant-owner-name"
+                  label="Account Owner"
+                  type="text"
+                  value={settings.ownerName}
+                  readOnly
+                  disabled
+                />
+                <Input
+                  id="tenant-owner-email"
+                  label="Owner Email"
+                  type="email"
+                  value={settings.ownerEmail}
+                  readOnly
+                  disabled
+                />
+                <div className={styles.actionsRow}>
+                  <Button type="submit" variant="primary" loading={updateSettings.isPending}>
+                    Save Company Changes
+                  </Button>
+                </div>
+              </Stack>
+            </form>
+          </Section>
 
-        <div
-          className="card"
-          style={{
-            background: "var(--bg-subtle)",
-            border: "1px solid var(--border-default)",
-            borderRadius: "8px",
-            padding: "24px",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "flex-start",
-              marginBottom: "16px",
-            }}
+          <Section title="Domain Configuration">
+            <form id="tenant-domain-form" onSubmit={(e) => void handleDomainSubmit(e)}>
+              <Stack direction="vertical" gap="4">
+                <div>
+                  <div className={styles.domainRow}>
+                    <div className={styles.domainInputWrap}>
+                      <Input
+                        id="tenant-domain-input"
+                        label="Custom Domain"
+                        type="text"
+                        value={domainInput}
+                        onChange={(e) => setDomainInput(e.target.value)}
+                        error={fieldErrors.domain}
+                        required
+                      />
+                    </div>
+                    <Badge variant="success">SSL Active</Badge>
+                  </div>
+                  <p className={styles.helperText}>
+                    Tenant landing and workspace traffic will resolve to this domain.
+                  </p>
+                </div>
+                <div className={styles.actionsRow}>
+                  <Button type="submit" variant="primary" loading={updateSettings.isPending}>
+                    Save Domain Settings
+                  </Button>
+                </div>
+              </Stack>
+            </form>
+          </Section>
+
+          <Section
+            title="Plan Brought"
+            description="Subscription license and tier entitlement"
+            actions={<Badge variant="success">Active Subscription</Badge>}
           >
-            <div>
-              <h2
-                style={{
-                  fontSize: "16px",
-                  fontWeight: 600,
-                  color: "var(--text-primary)",
-                  margin: "0 0 4px 0",
-                }}
-              >
-                Plan Brought
-              </h2>
-              <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: 0 }}>
-                Subscription license and tier entitlement tier
-              </p>
+            <DescriptionList
+              columns={2}
+              items={[
+                { label: "Plan Name", value: settings.plan.name },
+                { label: "Billing Frequency", value: planBillingText },
+                { label: "Provisioned On", value: settings.createdAt },
+                { label: "Offices Entitlement", value: planOfficesText },
+              ]}
+            />
+            <div className={styles.entitlementsWrap}>
+              <div className={styles.entitlementsHeading}>Included Entitlements:</div>
+              <ul className={styles.entitlementsList}>
+                {settings.plan.entitlements.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
             </div>
-            <span
-              className="badge badge-active"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "4px",
-                padding: "6px 12px",
-                borderRadius: "4px",
-                fontSize: "12px",
-              }}
-            >
-              <span className="badge-dot" />
-              Active Subscription
-            </span>
-          </div>
-
-          <div
-            style={{
-              background: "var(--bg-canvas)",
-              border: "1px solid var(--border-default)",
-              borderRadius: "6px",
-              padding: "16px",
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-              gap: "16px",
-              marginBottom: "16px",
-            }}
-          >
-            <div>
-              <div style={{ fontSize: "12px", color: "var(--text-muted)", marginBottom: "2px" }}>
-                Plan Name
-              </div>
-              <div style={{ fontSize: "15px", fontWeight: 600, color: "var(--text-primary)" }}>
-                {planName}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: "12px", color: "var(--text-muted)", marginBottom: "2px" }}>
-                Billing Frequency
-              </div>
-              <div style={{ fontSize: "15px", fontWeight: 600, color: "var(--text-primary)" }}>
-                {planBillingText}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: "12px", color: "var(--text-muted)", marginBottom: "2px" }}>
-                Provisioned On
-              </div>
-              <div style={{ fontSize: "15px", fontWeight: 600, color: "var(--text-primary)" }}>
-                {planBroughtDate}
-              </div>
-            </div>
-            <div>
-              <div style={{ fontSize: "12px", color: "var(--text-muted)", marginBottom: "2px" }}>
-                Offices Entitlement
-              </div>
-              <div style={{ fontSize: "15px", fontWeight: 600, color: "var(--text-primary)" }}>
-                {planOfficesText}
-              </div>
-            </div>
-          </div>
-
-          <div style={{ fontSize: "13px", color: "var(--text-muted)", lineHeight: 1.6 }}>
-            <div style={{ fontWeight: 600, color: "var(--text-primary)", marginBottom: "4px" }}>
-              Included Entitlements:
-            </div>
-            <ul style={{ margin: 0, paddingLeft: "20px" }}>
-              {planEntitlements.map((item, idx) => (
-                <li key={idx}>{item}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
+          </Section>
+        </Stack>
       </div>
-    </>
+    </Stack>
   );
 }
 
-export function TenantSettingsView({ tenantId }: { tenantId: string }) {
-  const { store, version } = useQrewStore();
-  const tenant =
-    version >= 0 ? store.getTenantById(tenantId) : undefined;
-  if (!tenant) return null;
+export function TenantSettingsView({ tenantId }: { readonly tenantId: string }) {
+  const { data, isLoading, isError, error, refetch } = useTenantSettings(tenantId);
 
-  const currentDomain = getTenantDomain(store, tenant.id);
-  const planName = tenant.plan || "Enterprise";
-  const planRecord = store.getSubscriptionPlan(planName);
-  const planBillingText = planRecord
-    ? `Annual (${formatStorePrice(planRecord.annualPrice, planRecord.currency)}/mo)`
-    : "Annual ($1,200/mo)";
-  const planOfficesText = planRecord
-    ? planRecord.quotas.offices >= 999
-      ? "Unlimited Branches"
-      : `Up to ${planRecord.quotas.offices} Branches`
-    : "Unlimited Branches";
-  const planEntitlements = planRecord
-    ? planRecord.entitlements.filter((e) => e.included).map((e) => e.name)
-    : [
-        "Unlimited Branch Facilities & Department Hierarchies",
-        "Multi-tiered Role-Based Access Control (RBAC)",
-        "Real-time Operations Mesh & Facility Shift Handover",
-        "Complete Audit Trail Log Retention (365 Days)",
-        "Enterprise Priority Support & 99.99% Uptime Guarantee",
-      ];
+  if (isLoading) {
+    return (
+      <Stack direction="vertical" gap="6">
+        <PageHeader
+          title="Settings"
+          description="Manage organization profile, primary domain routing, and active subscription plan."
+        />
+        <div className={styles.content}>
+          <Stack direction="vertical" gap="4">
+            <Skeleton height="220px" />
+            <Skeleton height="160px" />
+            <Skeleton height="200px" />
+          </Stack>
+        </div>
+      </Stack>
+    );
+  }
+
+  if (isError) {
+    const isForbidden = isApiError(error) && error.status === 403;
+    return (
+      <Stack direction="vertical" gap="6">
+        <PageHeader
+          title="Settings"
+          description="Manage organization profile, primary domain routing, and active subscription plan."
+        />
+        <Alert
+          variant="danger"
+          title={isForbidden ? "Access denied" : "Unable to load tenant settings"}
+          description={
+            isApiError(error)
+              ? error.message
+              : "An unexpected error occurred while loading settings."
+          }
+          action={
+            isForbidden ? undefined : (
+              <Button size="sm" variant="secondary" onClick={() => void refetch()}>
+                Retry
+              </Button>
+            )
+          }
+        />
+      </Stack>
+    );
+  }
+
+  if (!data) {
+    return (
+      <EmptyState
+        title="Tenant settings unavailable"
+        description="No settings record was found for this organization."
+      />
+    );
+  }
 
   return (
     <TenantSettingsForms
-      key={`${tenant.id}-${tenant.name}-${currentDomain}-${planName}`}
-      tenantId={tenant.id}
-      initialName={tenant.name}
-      initialDomain={currentDomain}
-      ownerName={tenant.ownerName || "Rafiqul Islam"}
-      ownerEmail={tenant.ownerEmail || "rafiq@sst.com"}
-      planName={planName}
-      planBroughtDate={tenant.createdAt || "2026-09-12"}
-      planBillingText={planBillingText}
-      planOfficesText={planOfficesText}
-      planEntitlements={planEntitlements}
+      key={`${data.id}-${data.name}-${data.domain}-${data.plan.name}`}
+      tenantId={tenantId}
+      settings={data}
     />
   );
 }

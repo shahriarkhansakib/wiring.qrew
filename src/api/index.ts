@@ -135,4 +135,11 @@ export {
   useUpdateProfile,
   useUpdateProfileAppearance,
 } from "./hooks/profile";
+export {
+  useCreateTenantRole,
+  useDeleteTenantRole,
+  useTenantRoles,
+  useUpdateTenantRole,
+} from "./hooks/tenant-roles";
+export { useTenantSettings, useUpdateTenantSettings } from "./hooks/tenant-settings";
 export { createQueryClient } from "./query-client";

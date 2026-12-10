@@ -159,4 +159,15 @@ export const queryKeys = {
     appearance: (ctx: ProfileContextQuery = {}) => ["profile", "appearance", ctx] as const,
     backupCodes: (ctx: ProfileContextQuery = {}) => ["profile", "backup-codes", ctx] as const,
   },
+  tenant: {
+    all: (tenantId: string) => ["tenants", tenantId] as const,
+    roles: {
+      all: (tenantId: string) => ["tenants", tenantId, "roles"] as const,
+      list: (tenantId: string) => ["tenants", tenantId, "roles", "list"] as const,
+    },
+    settings: {
+      all: (tenantId: string) => ["tenants", tenantId, "settings"] as const,
+      detail: (tenantId: string) => ["tenants", tenantId, "settings", "detail"] as const,
+    },
+  },
 };

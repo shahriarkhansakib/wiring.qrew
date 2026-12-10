@@ -94,16 +94,6 @@
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
-  "src/features/tenant/TenantRolesView.tsx": {
-    "ceiling": 1050,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/features/tenant/TenantSettingsView.tsx": {
-    "ceiling": 500,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
   "src/features/ui-components/UiComponentsOverviewView.tsx": {
     "ceiling": 450,
     "reason": "legacy: split in its refactor issue",
@@ -161,11 +151,6 @@
   },
   "src/styles/office-config.css": {
     "ceiling": 3900,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/styles/roles-permissions.css": {
-    "ceiling": 900,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },

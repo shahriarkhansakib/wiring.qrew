@@ -1,0 +1,282 @@
+"use client";
+
+import React from "react";
+import { Alert, Badge, Button, EmptyState, QrewIcon, Tabs } from "@/components/ui";
+import type {
+  PermissionCatalogItemDto,
+  TenantRoleOfficeSummaryDto,
+  TenantStudioRoleDto,
+} from "@/contracts";
+import type {
+  EditorTab,
+  PermissionCategoryGroup,
+  RoleDraft,
+  RoleScope,
+} from "./role-studio-utils";
+import { TenantRoleDisplayTab } from "./TenantRoleDisplayTab";
+import { TenantRolePermissionsTab } from "./TenantRolePermissionsTab";
+import styles from "./TenantRolesView.module.css";
+
+interface TenantRoleEditorPanelProps {
+  readonly isCreating: boolean;
+  readonly selectedRole: TenantStudioRoleDto | null;
+  readonly effectiveDraft: RoleDraft;
+  readonly editorScope: RoleScope;
+  readonly headerName: string;
+  readonly headerColor: string;
+  readonly isReadOnly: boolean;
+  readonly isDirty: boolean;
+  readonly isSubmitting: boolean;
+  readonly activeTab: EditorTab;
+  readonly confirmDelete: boolean;
+  readonly keyTouched: boolean;
+  readonly offices: readonly TenantRoleOfficeSummaryDto[];
+  readonly catalogItems: readonly PermissionCatalogItemDto[];
+  readonly permFilter: string;
+  readonly showSelectedOnly: boolean;
+  readonly selectedSet: ReadonlySet<string>;
+  readonly permissionGroups: readonly PermissionCategoryGroup[];
+  readonly collapsedGroups: ReadonlySet<string>;
+  readonly formError: string | null;
+  readonly fieldErrors: { readonly name?: string; readonly key?: string; readonly officeId?: string };
+  readonly onActiveTabChange: (tab: EditorTab) => void;
+  readonly onConfirmDeleteChange: (open: boolean) => void;
+  readonly onDeleteRole: () => void;
+  readonly onDuplicateRole: (role: TenantStudioRoleDto) => void;
+  readonly onDraftChange: (updater: (prev: RoleDraft) => RoleDraft) => void;
+  readonly onKeyTouched: () => void;
+  readonly onPermFilterChange: (value: string) => void;
+  readonly onToggleSelectedOnly: () => void;
+  readonly onClearPermissions: () => void;
+  readonly onToggleGroupCollapsed: (category: string) => void;
+  readonly onSetGroup: (items: readonly PermissionCatalogItemDto[], enabled: boolean) => void;
+  readonly onTogglePermission: (key: string) => void;
+  readonly onCancelCreate: () => void;
+  readonly onCreateRole: () => void;
+  readonly onResetDraft: () => void;
+  readonly onSaveEdit: () => void;
+}
+
+export function TenantRoleEditorPanel({
+  isCreating,
+  selectedRole,
+  effectiveDraft,
+  editorScope,
+  headerName,
+  headerColor,
+  isReadOnly,
+  isDirty,
+  isSubmitting,
+  activeTab,
+  confirmDelete,
+  keyTouched,
+  offices,
+  catalogItems,
+  permFilter,
+  showSelectedOnly,
+  selectedSet,
+  permissionGroups,
+  collapsedGroups,
+  formError,
+  fieldErrors,
+  onActiveTabChange,
+  onConfirmDeleteChange,
+  onDeleteRole,
+  onDuplicateRole,
+  onDraftChange,
+  onKeyTouched,
+  onPermFilterChange,
+  onToggleSelectedOnly,
+  onClearPermissions,
+  onToggleGroupCollapsed,
+  onSetGroup,
+  onTogglePermission,
+  onCancelCreate,
+  onCreateRole,
+  onResetDraft,
+  onSaveEdit,
+}: TenantRoleEditorPanelProps) {
+  const hasEditor = isCreating || Boolean(selectedRole);
+
+  if (!hasEditor) {
+    return (
+      <div className={styles.editor}>
+        <EmptyState
+          title="No role selected"
+          description="Select a role from the list to inspect its permissions, or create a new custom role."
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className={styles.editor}>
+      <div className={styles.editorTop}>
+        <div className={styles.editorTitleWrap}>
+          <span
+            className={`${styles.roleDot} ${styles.roleDotLg}`}
+            style={{ "--local-role-color": headerColor }}
+            aria-hidden="true"
+          />
+          <h3 className={styles.editorTitle}>
+            {isCreating ? "Create role" : "Edit role"} — {headerName}
+          </h3>
+          <Badge variant={editorScope === "office" ? "info" : "accent"}>{editorScope}</Badge>
+        </div>
+
+        <div className={styles.editorActions}>
+          {!isCreating && selectedRole ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={isSubmitting}
+              onClick={() => onDuplicateRole(selectedRole)}
+              data-testid={`duplicate-role-${selectedRole.key}`}
+            >
+              Duplicate
+            </Button>
+          ) : null}
+
+          {selectedRole && !selectedRole.isSystem ? (
+            confirmDelete ? (
+              <div className={styles.confirmDelete}>
+                <span className={styles.confirmText}>Delete this role?</span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="danger"
+                  loading={isSubmitting}
+                  data-testid={`confirm-delete-role-${selectedRole.key}`}
+                  onClick={onDeleteRole}
+                >
+                  Delete
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  disabled={isSubmitting}
+                  onClick={() => onConfirmDeleteChange(false)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                variant="danger"
+                disabled={isSubmitting}
+                data-testid={`delete-role-${selectedRole.key}`}
+                onClick={() => onConfirmDeleteChange(true)}
+              >
+                <QrewIcon name="trash" size={13} />
+                <span>Delete role</span>
+              </Button>
+            )
+          ) : null}
+        </div>
+      </div>
+
+      {formError ? (
+        <Alert variant="danger" title="Action failed" description={formError} />
+      ) : null}
+
+      <Tabs
+        activeId={activeTab}
+        onChange={(value) => onActiveTabChange(value as EditorTab)}
+        items={[
+          { id: "display", label: "Display" },
+          { id: "permissions", label: `Permissions (${effectiveDraft.permissions.length})` },
+        ]}
+      />
+
+      {isReadOnly ? (
+        <Alert
+          variant="info"
+          title="Read-only preset"
+          description="System preset roles are read-only. Create or duplicate a custom role to customize permissions."
+        />
+      ) : null}
+
+      {activeTab === "display" ? (
+        <TenantRoleDisplayTab
+          isCreating={isCreating}
+          isReadOnly={isReadOnly}
+          keyTouched={keyTouched}
+          effectiveDraft={effectiveDraft}
+          offices={offices}
+          catalogItems={catalogItems}
+          fieldErrors={fieldErrors}
+          onDraftChange={onDraftChange}
+          onKeyTouched={onKeyTouched}
+          onActiveTabChange={onActiveTabChange}
+        />
+      ) : (
+        <TenantRolePermissionsTab
+          permFilter={permFilter}
+          showSelectedOnly={showSelectedOnly}
+          selectedCount={effectiveDraft.permissions.length}
+          selectedSet={selectedSet}
+          isReadOnly={isReadOnly}
+          permissionGroups={permissionGroups}
+          collapsedGroups={collapsedGroups}
+          onPermFilterChange={onPermFilterChange}
+          onToggleSelectedOnly={onToggleSelectedOnly}
+          onClearPermissions={onClearPermissions}
+          onToggleGroupCollapsed={onToggleGroupCollapsed}
+          onSetGroup={onSetGroup}
+          onTogglePermission={onTogglePermission}
+        />
+      )}
+
+      {isCreating ? (
+        <div className={styles.stickyBar}>
+          <span className={styles.stickySummary}>
+            {effectiveDraft.permissions.length} permission
+            {effectiveDraft.permissions.length === 1 ? "" : "s"} selected
+          </span>
+          <div className={styles.stickyActions}>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={isSubmitting}
+              onClick={onCancelCreate}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              loading={isSubmitting}
+              data-testid="create-custom-role-btn"
+              onClick={onCreateRole}
+            >
+              <QrewIcon name="plus" size={14} />
+              <span>Create role</span>
+            </Button>
+          </div>
+        </div>
+      ) : isDirty ? (
+        <div className={styles.stickyBar} data-testid="role-unsaved-bar">
+          <span className={styles.stickySummary}>Careful — you have unsaved changes!</span>
+          <div className={styles.stickyActions}>
+            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onResetDraft}>
+              Reset
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              loading={isSubmitting}
+              data-testid="save-role-btn"
+              onClick={onSaveEdit}
+            >
+              Save changes
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

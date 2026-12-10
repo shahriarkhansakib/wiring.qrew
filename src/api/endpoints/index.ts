@@ -14,6 +14,8 @@ import { platformSettingsApi } from "./platform-settings";
 import { platformTenantsApi } from "./platform-tenants";
 import { profileApi } from "./profile";
 import { subscriptionPlansApi } from "./subscription-plans";
+import { tenantRolesApi } from "./tenant-roles";
+import { tenantSettingsApi } from "./tenant-settings";
 import { themePackagesApi } from "./theme-packages";
 import { workflowsApi } from "./workflows";
 
@@ -45,4 +47,8 @@ export const api = {
   member: memberApi,
   landing: landingApi,
   profile: profileApi,
+  tenant: {
+    roles: tenantRolesApi,
+    settings: tenantSettingsApi,
+  },
 };

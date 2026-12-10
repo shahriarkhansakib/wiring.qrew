@@ -17,6 +17,8 @@ import { platformSettingsHandlers } from "./platform-settings";
 import { platformTenantHandlers } from "./platform-tenants";
 import { profileHandlers } from "./profile";
 import { subscriptionPlanHandlers } from "./subscription-plans";
+import { tenantRoleHandlers } from "./tenant-roles";
+import { tenantSettingsHandlers } from "./tenant-settings";
 import { themePackageHandlers } from "./theme-packages";
 import { workflowHandlers } from "./workflows";
 
@@ -45,5 +47,7 @@ export const handlers = [
   ...memberHandlers,
   ...landingHandlers,
   ...profileHandlers,
+  ...tenantRoleHandlers,
+  ...tenantSettingsHandlers,
   ...notFoundHandlers,
 ];
