@@ -195,15 +195,29 @@ describe("qrew1 SQL schema & JSONB manifest", () => {
     it("returns non-zero from manifest --check when docs/schema/jsonb-manifest.json is stale or missing", async () => {
       const logs = [];
       const errors = [];
+      const missingRel = path.relative(REPO_ROOT, path.join(tempDir, "missing.json"));
       const codeMissing = await runJsonbManifestCli({
         rootDir: REPO_ROOT,
-        outputRel: path.relative(REPO_ROOT, path.join(tempDir, "missing.json")),
+        outputRel: missingRel,
         check: true,
         log: (m) => logs.push(m),
         errorLog: (m) => errors.push(m),
       });
       expect(codeMissing).toBe(1);
       expect(errors.some((e) => e.includes("missing"))).toBe(true);
+
+      const stalePath = path.join(tempDir, "stale.json");
+      fs.writeFileSync(stalePath, '{"stale":true}\n', "utf8");
+      const staleErrors = [];
+      const codeStale = await runJsonbManifestCli({
+        rootDir: REPO_ROOT,
+        outputRel: path.relative(REPO_ROOT, stalePath),
+        check: true,
+        log: (m) => logs.push(m),
+        errorLog: (m) => staleErrors.push(m),
+      });
+      expect(codeStale).toBe(1);
+      expect(staleErrors.some((e) => e.includes("out of date"))).toBe(true);
     });
   });
 });

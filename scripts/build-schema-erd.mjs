@@ -27,19 +27,25 @@ export function buildSchemaErd({
   }
 
   const outputFull = path.join(rootDir, outputDirRel);
-  const binName = process.platform === "win32" ? "liam.cmd" : "liam";
-  const liamBin = path.join(rootDir, "node_modules", ".bin", binName);
-  if (!fs.existsSync(liamBin)) {
-    throw new Error(`Missing @liam-hq/cli binary at ${liamBin}. Run \`pnpm install\` first.`);
+  const liamCliJs = path.join(
+    rootDir,
+    "node_modules",
+    "@liam-hq",
+    "cli",
+    "dist-cli",
+    "bin",
+    "cli.js",
+  );
+  if (!fs.existsSync(liamCliJs)) {
+    throw new Error(`Missing @liam-hq/cli entrypoint at ${liamCliJs}. Run \`pnpm install\` first.`);
   }
 
   execFileSync(
-    liamBin,
-    ["erd", "build", "--format", "postgres", "--input", sqlRel, "--output-dir", outputDirRel],
+    process.execPath,
+    [liamCliJs, "erd", "build", "--format", "postgres", "--input", sqlRel, "--output-dir", outputDirRel],
     {
       cwd: rootDir,
       stdio: "inherit",
-      shell: process.platform === "win32",
     },
   );
 
