@@ -33,7 +33,7 @@ Contracts are designed in this repository, then adopted by qrew1.
 3. **Move on adoption.** Once qrew1 implements it, copy qrew1's file into `qrew1/` and delete the
    proposed one, in one PR ("Re-syncing from qrew1" below).
 
-Nothing in CI compares `qrew1/` with qrew1, so keeping it a faithful copy is up to review.
+`pnpm check:contracts` verifies every file in `qrew1/` against its SHA-256 hash in `qrew1/manifest.json` so accidental hand-edits fail CI immediately; comparing against `qrew1` itself is done during re-sync.
 
 ## Copied from qrew1
 
@@ -330,5 +330,6 @@ Rules the backend applies (the prototype implements them in `src/lib/slugs.ts`,
 3. If qrew1 now ships something from the proposed table, delete the proposed schema (and its file
    once empty) in the same PR, point the
    imports at the copy, and mark the row "Adopted in qrew1 `<commit>`".
-4. Run `pnpm typecheck` and `pnpm test`: the contract tests in `src/mocks/__tests__/` fail when
+4. Update `qrew1/manifest.json` with `pnpm check:contracts -- --update-qrew1`.
+5. Run `pnpm typecheck`, `pnpm check:contracts`, and `pnpm test`: the contract tests in `src/mocks/__tests__/` fail when
    a mock no longer matches.

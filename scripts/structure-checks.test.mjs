@@ -205,11 +205,13 @@ describe("feature AGENTS.md check", () => {
   });
 });
 
-const styles = () =>
+const styles = (extra = {}) =>
   checkGlobalStyles({
     rootDir: tempDir,
     allowedFiles: ["tokens.css"],
     allowedImports: ["../styles/tokens.css"],
+    allowedPlainCssFiles: [],
+    ...extra,
   });
 
 describe("global stylesheet lock", () => {
@@ -219,9 +221,13 @@ describe("global stylesheet lock", () => {
   });
 
   describe("happy paths", () => {
-    it("passes allowlisted files and a CSS Module next to a feature", () => {
+    it("passes allowlisted files and a CSS Module next to a feature or component", () => {
       write("src/features/demo/Foo.module.css", ".foo {}\n");
-      expect(styles()).toEqual([]);
+      write("src/components/demo/Bar.module.css", ".bar {}\n");
+      write("src/features/office-config/office-roles.css", ".legacy {}\n");
+      expect(
+        styles({ allowedPlainCssFiles: ["src/features/office-config/office-roles.css"] }),
+      ).toEqual([]);
     });
 
     it("passes on the repository itself", () => {
@@ -242,6 +248,16 @@ describe("global stylesheet lock", () => {
       write("src/styles/AGENTS.md", "# Shared Styles\n");
       write("src/styles/CLAUDE.md", "See [AGENTS.md](AGENTS.md).\n");
       expect(styles()).toEqual([]);
+    });
+
+    it("exempts src/theme/styles/*.css and detects stale plain feature/component CSS entries", () => {
+      write("src/theme/styles/styles.css", ":root {}\n");
+      expect(styles()).toEqual([]);
+      expect(
+        styles({ allowedPlainCssFiles: ["src/features/office-config/office-roles.css"] }),
+      ).toEqual([
+        expect.stringContaining("src/features/office-config/office-roles.css no longer exists"),
+      ]);
     });
   });
 
@@ -271,6 +287,15 @@ describe("global stylesheet lock", () => {
         expect.stringContaining("tokens.css no longer exists"),
         expect.stringContaining('no longer imports "../styles/tokens.css"'),
       ]);
+    });
+
+    it("fails a new plain CSS file under src/features/ or src/components/", () => {
+      write("src/features/example/foo.css", ".foo {}\n");
+      write("src/components/example/bar.css", ".bar {}\n");
+      const problems = styles();
+      expect(problems).toHaveLength(2);
+      expect(problems[0]).toContain("src/components/example/bar.css");
+      expect(problems[1]).toContain("src/features/example/foo.css");
     });
   });
 });

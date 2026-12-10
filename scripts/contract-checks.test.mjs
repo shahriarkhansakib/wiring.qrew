@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { checkContracts } from "./check-contracts.mjs";
+import { checkContracts, writeQrew1Manifest } from "./check-contracts.mjs";
 
 let tempDir;
 
@@ -13,6 +13,7 @@ function write(rel, content = "export {};\n") {
 }
 
 const check = () => checkContracts({ rootDir: tempDir });
+const qrew1 = (name, text = "export const id = 1;\n") => write(`src/contracts/qrew1/${name}.ts`, text);
 const proposed = (text) => write("src/contracts/proposed/plans.ts", text);
 const handler = (name, text = 'export const h = [http.get("*/api/v1/plans", () => ok())];\n') =>
   write(`src/mocks/handlers/${name}.ts`, text);
@@ -38,6 +39,12 @@ describe("check-contracts", () => {
       expect(check()).toEqual([]);
     });
 
+    it("accepts src/contracts/qrew1/ when it matches the SHA-256 manifest", () => {
+      qrew1("common");
+      writeQrew1Manifest({ rootDir: tempDir });
+      expect(check()).toEqual([]);
+    });
+
     it("passes on the repository itself", () => {
       expect(checkContracts()).toEqual([]);
     });
@@ -59,6 +66,18 @@ describe("check-contracts", () => {
     it("needs no test for the exempt handler files or a helper without routes", () => {
       for (const name of ["controls", "not-found", "index"]) handler(name);
       handler("shared", "// Used by the /api/v1 handlers.\nexport const pageSize = 25;\n");
+      expect(check()).toEqual([]);
+    });
+
+    it("normalizes CRLF and BOM when hashing qrew1 files and passes after re-syncing", () => {
+      qrew1("common", "export const a = 1;\n");
+      writeQrew1Manifest({ rootDir: tempDir });
+      qrew1("common", "\uFEFFexport const a = 1;\r\n");
+      expect(check()).toEqual([]);
+
+      qrew1("common", "export const a = 2;\n");
+      expect(check()).toHaveLength(1);
+      writeQrew1Manifest({ rootDir: tempDir });
       expect(check()).toEqual([]);
     });
   });
@@ -89,6 +108,32 @@ describe("check-contracts", () => {
       expect(problems).toHaveLength(2);
       expect(problems.join("\n")).toContain("src/mocks/__tests__/plans.contract.test.ts");
       expect(problems.join("\n")).toContain("src/mocks/__tests__/offices.contract.test.ts");
+    });
+
+    it("fails when a file in src/contracts/qrew1/ is modified without updating the manifest", () => {
+      qrew1("common", "export const a = 1;\n");
+      writeQrew1Manifest({ rootDir: tempDir });
+      qrew1("common", "export const a = 2;\n");
+      const problems = check();
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toContain("src/contracts/qrew1/common.ts");
+      expect(problems[0]).toContain("src/contracts/AGENTS.md");
+    });
+
+    it("fails on unlisted or deleted qrew1 files and missing or malformed manifest.json", () => {
+      qrew1("common");
+      expect(check()).toEqual([expect.stringContaining("manifest.json is missing")]);
+
+      write("src/contracts/qrew1/manifest.json", "{ bad");
+      expect(check()).toEqual([expect.stringContaining("not valid JSON")]);
+
+      writeQrew1Manifest({ rootDir: tempDir });
+      qrew1("extra");
+      expect(check()).toEqual([expect.stringContaining("src/contracts/qrew1/extra.ts is not recorded")]);
+
+      fs.rmSync(path.join(tempDir, "src/contracts/qrew1/extra.ts"));
+      fs.rmSync(path.join(tempDir, "src/contracts/qrew1/common.ts"));
+      expect(check()).toEqual([expect.stringContaining("src/contracts/qrew1/common.ts is listed")]);
     });
   });
 });
