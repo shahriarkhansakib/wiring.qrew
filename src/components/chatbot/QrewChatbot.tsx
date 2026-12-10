@@ -3,15 +3,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useQrewStore } from "@/components/providers/StoreProvider";
-import { QrewIcon } from "@/components/ui/Icons";
+import { Button } from "@/components/ui";
 import { resolveRoute } from "@/lib/route-resolver";
 import { parseRouteFromPathname } from "@/lib/routes";
 import { resolveChatbotConfig, respondToPrompt } from "./chatbot-config";
-
-interface ChatMessage {
-  role: "user" | "assistant";
-  text: string;
-}
+import { ChatbotPanel, type ChatMessage } from "./ChatbotPanel";
+import styles from "./QrewChatbot.module.css";
 
 interface ChatSessionState {
   open: boolean;
@@ -44,7 +41,6 @@ export function QrewChatbot() {
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
   const messagesRef = useRef<HTMLDivElement | null>(null);
-  const inputRef = useRef<HTMLInputElement | null>(null);
   const draggedRef = useRef(false);
   const timersRef = useRef<Record<string, number>>({});
 
@@ -115,7 +111,7 @@ export function QrewChatbot() {
     if (activeSession.open) {
       const raf = window.requestAnimationFrame(() => {
         positionWindow();
-        inputRef.current?.focus();
+        panelRef.current?.querySelector("input")?.focus();
       });
       return () => window.cancelAnimationFrame(raf);
     }
@@ -130,12 +126,8 @@ export function QrewChatbot() {
   useEffect(() => {
     const onResize = () => {
       if (!config) return;
-      if (launcherPos) {
-        clampLauncher(launcherPos.left, launcherPos.top);
-      }
-      if (activeSession.open) {
-        positionWindow();
-      }
+      if (launcherPos) clampLauncher(launcherPos.left, launcherPos.top);
+      if (activeSession.open) positionWindow();
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
@@ -144,10 +136,10 @@ export function QrewChatbot() {
   if (!config) return null;
 
   const updateSession = (id: string, updater: (prev: ChatSessionState) => ChatSessionState) => {
-    setSessions((prev) => {
-      const current = prev[id] || DEFAULT_SESSION;
-      return { ...prev, [id]: updater(current) };
-    });
+    setSessions((prev) => ({
+      ...prev,
+      [id]: updater(prev[id] || DEFAULT_SESSION),
+    }));
   };
 
   const sendMessage = (rawText: string) => {
@@ -241,20 +233,6 @@ export function QrewChatbot() {
     clampLauncher(left, top);
   };
 
-  const rootStyle: React.CSSProperties | undefined = launcherPos
-    ? { left: `${launcherPos.left}px`, top: `${launcherPos.top}px`, right: "auto", bottom: "auto" }
-    : undefined;
-
-  const windowStyle: React.CSSProperties | undefined = windowPos
-    ? {
-        position: "fixed",
-        left: `${windowPos.left}px`,
-        top: `${windowPos.top}px`,
-        right: "auto",
-        bottom: "auto",
-      }
-    : undefined;
-
   const chatSvg = (
     <svg
       width="22"
@@ -277,14 +255,20 @@ export function QrewChatbot() {
   return (
     <div
       id="qrew-chatbot"
-      className={`qrew-chatbot${activeSession.open ? " is-open" : ""}`}
+      className={`${styles.chatbot}${activeSession.open ? ` ${styles.isOpen}` : ""}`}
       aria-live="polite"
-      style={rootStyle}
+      style={{
+        "--local-left": launcherPos ? `${launcherPos.left}px` : undefined,
+        "--local-top": launcherPos ? `${launcherPos.top}px` : undefined,
+        "--local-right": launcherPos ? "auto" : undefined,
+        "--local-bottom": launcherPos ? "auto" : undefined,
+      }}
     >
-      <button
+      <Button
         ref={buttonRef}
-        type="button"
-        className="qrew-chatbot-button"
+        variant="primary"
+        iconOnly
+        className={styles.launcherButton}
         aria-label={`Open ${config.name}`}
         aria-expanded={activeSession.open}
         title="Drag to move or click to open"
@@ -293,109 +277,24 @@ export function QrewChatbot() {
         onKeyDown={handleKeyDown}
       >
         {chatSvg}
-      </button>
+      </Button>
 
-      <section
-        ref={panelRef}
-        className="qrew-chatbot-window"
-        role="dialog"
-        aria-label={config.name}
-        aria-modal="false"
-        style={windowStyle}
-      >
-        <header className="qrew-chatbot-header">
-          <div className="qrew-chatbot-avatar">{chatSvg}</div>
-          <div className="qrew-chatbot-heading">
-            <span className="qrew-chatbot-name">{config.name}</span>
-            <span className="qrew-chatbot-status">
-              <span className="qrew-chatbot-status-dot" />
-              Online
-            </span>
-          </div>
-          <div className="qrew-chatbot-header-actions">
-            <button
-              type="button"
-              className="qrew-chatbot-icon-btn"
-              aria-label="Close chat"
-              title="Close"
-              onClick={handleClose}
-            >
-              <QrewIcon name="close" />
-            </button>
-          </div>
-        </header>
-
-        <div ref={messagesRef} className="qrew-chatbot-messages" aria-live="polite">
-          {activeSession.messages.length > 0 ? (
-            activeSession.messages.map((message, index) => (
-              <div key={index} className={`qrew-chatbot-message ${message.role}`}>
-                {message.text}
-              </div>
-            ))
-          ) : (
-            <div className="qrew-chatbot-welcome">
-              <div className="qrew-chatbot-message assistant">{config.welcome}</div>
-            </div>
-          )}
-
-          {activeSession.messages.length === 0 ? (
-            <div className="qrew-chatbot-prompts">
-              {config.prompts.map((prompt) => (
-                <button
-                  key={prompt}
-                  type="button"
-                  className="qrew-chatbot-prompt"
-                  onClick={() => sendMessage(prompt)}
-                >
-                  {prompt}
-                </button>
-              ))}
-            </div>
-          ) : null}
-
-          <div className="qrew-chatbot-typing-slot">
-            {activeSession.typing ? (
-              <div className="qrew-chatbot-typing" aria-label="Assistant is typing">
-                <span />
-                <span />
-                <span />
-              </div>
-            ) : null}
-          </div>
-        </div>
-
-        <footer className="qrew-chatbot-footer">
-          <button
-            type="button"
-            className="qrew-chatbot-clear"
-            onClick={handleClear}
-          >
-            Clear conversation
-          </button>
-          <form
-            className="qrew-chatbot-form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              sendMessage(inputValue);
-            }}
-          >
-            <input
-              ref={inputRef}
-              className="qrew-chatbot-input"
-              type="text"
-              maxLength={500}
-              autoComplete="off"
-              aria-label={`Message ${config.name}`}
-              placeholder="Ask a question"
-              value={inputValue}
-              onChange={(event) => setInputValue(event.target.value)}
-            />
-            <button type="submit" className="qrew-chatbot-send" aria-label="Send message">
-              <QrewIcon name="arrowRight" />
-            </button>
-          </form>
-        </footer>
-      </section>
+      <ChatbotPanel
+        panelRef={panelRef}
+        messagesRef={messagesRef}
+        name={config.name}
+        welcome={config.welcome}
+        prompts={config.prompts}
+        messages={activeSession.messages}
+        typing={activeSession.typing}
+        inputValue={inputValue}
+        windowPos={windowPos}
+        chatSvg={chatSvg}
+        onInputChange={setInputValue}
+        onSendMessage={sendMessage}
+        onClear={handleClear}
+        onClose={handleClose}
+      />
     </div>
   );
 }

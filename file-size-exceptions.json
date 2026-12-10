@@ -1,19 +1,4 @@
 {
-  "src/components/chatbot/QrewChatbot.tsx": {
-    "ceiling": 450,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/components/shell/Sidebar.tsx": {
-    "ceiling": 550,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/components/ui/Icons.tsx": {
-    "ceiling": 550,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
   "src/features/office-config/FileDetailsGrid.tsx": {
     "ceiling": 1900,
     "reason": "legacy: split in its refactor issue",

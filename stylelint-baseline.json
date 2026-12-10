@@ -1,4 +1,8 @@
 {
+  "src/components/chatbot/QrewChatbot.module.css": {
+    "qrew/known-tokens": 17,
+    "scale-unlimited/declaration-strict-value": 4
+  },
   "src/components/theme/ThemeBuilder.module.css": {
     "qrew/known-tokens": 14,
     "scale-unlimited/declaration-strict-value": 1
@@ -22,13 +26,6 @@
   },
   "src/features/super-admin/SuperAdminThemeSettingsView.module.css": {
     "qrew/known-tokens": 2
-  },
-  "src/styles/chatbot.css": {
-    "color-no-hex": 4,
-    "declaration-property-value-disallowed-list": 4,
-    "qrew/known-tokens": 1,
-    "qrew/no-ad-hoc-tokens": 1,
-    "scale-unlimited/declaration-strict-value": 36
   },
   "src/styles/components.css": {
     "color-no-hex": 23,

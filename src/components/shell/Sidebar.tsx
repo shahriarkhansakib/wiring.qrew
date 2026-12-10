@@ -3,65 +3,18 @@
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button, QrewIcon } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { routes } from "@/lib/routes";
 import type { SidebarConfig, WorkspaceRuntimeContext } from "@/lib/workspace-config";
+import { sidebarCollapsedController } from "./sidebar-collapsed-store";
+import { SidebarFooterSection, SidebarNavSection } from "./SidebarNavSection";
 import { SidebarContextPicker, SidebarIdentityCard } from "./SidebarPanels";
 import styles from "./Sidebar.module.css";
 
-const SIDEBAR_COLLAPSED_KEY = "qrew_sidebar_collapsed";
 const SIDEBAR_WIDTH_KEY = "qrew_sidebar_width";
-
-class SidebarCollapsedController {
-  private listeners = new Set<() => void>();
-  private collapsed = false;
-  private hydrated = false;
-
-  subscribe = (listener: () => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  getServerSnapshot = () => false;
-
-  getSnapshot = () => {
-    if (typeof window !== "undefined" && !this.hydrated) {
-      this.hydrated = true;
-      try {
-        this.collapsed = window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "true";
-      } catch {
-        this.collapsed = false;
-      }
-    }
-    return this.collapsed;
-  };
-
-  setCollapsed = (next: boolean | ((prev: boolean) => boolean)) => {
-    const prev = this.getSnapshot();
-    const resolved = typeof next === "function" ? next(prev) : next;
-    if (resolved === prev) return;
-    this.collapsed = resolved;
-    if (typeof window !== "undefined") {
-      try {
-        window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(resolved));
-      } catch {}
-      if (resolved) {
-        document.documentElement.setAttribute("data-sidebar-collapsed", "true");
-      } else {
-        document.documentElement.removeAttribute("data-sidebar-collapsed");
-      }
-    }
-    this.listeners.forEach((l) => l());
-  };
-}
-
-const sidebarCollapsedController = new SidebarCollapsedController();
 
 export function Sidebar({
   config,
@@ -386,99 +339,22 @@ export function Sidebar({
         />
       ) : null}
 
-      <nav className={styles.sidebarNav} id="sidebar-nav" onScroll={clearCollapsedTooltip}>
-        <div className={styles.navSection}>
-          {config.items.map((item) => {
-            const itemTooltip = item.badge !== undefined ? `${item.label} (${item.badge})` : item.label;
-            return (
-              <React.Fragment key={item.href}>
-                {item.dividerBefore ? <div className={styles.navDivider} /> : null}
-                <Link
-                  href={item.href}
-                  prefetch={true}
-                  className={`${styles.navItem}${item.active ? ` ${styles.active}` : ""}`}
-                  title={isCollapsedRail ? undefined : item.label}
-                  aria-label={item.label}
-                  onClick={onCloseMobile}
-                  onMouseEnter={(e) => showCollapsedTooltip(e, itemTooltip)}
-                  onMouseLeave={clearCollapsedTooltip}
-                  onFocus={(e) => showCollapsedTooltip(e, itemTooltip)}
-                  onBlur={clearCollapsedTooltip}
-                >
-                  <span className={styles.navIcon}>
-                    <QrewIcon name={item.icon} />
-                  </span>
-                  <span className={styles.navLabel}>{item.label}</span>
-                  {item.badge !== undefined ? (
-                    <span className={styles.navBadge}>{item.badge}</span>
-                  ) : null}
-                </Link>
-              </React.Fragment>
-            );
-          })}
-        </div>
-      </nav>
+      <SidebarNavSection
+        items={config.items}
+        isCollapsedRail={isCollapsedRail}
+        onCloseMobile={onCloseMobile}
+        onShowTooltip={showCollapsedTooltip}
+        onClearTooltip={clearCollapsedTooltip}
+      />
 
-      <div
-        className={`${styles.sidebarFooter}${config.userFooter ? ` ${styles.sidebarFooterUser}` : ""}${config.footerAction || config.userFooter ? "" : ` ${styles.sidebarFooterHidden}`}`}
-        id="sidebar-footer"
-      >
-        {config.userFooter ? (
-          <div
-            className={styles.sidebarUserFooter}
-            tabIndex={isCollapsedRail ? 0 : undefined}
-            onMouseEnter={(e) =>
-              showCollapsedTooltip(
-                e,
-                `${config.userFooter!.name} — ${config.userFooter!.subtitle}`
-              )
-            }
-            onMouseLeave={clearCollapsedTooltip}
-            onFocus={(e) =>
-              showCollapsedTooltip(
-                e,
-                `${config.userFooter!.name} — ${config.userFooter!.subtitle}`
-              )
-            }
-            onBlur={clearCollapsedTooltip}
-          >
-            <div className={styles.sidebarUserAvatar} aria-hidden="true">
-              {config.userFooter.initials}
-            </div>
-            <div className={styles.sidebarUserMeta}>
-              <strong className={styles.sidebarUserName}>{config.userFooter.name}</strong>
-              <span className={styles.sidebarUserSub}>{config.userFooter.subtitle}</span>
-            </div>
-          </div>
-        ) : config.footerAction ? (
-          <Link
-            href={config.footerAction.href}
-            prefetch={true}
-            className={styles.footerActionLink}
-            title={isCollapsedRail ? undefined : config.footerAction.tooltip}
-            onClick={handleFooterClick}
-            onMouseEnter={(e) =>
-              showCollapsedTooltip(
-                e,
-                config.footerAction!.tooltip || config.footerAction!.label
-              )
-            }
-            onMouseLeave={clearCollapsedTooltip}
-            onFocus={(e) =>
-              showCollapsedTooltip(
-                e,
-                config.footerAction!.tooltip || config.footerAction!.label
-              )
-            }
-            onBlur={clearCollapsedTooltip}
-          >
-            <span className={styles.footerActionIcon}>
-              <QrewIcon name={config.footerAction.icon} />
-            </span>
-            <span className={styles.footerActionLabel}>{config.footerAction.label}</span>
-          </Link>
-        ) : null}
-      </div>
+      <SidebarFooterSection
+        userFooter={config.userFooter}
+        footerAction={config.footerAction}
+        isCollapsedRail={isCollapsedRail}
+        onFooterClick={handleFooterClick}
+        onShowTooltip={showCollapsedTooltip}
+        onClearTooltip={clearCollapsedTooltip}
+      />
 
       {isCollapsedRail && collapsedTooltip && typeof document !== "undefined"
         ? createPortal(
