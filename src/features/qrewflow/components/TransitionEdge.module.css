@@ -3,6 +3,54 @@
   stroke-width: var(--local-edge-width, 2);
 }
 
+.markerPath {
+  pointer-events: none;
+}
+
 .edgeLabelButton {
-  transform: translate(-50%, -50%) translate(var(--local-tx, 0px), var(--local-ty, 0px));
+  position: absolute;
+  z-index: var(--z-dropdown);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  height: auto;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-lh);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+  transform: translate(-50%, -50%) translate(var(--local-tx, 0), var(--local-ty, 0));
+  transition: opacity var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.edgeLabelButton:hover:not(:disabled) {
+  border-color: var(--accent-border);
+  background: var(--bg-surface);
+  color: var(--text-link);
+}
+
+.edgeLabelSelected,
+.edgeLabelSelected:hover:not(:disabled) {
+  border-color: var(--accent-border);
+  background: var(--accent-subtle);
+  color: var(--text-link);
+}
+
+.edgeLabelVisible {
+  pointer-events: auto;
+  opacity: 1;
+}
+
+.edgeLabelHidden {
+  pointer-events: none;
+  opacity: 0;
+}
+
+.lockIcon {
+  color: var(--text-muted);
 }

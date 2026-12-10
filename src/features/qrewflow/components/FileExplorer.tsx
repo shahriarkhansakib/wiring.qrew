@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Input } from "@/components/ui";
-import styles from "./FileExplorer.module.css";
 import {
   ChevronDown,
   ChevronRight,
@@ -18,6 +17,7 @@ import {
   Workflow,
 } from "lucide-react";
 import type { WorkflowFile, WorkflowFolder } from "@/features/qrewflow/types/workflow";
+import styles from "./FileExplorer.module.css";
 
 interface FileExplorerProps {
   folders: WorkflowFolder[];
@@ -48,7 +48,9 @@ export default function FileExplorer({
 }: FileExplorerProps) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(folders.map((folder) => folder.id)));
+  const [expanded, setExpanded] = useState<Set<string>>(
+    () => new Set(folders.map((folder) => folder.id)),
+  );
   const menuRef = useRef<HTMLDivElement>(null);
   const normalizedQuery = query.trim().toLowerCase();
   const visibleWorkflowIds = useMemo(
@@ -65,7 +67,11 @@ export default function FileExplorer({
     const visible = new Set<string>();
     folders.forEach((folder) => {
       if (folder.name.toLowerCase().includes(normalizedQuery)) visible.add(folder.id);
-      if (workflows.some((workflow) => workflow.folderId === folder.id && visibleWorkflowIds.has(workflow.id))) {
+      if (
+        workflows.some(
+          (workflow) => workflow.folderId === folder.id && visibleWorkflowIds.has(workflow.id),
+        )
+      ) {
         visible.add(folder.id);
         let parent = folders.find((item) => item.id === folder.parentId);
         while (parent) {
@@ -85,7 +91,9 @@ export default function FileExplorer({
   useEffect(() => {
     if (!open) return;
     const closeOnOutsideClick = (event: PointerEvent) => {
-      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) setOpen(false);
+      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) {
+        setOpen(false);
+      }
     };
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
@@ -119,108 +127,124 @@ export default function FileExplorer({
     return (
       <div key={folder.id}>
         <div
-          className={`${styles.treeRow} group flex h-8 items-center gap-1 rounded-md pr-1 hover:bg-slate-100/80`}
+          className={styles.treeRow}
           style={{ "--local-pl": `${depth * 14 + 4}px` }}
         >
-          <Button variant="ghost" size="sm"
+          <Button
+            variant="ghost"
+            size="sm"
             type="button"
-            className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+            className={styles.treeButton}
             onClick={() => toggleFolder(folder.id)}
           >
-            {isExpanded ? <ChevronDown size={13} className="shrink-0 text-slate-400" /> : <ChevronRight size={13} className="shrink-0 text-slate-400" />}
-            <FolderIcon size={14} className="shrink-0 text-amber-500" />
-            <span className="truncate text-[11px] font-semibold text-slate-700">{folder.name}</span>
+            {isExpanded ? (
+              <ChevronDown size={13} className={styles.chevronIcon} />
+            ) : (
+              <ChevronRight size={13} className={styles.chevronIcon} />
+            )}
+            <FolderIcon size={14} className={styles.folderIcon} />
+            <span className={styles.folderName}>{folder.name}</span>
           </Button>
-          <Button variant="ghost" size="sm"
-            type="button"
-            title="Create folder inside"
-            className="hidden rounded p-1 text-slate-400 hover:bg-white hover:text-blue-600 group-hover:block"
-            onClick={() => {
-              const name = askName("New folder name");
-              if (name) onCreateFolder(name, folder.id);
-            }}
-          >
-            <Plus size={12} />
-          </Button>
-          <Button variant="ghost" size="sm"
-            type="button"
-            title="Create workflow in folder"
-            className="hidden rounded p-1 text-slate-400 hover:bg-white hover:text-blue-600 group-hover:block"
-            onClick={() => {
-              const name = askName("New workflow name");
-              if (name) onCreateWorkflow(name, folder.id);
-            }}
-          >
-            <FileJson2 size={12} />
-          </Button>
-          <Button variant="ghost" size="sm"
-            type="button"
-            title="Folder actions"
-            className="hidden rounded p-1 text-slate-400 hover:bg-white hover:text-slate-700 group-hover:block"
-            onClick={() => {
-              const action = window.prompt("Folder action: rename or delete", "rename");
-              if (action?.toLowerCase() === "rename") {
-                const name = askName("Rename folder", folder.name);
-                if (name) onRenameFolder(folder.id, name);
-              } else if (action?.toLowerCase() === "delete") {
-                onDeleteFolder(folder.id);
-              }
-            }}
-          >
-            <MoreHorizontal size={13} />
-          </Button>
+          <div className={styles.rowActions}>
+            <Button
+              variant="ghost" size="sm" iconOnly type="button"
+              title="Create folder inside" aria-label="Create folder inside"
+              className={`${styles.rowAction} ${styles.rowActionAccent}`}
+              onClick={() => {
+                const name = askName("New folder name");
+                if (name) onCreateFolder(name, folder.id);
+              }}
+            >
+              <Plus size={12} />
+            </Button>
+            <Button
+              variant="ghost" size="sm" iconOnly type="button"
+              title="Create workflow in folder" aria-label="Create workflow in folder"
+              className={`${styles.rowAction} ${styles.rowActionAccent}`}
+              onClick={() => {
+                const name = askName("New workflow name");
+                if (name) onCreateWorkflow(name, folder.id);
+              }}
+            >
+              <FileJson2 size={12} />
+            </Button>
+            <Button
+              variant="ghost" size="sm" iconOnly type="button"
+              title="Folder actions" aria-label="Folder actions"
+              className={styles.rowAction}
+              onClick={() => {
+                const action = window.prompt("Folder action: rename or delete", "rename");
+                if (action?.toLowerCase() === "rename") {
+                  const name = askName("Rename folder", folder.name);
+                  if (name) onRenameFolder(folder.id, name);
+                } else if (action?.toLowerCase() === "delete") {
+                  onDeleteFolder(folder.id);
+                }
+              }}
+            >
+              <MoreHorizontal size={13} />
+            </Button>
+          </div>
         </div>
         {isExpanded && (
           <div>
-            {folderWorkflows.map((workflow) => (
-              <div
-                key={workflow.id}
-                className={`${styles.treeRow} group flex h-8 items-center gap-1 rounded-md pr-1 ${activeWorkflowId === workflow.id ? "bg-blue-50 text-blue-700" : "hover:bg-slate-100/80"}`}
-                style={{ "--local-pl": `${(depth + 1) * 14 + 17}px` }}
-              >
-                <Button variant="ghost" size="sm"
-                  type="button"
-                  className="flex min-w-0 flex-1 items-center gap-2 text-left"
-                  onClick={() => {
-                    onSelectWorkflow(workflow.id);
-                    setOpen(false);
-                  }}
+            {folderWorkflows.map((workflow) => {
+              const isActive = activeWorkflowId === workflow.id;
+              return (
+                <div
+                  key={workflow.id}
+                  className={`${styles.treeRow} ${isActive ? styles.treeRowActive : ""}`}
+                  style={{ "--local-pl": `${(depth + 1) * 14 + 17}px` }}
                 >
-                  <FileJson2 size={13} className={activeWorkflowId === workflow.id ? "shrink-0 text-blue-500" : "shrink-0 text-slate-400"} />
-                  <span className="truncate text-[11px] font-medium">{workflow.name}</span>
-                  {workflow.published && <span className="ml-auto mr-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />}
-                </Button>
-                <div className="hidden items-center gap-0.5 group-hover:flex">
-                  <Button variant="ghost" size="sm"
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     type="button"
-                    title="Rename workflow"
-                    className="rounded p-1 text-slate-400 hover:bg-white hover:text-blue-600"
+                    className={styles.treeButton}
                     onClick={() => {
-                      const name = askName("Rename workflow", workflow.name);
-                      if (name) onRenameWorkflow(workflow.id, name);
+                      onSelectWorkflow(workflow.id);
+                      setOpen(false);
                     }}
                   >
-                    <Pencil size={11} />
+                    <FileJson2
+                      size={13}
+                      className={isActive ? styles.fileIconActive : styles.fileIcon}
+                    />
+                    <span className={styles.fileName}>{workflow.name}</span>
+                    {workflow.published && <span className={styles.publishedDot} />}
                   </Button>
-                  <Button variant="ghost" size="sm"
-                    type="button"
-                    title="Duplicate workflow"
-                    className="rounded p-1 text-slate-400 hover:bg-white hover:text-blue-600"
-                    onClick={() => onDuplicateWorkflow(workflow.id)}
-                  >
-                    <Copy size={11} />
-                  </Button>
-                  <Button variant="ghost" size="sm"
-                    type="button"
-                    title="Delete workflow"
-                    className="rounded p-1 text-slate-400 hover:bg-white hover:text-rose-600"
-                    onClick={() => onDeleteWorkflow(workflow.id)}
-                  >
-                    <Trash2 size={11} />
-                  </Button>
+                  <div className={styles.rowActions}>
+                    <Button
+                      variant="ghost" size="sm" iconOnly type="button"
+                      title="Rename workflow" aria-label={`Rename ${workflow.name}`}
+                      className={`${styles.rowAction} ${styles.rowActionAccent}`}
+                      onClick={() => {
+                        const name = askName("Rename workflow", workflow.name);
+                        if (name) onRenameWorkflow(workflow.id, name);
+                      }}
+                    >
+                      <Pencil size={11} />
+                    </Button>
+                    <Button
+                      variant="ghost" size="sm" iconOnly type="button"
+                      title="Duplicate workflow" aria-label={`Duplicate ${workflow.name}`}
+                      className={`${styles.rowAction} ${styles.rowActionAccent}`}
+                      onClick={() => onDuplicateWorkflow(workflow.id)}
+                    >
+                      <Copy size={11} />
+                    </Button>
+                    <Button
+                      variant="ghost" size="sm" iconOnly type="button"
+                      title="Delete workflow" aria-label={`Delete ${workflow.name}`}
+                      className={`${styles.rowAction} ${styles.rowActionDanger}`}
+                      onClick={() => onDeleteWorkflow(workflow.id)}
+                    >
+                      <Trash2 size={11} />
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
             {children.map((child) => renderFolder(child, depth + 1))}
           </div>
         )}
@@ -229,17 +253,22 @@ export default function FileExplorer({
   };
 
   return (
-    <div ref={menuRef} className="relative">
-      <Button variant="ghost" size="sm"
+    <div ref={menuRef} className={styles.wrapper}>
+      <Button
+        variant="secondary"
+        size="sm"
         type="button"
         aria-expanded={open}
         aria-controls="workflow-files-menu"
         onClick={() => setOpen((current) => !current)}
-        className="flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 text-[10px] font-semibold text-slate-600 shadow-sm transition hover:border-blue-200 hover:text-blue-700"
+        className={styles.trigger}
       >
         <FolderOpen size={13} />
         Files
-        <ChevronDown size={12} className={`transition-transform ${open ? "rotate-180" : ""}`} />
+        <ChevronDown
+          size={12}
+          className={`${styles.triggerChevron} ${open ? styles.triggerChevronOpen : ""}`}
+        />
       </Button>
 
       {open && (
@@ -247,18 +276,22 @@ export default function FileExplorer({
           id="workflow-files-menu"
           role="dialog"
           aria-label="Workflow files and folders"
-          className="absolute left-0 top-full z-50 mt-2 flex max-h-[70vh] w-[360px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
+          className={styles.popover}
         >
-          <div className="flex h-[48px] shrink-0 items-center justify-between border-b border-slate-100 px-4">
-            <div className="flex items-center gap-2">
-              <Workflow size={15} className="text-blue-600" />
-              <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">Workspace files</span>
+          <div className={styles.popoverHeader}>
+            <div className={styles.headerTitleWrap}>
+              <Workflow size={15} className={styles.headerIcon} />
+              <span className={styles.headerTitle}>Workspace files</span>
             </div>
-            <div className="flex items-center gap-1">
-              <Button variant="ghost" size="sm"
+            <div className={styles.headerActions}>
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
                 type="button"
                 title="Create new folder"
-                className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                aria-label="Create new folder"
+                className={styles.iconAction}
                 onClick={() => {
                   const name = askName("New folder name");
                   if (name) onCreateFolder(name, null);
@@ -266,10 +299,14 @@ export default function FileExplorer({
               >
                 <Folder size={14} />
               </Button>
-              <Button variant="ghost" size="sm"
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
                 type="button"
                 title="Create new workflow file"
-                className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-blue-600"
+                aria-label="Create new workflow file"
+                className={`${styles.iconAction} ${styles.iconActionAccent}`}
                 onClick={() => {
                   const folderId = folders[0]?.id;
                   if (!folderId) return;
@@ -282,54 +319,66 @@ export default function FileExplorer({
             </div>
           </div>
 
-          <div className="shrink-0 px-3 pt-3">
-            <label className="flex h-8 items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 focus-within:border-blue-300 focus-within:bg-white">
-              <Search size={13} className="text-slate-400" />
+          <div className={styles.searchWrap}>
+            <label className={styles.searchBox}>
+              <Search size={13} className={styles.searchIcon} />
               <Input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search workflows..."
-                className="min-w-0 flex-1 bg-transparent text-[11px] text-slate-700 outline-none placeholder:text-slate-400"
+                className={styles.searchInput}
               />
               {query && (
-                <Button variant="ghost" size="sm" type="button" onClick={() => setQuery("")} className="text-[10px] text-slate-400 hover:text-slate-700">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  onClick={() => setQuery("")}
+                  className={styles.clearButton}
+                >
                   Clear
                 </Button>
               )}
             </label>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 pt-4">
-            <div className="mb-2 flex items-center justify-between px-2">
-              <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">Workspace</span>
-              <Button variant="ghost" size="sm"
+          <div className={styles.treeScroll}>
+            <div className={styles.sectionBar}>
+              <span className={styles.sectionLabel}>Workspace</span>
+              <Button
+                variant="ghost"
+                size="sm"
                 type="button"
                 onClick={() => {
                   const name = askName("New workflow name");
                   const folderId = folders[0]?.id;
                   if (name && folderId) onCreateWorkflow(name, folderId);
                 }}
-                className="text-[10px] font-medium text-blue-600 hover:text-blue-700"
+                className={styles.newFlowButton}
               >
                 New flow
               </Button>
             </div>
-            {folders.filter((folder) => folder.parentId === null).map((folder) => renderFolder(folder))}
+            {folders
+              .filter((folder) => folder.parentId === null)
+              .map((folder) => renderFolder(folder))}
             {folders.length === 0 && (
-              <div className="px-3 py-8 text-center text-[11px] text-slate-400">
-                <Folder size={18} className="mx-auto mb-2 text-slate-300" />
+              <div className={styles.emptyFolders}>
+                <Folder size={18} className={styles.emptyFolderIcon} />
                 No folders yet
               </div>
             )}
           </div>
 
-          <div className="shrink-0 border-t border-slate-100 p-3">
-            <div className="rounded-lg bg-slate-50 px-3 py-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-semibold text-slate-600">Workspace storage</span>
-                <span className="text-[9px] font-medium text-emerald-600">Synced locally</span>
+          <div className={styles.storageFooter}>
+            <div className={styles.storageCard}>
+              <div className={styles.storageHeader}>
+                <span className={styles.storageTitle}>Workspace storage</span>
+                <span className={styles.syncedBadge}>Synced locally</span>
               </div>
-              <p className="mt-1 text-[9px] leading-4 text-slate-400">{workflows.length} workflow files · Browser storage</p>
+              <p className={styles.storageMeta}>
+                {workflows.length} workflow files · Browser storage
+              </p>
             </div>
           </div>
         </div>

@@ -1,3 +1,20 @@
+.stateNode {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 220px;
+  min-height: 56px;
+  padding: var(--space-3) var(--space-4);
+  border-width: 2px;
+  border-style: solid;
+  border-radius: var(--radius-lg);
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+  transition:
+    box-shadow var(--motion-duration-fast) var(--motion-ease-standard),
+    border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
 .stateNode[data-state-type="initial"] {
   border-color: var(--status-success-border);
   background-color: var(--status-success-bg);
@@ -18,4 +35,45 @@
 
 .stateNode[data-selected="true"] {
   border-width: 4px;
+  box-shadow: var(--shadow-md);
+}
+
+.label {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: currentColor;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-lh);
+  font-weight: var(--weight-medium);
+}
+
+.stateNode[data-selected="true"] .label {
+  font-weight: var(--weight-bold);
+}
+
+.stateNode .handle {
+  width: var(--space-3);
+  height: var(--space-3);
+  border: 2px solid var(--bg-surface);
+}
+
+.stateNode .handleInitial {
+  background-color: var(--status-success);
+}
+
+.stateNode .handleIntermediate {
+  background-color: var(--status-info);
+}
+
+.stateNode .handleFinal {
+  background-color: var(--accent-default);
+}
+
+.stateNode .handle.handlePending {
+  width: var(--space-4);
+  height: var(--space-4);
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
 }
