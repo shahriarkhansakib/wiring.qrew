@@ -1,13 +1,18 @@
 import { HttpResponse, http } from "msw";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { apiFetch } from "../client";
+import { apiFetch, setOnUnauthorized } from "../client";
 import { ApiError, CLIENT_ERROR_CODES } from "../errors";
 import { shouldRetry } from "../query-client";
 import { server } from "@/mocks/node";
 import { TEST_API_BASE_URL, setupMockApi } from "@/mocks/__tests__/helpers";
 
 setupMockApi();
+
+afterEach(() => {
+  setOnUnauthorized(null);
+  vi.restoreAllMocks();
+});
 
 const PingSchema = z.object({ ok: z.literal(true) });
 
@@ -70,6 +75,57 @@ describe("apiFetch", () => {
         requestId: "req_1",
       });
     });
+
+    it("sends credentials: include on fetch requests", async () => {
+      respondWith(() => HttpResponse.json({ ok: true }));
+      const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+      await apiFetch("/test/ping", { schema: PingSchema });
+
+      expect(fetchSpy).toHaveBeenCalledWith(
+        `${TEST_API_BASE_URL}/test/ping`,
+        expect.objectContaining({ credentials: "include" })
+      );
+    });
+
+    it("invokes onUnauthorized with typed ApiError on 401 and supports unsubscribe", async () => {
+      const listener = vi.fn();
+      const unsubscribe = setOnUnauthorized(listener);
+
+      respondWith(() =>
+        HttpResponse.json(
+          {
+            error: {
+              code: "UNAUTHORIZED",
+              message: "Session expired",
+              requestId: "req_401",
+            },
+          },
+          { status: 401 }
+        )
+      );
+
+      await expect(apiFetch("/test/ping", { schema: PingSchema })).rejects.toMatchObject({
+        name: "ApiError",
+        status: 401,
+        code: "UNAUTHORIZED",
+        message: "Session expired",
+        requestId: "req_401",
+      });
+
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(listener.mock.calls[0]?.[0]).toBeInstanceOf(ApiError);
+      expect(listener.mock.calls[0]?.[0]).toMatchObject({
+        status: 401,
+        code: "UNAUTHORIZED",
+      });
+
+      unsubscribe();
+      await expect(apiFetch("/test/ping", { schema: PingSchema })).rejects.toMatchObject({
+        status: 401,
+      });
+      expect(listener).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe("edge cases", () => {
@@ -87,6 +143,42 @@ describe("apiFetch", () => {
       expect(shouldRetry(1, network)).toBe(false);
       expect(shouldRetry(0, server500)).toBe(false);
       expect(shouldRetry(0, new Error("plain"))).toBe(false);
+    });
+
+    it("does not invoke onUnauthorized for non-401 error responses", async () => {
+      const listener = vi.fn();
+      setOnUnauthorized(listener);
+
+      respondWith(() =>
+        HttpResponse.json(
+          { error: { code: "FORBIDDEN", message: "Nope", requestId: "req_403" } },
+          { status: 403 }
+        )
+      );
+
+      await expect(apiFetch("/test/ping", { schema: PingSchema })).rejects.toMatchObject({
+        status: 403,
+        code: "FORBIDDEN",
+      });
+      expect(listener).not.toHaveBeenCalled();
+    });
+
+    it("still rejects with ApiError even if the onUnauthorized listener throws", async () => {
+      setOnUnauthorized(() => {
+        throw new Error("listener crashed");
+      });
+      respondWith(() =>
+        HttpResponse.json(
+          { error: { code: "UNAUTHORIZED", message: "Expired", requestId: "req_401_throw" } },
+          { status: 401 }
+        )
+      );
+
+      await expect(apiFetch("/test/ping", { schema: PingSchema })).rejects.toMatchObject({
+        name: "ApiError",
+        status: 401,
+        code: "UNAUTHORIZED",
+      });
     });
   });
 
@@ -124,6 +216,40 @@ describe("apiFetch", () => {
       respondWith(() => HttpResponse.json({ message: "nope" }, { status: 502 }));
       await expect(apiFetch("/test/ping", { schema: PingSchema })).rejects.toMatchObject({
         status: 502,
+        code: CLIENT_ERROR_CODES.invalidResponse,
+      });
+    });
+
+    it("rejects with INVALID_RESPONSE and triggers onUnauthorized on malformed 401 JSON", async () => {
+      const listener = vi.fn();
+      setOnUnauthorized(listener);
+      respondWith(() => HttpResponse.json({ message: "bad session" }, { status: 401 }));
+
+      await expect(apiFetch("/test/ping", { schema: PingSchema })).rejects.toMatchObject({
+        name: "ApiError",
+        status: 401,
+        code: CLIENT_ERROR_CODES.invalidResponse,
+      });
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(listener.mock.calls[0]?.[0]).toMatchObject({
+        status: 401,
+        code: CLIENT_ERROR_CODES.invalidResponse,
+      });
+    });
+
+    it("rejects with INVALID_RESPONSE and triggers onUnauthorized on non-JSON 401 body", async () => {
+      const listener = vi.fn();
+      setOnUnauthorized(listener);
+      respondWith(() => new HttpResponse("<html>Unauthorized</html>", { status: 401 }));
+
+      await expect(apiFetch("/test/ping", { schema: PingSchema })).rejects.toMatchObject({
+        name: "ApiError",
+        status: 401,
+        code: CLIENT_ERROR_CODES.invalidResponse,
+      });
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(listener.mock.calls[0]?.[0]).toMatchObject({
+        status: 401,
         code: CLIENT_ERROR_CODES.invalidResponse,
       });
     });

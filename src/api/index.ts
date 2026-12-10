@@ -1,6 +1,7 @@
 // Screens import from here: hooks, ApiError and query keys. Endpoint functions are exported
 // for non-React callers and tests; screens should prefer the hooks.
-export { API_MODE, type ApiMode } from "./config";
+export { API_MODE, HTTP_PASSTHROUGH_PREFIXES, type ApiMode } from "./config";
+export { setOnUnauthorized, type UnauthorizedHandler } from "./client";
 export { api } from "./endpoints";
 export { ApiError, isApiError, CLIENT_ERROR_CODES, type ApiErrorDetail } from "./errors";
 export { queryKeys, officeKeys } from "./query-keys";
