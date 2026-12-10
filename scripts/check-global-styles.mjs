@@ -44,7 +44,6 @@ export const ALLOWED_GLOBAL_IMPORTS = [
 
 export const ALLOWED_PLAIN_CSS_FILES = [
   "src/components/theme/theme-studio.css",
-  "src/features/qrewflow/qrewflow.css",
   "src/features/ui-components/table/table-folders.css",
   "src/features/ui-components/table/table-modals.css",
   "src/features/ui-components/table/table-nested.css",
@@ -118,7 +117,7 @@ export function checkGlobalStyles({
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const problems = checkGlobalStyles();
   if (problems.length > 0) {
-    console.error(problems.map((problem) => `âœ— ${problem}`).join("\n"));
+    console.error(problems.map((problem) => `✗ ${problem}`).join("\n"));
     process.exit(1);
   }
 }
