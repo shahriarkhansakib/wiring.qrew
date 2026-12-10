@@ -4,23 +4,8 @@
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
-  "src/components/providers/QrewThemeProvider.tsx": {
-    "ceiling": 900,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
   "src/components/shell/Sidebar.tsx": {
     "ceiling": 550,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/components/theme/ThemeCustomizer.tsx": {
-    "ceiling": 2150,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/components/theme/theme-studio.css": {
-    "ceiling": 700,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
