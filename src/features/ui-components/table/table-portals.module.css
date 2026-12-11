@@ -1,0 +1,262 @@
+/* ==========================================================================
+   UI Components Table: Floating Sort/Filter Portals & Details Modal Content
+   ========================================================================== */
+
+.sortMenu {
+  display: none;
+  position: fixed;
+  top: var(--local-menu-top, auto);
+  bottom: var(--local-menu-bottom, auto);
+  left: var(--local-menu-left, auto);
+  right: var(--local-menu-right, auto);
+  width: 312px;
+  min-width: var(--local-menu-min-width, 312px);
+  max-width: calc(100vw - var(--space-6));
+  max-height: 440px;
+  overflow-y: auto;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: var(--space-1-5);
+  box-shadow: var(--shadow-lg);
+  z-index: var(--z-popover);
+}
+
+.sortMenu:not(.colFilterMenu) {
+  height: 266px;
+}
+
+.sortMenuOpen {
+  display: block;
+}
+
+.sortMenu:not(.colFilterMenu).sortMenuOpen {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.colFilterMenu {
+  width: auto;
+  min-width: var(--local-menu-min-width, 195px);
+  height: auto;
+  max-height: 280px;
+}
+
+.colFilterHeader {
+  font-size: var(--type-label-size);
+  font-weight: var(--weight-bold);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: var(--space-1-5) var(--space-2-5);
+}
+
+.colFilterEmpty {
+  padding: var(--space-2-5) var(--space-3);
+  font-size: var(--type-sm-size);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.sortMenuRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  min-height: 36px;
+  border-radius: var(--radius-sm);
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.sortMenuRow:hover {
+  background-color: var(--bg-subtle);
+}
+
+.sortRowLabel {
+  font-size: var(--type-table-size);
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.sortMenuRowActive .sortRowLabel {
+  font-weight: var(--weight-semibold);
+  color: var(--text-link);
+}
+
+.sortRowActions {
+  display: grid;
+  grid-template-columns: repeat(2, 92px);
+  align-items: center;
+  gap: var(--space-1-5);
+  flex-shrink: 0;
+}
+
+.sortDirBtn:global(.qrew-ui-btn) {
+  width: 100%;
+  height: 26px;
+  border: 1px solid var(--border-default);
+  background-color: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: var(--type-label-size);
+  font-weight: var(--weight-medium);
+  padding: 0 var(--space-1-5);
+  border-radius: var(--radius-xs);
+  white-space: nowrap;
+  line-height: var(--leading-none);
+}
+
+.sortDirBtn:global(.qrew-ui-btn):hover:not(:disabled) {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.sortDirBtnActive:global(.qrew-ui-btn),
+.sortDirBtnActive:global(.qrew-ui-btn):hover:not(:disabled) {
+  background-color: var(--accent-default);
+  border-color: var(--accent-default);
+  color: var(--text-on-accent);
+  font-weight: var(--weight-semibold);
+}
+
+.sortMenuItem:global(.qrew-ui-btn) {
+  width: 100%;
+  height: auto;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--type-table-size);
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.sortMenuItem:global(.qrew-ui-btn):hover:not(:disabled) {
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.sortMenuItemActive:global(.qrew-ui-btn),
+.sortMenuItemActive:global(.qrew-ui-btn):hover:not(:disabled) {
+  font-weight: var(--weight-semibold);
+  color: var(--text-link);
+  background-color: var(--accent-subtle);
+}
+
+.sortItemCheck {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: var(--text-link);
+  margin-left: var(--space-2);
+  flex-shrink: 0;
+}
+
+.sortMenuItem:not(.sortMenuItemActive) .sortItemCheck {
+  visibility: hidden;
+}
+
+.sortMenuDivider {
+  height: 1px;
+  background-color: var(--border-subtle);
+  margin: var(--space-1-5) 0;
+}
+
+/* Details Modal Body */
+.modalHeaderExtras {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.modalInfoBox {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.modalInfoLabel {
+  font-size: var(--type-label-size);
+  color: var(--text-muted);
+  margin-bottom: var(--space-1);
+  font-weight: var(--weight-medium);
+}
+
+.modalInfoValue {
+  font-size: var(--type-body-size);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.modalSectionTitle {
+  font-size: var(--type-body-size);
+  font-weight: var(--weight-bold);
+  color: var(--text-primary);
+  margin-bottom: var(--space-2-5);
+}
+
+.modalSubtableWrapper {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+}
+
+.modalSubtable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--type-sm-size);
+}
+
+.modalSubtable th {
+  background-color: var(--bg-subtle);
+  color: var(--text-muted);
+  font-weight: var(--weight-semibold);
+  font-size: var(--type-label-size);
+  padding: var(--space-2-5) var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.modalSubtable td {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.modalSubtable tr:last-child td {
+  border-bottom: none;
+}
+
+.subtableFileCell {
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.subtableDateCell {
+  color: var(--text-muted);
+}
+
+.subtableAmountCell {
+  font-family: var(--font-mono);
+  font-weight: var(--weight-bold);
+  color: var(--text-primary);
+}
+
+.subtableStatusPill {
+  font-size: var(--type-label-size);
+  color: var(--status-success-text);
+  background-color: var(--status-success-bg);
+  padding: var(--space-0-5) var(--space-1-5);
+  border-radius: var(--radius-xs);
+  font-weight: var(--weight-semibold);
+}

@@ -2,9 +2,10 @@
 
 import React, { useMemo, useState } from "react";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
-import { Input, QrewIcon } from "@/components/ui";
+import { Button, Input, QrewIcon } from "@/components/ui";
 import type { IconName } from "@/lib/types";
 import { SectionHeading } from "./SectionHeading";
+import styles from "./overview.module.css";
 
 const QREW_ICON_NAMES: IconName[] = [
   "overview",
@@ -86,13 +87,13 @@ export function IconsSection() {
   };
 
   return (
-    <section id="icons" className="design-ref-section" aria-labelledby="icons-heading">
+    <section id="icons" className={styles.section} aria-labelledby="icons-heading">
       <SectionHeading
         id="icons-heading"
         title="Icons"
         info="All QrewIcon symbols. Click any icon tile to copy its JSX snippet."
         rightSlot={
-          <div className="design-icon-filter">
+          <div className={styles.iconFilter}>
             <Input
               size="sm"
               placeholder="Filter icons..."
@@ -106,22 +107,23 @@ export function IconsSection() {
       />
 
       {filteredIcons.length === 0 ? (
-        <div style={{ fontSize: "13px", color: "var(--text-muted)", padding: "8px 0" }}>
+        <div className={styles.iconEmptyMsg}>
           No icons match &ldquo;{query}&rdquo;.
         </div>
       ) : (
-        <div className="design-icon-grid">
+        <div className={styles.iconGrid}>
           {filteredIcons.map((name) => (
-            <button
+            <Button
               key={name}
               type="button"
-              className="design-icon-tile"
+              variant="ghost"
+              className={styles.iconTile}
               onClick={() => void copyIconSnippet(name)}
               title={`Copy <QrewIcon name="${name}" />`}
             >
               <QrewIcon name={name} size={18} />
-              <span className="design-icon-name">{name}</span>
-            </button>
+              <span className={styles.iconName}>{name}</span>
+            </Button>
           ))}
         </div>
       )}

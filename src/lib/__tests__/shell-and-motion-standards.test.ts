@@ -70,7 +70,8 @@ describe("App Shell, border uniformity, and primitive size motion standards", ()
 
     it("keeps sidebar nav dimensions uniform across expanded and collapsed states with no fadeIn page animations", () => {
       const sidebarCss = readCss("src/components/shell/Sidebar.module.css");
-      const uiComponentsCss = readCss("src/styles/ui-components.css");
+      const uiTableShellCss = readCss("src/features/ui-components/table/table-shell.module.css");
+      const uiOverviewCss = readCss("src/features/ui-components/overview/overview.module.css");
 
       expect(sidebarCss).toContain("height: var(--control-h-lg);");
       for (const file of SHELL_CSS_FILES) {
@@ -78,8 +79,10 @@ describe("App Shell, border uniformity, and primitive size motion standards", ()
         expect(css).not.toMatch(/z-index:\s*\d+/);
         expect(scanRawTokenViolations(file, css)).toEqual([]);
       }
-      expect(uiComponentsCss).not.toContain("@keyframes fadeIn");
-      expect(uiComponentsCss).not.toContain("animation: fadeIn");
+      for (const css of [uiTableShellCss, uiOverviewCss]) {
+        expect(css).not.toContain("@keyframes fadeIn");
+        expect(css).not.toContain("animation: fadeIn");
+      }
     });
 
     it("synchronizes sidebar collapse motion on --motion-duration-slow and exposes collapsed indicators and floating tooltips", () => {

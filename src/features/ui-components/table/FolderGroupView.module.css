@@ -1,6 +1,6 @@
-/* UI Components Table — Folder Explorer View (strictly prefixed with qrew-tbl-*) */
+/* UI Components Table — Folder Explorer View */
 
-.qrew-tbl-folder-view {
+.folderView {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -9,7 +9,7 @@
   box-sizing: border-box;
 }
 
-.qrew-tbl-folder-breadcrumb-bar {
+.breadcrumbBar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -24,7 +24,7 @@
   box-sizing: border-box;
 }
 
-.qrew-tbl-folder-breadcrumbs {
+.breadcrumbs {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -33,13 +33,13 @@
   max-width: 100%;
 }
 
-.qrew-tbl-folder-back-btn.qrew-tbl-folder-back-btn {
+.backBtn:global(.qrew-ui-btn) {
   height: var(--control-h-sm);
   padding: 0 var(--space-2-5);
   margin-right: var(--space-1);
 }
 
-.qrew-tbl-folder-crumb-btn.qrew-tbl-folder-crumb-btn {
+.crumbBtn:global(.qrew-ui-btn) {
   height: var(--control-h-sm);
   padding: 0 var(--space-2);
   font-size: var(--type-table-size);
@@ -47,35 +47,35 @@
   color: var(--text-muted);
 }
 
-.qrew-tbl-folder-crumb-current {
+.crumbCurrent {
   font-size: var(--type-table-size);
   font-weight: var(--weight-semibold);
   color: var(--text-primary);
   padding: var(--space-0-5) var(--space-1-5);
 }
 
-.qrew-tbl-folder-crumb-sep {
+.crumbSep {
   color: var(--text-muted);
   font-size: var(--type-sm-size);
   user-select: none;
 }
 
-.qrew-tbl-folder-summary-badge {
+.summaryBadge {
   font-size: var(--type-sm-size);
   font-weight: var(--weight-semibold);
   color: var(--text-muted);
   white-space: nowrap;
 }
 
-.qrew-tbl-folder-grid {
+.folderGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: var(--space-4);
   width: 100%;
   max-width: 100%;
 }
 
-.qrew-tbl-folder-card.qrew-tbl-folder-card {
+.folderCard:global(.qrew-ui-btn) {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -92,12 +92,12 @@
   transition: transform var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
-.qrew-tbl-folder-card.qrew-tbl-folder-card:hover {
+.folderCard:global(.qrew-ui-btn):hover:not(:disabled) {
   transform: translateY(calc(var(--space-0-5) * -1));
   background-color: transparent;
 }
 
-.qrew-tbl-folder-tab {
+.folderTab {
   position: relative;
   width: 46%;
   min-width: 0;
@@ -109,11 +109,11 @@
   transition: filter var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
-.qrew-tbl-folder-card:hover .qrew-tbl-folder-tab {
+.folderCard:hover .folderTab {
   filter: brightness(1.08);
 }
 
-.qrew-tbl-folder-body {
+.folderBody {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -126,25 +126,26 @@
   border-top: var(--space-1) solid var(--accent-default);
   border-radius: 0 var(--radius-md) var(--radius-md) var(--radius-md);
   box-shadow: var(--shadow-sm);
-  transition: border-color var(--motion-duration-fast) var(--motion-ease-standard),
+  transition:
+    border-color var(--motion-duration-fast) var(--motion-ease-standard),
     box-shadow var(--motion-duration-fast) var(--motion-ease-standard),
     background-color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
-.qrew-tbl-folder-card:hover .qrew-tbl-folder-body {
+.folderCard:hover .folderBody {
   border-color: var(--accent-default);
   background-color: var(--bg-surface-hover);
   box-shadow: var(--shadow-md);
 }
 
-.qrew-tbl-folder-card-top {
+.folderCardTop {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
 }
 
-.qrew-tbl-folder-pocket-tag {
+.folderPocketTag {
   font-size: var(--type-label-size);
   font-weight: var(--weight-bold);
   text-transform: uppercase;
@@ -152,18 +153,19 @@
   color: var(--text-link);
 }
 
-.qrew-tbl-folder-arrow {
+.folderArrow {
   color: var(--text-muted);
-  transition: transform var(--motion-duration-fast) var(--motion-ease-standard),
+  transition:
+    transform var(--motion-duration-fast) var(--motion-ease-standard),
     color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
-.qrew-tbl-folder-card:hover .qrew-tbl-folder-arrow {
+.folderCard:hover .folderArrow {
   transform: translateX(var(--space-1));
   color: var(--accent-default);
 }
 
-.qrew-tbl-folder-card-title {
+.folderCardTitle {
   font-size: var(--type-h3-size);
   font-weight: var(--weight-bold);
   color: var(--text-primary);
@@ -173,7 +175,7 @@
   text-overflow: ellipsis;
 }
 
-.qrew-tbl-folder-card-meta {
+.folderCardMeta {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -184,20 +186,20 @@
   color: var(--text-muted);
 }
 
-.qrew-tbl-folder-card-total {
+.folderCardTotal {
   font-family: var(--font-mono);
   font-weight: var(--weight-bold);
   color: var(--text-primary);
 }
 
-.qrew-tbl-folder-table-wrap {
+.folderTableWrap {
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
 }
 
 @media (max-width: 640px) {
-  .qrew-tbl-folder-grid {
+  .folderGrid {
     grid-template-columns: 1fr;
   }
 }

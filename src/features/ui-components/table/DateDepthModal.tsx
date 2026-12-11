@@ -5,7 +5,7 @@ import { Button, Modal } from "@/components/ui";
 import type { ExpenseRecord } from "@/lib/types";
 import { parseExpenseDateParts } from "./grouping";
 import { DATE_DEPTH_OPTIONS, type DateDepth } from "./types";
-import "./table-modals.css";
+import styles from "./TableModals.module.css";
 
 interface DateDepthModalProps {
   open: boolean;
@@ -45,8 +45,8 @@ export function DateDepthModal({
     draftDepth === "year"
       ? `${stats.years} ${stats.years === 1 ? "year" : "years"} (records open under each Year)`
       : draftDepth === "month"
-      ? `${stats.years} ${stats.years === 1 ? "year" : "years"} · ${stats.months} ${stats.months === 1 ? "month" : "months"} (records open under each Month)`
-      : `${stats.years} ${stats.years === 1 ? "year" : "years"} · ${stats.months} ${stats.months === 1 ? "month" : "months"} · ${stats.dates} ${stats.dates === 1 ? "date" : "dates"}`;
+        ? `${stats.years} ${stats.years === 1 ? "year" : "years"} · ${stats.months} ${stats.months === 1 ? "month" : "months"} (records open under each Month)`
+        : `${stats.years} ${stats.years === 1 ? "year" : "years"} · ${stats.months} ${stats.months === 1 ? "month" : "months"} · ${stats.dates} ${stats.dates === 1 ? "date" : "dates"}`;
 
   return (
     <Modal
@@ -56,7 +56,7 @@ export function DateDepthModal({
       size="md"
       bareBody
       footer={
-        <div className="qrew-tbl-modal-footer">
+        <div className={styles.modalFooter}>
           <Button
             type="button"
             variant="secondary"
@@ -66,7 +66,7 @@ export function DateDepthModal({
           >
             Reset (Date)
           </Button>
-          <div className="qrew-tbl-modal-footer-actions">
+          <div className={styles.modalFooterActions}>
             <Button type="button" variant="secondary" onClick={onClose}>
               Cancel
             </Button>
@@ -82,35 +82,35 @@ export function DateDepthModal({
         </div>
       }
     >
-      <div id="date-depth-modal" className="qrew-tbl-split-scroll">
-        <p className="qrew-tbl-split-subtitle">
+      <div id="date-depth-modal" className={styles.splitScroll}>
+        <p className={styles.splitSubtitle}>
           Choose the deepest date level for Tree &amp; Folder views. Expanding the selected level opens its records directly.
         </p>
 
-        <div className="qrew-tbl-split-summary-grid">
-          <div className="qrew-tbl-split-stat-card">
-            <span className="qrew-tbl-split-stat-label">Deepest Level</span>
-            <span className="qrew-tbl-split-stat-val" id="date-depth-summary-level">
+        <div className={styles.splitSummaryGrid}>
+          <div className={styles.splitStatCard}>
+            <span className={styles.splitStatLabel}>Deepest Level</span>
+            <span className={styles.splitStatVal} id="date-depth-summary-level">
               {selectedOpt.label}
             </span>
           </div>
-          <div className="qrew-tbl-split-stat-card">
-            <span className="qrew-tbl-split-stat-label">Tree Levels</span>
-            <span className="qrew-tbl-split-stat-val" id="date-depth-summary-count">
+          <div className={styles.splitStatCard}>
+            <span className={styles.splitStatLabel}>Tree Levels</span>
+            <span className={styles.splitStatVal} id="date-depth-summary-count">
               {selectedOpt.levelNum} {selectedOpt.levelNum === 1 ? "Level" : "Levels"}
             </span>
           </div>
-          <div className="qrew-tbl-split-stat-card is-accent">
-            <span className="qrew-tbl-split-stat-label">Records Open At</span>
-            <span className="qrew-tbl-split-stat-val">{selectedOpt.label}</span>
+          <div className={`${styles.splitStatCard} ${styles.splitStatCardAccent}`}>
+            <span className={styles.splitStatLabel}>Records Open At</span>
+            <span className={styles.splitStatVal}>{selectedOpt.label}</span>
           </div>
         </div>
 
-        <div className="qrew-tbl-depth-stepper-card">
-          <div className="qrew-tbl-depth-track-wrap">
-            <div className="qrew-tbl-depth-rail" aria-hidden="true">
+        <div className={styles.depthStepperCard}>
+          <div className={styles.depthTrackWrap}>
+            <div className={styles.depthRail} aria-hidden="true">
               <div
-                className="qrew-tbl-depth-rail-fill"
+                className={styles.depthRailFill}
                 style={{ "--local-width": `${railWidthPct}%` }}
               />
             </div>
@@ -124,12 +124,12 @@ export function DateDepthModal({
                   variant="ghost"
                   id={`btn-depth-${opt.id}`}
                   data-depth={opt.id}
-                  className={`qrew-tbl-depth-step-btn${isReached ? " is-reached" : ""}${isSelected ? " is-selected" : ""}`}
+                  className={`${styles.depthStepBtn}${isReached ? ` ${styles.depthStepBtnReached}` : ""}${isSelected ? ` ${styles.depthStepBtnSelected}` : ""}`}
                   onClick={() => setDraftDepth(opt.id)}
                 >
-                  <span className="qrew-tbl-depth-step-level">Level {opt.levelNum}</span>
-                  <span className="qrew-tbl-depth-step-name">{opt.label}</span>
-                  <span className="qrew-tbl-depth-step-desc">{opt.desc}</span>
+                  <span className={styles.depthStepLevel}>Level {opt.levelNum}</span>
+                  <span className={styles.depthStepName}>{opt.label}</span>
+                  <span className={styles.depthStepDesc}>{opt.desc}</span>
                 </Button>
               );
             })}
@@ -137,13 +137,13 @@ export function DateDepthModal({
         </div>
 
         <div>
-          <div className="qrew-tbl-split-preview-head">Resulting Structure</div>
-          <div className="qrew-tbl-split-preview-card" id="date-depth-preview-card">
-            <div className="qrew-tbl-split-preview-top">
-              <span className="qrew-tbl-split-preview-swatch qrew-tbl-split-color-0" />
+          <div className={styles.splitPreviewHead}>Resulting Structure</div>
+          <div className={styles.splitPreviewCard} id="date-depth-preview-card">
+            <div className={styles.splitPreviewTop}>
+              <span className={`${styles.splitPreviewSwatch} ${styles.splitColor0}`} />
               <span>{selectedOpt.pathText}</span>
             </div>
-            <div className="qrew-tbl-split-preview-meta">
+            <div className={styles.splitPreviewMeta}>
               <span>{structureSummary}</span>
               <strong>{rows.length} records</strong>
             </div>

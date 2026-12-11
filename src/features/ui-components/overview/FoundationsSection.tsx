@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { QrewIcon } from "@/components/ui";
+import { Button, Input, QrewIcon } from "@/components/ui";
 import {
   MONO_FONT_OPTIONS,
   SANS_FONT_OPTIONS,
@@ -9,6 +9,8 @@ import {
 } from "@/lib/design-tokens";
 import type { SemanticTokens } from "@/theme";
 import { SectionHeading } from "./SectionHeading";
+import overviewStyles from "./overview.module.css";
+import tokenStyles from "./tokens.module.css";
 
 interface FoundationsSectionProps {
   tokens: SemanticTokens;
@@ -52,28 +54,30 @@ export function FoundationsSection({
 
   return (
     <>
-      <section id="typography" className="design-ref-section" aria-labelledby="type-heading">
+      <section id="typography" className={overviewStyles.section} aria-labelledby="type-heading">
         <SectionHeading
           id="type-heading"
           title="Type"
           info="Switch Sans or Mono font families and edit any role's size, line-height, weight, or tracking token live."
         />
 
-        <div className="design-font-bar">
-          <div className="design-font-row">
-            <span className="design-rail-label">Sans</span>
-            <div className="design-font-pills" role="group" aria-label="Sans font family">
+        <div className={tokenStyles.fontBar}>
+          <div className={tokenStyles.fontRow}>
+            <span className={overviewStyles.railLabel}>Sans</span>
+            <div className={tokenStyles.fontPills} role="group" aria-label="Sans font family">
               {SANS_FONT_OPTIONS.map((font) => {
                 const isSelected =
                   (font.id === "system" && !uiTokenOverrides["--font-sans"]) ||
                   activeSansStack === font.stack;
                 return (
-                  <button
+                  <Button
                     key={font.id}
                     type="button"
+                    variant="ghost"
+                    size="sm"
                     aria-pressed={isSelected}
-                    className={`design-font-pill ${isSelected ? "is-active" : ""}`}
-                    style={{ fontFamily: font.stack }}
+                    className={`${tokenStyles.fontPill} ${isSelected ? tokenStyles.fontPillActive : ""}`.trim()}
+                    style={{ "--local-font-stack": font.stack }}
                     onClick={() => {
                       if (font.id === "system") {
                         onResetUiTokens(["--font-sans"]);
@@ -83,26 +87,28 @@ export function FoundationsSection({
                     }}
                   >
                     {font.label}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
           </div>
 
-          <div className="design-font-row">
-            <span className="design-rail-label">Mono</span>
-            <div className="design-font-pills" role="group" aria-label="Monospace font family">
+          <div className={tokenStyles.fontRow}>
+            <span className={overviewStyles.railLabel}>Mono</span>
+            <div className={tokenStyles.fontPills} role="group" aria-label="Monospace font family">
               {MONO_FONT_OPTIONS.map((font) => {
                 const isSelected =
                   (font.id === "system-mono" && !uiTokenOverrides["--font-mono"]) ||
                   activeMonoStack === font.stack;
                 return (
-                  <button
+                  <Button
                     key={font.id}
                     type="button"
+                    variant="ghost"
+                    size="sm"
                     aria-pressed={isSelected}
-                    className={`design-font-pill ${isSelected ? "is-active" : ""}`}
-                    style={{ fontFamily: font.stack }}
+                    className={`${tokenStyles.fontPill} ${isSelected ? tokenStyles.fontPillActive : ""}`.trim()}
+                    style={{ "--local-font-stack": font.stack }}
                     onClick={() => {
                       if (font.id === "system-mono") {
                         onResetUiTokens(["--font-mono"]);
@@ -112,23 +118,23 @@ export function FoundationsSection({
                     }}
                   >
                     {font.label}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
           </div>
         </div>
 
-        <div className="design-type-scroll">
-          <table className="design-type-table">
+        <div className={tokenStyles.typeScroll}>
+          <table className={tokenStyles.typeTable}>
             <thead>
               <tr>
                 <th>Role</th>
                 <th>Specimen</th>
-                <th className="is-spec">Size</th>
-                <th className="is-spec">Line-height</th>
-                <th className="is-spec">Weight</th>
-                <th className="is-spec">Tracking</th>
+                <th className={tokenStyles.typeSpecCell}>Size</th>
+                <th className={tokenStyles.typeSpecCell}>Line-height</th>
+                <th className={tokenStyles.typeSpecCell}>Weight</th>
+                <th className={tokenStyles.typeSpecCell}>Tracking</th>
                 <th aria-label="Reset row" />
               </tr>
             </thead>
@@ -140,32 +146,34 @@ export function FoundationsSection({
                 const trackingVal = uiTokenOverrides[role.trackingToken] ?? role.defaultTracking;
                 const rowKeys = [role.sizeToken, role.lhToken, role.weightToken, role.trackingToken];
                 const isModified = rowKeys.some((k) => uiTokenOverrides[k] !== undefined);
+                const sampleColor =
+                  role.id === "label"
+                    ? "var(--text-muted)"
+                    : role.id === "sm" || role.id === "mono"
+                      ? "var(--text-secondary)"
+                      : "var(--text-primary)";
 
                 return (
                   <tr key={role.id}>
-                    <td className="design-type-role">{role.label}</td>
+                    <td className={tokenStyles.typeRole}>{role.label}</td>
                     <td
-                      className="design-type-sample"
+                      className={tokenStyles.typeSample}
                       style={{
-                        fontSize: `var(${role.sizeToken})`,
-                        lineHeight: `var(${role.lhToken})`,
-                        fontWeight: `var(${role.weightToken})`,
-                        letterSpacing: `var(${role.trackingToken})`,
-                        fontFamily: role.isMono ? "var(--font-mono)" : undefined,
-                        color:
-                          role.id === "label"
-                            ? "var(--text-muted)"
-                            : role.id === "sm" || role.id === "mono"
-                              ? "var(--text-secondary)"
-                              : undefined,
+                        "--local-sample-size": `var(${role.sizeToken})`,
+                        "--local-sample-lh": `var(${role.lhToken})`,
+                        "--local-sample-weight": `var(${role.weightToken})`,
+                        "--local-sample-tracking": `var(${role.trackingToken})`,
+                        "--local-sample-font": role.isMono ? "var(--font-mono)" : "var(--font-sans)",
+                        "--local-sample-color": sampleColor,
                       }}
                     >
                       {TYPE_DEMO_TEXT}
                     </td>
-                    <td className="is-spec">
-                      <input
+                    <td className={tokenStyles.typeSpecCell}>
+                      <Input
                         type="text"
-                        className="design-type-input"
+                        containerClassName={tokenStyles.typeInputField}
+                        className={tokenStyles.typeInput}
                         aria-label={`${role.label} size (${role.sizeToken})`}
                         title={role.sizeToken}
                         value={sizeVal}
@@ -173,10 +181,11 @@ export function FoundationsSection({
                         onChange={(e) => onChangeUiToken(role.sizeToken, e.target.value)}
                       />
                     </td>
-                    <td className="is-spec">
-                      <input
+                    <td className={tokenStyles.typeSpecCell}>
+                      <Input
                         type="text"
-                        className="design-type-input design-type-input--narrow"
+                        containerClassName={tokenStyles.typeInputField}
+                        className={`${tokenStyles.typeInput} ${tokenStyles.typeInputNarrow}`}
                         aria-label={`${role.label} line height (${role.lhToken})`}
                         title={role.lhToken}
                         value={lhVal}
@@ -184,10 +193,11 @@ export function FoundationsSection({
                         onChange={(e) => onChangeUiToken(role.lhToken, e.target.value)}
                       />
                     </td>
-                    <td className="is-spec">
-                      <input
+                    <td className={tokenStyles.typeSpecCell}>
+                      <Input
                         type="text"
-                        className="design-type-input design-type-input--narrow"
+                        containerClassName={tokenStyles.typeInputField}
+                        className={`${tokenStyles.typeInput} ${tokenStyles.typeInputNarrow}`}
                         aria-label={`${role.label} weight (${role.weightToken})`}
                         title={role.weightToken}
                         value={weightVal}
@@ -195,10 +205,11 @@ export function FoundationsSection({
                         onChange={(e) => onChangeUiToken(role.weightToken, e.target.value)}
                       />
                     </td>
-                    <td className="is-spec">
-                      <input
+                    <td className={tokenStyles.typeSpecCell}>
+                      <Input
                         type="text"
-                        className="design-type-input"
+                        containerClassName={tokenStyles.typeInputField}
+                        className={tokenStyles.typeInput}
                         aria-label={`${role.label} tracking (${role.trackingToken})`}
                         title={role.trackingToken}
                         value={trackingVal}
@@ -206,10 +217,13 @@ export function FoundationsSection({
                         onChange={(e) => onChangeUiToken(role.trackingToken, e.target.value)}
                       />
                     </td>
-                    <td className="design-type-reset-cell">
-                      <button
+                    <td className={tokenStyles.typeResetCell}>
+                      <Button
                         type="button"
-                        className={`design-token-reset-btn ${!isModified ? "design-token-reset-btn--hidden" : ""}`.trim()}
+                        variant="ghost"
+                        size="sm"
+                        iconOnly
+                        className={`${tokenStyles.tokenResetBtn} ${!isModified ? tokenStyles.tokenResetBtnHidden : ""}`.trim()}
                         tabIndex={isModified ? undefined : -1}
                         aria-hidden={!isModified || undefined}
                         onClick={() => onResetUiTokens(rowKeys)}
@@ -217,76 +231,71 @@ export function FoundationsSection({
                         title={`Reset ${role.label} tokens`}
                       >
                         <QrewIcon name="reset" size={14} />
-                      </button>
+                      </Button>
                     </td>
                   </tr>
                 );
               })}
 
               <tr>
-                <td className="design-type-role">Tabular</td>
-                <td
-                  className="design-type-sample"
-                  style={{
-                    fontSize: "var(--type-h3-size)",
-                    lineHeight: "var(--type-h3-lh)",
-                    fontWeight: "var(--type-h3-weight)",
-                    fontVariantNumeric: "tabular-nums",
-                  }}
-                >
+                <td className={tokenStyles.typeRole}>Tabular</td>
+                <td className={tokenStyles.typeSampleTabular}>
                   $148,920.50 · 99.98% · 00:42:18
                 </td>
-                <td className="is-spec">15px</td>
-                <td className="is-spec">1.4</td>
-                <td className="is-spec">600</td>
-                <td className="is-spec">tabular</td>
-                <td className="design-type-reset-cell" />
+                <td className={tokenStyles.typeSpecCell}>15px</td>
+                <td className={tokenStyles.typeSpecCell}>1.4</td>
+                <td className={tokenStyles.typeSpecCell}>600</td>
+                <td className={tokenStyles.typeSpecCell}>tabular</td>
+                <td className={tokenStyles.typeResetCell} />
               </tr>
             </tbody>
           </table>
         </div>
       </section>
 
-      <section id="radius" className="design-ref-section" aria-labelledby="radius-heading">
+      <section id="radius" className={overviewStyles.section} aria-labelledby="radius-heading">
         <SectionHeading
           id="radius-heading"
           title="Radius, Shadows & Surfaces"
           info="Corner geometry, light-mode drop shadows, and stepped surface contrast across canvas, subtle, surface, and elevated layers."
         />
 
-        <div className="design-tile-strip">
+        <div className={tokenStyles.tileStrip}>
           {radiusItems.map((item) => (
-            <div key={item.token} className="design-tile-item">
+            <div key={item.token} className={tokenStyles.tileItem}>
               <div
-                className="design-tile-box"
-                style={{ borderRadius: `var(${item.token})` }}
+                className={tokenStyles.tileBox}
+                style={{ "--local-tile-radius": `var(${item.token})` }}
                 aria-hidden="true"
               />
-              <code className="design-mono-code">{item.token}</code>
-              <span className="design-muted-meta">{item.value}</span>
+              <code className={overviewStyles.monoCode}>{item.token}</code>
+              <span className={overviewStyles.mutedMeta}>{item.value}</span>
             </div>
           ))}
           {shadowLevels.map((lvl) => (
-            <div key={lvl.token} className="design-tile-item">
+            <div key={lvl.token} className={tokenStyles.tileItem}>
               <div
-                className="design-tile-box"
-                style={{ borderRadius: "var(--radius-md)", boxShadow: `var(${lvl.token})` }}
+                className={tokenStyles.tileBox}
+                style={{
+                  "--local-tile-radius": "var(--radius-md)",
+                  "--local-tile-shadow": `var(${lvl.token})`,
+                }}
                 aria-hidden="true"
               />
-              <code className="design-mono-code">{lvl.token}</code>
+              <code className={overviewStyles.monoCode}>{lvl.token}</code>
             </div>
           ))}
         </div>
 
-        <div className="design-surface-strip">
+        <div className={tokenStyles.surfaceStrip}>
           {surfaceSteps.map((step) => (
             <div
               key={step.token}
-              className="design-surface-tile"
-              style={{ backgroundColor: `var(${step.token})` }}
+              className={tokenStyles.surfaceTile}
+              style={{ "--local-surface-bg": `var(${step.token})` }}
             >
-              <span className="design-surface-label">{step.label}</span>
-              <code className="design-mono-code">{step.token}</code>
+              <span className={tokenStyles.surfaceLabel}>{step.label}</span>
+              <code className={overviewStyles.monoCode}>{step.token}</code>
             </div>
           ))}
         </div>

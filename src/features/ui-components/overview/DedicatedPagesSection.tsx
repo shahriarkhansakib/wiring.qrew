@@ -4,16 +4,17 @@ import React from "react";
 import Link from "next/link";
 import { UiComponentsTableView } from "../UiComponentsTableView";
 import { SectionHeading } from "./SectionHeading";
+import styles from "./overview.module.css";
 
 export function DedicatedPagesSection() {
   return (
-    <section id="table" className="design-ref-section" aria-labelledby="table-demo-heading">
+    <section id="table" className={styles.section} aria-labelledby="table-demo-heading">
       <SectionHeading
         id="table-demo-heading"
         title="Interactive Data Table"
         info="Full-featured data grid with column resizing, multi-cell click filters, search highlighting, and Active/Archive tabs."
         rightSlot={
-          <Link href="/ui-components/table" className="design-dedicated-link">
+          <Link href="/ui-components/table" className={styles.dedicatedLink}>
             Open full page →
           </Link>
         }

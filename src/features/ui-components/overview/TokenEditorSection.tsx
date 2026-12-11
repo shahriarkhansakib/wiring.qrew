@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
-import { QrewIcon } from "@/components/ui";
+import { Button, Input, QrewIcon } from "@/components/ui";
 import {
   SEMANTIC_TOKEN_META,
   cssColorToNormalizedOklch,
@@ -13,6 +13,8 @@ import {
   type SemanticTokens,
 } from "@/theme";
 import { SectionHeading } from "./SectionHeading";
+import overviewStyles from "./overview.module.css";
+import tokenStyles from "./tokens.module.css";
 
 const TOKEN_GROUPS: SemanticTokenMeta["group"][] = [
   "Surfaces",
@@ -24,12 +26,12 @@ const TOKEN_GROUPS: SemanticTokenMeta["group"][] = [
 ];
 
 function toHex6(value: string): string {
-  const rgb = parseCssColor(value);
-  if (!rgb) return "#000000";
   const hex = (n: number) =>
     Math.max(0, Math.min(255, Math.round(n)))
       .toString(16)
       .padStart(2, "0");
+  const rgb = value ? parseCssColor(value) : null;
+  if (!rgb) return `#${hex(0)}${hex(0)}${hex(0)}`;
   return `#${hex(rgb.r)}${hex(rgb.g)}${hex(rgb.b)}`;
 }
 
@@ -60,47 +62,47 @@ export function TokenEditorSection({
   };
 
   return (
-    <section id="tokens" className="design-ref-section" aria-labelledby="tokens-heading">
+    <section id="tokens" className={overviewStyles.section} aria-labelledby="tokens-heading">
       <SectionHeading
         id="tokens-heading"
         title="Tokens"
         info="Live Tier 2 CSS custom properties for the active mode. Click any swatch or edit any value inline to preview across the entire page."
       />
 
-      <div className="design-token-groups">
+      <div className={tokenStyles.tokenGroups}>
         {TOKEN_GROUPS.map((groupName) => {
           const items = SEMANTIC_TOKEN_META.filter((item) => item.group === groupName);
           return (
-            <div key={groupName} className="design-token-group">
-              <div className="design-token-group-head">
-                <h3 className="design-token-group-title">{groupName}</h3>
-                <span className="design-token-group-count">{items.length}</span>
+            <div key={groupName} className={tokenStyles.tokenGroup}>
+              <div className={tokenStyles.tokenGroupHead}>
+                <h3 className={tokenStyles.tokenGroupTitle}>{groupName}</h3>
+                <span className={tokenStyles.tokenGroupCount}>{items.length}</span>
               </div>
 
-              <ul className="design-token-grid">
+              <ul className={tokenStyles.tokenGrid}>
                 {items.map((meta) => {
                   const rawOverride = modeOverrides[meta.key];
                   const cssPreviewValue = rawOverride ?? `var(${meta.key})`;
                   const displayValue = rawOverride ?? (mounted ? tokens[meta.key] ?? "" : "");
                   const isModified = rawOverride !== undefined;
-                  const hexValue =
-                    meta.kind === "color" && displayValue ? toHex6(displayValue) : "#000000";
+                  const hexValue = meta.kind === "color" ? toHex6(displayValue) : toHex6("");
 
                   return (
                     <li
                       key={meta.key}
-                      className={`design-token-item ${isModified ? "design-token-item--modified" : ""}`}
+                      className={`${tokenStyles.tokenItem} ${isModified ? tokenStyles.tokenItemModified : ""}`.trim()}
                     >
-                      <div className="design-token-preview">
+                      <div className={tokenStyles.tokenPreview}>
                         {meta.kind === "color" ? (
                           <label
-                            className="design-token-swatch"
-                            style={{ backgroundColor: cssPreviewValue }}
+                            className={tokenStyles.tokenSwatch}
+                            style={{ "--local-swatch-bg": cssPreviewValue }}
                             title={`Pick color for ${meta.key} (${meta.label})`}
                           >
-                            <input
+                            <Input
                               type="color"
-                              className="design-token-color-input"
+                              containerClassName={tokenStyles.tokenColorField}
+                              className={tokenStyles.tokenColorInput}
                               aria-label={`Pick color for ${meta.key}`}
                               value={hexValue}
                               onChange={(e) => {
@@ -116,32 +118,37 @@ export function TokenEditorSection({
                           </label>
                         ) : meta.kind === "length" ? (
                           <span
-                            className="design-token-radius-chip"
-                            style={{ borderRadius: cssPreviewValue }}
+                            className={tokenStyles.tokenRadiusChip}
+                            style={{ "--local-chip-radius": cssPreviewValue }}
                             aria-hidden="true"
                           />
                         ) : (
                           <span
-                            className="design-token-shadow-chip"
-                            style={{ boxShadow: cssPreviewValue }}
+                            className={tokenStyles.tokenShadowChip}
+                            style={{ "--local-chip-shadow": cssPreviewValue }}
                             aria-hidden="true"
                           />
                         )}
                       </div>
 
-                      <div className="design-token-info">
-                        <div className="design-token-top-row">
-                          <button
+                      <div className={tokenStyles.tokenInfo}>
+                        <div className={tokenStyles.tokenTopRow}>
+                          <Button
                             type="button"
-                            className="design-token-name-btn"
+                            variant="ghost"
+                            size="sm"
+                            className={tokenStyles.tokenNameBtn}
                             onClick={() => void copyTokenName(meta.key)}
                             title={`${meta.label} — click to copy var(${meta.key})`}
                           >
                             {meta.key}
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
-                            className={`design-token-reset-btn ${!isModified ? "design-token-reset-btn--hidden" : ""}`.trim()}
+                            variant="ghost"
+                            size="sm"
+                            iconOnly
+                            className={`${tokenStyles.tokenResetBtn} ${!isModified ? tokenStyles.tokenResetBtnHidden : ""}`.trim()}
                             tabIndex={isModified ? undefined : -1}
                             aria-hidden={!isModified || undefined}
                             onClick={() => onResetToken(meta.key)}
@@ -149,12 +156,12 @@ export function TokenEditorSection({
                             title={`Reset ${meta.key}`}
                           >
                             <QrewIcon name="reset" size={14} />
-                          </button>
+                          </Button>
                         </div>
 
-                        <input
+                        <Input
                           type="text"
-                          className="design-token-value-input"
+                          className={tokenStyles.tokenValueInput}
                           aria-label={`Value for ${meta.key}`}
                           value={displayValue}
                           spellCheck={false}

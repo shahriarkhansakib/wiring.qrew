@@ -46,49 +46,6 @@
       "count": 10
     }
   },
-  "src/features/ui-components/UiComponentsOverviewView.tsx": {
-    "no-restricted-syntax": {
-      "count": 6
-    }
-  },
-  "src/features/ui-components/UiComponentsTableView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 25
-    }
-  },
-  "src/features/ui-components/overview/ComponentsShowcaseSection.tsx": {
-    "no-restricted-syntax": {
-      "count": 8
-    }
-  },
-  "src/features/ui-components/overview/FoundationsSection.tsx": {
-    "no-restricted-syntax": {
-      "count": 14
-    }
-  },
-  "src/features/ui-components/overview/IconsSection.tsx": {
-    "no-restricted-syntax": {
-      "count": 2
-    }
-  },
-  "src/features/ui-components/overview/MotionAndSpacingSection.tsx": {
-    "no-restricted-syntax": {
-      "count": 8
-    }
-  },
-  "src/features/ui-components/overview/SectionHeading.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "src/features/ui-components/overview/TokenEditorSection.tsx": {
-    "no-restricted-syntax": {
-      "count": 9
-    }
-  },
   "src/lib/__tests__/modal-and-confirm-dialog.test.ts": {
     "qrew/import-boundaries": {
       "count": 2

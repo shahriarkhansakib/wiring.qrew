@@ -3,6 +3,7 @@
 import React from "react";
 import { Button } from "@/components/ui";
 import { GROUP_BY_OPTIONS, type DateDepth, type GroupByKey } from "./types";
+import styles from "./GroupByMenuControl.module.css";
 
 interface GroupByMenuControlProps {
   wrapRef: React.RefObject<HTMLDivElement | null>;
@@ -31,14 +32,14 @@ export function GroupByMenuControl({
   onOpenAmountSplits,
 }: GroupByMenuControlProps) {
   return (
-    <div className="qrew-tbl-groupby-controls">
-      <div className="qrew-tbl-groupby-dropdown-wrap" ref={wrapRef}>
-        <span className="qrew-tbl-sort-by-label">Group by:</span>
+    <div className={styles.groupbyControls}>
+      <div className={styles.groupbyDropdownWrap} ref={wrapRef}>
+        <span className={styles.groupByLabel}>Group by:</span>
         <Button
           type="button"
           variant="secondary"
           size="sm"
-          className={`qrew-tbl-groupby-toggle-btn${menuOpen ? " is-active" : ""}`}
+          className={`${styles.groupbyToggleBtn}${menuOpen ? ` ${styles.groupbyToggleBtnActive}` : ""}`}
           id="btn-groupby-toggle"
           aria-expanded={menuOpen}
           title="Group records"
@@ -48,23 +49,23 @@ export function GroupByMenuControl({
           }}
         >
           <span id="current-groupby-label">{activeGroupByLabel}</span>
-          <svg className="qrew-tbl-sort-chevron-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg className={styles.chevronIcon} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="6 9 12 15 18 9" />
           </svg>
         </Button>
 
-        <div className={`qrew-tbl-groupby-menu${menuOpen ? " is-open" : ""}`} id="ui-groupby-menu">
+        <div className={`${styles.groupbyMenu}${menuOpen ? ` ${styles.groupbyMenuOpen}` : ""}`} id="ui-groupby-menu">
           {GROUP_BY_OPTIONS.map((opt) => {
             const isSelected = groupBy === opt.id;
             const isAmountOpt = opt.id === "amount";
             const isDateOpt = opt.id === "date";
             return (
-              <div key={opt.id} className={`qrew-tbl-groupby-row${isSelected ? " is-active" : ""}`}>
+              <div key={opt.id} className={`${styles.groupbyRow}${isSelected ? ` ${styles.groupbyRowActive}` : ""}`}>
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="qrew-tbl-groupby-option-btn"
+                  className={styles.groupbyOptionBtn}
                   data-groupby={opt.id}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -73,21 +74,21 @@ export function GroupByMenuControl({
                 >
                   <span>{opt.label}</span>
                   {isAmountOpt && amountSplitCount > 0 ? (
-                    <span className="qrew-tbl-groupby-split-badge">{amountSplitCount + 1}</span>
+                    <span className={styles.groupbySplitBadge}>{amountSplitCount + 1}</span>
                   ) : null}
                   {isDateOpt && dateMaxDepth !== "date" ? (
-                    <span className="qrew-tbl-groupby-split-badge">
+                    <span className={styles.groupbySplitBadge}>
                       {dateMaxDepth === "year" ? "Year" : "Month"}
                     </span>
                   ) : null}
                 </Button>
-                <span className="qrew-tbl-groupby-row-right">
+                <span className={styles.groupbyRowRight}>
                   {isDateOpt ? (
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="qrew-tbl-groupby-edit-btn"
+                      className={styles.groupbyEditBtn}
                       id="btn-edit-date-depth"
                       title="Edit date grouping depth"
                       onClick={(e) => {
@@ -107,7 +108,7 @@ export function GroupByMenuControl({
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="qrew-tbl-groupby-edit-btn"
+                      className={styles.groupbyEditBtn}
                       id="btn-edit-amount-splits"
                       title="Edit amount split points"
                       onClick={(e) => {
@@ -122,7 +123,7 @@ export function GroupByMenuControl({
                       <span>Edit</span>
                     </Button>
                   ) : null}
-                  <span className="qrew-tbl-groupby-item-check">
+                  <span className={styles.groupbyItemCheck}>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                       <polyline points="20 6 9 17 4 12" />
                     </svg>

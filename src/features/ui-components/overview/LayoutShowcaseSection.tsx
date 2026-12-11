@@ -19,6 +19,7 @@ import {
   Input,
 } from "@/components/ui";
 import { SectionHeading } from "./SectionHeading";
+import overviewStyles from "./overview.module.css";
 import styles from "./LayoutShowcaseSection.module.css";
 
 const SAMPLE_ITEMS = [
@@ -44,7 +45,7 @@ export function LayoutShowcaseSection() {
   }, [query, statusFilter]);
 
   return (
-    <section id="layout" className="design-ref-section" aria-labelledby="layout-heading">
+    <section id="layout" className={overviewStyles.section} aria-labelledby="layout-heading">
       <SectionHeading
         id="layout-heading"
         title="Layout Primitives"

@@ -1,6 +1,6 @@
-/* UI Components Table — Tree Explorer View (strictly prefixed with qrew-tbl-*) */
+/* UI Components Table — Tree Explorer View */
 
-.qrew-tbl-tree-view {
+.treeView {
   display: flex;
   flex-direction: column;
   gap: var(--space-2-5);
@@ -9,7 +9,7 @@
   box-sizing: border-box;
 }
 
-.qrew-tbl-tree-node-card {
+.nodeCard {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
@@ -19,7 +19,7 @@
   box-sizing: border-box;
 }
 
-.qrew-tbl-tree-row-btn.qrew-tbl-tree-row-btn {
+.rowBtn:global(.qrew-ui-btn) {
   width: 100%;
   max-width: 100%;
   height: auto;
@@ -37,16 +37,17 @@
   transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
-.qrew-tbl-tree-row-btn.qrew-tbl-tree-row-btn:hover {
+.rowBtn:global(.qrew-ui-btn):hover:not(:disabled) {
   background-color: var(--bg-surface-hover);
 }
 
-.qrew-tbl-tree-row-btn.qrew-tbl-tree-row-btn.is-expanded {
+.rowBtnExpanded:global(.qrew-ui-btn),
+.rowBtnExpanded:global(.qrew-ui-btn):hover:not(:disabled) {
   background-color: var(--bg-subtle);
   border-bottom: 1px solid var(--border-subtle);
 }
 
-.qrew-tbl-tree-row-left {
+.rowLeft {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2-5);
@@ -54,24 +55,25 @@
   flex: 1 1 auto;
 }
 
-.qrew-tbl-tree-chevron {
+.chevron {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: var(--space-4);
   height: var(--space-4);
   color: var(--text-muted);
-  transition: transform var(--motion-duration-fast) var(--motion-ease-standard),
+  transition:
+    transform var(--motion-duration-fast) var(--motion-ease-standard),
     color var(--motion-duration-fast) var(--motion-ease-standard);
   flex-shrink: 0;
 }
 
-.qrew-tbl-tree-row-btn.is-expanded .qrew-tbl-tree-chevron {
+.rowBtnExpanded .chevron {
   transform: rotate(90deg);
   color: var(--accent-default);
 }
 
-.qrew-tbl-tree-node-icon {
+.nodeIcon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -83,14 +85,14 @@
   flex-shrink: 0;
 }
 
-.qrew-tbl-tree-node-title {
+.nodeTitle {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.qrew-tbl-tree-row-right {
+.rowRight {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -98,7 +100,7 @@
   max-width: 100%;
 }
 
-.qrew-tbl-tree-count-pill {
+.countPill {
   font-size: var(--type-label-size);
   font-weight: var(--weight-semibold);
   color: var(--text-muted);
@@ -108,14 +110,14 @@
   padding: var(--space-0-5) var(--space-2);
 }
 
-.qrew-tbl-tree-total-pill {
+.totalPill {
   font-family: var(--font-mono);
   font-size: var(--type-sm-size);
   font-weight: var(--weight-bold);
   color: var(--text-primary);
 }
 
-.qrew-tbl-tree-children {
+.children {
   padding: var(--space-2-5) var(--space-3) var(--space-3);
   display: flex;
   flex-direction: column;
@@ -123,7 +125,7 @@
   background-color: var(--bg-subtle);
 }
 
-.qrew-tbl-tree-subnode-card {
+.subnodeCard {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
@@ -131,12 +133,12 @@
   max-width: 100%;
 }
 
-.qrew-tbl-tree-subrow-btn.qrew-tbl-tree-subrow-btn {
+.subrowBtn:global(.qrew-ui-btn) {
   padding: var(--space-2-5) var(--space-3);
   font-size: var(--type-table-size);
 }
 
-.qrew-tbl-tree-l3-children {
+.l3Children {
   padding: var(--space-2) var(--space-2-5) var(--space-2-5);
   display: flex;
   flex-direction: column;
@@ -145,7 +147,7 @@
   border-top: 1px solid var(--border-subtle);
 }
 
-.qrew-tbl-tree-leaf-node-card {
+.leafNodeCard {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
@@ -153,31 +155,31 @@
   max-width: 100%;
 }
 
-.qrew-tbl-tree-leaf-row-btn.qrew-tbl-tree-leaf-row-btn {
+.leafRowBtn:global(.qrew-ui-btn) {
   padding: var(--space-2) var(--space-3);
   font-size: var(--type-table-size);
 }
 
-.qrew-tbl-tree-leaf-table-wrap {
+.leafTableWrap {
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
   border-top: 1px solid var(--border-subtle);
 }
 
-.qrew-tbl-tree-node-card > .qrew-tbl-tree-leaf-table-wrap {
+.nodeCard > .leafTableWrap {
   border-top: none;
 }
 
 @media (max-width: 520px) {
-  .qrew-tbl-tree-row-btn.qrew-tbl-tree-row-btn {
+  .rowBtn:global(.qrew-ui-btn) {
     padding: var(--space-2-5);
     gap: var(--space-1-5);
   }
-  .qrew-tbl-tree-children {
+  .children {
     padding: var(--space-2);
   }
-  .qrew-tbl-tree-l3-children {
+  .l3Children {
     padding: var(--space-1-5);
   }
 }

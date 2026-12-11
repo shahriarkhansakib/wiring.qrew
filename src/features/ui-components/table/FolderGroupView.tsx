@@ -5,7 +5,7 @@ import { Button } from "@/components/ui";
 import type { ExpenseRecord } from "@/lib/types";
 import { formatTotalCurrency } from "./grouping";
 import type { GroupByKey, HierarchyGroupNode } from "./types";
-import "./table-folders.css";
+import styles from "./FolderGroupView.module.css";
 
 interface FolderGroupViewProps {
   nodes: HierarchyGroupNode[];
@@ -31,7 +31,7 @@ export function FolderGroupView({
 }: FolderGroupViewProps) {
   if (isEmptyList) {
     return (
-      <div className="qrew-tbl-folder-view" id="expense-folder-view">
+      <div className={styles.folderView} id="expense-folder-view">
         {renderEmptyStateCard()}
       </div>
     );
@@ -122,15 +122,15 @@ export function FolderGroupView({
   }
 
   return (
-    <div className="qrew-tbl-folder-view" id="expense-folder-view">
-      <div className="qrew-tbl-folder-breadcrumb-bar">
-        <div className="qrew-tbl-folder-breadcrumbs">
+    <div className={styles.folderView} id="expense-folder-view">
+      <div className={styles.breadcrumbBar}>
+        <div className={styles.breadcrumbs}>
           {breadcrumbNodes.length > 1 ? (
             <Button
               type="button"
               variant="secondary"
               size="sm"
-              className="qrew-tbl-folder-back-btn"
+              className={styles.backBtn}
               id="btn-folder-back"
               onClick={() => onChangePath(breadcrumbNodes[breadcrumbNodes.length - 2].targetPath)}
             >
@@ -144,15 +144,15 @@ export function FolderGroupView({
             const isLast = idx === breadcrumbNodes.length - 1;
             return (
               <React.Fragment key={crumb.label + idx}>
-                {idx > 0 ? <span className="qrew-tbl-folder-crumb-sep">/</span> : null}
+                {idx > 0 ? <span className={styles.crumbSep}>/</span> : null}
                 {isLast ? (
-                  <span className="qrew-tbl-folder-crumb-current">{crumb.label}</span>
+                  <span className={styles.crumbCurrent}>{crumb.label}</span>
                 ) : (
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="qrew-tbl-folder-crumb-btn"
+                    className={styles.crumbBtn}
                     onClick={() => onChangePath(crumb.targetPath)}
                   >
                     {crumb.label}
@@ -162,39 +162,39 @@ export function FolderGroupView({
             );
           })}
         </div>
-        <div className="qrew-tbl-folder-summary-badge">{summaryText}</div>
+        <div className={styles.summaryBadge}>{summaryText}</div>
       </div>
 
       {currentFolders ? (
-        <div className="qrew-tbl-folder-grid">
+        <div className={styles.folderGrid}>
           {currentFolders.map((folder) => (
             <Button
               key={folder.key}
               type="button"
               variant="ghost"
-              className="qrew-tbl-folder-card"
+              className={styles.folderCard}
               data-folder-key={folder.key}
               onClick={() => onChangePath([...folderPath.slice(0, breadcrumbNodes.length - 1), folder.key])}
             >
-              <div className="qrew-tbl-folder-tab" aria-hidden="true" />
-              <div className="qrew-tbl-folder-body">
-                <div className="qrew-tbl-folder-card-top">
-                  <span className="qrew-tbl-folder-pocket-tag">{folder.tag}</span>
-                  <svg className="qrew-tbl-folder-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <div className={styles.folderTab} aria-hidden="true" />
+              <div className={styles.folderBody}>
+                <div className={styles.folderCardTop}>
+                  <span className={styles.folderPocketTag}>{folder.tag}</span>
+                  <svg className={styles.folderArrow} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="9 18 15 12 9 6" />
                   </svg>
                 </div>
-                <div className="qrew-tbl-folder-card-title">{folder.label}</div>
-                <div className="qrew-tbl-folder-card-meta">
+                <div className={styles.folderCardTitle}>{folder.label}</div>
+                <div className={styles.folderCardMeta}>
                   <span>{folder.subtitle}</span>
-                  <span className="qrew-tbl-folder-card-total">{formatTotalCurrency(folder.totalAmount)}</span>
+                  <span className={styles.folderCardTotal}>{formatTotalCurrency(folder.totalAmount)}</span>
                 </div>
               </div>
             </Button>
           ))}
         </div>
       ) : leafItems ? (
-        <div className="qrew-tbl-folder-table-wrap">{renderNestedRecordsTable(leafItems)}</div>
+        <div className={styles.folderTableWrap}>{renderNestedRecordsTable(leafItems)}</div>
       ) : null}
     </div>
   );

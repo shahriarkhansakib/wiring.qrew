@@ -187,7 +187,7 @@ export const DEFAULT_WIDTHS: Record<AllColKey, number> = {
   date: 150,
   archivedAt: 190,
   file: 190,
-  actions: 170,
+  actions: 196,
 };
 
 export const MIN_COLUMN_WIDTHS: Record<AllColKey, number> = {

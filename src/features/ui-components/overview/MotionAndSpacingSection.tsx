@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
-import { Button, QrewIcon } from "@/components/ui";
+import { Button, Input, QrewIcon } from "@/components/ui";
 import { BREAKPOINTS } from "@/lib/breakpoints";
 import {
   CONTROL_SIZE_TOKENS,
@@ -14,6 +14,8 @@ import {
   type UiTokenMeta,
 } from "@/lib/design-tokens";
 import { SectionHeading } from "./SectionHeading";
+import overviewStyles from "./overview.module.css";
+import tokenStyles from "./tokens.module.css";
 
 interface MotionAndSpacingSectionProps {
   uiTokenOverrides: Record<string, string>;
@@ -37,7 +39,7 @@ function TokenTileGrid({
   renderPreview?: (item: UiTokenMeta, value: string) => React.ReactNode;
 }) {
   return (
-    <ul className="design-token-grid">
+    <ul className={tokenStyles.tokenGrid}>
       {items.map((item) => {
         const rawOverride = uiTokenOverrides[item.key];
         const value = rawOverride ?? item.defaultValue;
@@ -46,25 +48,30 @@ function TokenTileGrid({
         return (
           <li
             key={item.key}
-            className={`design-token-item ${isModified ? "design-token-item--modified" : ""}`}
+            className={`${tokenStyles.tokenItem} ${isModified ? tokenStyles.tokenItemModified : ""}`.trim()}
           >
             {renderPreview ? (
-              <div className="design-token-preview">{renderPreview(item, value)}</div>
+              <div className={tokenStyles.tokenPreview}>{renderPreview(item, value)}</div>
             ) : null}
 
-            <div className="design-token-info">
-              <div className="design-token-top-row">
-                <button
+            <div className={tokenStyles.tokenInfo}>
+              <div className={tokenStyles.tokenTopRow}>
+                <Button
                   type="button"
-                  className="design-token-name-btn"
+                  variant="ghost"
+                  size="sm"
+                  className={tokenStyles.tokenNameBtn}
                   onClick={() => onCopyToken(item.key)}
                   title={`${item.label} — click to copy var(${item.key})`}
                 >
                   {item.key}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  className={`design-token-reset-btn ${!isModified ? "design-token-reset-btn--hidden" : ""}`.trim()}
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  className={`${tokenStyles.tokenResetBtn} ${!isModified ? tokenStyles.tokenResetBtnHidden : ""}`.trim()}
                   tabIndex={isModified ? undefined : -1}
                   aria-hidden={!isModified || undefined}
                   onClick={() => onResetUiToken(item.key)}
@@ -72,12 +79,12 @@ function TokenTileGrid({
                   title={`Reset ${item.key}`}
                 >
                   <QrewIcon name="reset" size={14} />
-                </button>
+                </Button>
               </div>
 
-              <input
+              <Input
                 type="text"
-                className="design-token-value-input"
+                className={tokenStyles.tokenValueInput}
                 aria-label={`Value for ${item.key}`}
                 value={value}
                 spellCheck={false}
@@ -122,7 +129,7 @@ export function MotionAndSpacingSection({
   return (
     <>
       {/* Motion & Easing */}
-      <section id="motion" className="design-ref-section" aria-labelledby="motion-heading">
+      <section id="motion" className={overviewStyles.section} aria-labelledby="motion-heading">
         <SectionHeading
           id="motion-heading"
           title="Motion & Easing"
@@ -139,45 +146,49 @@ export function MotionAndSpacingSection({
           }
         />
 
-        <div className="design-motion-stage">
-          <div className="design-motion-controls">
-            <div className="design-font-row">
-              <span className="design-font-row-label">Duration</span>
-              <div className="design-font-pills" role="group" aria-label="Preview duration">
+        <div className={tokenStyles.motionStage}>
+          <div className={tokenStyles.motionControls}>
+            <div className={tokenStyles.fontRow}>
+              <span className={tokenStyles.fontRowLabel}>Duration</span>
+              <div className={tokenStyles.fontPills} role="group" aria-label="Preview duration">
                 {MOTION_DURATION_TOKENS.map((dur) => (
-                  <button
+                  <Button
                     key={dur.key}
                     type="button"
+                    variant="ghost"
+                    size="sm"
                     aria-pressed={selectedDuration.key === dur.key}
-                    className={`design-font-pill ${selectedDuration.key === dur.key ? "is-active" : ""}`}
+                    className={`${tokenStyles.fontPill} ${selectedDuration.key === dur.key ? tokenStyles.fontPillActive : ""}`.trim()}
                     onClick={() => setSelectedDurationKey(dur.key)}
                   >
                     {dur.label}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
 
-            <div className="design-font-row">
-              <span className="design-font-row-label">Curve</span>
-              <div className="design-font-pills" role="group" aria-label="Preview easing curve">
+            <div className={tokenStyles.fontRow}>
+              <span className={tokenStyles.fontRowLabel}>Curve</span>
+              <div className={tokenStyles.fontPills} role="group" aria-label="Preview easing curve">
                 {MOTION_EASE_TOKENS.map((ease) => (
-                  <button
+                  <Button
                     key={ease.key}
                     type="button"
+                    variant="ghost"
+                    size="sm"
                     aria-pressed={selectedEase.key === ease.key}
-                    className={`design-font-pill ${selectedEase.key === ease.key ? "is-active" : ""}`}
+                    className={`${tokenStyles.fontPill} ${selectedEase.key === ease.key ? tokenStyles.fontPillActive : ""}`.trim()}
                     onClick={() => setSelectedEaseKey(ease.key)}
                   >
                     {ease.label}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
           </div>
 
-          <div className="design-motion-track-wrap">
-            <div className="design-motion-meta">
+          <div className={tokenStyles.motionTrackWrap}>
+            <div className={tokenStyles.motionMeta}>
               <span>
                 {selectedDuration.key} ({activeDurationValue})
               </span>
@@ -185,13 +196,12 @@ export function MotionAndSpacingSection({
                 {selectedEase.key} ({activeEaseValue})
               </span>
             </div>
-            <div className="design-motion-track">
+            <div className={tokenStyles.motionTrack}>
               <span
-                className={`design-motion-dot ${motionAtEnd ? "is-end" : ""}`}
+                className={`${tokenStyles.motionDot} ${motionAtEnd ? tokenStyles.motionDotEnd : ""}`.trim()}
                 style={{
-                  transitionProperty: "transform",
-                  transitionDuration: activeDurationValue,
-                  transitionTimingFunction: activeEaseValue,
+                  "--local-motion-duration": activeDurationValue,
+                  "--local-motion-ease": activeEaseValue,
                 }}
                 aria-hidden="true"
               />
@@ -199,11 +209,11 @@ export function MotionAndSpacingSection({
           </div>
         </div>
 
-        <div className="design-token-groups">
-          <div className="design-token-group">
-            <div className="design-token-group-head">
-              <h3 className="design-token-group-title">Durations</h3>
-              <span className="design-token-group-count">{MOTION_DURATION_TOKENS.length}</span>
+        <div className={tokenStyles.tokenGroups}>
+          <div className={tokenStyles.tokenGroup}>
+            <div className={tokenStyles.tokenGroupHead}>
+              <h3 className={tokenStyles.tokenGroupTitle}>Durations</h3>
+              <span className={tokenStyles.tokenGroupCount}>{MOTION_DURATION_TOKENS.length}</span>
             </div>
             <TokenTileGrid
               items={MOTION_DURATION_TOKENS}
@@ -214,10 +224,10 @@ export function MotionAndSpacingSection({
             />
           </div>
 
-          <div className="design-token-group">
-            <div className="design-token-group-head">
-              <h3 className="design-token-group-title">Easing Curves</h3>
-              <span className="design-token-group-count">{MOTION_EASE_TOKENS.length}</span>
+          <div className={tokenStyles.tokenGroup}>
+            <div className={tokenStyles.tokenGroupHead}>
+              <h3 className={tokenStyles.tokenGroupTitle}>Easing Curves</h3>
+              <span className={tokenStyles.tokenGroupCount}>{MOTION_EASE_TOKENS.length}</span>
             </div>
             <TokenTileGrid
               items={MOTION_EASE_TOKENS}
@@ -231,18 +241,18 @@ export function MotionAndSpacingSection({
       </section>
 
       {/* Spacing, Sizing, Layers & Breakpoints */}
-      <section id="spacing" className="design-ref-section" aria-labelledby="spacing-heading">
+      <section id="spacing" className={overviewStyles.section} aria-labelledby="spacing-heading">
         <SectionHeading
           id="spacing-heading"
           title="Spacing, Sizing & Layers"
           info="4px rhythm spacing, interactive control heights (44px on coarse pointers), icon sizes, z-index layer stack, and responsive breakpoints."
         />
 
-        <div className="design-token-groups">
-          <div className="design-token-group">
-            <div className="design-token-group-head">
-              <h3 className="design-token-group-title">Control Heights</h3>
-              <span className="design-token-group-count">{CONTROL_SIZE_TOKENS.length}</span>
+        <div className={tokenStyles.tokenGroups}>
+          <div className={tokenStyles.tokenGroup}>
+            <div className={tokenStyles.tokenGroupHead}>
+              <h3 className={tokenStyles.tokenGroupTitle}>Control Heights</h3>
+              <span className={tokenStyles.tokenGroupCount}>{CONTROL_SIZE_TOKENS.length}</span>
             </div>
             <TokenTileGrid
               items={CONTROL_SIZE_TOKENS}
@@ -252,18 +262,18 @@ export function MotionAndSpacingSection({
               onCopyToken={(k) => void copyToken(k)}
               renderPreview={(item) => (
                 <span
-                  className="design-control-height-chip"
-                  style={{ height: `min(var(${item.key}), 36px)` }}
+                  className={tokenStyles.controlHeightChip}
+                  style={{ "--local-control-h": `min(var(${item.key}), calc(var(--space-8) + var(--space-1)))` }}
                   aria-hidden="true"
                 />
               )}
             />
           </div>
 
-          <div className="design-token-group">
-            <div className="design-token-group-head">
-              <h3 className="design-token-group-title">Icon Sizes</h3>
-              <span className="design-token-group-count">{ICON_SIZE_TOKENS.length}</span>
+          <div className={tokenStyles.tokenGroup}>
+            <div className={tokenStyles.tokenGroupHead}>
+              <h3 className={tokenStyles.tokenGroupTitle}>Icon Sizes</h3>
+              <span className={tokenStyles.tokenGroupCount}>{ICON_SIZE_TOKENS.length}</span>
             </div>
             <TokenTileGrid
               items={ICON_SIZE_TOKENS}
@@ -278,10 +288,10 @@ export function MotionAndSpacingSection({
             />
           </div>
 
-          <div className="design-token-group">
-            <div className="design-token-group-head">
-              <h3 className="design-token-group-title">Spacing Scale</h3>
-              <span className="design-token-group-count">{SPACING_TOKENS.length}</span>
+          <div className={tokenStyles.tokenGroup}>
+            <div className={tokenStyles.tokenGroupHead}>
+              <h3 className={tokenStyles.tokenGroupTitle}>Spacing Scale</h3>
+              <span className={tokenStyles.tokenGroupCount}>{SPACING_TOKENS.length}</span>
             </div>
             <TokenTileGrid
               items={SPACING_TOKENS}
@@ -290,20 +300,20 @@ export function MotionAndSpacingSection({
               onResetUiToken={onResetUiToken}
               onCopyToken={(k) => void copyToken(k)}
               renderPreview={(item) => (
-                <span className="design-space-preview-track" aria-hidden="true">
+                <span className={tokenStyles.spacePreviewTrack} aria-hidden="true">
                   <span
-                    className="design-space-bar"
-                    style={{ width: `min(var(${item.key}), 48px)` }}
+                    className={tokenStyles.spaceBar}
+                    style={{ "--local-space-w": `min(var(${item.key}), var(--space-12))` }}
                   />
                 </span>
               )}
             />
           </div>
 
-          <div className="design-token-group">
-            <div className="design-token-group-head">
-              <h3 className="design-token-group-title">Layers (Z-Index)</h3>
-              <span className="design-token-group-count">{LAYER_Z_TOKENS.length}</span>
+          <div className={tokenStyles.tokenGroup}>
+            <div className={tokenStyles.tokenGroupHead}>
+              <h3 className={tokenStyles.tokenGroupTitle}>Layers (Z-Index)</h3>
+              <span className={tokenStyles.tokenGroupCount}>{LAYER_Z_TOKENS.length}</span>
             </div>
             <TokenTileGrid
               items={LAYER_Z_TOKENS}
@@ -314,19 +324,19 @@ export function MotionAndSpacingSection({
             />
           </div>
 
-          <div className="design-token-group">
-            <div className="design-token-group-head">
-              <h3 className="design-token-group-title">Breakpoints</h3>
-              <span className="design-token-group-count">{Object.keys(BREAKPOINTS).length}</span>
+          <div className={tokenStyles.tokenGroup}>
+            <div className={tokenStyles.tokenGroupHead}>
+              <h3 className={tokenStyles.tokenGroupTitle}>Breakpoints</h3>
+              <span className={tokenStyles.tokenGroupCount}>{Object.keys(BREAKPOINTS).length}</span>
             </div>
-            <ul className="design-token-grid">
+            <ul className={tokenStyles.tokenGrid}>
               {Object.entries(BREAKPOINTS).map(([key, px]) => (
-                <li key={key} className="design-token-item">
-                  <div className="design-token-info">
-                    <div className="design-token-top-row">
-                      <code className="design-mono-code">BREAKPOINTS.{key}</code>
+                <li key={key} className={tokenStyles.tokenItem}>
+                  <div className={tokenStyles.tokenInfo}>
+                    <div className={tokenStyles.tokenTopRow}>
+                      <code className={overviewStyles.monoCode}>BREAKPOINTS.{key}</code>
                     </div>
-                    <span className="design-muted-meta">&gt;= {px}px</span>
+                    <span className={overviewStyles.mutedMeta}>&gt;= {px}px</span>
                   </div>
                 </li>
               ))}

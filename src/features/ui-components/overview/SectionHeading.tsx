@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Tooltip } from "@/components/ui";
+import { Button, Tooltip } from "@/components/ui";
+import styles from "./overview.module.css";
 
 interface SectionHeadingProps {
   id: string;
@@ -12,16 +13,19 @@ interface SectionHeadingProps {
 
 export function SectionHeading({ id, title, info, rightSlot }: SectionHeadingProps) {
   return (
-    <div className="design-section-head-row">
-      <div className="design-section-head-left">
-        <h2 id={id} className="design-ref-section-title">
+    <div className={styles.sectionHeadRow}>
+      <div className={styles.sectionHeadLeft}>
+        <h2 id={id} className={styles.sectionTitle}>
           {title}
         </h2>
         {info ? (
           <Tooltip content={info} placement="top">
-            <button
+            <Button
               type="button"
-              className="design-info-btn"
+              variant="ghost"
+              size="sm"
+              iconOnly
+              className={styles.infoBtn}
               aria-label={`About ${title}`}
             >
               <svg
@@ -39,7 +43,7 @@ export function SectionHeading({ id, title, info, rightSlot }: SectionHeadingPro
                 <path d="M12 16v-4" />
                 <path d="M12 8h.01" />
               </svg>
-            </button>
+            </Button>
           </Tooltip>
         ) : null}
       </div>
