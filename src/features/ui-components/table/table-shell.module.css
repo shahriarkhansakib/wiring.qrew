@@ -284,10 +284,12 @@
   position: absolute;
   top: calc(100% + var(--space-1-5));
   right: 0;
-  width: min(312px, calc(100vw - var(--space-6)));
+  width: 312px;
   min-width: 0;
   max-width: calc(100vw - var(--space-6));
-  height: 266px;
+  min-height: 266px;
+  max-height: calc(100vh - var(--topbar-height) - var(--space-8));
+  overflow-y: auto;
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
@@ -300,7 +302,7 @@
 .viewMenuOpen {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  gap: var(--space-0-5);
 }
 
 .viewMenuItem {
@@ -330,9 +332,15 @@
     color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
-.viewMenuItem:hover {
+.viewMenuItem:hover,
+.viewMenuItem:focus-visible {
   background-color: var(--bg-subtle);
   color: var(--text-primary);
+}
+
+.viewMenuItem:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
 }
 
 .viewItemName {
@@ -400,43 +408,9 @@
   color: var(--text-muted);
 }
 
-/* Empty State Card & Cells */
-.emptyCard {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  padding: var(--space-12) var(--space-5);
-  text-align: center;
-}
-
 .listEmptyCell {
   text-align: center;
-  padding: var(--space-12) var(--space-5);
-}
-
-.emptyIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--space-12);
-  height: var(--space-12);
-  border-radius: var(--radius-full);
-  background-color: var(--bg-subtle);
-  color: var(--text-muted);
-  margin: 0 auto var(--space-3);
-}
-
-.emptyTitle {
-  font-size: var(--type-h3-size);
-  font-weight: var(--weight-semibold);
-  color: var(--text-primary);
-  margin-bottom: var(--space-1-5);
-}
-
-.emptyDesc {
-  font-size: var(--type-table-size);
-  color: var(--text-muted);
-  margin-bottom: var(--space-3);
+  padding: var(--space-8) var(--space-5);
 }
 
 @media (max-width: 940px) {

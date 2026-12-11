@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Button, Input } from "@/components/ui";
+import { QrewIcon } from "@/components/ui/Icons";
 import { SEARCH_MENU_COLS, type AllColKey, type ColKey, type SortConfig } from "./types";
 import styles from "./table-grid.module.css";
 
@@ -108,12 +109,21 @@ export function TableHeaderRow({
           >
             <div className={styles.thHeaderInner}>
               <span
+                role="button"
+                tabIndex={0}
                 className={`${styles.thTitleText} ${styles.thTitleClickable}`}
                 data-th-sort-trigger="true"
                 title={`Click to sort by ${label}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   onOpenSortMenu(e.currentTarget, colKey, `${nested ? "nested-" : ""}th-title-${colKey}`);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onOpenSortMenu(e.currentTarget, colKey, `${nested ? "nested-" : ""}th-title-${colKey}`);
+                  }
                 }}
               >
                 {label}
@@ -215,7 +225,7 @@ export function TableHeaderRow({
                         }
                       }}
                     >
-                      ✕
+                      <QrewIcon name="close" size={11} />
                     </Button>
                   </div>
                 </div>

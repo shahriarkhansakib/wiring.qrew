@@ -193,14 +193,13 @@ export function UiComponentsTableView({
   );
 
   const renderEmptyStateCard = () => (
-    <div className={shellStyles.emptyCard}>
-      <TableEmptyState
-        currentTab={state.currentTab}
-        hasAnyFilter={state.hasAnyFilter}
-        onSwitchToActive={() => state.switchTab("active")}
-        onResetFilters={resetAllFilters}
-      />
-    </div>
+    <TableEmptyState
+      currentTab={state.currentTab}
+      hasAnyFilter={state.hasAnyFilter}
+      variant="card"
+      onSwitchToActive={() => state.switchTab("active")}
+      onResetFilters={resetAllFilters}
+    />
   );
 
   return (
@@ -224,7 +223,6 @@ export function UiComponentsTableView({
         viewMenuOpen={viewMenuOpen}
         menuColumns={menuColumns}
         columnVisibility={columnVisibility}
-        visibleColCount={visibleColCount}
         pointerDrag={pointerDrag}
         viewWrapRef={viewWrapRef}
         viewMenuRef={viewMenuRef}

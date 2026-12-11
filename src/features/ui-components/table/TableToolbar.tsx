@@ -42,7 +42,6 @@ interface TableToolbarProps {
   viewMenuOpen: boolean;
   menuColumns: Array<{ id: AllColKey; label: string }>;
   columnVisibility: Record<AllColKey, boolean>;
-  visibleColCount: number;
   pointerDrag: PointerDragState | null;
   viewWrapRef: React.RefObject<HTMLDivElement | null>;
   viewMenuRef: React.RefObject<HTMLDivElement | null>;
@@ -82,7 +81,6 @@ export function TableToolbar({
   viewMenuOpen,
   menuColumns,
   columnVisibility,
-  visibleColCount,
   pointerDrag,
   viewWrapRef,
   viewMenuRef,
@@ -129,6 +127,8 @@ export function TableToolbar({
                 type="button"
                 variant="ghost"
                 size="sm"
+                role="tab"
+                aria-selected={currentTab === "active"}
                 className={`${styles.topSegmentedBtn}${currentTab === "active" ? ` ${styles.topSegmentedBtnActive}` : ""}`}
                 data-tab="active"
                 id="tab-btn-active"
@@ -141,6 +141,8 @@ export function TableToolbar({
                 type="button"
                 variant="ghost"
                 size="sm"
+                role="tab"
+                aria-selected={currentTab === "archived"}
                 className={`${styles.topSegmentedBtn}${currentTab === "archived" ? ` ${styles.topSegmentedBtnActive}` : ""}`}
                 data-tab="archived"
                 id="tab-btn-archived"
@@ -179,6 +181,8 @@ export function TableToolbar({
                 type="button"
                 variant="ghost"
                 size="sm"
+                role="tab"
+                aria-selected={viewMode === mode.id}
                 id={`mode-btn-${mode.id}`}
                 data-mode={mode.id}
                 className={`${styles.viewmodeBtn}${viewMode === mode.id ? ` ${styles.viewmodeBtnActive}` : ""}`}
@@ -309,6 +313,8 @@ export function TableToolbar({
 
             <div
               ref={viewMenuRef}
+              role="menu"
+              aria-label="Customize columns"
               className={`${styles.viewMenu}${viewMenuOpen ? ` ${styles.viewMenuOpen}` : ""}${pointerDrag ? ` ${styles.viewMenuReordering}` : ""}`}
               id="ui-view-menu"
             >
@@ -337,6 +343,9 @@ export function TableToolbar({
                 return (
                   <div
                     key={col.id}
+                    role="menuitemcheckbox"
+                    aria-checked={isVisible}
+                    tabIndex={viewMenuOpen ? 0 : -1}
                     data-view-menu-item="true"
                     className={`${styles.viewMenuItem}${isVisible ? "" : ` ${styles.viewMenuItemHidden}`}${isPointerDragged ? ` ${styles.viewMenuItemDragging}` : ""}`}
                     data-col={col.id}
@@ -345,11 +354,14 @@ export function TableToolbar({
                     onClick={(e) => {
                       e.stopPropagation();
                       if (justDraggedRef.current) return;
-                      if (columnVisibility[col.id] && visibleColCount <= 1) {
-                        onToggleColumnVisibility(col.id);
-                        return;
-                      }
                       onToggleColumnVisibility(col.id);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onToggleColumnVisibility(col.id);
+                      }
                     }}
                   >
                     <span className={styles.viewDragHandle} title="Drag to reorder column">

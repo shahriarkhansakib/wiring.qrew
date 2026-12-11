@@ -263,7 +263,7 @@ export function MotionAndSpacingSection({
               renderPreview={(item) => (
                 <span
                   className={tokenStyles.controlHeightChip}
-                  style={{ "--local-control-h": `min(var(${item.key}), 36px)` }}
+                  style={{ "--local-control-h": `min(var(${item.key}), calc(var(--space-8) + var(--space-1)))` }}
                   aria-hidden="true"
                 />
               )}
@@ -303,7 +303,7 @@ export function MotionAndSpacingSection({
                 <span className={tokenStyles.spacePreviewTrack} aria-hidden="true">
                   <span
                     className={tokenStyles.spaceBar}
-                    style={{ "--local-space-w": `min(var(${item.key}), 48px)` }}
+                    style={{ "--local-space-w": `min(var(${item.key}), var(--space-12))` }}
                   />
                 </span>
               )}

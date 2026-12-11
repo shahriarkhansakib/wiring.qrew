@@ -62,6 +62,14 @@
 
 .thTitleClickable {
   cursor: pointer;
+  border-radius: var(--radius-xs);
+}
+
+.thTitleClickable:focus-visible,
+.filterableCell:focus-visible,
+.cellTextInteractive:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
 }
 
 /* Excel-style Column Resizer Handle */
@@ -228,7 +236,7 @@
   transition:
     color var(--motion-duration-fast) var(--motion-ease-standard),
     background-color var(--motion-duration-fast) var(--motion-ease-standard);
-  max-width: calc(100% - 30px);
+  max-width: calc(100% - var(--space-6) - var(--space-1-5));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -271,7 +279,7 @@
   gap: var(--space-0-5);
   padding: var(--space-0-5);
   border-radius: var(--radius-xs);
-  max-width: calc(100% - 14px);
+  max-width: calc(100% - var(--icon-sm));
   background-color: var(--bg-subtle);
   box-shadow: -8px 0 8px -2px var(--bg-subtle);
   opacity: 0;
@@ -286,7 +294,7 @@
 .thToolsGroupOpen {
   left: 6px;
   right: 10px;
-  max-width: calc(100% - 16px);
+  max-width: calc(100% - var(--space-4));
   justify-content: flex-end;
   box-shadow: none;
   z-index: var(--z-raised);

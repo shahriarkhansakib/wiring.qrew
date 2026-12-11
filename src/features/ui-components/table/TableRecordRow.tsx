@@ -56,6 +56,38 @@ export function TableRecordRow({
   onUnarchiveRecord,
   onDeleteRecord,
 }: TableRecordRowProps) {
+  const filterableKeyProps = (col: ColKey, val: string) =>
+    val && val !== "-"
+      ? {
+          tabIndex: 0,
+          onKeyDown: (e: React.KeyboardEvent<HTMLTableCellElement>) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onCellClick(col, val);
+            }
+          },
+        }
+      : {};
+
+  const detailsSpanProps = (key: string, type: string) =>
+    key && key !== "-"
+      ? {
+          role: "button" as const,
+          tabIndex: 0,
+          onClick: (e: React.MouseEvent) => {
+            e.stopPropagation();
+            onOpenDetails(key, type);
+          },
+          onKeyDown: (e: React.KeyboardEvent) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              e.stopPropagation();
+              onOpenDetails(key, type);
+            }
+          },
+        }
+      : {};
+
   return (
     <tr data-id={item.id}>
       {orderedColumns.map((col) => {
@@ -69,6 +101,7 @@ export function TableRecordRow({
               data-col="recordId"
               title={`Click to filter by ${item.recordId}`}
               onClick={() => onCellClick("recordId", item.recordId)}
+              {...filterableKeyProps("recordId", item.recordId)}
             >
               <span className={styles.recordIdBadge}>
                 {renderHighlightedText(item.recordId, [columnFilters.recordId, searchQuery])}
@@ -85,6 +118,7 @@ export function TableRecordRow({
               data-col="spentBy"
               title={`Click cell to filter by ${item.spentBy}`}
               onClick={() => onCellClick("spentBy", item.spentBy)}
+              {...filterableKeyProps("spentBy", item.spentBy)}
             >
               <span
                 className={styles.cellTextInteractive}
@@ -92,12 +126,7 @@ export function TableRecordRow({
                 data-type="Member"
                 data-key={item.spentBy}
                 title="Click to view details modal"
-                onClick={(e) => {
-                  if (item.spentBy && item.spentBy !== "-") {
-                    e.stopPropagation();
-                    onOpenDetails(item.spentBy, "Member");
-                  }
-                }}
+                {...detailsSpanProps(item.spentBy, "Member")}
               >
                 {renderHighlightedText(item.spentBy, [columnFilters.spentBy, searchQuery])}
               </span>
@@ -113,6 +142,7 @@ export function TableRecordRow({
               data-col="category"
               title={`Click cell to filter by ${item.category}`}
               onClick={() => onCellClick("category", item.category)}
+              {...filterableKeyProps("category", item.category)}
             >
               <span
                 className={`${styles.cellTextInteractive} ${styles.categoryBadge}`}
@@ -120,12 +150,7 @@ export function TableRecordRow({
                 data-type="Category"
                 data-key={item.category}
                 title="Click to view details modal"
-                onClick={(e) => {
-                  if (item.category && item.category !== "-") {
-                    e.stopPropagation();
-                    onOpenDetails(item.category, "Category");
-                  }
-                }}
+                {...detailsSpanProps(item.category, "Category")}
               >
                 {renderHighlightedText(item.category, [columnFilters.category, searchQuery])}
               </span>
@@ -141,6 +166,7 @@ export function TableRecordRow({
               data-col="amount"
               title={`Click to filter by ${item.amount}`}
               onClick={() => onCellClick("amount", item.amount)}
+              {...filterableKeyProps("amount", item.amount)}
             >
               {renderHighlightedText(item.amount, [columnFilters.amount, searchQuery])}
             </td>
@@ -155,6 +181,7 @@ export function TableRecordRow({
               data-col="date"
               title={`Click to filter by ${item.date}`}
               onClick={() => onCellClick("date", item.date)}
+              {...filterableKeyProps("date", item.date)}
             >
               {renderHighlightedText(item.date, [columnFilters.date, searchQuery])}
             </td>
@@ -170,6 +197,7 @@ export function TableRecordRow({
               data-col="archivedAt"
               title={archivedValue !== "-" ? `Click to filter by ${archivedValue}` : undefined}
               onClick={() => onCellClick("archivedAt", archivedValue)}
+              {...filterableKeyProps("archivedAt", archivedValue)}
             >
               {renderHighlightedText(archivedValue, [columnFilters.archivedAt, searchQuery])}
             </td>
@@ -184,6 +212,7 @@ export function TableRecordRow({
               data-col="file"
               title={`Click cell to filter by ${item.file}`}
               onClick={() => onCellClick("file", item.file)}
+              {...filterableKeyProps("file", item.file)}
             >
               <span
                 className={`${styles.cellTextInteractive} ${styles.fileBadge}`}
@@ -191,12 +220,7 @@ export function TableRecordRow({
                 data-type="File"
                 data-key={item.file}
                 title="Click to view details modal"
-                onClick={(e) => {
-                  if (item.file && item.file !== "-") {
-                    e.stopPropagation();
-                    onOpenDetails(item.file, "File");
-                  }
-                }}
+                {...detailsSpanProps(item.file, "File")}
               >
                 {renderHighlightedText(item.file, [columnFilters.file, searchQuery])}
               </span>

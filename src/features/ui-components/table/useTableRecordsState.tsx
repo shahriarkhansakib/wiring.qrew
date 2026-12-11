@@ -150,6 +150,7 @@ export function useTableRecordsState({ maxRows }: { maxRows?: number }) {
       title: "Add New Record",
       body: (
         <ExpenseRecordForm
+          key={`add-${nextId}-${expenses.length}`}
           item={null}
           defaultRecordId={nextId}
           submitLabel="Add Record"
@@ -178,6 +179,7 @@ export function useTableRecordsState({ maxRows }: { maxRows?: number }) {
       title: "Edit Expense Record",
       body: (
         <ExpenseRecordForm
+          key={`edit-${item.id}-${item.recordId}-${item.amount}-${item.date}`}
           item={item}
           defaultRecordId={item.recordId}
           submitLabel="Save Changes"

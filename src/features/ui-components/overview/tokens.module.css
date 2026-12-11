@@ -506,7 +506,7 @@
 }
 
 .motionDotEnd {
-  transform: translateX(calc(100cqi - 20px));
+  transform: translateX(calc(100cqi - var(--space-5)));
 }
 
 .controlHeightChip {

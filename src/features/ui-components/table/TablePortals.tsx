@@ -2,7 +2,7 @@
 
 import React from "react";
 import { createPortal } from "react-dom";
-import { Button } from "@/components/ui";
+import { Badge, Button, Modal } from "@/components/ui";
 import { QrewIcon } from "@/components/ui/Icons";
 import type { DetailsModalEntry } from "@/lib/types";
 import {
@@ -56,15 +56,15 @@ export function TablePortals({
   onCloseDetailsModal,
   onEditDetailsEntity,
 }: TablePortalsProps) {
-  if (typeof document === "undefined") return null;
-
   return (
     <>
-      {colFilterMenuState.open && colFilterMenuState.col
+      {typeof document !== "undefined" && colFilterMenuState.open && colFilterMenuState.col
         ? createPortal(
             <div
               ref={colFilterMenuRef}
               id="ui-col-filter-menu"
+              role="menu"
+              aria-label={`Filter ${TABLE_COLUMNS.find((c) => c.id === colFilterMenuState.col)?.label || colFilterMenuState.col}`}
               className={`${styles.sortMenu} ${styles.colFilterMenu} ${styles.sortMenuOpen}`}
               style={{
                 "--local-menu-top": colFilterMenuState.menuVars["--local-menu-top"],
@@ -85,8 +85,13 @@ export function TablePortals({
                   const currentSel = activeCellFilters[activeCol] || columnFilters[activeCol].trim();
                   const isSelected = Boolean(currentSel && currentSel.toLowerCase() === val.toLowerCase());
                   return (
-                    <div
+                    <Button
                       key={val}
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      role="menuitemcheckbox"
+                      aria-checked={isSelected}
                       className={`${styles.sortMenuItem}${isSelected ? ` ${styles.sortMenuItemActive}` : ""}`}
                       data-val={val}
                       onClick={(e) => {
@@ -100,7 +105,7 @@ export function TablePortals({
                           <polyline points="20 6 9 17 4 12" />
                         </svg>
                       </span>
-                    </div>
+                    </Button>
                   );
                 })
               )}
@@ -109,7 +114,7 @@ export function TablePortals({
           )
         : null}
 
-      {sortMenuState.open
+      {typeof document !== "undefined" && sortMenuState.open
         ? createPortal(
             <div
               ref={sortMenuRef}
@@ -172,81 +177,61 @@ export function TablePortals({
           )
         : null}
 
-      {detailsModalData
-        ? createPortal(
-            <div
-              id="custom-details-modal"
-              className={styles.detailsBackdrop}
-              onClick={(e) => {
-                if (e.target === e.currentTarget) onCloseDetailsModal();
-              }}
-            >
-              <div className={styles.detailsDialog}>
-                <div className={styles.modalHeader}>
-                  <div className={styles.modalTitleGroup}>
-                    <h2 className={styles.modalTitle}>{detailsModalData.title}</h2>
-                    <span className={styles.modalStatusBadge}>{detailsModalData.status}</span>
-                  </div>
-                  <div className={styles.modalActions}>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      id="modal-edit-action-btn"
-                      onClick={() => onEditDetailsEntity(detailsModalData.title)}
-                    >
-                      <QrewIcon name="edit" size={13} />
-                      <span>Edit {detailsModalData.entityType}</span>
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      iconOnly
-                      id="modal-close-icon-btn"
-                      aria-label="Close modal"
-                      onClick={onCloseDetailsModal}
-                    >
-                      <QrewIcon name="close" size={15} />
-                    </Button>
-                  </div>
-                </div>
+      {detailsModalData ? (
+        <Modal
+          open
+          onClose={onCloseDetailsModal}
+          title={detailsModalData.title}
+          size="md"
+          id="custom-details-modal"
+          headerExtra={
+            <div className={styles.modalHeaderExtras}>
+              <Badge variant="success">{detailsModalData.status}</Badge>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                id="modal-edit-action-btn"
+                onClick={() => onEditDetailsEntity(detailsModalData.title)}
+              >
+                <QrewIcon name="edit" size={13} />
+                <span>Edit {detailsModalData.entityType}</span>
+              </Button>
+            </div>
+          }
+        >
+          <div className={styles.modalInfoBox}>
+            <div className={styles.modalInfoLabel}>Created At</div>
+            <div className={styles.modalInfoValue}>{detailsModalData.createdAt}</div>
+          </div>
 
-                <div className={styles.modalInfoBox}>
-                  <div className={styles.modalInfoLabel}>Created At</div>
-                  <div className={styles.modalInfoValue}>{detailsModalData.createdAt}</div>
-                </div>
-
-                <div className={styles.modalSectionTitle}>{detailsModalData.sectionTitle}</div>
-                <div className={styles.modalSubtableWrapper}>
-                  <table className={styles.modalSubtable}>
-                    <thead>
-                      <tr>
-                        <th>File Name</th>
-                        <th>Status</th>
-                        <th>Arrival Date</th>
-                        <th>Expenses</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {detailsModalData.subtable.map((row, idx) => (
-                        <tr key={idx}>
-                          <td className={styles.subtableFileCell}>{row.fileName}</td>
-                          <td>
-                            <span className={styles.subtableStatusPill}>{row.status}</span>
-                          </td>
-                          <td className={styles.subtableDateCell}>{row.arrivalDate}</td>
-                          <td className={styles.subtableAmountCell}>{row.expenses}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>,
-            document.body,
-          )
-        : null}
+          <div className={styles.modalSectionTitle}>{detailsModalData.sectionTitle}</div>
+          <div className={styles.modalSubtableWrapper}>
+            <table className={styles.modalSubtable}>
+              <thead>
+                <tr>
+                  <th>File Name</th>
+                  <th>Status</th>
+                  <th>Arrival Date</th>
+                  <th>Expenses</th>
+                </tr>
+              </thead>
+              <tbody>
+                {detailsModalData.subtable.map((row, idx) => (
+                  <tr key={idx}>
+                    <td className={styles.subtableFileCell}>{row.fileName}</td>
+                    <td>
+                      <span className={styles.subtableStatusPill}>{row.status}</span>
+                    </td>
+                    <td className={styles.subtableDateCell}>{row.arrivalDate}</td>
+                    <td className={styles.subtableAmountCell}>{row.expenses}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Modal>
+      ) : null}
     </>
   );
 }
