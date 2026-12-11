@@ -38,6 +38,12 @@ export const officeKeys = {
     all: (officeId: string) => ["offices", officeId, "roles"] as const,
     list: (officeId: string) => ["offices", officeId, "roles", "list"] as const,
   },
+  invoiceTemplates: {
+    all: (officeId: string) => ["offices", officeId, "invoice-templates"] as const,
+    list: (officeId: string) => ["offices", officeId, "invoice-templates", "list"] as const,
+    resources: (officeId: string) =>
+      ["offices", officeId, "invoice-templates", "resources"] as const,
+  },
   files: {
     all: (officeId: string) => ["offices", officeId, "files"] as const,
     list: (officeId: string, query: Partial<ListOfficeFilesQuery> = {}) =>

@@ -8,6 +8,7 @@ import { officeConfigHandlers } from "./office-config";
 import { officeEcommerceHandlers } from "./office-ecommerce";
 import { officeFileHandlers } from "./office-files";
 import { officeFinancialHandlers } from "./office-financials";
+import { officeInvoiceTemplateHandlers } from "./office-invoice-templates";
 import { officeRecordHandlers } from "./office-records";
 import { officeRequisitionHandlers } from "./office-requisitions";
 import { officeRoleHandlers } from "./office-roles";
@@ -40,6 +41,7 @@ export const handlers = [
   ...officeRoleHandlers,
   ...officeSettingsHandlers,
   ...officeConfigHandlers,
+  ...officeInvoiceTemplateHandlers,
   ...officeEcommerceHandlers,
   ...workflowHandlers,
   ...platformAccessHandlers,

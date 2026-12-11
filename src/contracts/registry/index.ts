@@ -4,10 +4,8 @@ import {
   LANDING_ENDPOINTS,
 } from "./auth-account-landing";
 import { OFFICE_ECOMMERCE_ENDPOINTS } from "./office-ecommerce";
-import {
-  OFFICE_FINANCIALS_ENDPOINTS,
-  OFFICE_ROLES_ENDPOINTS,
-} from "./office-finance-roles";
+import { OFFICE_FINANCIALS_ENDPOINTS, OFFICE_ROLES_ENDPOINTS } from "./office-finance-roles";
+import { OFFICE_INVOICE_TEMPLATES_ENDPOINTS } from "./office-invoice-templates";
 import {
   OFFICE_CONFIG_ENDPOINTS,
   OFFICE_FILES_ENDPOINTS,
@@ -39,6 +37,7 @@ export const DOMAIN_DESCRIPTIONS: Readonly<Record<string, string>> = {
   "office-config": "Published office page field configurations and renamed-field cleanup.",
   "office-ecommerce": "Office-scoped e-commerce products, media uploads, inventory, orders, reviews, customers, and suppliers.",
   "office-files": "Office files and QrewFlow stage advancement.",
+  "office-invoice-templates": "Office-scoped invoice templates, header grid layout, token pool, and formula definitions.",
   "office-financials": "Office requisitions, expenses, staff wallets, and ledger transactions.",
   "office-records": "Office clients and staff records with dynamic configured fields.",
   "office-roles": "Office-scoped RBAC role studio and staff role assignments.",
@@ -71,6 +70,7 @@ export const API_ENDPOINTS: readonly EndpointDefinition[] = [
   ...MEMBER_ENDPOINTS,
   ...OFFICE_SETTINGS_ENDPOINTS,
   ...OFFICE_CONFIG_ENDPOINTS,
+  ...OFFICE_INVOICE_TEMPLATES_ENDPOINTS,
   ...OFFICE_FILES_ENDPOINTS,
   ...OFFICE_FINANCIALS_ENDPOINTS,
   ...OFFICE_RECORDS_ENDPOINTS,

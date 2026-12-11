@@ -1,12 +1,16 @@
 "use client";
 
 import React, { useState } from "react";
-import { useQrewStore } from "@/components/providers/StoreProvider";
+import { useOfficeInvoiceTemplateResources } from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
-import { formatCurrency, type EvaluatedToken } from "@/lib/dag-formula-engine";
+import { Button, QrewIcon } from "@/components/ui";
+import type { EvaluatedToken } from "@/lib/dag-formula-engine";
 import type { InvoiceTemplate, PremadeDeliverable } from "@/lib/types";
-import { applyOperationalFileToTemplate, cloneTemplate } from "./header-grid";
-import { AddConstantModalContent } from "./StudioModals";
+import { cloneTemplate } from "./header-grid";
+import { AddConstantModalContent } from "./TemplateFormulaModals";
+import { TokenPoolCatalogTab } from "./TokenPoolCatalogTab";
+import { TokenPoolTokensTab } from "./TokenPoolTokensTab";
+import styles from "./TokenPoolSidebar.module.css";
 
 export type SidebarTabId = "tokens" | "catalog" | "files";
 
@@ -22,14 +26,6 @@ interface TokenPoolSidebarProps {
   onDragPremadeStart: (item: PremadeDeliverable | null) => void;
 }
 
-const EXPENSE_CATEGORY_TOKENS = [
-  { token: "LEVY_FUND", label: "Levy Fund 16.53" },
-  { token: "MMD", label: "MMD 0" },
-  { token: "TRANSPORTATION", label: "Transportation 0" },
-  { token: "OFFICE", label: "Office 0" },
-  { token: "OTHERS", label: "Others 0" },
-];
-
 export function TokenPoolSidebar({
   officeId,
   template,
@@ -40,14 +36,12 @@ export function TokenPoolSidebar({
   onChangeTemplate,
   onDragPremadeStart,
 }: TokenPoolSidebarProps) {
-  const { store } = useQrewStore();
   const { showToast, openModal, closeModal } = useUiFeedback();
-
   const [activeTab, setActiveTab] = useState<SidebarTabId>("tokens");
-  const [sectionTokenViews, setSectionTokenViews] = useState<Record<string, "rows" | "sections">>({});
 
-  const catalog = store.getPremadeDeliverables();
-  const operationalFiles = store.getOperationalFiles(officeId);
+  const resourcesQuery = useOfficeInvoiceTemplateResources(officeId);
+  const catalog = resourcesQuery.data?.catalog ?? [];
+  const operationalFiles = resourcesQuery.data?.operationalFiles ?? [];
 
   const handleOpenAddConstant = (scope: "Global" | "Template") => {
     openModal({
@@ -77,384 +71,78 @@ export function TokenPoolSidebar({
 
   return (
     <aside
-      className={`studio-sidebar docked-token-pool ${sidebarOpen ? "" : "collapsed"}`}
+      className={`${styles.sidebar} ${sidebarOpen ? "" : styles.collapsed}`.trim()}
       id="docked-token-pool"
     >
-      <div className="token-pool-header">
-        <div className="token-pool-title">
+      <div className={styles.header}>
+        <div className={styles.titleRow}>
           <span># Token Pool</span>
-          <button
-            type="button"
-            className="sidebar-close-btn"
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
             id="btn-close-sidebar"
+            className={styles.closeBtn}
             title="Close Sidebar"
             aria-label="Close Sidebar"
             onClick={onCloseSidebar}
           >
-            &times;
-          </button>
+            <QrewIcon name="close" size={14} />
+          </Button>
         </div>
 
-        <div className="token-pool-tabs">
-          <button
-            type="button"
-            className={`token-tab-btn ${activeTab === "tokens" ? "active" : ""}`}
+        <div className={styles.tabsTrack}>
+          <Button
+            size="sm"
+            variant="ghost"
+            className={`${styles.tabBtn} ${activeTab === "tokens" ? styles.tabBtnActive : ""}`.trim()}
             onClick={() => setActiveTab("tokens")}
           >
             Tokens
-          </button>
-          <button
-            type="button"
-            className={`token-tab-btn ${activeTab === "catalog" ? "active" : ""}`}
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className={`${styles.tabBtn} ${activeTab === "catalog" ? styles.tabBtnActive : ""}`.trim()}
             onClick={() => setActiveTab("catalog")}
           >
-            📦 Catalog
-          </button>
-          <button
-            type="button"
-            className={`token-tab-btn ${activeTab === "files" ? "active" : ""}`}
+            Catalog
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className={`${styles.tabBtn} ${activeTab === "files" ? styles.tabBtnActive : ""}`.trim()}
             onClick={() => setActiveTab("files")}
           >
-            ⚡ Projects
-          </button>
+            Projects
+          </Button>
         </div>
       </div>
 
-      <div className="token-pool-body">
+      <div className={styles.body}>
         {activeTab === "tokens" ? (
-          <>
-            {/* 1. GLOBAL CONSTANTS */}
-            <div className="token-group-card">
-              <div className="token-group-header">
-                <span className="token-group-title">
-                  <span>GLOBAL CONSTANTS</span>
-                  <span style={{ fontSize: 10, color: "var(--text-muted)" }}>&#x24D8;</span>
-                </span>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  id="btn-add-global-const"
-                  style={{ fontSize: 10, padding: "1px 6px", height: "auto" }}
-                  onClick={() => handleOpenAddConstant("Global")}
-                >
-                  +
-                </button>
-              </div>
-              <div className="token-items-list">
-                {Object.entries(template.globalConstants || {}).map(([key, val]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    className="token-pill-item pool-insertable-token"
-                    title={`Click to insert ${key} into active formula`}
-                    onClick={() => onInsertToken(key)}
-                    style={{ width: "100%", textAlign: "left" }}
-                  >
-                    <span className="token-pill-name">
-                      <span className="token-pill-dot" />
-                      {key}
-                    </span>
-                    <span className="token-pill-val">{val}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* 2. TEMPLATE CONSTANTS */}
-            <div className="token-group-card">
-              <div className="token-group-header">
-                <span className="token-group-title">
-                  <span>TEMPLATE CONSTANTS</span>
-                  <span style={{ fontSize: 10, color: "var(--text-muted)" }}>&#x24D8;</span>
-                </span>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  id="btn-add-local-const"
-                  style={{ fontSize: 10, padding: "1px 6px", height: "auto" }}
-                  onClick={() => handleOpenAddConstant("Template")}
-                >
-                  +
-                </button>
-              </div>
-              <div className="token-items-list">
-                {Object.keys(template.localConstants || {}).length === 0 ? (
-                  <div
-                    style={{
-                      fontSize: 11,
-                      color: "var(--text-muted)",
-                      fontStyle: "italic",
-                      padding: 4,
-                    }}
-                  >
-                    No template constants
-                  </div>
-                ) : (
-                  Object.entries(template.localConstants || {}).map(([key, val]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      className="token-pill-item pool-insertable-token"
-                      title={`Click to insert ${key} into active formula`}
-                      onClick={() => onInsertToken(key)}
-                      style={{ width: "100%", textAlign: "left" }}
-                    >
-                      <span className="token-pill-name">
-                        <span className="token-pill-dot" style={{ background: "#78618A" }} />
-                        {key}
-                      </span>
-                      <span className="token-pill-val">{val}</span>
-                    </button>
-                  ))
-                )}
-              </div>
-            </div>
-
-            {/* 3. FILE DETAILS TOKENS */}
-            <div className="token-group-card">
-              <div className="token-group-header">
-                <span className="token-group-title">
-                  <span>FILE DETAILS</span>
-                  <span style={{ fontSize: 10, color: "var(--text-muted)" }}>&#x24D8;</span>
-                </span>
-              </div>
-              <div className="token-items-list">
-                {(template.headerFields || []).map((f) => (
-                  <button
-                    key={f.key}
-                    type="button"
-                    className="token-pill-item pool-insertable-token"
-                    title={`Click to insert ${f.key} into active formula`}
-                    onClick={() => onInsertToken(f.key)}
-                    style={{ width: "100%", textAlign: "left" }}
-                  >
-                    <span className="token-pill-name">
-                      <span className="token-pill-dot" style={{ background: "#355C7D" }} />
-                      {f.key}
-                    </span>
-                    <span className="token-pill-val">{f.value || "0"}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* 4. EXPENSE CATEGORIES */}
-            <div className="token-group-card">
-              <div className="token-group-header">
-                <span className="token-group-title">
-                  <span>EXPENSE CATEGORIES</span>
-                  <span style={{ fontSize: 10, color: "var(--text-muted)" }}>&#x24D8;</span>
-                </span>
-                <span className="token-cat-pill">EXP_TOTAL &#x25BE;</span>
-              </div>
-              <div className="token-items-list">
-                {EXPENSE_CATEGORY_TOKENS.map((cat) => (
-                  <button
-                    key={cat.token}
-                    type="button"
-                    className="token-pill-item pool-insertable-token"
-                    onClick={() => onInsertToken(cat.token)}
-                    style={{ width: "100%", textAlign: "left" }}
-                  >
-                    <span className="token-pill-name">
-                      <span className="token-pill-dot" style={{ background: "#9E5334" }} />
-                      {cat.token}
-                    </span>
-                    <span className="token-pill-val">{cat.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* 5. SECTIONS & LIVE TOTALS TREE */}
-            <div className="token-group-card">
-              <div className="token-group-header">
-                <span className="token-group-title">
-                  <span>SECTIONS</span>
-                  <span style={{ fontSize: 10, color: "var(--text-muted)" }}>&#x24D8;</span>
-                </span>
-              </div>
-              <div className="token-items-list">
-                {(template.sections || []).map((sec) => {
-                  const subToken = sec.subtotal?.token || "";
-                  const subVal = evaluatedTokens.get(subToken.toUpperCase())?.value || 0;
-                  const subView = sectionTokenViews[sec.id] || "rows";
-                  return (
-                    <div key={sec.id} className="pool-section-block">
-                      <div className="pool-sec-header">
-                        <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                          <span
-                            className={`section-color-strip strip-${sec.color || "purple"}`}
-                            style={{ height: 12, width: 3 }}
-                          />
-                          <strong style={{ fontSize: 11.5 }}>{sec.title}</strong>
-                        </span>
-                        <span className="pool-sec-total">{formatCurrency(subVal)}</span>
-                      </div>
-
-                      <div className="pool-sec-subtoggles">
-                        <button
-                          type="button"
-                          className={`pool-toggle-pill ${subView === "rows" ? "active" : ""}`}
-                          onClick={() =>
-                            setSectionTokenViews((prev) => ({ ...prev, [sec.id]: "rows" }))
-                          }
-                        >
-                          Row Tokens ({(sec.rows || []).length})
-                        </button>
-                        <button
-                          type="button"
-                          className={`pool-toggle-pill ${subView === "sections" ? "active" : ""}`}
-                          onClick={() =>
-                            setSectionTokenViews((prev) => ({ ...prev, [sec.id]: "sections" }))
-                          }
-                        >
-                          Section Tokens
-                        </button>
-                      </div>
-
-                      <div className="pool-tokens-sublist">
-                        {subView === "rows" ? (
-                          (sec.rows || []).map((r) => (
-                            <button
-                              key={r.id}
-                              type="button"
-                              className="token-pill-item pool-insertable-token"
-                              style={{
-                                fontSize: 11,
-                                padding: "2px 6px",
-                                width: "100%",
-                                textAlign: "left",
-                              }}
-                              onClick={() => onInsertToken(r.token)}
-                            >
-                              <span>&bull; {r.token} &rsaquo;</span>
-                              <span style={{ color: "var(--text-muted)" }}>
-                                {formatCurrency(
-                                  evaluatedTokens.get(r.token.toUpperCase())?.value || 0
-                                )}
-                              </span>
-                            </button>
-                          ))
-                        ) : (
-                          <>
-                            {subToken ? (
-                              <button
-                                type="button"
-                                className="token-pill-item pool-insertable-token"
-                                style={{
-                                  fontSize: 11,
-                                  padding: "2px 6px",
-                                  width: "100%",
-                                  textAlign: "left",
-                                }}
-                                onClick={() => onInsertToken(subToken)}
-                              >
-                                <span>&Sigma; {subToken}</span>
-                                <span style={{ fontWeight: 600, color: "var(--text-link)" }}>
-                                  {formatCurrency(subVal)}
-                                </span>
-                              </button>
-                            ) : null}
-                            {(sec.charges || []).map((c) => (
-                              <button
-                                key={c.id}
-                                type="button"
-                                className="token-pill-item pool-insertable-token"
-                                style={{
-                                  fontSize: 11,
-                                  padding: "2px 6px",
-                                  width: "100%",
-                                  textAlign: "left",
-                                }}
-                                onClick={() => onInsertToken(c.token)}
-                              >
-                                <span>% {c.token}</span>
-                                <span style={{ color: "var(--text-muted)" }}>
-                                  {formatCurrency(
-                                    evaluatedTokens.get(c.token.toUpperCase())?.value || 0
-                                  )}
-                                </span>
-                              </button>
-                            ))}
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </>
-        ) : activeTab === "catalog" ? (
-          <div className="catalog-shelf-wrap">
-            <div style={{ fontSize: 11.5, color: "var(--text-muted)", marginBottom: 10 }}>
-              Drag and drop any premade deliverable row directly into a section on the canvas.
-            </div>
-            <div className="catalog-items-list">
-              {catalog.map((item) => (
-                <div
-                  key={item.token}
-                  className="catalog-draggable-card"
-                  draggable
-                  onDragStart={() => onDragPremadeStart(item)}
-                  onDragEnd={() => onDragPremadeStart(null)}
-                >
-                  <div className="catalog-card-header">
-                    <span className="catalog-card-token">{item.token}</span>
-                    <span className="catalog-card-price">
-                      {item.equation.startsWith("=") ? "Formula" : `$${item.equation}`}
-                    </span>
-                  </div>
-                  <div className="catalog-card-title">{item.name}</div>
-                  <div className="catalog-card-footer">
-                    <span className="catalog-card-cat">{item.category || "General"}</span>
-                    <span className="catalog-card-drag-hint">&varr; Drag to section</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <TokenPoolTokensTab
+            template={template}
+            evaluatedTokens={evaluatedTokens}
+            onInsertToken={onInsertToken}
+            onAddConstant={handleOpenAddConstant}
+          />
         ) : (
-          <div className="files-shelf-wrap">
-            <div style={{ fontSize: 11.5, color: "var(--text-muted)", marginBottom: 10 }}>
-              Select an operational project to prepopulate header fields and live values into this
-              invoice template.
-            </div>
-            <div className="files-items-list">
-              {operationalFiles.map((f) => (
-                <div key={f.id} className="file-select-card">
-                  <div className="file-card-title">{f.title}</div>
-                  <div className="file-card-meta">
-                    <span>
-                      Code: <strong>{f.fileCode}</strong>
-                    </span>
-                    <span>Client: {f.clientName}</span>
-                  </div>
-                  {f.vesselName ? (
-                    <div className="file-card-vessel">
-                      <span>
-                        Vessel: <strong>{f.vesselName}</strong>
-                      </span>{" "}
-                      | <span>GRT: {f.grt || 0}</span> |{" "}
-                      <span>Port: {f.portCall || "Chittagong"}</span>
-                    </div>
-                  ) : null}
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm btn-apply-file-details"
-                    style={{ width: "100%", marginTop: 8, fontSize: 11.5 }}
-                    onClick={() => {
-                      onChangeTemplate(applyOperationalFileToTemplate(template, f));
-                      showToast(`Applied header details from ${f.title}!`, "success");
-                    }}
-                  >
-                    Apply to Header Fields
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
+          <TokenPoolCatalogTab
+            mode={activeTab}
+            template={template}
+            catalog={catalog}
+            operationalFiles={operationalFiles}
+            isLoading={resourcesQuery.isLoading}
+            isError={resourcesQuery.isError}
+            error={resourcesQuery.error}
+            onRetry={() => void resourcesQuery.refetch()}
+            onDragPremadeStart={onDragPremadeStart}
+            onApplyFile={(next, title) => {
+              onChangeTemplate(next);
+              showToast(`Applied header details from ${title}!`, "success");
+            }}
+          />
         )}
       </div>
     </aside>
