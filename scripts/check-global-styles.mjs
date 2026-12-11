@@ -20,9 +20,7 @@ const SCOPED_STYLE_DIRS = ["src/features", "src/components"];
 
 export const ALLOWED_STYLE_FILES = [
   "components.css",
-  "design-overview.css",
   "tokens.css",
-  "ui-components.css",
   "ui-primitives.css",
 ];
 
@@ -32,18 +30,10 @@ export const ALLOWED_GLOBAL_IMPORTS = [
   "../styles/tokens.css",
   "../styles/components.css",
   "../styles/ui-primitives.css",
-  "../styles/design-overview.css",
-  "../styles/ui-components.css",
   "tailwindcss/utilities.css",
 ];
 
-export const ALLOWED_PLAIN_CSS_FILES = [
-  "src/features/ui-components/table/table-folders.css",
-  "src/features/ui-components/table/table-modals.css",
-  "src/features/ui-components/table/table-nested.css",
-  "src/features/ui-components/table/table-tree.css",
-  "src/features/ui-components/table/table-views.css",
-];
+export const ALLOWED_PLAIN_CSS_FILES = [];
 
 function walk(dir, prefix = "") {
   if (!fs.existsSync(dir)) return [];

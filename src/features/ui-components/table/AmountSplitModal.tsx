@@ -13,7 +13,7 @@ import {
   getNumericAmount,
   sanitizeSplitPoints,
 } from "./grouping";
-import "./table-modals.css";
+import styles from "./TableModals.module.css";
 
 interface AmountSplitModalProps {
   open: boolean;
@@ -24,12 +24,12 @@ interface AmountSplitModalProps {
 }
 
 const SEGMENT_CLASS_NAMES = [
-  "qrew-tbl-split-color-0",
-  "qrew-tbl-split-color-1",
-  "qrew-tbl-split-color-2",
-  "qrew-tbl-split-color-3",
-  "qrew-tbl-split-color-4",
-  "qrew-tbl-split-color-5",
+  styles.splitColor0,
+  styles.splitColor1,
+  styles.splitColor2,
+  styles.splitColor3,
+  styles.splitColor4,
+  styles.splitColor5,
 ];
 
 function AmountSplitBody({
@@ -74,7 +74,7 @@ function AmountSplitBody({
       const frac = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
       return Math.round(lineMin + frac * lineSpan);
     },
-    [lineMin, lineSpan]
+    [lineMin, lineSpan],
   );
 
   useEffect(() => {
@@ -162,27 +162,27 @@ function AmountSplitBody({
   const bounds = [lineMin, ...draftPoints, lineMax];
 
   return (
-    <div id="amount-split-modal" className="qrew-tbl-split-scroll">
-      <p className="qrew-tbl-split-subtitle">
+    <div id="amount-split-modal" className={styles.splitScroll}>
+      <p className={styles.splitSubtitle}>
         Ranges cover −∞ to +∞ continuously with no gaps or overlaps. Click the line, drag markers, or enter any boundary (negative, zero, or positive).
       </p>
 
-      <div className="qrew-tbl-split-summary-grid">
-        <div className="qrew-tbl-split-stat-card">
-          <span className="qrew-tbl-split-stat-label">Data Range</span>
-          <span className="qrew-tbl-split-stat-val">
+      <div className={styles.splitSummaryGrid}>
+        <div className={styles.splitStatCard}>
+          <span className={styles.splitStatLabel}>Data Range</span>
+          <span className={styles.splitStatVal}>
             {rows.length === 0 ? "No records" : `${formatCompactCurrency(minAmt)} – ${formatCompactCurrency(maxAmt)}`}
           </span>
         </div>
-        <div className="qrew-tbl-split-stat-card">
-          <span className="qrew-tbl-split-stat-label">Split Points</span>
-          <span className="qrew-tbl-split-stat-val" id="split-summary-count">
+        <div className={styles.splitStatCard}>
+          <span className={styles.splitStatLabel}>Split Points</span>
+          <span className={styles.splitStatVal} id="split-summary-count">
             {draftPoints.length}
           </span>
         </div>
-        <div className="qrew-tbl-split-stat-card is-accent">
-          <span className="qrew-tbl-split-stat-label">Folders Created</span>
-          <span className="qrew-tbl-split-stat-val" id="split-summary-folders">
+        <div className={`${styles.splitStatCard} ${styles.splitStatCardAccent}`}>
+          <span className={styles.splitStatLabel}>Folders Created</span>
+          <span className={styles.splitStatVal} id="split-summary-folders">
             {draftPoints.length + 1}
           </span>
         </div>
@@ -205,14 +205,14 @@ function AmountSplitBody({
         onRemovePointAt={(idx) => setDraftPoints((prev) => prev.filter((_, i) => i !== idx))}
       />
 
-      <div className="qrew-tbl-split-controls-row">
-        <div className="qrew-tbl-split-input-group">
+      <div className={styles.splitControlsRow}>
+        <div className={styles.splitInputGroup}>
           <Input
             type="number"
             step="any"
             size="sm"
             id="split-point-input"
-            containerClassName="qrew-tbl-split-input-wrap"
+            containerClassName={styles.splitInputWrap}
             placeholder={`e.g. ${rows.length > 0 && dataSpan > 0 ? Math.round(minAmt + dataSpan * 0.3) : 0}`}
             value={pointInput}
             onChange={(e) => {
@@ -253,14 +253,14 @@ function AmountSplitBody({
           </Button>
         </div>
 
-        <div className="qrew-tbl-split-presets">
+        <div className={styles.splitPresets}>
           {[1, 2, 3, 4].map((count) => (
             <Button
               key={count}
               type="button"
               variant="outline"
               size="sm"
-              className="qrew-tbl-split-preset-btn"
+              className={styles.splitPresetBtn}
               onClick={() => applyEqualParts(count)}
             >
               {count === 1 ? "1 Folder" : `${count} Equal`}
@@ -269,16 +269,16 @@ function AmountSplitBody({
         </div>
       </div>
 
-      {inputHint ? <div className="qrew-tbl-split-hint">{inputHint}</div> : null}
+      {inputHint ? <div className={styles.splitHint}>{inputHint}</div> : null}
 
-      <div className="qrew-tbl-split-chips-row" id="split-point-chips">
+      <div className={styles.splitChipsRow} id="split-point-chips">
         {draftPoints.length === 0 ? (
-          <span className="qrew-tbl-split-empty-note">
+          <span className={styles.splitEmptyNote}>
             No split points added — records stay in 1 open-ended folder (all amounts from −∞ to +∞).
           </span>
         ) : (
           draftPoints.map((pt, idx) => (
-            <span key={`${pt}-${idx}`} className="qrew-tbl-split-chip">
+            <span key={`${pt}-${idx}`} className={styles.splitChip}>
               <span>
                 Split {idx + 1}: {formatCompactCurrency(pt)}
               </span>
@@ -286,7 +286,7 @@ function AmountSplitBody({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="qrew-tbl-split-chip-remove"
+                className={styles.splitChipRemove}
                 aria-label={`Remove ${formatCompactCurrency(pt)}`}
                 onClick={() => setDraftPoints((prev) => prev.filter((_, i) => i !== idx))}
               >
@@ -298,17 +298,17 @@ function AmountSplitBody({
       </div>
 
       <div>
-        <div className="qrew-tbl-split-preview-head">Resulting Folders ({previewBuckets.length})</div>
-        <div className="qrew-tbl-split-preview-list" id="split-folder-preview">
+        <div className={styles.splitPreviewHead}>Resulting Folders ({previewBuckets.length})</div>
+        <div className={styles.splitPreviewList} id="split-folder-preview">
           {previewBuckets.map((b, idx) => (
-            <div key={b.key} className="qrew-tbl-split-preview-card">
-              <div className="qrew-tbl-split-preview-top">
+            <div key={b.key} className={styles.splitPreviewCard}>
+              <div className={styles.splitPreviewTop}>
                 <span
-                  className={`qrew-tbl-split-preview-swatch ${SEGMENT_CLASS_NAMES[idx % SEGMENT_CLASS_NAMES.length]}`}
+                  className={`${styles.splitPreviewSwatch} ${SEGMENT_CLASS_NAMES[idx % SEGMENT_CLASS_NAMES.length]}`}
                 />
                 <span>{b.label}</span>
               </div>
-              <div className="qrew-tbl-split-preview-meta">
+              <div className={styles.splitPreviewMeta}>
                 <span>
                   {b.recordCount} {b.recordCount === 1 ? "record" : "records"}
                 </span>
@@ -340,7 +340,7 @@ export function AmountSplitModal({
       size="lg"
       bareBody
       footer={
-        <div className="qrew-tbl-modal-footer">
+        <div className={styles.modalFooter}>
           <Button
             type="button"
             variant="secondary"
@@ -350,7 +350,7 @@ export function AmountSplitModal({
           >
             Reset (1 Folder)
           </Button>
-          <div className="qrew-tbl-modal-footer-actions">
+          <div className={styles.modalFooterActions}>
             <Button type="button" variant="secondary" onClick={onClose}>
               Cancel
             </Button>

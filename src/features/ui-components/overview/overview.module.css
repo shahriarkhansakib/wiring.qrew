@@ -1,0 +1,478 @@
+/* ==========================================================================
+   Design Reference & Overview Page (/ui-components/overview)
+   Clean, single-level canvas layout — strict Tier 2 semantic + scale tokens.
+   ========================================================================== */
+
+.root {
+  width: 100%;
+  max-width: 1024px;
+  margin: 0 auto;
+  padding: 0 var(--space-4) var(--space-16);
+  box-sizing: border-box;
+  min-width: 0;
+  overflow-anchor: none;
+}
+
+.pageHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+  padding-top: var(--space-2);
+}
+
+.pageTitle {
+  margin: 0;
+  font-size: var(--type-display-size);
+  font-weight: var(--type-display-weight);
+  letter-spacing: var(--type-display-tracking);
+  color: var(--text-primary);
+  line-height: var(--type-display-lh);
+}
+
+.jumpNav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5) var(--space-3);
+  flex-wrap: wrap;
+}
+
+.jumpLink {
+  font-size: var(--type-table-size);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.jumpLink:hover {
+  color: var(--text-primary);
+}
+
+.jumpLink:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+/* ---------- Minimal Preset Strip & Mode Controls ---------- */
+.presetBar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.presetStrip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.presetPill:global(.qrew-ui-btn) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control-h-sm);
+  padding: 0 var(--space-2-5);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
+  background-color: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--type-sm-size);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  transition:
+    border-color var(--motion-duration-fast) var(--motion-ease-standard),
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.presetPill:global(.qrew-ui-btn):hover:not(:disabled) {
+  background-color: transparent;
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.presetPillActive:global(.qrew-ui-btn),
+.presetPillActive:global(.qrew-ui-btn):hover:not(:disabled) {
+  background-color: var(--accent-subtle);
+  border-color: var(--accent-border);
+  color: var(--text-primary);
+}
+
+.presetDot {
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-full);
+  background-color: var(--local-dot-bg, var(--accent-default));
+  flex-shrink: 0;
+}
+
+.presetRight {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.resetBtn {
+  min-width: 78px;
+  font-variant-numeric: tabular-nums;
+}
+
+.resetBtnHidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.modeGroup {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-0-5);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  gap: var(--space-0-5);
+}
+
+.modeBtn:global(.qrew-ui-btn) {
+  height: 24px;
+  padding: 0 var(--space-2-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background-color: transparent;
+  color: var(--text-muted);
+  font-size: var(--type-sm-size);
+  font-weight: var(--weight-medium);
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.modeBtn:global(.qrew-ui-btn):hover:not(:disabled) {
+  background-color: transparent;
+  color: var(--text-primary);
+}
+
+.modeBtnActive:global(.qrew-ui-btn),
+.modeBtnActive:global(.qrew-ui-btn):hover:not(:disabled) {
+  background-color: var(--bg-surface);
+  border-color: var(--border-default);
+  color: var(--text-primary);
+}
+
+.modeBtn:global(.qrew-ui-btn):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+/* ---------- Single-Level Rhythm & Section Headings ---------- */
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  padding-top: var(--space-6);
+  min-width: 0;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  scroll-margin-top: calc(var(--topbar-height) + var(--space-4));
+  min-width: 0;
+}
+
+.sectionHeadRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.sectionHeadLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.infoBtn:global(.qrew-ui-btn) {
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+  padding: 0;
+  border-radius: var(--radius-full);
+  border: none;
+  background-color: transparent;
+  color: var(--text-muted);
+  cursor: help;
+  flex-shrink: 0;
+}
+
+.infoBtn:global(.qrew-ui-btn):hover:not(:disabled),
+.infoBtn:global(.qrew-ui-btn):focus-visible {
+  color: var(--text-primary);
+  background-color: var(--bg-subtle);
+}
+
+.infoBtn:global(.qrew-ui-btn):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--type-h2-size);
+  font-weight: var(--type-h2-weight);
+  letter-spacing: var(--type-h2-tracking);
+  color: var(--text-primary);
+  line-height: var(--type-h2-lh);
+}
+
+.sectionDesc {
+  margin: 0;
+  max-width: 65ch;
+  font-size: var(--type-table-size);
+  color: var(--text-muted);
+  line-height: var(--type-body-lh);
+}
+
+.monoCode {
+  font-family: var(--font-mono);
+  font-size: var(--type-mono-size);
+  color: var(--text-secondary);
+}
+
+.mutedMeta {
+  font-family: var(--font-mono);
+  font-size: var(--type-label-size);
+  color: var(--text-muted);
+}
+
+/* ---------- Flat Component Layouts ---------- */
+.railStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.railRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.railLabel {
+  width: 96px;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: var(--type-mono-size);
+  color: var(--text-muted);
+}
+
+.inlineRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.dataRow {
+  gap: var(--space-4);
+}
+
+.dataSkeletonRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  min-width: 170px;
+}
+
+.skeletonLines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
+.drawerBodyStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.togglesRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+  padding-top: var(--space-1);
+}
+
+.cardSolo {
+  max-width: 440px;
+  width: 100%;
+}
+
+.cardBodyCopy {
+  margin: 0;
+  font-size: var(--type-table-size);
+  color: var(--text-secondary);
+  line-height: var(--type-body-lh);
+}
+
+.cardFooterMeta {
+  font-size: var(--type-sm-size);
+  color: var(--text-muted);
+}
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.dedicatedLink {
+  font-size: var(--type-table-size);
+  font-weight: var(--weight-medium);
+  color: var(--text-link);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.dedicatedLink:hover {
+  text-decoration: underline;
+}
+
+.dedicatedLink:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+/* ---------- Icon Library Grid ---------- */
+.iconFilter {
+  width: 220px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.iconEmptyMsg {
+  font-size: var(--type-table-size);
+  color: var(--text-muted);
+  padding: var(--space-2) 0;
+}
+
+.iconGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: var(--space-2);
+}
+
+.iconTile:global(.qrew-ui-btn) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: auto;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background-color: transparent;
+  color: var(--text-primary);
+  min-width: 0;
+}
+
+.iconTile:global(.qrew-ui-btn):hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--text-link);
+}
+
+.iconName {
+  font-family: var(--font-mono);
+  font-size: var(--type-label-size);
+  color: var(--text-muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- UI States ---------- */
+.alertsStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+}
+
+.statesGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: stretch;
+}
+
+.stateSkeletonBox {
+  padding: var(--space-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2-5);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .statesGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 639px) {
+  .root {
+    padding: 0 var(--space-1) var(--space-12);
+  }
+
+  .formGrid,
+  .statsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .railLabel {
+    width: auto;
+  }
+
+  .iconFilter {
+    width: 100%;
+  }
+}
+
+/* ---------- Reduced Motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .jumpLink,
+  .presetPill:global(.qrew-ui-btn),
+  .modeBtn:global(.qrew-ui-btn),
+  .infoBtn:global(.qrew-ui-btn) {
+    transition: none;
+  }
+}

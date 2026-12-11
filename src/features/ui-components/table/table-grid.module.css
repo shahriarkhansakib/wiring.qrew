@@ -1,0 +1,469 @@
+/* ==========================================================================
+   UI Components Table: Data Grid, Resizable Headers, Cells & Action Pills
+   ========================================================================== */
+
+.tableWrapper {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+}
+
+.dataTable {
+  width: var(--local-table-width, max-content);
+  min-width: var(--local-table-min-width, 100%);
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--type-table-size);
+  table-layout: fixed;
+  box-sizing: border-box;
+}
+
+.dataTable th {
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+  font-weight: var(--weight-bold);
+  font-size: var(--type-label-size);
+  text-transform: capitalize;
+  letter-spacing: 0.3px;
+  padding: var(--space-3) var(--space-3);
+  border-bottom: 1.5px solid var(--border-default);
+  white-space: nowrap;
+  position: relative;
+  user-select: none;
+  box-sizing: border-box;
+}
+
+.resizableTh {
+  width: var(--local-col-width, auto);
+  min-width: var(--local-col-width, 0);
+  max-width: var(--local-col-width, none);
+}
+
+.thHeaderInner {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-width: 0;
+}
+
+.thTitleText {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thTitleClickable {
+  cursor: pointer;
+}
+
+/* Excel-style Column Resizer Handle */
+.colResizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 8px;
+  height: 100%;
+  cursor: col-resize;
+  user-select: none;
+  z-index: var(--z-raised);
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.colResizer::after {
+  content: "";
+  position: absolute;
+  top: 20%;
+  bottom: 20%;
+  right: 3px;
+  width: 1.5px;
+  background-color: var(--border-default);
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.colResizer:hover::after,
+.colResizerActive::after {
+  background-color: var(--accent-default);
+  width: 2.5px;
+}
+
+:global(body.is-resizing-col),
+:global(body.is-resizing-col) * {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.dataTable td {
+  padding: var(--space-3) var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  vertical-align: middle;
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.dataTable td * {
+  text-decoration: none;
+}
+
+.dataTable tbody tr {
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.dataTable tbody tr:hover {
+  background-color: var(--bg-surface-hover);
+}
+
+.dataTable tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Nested Records Table Overrides */
+.nestedTable {
+  width: 100%;
+  min-width: 100%;
+  table-layout: auto;
+}
+
+.nestedTable th,
+.nestedTable td {
+  padding: var(--space-2-5) var(--space-3);
+}
+
+.nestedTable th {
+  font-size: var(--type-label-size);
+  min-width: 140px;
+}
+
+.nestedTable th[data-col="actions"] {
+  min-width: 170px;
+}
+
+.nestedEmpty {
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+  color: var(--text-muted);
+  font-size: var(--type-sm-size);
+}
+
+/* Filterable Cell Interaction */
+.filterableCell {
+  cursor: pointer;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.filterableCell:hover {
+  background-color: color-mix(in oklab, var(--accent-default) 6%, transparent);
+}
+
+.cellFilterActive,
+.cellFilterActive:hover {
+  background-color: var(--accent-subtle);
+  box-shadow: inset 0 0 0 2px var(--accent-default);
+}
+
+:global(html[data-mode="dark"]) .cellFilterActive,
+:global(html[data-mode="dark"]) .cellFilterActive:hover {
+  background-color: var(--accent-subtle);
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
+}
+
+.recordIdBadge {
+  font-family: var(--font-mono);
+  font-size: var(--type-label-size);
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+  background-color: var(--bg-subtle);
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-subtle);
+  display: inline-block;
+  letter-spacing: 0.3px;
+}
+
+.amountCell {
+  font-weight: var(--weight-bold);
+  font-family: var(--font-mono);
+  font-size: var(--type-table-size);
+  color: var(--text-primary);
+}
+
+.dateCell {
+  color: var(--text-muted);
+  font-size: var(--type-table-size);
+  white-space: nowrap;
+}
+
+.searchHighlight {
+  background-color: var(--status-warning-bg);
+  color: var(--status-warning-text);
+  padding: 0;
+  margin: 0;
+  border-radius: 0;
+  font-weight: var(--weight-bold);
+  display: inline;
+}
+
+/* Interactive Text Links inside Cells */
+.cellTextInteractive {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-1-5);
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  transition:
+    color var(--motion-duration-fast) var(--motion-ease-standard),
+    background-color var(--motion-duration-fast) var(--motion-ease-standard);
+  max-width: calc(100% - 30px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.cellTextInteractive:hover {
+  color: var(--text-link);
+  background-color: var(--bg-subtle);
+  text-decoration: none;
+}
+
+.categoryBadge {
+  background-color: var(--bg-subtle);
+  padding: var(--space-1) var(--space-2-5);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-subtle);
+  font-size: var(--type-sm-size);
+  font-weight: var(--weight-medium);
+}
+
+.categoryBadge:hover {
+  background-color: var(--accent-subtle);
+  color: var(--text-link);
+  border-color: var(--accent-border);
+}
+
+.fileBadge {
+  font-weight: var(--weight-medium);
+}
+
+/* Header Tools Group (Search, Empty filter, Sort) */
+.thToolsGroup {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  padding: var(--space-0-5);
+  border-radius: var(--radius-xs);
+  max-width: calc(100% - 14px);
+  background-color: var(--bg-subtle);
+  box-shadow: -8px 0 8px -2px var(--bg-subtle);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: var(--z-raised);
+  transition:
+    opacity var(--motion-duration-fast) var(--motion-ease-standard),
+    visibility var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.thToolsGroupOpen {
+  left: 6px;
+  right: 10px;
+  max-width: calc(100% - 16px);
+  justify-content: flex-end;
+  box-shadow: none;
+  z-index: var(--z-raised);
+}
+
+.resizableTh:hover .thToolsGroup,
+.thToolsGroup:focus-within,
+.thToolsGroupOpen {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.narrowCol .thToolsGroupOpen .thEmptyBtn,
+.narrowCol .thToolsGroupOpen .thSortBtn {
+  display: none;
+}
+
+.thToolBtn:global(.qrew-ui-btn) {
+  background-color: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-xs);
+  opacity: 0.75;
+  flex-shrink: 0;
+  padding: 0;
+  transition:
+    opacity var(--motion-duration-fast) var(--motion-ease-standard),
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    border-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.resizableTh:hover .thToolBtn:global(.qrew-ui-btn),
+.thToolBtn:global(.qrew-ui-btn):hover:not(:disabled) {
+  opacity: 1;
+  background-color: var(--bg-subtle);
+  border-color: var(--border-default);
+  color: var(--text-link);
+}
+
+.thToolBtnActive:global(.qrew-ui-btn),
+.thToolBtnActive:global(.qrew-ui-btn):hover:not(:disabled) {
+  color: var(--text-link);
+  border-color: var(--accent-default);
+  background-color: var(--accent-subtle);
+  opacity: 1;
+}
+
+:global(html[data-mode="dark"]) .thToolBtnActive:global(.qrew-ui-btn),
+:global(html[data-mode="dark"]) .thToolBtnActive:global(.qrew-ui-btn):hover:not(:disabled) {
+  color: var(--text-on-accent);
+  border-color: var(--accent-default);
+  background-color: var(--accent-default);
+}
+
+.thSearchContainer {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.thSearchContainerOpen {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 145px;
+  justify-content: flex-end;
+}
+
+.thSearchInputWrap {
+  display: none;
+  align-items: center;
+  position: relative;
+  margin-left: var(--space-1);
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 118px;
+}
+
+.thSearchContainerOpen .thSearchInputWrap {
+  display: inline-flex;
+}
+
+.thSearchField:global(.qrew-ui-field) {
+  gap: 0;
+  width: 100%;
+}
+
+.thSearchInput:global(.qrew-ui-control) {
+  width: 100%;
+  min-width: 0;
+  height: 22px;
+  padding: var(--space-0-5) var(--space-4) var(--space-0-5) var(--space-1-5);
+  font-size: var(--type-label-size);
+  line-height: var(--leading-none);
+  font-family: inherit;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xs);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.thSearchInput:global(.qrew-ui-control):focus {
+  border-color: var(--focus-ring);
+  background-color: var(--bg-surface);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--focus-ring) 20%, transparent);
+}
+
+.thSearchClearBtn:global(.qrew-ui-btn) {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  background-color: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: var(--type-label-size);
+  line-height: var(--leading-none);
+  padding: var(--space-0-5);
+  border-radius: var(--radius-full);
+  width: 14px;
+  height: 14px;
+}
+
+.thSearchClearBtn:global(.qrew-ui-btn):hover:not(:disabled) {
+  color: var(--status-danger-text);
+  background-color: var(--bg-surface-hover);
+}
+
+/* Action Buttons */
+.tableActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.actionsExpanded .tableActions {
+  justify-content: flex-end;
+}
+
+.actionPill:global(.qrew-ui-btn) {
+  height: var(--control-h-sm);
+  padding: var(--space-1) var(--space-2-5);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: var(--type-sm-size);
+  font-weight: var(--weight-semibold);
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.actionEdit:global(.qrew-ui-btn):hover:not(:disabled) {
+  color: var(--text-link);
+  border-color: var(--accent-default);
+  background-color: var(--accent-subtle);
+}
+
+.actionArchive:global(.qrew-ui-btn):hover:not(:disabled),
+.actionDelete:global(.qrew-ui-btn):hover:not(:disabled) {
+  color: var(--status-danger-text);
+  border-color: var(--status-danger-border);
+  background-color: var(--status-danger-bg);
+}
+
+.actionUnarchive:global(.qrew-ui-btn) {
+  color: var(--status-success-text);
+  border-color: var(--status-success-border);
+  background-color: var(--status-success-bg);
+}
+
+.actionUnarchive:global(.qrew-ui-btn):hover:not(:disabled) {
+  color: var(--text-on-accent);
+  border-color: var(--status-success);
+  background-color: var(--status-success);
+}

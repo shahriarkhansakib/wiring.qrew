@@ -5,21 +5,16 @@ import { useQrewTheme } from "@/components/providers/QrewThemeProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Button, Tooltip } from "@/components/ui";
 import { QREW_WORKSPACE_PRESETS } from "@/lib/theme-config";
-import {
-  seedToHex,
-  type ColorModePreference,
-  type SemanticTokenKey,
-  type SemanticTokens,
-  type ThemePreset,
-} from "@/theme";
+import type { SemanticTokenKey, SemanticTokens, ThemePreset } from "@/theme";
 import { ComponentsShowcaseSection } from "./overview/ComponentsShowcaseSection";
 import { DedicatedPagesSection } from "./overview/DedicatedPagesSection";
 import { FoundationsSection } from "./overview/FoundationsSection";
 import { IconsSection } from "./overview/IconsSection";
 import { LayoutShowcaseSection } from "./overview/LayoutShowcaseSection";
 import { MotionAndSpacingSection } from "./overview/MotionAndSpacingSection";
-import { SectionHeading } from "./overview/SectionHeading";
+import { ThemesPreviewSection } from "./overview/ThemesPreviewSection";
 import { TokenEditorSection } from "./overview/TokenEditorSection";
+import styles from "./overview/overview.module.css";
 
 type TokenOverrideMaps = {
   light: Partial<SemanticTokens>;
@@ -46,17 +41,6 @@ const JUMP_LINKS = [
   { id: "layout", label: "Layout" },
   { id: "table", label: "Table" },
 ];
-
-function getPresetAccentDot(preset: ThemePreset, mode: "light" | "dark"): string {
-  return (
-    preset.overrides?.[mode]?.["--accent-default"] ??
-    seedToHex(preset.seeds.accent.hue, preset.seeds.accent.chroma)
-  );
-}
-
-function getShortPresetLabel(name: string): string {
-  return name.replace(/^Qrew\s+/i, "");
-}
 
 export function UiComponentsOverviewView() {
   const { theme, setPersonalMode } = useQrewTheme();
@@ -222,27 +206,24 @@ export function UiComponentsOverviewView() {
     showToast("Reset to workspace theme", "info", 1800);
   };
 
-  const modeOptions: Array<{ value: ColorModePreference; label: string }> = [
-    { value: "light", label: "Light" },
-    { value: "dark", label: "Dark" },
-    { value: "auto", label: "System" },
-  ];
-
   const defaultBaselinePreset =
     allPresets.find((p) => p.id === baselinePresetId) ?? allPresets[0];
 
   return (
-    <div className="design-ref-root">
-      <div className="design-ref-page-head">
-        <div className="design-section-head-left">
-          <h1 className="design-ref-page-title">Qrew Design Reference</h1>
+    <div className={styles.root}>
+      <div className={styles.pageHead}>
+        <div className={styles.sectionHeadLeft}>
+          <h1 className={styles.pageTitle}>Qrew Design Reference</h1>
           <Tooltip
             content="Live semantic tokens, typography, motion, spacing, and interactive components. Changes apply only to this preview session."
             placement="bottom"
           >
-            <button
+            <Button
               type="button"
-              className="design-info-btn"
+              variant="ghost"
+              size="sm"
+              iconOnly
+              className={styles.infoBtn}
               aria-label="About Qrew Design Reference"
             >
               <svg
@@ -260,16 +241,16 @@ export function UiComponentsOverviewView() {
                 <path d="M12 16v-4" />
                 <path d="M12 8h.01" />
               </svg>
-            </button>
+            </Button>
           </Tooltip>
         </div>
 
-        <nav className="design-ref-jump-nav" aria-label="Page sections">
+        <nav className={styles.jumpNav} aria-label="Page sections">
           {JUMP_LINKS.map((link) => (
             <a
               key={link.id}
               href={`#${link.id}`}
-              className="design-ref-jump-link"
+              className={styles.jumpLink}
               onClick={(e) => {
                 e.preventDefault();
                 document.getElementById(link.id)?.scrollIntoView({
@@ -284,92 +265,20 @@ export function UiComponentsOverviewView() {
         </nav>
       </div>
 
-      <main className="design-ref-main">
-        <section id="themes" className="design-ref-section" aria-labelledby="themes-heading">
-          <SectionHeading
-            id="themes-heading"
-            title="Themes"
-            info="Preview Qrew workspace and library presets or switch color mode for this session."
-          />
-
-          <div className="design-preset-bar" aria-label="Theme preview controls">
-            <div className="design-preset-strip" role="group" aria-label="Theme presets">
-              <button
-                type="button"
-                aria-pressed={selectedPresetId === ""}
-                className={`design-preset-pill ${selectedPresetId === "" ? "is-active" : ""}`}
-                onClick={() => handlePresetChange("")}
-              >
-                {defaultBaselinePreset ? (
-                  <span
-                    className="design-preset-dot"
-                    suppressHydrationWarning
-                    style={{
-                      backgroundColor:
-                        selectedPresetId === ""
-                          ? "var(--accent-default)"
-                          : getPresetAccentDot(defaultBaselinePreset, resolvedMode),
-                    }}
-                    aria-hidden="true"
-                  />
-                ) : null}
-                <span>Default</span>
-              </button>
-
-              {allPresets.map((preset) => {
-                const isActive = selectedPresetId === preset.id;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    aria-pressed={isActive}
-                    className={`design-preset-pill ${isActive ? "is-active" : ""}`}
-                    onClick={() => handlePresetChange(preset.id)}
-                    title={preset.description}
-                  >
-                    <span
-                      className="design-preset-dot"
-                      suppressHydrationWarning
-                      style={{ backgroundColor: getPresetAccentDot(preset, resolvedMode) }}
-                      aria-hidden="true"
-                    />
-                    <span>{getShortPresetLabel(preset.name)}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="design-preset-right">
-              <div className="design-ref-mode-group" role="group" aria-label="Color mode">
-                {modeOptions.map((opt) => {
-                  const isActive = mounted && modePreference === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      aria-pressed={isActive}
-                      className={`design-ref-mode-btn ${isActive ? "is-active" : ""}`}
-                      onClick={() => setPersonalMode(opt.value)}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <Button
-                variant="ghost"
-                size="sm"
-                className={`design-reset-btn ${!hasActiveChanges ? "design-reset-btn--hidden" : ""}`.trim()}
-                tabIndex={hasActiveChanges ? undefined : -1}
-                aria-hidden={!hasActiveChanges || undefined}
-                onClick={handleResetAll}
-              >
-                Reset{modifiedCount > 0 ? ` (${modifiedCount})` : ""}
-              </Button>
-            </div>
-          </div>
-        </section>
+      <main className={styles.main}>
+        <ThemesPreviewSection
+          allPresets={allPresets}
+          selectedPresetId={selectedPresetId}
+          defaultBaselinePreset={defaultBaselinePreset}
+          resolvedMode={resolvedMode}
+          modePreference={modePreference}
+          mounted={mounted}
+          hasActiveChanges={hasActiveChanges}
+          modifiedCount={modifiedCount}
+          onPresetChange={handlePresetChange}
+          onModeChange={setPersonalMode}
+          onResetAll={handleResetAll}
+        />
 
         <TokenEditorSection
           tokens={tokens}

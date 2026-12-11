@@ -4,6 +4,7 @@ import React from "react";
 import { Button } from "@/components/ui";
 import { QrewIcon } from "@/components/ui/Icons";
 import { formatCompactCurrency } from "./grouping";
+import styles from "./TableModals.module.css";
 
 interface AmountPointLineStageProps {
   minAmt: number;
@@ -40,13 +41,13 @@ export function AmountPointLineStage({
   onRemovePointAt,
 }: AmountPointLineStageProps) {
   return (
-    <div className="qrew-tbl-pointline-card">
-      <div className="qrew-tbl-pointline-stage">
-        <div className="qrew-tbl-pointline-markers">
+    <div className={styles.pointlineCard}>
+      <div className={styles.pointlineStage}>
+        <div className={styles.pointlineMarkers}>
           {draftPoints.map((pt, idx) => (
             <div
               key={`${pt}-${idx}`}
-              className={`qrew-tbl-pointline-marker${dragIdx === idx ? " is-dragging" : ""}`}
+              className={`${styles.pointlineMarker}${dragIdx === idx ? ` ${styles.pointlineMarkerDragging}` : ""}`}
               data-split-val={pt}
               style={{ "--local-left": `${toPercent(pt)}%` }}
               onMouseDown={(e) => {
@@ -57,13 +58,13 @@ export function AmountPointLineStage({
               }}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="qrew-tbl-pointline-pill">
+              <div className={styles.pointlinePill}>
                 <span>{formatCompactCurrency(pt)}</span>
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="qrew-tbl-pill-remove"
+                  className={styles.pillRemove}
                   data-split-remove="true"
                   aria-label={`Remove split at ${formatCompactCurrency(pt)}`}
                   onMouseDown={(e) => e.stopPropagation()}
@@ -75,14 +76,14 @@ export function AmountPointLineStage({
                   <QrewIcon name="close" size={11} />
                 </Button>
               </div>
-              <div className="qrew-tbl-pointline-stem" />
-              <div className="qrew-tbl-pointline-knob" />
+              <div className={styles.pointlineStem} />
+              <div className={styles.pointlineKnob} />
             </div>
           ))}
         </div>
 
         <div
-          className="qrew-tbl-pointline-hitarea"
+          className={styles.pointlineHitarea}
           id="amount-pointline-hitarea"
           title="Click on the line to add a split point"
           onClick={(e) => {
@@ -94,8 +95,8 @@ export function AmountPointLineStage({
             }
           }}
         >
-          <div className="qrew-tbl-pointline-track" ref={trackRef} id="amount-pointline-track">
-            <div className="qrew-tbl-pointline-segments">
+          <div className={styles.pointlineTrack} ref={trackRef} id="amount-pointline-track">
+            <div className={styles.pointlineSegments}>
               {bounds.slice(0, -1).map((start, idx) => {
                 const end = bounds[idx + 1];
                 const leftPct = toPercent(start);
@@ -103,8 +104,11 @@ export function AmountPointLineStage({
                 return (
                   <div
                     key={idx}
-                    className={`qrew-tbl-pointline-segment ${segmentClassNames[idx % segmentClassNames.length]}`}
-                    style={{ "--local-left": `${leftPct}%`, "--local-width": `${widthPct}%` }}
+                    className={`${styles.pointlineSegment} ${segmentClassNames[idx % segmentClassNames.length]}`}
+                    style={{
+                      "--local-left": `${leftPct}%`,
+                      "--local-width": `${widthPct}%`,
+                    }}
                   />
                 );
               })}
@@ -112,28 +116,32 @@ export function AmountPointLineStage({
           </div>
         </div>
 
-        <div className="qrew-tbl-pointline-dots" aria-hidden="true">
+        <div className={styles.pointlineDots} aria-hidden="true">
           {recordAmounts.map((amt, idx) => (
             <span
               key={idx}
-              className="qrew-tbl-pointline-dot"
+              className={styles.pointlineDot}
               style={{ "--local-left": `${toPercent(amt)}%` }}
             />
           ))}
         </div>
 
-        <div className="qrew-tbl-pointline-scale">
-          <span className="qrew-tbl-pointline-tick is-start" title="Minus infinity">−∞</span>
-          <span className="qrew-tbl-pointline-tick" style={{ "--local-left": "25%" }}>
+        <div className={styles.pointlineScale}>
+          <span className={`${styles.pointlineTick} ${styles.pointlineTickStart}`} title="Minus infinity">
+            −∞
+          </span>
+          <span className={styles.pointlineTick} style={{ "--local-left": "25%" }}>
             {formatCompactCurrency(Math.round(minAmt + span * 0.25))}
           </span>
-          <span className="qrew-tbl-pointline-tick" style={{ "--local-left": "50%" }}>
+          <span className={styles.pointlineTick} style={{ "--local-left": "50%" }}>
             {formatCompactCurrency(Math.round(minAmt + span * 0.5))}
           </span>
-          <span className="qrew-tbl-pointline-tick" style={{ "--local-left": "75%" }}>
+          <span className={styles.pointlineTick} style={{ "--local-left": "75%" }}>
             {formatCompactCurrency(Math.round(minAmt + span * 0.75))}
           </span>
-          <span className="qrew-tbl-pointline-tick is-end" title="Plus infinity">+∞</span>
+          <span className={`${styles.pointlineTick} ${styles.pointlineTickEnd}`} title="Plus infinity">
+            +∞
+          </span>
         </div>
       </div>
     </div>

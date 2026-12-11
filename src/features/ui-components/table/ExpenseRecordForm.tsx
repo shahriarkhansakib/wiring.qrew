@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { Button, Input, Select } from "@/components/ui";
 import type { ExpenseRecord } from "@/lib/types";
 import { getTodayFormattedDate, normalizeExpenseAmount } from "./grouping";
-import "./table-modals.css";
+import styles from "./TableModals.module.css";
 
 interface ExpenseRecordFormProps {
   item: ExpenseRecord | null;
@@ -39,13 +39,13 @@ export function ExpenseRecordForm({
   return (
     <form
       id="expense-record-form"
-      className="qrew-tbl-record-form"
+      className={styles.recordForm}
       onSubmit={(e) => {
         e.preventDefault();
         const normalized = normalizeExpenseAmount(
           amount,
           item ? item.amount : "$0.00",
-          item ? item.numericAmount : 0
+          item ? item.numericAmount : 0,
         );
         onSave({
           recordId: recordId.trim() || defaultRecordId,
@@ -59,7 +59,7 @@ export function ExpenseRecordForm({
         });
       }}
     >
-      <div className="qrew-tbl-form-row-2col">
+      <div className={styles.formRow2Col}>
         <Input
           id="edit-record-id"
           label="File ID"
@@ -77,7 +77,7 @@ export function ExpenseRecordForm({
           required
         />
       </div>
-      <div className="qrew-tbl-form-row-2col">
+      <div className={styles.formRow2Col}>
         <Select
           id="edit-category"
           label="Category"
@@ -95,7 +95,7 @@ export function ExpenseRecordForm({
           required
         />
       </div>
-      <div className="qrew-tbl-form-row-2col">
+      <div className={styles.formRow2Col}>
         <Input
           id="edit-date"
           label="Date"
@@ -120,7 +120,7 @@ export function ExpenseRecordForm({
         value={description}
         onChange={(e) => setDescription(e.target.value)}
       />
-      <div className="qrew-tbl-modal-footer-flush">
+      <div className={styles.modalFooterFlush}>
         <Button type="button" variant="secondary" onClick={onCancel}>
           Cancel
         </Button>

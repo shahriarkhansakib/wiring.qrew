@@ -25,14 +25,6 @@
     "declaration-property-value-disallowed-list": 5,
     "scale-unlimited/declaration-strict-value": 213
   },
-  "src/styles/design-overview.css": {
-    "scale-unlimited/declaration-strict-value": 92
-  },
-  "src/styles/ui-components.css": {
-    "color-no-hex": 20,
-    "declaration-property-value-disallowed-list": 19,
-    "scale-unlimited/declaration-strict-value": 280
-  },
   "src/styles/ui-primitives.css": {
     "declaration-property-value-disallowed-list": 2
   }
