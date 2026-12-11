@@ -39,8 +39,6 @@ describe("Office Invoice Templates MSW contract", () => {
         await api.office.invoiceTemplates.create(officeId, {
           name: "Customs Clearance Pro",
           code: "CUST-PRO-01",
-          currency: "USD",
-          currencySymbol: "$",
           globalConstants: { BASE_VAT: 0.15 },
           localConstants: { AGENCY_FEE: 300 },
           sections: [
@@ -72,6 +70,8 @@ describe("Office Invoice Templates MSW contract", () => {
       );
       expect(created.name).toBe("Customs Clearance Pro");
       expect(created.status).toBe("Active");
+      expect(created.currency).toBe("USD");
+      expect(created.currencySymbol).toBe("$");
 
       const updated = InvoiceTemplateDtoSchema.parse(
         await api.office.invoiceTemplates.update(officeId, created.id, {
@@ -254,6 +254,23 @@ describe("Office Invoice Templates MSW contract", () => {
       });
       expect(unknownField.status).toBe(422);
       ApiErrorSchema.parse(unknownField.body);
+
+      const clientCurrencyPost = await rawRequest(`/offices/${officeId}/invoice-templates`, {
+        method: "POST",
+        body: { name: "Client Currency", currency: "EUR", currencySymbol: "€" },
+      });
+      expect(clientCurrencyPost.status).toBe(422);
+      const clientCurrencyPostErr = ApiErrorSchema.parse(clientCurrencyPost.body);
+      expect(clientCurrencyPostErr.error.code).toBe(OFFICE_ERROR_CODES.validationError);
+
+      const list = await api.office.invoiceTemplates.list(officeId);
+      const clientCurrencyPatch = await rawRequest(
+        `/offices/${officeId}/invoice-templates/${list[0].id}`,
+        { method: "PATCH", body: { currency: "BDT" } }
+      );
+      expect(clientCurrencyPatch.status).toBe(422);
+      const clientCurrencyPatchErr = ApiErrorSchema.parse(clientCurrencyPatch.body);
+      expect(clientCurrencyPatchErr.error.code).toBe(OFFICE_ERROR_CODES.validationError);
     });
 
     it("returns 409 when deleting a template referenced by an issued invoice, unsetting sole default, or setting archived template as default", async () => {
@@ -287,6 +304,14 @@ describe("Office Invoice Templates MSW contract", () => {
       expect(defaultArchived.status).toBe(409);
       const archivedErr = ApiErrorSchema.parse(defaultArchived.body);
       expect(archivedErr.error.code).toBe(OFFICE_ERROR_CODES.recordArchived);
+
+      const patchArchived = await rawRequest(
+        `/offices/${officeId}/invoice-templates/${target.id}`,
+        { method: "PATCH", body: { name: "Edited While Archived" } }
+      );
+      expect(patchArchived.status).toBe(409);
+      const patchArchivedErr = ApiErrorSchema.parse(patchArchived.body);
+      expect(patchArchivedErr.error.code).toBe(OFFICE_ERROR_CODES.recordArchived);
     });
   });
 });

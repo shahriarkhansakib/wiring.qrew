@@ -14808,15 +14808,6 @@
           "isDefault": {
             "type": "boolean"
           },
-          "currency": {
-            "type": "string",
-            "pattern": "^[A-Z]{3}$"
-          },
-          "currencySymbol": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 8
-          },
           "clientName": {
             "type": "string",
             "maxLength": 200
@@ -35971,15 +35962,6 @@
           },
           "isDefault": {
             "type": "boolean"
-          },
-          "currency": {
-            "type": "string",
-            "pattern": "^[A-Z]{3}$"
-          },
-          "currencySymbol": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 8
           },
           "clientName": {
             "type": "string",

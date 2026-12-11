@@ -6,15 +6,6 @@ import { Alert, Button, Input, Select, Stack, Textarea } from "@/components/ui";
 import type { CreateInvoiceTemplateRequest } from "@/contracts";
 import styles from "./StudioModals.module.css";
 
-const CURRENCY_SYMBOLS: Record<string, string> = {
-  USD: "$",
-  BDT: "৳",
-  EUR: "€",
-  GBP: "£",
-  SGD: "S$",
-  AED: "AED",
-};
-
 interface CreateTemplateModalProps {
   defaultName: string;
   defaultCode: string;
@@ -31,7 +22,6 @@ export function CreateTemplateModalContent({
   const [name, setName] = useState(defaultName);
   const [type, setType] = useState("custom");
   const [code, setCode] = useState(defaultCode);
-  const [currency, setCurrency] = useState("USD");
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -53,7 +43,6 @@ export function CreateTemplateModalContent({
       return;
     }
 
-    const currencySymbol = CURRENCY_SYMBOLS[currency] || "$";
     const headerFields = [
       { key: "NAME", label: "Name", value: `${resolvedName} Operation` },
       { key: "STATUS", label: "Status", value: "Active" },
@@ -78,8 +67,6 @@ export function CreateTemplateModalContent({
         code: resolvedCode,
         description: description.trim() || "Custom invoice template",
         status: "Active",
-        currency,
-        currencySymbol,
         headerFields,
         globalConstants: {
           DOLLAR_RATE: 121,
@@ -114,7 +101,7 @@ export function CreateTemplateModalContent({
       });
     } catch (err) {
       if (isApiError(err)) {
-        const knownFields = new Set(["name", "type", "code", "currency", "description"]);
+        const knownFields = new Set(["name", "type", "code", "description"]);
         const nextFieldErrors: Record<string, string> = {};
         const unmapped: string[] = [];
         for (const detail of err.details ?? []) {
@@ -188,23 +175,6 @@ export function CreateTemplateModalContent({
               />
             </div>
           </div>
-
-          <Select
-            id="new-tpl-currency"
-            label="Default Currency"
-            required
-            value={currency}
-            error={fieldErrors.currency}
-            onChange={(e) => setCurrency(e.target.value)}
-            options={[
-              { value: "USD", label: "USD ($)" },
-              { value: "BDT", label: "BDT (৳)" },
-              { value: "EUR", label: "EUR (€)" },
-              { value: "GBP", label: "GBP (£)" },
-              { value: "SGD", label: "SGD (S$)" },
-              { value: "AED", label: "AED (AED)" },
-            ]}
-          />
 
           <Textarea
             id="new-tpl-desc"

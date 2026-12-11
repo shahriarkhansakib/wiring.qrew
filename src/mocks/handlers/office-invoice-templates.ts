@@ -9,6 +9,7 @@ import type { InvoiceTemplate } from "@/lib/types";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
+import { deriveCurrencySymbol } from "../office-config-helpers";
 import {
   ensureSingleDefaultForOffice,
   resolveInvoiceTemplate,
@@ -78,6 +79,9 @@ export const officeInvoiceTemplateHandlers = [
       parsedBody.data.status !== "Archived" &&
       (Boolean(parsedBody.data.isDefault) || existingActive.length === 0);
 
+    const officeCurrency = resolved.state.currency;
+    const officeCurrencySymbol = deriveCurrencySymbol(officeCurrency);
+
     const candidate: InvoiceTemplate = {
       id: "preview",
       officeId,
@@ -86,8 +90,8 @@ export const officeInvoiceTemplateHandlers = [
       code: parsedBody.data.code || "TMP-01",
       status: parsedBody.data.status ?? "Active",
       isDefault: shouldBeDefault,
-      currency: parsedBody.data.currency ?? "USD",
-      currencySymbol: parsedBody.data.currencySymbol ?? "$",
+      currency: officeCurrency,
+      currencySymbol: officeCurrencySymbol,
       createdAt: "",
       updatedAt: "",
       headerFields: parsedBody.data.headerFields,
@@ -120,6 +124,8 @@ export const officeInvoiceTemplateHandlers = [
 
     const created = db.createInvoiceTemplate(officeId, {
       ...parsedBody.data,
+      currency: officeCurrency,
+      currencySymbol: officeCurrencySymbol,
       isDefault: shouldBeDefault,
     });
     ensureSingleDefaultForOffice(db, officeId, shouldBeDefault ? created.id : undefined);
@@ -139,6 +145,14 @@ export const officeInvoiceTemplateHandlers = [
 
     const parsedBody = UpdateInvoiceTemplateRequestSchema.safeParse(json.body);
     if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
+
+    if (template.status === "Archived") {
+      return errorResponse(
+        409,
+        CODES.recordArchived,
+        "Archived invoice templates are read-only until restored"
+      );
+    }
 
     const nextStatus = parsedBody.data.status ?? template.status;
     if (parsedBody.data.isDefault === true && nextStatus === "Archived") {

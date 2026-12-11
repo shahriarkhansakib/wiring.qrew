@@ -12,7 +12,6 @@ Navigation shell around authenticated workspace routes (`AppShell`, `Sidebar`, `
   - `body.is-resizing` — disables sidebar/main-wrapper width transitions during pointer drag resize.
   - `body.profile-mode` — hides the sidebar and reveals the compact topbar brand on `/profile`.
   - `body.density-compact` — reduces sidebar nav item height to `--control-h-md`.
-- `AppShell.tsx` keeps the `content-area` class name alongside `styles.contentArea` on `<main id="main-content">` only so `src/styles/office-config.css` (`#main-content.content-area.studio-mode`) continues working until the `office-config` refactor.
 - `WorkspaceSwitcherPills.tsx` is shared with `landing` and `auth` (`TenantLandingView.tsx` and `src/styles/landing.css` override `.workspace-tabs` / `.workspace-tab` / `.ws-tab-indicator`), so its shared rules live in `src/styles/components.css` until `landing`/`auth` migrate to CSS Modules.
 
 ## Mock-Only Topbar Controls

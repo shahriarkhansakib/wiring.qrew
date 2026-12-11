@@ -188,6 +188,7 @@ export type OfficeInvoiceTemplateRouteParams = z.infer<
   typeof OfficeInvoiceTemplateRouteParamsSchema
 >;
 
+/** Template currency and currencySymbol are stamped server-side from office settings. */
 export const CreateInvoiceTemplateRequestSchema = z
   .object({
     name: z.string().trim().min(1, "Template name is required").max(120),
@@ -197,8 +198,6 @@ export const CreateInvoiceTemplateRequestSchema = z
     tag: z.string().trim().max(40).optional(),
     status: InvoiceTemplateStatusSchema.optional(),
     isDefault: z.boolean().optional(),
-    currency: CurrencyCodeSchema.optional(),
-    currencySymbol: z.string().trim().min(1).max(8).optional(),
     clientName: z.string().max(200).optional(),
     clientCode: z.string().max(80).optional(),
     billingTerms: z.string().max(120).optional(),
@@ -215,6 +214,7 @@ export const CreateInvoiceTemplateRequestSchema = z
 
 export type CreateInvoiceTemplateRequest = z.infer<typeof CreateInvoiceTemplateRequestSchema>;
 
+/** Template currency and currencySymbol are derived server-side from office settings. */
 export const UpdateInvoiceTemplateRequestSchema = z
   .object({
     name: z.string().trim().min(1, "Template name is required").max(120).optional(),
@@ -224,8 +224,6 @@ export const UpdateInvoiceTemplateRequestSchema = z
     tag: z.string().trim().max(40).optional(),
     status: InvoiceTemplateStatusSchema.optional(),
     isDefault: z.boolean().optional(),
-    currency: CurrencyCodeSchema.optional(),
-    currencySymbol: z.string().trim().min(1).max(8).optional(),
     clientName: z.string().max(200).optional(),
     clientCode: z.string().max(80).optional(),
     billingTerms: z.string().max(120).optional(),

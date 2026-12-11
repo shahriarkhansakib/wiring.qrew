@@ -21,8 +21,6 @@ export function toInvoiceTemplateUpdatePayload(
     tag: tpl.tag,
     status: tpl.status === "Archived" ? "Archived" : "Active",
     isDefault: tpl.isDefault,
-    currency: tpl.currency,
-    currencySymbol: tpl.currencySymbol,
     clientName: tpl.clientName,
     clientCode: tpl.clientCode,
     billingTerms: tpl.billingTerms,
