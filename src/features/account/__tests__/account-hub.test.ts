@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/api";
-import type { AccountTenantItemDto, AuditLogDto } from "@/contracts";
+import type { AuditLogDto, TenantWithRoleDto } from "@/contracts";
 import {
   computeAccountSummary,
   extractAccountApiErrors,
@@ -12,7 +12,7 @@ import {
   resolveMockLocal2FA,
 } from "../account-helpers";
 
-const SAMPLE_TENANTS: AccountTenantItemDto[] = [
+const SAMPLE_TENANTS: TenantWithRoleDto[] = [
   {
     id: "0190a7f2-0000-7000-8000-000000000001",
     name: "Meridian Group",
@@ -21,9 +21,6 @@ const SAMPLE_TENANTS: AccountTenantItemDto[] = [
     createdAt: "2026-10-05T00:00:00.000Z",
     roleKey: "tenant_owner",
     membershipStatus: "active",
-    plan: "Enterprise",
-    officeCount: 2,
-    memberCount: 5,
   },
   {
     id: "0190a7f2-0000-7000-8000-000000000002",
@@ -33,9 +30,6 @@ const SAMPLE_TENANTS: AccountTenantItemDto[] = [
     createdAt: "2026-10-06T00:00:00.000Z",
     roleKey: "tenant_owner",
     membershipStatus: "active",
-    plan: "Professional",
-    officeCount: 0,
-    memberCount: 1,
   },
 ];
 

@@ -43,7 +43,7 @@ export function OwnerProfileModal({
             { label: "Owner Name", value: tenant.ownerName || "—" },
             { label: "Owner Email", value: tenant.ownerEmail || "—" },
             { label: "Plan", value: tenant.planKey || "—" },
-            { label: "Lifecycle Status", value: tenant.lifecycleStatus },
+            { label: "Lifecycle Status", value: tenant.lifecycleStatus ?? tenant.status },
             { label: "Offices", value: String(tenant.officeCount) },
             { label: "Members", value: String(tenant.memberCount) },
           ]}

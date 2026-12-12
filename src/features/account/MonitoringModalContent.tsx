@@ -200,16 +200,15 @@ export function MonitoringModalContent({
           <div>
             <strong className={styles.orgName}>{tenant.name}</strong>
             <div className={styles.monitorSubline}>
-              Sub-platform: <code className={styles.inlineCode}>/t/{tenant.slug}</code> · Plan:{" "}
-              {tenant.plan}
+              Sub-platform: <code className={styles.inlineCode}>/t/{tenant.slug}</code>
             </div>
           </div>
           <StatusBadge status={tenant.status} />
         </Stack>
 
         <Grid columns={{ base: 1, sm: 3 }} gap="2-5">
-          <StatCard label="Offices" value={tenant.officeCount} />
-          <StatCard label="Members" value={tenant.memberCount} />
+          <StatCard label="Role" value={tenant.roleKey} />
+          <StatCard label="Membership" value={tenant.membershipStatus} />
           <StatCard label="Created" value={formatIsoDateShort(tenant.createdAt)} />
         </Grid>
 

@@ -159,3 +159,63 @@ export type DemoAuthPresetDto = z.infer<typeof DemoAuthPresetDtoSchema>;
 export const DemoAuthPresetListResponseSchema = z.array(DemoAuthPresetDtoSchema);
 
 export type DemoAuthPresetListResponse = z.infer<typeof DemoAuthPresetListResponseSchema>;
+
+/** Better Auth `POST /api/auth/update-user` request body. */
+export const BetterAuthUpdateUserRequestSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, "Full name is required.")
+      .max(AUTH_NAME_MAX_LENGTH, "Full name must be 120 characters or fewer."),
+  })
+  .strict();
+
+export type BetterAuthUpdateUserRequest = z.infer<typeof BetterAuthUpdateUserRequestSchema>;
+
+/** Better Auth `POST /api/auth/update-user` response body. */
+export const BetterAuthUpdateUserResponseSchema = z.object({
+  status: z.boolean().optional(),
+  user: z
+    .object({
+      id: z.string().min(1),
+      email: z.string().email(),
+      name: z.string().min(1),
+    })
+    .optional(),
+});
+
+export type BetterAuthUpdateUserResponse = z.infer<typeof BetterAuthUpdateUserResponseSchema>;
+
+/** Better Auth `POST /api/auth/change-password` request body. */
+export const BetterAuthChangePasswordRequestSchema = z
+  .object({
+    currentPassword: z
+      .string()
+      .min(1, "Current password is required.")
+      .max(AUTH_PASSWORD_MAX_LENGTH),
+    newPassword: z
+      .string()
+      .min(INVITATION_PASSWORD_MIN_LENGTH, "New password must be at least 8 characters long.")
+      .max(AUTH_PASSWORD_MAX_LENGTH, "New password must be 128 characters or fewer."),
+    revokeOtherSessions: z.boolean().optional(),
+  })
+  .strict();
+
+export type BetterAuthChangePasswordRequest = z.infer<typeof BetterAuthChangePasswordRequestSchema>;
+
+/** Better Auth `POST /api/auth/change-password` response body. */
+export const BetterAuthChangePasswordResponseSchema = z.object({
+  token: z.string().nullable().optional(),
+  user: z
+    .object({
+      id: z.string().min(1),
+      email: z.string().email(),
+      name: z.string().min(1),
+    })
+    .optional(),
+});
+
+export type BetterAuthChangePasswordResponse = z.infer<
+  typeof BetterAuthChangePasswordResponseSchema
+>;

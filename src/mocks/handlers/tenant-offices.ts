@@ -1,35 +1,23 @@
 import { HttpResponse, http } from "msw";
 import {
-  CreateTenantOfficeRequestSchema,
-  TENANT_WORKSPACE_ERROR_CODES as CODES,
-  UpdateTenantOfficeRequestSchema,
+  CreateOfficeRequestSchema,
+  UpdateOfficeRequestSchema,
   UuidV7Schema,
-  type OfficeLifecycleStatus,
-  type TenantOfficeListResponse,
-  type TenantOverviewDto,
+  type OfficeDto,
 } from "@/contracts";
+import type { OfficeSlug } from "@/lib/slugs";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
-import {
-  toIsoTimestamp,
-  toLifecycleStatus,
-  toOfficeLifecycleStatus,
-  toPlatformTenantOffice,
-  toTenantMemberDto,
-} from "../mappers";
+import { toOfficeDto } from "../mappers";
 import { parseJsonBody } from "../office-state";
-
-function toStoreOfficeStatus(status: OfficeLifecycleStatus): string {
-  return status.charAt(0).toUpperCase() + status.slice(1);
-}
 
 function parseUuidParam(rawValue: unknown, field: "tenantId" | "officeId", label: string) {
   const parsed = UuidV7Schema.safeParse(rawValue);
   if (!parsed.success) {
     return {
       ok: false as const,
-      response: errorResponse(422, CODES.validationError, `Invalid ${label}`, [
+      response: errorResponse(422, "VALIDATION_ERROR", `Invalid ${label}`, [
         { field, message: `Expected a UUIDv7 ${label}` },
       ]),
     };
@@ -38,45 +26,10 @@ function parseUuidParam(rawValue: unknown, field: "tenantId" | "officeId", label
 }
 
 /**
- * Tenant Overview & Offices (`GET /tenants/{tenantId}/overview`,
- * `GET/POST /tenants/{tenantId}/offices`, `PATCH/DELETE /tenants/{tenantId}/offices/{officeId}`).
- * Permissions are documented in `src/contracts/registry/tenant.ts` and not enforced in mock mode (#3).
+ * Tenant Offices (`GET/POST /tenants/{tenantId}/offices`, `PATCH /tenants/{tenantId}/offices/{officeId}`).
+ * Matches Qrew `packages/contracts/src/tenancy.ts` (`OfficeDto`, `CreateOfficeRequest`, `UpdateOfficeRequest`).
  */
 export const tenantOfficeHandlers = [
-  http.get("*/api/v1/tenants/:tenantId/overview", ({ params }) => {
-    const parsedId = parseUuidParam(params.tenantId, "tenantId", "tenant id");
-    if (!parsedId.ok) return parsedId.response;
-
-    const db = getMockDb();
-    const tenant = db.getTenantById(parsedId.value);
-    if (!tenant) {
-      return errorResponse(404, CODES.tenantNotFound, "Tenant not found");
-    }
-
-    const empty = currentMockControls().empty;
-    const lifecycleStatus = toLifecycleStatus(tenant.status);
-    const offices = empty ? [] : tenant.offices.map(toPlatformTenantOffice);
-    const members = empty ? [] : tenant.members.map((m) => toTenantMemberDto(m, db.data.users));
-
-    const body: TenantOverviewDto = {
-      id: tenant.id,
-      name: tenant.name,
-      slug: tenant.slug,
-      status: lifecycleStatus === "suspended" ? "suspended" : "active",
-      lifecycleStatus,
-      createdAt: toIsoTimestamp(tenant.createdAt),
-      ownerName: tenant.ownerName ?? "",
-      ownerEmail: tenant.ownerEmail ?? "",
-      planKey: tenant.plan ?? "",
-      officeCount: offices.length,
-      memberCount: members.length,
-      offices,
-      members,
-    };
-
-    return HttpResponse.json(body);
-  }),
-
   http.get("*/api/v1/tenants/:tenantId/offices", ({ params }) => {
     const parsedId = parseUuidParam(params.tenantId, "tenantId", "tenant id");
     if (!parsedId.ok) return parsedId.response;
@@ -84,12 +37,12 @@ export const tenantOfficeHandlers = [
     const db = getMockDb();
     const tenant = db.getTenantById(parsedId.value);
     if (!tenant) {
-      return errorResponse(404, CODES.tenantNotFound, "Tenant not found");
+      return errorResponse(404, "TENANT_NOT_FOUND", "Tenant not found");
     }
 
-    const body: TenantOfficeListResponse = currentMockControls().empty
+    const body: OfficeDto[] = currentMockControls().empty
       ? []
-      : db.getOfficesByTenant(tenant.id).map(toPlatformTenantOffice);
+      : db.getOfficesByTenant(tenant.id).map(toOfficeDto);
     return HttpResponse.json(body);
   }),
 
@@ -100,13 +53,13 @@ export const tenantOfficeHandlers = [
     const db = getMockDb();
     const tenant = db.getTenantById(parsedId.value);
     if (!tenant) {
-      return errorResponse(404, CODES.tenantNotFound, "Tenant not found");
+      return errorResponse(404, "TENANT_NOT_FOUND", "Tenant not found");
     }
 
     if (tenant.status.toLowerCase() === "suspended") {
       return errorResponse(
         409,
-        CODES.tenantArchived,
+        "TENANT_ARCHIVED",
         "Suspended tenants cannot create new offices."
       );
     }
@@ -114,30 +67,25 @@ export const tenantOfficeHandlers = [
     const json = await parseJsonBody(request);
     if ("response" in json) return json.response;
 
-    const parsedBody = CreateTenantOfficeRequestSchema.safeParse(json.body);
+    const parsedBody = CreateOfficeRequestSchema.safeParse(json.body);
     if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
 
-    const { name, slug, location } = parsedBody.data;
+    const { name, slug } = parsedBody.data;
     if (
-      slug &&
       db.getOfficesByTenant(tenant.id).some((o) => o.slug.toLowerCase() === slug.toLowerCase())
     ) {
       return errorResponse(
         409,
-        CODES.officeSlugConflict,
+        "OFFICE_SLUG_CONFLICT",
         "An office with that slug already exists in this tenant",
         [{ field: "slug", message: "An office with that slug already exists in this tenant" }]
       );
     }
 
-    const created = db.createOffice(tenant.id, { name, location, slug });
+    const created = db.createOffice(tenant.id, { name, slug });
     notifyMockDbChanged();
 
-    const withCounts = db.getOfficesByTenant(tenant.id).find((o) => o.id === created.id);
-    return HttpResponse.json(
-      toPlatformTenantOffice(withCounts ?? { ...created, staffCount: 0 }),
-      { status: 201 }
-    );
+    return HttpResponse.json(toOfficeDto(created), { status: 201 });
   }),
 
   http.patch("*/api/v1/tenants/:tenantId/offices/:officeId", async ({ params, request }) => {
@@ -149,81 +97,54 @@ export const tenantOfficeHandlers = [
     const db = getMockDb();
     const tenant = db.getTenantById(parsedTenant.value);
     if (!tenant) {
-      return errorResponse(404, CODES.tenantNotFound, "Tenant not found");
+      return errorResponse(404, "TENANT_NOT_FOUND", "Tenant not found");
     }
 
     if (tenant.status.toLowerCase() === "suspended") {
-      return errorResponse(
-        409,
-        CODES.tenantArchived,
-        "Suspended tenants cannot modify offices."
-      );
+      return errorResponse(409, "TENANT_ARCHIVED", "Suspended tenants cannot modify offices.");
     }
 
     const existing = db.getOfficesByTenant(tenant.id).find((o) => o.id === parsedOffice.value);
     if (!existing) {
-      return errorResponse(404, CODES.officeNotFound, "Office not found");
+      return errorResponse(404, "OFFICE_NOT_FOUND", "Office not found");
     }
 
     const json = await parseJsonBody(request);
     if ("response" in json) return json.response;
 
-    const parsedBody = UpdateTenantOfficeRequestSchema.safeParse(json.body);
+    const parsedBody = UpdateOfficeRequestSchema.safeParse(json.body);
     if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
 
-    const { name, location, lifecycleStatus } = parsedBody.data;
+    const { name, slug, status } = parsedBody.data;
+    if (
+      slug &&
+      db
+        .getOfficesByTenant(tenant.id)
+        .some((o) => o.id !== existing.id && o.slug.toLowerCase() === slug.toLowerCase())
+    ) {
+      return errorResponse(
+        409,
+        "OFFICE_SLUG_CONFLICT",
+        "An office with that slug already exists in this tenant",
+        [{ field: "slug", message: "An office with that slug already exists in this tenant" }]
+      );
+    }
+
     db.updateOffice(
       existing.id,
       {
         ...(name !== undefined ? { name } : {}),
-        ...(location !== undefined ? { location } : {}),
-        ...(lifecycleStatus !== undefined
-          ? { status: toStoreOfficeStatus(lifecycleStatus) }
-          : {}),
+        ...(status !== undefined ? { status: status === "archived" ? "Archived" : "Active" } : {}),
       },
       tenant.id
     );
+    if (slug !== undefined) {
+      const target = db.data.offices.find((o) => o.id === existing.id);
+      if (target) target.slug = slug as OfficeSlug;
+    }
     notifyMockDbChanged();
 
     const updated = db.getOfficesByTenant(tenant.id).find((o) => o.id === existing.id)!;
-    return HttpResponse.json(toPlatformTenantOffice(updated));
-  }),
-
-  http.delete("*/api/v1/tenants/:tenantId/offices/:officeId", ({ params }) => {
-    const parsedTenant = parseUuidParam(params.tenantId, "tenantId", "tenant id");
-    if (!parsedTenant.ok) return parsedTenant.response;
-    const parsedOffice = parseUuidParam(params.officeId, "officeId", "office id");
-    if (!parsedOffice.ok) return parsedOffice.response;
-
-    const db = getMockDb();
-    const tenant = db.getTenantById(parsedTenant.value);
-    if (!tenant) {
-      return errorResponse(404, CODES.tenantNotFound, "Tenant not found");
-    }
-
-    if (tenant.status.toLowerCase() === "suspended") {
-      return errorResponse(
-        409,
-        CODES.tenantArchived,
-        "Suspended tenants cannot delete offices."
-      );
-    }
-
-    const existing = db.getOfficesByTenant(tenant.id).find((o) => o.id === parsedOffice.value);
-    if (!existing) {
-      return errorResponse(404, CODES.officeNotFound, "Office not found");
-    }
-
-    if (toOfficeLifecycleStatus(existing.status) !== "archived") {
-      return errorResponse(
-        409,
-        CODES.officeNotArchived,
-        "Archive this office before deleting it."
-      );
-    }
-
-    db.deleteOffice(existing.id, tenant.id);
-    notifyMockDbChanged();
-    return new HttpResponse(null, { status: 204 });
+    return HttpResponse.json(toOfficeDto(updated));
   }),
 ];

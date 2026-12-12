@@ -4,12 +4,17 @@ import React, { useMemo } from "react";
 import {
   isApiError,
   useRemoveTenantMember,
+  useRevokeTenantInvitation,
+  useTenantInvitations,
   useTenantMembers,
-  useTenantOverview,
+  useTenantPortalSummary,
+  useUpdateTenantMemberStatus,
 } from "@/api";
+import { useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
   Alert,
+  Badge,
   Button,
   EmptyState,
   PageHeader,
@@ -20,28 +25,42 @@ import {
   Stack,
   StatusBadge,
 } from "@/components/ui";
-import { TENANT_WORKSPACE_ERROR_CODES, type TenantMemberDto } from "@/contracts";
+import type { TenantInvitationDto, TenantMemberDto } from "@/contracts";
 import {
-  AddTenantMemberModalContent,
   ChangeTenantRoleModalContent,
+  InviteTenantMemberModalContent,
 } from "./TenantMemberOfficeModals";
+import { ManageOfficeAssignmentsModalContent } from "./TenantOfficeAssignmentsModal";
+import { TenantInvitationsSection } from "./TenantInvitationsSection";
 import { TenantNotFoundCard } from "./TenantNotFoundCard";
 import { formatIsoDate, formatLifecycleLabel } from "./tenant-workspace-utils";
 import styles from "./TenantMembersView.module.css";
 
-export function TenantMembersView({ tenantId }: { tenantId: string }) {
+export function TenantMembersView({
+  tenantId,
+  tenantSlug,
+}: {
+  tenantId: string;
+  tenantSlug: string;
+}) {
+  const tenantScope = useMemo(() => ({ type: "tenant" as const, tenantId }), [tenantId]);
+  const canInvite = useCan("tenant.member.invite", tenantScope).allowed;
+  const canRevokeInvite = useCan("tenant.member.revoke_invite", tenantScope).allowed;
+  const canAssignRole = useCan("tenant.member.assign_role", tenantScope).allowed;
+  const canRemove = useCan("tenant.member.remove", tenantScope).allowed;
+
   const membersQuery = useTenantMembers(tenantId);
-  const overviewQuery = useTenantOverview(tenantId);
+  const invitationsQuery = useTenantInvitations(tenantId);
+  const portalQuery = useTenantPortalSummary(tenantSlug);
+  const updateStatus = useUpdateTenantMemberStatus(tenantId);
   const removeMember = useRemoveTenantMember(tenantId);
+  const revokeInvitation = useRevokeTenantInvitation(tenantId);
   const { openModal, closeModal, confirmDialog, showToast } = useUiFeedback();
 
-  const members = membersQuery.data?.members ?? [];
-  const roleColorByName = useMemo(() => {
-    const roles = membersQuery.data?.assignableRoles ?? [];
-    return new Map(roles.map((r) => [r.name.toLowerCase(), r.color] as const));
-  }, [membersQuery.data?.assignableRoles]);
+  const members = membersQuery.data ?? [];
+  const invitations = invitationsQuery.data ?? [];
 
-  if (membersQuery.isLoading || overviewQuery.isLoading) {
+  if (membersQuery.isLoading || portalQuery.isLoading) {
     return (
       <Stack direction="vertical" gap="5">
         <PageHeader title="Tenant Members" />
@@ -50,12 +69,9 @@ export function TenantMembersView({ tenantId }: { tenantId: string }) {
     );
   }
 
-  const queryError = membersQuery.error ?? overviewQuery.error;
-  if (membersQuery.isError || overviewQuery.isError) {
-    if (
-      isApiError(queryError) &&
-      queryError.code === TENANT_WORKSPACE_ERROR_CODES.tenantNotFound
-    ) {
+  const queryError = membersQuery.error ?? portalQuery.error;
+  if (membersQuery.isError || portalQuery.isError) {
+    if (isApiError(queryError) && queryError.code === "TENANT_NOT_FOUND") {
       return <TenantNotFoundCard tenantId={tenantId} />;
     }
     const isForbidden = isApiError(queryError) && queryError.status === 403;
@@ -77,7 +93,7 @@ export function TenantMembersView({ tenantId }: { tenantId: string }) {
                 variant="secondary"
                 onClick={() => {
                   void membersQuery.refetch();
-                  void overviewQuery.refetch();
+                  void portalQuery.refetch();
                 }}
               >
                 Retry
@@ -89,16 +105,16 @@ export function TenantMembersView({ tenantId }: { tenantId: string }) {
     );
   }
 
-  const tenant = overviewQuery.data;
+  const tenant = portalQuery.data;
   if (!tenant) {
     return <TenantNotFoundCard tenantId={tenantId} />;
   }
 
-  const handleOpenAddMember = () => {
+  const handleOpenInvite = () => {
     openModal({
-      title: `Add Member to ${tenant.name}`,
+      title: `Invite Member to ${tenant.name}`,
       content: (
-        <AddTenantMemberModalContent
+        <InviteTenantMemberModalContent
           tenantId={tenant.id}
           tenantName={tenant.name}
           onCancel={closeModal}
@@ -109,32 +125,81 @@ export function TenantMembersView({ tenantId }: { tenantId: string }) {
 
   const handleOpenChangeRole = (member: TenantMemberDto) => {
     openModal({
-      title: `Change Tenant Role: ${member.user.name}`,
+      title: `Change Tenant Role: ${member.name}`,
       content: (
         <ChangeTenantRoleModalContent
           tenantId={tenant.id}
-          userId={member.userId}
-          userName={member.user.name}
-          platformRole={member.user.platformRole}
-          currentRole={member.tenantRole}
+          member={member}
           onCancel={closeModal}
         />
       ),
     });
   };
 
-  const handleRemoveMember = (userId: string, name: string) => {
+  const handleOpenOfficeAssignments = (member: TenantMemberDto) => {
+    openModal({
+      title: `Office Roles: ${member.name}`,
+      content: (
+        <ManageOfficeAssignmentsModalContent
+          tenantId={tenant.id}
+          member={member}
+          onClose={closeModal}
+        />
+      ),
+    });
+  };
+
+  const handleToggleSuspend = (member: TenantMemberDto) => {
+    const nextStatus = member.status === "active" ? "suspended" : "active";
+    const actionLabel = nextStatus === "suspended" ? "Suspend" : "Reactivate";
+    confirmDialog({
+      title: `${actionLabel} Member`,
+      message: `${actionLabel} "${member.name}" (${member.email})?`,
+      confirmText: actionLabel,
+      confirmClass: nextStatus === "suspended" ? "btn-danger" : "btn-primary",
+      onConfirm: async () => {
+        try {
+          await updateStatus.mutateAsync({
+            membershipId: member.id,
+            body: { status: nextStatus },
+          });
+          showToast(`Member "${member.name}" marked as ${nextStatus}.`, "success");
+        } catch (err) {
+          showToast(isApiError(err) ? err.message : "Failed to update member status.", "danger");
+        }
+      },
+    });
+  };
+
+  const handleRemoveMember = (member: TenantMemberDto) => {
     confirmDialog({
       title: "Remove Tenant Member",
-      message: `Are you sure you want to remove "${name}" from this tenant? Business rule cascade: They will also be removed from any offices in this tenant!`,
+      message: `Permanently remove "${member.name}" from this tenant? They will also be removed from all offices in this tenant.`,
       confirmText: "Remove Member",
       confirmClass: "btn-danger",
       onConfirm: async () => {
         try {
-          await removeMember.mutateAsync(userId);
-          showToast(`Removed "${name}" from tenant and child offices.`, "success");
+          await removeMember.mutateAsync(member.id);
+          showToast(`Removed "${member.name}" from tenant.`, "success");
         } catch (err) {
           showToast(isApiError(err) ? err.message : "Failed to remove member.", "danger");
+        }
+      },
+    });
+  };
+
+  const handleRevokeInvitation = (inv: TenantInvitationDto) => {
+    confirmDialog({
+      title: "Revoke Invitation",
+      message: `Revoke the pending invitation for ${inv.email}?`,
+      confirmText: "Revoke",
+      confirmClass: "btn-danger",
+      onConfirm: async () => {
+        try {
+          await revokeInvitation.mutateAsync(inv.id);
+          showToast(`Revoked invitation for ${inv.email}.`, "info");
+        } catch (err) {
+          showToast(isApiError(err) ? err.message : "Failed to revoke invitation.", "danger");
         }
       },
     });
@@ -145,14 +210,16 @@ export function TenantMembersView({ tenantId }: { tenantId: string }) {
       <PageHeader
         title="Tenant Members"
         actions={
-          <Button
-            id="btn-add-tenant-member"
-            variant="primary"
-            leftIcon={<QrewIcon name="plus" />}
-            onClick={handleOpenAddMember}
-          >
-            Add Member
-          </Button>
+          canInvite ? (
+            <Button
+              id="btn-add-tenant-member"
+              variant="primary"
+              leftIcon={<QrewIcon name="plus" />}
+              onClick={handleOpenInvite}
+            >
+              Invite Member
+            </Button>
+          ) : undefined
         }
       />
 
@@ -160,16 +227,18 @@ export function TenantMembersView({ tenantId }: { tenantId: string }) {
         {members.length === 0 ? (
           <EmptyState
             title="No members in this tenant"
-            description="Add members to this organization to allow office assignments and access."
+            description="Invite staff members to this organization to assign roles and office access."
             action={
-              <Button
-                variant="secondary"
-                size="sm"
-                leftIcon={<QrewIcon name="plus" />}
-                onClick={handleOpenAddMember}
-              >
-                Add Member
-              </Button>
+              canInvite ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  leftIcon={<QrewIcon name="plus" />}
+                  onClick={handleOpenInvite}
+                >
+                  Invite Member
+                </Button>
+              ) : undefined
             }
           />
         ) : (
@@ -177,60 +246,107 @@ export function TenantMembersView({ tenantId }: { tenantId: string }) {
             <table className={styles.table}>
               <thead>
                 <tr>
-                  <th scope="col">Member Name</th>
+                  <th scope="col">Member</th>
                   <th scope="col">Email</th>
                   <th scope="col">Tenant Role</th>
+                  <th scope="col">Office Roles</th>
                   <th scope="col">Status</th>
-                  <th scope="col">Joined Date</th>
+                  <th scope="col">Joined</th>
                   <th scope="col">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {members.map((m) => (
-                  <tr key={m.id}>
-                    <td>
-                      <strong>{m.user.name}</strong>
-                    </td>
-                    <td>{m.user.email}</td>
-                    <td>
-                      <RoleBadge
-                        roleName={m.tenantRole}
-                        level="tenant"
-                        color={roleColorByName.get(m.tenantRole.toLowerCase()) ?? null}
-                      />
-                    </td>
-                    <td>
-                      <StatusBadge status={formatLifecycleLabel(m.status)} />
-                    </td>
-                    <td>{formatIsoDate(m.joinedAt)}</td>
-                    <td>
-                      <div className={styles.actionsCell}>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => handleOpenChangeRole(m)}
-                        >
-                          Change Role
-                        </Button>
-                        <Button
-                          variant="danger-soft"
-                          size="sm"
-                          iconOnly
-                          title="Remove Member"
-                          aria-label={`Remove ${m.user.name}`}
-                          onClick={() => handleRemoveMember(m.userId, m.user.name)}
-                        >
-                          <QrewIcon name="trash" />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                {members.map((m) => {
+                  const activeOffices = m.officeAssignments.filter((a) => a.status === "active");
+                  return (
+                    <tr key={m.id}>
+                      <td>
+                        <Stack direction="vertical" gap="0-5">
+                          <strong>{m.name}</strong>
+                          <Badge variant={m.accountType === "universal" ? "info" : "neutral"}>
+                            {m.accountType === "universal" ? "Universal" : "Tenant Staff"}
+                          </Badge>
+                        </Stack>
+                      </td>
+                      <td>{m.email}</td>
+                      <td>
+                        <RoleBadge roleName={m.roleName} level="tenant" />
+                      </td>
+                      <td>
+                        {activeOffices.length === 0 ? (
+                          <Badge variant="neutral">None</Badge>
+                        ) : (
+                          <Stack direction="horizontal" gap="1" wrap>
+                            {activeOffices.map((a) => (
+                              <Badge key={a.id} variant="accent">
+                                {a.officeName}: {a.roleName}
+                              </Badge>
+                            ))}
+                          </Stack>
+                        )}
+                      </td>
+                      <td>
+                        <StatusBadge status={formatLifecycleLabel(m.status)} />
+                      </td>
+                      <td>{formatIsoDate(m.createdAt)}</td>
+                      <td>
+                        <div className={styles.actionsCell}>
+                          {canAssignRole ? (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => handleOpenChangeRole(m)}
+                            >
+                              Role
+                            </Button>
+                          ) : null}
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => handleOpenOfficeAssignments(m)}
+                          >
+                            Offices
+                          </Button>
+                          {canRemove ? (
+                            <>
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => handleToggleSuspend(m)}
+                              >
+                                {m.status === "active" ? "Suspend" : "Activate"}
+                              </Button>
+                              <Button
+                                variant="danger-soft"
+                                size="sm"
+                                iconOnly
+                                title="Remove Member"
+                                aria-label={`Remove ${m.name}`}
+                                onClick={() => handleRemoveMember(m)}
+                              >
+                                <QrewIcon name="trash" />
+                              </Button>
+                            </>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
       </Section>
+
+      <TenantInvitationsSection
+        invitations={invitations}
+        isLoading={invitationsQuery.isLoading}
+        isError={invitationsQuery.isError}
+        error={invitationsQuery.error}
+        canRevokeInvite={canRevokeInvite}
+        onRevokeInvitation={handleRevokeInvitation}
+      />
     </Stack>
   );
 }

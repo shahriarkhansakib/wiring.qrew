@@ -18,23 +18,24 @@ import {
   Stack,
   StatusBadge,
 } from "@/components/ui";
-import type { AccountTenantItemDto } from "@/contracts";
+import type { TenantWithRoleDto } from "@/contracts";
 import { routes } from "@/lib/routes";
 import { asTenantSlug } from "./account-helpers";
 import styles from "./AccountHub.module.css";
 
 interface AccountOrganizationsSectionProps {
-  tenants: readonly AccountTenantItemDto[];
-  filteredTenants: readonly AccountTenantItemDto[];
+  tenants: readonly TenantWithRoleDto[];
+  filteredTenants: readonly TenantWithRoleDto[];
   isLoading: boolean;
   isFetching: boolean;
   error: Error | null;
   onRetry: () => void;
   showToolbar: boolean;
+  canCreateTenant: boolean;
   search: string;
   onSearchChange: (value: string) => void;
   onOpenCreate: () => void;
-  onOpenMonitoring: (tenant: AccountTenantItemDto) => void;
+  onOpenMonitoring: (tenant: TenantWithRoleDto) => void;
 }
 
 function OrganizationsSkeleton() {
@@ -65,6 +66,7 @@ export function AccountOrganizationsSection({
   error,
   onRetry,
   showToolbar,
+  canCreateTenant,
   search,
   onSearchChange,
   onOpenCreate,
@@ -105,9 +107,13 @@ export function AccountOrganizationsSection({
           variant="dashed"
           icon="building2"
           title="No organizations yet"
-          description="Create your first tenant organization to launch its dedicated /t/<slug> portal."
+          description={
+            canCreateTenant
+              ? "Create your first tenant organization to launch its dedicated /t/<slug> portal."
+              : "No tenant organizations are assigned to this account yet."
+          }
           action={
-            showToolbar ? (
+            showToolbar && canCreateTenant ? (
               <Button
                 variant="primary"
                 size="sm"
@@ -144,7 +150,7 @@ export function AccountOrganizationsSection({
             <div className={styles.orgInfo}>
               <div className={styles.orgTitleRow}>
                 <strong className={styles.orgName}>{org.name}</strong>
-                <Badge variant="accent">qrew_account</Badge>
+                <Badge variant="accent">{org.roleKey}</Badge>
                 <StatusBadge status={org.status} />
               </div>
               <div className={styles.orgMetaRow}>
@@ -195,14 +201,16 @@ export function AccountOrganizationsSection({
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
             />
-            <Button
-              variant="secondary"
-              size="sm"
-              leftIcon={<QrewIcon name="plus" size={14} />}
-              onClick={onOpenCreate}
-            >
-              Create tenant
-            </Button>
+            {canCreateTenant ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                leftIcon={<QrewIcon name="plus" size={14} />}
+                onClick={onOpenCreate}
+              >
+                Create tenant
+              </Button>
+            ) : null}
           </div>
         ) : null}
       </CardHeader>

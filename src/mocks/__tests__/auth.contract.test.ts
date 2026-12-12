@@ -162,5 +162,26 @@ describe("Auth contracts (Better Auth, access-context, tenant auth, invitations)
       expect(err).toBeInstanceOf(ApiError);
       expect((err as ApiError).code).toBe("INVALID_RESPONSE");
     });
+
+    it("updates user name via POST /api/auth/update-user and changes password via POST /api/auth/change-password", async () => {
+      const updated = await api.auth.updateUser({ name: "Rafiqul Updated" });
+      expect(updated.status).toBe(true);
+      expect(updated.user?.name).toBe("Rafiqul Updated");
+
+      const wrongPwdErr = await api.auth
+        .changePassword({
+          currentPassword: "WrongCurrentPassword",
+          newPassword: "NewStrongPassword#2026",
+        })
+        .catch((e: unknown) => e);
+      expect(wrongPwdErr).toBeInstanceOf(ApiError);
+      expect((wrongPwdErr as ApiError).status).toBe(400);
+
+      const changed = await api.auth.changePassword({
+        currentPassword: "QrewAccount#2026",
+        newPassword: "NewStrongPassword#2026",
+      });
+      expect(changed.user?.name).toBe("Rafiqul Updated");
+    });
   });
 });

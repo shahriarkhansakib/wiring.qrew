@@ -1,176 +1,23 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import {
   isApiError,
   useCreateTenantWorkspaceOffice,
-  useSubscriptionPlans,
-  useTenantOverview,
-  useUpdateTenant,
   useUpdateTenantWorkspaceOffice,
 } from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
-import { Alert, Button, Input, Select, Skeleton, Stack } from "@/components/ui";
-import type {
-  OfficeLifecycleStatus,
-  TenantLifecycleStatus,
-  TenantOfficeDto,
-  TenantOverviewDto,
-} from "@/contracts";
-import { formatMoney } from "@/lib/money";
+import { Alert, Button, Input, Stack } from "@/components/ui";
+import type { OfficeDto } from "@/contracts";
 import { extractFieldErrors } from "./tenant-workspace-utils";
 
-const LIFECYCLE_OPTIONS: Array<{ value: TenantLifecycleStatus; label: string }> = [
-  { value: "active", label: "Active" },
-  { value: "trial", label: "Trial" },
-  { value: "expired", label: "Expired" },
-  { value: "pending", label: "Pending" },
-  { value: "suspended", label: "Suspended" },
-  { value: "cancelled", label: "Cancelled" },
-];
-
-function EditTenantForm({
-  tenantId,
-  tenant,
-  onCancel,
-}: {
-  tenantId: string;
-  tenant: TenantOverviewDto;
-  onCancel: () => void;
-}) {
-  const { showToast, closeModal } = useUiFeedback();
-  const plansQuery = useSubscriptionPlans();
-  const updateMutation = useUpdateTenant();
-  const plans = useMemo(() => plansQuery.data?.items ?? [], [plansQuery.data]);
-
-  const [planKey, setPlanKey] = useState(tenant.planKey || "Enterprise");
-  const [lifecycleStatus, setLifecycleStatus] = useState<TenantLifecycleStatus>(
-    tenant.lifecycleStatus
-  );
-  const [formError, setFormError] = useState<string | null>(null);
-
-  const planOptions = useMemo(() => {
-    if (plans.length === 0) return [{ value: planKey, label: planKey }];
-    return plans.map((p) => ({
-      value: p.key,
-      label: `${p.name}${p.isCustom ? " (Custom)" : ""} — ${formatMoney(p.monthlyPriceMinor, p.currency)}/mo`,
-    }));
-  }, [plans, planKey]);
-
-  const handleSave = async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    setFormError(null);
-    try {
-      await updateMutation.mutateAsync({
-        tenantId,
-        body: { planKey, lifecycleStatus },
-      });
-      closeModal();
-      showToast(`Tenant "${tenant.name}" updated successfully.`, "success");
-    } catch (err) {
-      setFormError(isApiError(err) ? err.message : "Failed to update tenant.");
-    }
-  };
-
-  return (
-    <>
-      <div className="modal-body" id="modal-body">
-        <form id="tenant-edit-form" onSubmit={(e) => void handleSave(e)}>
-          <Stack gap="4">
-            {formError ? (
-              <Alert variant="danger" title="Update failed" description={formError} />
-            ) : null}
-            <Input label="Tenant Name" value={tenant.name} readOnly disabled />
-            <Select
-              label="Subscription Plan"
-              value={planKey}
-              onChange={(e) => setPlanKey(e.target.value)}
-              options={planOptions}
-            />
-            <Select
-              label="Tenant Status"
-              value={lifecycleStatus}
-              onChange={(e) => setLifecycleStatus(e.target.value as TenantLifecycleStatus)}
-              options={LIFECYCLE_OPTIONS}
-            />
-          </Stack>
-        </form>
-      </div>
-      <div className="modal-footer">
-        <Button variant="secondary" onClick={onCancel} disabled={updateMutation.isPending}>
-          Cancel
-        </Button>
-        <Button
-          type="submit"
-          form="tenant-edit-form"
-          variant="primary"
-          loading={updateMutation.isPending}
-        >
-          Save Changes
-        </Button>
-      </div>
-    </>
-  );
-}
-
-export function EditTenantModalContent({
-  tenantId,
-  onCancel,
-}: {
-  tenantId: string;
-  onCancel: () => void;
-}) {
-  const overviewQuery = useTenantOverview(tenantId);
-
-  if (overviewQuery.isLoading) {
-    return (
-      <div className="modal-body" id="modal-body">
-        <Stack direction="vertical" gap="3">
-          <Skeleton height="44px" />
-          <Skeleton height="44px" />
-          <Skeleton height="44px" />
-        </Stack>
-      </div>
-    );
-  }
-
-  if (overviewQuery.isError || !overviewQuery.data) {
-    return (
-      <>
-        <div className="modal-body" id="modal-body">
-          <Alert
-            variant="danger"
-            title="Unable to load tenant details"
-            description={
-              isApiError(overviewQuery.error)
-                ? overviewQuery.error.message
-                : "Tenant details could not be loaded."
-            }
-            action={
-              <Button size="sm" variant="secondary" onClick={() => void overviewQuery.refetch()}>
-                Retry
-              </Button>
-            }
-          />
-        </div>
-        <div className="modal-footer">
-          <Button variant="secondary" onClick={onCancel}>
-            Close
-          </Button>
-        </div>
-      </>
-    );
-  }
-
-  const tenant = overviewQuery.data;
-  return (
-    <EditTenantForm
-      key={`${tenant.id}-${tenant.planKey}-${tenant.lifecycleStatus}`}
-      tenantId={tenantId}
-      tenant={tenant}
-      onCancel={onCancel}
-    />
-  );
+function slugifyOfficeName(name: string): string {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 63);
 }
 
 export function CreateOfficeModalContent({
@@ -183,23 +30,35 @@ export function CreateOfficeModalContent({
   const { showToast, closeModal } = useUiFeedback();
   const createOfficeMutation = useCreateTenantWorkspaceOffice(tenantId);
   const [name, setName] = useState("");
-  const [location, setLocation] = useState("");
+  const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [currency, setCurrency] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
 
   const handleCreate = async (e?: React.FormEvent) => {
     e?.preventDefault();
     const cleanName = name.trim();
-    if (!cleanName) {
-      setFieldErrors({ name: "Office name is required." });
+    const cleanSlug = slug.trim();
+    const nextErrors: Record<string, string> = {};
+    if (cleanName.length < 2) {
+      nextErrors.name = "Office name must be at least 2 characters.";
+    }
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(cleanSlug) || cleanSlug.length < 2) {
+      nextErrors.slug = "Slug must be lowercase letters, numbers, and single hyphens (min 2 chars).";
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
       return;
     }
+
     setFieldErrors({});
     setFormError(null);
     try {
       const created = await createOfficeMutation.mutateAsync({
         name: cleanName,
-        location: location.trim() || undefined,
+        slug: cleanSlug,
+        ...(currency.trim() ? { currency: currency.trim().toUpperCase() } : {}),
       });
       closeModal();
       showToast(`Office "${created.name}" created.`, "success");
@@ -209,7 +68,11 @@ export function CreateOfficeModalContent({
         showToast(err.message, "danger");
         return;
       }
-      const mapped = extractFieldErrors(err, ["name", "location"], "Failed to create office.");
+      const mapped = extractFieldErrors(
+        err,
+        ["name", "slug", "currency"],
+        "Failed to create office."
+      );
       setFieldErrors(mapped.fieldErrors);
       setFormError(mapped.formError);
     }
@@ -229,21 +92,38 @@ export function CreateOfficeModalContent({
               placeholder="e.g. Downtown Regional Office"
               value={name}
               onChange={(e) => {
-                setName(e.target.value);
+                const nextName = e.target.value;
+                setName(nextName);
+                if (!slugTouched) {
+                  setSlug(slugifyOfficeName(nextName));
+                }
                 setFieldErrors((prev) => ({ ...prev, name: "" }));
                 setFormError(null);
               }}
               error={fieldErrors.name}
             />
             <Input
-              label="Location / Address"
-              placeholder="e.g. 450 Market Street, Suite 800"
-              value={location}
+              label="Office Slug"
+              required
+              placeholder="e.g. downtown-regional"
+              value={slug}
               onChange={(e) => {
-                setLocation(e.target.value);
-                setFieldErrors((prev) => ({ ...prev, location: "" }));
+                setSlugTouched(true);
+                setSlug(e.target.value);
+                setFieldErrors((prev) => ({ ...prev, slug: "" }));
+                setFormError(null);
               }}
-              error={fieldErrors.location}
+              error={fieldErrors.slug}
+            />
+            <Input
+              label="Currency (optional ISO 4217)"
+              placeholder="e.g. BDT or USD"
+              value={currency}
+              onChange={(e) => {
+                setCurrency(e.target.value);
+                setFieldErrors((prev) => ({ ...prev, currency: "" }));
+              }}
+              error={fieldErrors.currency}
             />
           </Stack>
         </form>
@@ -265,45 +145,39 @@ export function CreateOfficeModalContent({
   );
 }
 
-const BASE_OFFICE_STATUS_OPTIONS: Array<{ value: OfficeLifecycleStatus; label: string }> = [
-  { value: "active", label: "Active" },
-  { value: "suspended", label: "Suspended" },
-];
-
 export function EditOfficeModalContent({
   tenantId,
   office,
   onCancel,
 }: {
   tenantId: string;
-  office: TenantOfficeDto;
+  office: OfficeDto;
   onCancel: () => void;
 }) {
   const { showToast, closeModal } = useUiFeedback();
   const updateOffice = useUpdateTenantWorkspaceOffice(tenantId);
 
   const [name, setName] = useState(office.name);
-  const [location, setLocation] = useState(office.location);
-  const [lifecycleStatus, setLifecycleStatus] = useState<OfficeLifecycleStatus>(
-    office.lifecycleStatus
-  );
+  const [slug, setSlug] = useState(office.slug);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
-
-  const statusOptions = useMemo(() => {
-    if (office.lifecycleStatus === "archived") {
-      return [...BASE_OFFICE_STATUS_OPTIONS, { value: "archived" as const, label: "Archived" }];
-    }
-    return BASE_OFFICE_STATUS_OPTIONS;
-  }, [office.lifecycleStatus]);
 
   const handleSave = async (e?: React.FormEvent) => {
     e?.preventDefault();
     const cleanName = name.trim();
-    if (!cleanName) {
-      setFieldErrors({ name: "Office name is required." });
+    const cleanSlug = slug.trim();
+    const nextErrors: Record<string, string> = {};
+    if (cleanName.length < 2) {
+      nextErrors.name = "Office name must be at least 2 characters.";
+    }
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(cleanSlug) || cleanSlug.length < 2) {
+      nextErrors.slug = "Slug must be lowercase letters, numbers, and single hyphens (min 2 chars).";
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
       return;
     }
+
     setFieldErrors({});
     setFormError(null);
     try {
@@ -311,8 +185,7 @@ export function EditOfficeModalContent({
         officeId: office.id,
         body: {
           name: cleanName,
-          location: location.trim(),
-          lifecycleStatus,
+          slug: cleanSlug,
         },
       });
       closeModal();
@@ -323,11 +196,7 @@ export function EditOfficeModalContent({
         showToast(err.message, "danger");
         return;
       }
-      const mapped = extractFieldErrors(
-        err,
-        ["name", "location", "lifecycleStatus"],
-        "Failed to update office."
-      );
+      const mapped = extractFieldErrors(err, ["name", "slug"], "Failed to update office.");
       setFieldErrors(mapped.fieldErrors);
       setFormError(mapped.formError);
     }
@@ -352,17 +221,14 @@ export function EditOfficeModalContent({
               error={fieldErrors.name}
             />
             <Input
-              label="Location / Address"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              error={fieldErrors.location}
-            />
-            <Select
-              label="Office Status"
-              value={lifecycleStatus}
-              onChange={(e) => setLifecycleStatus(e.target.value as OfficeLifecycleStatus)}
-              options={statusOptions}
-              error={fieldErrors.lifecycleStatus}
+              label="Office Slug"
+              required
+              value={slug}
+              onChange={(e) => {
+                setSlug(e.target.value);
+                setFieldErrors((prev) => ({ ...prev, slug: "" }));
+              }}
+              error={fieldErrors.slug}
             />
           </Stack>
         </form>

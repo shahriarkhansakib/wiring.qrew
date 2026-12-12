@@ -3,7 +3,7 @@
 import React, { useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { isApiError, useProfile } from "@/api";
+import { API_MODE, isApiError, useMe, useProfile } from "@/api";
 import {
   Alert,
   Button,
@@ -121,8 +121,45 @@ export function ProfileView({
     [apiContext.tenantId, apiContext.officeId, apiContext.deptId, apiContext.userId],
   );
 
-  const profileQuery = useProfile(apiContext);
-  const profile = profileQuery.data ?? null;
+  const isHttpMode = API_MODE === "http";
+  const profileQuery = useProfile(apiContext, { enabled: !isHttpMode });
+  const meQuery = useMe();
+
+  const activeQuery = isHttpMode ? meQuery : profileQuery;
+  const meUser = meQuery.data?.user;
+  const profile = isHttpMode
+    ? meUser
+      ? {
+          id: meUser.id,
+          name: meUser.name,
+          email: meUser.email,
+          phone: "",
+          address: "",
+          bio: "",
+          role: "Qrew Account",
+          operationalStatus: meUser.emailVerified ? "Verified" : "Unverified",
+          avatar: meUser.name.charAt(0).toUpperCase(),
+          avatarBg: "var(--accent-default)",
+          photo: null,
+          twoFactorEnabled: meUser.mfaEnabled,
+          hasCustomOverrides: false,
+          navigation: {
+            workspace: ws,
+            workspaceTitle: "Account Hub",
+            backHref: routes.account("hub"),
+            tenantId: null,
+            tenantName: null,
+            scopeId: "universal",
+          },
+          updatedAt: "",
+        }
+      : null
+    : (profileQuery.data ?? null);
+
+  const visibleTabs = isHttpMode
+    ? PROFILE_TABS.filter((tab) => tab.id !== "appearance")
+    : PROFILE_TABS;
+  const effectiveTab = isHttpMode && currentTab === "appearance" ? "profile" : currentTab;
 
   const backHref = profile?.navigation.backHref ?? routes.platform("overview");
   const workspaceTitle = profile?.navigation.workspaceTitle ?? "Workspace";
@@ -140,7 +177,7 @@ export function ProfileView({
         }
       />
 
-      {profileQuery.isPending ? (
+      {activeQuery.isPending ? (
         <div className={styles.layout} role="status" aria-live="polite" aria-busy="true">
           <span className="sr-only">Loading account settings…</span>
           <div className={styles.sidebar} aria-hidden="true">
@@ -159,24 +196,24 @@ export function ProfileView({
             </div>
           </div>
         </div>
-      ) : profileQuery.isError && profileQuery.data === undefined ? (
-        isApiError(profileQuery.error) && profileQuery.error.isForbidden ? (
+      ) : activeQuery.isError && activeQuery.data === undefined ? (
+        isApiError(activeQuery.error) && activeQuery.error.isForbidden ? (
           <Alert
             variant="warning"
             title="You don't have access to account settings"
-            description={profileQuery.error.message}
+            description={activeQuery.error.message}
           />
         ) : (
           <Alert
             variant="danger"
             title="Couldn't load account settings"
-            description={profileQuery.error.message}
+            description={activeQuery.error.message}
             action={
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => void profileQuery.refetch()}
-                loading={profileQuery.isFetching}
+                onClick={() => void activeQuery.refetch()}
+                loading={activeQuery.isFetching}
               >
                 Retry
               </Button>
@@ -192,8 +229,8 @@ export function ProfileView({
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => void profileQuery.refetch()}
-              loading={profileQuery.isFetching}
+              onClick={() => void activeQuery.refetch()}
+              loading={activeQuery.isFetching}
             >
               Reload
             </Button>
@@ -226,8 +263,8 @@ export function ProfileView({
 
             <Separator className={styles.sidebarDivider} />
 
-            {PROFILE_TABS.map((tab) => {
-              const isActive = currentTab === tab.id;
+            {visibleTabs.map((tab) => {
+              const isActive = effectiveTab === tab.id;
               return (
                 <Button
                   key={tab.id}
@@ -246,9 +283,9 @@ export function ProfileView({
           </nav>
 
           <div className={styles.contentCard} id="settings-tab-content">
-            {currentTab === "appearance" ? (
+            {effectiveTab === "appearance" ? (
               <AppearanceTab apiContext={apiContext} />
-            ) : currentTab === "security" ? (
+            ) : effectiveTab === "security" ? (
               <SecurityTab profile={profile} apiContext={apiContext} />
             ) : (
               <ProfileTabForm

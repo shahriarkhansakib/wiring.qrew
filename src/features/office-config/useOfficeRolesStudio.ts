@@ -78,12 +78,11 @@ export function useOfficeRolesStudio(tenantId: string, officeId: string) {
   const eligibleTenantMembers = useMemo(() => {
     const assignedUserIds = new Set(assignments.map((a) => a.userId).filter(Boolean));
     const assignedMembershipIds = new Set(assignments.map((a) => a.membershipId));
-    return (tenantMembersQuery.data?.members ?? []).filter(
+    return (tenantMembersQuery.data ?? []).filter(
       (tm) =>
         tm.status === "active" &&
-        tm.user.platformRole !== "Platform Owner" &&
         !assignedMembershipIds.has(tm.id) &&
-        !assignedUserIds.has(tm.userId)
+        !(tm.userId && assignedUserIds.has(tm.userId))
     );
   }, [assignments, tenantMembersQuery.data]);
 

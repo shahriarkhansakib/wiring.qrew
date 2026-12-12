@@ -1,8 +1,7 @@
+import { z } from "zod";
 import {
   AccessContextDtoSchema,
   AccessSnapshotDtoSchema,
-  AccountTenantItemDtoSchema,
-  AccountTenantListResponseSchema,
   AccountTenantParamsSchema,
   AuditLogQuerySchema,
   CreateTenantRequestSchema,
@@ -21,6 +20,7 @@ import {
   TenantLoginResponseDtoSchema,
   TenantPortalSlugParamsSchema,
   TenantPortalSummaryDtoSchema,
+  TenantWithRoleDtoSchema,
 } from "../index";
 import { err, type EndpointDefinition } from "./types";
 
@@ -155,11 +155,10 @@ export const ACCOUNT_HUB_ENDPOINTS: readonly EndpointDefinition[] = [
     path: "/api/v1/tenants",
     operationId: "listAccountTenants",
     domain: "account-hub",
-    source: "proposed",
-    summary: "List tenants for the authenticated account holder",
-    description: "Extends qrew1 TenantWithRoleDto with plan, officeCount, and memberCount.",
-    permission: "universal customer user (not enforced yet, #3)",
-    response: { status: 200, schema: AccountTenantListResponseSchema },
+    source: "qrew1",
+    summary: "List tenants where caller holds an active membership",
+    permission: "universal customer user",
+    response: { status: 200, schema: z.array(TenantWithRoleDtoSchema) },
     errors: [err(401, ["UNAUTHORIZED"]), err(403, ["FORBIDDEN"])],
   },
   {
@@ -167,11 +166,11 @@ export const ACCOUNT_HUB_ENDPOINTS: readonly EndpointDefinition[] = [
     path: "/api/v1/tenants",
     operationId: "createAccountTenant",
     domain: "account-hub",
-    source: "proposed",
+    source: "qrew1",
     summary: "Create a new tenant from Account Hub",
-    permission: "universal customer user (not enforced yet, #3)",
+    permission: "universal customer user",
     body: CreateTenantRequestSchema,
-    response: { status: 201, schema: AccountTenantItemDtoSchema },
+    response: { status: 201, schema: TenantWithRoleDtoSchema },
     errors: [
       err(400, ["VALIDATION_ERROR"], "Malformed JSON body"),
       err(401, ["UNAUTHORIZED"]),

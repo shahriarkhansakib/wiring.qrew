@@ -42,7 +42,7 @@ function PlanTenantRows({ tenants }: { readonly tenants: readonly PlatformTenant
                 <div className={styles.owner}>{tenant.ownerName || "Owner not assigned"}</div>
               </td>
               <td>
-                <StatusBadge status={statusLabel(tenant.lifecycleStatus)} />
+                <StatusBadge status={statusLabel(tenant.lifecycleStatus ?? tenant.status)} />
               </td>
               <td className={styles.num}>{tenant.officeCount}</td>
               <td className={styles.num}>{tenant.memberCount}</td>

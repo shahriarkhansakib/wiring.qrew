@@ -2,8 +2,12 @@
 
 import React from "react";
 import Link from "next/link";
-import { isApiError, useTenantOverview, useUpdateTenant } from "@/api";
-import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
+import {
+  isApiError,
+  useTenantMembers,
+  useTenantPortalSummary,
+  useTenantWorkspaceOffices,
+} from "@/api";
 import {
   Alert,
   Button,
@@ -18,19 +22,24 @@ import {
   StatCard,
   StatusBadge,
 } from "@/components/ui";
-import { TENANT_WORKSPACE_ERROR_CODES } from "@/contracts";
 import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import { TenantNotFoundCard } from "./TenantNotFoundCard";
-import { EditTenantModalContent } from "./TenantWorkspaceModals";
 import { formatIsoDate, formatLifecycleLabel } from "./tenant-workspace-utils";
 import styles from "./TenantOverviewView.module.css";
 
-export function TenantOverviewView({ tenantId }: { tenantId: string }) {
-  const { data: tenant, isLoading, isError, error, refetch } = useTenantOverview(tenantId);
-  const updateTenant = useUpdateTenant();
-  const { openModal, closeModal, confirmDialog, showToast } = useUiFeedback();
+export function TenantOverviewView({
+  tenantId,
+  tenantSlug,
+}: {
+  tenantId: string;
+  tenantSlug: string;
+}) {
+  const portalQuery = useTenantPortalSummary(tenantSlug);
+  const officesQuery = useTenantWorkspaceOffices(tenantId);
+  const membersQuery = useTenantMembers(tenantId);
 
+  const isLoading = portalQuery.isLoading || officesQuery.isLoading || membersQuery.isLoading;
   if (isLoading) {
     return (
       <Stack direction="vertical" gap="5">
@@ -48,23 +57,32 @@ export function TenantOverviewView({ tenantId }: { tenantId: string }) {
     );
   }
 
-  if (isError) {
-    if (isApiError(error) && error.code === TENANT_WORKSPACE_ERROR_CODES.tenantNotFound) {
+  const queryError = portalQuery.error ?? officesQuery.error ?? membersQuery.error;
+  if (portalQuery.isError || officesQuery.isError || membersQuery.isError) {
+    if (isApiError(queryError) && queryError.code === "TENANT_NOT_FOUND") {
       return <TenantNotFoundCard tenantId={tenantId} />;
     }
-    const isForbidden = isApiError(error) && error.status === 403;
+    const isForbidden = isApiError(queryError) && queryError.status === 403;
     return (
       <Alert
         variant="danger"
         title={isForbidden ? "Access denied" : "Unable to load tenant overview"}
         description={
-          isApiError(error)
-            ? error.message
+          isApiError(queryError)
+            ? queryError.message
             : "An unexpected error occurred while loading this tenant."
         }
         action={
           isForbidden ? undefined : (
-            <Button size="sm" variant="secondary" onClick={() => void refetch()}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                void portalQuery.refetch();
+                void officesQuery.refetch();
+                void membersQuery.refetch();
+              }}
+            >
               Retry
             </Button>
           )
@@ -73,70 +91,23 @@ export function TenantOverviewView({ tenantId }: { tenantId: string }) {
     );
   }
 
+  const tenant = portalQuery.data;
   if (!tenant) {
     return <TenantNotFoundCard tenantId={tenantId} />;
   }
 
-  const handleEditTenant = () => {
-    openModal({
-      title: `Edit Tenant: ${tenant.name}`,
-      content: <EditTenantModalContent tenantId={tenant.id} onCancel={closeModal} />,
-    });
-  };
-
-  const handleToggleStatus = () => {
-    const isCurrentlyActive = tenant.lifecycleStatus === "active";
-    const nextStatus = isCurrentlyActive ? "suspended" : "active";
-    const actionVerb = nextStatus === "active" ? "activate" : "suspend";
-
-    confirmDialog({
-      title: `${nextStatus === "active" ? "Activate" : "Suspend"} Tenant`,
-      message: `Are you sure you want to ${actionVerb} this tenant? Suspended tenants and their offices cannot access operational endpoints.`,
-      confirmText: nextStatus === "active" ? "Activate" : "Suspend",
-      confirmClass: nextStatus === "active" ? "btn-primary" : "btn-danger",
-      onConfirm: async () => {
-        try {
-          await updateTenant.mutateAsync({
-            tenantId: tenant.id,
-            body: { lifecycleStatus: nextStatus },
-          });
-          showToast(`Tenant status updated to ${formatLifecycleLabel(nextStatus)}.`, "success");
-        } catch (err) {
-          showToast(
-            isApiError(err) ? err.message : "Failed to update tenant status.",
-            "danger"
-          );
-        }
-      },
-    });
-  };
+  const offices = officesQuery.data ?? [];
+  const members = membersQuery.data ?? [];
+  const activeOffices = offices.filter((o) => o.status === "active").length;
+  const activeMembers = members.filter((m) => m.status === "active").length;
+  const brandedTenantSlug = tenant.slug as TenantSlug;
 
   return (
     <Stack direction="vertical" gap="5">
       <Section
         variant="surface"
         title={tenant.name}
-        badge={<StatusBadge status={formatLifecycleLabel(tenant.lifecycleStatus)} />}
-        actions={
-          <Stack direction="horizontal" gap="2" wrap>
-            <Button
-              id="btn-edit-tenant-header"
-              variant="secondary"
-              leftIcon={<QrewIcon name="edit" />}
-              onClick={handleEditTenant}
-            >
-              Edit Tenant
-            </Button>
-            <Button
-              id="btn-toggle-tenant-header"
-              variant="outline"
-              loading={updateTenant.isPending}
-              onClick={handleToggleStatus}
-            >
-              {tenant.lifecycleStatus === "active" ? "Suspend Tenant" : "Activate Tenant"}
-            </Button>
-          </Stack>
-        }
+        badge={<StatusBadge status={formatLifecycleLabel(tenant.status)} />}
       >
         <DescriptionList
           variant="bordered"
@@ -147,15 +118,9 @@ export function TenantOverviewView({ tenantId }: { tenantId: string }) {
               label: "Tenant ID",
               value: <span className={styles.idBadge}>{tenant.id}</span>,
             },
-            { id: "owner-name", label: "Tenant Owner", value: tenant.ownerName },
-            { id: "owner-email", label: "Owner Email", value: tenant.ownerEmail },
-            { id: "office-count", label: "Total Offices", value: tenant.officeCount },
-            { id: "member-count", label: "Total Members", value: tenant.memberCount },
-            {
-              id: "created-at",
-              label: "Created Date",
-              value: formatIsoDate(tenant.createdAt),
-            },
+            { id: "tenant-slug", label: "Portal Slug", value: `/t/${tenant.slug}` },
+            { id: "office-count", label: "Total Offices", value: offices.length },
+            { id: "member-count", label: "Total Members", value: members.length },
           ]}
         />
       </Section>
@@ -163,23 +128,23 @@ export function TenantOverviewView({ tenantId }: { tenantId: string }) {
       <Grid columns={{ base: 1, md: 3 }} gap="4">
         <StatCard
           label="Branch Offices"
-          value={tenant.offices.length}
-          hint="Active locations"
+          value={offices.length}
+          hint={`${activeOffices} active location${activeOffices === 1 ? "" : "s"}`}
           icon={<QrewIcon name="offices" />}
         />
         <StatCard
           label="Organization Members"
-          value={tenant.members.length}
-          hint="Verified personnel"
+          value={members.length}
+          hint={`${activeMembers} active member${activeMembers === 1 ? "" : "s"}`}
           icon={<QrewIcon name="users" />}
         />
         <StatCard
-          label="Tenant Admin"
-          value={tenant.ownerName}
-          hint="Scoped admin"
+          label="Portal Status"
+          value={formatLifecycleLabel(tenant.status)}
+          hint={`/t/${tenant.slug}`}
           icon={
             <span className={styles.warningIcon}>
-              <QrewIcon name="roles" />
+              <QrewIcon name="globe" />
             </span>
           }
         />
@@ -187,7 +152,7 @@ export function TenantOverviewView({ tenantId }: { tenantId: string }) {
 
       <Grid columns={{ base: 1, lg: 2 }} gap="5">
         <Section variant="surface" title="Branch Offices">
-          {tenant.offices.length === 0 ? (
+          {offices.length === 0 ? (
             <EmptyState
               size="sm"
               title="No branch offices yet"
@@ -199,18 +164,18 @@ export function TenantOverviewView({ tenantId }: { tenantId: string }) {
                 <thead>
                   <tr>
                     <th scope="col">Office Name</th>
-                    <th scope="col">Location</th>
-                    <th scope="col">Staff</th>
+                    <th scope="col">Slug</th>
+                    <th scope="col">Created</th>
                     <th scope="col">Status</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {tenant.offices.map((o) => (
+                  {offices.map((o) => (
                     <tr key={o.id}>
                       <td>
                         <Link
                           href={routes.office(
-                            tenant.slug as TenantSlug,
+                            brandedTenantSlug,
                             o.slug as OfficeSlug,
                             "overview"
                           )}
@@ -219,10 +184,10 @@ export function TenantOverviewView({ tenantId }: { tenantId: string }) {
                           {o.name}
                         </Link>
                       </td>
-                      <td>{o.location}</td>
-                      <td>{o.staffCount} staff</td>
+                      <td>{o.slug}</td>
+                      <td>{formatIsoDate(o.createdAt)}</td>
                       <td>
-                        <StatusBadge status={formatLifecycleLabel(o.lifecycleStatus)} />
+                        <StatusBadge status={formatLifecycleLabel(o.status)} />
                       </td>
                     </tr>
                   ))}
@@ -233,21 +198,21 @@ export function TenantOverviewView({ tenantId }: { tenantId: string }) {
         </Section>
 
         <Section variant="surface" title="Tenant Members">
-          {tenant.members.length === 0 ? (
+          {members.length === 0 ? (
             <EmptyState
               size="sm"
               title="No members in this tenant"
-              description="Add or invite members in the Members tab."
+              description="Invite members in the Members tab."
             />
           ) : (
             <Stack direction="vertical" gap="2">
-              {tenant.members.map((m) => (
+              {members.map((m) => (
                 <div key={m.id} className={styles.memberRow}>
                   <div className={styles.memberInfo}>
-                    <div className={styles.memberName}>{m.user.name}</div>
-                    <div className={styles.memberEmail}>{m.user.email}</div>
+                    <div className={styles.memberName}>{m.name}</div>
+                    <div className={styles.memberEmail}>{m.email}</div>
                   </div>
-                  <RoleBadge roleName={m.tenantRole} level="tenant" />
+                  <RoleBadge roleName={m.roleName} level="tenant" />
                 </div>
               ))}
             </Stack>

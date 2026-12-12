@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { api, isApiError } from "@/api";
 import {
   ApiErrorSchema,
-  TENANT_WORKSPACE_ERROR_CODES,
+  OfficeAssignmentDtoSchema,
+  TenantInvitationDtoSchema,
   TenantMemberDtoSchema,
-  TenantMembersDirectoryDtoSchema,
 } from "@/contracts";
 import { setMockControls } from "../inject";
 import { rawRequest, setupMockApi } from "./helpers";
@@ -19,344 +20,242 @@ function firstTenantId(): string {
   return tenant.id;
 }
 
-describe("Tenant Members MSW contract", () => {
+describe("Tenant Members & Invitations MSW contract (Qrew)", () => {
   describe("happy paths", () => {
-    it("reads member directory, invites a new user, updates role, and cascades removal", async () => {
+    it("lists members, invites staff with optional office role, and revokes an invitation", async () => {
+      const tenantId = firstTenantId();
+
+      const members = z.array(TenantMemberDtoSchema).parse(
+        await api.tenant.workspace.listMembers(tenantId)
+      );
+      expect(members.length).toBeGreaterThan(0);
+
+      const roles = await api.tenant.roles.list(tenantId);
+      const staffTenantRole = roles.find(
+        (r) => r.scopeType === "tenant" && r.key !== "tenant_owner"
+      );
+      if (!staffTenantRole) throw new Error("Expected a non-owner tenant role");
+
+      const offices = await api.tenant.workspace.listOffices(tenantId);
+      const firstOffice = offices[0];
+      const officeRoles = firstOffice
+        ? await api.office.roles.list(tenantId, firstOffice.id)
+        : [];
+
+      const invite = TenantInvitationDtoSchema.parse(
+        await api.tenant.workspace.createInvitation(tenantId, {
+          email: "new.staff@example.com",
+          roleId: staffTenantRole.id,
+          ...(firstOffice && officeRoles[0]
+            ? { officeId: firstOffice.id, officeRoleId: officeRoles[0].id }
+            : {}),
+        })
+      );
+      expect(invite.email).toBe("new.staff@example.com");
+      expect(invite.status).toBe("pending");
+      if (firstOffice && officeRoles[0]) {
+        expect(invite.officeId).toBe(firstOffice.id);
+        expect(invite.officeRoleId).toBe(officeRoles[0].id);
+      }
+
+      const listedInvites = z.array(TenantInvitationDtoSchema).parse(
+        await api.tenant.workspace.listInvitations(tenantId)
+      );
+      expect(listedInvites.some((i) => i.id === invite.id)).toBe(true);
+
+      const revoked = await api.tenant.workspace.revokeInvitation(tenantId, invite.id);
+      expect(revoked).toEqual({ id: invite.id, status: "revoked" });
+    });
+
+    it("updates member role, suspends/reactivates, and removes a non-owner member", async () => {
       const store = getStore();
       const tenantId = firstTenantId();
+      const added = store.addTenantMember(tenantId, {
+        name: "Farhan Sadik",
+        email: "farhan.sadik@example.com",
+        tenantRole: "Tenant Member",
+      });
 
-      const directory = TenantMembersDirectoryDtoSchema.parse(
-        await api.tenant.workspace.listMembers(tenantId)
+      const roles = await api.tenant.roles.list(tenantId);
+      const managerRole = roles.find(
+        (r) => r.scopeType === "tenant" && r.name.toLowerCase().includes("manager")
       );
-      expect(directory.members.length).toBeGreaterThan(0);
-      expect(directory.assignableRoles.length).toBeGreaterThanOrEqual(3);
-
-      const added = TenantMemberDtoSchema.parse(
-        await api.tenant.workspace.addMember(tenantId, {
-          name: "Farhan Sadik",
-          email: "farhan.sadik@example.com",
-          tenantRole: "Tenant Manager",
-        })
-      );
-      expect(added.tenantRole).toBe("Tenant Manager");
-      expect(added.user.email).toBe("farhan.sadik@example.com");
-
-      const firstOffice = store.getOfficesByTenant(tenantId)[0];
-      if (firstOffice) {
-        store.addOfficeStaff(firstOffice.id, { userId: added.userId, officeRole: "Office Staff" });
-        expect(
-          store.getOfficeStaff(firstOffice.id).some((s) => s.userId === added.userId)
-        ).toBe(true);
+      if (managerRole) {
+        const roleUpdated = await api.tenant.roles.updateMemberRole(tenantId, added.id, {
+          roleId: managerRole.id,
+        });
+        expect(roleUpdated.roleId).toBe(managerRole.id);
       }
 
-      const updated = TenantMemberDtoSchema.parse(
-        await api.tenant.workspace.updateMemberRole(tenantId, added.userId, {
-          tenantRole: "Tenant Member",
-        })
-      );
-      expect(updated.tenantRole).toBe("Tenant Member");
+      const suspended = await api.tenant.workspace.updateMemberStatus(tenantId, added.id, {
+        status: "suspended",
+      });
+      expect(suspended).toEqual({ id: added.id, status: "suspended" });
 
-      await expect(
-        api.tenant.workspace.removeMember(tenantId, added.userId)
-      ).resolves.toBeUndefined();
+      const reactivated = await api.tenant.workspace.updateMemberStatus(tenantId, added.id, {
+        status: "active",
+      });
+      expect(reactivated).toEqual({ id: added.id, status: "active" });
 
-      const afterDelete = TenantMembersDirectoryDtoSchema.parse(
-        await api.tenant.workspace.listMembers(tenantId)
-      );
-      expect(afterDelete.members.some((m) => m.userId === added.userId)).toBe(false);
-      if (firstOffice) {
-        expect(
-          store.getOfficeStaff(firstOffice.id).some((s) => s.userId === added.userId)
-        ).toBe(false);
-      }
-    });
+      const removed = await api.tenant.workspace.removeMember(tenantId, added.id);
+      expect(removed.deleted).toBe(true);
+      expect(removed.id).toBe(added.id);
 
-    it("adds an existing candidate platform user by userId", async () => {
-      const tenantId = firstTenantId();
-      const directory = await api.tenant.workspace.listMembers(tenantId);
-      const candidate = (directory.candidateUsers ?? []).find(
-        (u) => u.platformRole !== "Platform Owner"
-      );
-      if (!candidate) throw new Error("Expected a non-owner candidate user");
-
-      const added = TenantMemberDtoSchema.parse(
-        await api.tenant.workspace.addMember(tenantId, {
-          userId: candidate.id,
-          tenantRole: "Tenant Member",
-        })
-      );
-      expect(added.userId).toBe(candidate.id);
-    });
-
-    it("removes a non-last Tenant Admin when another active Tenant Admin exists", async () => {
-      const tenantId = firstTenantId();
-      const secondAdmin = TenantMemberDtoSchema.parse(
-        await api.tenant.workspace.addMember(tenantId, {
-          name: "Second Admin",
-          email: "second.admin@example.com",
-          tenantRole: "Tenant Admin",
-        })
-      );
-
-      await expect(
-        api.tenant.workspace.removeMember(tenantId, secondAdmin.userId)
-      ).resolves.toBeUndefined();
+      const afterDelete = await api.tenant.workspace.listMembers(tenantId);
+      expect(afterDelete.some((m) => m.id === added.id)).toBe(false);
     });
   });
 
   describe("edge cases", () => {
-    it("returns empty members while preserving assignableRoles when mock_empty is set", async () => {
+    it("returns [] when mock_empty is enabled", async () => {
       const tenantId = firstTenantId();
       setMockControls({ empty: true });
 
-      const directory = TenantMembersDirectoryDtoSchema.parse(
-        await api.tenant.workspace.listMembers(tenantId)
-      );
-      expect(directory.members).toEqual([]);
-      expect(directory.assignableRoles.length).toBeGreaterThan(0);
+      expect(await api.tenant.workspace.listMembers(tenantId)).toEqual([]);
+      expect(await api.tenant.workspace.listInvitations(tenantId)).toEqual([]);
     });
 
-    it("allows assigning a custom studio role created for the tenant", async () => {
+    it("supports a tenant with one office and a member holding roles in two offices", async () => {
       const store = getStore();
       const tenantId = firstTenantId();
-      const customRole = store.createTenantStudioRole(tenantId, {
-        name: "Operations Auditor",
-        key: "operations_auditor",
-        color: "#0ea5e9",
-        scopeType: "tenant",
-        permissions: ["tenant:read"],
+      const officeA = await api.tenant.workspace.createOffice(tenantId, {
+        name: "Branch Alpha",
+        slug: "branch-alpha",
+      });
+      const officeB = await api.tenant.workspace.createOffice(tenantId, {
+        name: "Branch Beta",
+        slug: "branch-beta",
       });
 
-      const created = TenantMemberDtoSchema.parse(
-        await api.tenant.workspace.addMember(tenantId, {
-          name: "Auditor User",
-          email: "auditor@example.com",
-          tenantRole: customRole.name,
-        })
-      );
-      expect(created.tenantRole).toBe("Operations Auditor");
-    });
-
-    it("invites a member by email without sending userId or reading candidateUsers", async () => {
-      const tenantId = firstTenantId();
-
-      const invited = TenantMemberDtoSchema.parse(
-        await api.tenant.workspace.addMember(tenantId, {
-          email: "email-only.invite@example.com",
-          tenantRole: "Tenant Member",
-        })
-      );
-      expect(invited.user.email).toBe("email-only.invite@example.com");
-      expect(invited.tenantRole).toBe("Tenant Member");
-
-      const directoryWithoutCandidates = TenantMembersDirectoryDtoSchema.parse({
-        members: [invited],
-        assignableRoles: [],
+      const added = store.addTenantMember(tenantId, {
+        name: "Multi Office Staff",
+        email: "multi.office@example.com",
+        tenantRole: "Tenant Member",
       });
-      expect(directoryWithoutCandidates.candidateUsers).toBeUndefined();
+
+      const rolesA = await api.office.roles.list(tenantId, officeA.id);
+      const rolesB = await api.office.roles.list(tenantId, officeB.id);
+
+      const assignA = OfficeAssignmentDtoSchema.parse(
+        await api.office.roles.assignMember(tenantId, officeA.id, {
+          membershipId: added.id,
+          roleId: rolesA[0].id,
+        })
+      );
+      const assignB = OfficeAssignmentDtoSchema.parse(
+        await api.office.roles.assignMember(tenantId, officeB.id, {
+          membershipId: added.id,
+          roleId: rolesB[rolesB.length - 1].id,
+        })
+      );
+
+      expect(assignA.officeId).toBe(officeA.id);
+      expect(assignB.officeId).toBe(officeB.id);
+
+      const members = await api.tenant.workspace.listMembers(tenantId);
+      const multiMember = members.find((m) => m.id === added.id);
+      expect(multiMember?.officeAssignments.length).toBeGreaterThanOrEqual(2);
     });
   });
 
   describe("error cases", () => {
-    it("returns 422 VALIDATION_ERROR on missing user/email, invalid email, or unknown role", async () => {
+    it("returns 409 when inviting an existing member or duplicating a pending invitation", async () => {
       const tenantId = firstTenantId();
+      const members = await api.tenant.workspace.listMembers(tenantId);
+      const existing = members[0];
+      const roles = await api.tenant.roles.list(tenantId);
+      const tenantRole = roles.find((r) => r.scopeType === "tenant")!;
 
-      const missingTarget = await rawRequest(`/tenants/${tenantId}/members`, {
-        method: "POST",
-        body: { tenantRole: "Tenant Member" },
-      });
-      expect(missingTarget.status).toBe(422);
-      ApiErrorSchema.parse(missingTarget.body);
-
-      const badEmail = await rawRequest(`/tenants/${tenantId}/members`, {
-        method: "POST",
-        body: { email: "not-an-email", tenantRole: "Tenant Member" },
-      });
-      expect(badEmail.status).toBe(422);
-      ApiErrorSchema.parse(badEmail.body);
-
-      const unknownRole = await rawRequest(`/tenants/${tenantId}/members`, {
-        method: "POST",
-        body: { email: "valid@example.com", tenantRole: "Nonexistent Role" },
-      });
-      expect(unknownRole.status).toBe(422);
-      const roleErr = ApiErrorSchema.parse(unknownRole.body);
-      expect(roleErr.error.details?.[0]?.field).toBe("tenantRole");
-    });
-
-    it("returns 404 for unknown tenant, user, or member", async () => {
-      const tenantId = firstTenantId();
-
-      await expect(api.tenant.workspace.listMembers(UNKNOWN_UUID_V7)).rejects.toSatisfy(
-        (err: unknown) =>
-          isApiError(err) &&
-          err.status === 404 &&
-          err.code === TENANT_WORKSPACE_ERROR_CODES.tenantNotFound
-      );
-
-      await expect(
-        api.tenant.workspace.addMember(tenantId, {
-          userId: UNKNOWN_UUID_V7,
-          tenantRole: "Tenant Member",
+      const dupMemberErr = await api.tenant.workspace
+        .createInvitation(tenantId, {
+          email: existing.email,
+          roleId: tenantRole.id,
         })
-      ).rejects.toSatisfy(
-        (err: unknown) =>
-          isApiError(err) &&
-          err.status === 404 &&
-          err.code === TENANT_WORKSPACE_ERROR_CODES.userNotFound
-      );
-
-      await expect(
-        api.tenant.workspace.updateMemberRole(tenantId, UNKNOWN_UUID_V7, {
-          tenantRole: "Tenant Manager",
-        })
-      ).rejects.toSatisfy(
-        (err: unknown) =>
-          isApiError(err) &&
-          err.status === 404 &&
-          err.code === TENANT_WORKSPACE_ERROR_CODES.memberNotFound
-      );
-    });
-
-    it("returns 409 MEMBER_ALREADY_EXISTS and 409 PLATFORM_OWNER_RESTRICTED", async () => {
-      const store = getStore();
-      const tenantId = firstTenantId();
-      const existingMember = store.getTenantMembers(tenantId)[0]!;
-
-      await expect(
-        api.tenant.workspace.addMember(tenantId, {
-          userId: existingMember.userId,
-          tenantRole: "Tenant Member",
-        })
-      ).rejects.toSatisfy(
-        (err: unknown) =>
-          isApiError(err) &&
-          err.status === 409 &&
-          err.code === TENANT_WORKSPACE_ERROR_CODES.memberAlreadyExists
-      );
-
-      const platformOwner = store
-        .getPlatformUsers()
-        .find((u) => u.platformRole === "Platform Owner");
-      if (!platformOwner) throw new Error("Expected a seeded Platform Owner user");
-
-      await expect(
-        api.tenant.workspace.addMember(tenantId, {
-          userId: platformOwner.id,
-          tenantRole: "Tenant Admin",
-        })
-      ).rejects.toSatisfy(
-        (err: unknown) =>
-          isApiError(err) &&
-          err.status === 409 &&
-          err.code === TENANT_WORKSPACE_ERROR_CODES.platformOwnerRestricted
-      );
-
-      await api.tenant.workspace.addMember(tenantId, {
-        userId: platformOwner.id,
-        tenantRole: "Tenant Member",
-      });
-
-      await expect(
-        api.tenant.workspace.updateMemberRole(tenantId, platformOwner.id, {
-          tenantRole: "Tenant Admin",
-        })
-      ).rejects.toSatisfy(
-        (err: unknown) =>
-          isApiError(err) &&
-          err.status === 409 &&
-          err.code === TENANT_WORKSPACE_ERROR_CODES.platformOwnerRestricted
-      );
-    });
-
-    it("returns 409 LAST_TENANT_ADMIN when demoting or removing the sole active Tenant Admin", async () => {
-      const store = getStore();
-      const tenantId = firstTenantId();
-      const admins = store
-        .getTenantMembers(tenantId)
-        .filter((m) => m.tenantRole.toLowerCase() === "tenant admin");
-      for (const extra of admins.slice(1)) {
-        store.removeTenantMember(tenantId, extra.userId);
+        .catch((e: unknown) => e);
+      expect(isApiError(dupMemberErr)).toBe(true);
+      if (isApiError(dupMemberErr)) {
+        expect(dupMemberErr.status).toBe(409);
+        expect(dupMemberErr.code).toBe("MEMBER_ALREADY_EXISTS");
       }
-      const soleAdmin = admins[0];
-      if (!soleAdmin) throw new Error("Expected at least one seeded Tenant Admin");
 
-      await expect(
-        api.tenant.workspace.updateMemberRole(tenantId, soleAdmin.userId, {
-          tenantRole: "Tenant Member",
+      await api.tenant.workspace.createInvitation(tenantId, {
+        email: "pending.staff@example.com",
+        roleId: tenantRole.id,
+      });
+
+      const dupInviteErr = await api.tenant.workspace
+        .createInvitation(tenantId, {
+          email: "pending.staff@example.com",
+          roleId: tenantRole.id,
         })
-      ).rejects.toSatisfy(
-        (err: unknown) =>
-          isApiError(err) &&
-          err.status === 409 &&
-          err.code === TENANT_WORKSPACE_ERROR_CODES.lastTenantAdmin
-      );
-
-      await expect(
-        api.tenant.workspace.removeMember(tenantId, soleAdmin.userId)
-      ).rejects.toSatisfy(
-        (err: unknown) =>
-          isApiError(err) &&
-          err.status === 409 &&
-          err.code === TENANT_WORKSPACE_ERROR_CODES.lastTenantAdmin
-      );
+        .catch((e: unknown) => e);
+      expect(isApiError(dupInviteErr)).toBe(true);
+      if (isApiError(dupInviteErr)) {
+        expect(dupInviteErr.status).toBe(409);
+        expect(dupInviteErr.code).toBe("INVITATION_ALREADY_PENDING");
+      }
     });
 
-    it("returns 409 TENANT_ARCHIVED on member writes for suspended tenants", async () => {
+    it("refuses suspending or removing the last active owner/admin with 409", async () => {
       const store = getStore();
       const tenantId = firstTenantId();
-      const existingMember = store.getTenantMembers(tenantId)[0]!;
-      store.updateTenant(tenantId, { status: "Suspended" });
-
-      await expect(
-        api.tenant.workspace.addMember(tenantId, {
-          email: "blocked@example.com",
-          tenantRole: "Tenant Member",
-        })
-      ).rejects.toSatisfy(
-        (err: unknown) =>
-          isApiError(err) &&
-          err.status === 409 &&
-          err.code === TENANT_WORKSPACE_ERROR_CODES.tenantArchived
+      let members = await api.tenant.workspace.listMembers(tenantId);
+      let admins = members.filter(
+        (m) =>
+          m.status === "active" &&
+          (m.roleKey === "tenant_owner" ||
+            m.roleKey === "tenant_admin" ||
+            m.roleName.toLowerCase() === "tenant owner" ||
+            m.roleName.toLowerCase() === "tenant admin")
       );
+      if (admins.length === 0) {
+        store.addTenantMember(tenantId, {
+          name: "Sole Admin",
+          email: "sole.admin@example.com",
+          tenantRole: "Tenant Owner",
+        });
+        members = await api.tenant.workspace.listMembers(tenantId);
+        admins = members.filter(
+          (m) =>
+            m.status === "active" &&
+            (m.roleKey === "tenant_owner" ||
+              m.roleKey === "tenant_admin" ||
+              m.roleName.toLowerCase() === "tenant owner" ||
+              m.roleName.toLowerCase() === "tenant admin")
+        );
+      }
+      for (const extra of admins.slice(1)) {
+        await api.tenant.workspace.removeMember(tenantId, extra.id);
+      }
+      const lastOwner = admins[0];
 
-      await expect(
-        api.tenant.workspace.updateMemberRole(tenantId, existingMember.userId, {
-          tenantRole: "Tenant Manager",
-        })
-      ).rejects.toSatisfy(
-        (err: unknown) =>
-          isApiError(err) &&
-          err.status === 409 &&
-          err.code === TENANT_WORKSPACE_ERROR_CODES.tenantArchived
-      );
+      const suspendErr = await api.tenant.workspace
+        .updateMemberStatus(tenantId, lastOwner.id, { status: "suspended" })
+        .catch((e: unknown) => e);
+      expect(isApiError(suspendErr)).toBe(true);
+      if (isApiError(suspendErr)) {
+        expect(suspendErr.status).toBe(409);
+        expect(suspendErr.code).toBe("LAST_TENANT_ADMIN");
+      }
 
-      await expect(
-        api.tenant.workspace.removeMember(tenantId, existingMember.userId)
-      ).rejects.toSatisfy(
-        (err: unknown) =>
-          isApiError(err) &&
-          err.status === 409 &&
-          err.code === TENANT_WORKSPACE_ERROR_CODES.tenantArchived
-      );
+      const removeErr = await api.tenant.workspace
+        .removeMember(tenantId, lastOwner.id)
+        .catch((e: unknown) => e);
+      expect(isApiError(removeErr)).toBe(true);
+      if (isApiError(removeErr)) {
+        expect(removeErr.status).toBe(409);
+        expect(removeErr.code).toBe("LAST_TENANT_ADMIN");
+      }
     });
 
-    it("rejects non-ISO joinedAt in TenantMemberDtoSchema", () => {
-      const result = TenantMemberDtoSchema.safeParse({
-        id: UNKNOWN_UUID_V7,
-        tenantId: UNKNOWN_UUID_V7,
-        userId: UNKNOWN_UUID_V7,
-        tenantRole: "Tenant Member",
-        status: "active",
-        joinedAt: "2026-09-12",
-        user: {
-          id: UNKNOWN_UUID_V7,
-          name: "Test User",
-          email: "test@example.com",
-          platformRole: "Platform User",
-        },
-      });
-      expect(result.success).toBe(false);
+    it("returns 422 on invalid UUIDv7 params and 404 for unknown resources", async () => {
+      const bad = await rawRequest("/tenants/bad-id/members");
+      expect(bad.status).toBe(422);
+      expect(ApiErrorSchema.parse(bad.body).error.code).toBe("VALIDATION_ERROR");
+
+      const missing = await rawRequest(`/tenants/${UNKNOWN_UUID_V7}/members`);
+      expect(missing.status).toBe(404);
+      expect(ApiErrorSchema.parse(missing.body).error.code).toBe("TENANT_NOT_FOUND");
     });
   });
 });

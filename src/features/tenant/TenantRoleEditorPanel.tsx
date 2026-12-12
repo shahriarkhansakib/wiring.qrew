@@ -3,10 +3,10 @@
 import React from "react";
 import { Alert, Badge, Button, EmptyState, QrewIcon, Tabs } from "@/components/ui";
 import type {
+  OfficeDto,
   PermissionCatalogItemDto,
   RoleDto,
   TenantMemberDto,
-  TenantOfficeDto,
 } from "@/contracts";
 import type {
   EditorTab,
@@ -39,7 +39,7 @@ interface TenantRoleEditorPanelProps {
   readonly activeTab: EditorTab;
   readonly confirmDelete: boolean;
   readonly keyTouched: boolean;
-  readonly offices: readonly TenantOfficeDto[];
+  readonly offices: readonly OfficeDto[];
   readonly catalogItems: readonly PermissionCatalogItemDto[];
   readonly permFilter: string;
   readonly showSelectedOnly: boolean;

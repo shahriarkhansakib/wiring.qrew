@@ -1,9 +1,8 @@
 import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { api, ApiError } from "@/api";
 import {
-  AccountTenantItemDtoSchema,
-  AccountTenantListResponseSchema,
   ApiErrorSchema,
   AuditLogDtoSchema,
   SessionResponseDtoSchema,
@@ -32,22 +31,16 @@ describe("Account Hub & Tenant Portal contracts", () => {
       expect(parsed.user.mfaEnabled).toBe(false);
     });
 
-    it("lists accessible tenants on GET /api/v1/tenants and stays valid against qrew1 TenantWithRoleDto", async () => {
+    it("lists accessible tenants on GET /api/v1/tenants and matches qrew1 TenantWithRoleDto", async () => {
       const { status, body } = await rawRequest("/tenants");
       expect(status).toBe(200);
-      const parsed = AccountTenantListResponseSchema.parse(body);
+      const parsed = z.array(TenantWithRoleDtoSchema).parse(body);
       expect(parsed.map((t) => t.id)).toEqual([SEED_IDS.tenant.meridian]);
-      for (const item of body as unknown[]) {
-        expect(TenantWithRoleDtoSchema.safeParse(item).success).toBe(true);
-      }
       expect(parsed[0]).toMatchObject({
         slug: "meridian-group",
         status: "active",
         roleKey: "tenant_owner",
         membershipStatus: "active",
-        plan: "Enterprise",
-        officeCount: 0,
-        memberCount: 1,
       });
     });
 
@@ -57,12 +50,10 @@ describe("Account Hub & Tenant Portal contracts", () => {
         body: { name: "Northstar Logistics", slug: "northstar-logistics" },
       });
       expect(status).toBe(201);
-      const created = AccountTenantItemDtoSchema.parse(body);
-      expect(TenantWithRoleDtoSchema.safeParse(body).success).toBe(true);
+      const created = TenantWithRoleDtoSchema.parse(body);
       expect(created.name).toBe("Northstar Logistics");
       expect(created.slug).toBe("northstar-logistics");
       expect(created.roleKey).toBe("tenant_owner");
-      expect(created.plan).toBe("Enterprise");
 
       const listed = await api.account.listTenants();
       expect(listed.some((t) => t.id === created.id)).toBe(true);

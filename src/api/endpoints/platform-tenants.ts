@@ -4,6 +4,7 @@ import {
   PlatformTenantListResponseSchema,
   PlatformTenantOfficeDtoSchema,
   PlatformTenantOfficeListResponseSchema,
+  TenantDtoSchema,
   type ArchivePlatformTenantRequest,
   type CreatePlatformTenantOfficeRequest,
   type CreatePlatformTenantRequest,
@@ -12,7 +13,9 @@ import {
   type PlatformTenantListResponse,
   type PlatformTenantOfficeDto,
   type PlatformTenantOfficeListResponse,
+  type TenantDto,
   type UpdatePlatformTenantRequest,
+  type UpdatePlatformTenantStatusRequest,
 } from "@/contracts";
 import { apiFetch } from "../client";
 
@@ -38,6 +41,15 @@ export const platformTenantsApi = {
       method: "PATCH",
       body,
       schema: PlatformTenantListItemDtoSchema,
+    });
+  },
+
+  /** PATCH /api/v1/platform/tenants/{tenantId}/status (Qrew) */
+  updateStatus(tenantId: string, body: UpdatePlatformTenantStatusRequest): Promise<TenantDto> {
+    return apiFetch(`/platform/tenants/${encodeURIComponent(tenantId)}/status`, {
+      method: "PATCH",
+      body,
+      schema: TenantDtoSchema,
     });
   },
 

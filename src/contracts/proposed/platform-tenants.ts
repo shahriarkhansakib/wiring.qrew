@@ -24,12 +24,12 @@ export const TenantLifecycleStatusSchema = z.enum([
 
 export type TenantLifecycleStatus = z.infer<typeof TenantLifecycleStatusSchema>;
 
-/** One row of `GET /api/v1/platform/tenants`. Proposed: qrew1's summary plus four fields. */
+/** One row of `GET /api/v1/platform/tenants`. Proposed: qrew1's summary plus four optional fields (hidden in http mode until Qrew#9 lands). */
 export const PlatformTenantListItemDtoSchema = PlatformTenantSummaryDtoSchema.extend({
-  ownerName: z.string(),
-  ownerEmail: z.string(),
-  planKey: z.string(),
-  lifecycleStatus: TenantLifecycleStatusSchema,
+  ownerName: z.string().optional(),
+  ownerEmail: z.string().optional(),
+  planKey: z.string().optional(),
+  lifecycleStatus: TenantLifecycleStatusSchema.optional(),
 });
 
 export type PlatformTenantListItemDto = z.infer<typeof PlatformTenantListItemDtoSchema>;

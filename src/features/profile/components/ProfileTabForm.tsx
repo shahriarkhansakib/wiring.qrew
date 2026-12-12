@@ -1,7 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { isApiError, useResetProfile, useUpdateProfile } from "@/api";
+import {
+  API_MODE,
+  isApiError,
+  useBetterAuthUpdateUser,
+  useResetProfile,
+  useUpdateProfile,
+} from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
   Alert,
@@ -27,7 +33,9 @@ export function ProfileTabForm({
   apiContext: ProfileContextQuery;
 }) {
   const { showToast } = useUiFeedback();
+  const isHttpMode = API_MODE === "http";
   const updateMutation = useUpdateProfile(apiContext);
+  const betterAuthUpdateMutation = useBetterAuthUpdateUser();
   const resetMutation = useResetProfile(apiContext);
 
   const [name, setName] = useState(profile.name);
@@ -43,6 +51,26 @@ export function ProfileTabForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isHttpMode) {
+      const cleanName = name.trim();
+      if (!cleanName) {
+        setFieldErrors({ name: "Full name is required." });
+        setFormError(null);
+        return;
+      }
+      setFieldErrors({});
+      setFormError(null);
+      try {
+        await betterAuthUpdateMutation.mutateAsync({ name: cleanName });
+        showToast("Profile updated successfully!", "success");
+      } catch (err) {
+        const parsed = extractProfileApiErrors(err, "Could not update profile.");
+        setFieldErrors(parsed.fieldErrors);
+        setFormError(parsed.formError);
+      }
+      return;
+    }
+
     const clientErrors = validateProfileFields({ name, email });
     if (Object.keys(clientErrors).length > 0) {
       setFieldErrors(clientErrors);
@@ -95,7 +123,10 @@ export function ProfileTabForm({
     }
   };
 
-  const busy = updateMutation.isPending || resetMutation.isPending;
+  const busy =
+    updateMutation.isPending ||
+    betterAuthUpdateMutation.isPending ||
+    resetMutation.isPending;
 
   return (
     <>
@@ -104,28 +135,30 @@ export function ProfileTabForm({
       </div>
 
       <div className={styles.cardBody}>
-        <div className={styles.avatarPreviewWrap}>
-          <AvatarPickerPopover
-            name={name || profile.name}
-            fallbackAvatar={profile.avatar}
-            avatarBg={avatarBg}
-            avatarPhoto={avatarPhoto}
-            onChangeBg={setAvatarBg}
-            onChangePhoto={(nextPhoto) => {
-              setAvatarPhoto(nextPhoto);
-              setFieldErrors((prev) => ({ ...prev, photo: "" }));
-              setFormError(null);
-            }}
-          />
+        {!isHttpMode ? (
+          <div className={styles.avatarPreviewWrap}>
+            <AvatarPickerPopover
+              name={name || profile.name}
+              fallbackAvatar={profile.avatar}
+              avatarBg={avatarBg}
+              avatarPhoto={avatarPhoto}
+              onChangeBg={setAvatarBg}
+              onChangePhoto={(nextPhoto) => {
+                setAvatarPhoto(nextPhoto);
+                setFieldErrors((prev) => ({ ...prev, photo: "" }));
+                setFormError(null);
+              }}
+            />
 
-          <div>
-            <h3 className={styles.identityHeading}>{profile.name}</h3>
-            <div className={styles.identitySubRow}>
-              <Badge variant="accent">{profile.role}</Badge>
-              <span className={styles.identityEmail}>{profile.email}</span>
+            <div>
+              <h3 className={styles.identityHeading}>{profile.name}</h3>
+              <div className={styles.identitySubRow}>
+                <Badge variant="accent">{profile.role}</Badge>
+                <span className={styles.identityEmail}>{profile.email}</span>
+              </div>
             </div>
           </div>
-        </div>
+        ) : null}
 
         <form id="profile-details-form" onSubmit={(e) => void handleSubmit(e)} noValidate>
           <Stack gap="4">
@@ -153,7 +186,8 @@ export function ProfileTabForm({
                 id="profile-email-input"
                 value={email}
                 error={fieldErrors.email}
-                disabled={busy}
+                disabled={busy || isHttpMode}
+                readOnly={isHttpMode}
                 required
                 onChange={(e) => {
                   setEmail(e.target.value);
@@ -163,76 +197,82 @@ export function ProfileTabForm({
               />
             </div>
 
-            <div className={styles.formGrid}>
-              <Input
-                label="Phone Number"
-                type="tel"
-                id="profile-phone-input"
-                value={phone}
-                error={fieldErrors.phone}
-                disabled={busy}
-                placeholder="+880 1xxx-xxxxxx"
-                onChange={(e) => {
-                  setPhone(e.target.value);
-                  setFieldErrors((prev) => ({ ...prev, phone: "" }));
-                }}
-              />
-              <Input
-                label="Address"
-                id="profile-address-input"
-                value={address}
-                error={fieldErrors.address}
-                disabled={busy}
-                placeholder="e.g. Gulshan-2, Dhaka"
-                onChange={(e) => {
-                  setAddress(e.target.value);
-                  setFieldErrors((prev) => ({ ...prev, address: "" }));
-                }}
-              />
-            </div>
+            {!isHttpMode ? (
+              <>
+                <div className={styles.formGrid}>
+                  <Input
+                    label="Phone Number"
+                    type="tel"
+                    id="profile-phone-input"
+                    value={phone}
+                    error={fieldErrors.phone}
+                    disabled={busy}
+                    placeholder="+880 1xxx-xxxxxx"
+                    onChange={(e) => {
+                      setPhone(e.target.value);
+                      setFieldErrors((prev) => ({ ...prev, phone: "" }));
+                    }}
+                  />
+                  <Input
+                    label="Address"
+                    id="profile-address-input"
+                    value={address}
+                    error={fieldErrors.address}
+                    disabled={busy}
+                    placeholder="e.g. Gulshan-2, Dhaka"
+                    onChange={(e) => {
+                      setAddress(e.target.value);
+                      setFieldErrors((prev) => ({ ...prev, address: "" }));
+                    }}
+                  />
+                </div>
 
-            <Textarea
-              label="Bio / Profile Description"
-              id="profile-bio-input"
-              rows={3}
-              placeholder="Brief summary of responsibilities..."
-              value={bio}
-              error={fieldErrors.bio}
-              disabled={busy}
-              onChange={(e) => {
-                setBio(e.target.value);
-                setFieldErrors((prev) => ({ ...prev, bio: "" }));
-              }}
-            />
+                <Textarea
+                  label="Bio / Profile Description"
+                  id="profile-bio-input"
+                  rows={3}
+                  placeholder="Brief summary of responsibilities..."
+                  value={bio}
+                  error={fieldErrors.bio}
+                  disabled={busy}
+                  onChange={(e) => {
+                    setBio(e.target.value);
+                    setFieldErrors((prev) => ({ ...prev, bio: "" }));
+                  }}
+                />
 
-            <Separator />
+                <Separator />
 
-            <div className={styles.formGrid}>
-              <Input label="Active Panel Authority" value={profile.role} disabled />
-              <Input
-                label="Account Operational Status"
-                className={styles.statusReadonly}
-                value={profile.operationalStatus}
-                disabled
-              />
-            </div>
+                <div className={styles.formGrid}>
+                  <Input label="Active Panel Authority" value={profile.role} disabled />
+                  <Input
+                    label="Account Operational Status"
+                    className={styles.statusReadonly}
+                    value={profile.operationalStatus}
+                    disabled
+                  />
+                </div>
+              </>
+            ) : null}
 
             <div className={styles.formFooter}>
-              <Button
-                variant="danger-soft"
-                id="btn-delete-profile"
-                title="Delete Account Profile"
-                disabled={busy}
-                onClick={() => setDeleteDialogOpen(true)}
-              >
-                <QrewIcon name="trash" />
-                <span>Delete Account</span>
-              </Button>
+              {!isHttpMode ? (
+                <Button
+                  variant="danger-soft"
+                  id="btn-delete-profile"
+                  title="Delete Account Profile"
+                  disabled={busy}
+                  onClick={() => setDeleteDialogOpen(true)}
+                >
+                  <QrewIcon name="trash" />
+                  <span>Delete Account</span>
+                </Button>
+              ) : null}
               <Button
                 type="submit"
                 variant="primary"
                 id="btn-save-profile"
-                loading={updateMutation.isPending}
+                loading={updateMutation.isPending || betterAuthUpdateMutation.isPending}
                 disabled={resetMutation.isPending}
               >
                 <QrewIcon name="check" />

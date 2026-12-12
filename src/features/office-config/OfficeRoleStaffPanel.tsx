@@ -81,7 +81,7 @@ export function OfficeRoleStaffPanel({
                     ]
                   : eligibleTenantMembers.map((tm) => ({
                       value: tm.id,
-                      label: `${tm.user.name} (${tm.tenantRole})`,
+                      label: `${tm.name} (${tm.roleName})`,
                     }))
               }
               onChange={(e) => onSelectedCandidateChange(e.target.value)}

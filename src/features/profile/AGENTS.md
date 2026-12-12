@@ -1,7 +1,7 @@
 # Profile (`src/features/profile/`)
 
 ## Data
-Migrated to `@/api` hooks (`useProfile`, `useUpdateProfile`, `useResetProfile`, `useChangePassword`, `useEnrollTwoFactor`, `useConfirmTwoFactor`, `useTwoFactorBackupCodes`, `useDisableTwoFactor`, `useProfileAppearance`, `useUpdateProfileAppearance`, `useResetProfileAppearance`) and MSW mock handlers (`src/mocks/handlers/profile.ts`). No `useQrewStore`, `data-store`, or `seed-data` imports.
+Migrated to `@/api` hooks. In `API_MODE === "http"`, `ProfileView` loads identity from `useMe()`, hides the proposed `Appearance` tab and proposed profile/2FA fields, and updates name/password through Better Auth (`useBetterAuthUpdateUser` -> `POST /api/auth/update-user`, `useBetterAuthChangePassword` -> `POST /api/auth/change-password`). In `mock` mode, it uses `useProfile`, `useUpdateProfile`, `useResetProfile`, `useChangePassword`, `useEnrollTwoFactor`, `useConfirmTwoFactor`, `useTwoFactorBackupCodes`, `useDisableTwoFactor`, `useProfileAppearance`, `useUpdateProfileAppearance`, `useResetProfileAppearance` and MSW mock handlers (`src/mocks/handlers/profile.ts`). No `useQrewStore`, `data-store`, or `seed-data` imports.
 
 - **Contract file:** [`src/contracts/proposed/profile.ts`](../../contracts/proposed/profile.ts) (`@upstream pending`, Issue #81) + [`src/contracts/proposed/theme-packages.ts`](../../contracts/proposed/theme-packages.ts).
 - **Endpoints & Rules:**

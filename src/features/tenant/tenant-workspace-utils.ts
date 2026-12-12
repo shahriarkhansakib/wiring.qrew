@@ -1,5 +1,4 @@
 import { isApiError } from "@/api";
-import type { TenantAssignableRoleDto } from "@/contracts";
 
 /** Capitalizes a contract lifecycle status enum value for display in `StatusBadge`. */
 export function formatLifecycleLabel(status: string): string {
@@ -38,21 +37,4 @@ export function extractFieldErrors(
     fieldErrors,
     formError: Object.keys(fieldErrors).length === 0 ? error.message : null,
   };
-}
-
-/** Builds Select options for assignable tenant roles, enforcing Platform Owner restriction. */
-export function buildRoleSelectOptions(
-  assignableRoles: readonly TenantAssignableRoleDto[],
-  isPlatformOwner: boolean
-) {
-  return assignableRoles.map((r) => {
-    const restricted = isPlatformOwner && r.name === "Tenant Admin";
-    return {
-      value: r.name,
-      disabled: restricted,
-      label: `${r.name}${r.isCustom ? ` (Custom · ${r.scopeType})` : ""}${
-        restricted ? " (Restricted for Platform Owner)" : ""
-      }`,
-    };
-  });
 }

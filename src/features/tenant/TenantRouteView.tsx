@@ -16,16 +16,16 @@ export function TenantRouteView({ tenantSlug, view }: { tenantSlug: string; view
 
   switch (view) {
     case "offices":
-      return <TenantOfficesView tenantId={tenantId} />;
+      return <TenantOfficesView tenantId={tenantId} tenantSlug={tenantSlug} />;
     case "members":
-      return <TenantMembersView tenantId={tenantId} />;
+      return <TenantMembersView tenantId={tenantId} tenantSlug={tenantSlug} />;
     case "roles":
       return <TenantRolesView tenantId={tenantId} />;
     case "settings":
       return <TenantSettingsView tenantId={tenantId} />;
     case "overview":
     default:
-      return <TenantOverviewView tenantId={tenantId} />;
+      return <TenantOverviewView tenantId={tenantId} tenantSlug={tenantSlug} />;
   }
 }
 

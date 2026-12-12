@@ -11,10 +11,11 @@ import type {
 import { api } from "../endpoints";
 import { queryKeys } from "../query-keys";
 
-export function useProfile(ctx: ProfileContextQuery = {}) {
+export function useProfile(ctx: ProfileContextQuery = {}, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.profile.detail(ctx),
     queryFn: ({ signal }) => api.profile.get(ctx, signal),
+    enabled: options?.enabled ?? true,
   });
 }
 

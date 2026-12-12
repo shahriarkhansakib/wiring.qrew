@@ -12,6 +12,10 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/platform/tenants",
 }));
 
+vi.mock("@/components/providers/AccessProvider", () => ({
+  useCan: () => ({ allowed: true, reason: "granted" }),
+}));
+
 function renderWithProviders(element: React.ReactElement): string {
   const client = createQueryClient();
   return renderToStaticMarkup(

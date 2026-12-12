@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Button, Input, QrewIcon, Select, Stack } from "@/components/ui";
-import type { PermissionCatalogItemDto, TenantOfficeDto } from "@/contracts";
+import type { OfficeDto, PermissionCatalogItemDto } from "@/contracts";
 import {
   isEligiblePermission,
   slugifyRoleKey,
@@ -17,7 +17,7 @@ interface TenantRoleDisplayTabProps {
   readonly isReadOnly: boolean;
   readonly keyTouched: boolean;
   readonly effectiveDraft: RoleDraft;
-  readonly offices: readonly TenantOfficeDto[];
+  readonly offices: readonly OfficeDto[];
   readonly catalogItems: readonly PermissionCatalogItemDto[];
   readonly fieldErrors: {
     readonly name?: string;

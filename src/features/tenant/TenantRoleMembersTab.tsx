@@ -34,8 +34,8 @@ export function TenantRoleMembersTab({
     return members.filter(
       (m) =>
         m.roleId === selectedRole.id ||
-        m.tenantRole.trim().toLowerCase() === normalizedName ||
-        (m.customRoles ?? []).some((cr) => cr.id === selectedRole.id)
+        m.roleName.trim().toLowerCase() === normalizedName ||
+        m.customRoles.some((cr) => cr.id === selectedRole.id)
     );
   }, [members, selectedRole]);
 
@@ -45,8 +45,8 @@ export function TenantRoleMembersTab({
     return members.filter(
       (m) =>
         m.roleId !== selectedRole.id &&
-        m.tenantRole.trim().toLowerCase() !== normalizedName &&
-        !(m.customRoles ?? []).some((cr) => cr.id === selectedRole.id)
+        m.roleName.trim().toLowerCase() !== normalizedName &&
+        !m.customRoles.some((cr) => cr.id === selectedRole.id)
     );
   }, [isCustomTenantRole, members, selectedRole]);
 
@@ -78,7 +78,7 @@ export function TenantRoleMembersTab({
                   ? [{ value: "", label: "All tenant members already hold this role" }]
                   : attachableMembers.map((m) => ({
                       value: m.id,
-                      label: `${m.user.name} (${m.tenantRole})`,
+                      label: `${m.name} (${m.roleName})`,
                     }))
               }
               onChange={(e) => setSelectedMembershipId(e.target.value)}
@@ -107,23 +107,23 @@ export function TenantRoleMembersTab({
       ) : (
         <ul className={styles.permList}>
           {roleMembers.map((member) => {
-            const isAttached = (member.customRoles ?? []).some((cr) => cr.id === selectedRole.id);
+            const isAttached = member.customRoles.some((cr) => cr.id === selectedRole.id);
             const currentBaseRoleId =
               member.roleId ??
               tenantRoles.find(
-                (r) => r.name.trim().toLowerCase() === member.tenantRole.trim().toLowerCase()
+                (r) => r.name.trim().toLowerCase() === member.roleName.trim().toLowerCase()
               )?.id ??
               "";
             return (
               <li key={member.id} className={styles.permRow}>
                 <div className={styles.permText}>
                   <div className={styles.permTitleRow}>
-                    <span className={styles.permTitle}>{member.user.name}</span>
+                    <span className={styles.permTitle}>{member.name}</span>
                     <Badge variant={isAttached ? "accent" : "neutral"}>
                       {isAttached ? "Attached custom" : "Base role"}
                     </Badge>
                   </div>
-                  <code className={styles.permKey}>{member.user.email}</code>
+                  <code className={styles.permKey}>{member.email}</code>
                 </div>
                 {canAssignRoles ? (
                   <div className={styles.editorActions}>
@@ -139,7 +139,7 @@ export function TenantRoleMembersTab({
                       </Button>
                     ) : (
                       <Select
-                        aria-label={`Change base role for ${member.user.name}`}
+                        aria-label={`Change base role for ${member.name}`}
                         value={currentBaseRoleId}
                         disabled={isSubmitting}
                         options={tenantRoles
