@@ -1,5 +1,6 @@
 import type {
   AuditLogQuery,
+  CustomFieldEntity,
   ListEcommerceCustomersQuery,
   ListEcommerceOrdersQuery,
   ListEcommerceProductsQuery,
@@ -12,6 +13,7 @@ import type {
   ListOfficeStaffsQuery,
   ListOfficeWalletTransactionsQuery,
   ListOfficeWalletsQuery,
+  ListProductsQuery,
   ListStockMovementsQuery,
   ProfileContextQuery,
   SubscriptionPlanListQuery,
@@ -133,6 +135,15 @@ export const queryKeys = {
       tenants: (planId: string, query: SubscriptionPlanListQuery = {}) =>
         ["platform", "subscription-plans", planId, "tenants", query] as const,
     },
+  },
+  commerce: {
+    all: (tenantId: string, officeId: string) => ["commerce", tenantId, officeId] as const,
+    fieldDefinitions: (tenantId: string, officeId: string, entity?: CustomFieldEntity) =>
+      ["commerce", tenantId, officeId, "field-definitions", entity ?? "all"] as const,
+    products: (tenantId: string, officeId: string, query: Partial<ListProductsQuery> = {}) =>
+      ["commerce", tenantId, officeId, "products", "list", query] as const,
+    productDetail: (tenantId: string, officeId: string, productId: string) =>
+      ["commerce", tenantId, officeId, "products", "detail", productId] as const,
   },
   office: officeKeys,
   offices: {

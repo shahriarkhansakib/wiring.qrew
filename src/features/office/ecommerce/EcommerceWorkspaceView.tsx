@@ -11,10 +11,16 @@ import { EcommerceProductsView } from "./EcommerceProductsView";
 import { EcommerceSuppliersView } from "./EcommerceSuppliersView";
 
 export function EcommerceWorkspaceView({
+  tenantId,
   officeId,
+  tenantSlug,
+  officeSlug,
   view,
 }: {
+  tenantId: string;
   officeId: string;
+  tenantSlug: string;
+  officeSlug: string;
   view: string;
 }) {
   const configQuery = useOfficeConfig(officeId);
@@ -26,7 +32,15 @@ export function EcommerceWorkspaceView({
       if (isStandard) return <BlankTitledPage title="Dashboard" />;
       return <EcommerceDashboardView key={officeId} officeId={officeId} />;
     case "products":
-      return <EcommerceProductsView key={officeId} officeId={officeId} />;
+      return (
+        <EcommerceProductsView
+          key={officeId}
+          tenantId={tenantId}
+          officeId={officeId}
+          tenantSlug={tenantSlug}
+          officeSlug={officeSlug}
+        />
+      );
     case "inventory":
       return <EcommerceInventoryView key={officeId} officeId={officeId} />;
     case "orders":

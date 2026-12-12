@@ -1,6 +1,8 @@
 // Copied from qrew1 (never edited here).
 export * from "./qrew1/auth";
 export * from "./qrew1/authz";
+export * from "./qrew1/commerce";
+export * from "./qrew1/commerce-products";
 export * from "./qrew1/common";
 export * from "./qrew1/platform";
 export * from "./qrew1/tenancy";

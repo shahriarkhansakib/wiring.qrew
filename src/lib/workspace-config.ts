@@ -800,7 +800,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
             active: view === "inventory",
           },
           {
-            enabled: pages.suppliers.enabled,
+            enabled: false,
             label: pages.suppliers.sidebarLabel,
             href: routes.office(tenantSlug, officeSlug, "suppliers"),
             icon: "building",
