@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { API_MODE, type ApiMode } from "@/api/config";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { Button } from "@/components/ui";
 import { resolveRoute } from "@/lib/route-resolver";
@@ -22,7 +23,16 @@ const DEFAULT_SESSION: ChatSessionState = {
   typing: false,
 };
 
+export function isChatbotEnabled(mode: ApiMode = API_MODE): boolean {
+  return mode !== "http";
+}
+
 export function QrewChatbot() {
+  if (!isChatbotEnabled()) return null;
+  return <QrewChatbotInner />;
+}
+
+function QrewChatbotInner() {
   const pathname = usePathname() || "/";
   const parsedRoute = useMemo(() => parseRouteFromPathname(pathname), [pathname]);
   const { store } = useQrewStore();

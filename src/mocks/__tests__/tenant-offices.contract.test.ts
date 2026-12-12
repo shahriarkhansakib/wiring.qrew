@@ -73,6 +73,13 @@ describe("Tenant Overview & Offices MSW contract", () => {
       expect(updated.name).toBe("Chittagong Main Annex");
       expect(updated.lifecycleStatus).toBe("suspended");
 
+      const archived = TenantOfficeDtoSchema.parse(
+        await api.tenant.workspace.updateOffice(tenantId, created.id, {
+          lifecycleStatus: "archived",
+        })
+      );
+      expect(archived.lifecycleStatus).toBe("archived");
+
       await expect(api.tenant.workspace.deleteOffice(tenantId, created.id)).resolves.toBeUndefined();
       const afterDelete = TenantOfficeListResponseSchema.parse(
         await api.tenant.workspace.listOffices(tenantId)
@@ -193,6 +200,53 @@ describe("Tenant Overview & Offices MSW contract", () => {
           isApiError(err) &&
           err.status === 409 &&
           err.code === TENANT_WORKSPACE_ERROR_CODES.tenantArchived
+      );
+
+      await expect(
+        api.tenant.workspace.updateOffice(tenant.id, existingOffice.id, { name: "Blocked Patch" })
+      ).rejects.toSatisfy(
+        (err: unknown) =>
+          isApiError(err) &&
+          err.status === 409 &&
+          err.code === TENANT_WORKSPACE_ERROR_CODES.tenantArchived
+      );
+
+      await expect(
+        api.tenant.workspace.deleteOffice(tenant.id, existingOffice.id)
+      ).rejects.toSatisfy(
+        (err: unknown) =>
+          isApiError(err) &&
+          err.status === 409 &&
+          err.code === TENANT_WORKSPACE_ERROR_CODES.tenantArchived
+      );
+    });
+
+    it("returns 409 OFFICE_NOT_ARCHIVED when deleting an active or suspended office", async () => {
+      const tenantId = firstTenantId();
+      const created = await api.tenant.workspace.createOffice(tenantId, {
+        name: "Unarchived Branch",
+      });
+
+      await expect(
+        api.tenant.workspace.deleteOffice(tenantId, created.id)
+      ).rejects.toSatisfy(
+        (err: unknown) =>
+          isApiError(err) &&
+          err.status === 409 &&
+          err.code === TENANT_WORKSPACE_ERROR_CODES.officeNotArchived
+      );
+
+      await api.tenant.workspace.updateOffice(tenantId, created.id, {
+        lifecycleStatus: "suspended",
+      });
+
+      await expect(
+        api.tenant.workspace.deleteOffice(tenantId, created.id)
+      ).rejects.toSatisfy(
+        (err: unknown) =>
+          isApiError(err) &&
+          err.status === 409 &&
+          err.code === TENANT_WORKSPACE_ERROR_CODES.officeNotArchived
       );
     });
   });

@@ -13496,7 +13496,7 @@
     "/api/v1/tenants/{tenantId}/members": {
       "get": {
         "operationId": "listTenantMembers",
-        "summary": "List tenant members, assignable roles, and candidate platform users",
+        "summary": "List tenant members and assignable roles (invite new members by email; candidateUsers is mock-only)",
         "tags": [
           "tenant-workspace",
           "proposed"
@@ -13568,7 +13568,7 @@
       },
       "post": {
         "operationId": "addTenantMember",
-        "summary": "Add an existing user or invite a new user to the tenant",
+        "summary": "Add an existing user or invite a new user by email to the tenant",
         "tags": [
           "tenant-workspace",
           "proposed"
@@ -13648,8 +13648,9 @@
             }
           },
           "409": {
-            "description": "Conflict (MEMBER_ALREADY_EXISTS, PLATFORM_OWNER_RESTRICTED)",
+            "description": "Conflict (TENANT_ARCHIVED, MEMBER_ALREADY_EXISTS, PLATFORM_OWNER_RESTRICTED)",
             "x-qrew-error-codes": [
+              "TENANT_ARCHIVED",
               "MEMBER_ALREADY_EXISTS",
               "PLATFORM_OWNER_RESTRICTED"
             ],
@@ -13769,8 +13770,10 @@
             }
           },
           "409": {
-            "description": "Conflict (PLATFORM_OWNER_RESTRICTED)",
+            "description": "Conflict (TENANT_ARCHIVED, LAST_TENANT_ADMIN, PLATFORM_OWNER_RESTRICTED)",
             "x-qrew-error-codes": [
+              "TENANT_ARCHIVED",
+              "LAST_TENANT_ADMIN",
               "PLATFORM_OWNER_RESTRICTED"
             ],
             "content": {
@@ -13847,6 +13850,20 @@
             "x-qrew-error-codes": [
               "TENANT_NOT_FOUND",
               "MEMBER_NOT_FOUND"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (TENANT_ARCHIVED, LAST_TENANT_ADMIN)",
+            "x-qrew-error-codes": [
+              "TENANT_ARCHIVED",
+              "LAST_TENANT_ADMIN"
             ],
             "content": {
               "application/json": {
@@ -14146,6 +14163,19 @@
               }
             }
           },
+          "409": {
+            "description": "Conflict (TENANT_ARCHIVED)",
+            "x-qrew-error-codes": [
+              "TENANT_ARCHIVED"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Unprocessable Entity (VALIDATION_ERROR)",
             "x-qrew-error-codes": [
@@ -14163,7 +14193,7 @@
       },
       "delete": {
         "operationId": "deleteTenantWorkspaceOffice",
-        "summary": "Delete a branch office and revoke its office staff assignments",
+        "summary": "Delete an archived branch office and revoke its office staff assignments",
         "tags": [
           "tenant-workspace",
           "proposed"
@@ -14212,6 +14242,20 @@
             "x-qrew-error-codes": [
               "TENANT_NOT_FOUND",
               "OFFICE_NOT_FOUND"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (TENANT_ARCHIVED, OFFICE_NOT_ARCHIVED)",
+            "x-qrew-error-codes": [
+              "TENANT_ARCHIVED",
+              "OFFICE_NOT_ARCHIVED"
             ],
             "content": {
               "application/json": {
@@ -35878,7 +35922,9 @@
             ]
           },
           "joinedAt": {
-            "type": "string"
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "user": {
             "type": "object",
@@ -35949,7 +35995,9 @@
                   ]
                 },
                 "joinedAt": {
-                  "type": "string"
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
                 },
                 "user": {
                   "type": "object",
@@ -36029,6 +36077,7 @@
             }
           },
           "candidateUsers": {
+            "description": "Mock-only prototype field; never returned by qrew1 (invite new members by email).",
             "type": "array",
             "items": {
               "type": "object",
@@ -36059,8 +36108,7 @@
         },
         "required": [
           "members",
-          "assignableRoles",
-          "candidateUsers"
+          "assignableRoles"
         ],
         "additionalProperties": false
       },
@@ -36323,7 +36371,9 @@
                   ]
                 },
                 "joinedAt": {
-                  "type": "string"
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
                 },
                 "user": {
                   "type": "object",

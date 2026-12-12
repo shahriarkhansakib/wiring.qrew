@@ -14,6 +14,7 @@ import { currentMockControls } from "../inject";
 import {
   toIsoTimestamp,
   toLifecycleStatus,
+  toOfficeLifecycleStatus,
   toPlatformTenantOffice,
   toTenantMemberDto,
 } from "../mappers";
@@ -151,6 +152,14 @@ export const tenantOfficeHandlers = [
       return errorResponse(404, CODES.tenantNotFound, "Tenant not found");
     }
 
+    if (tenant.status.toLowerCase() === "suspended") {
+      return errorResponse(
+        409,
+        CODES.tenantArchived,
+        "Suspended tenants cannot modify offices."
+      );
+    }
+
     const existing = db.getOfficesByTenant(tenant.id).find((o) => o.id === parsedOffice.value);
     if (!existing) {
       return errorResponse(404, CODES.officeNotFound, "Office not found");
@@ -192,9 +201,25 @@ export const tenantOfficeHandlers = [
       return errorResponse(404, CODES.tenantNotFound, "Tenant not found");
     }
 
+    if (tenant.status.toLowerCase() === "suspended") {
+      return errorResponse(
+        409,
+        CODES.tenantArchived,
+        "Suspended tenants cannot delete offices."
+      );
+    }
+
     const existing = db.getOfficesByTenant(tenant.id).find((o) => o.id === parsedOffice.value);
     if (!existing) {
       return errorResponse(404, CODES.officeNotFound, "Office not found");
+    }
+
+    if (toOfficeLifecycleStatus(existing.status) !== "archived") {
+      return errorResponse(
+        409,
+        CODES.officeNotArchived,
+        "Archive this office before deleting it."
+      );
     }
 
     db.deleteOffice(existing.id, tenant.id);

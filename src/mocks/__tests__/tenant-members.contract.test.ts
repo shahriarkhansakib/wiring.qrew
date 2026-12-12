@@ -74,7 +74,9 @@ describe("Tenant Members MSW contract", () => {
     it("adds an existing candidate platform user by userId", async () => {
       const tenantId = firstTenantId();
       const directory = await api.tenant.workspace.listMembers(tenantId);
-      const candidate = directory.candidateUsers.find((u) => u.platformRole !== "Platform Owner");
+      const candidate = (directory.candidateUsers ?? []).find(
+        (u) => u.platformRole !== "Platform Owner"
+      );
       if (!candidate) throw new Error("Expected a non-owner candidate user");
 
       const added = TenantMemberDtoSchema.parse(
@@ -84,6 +86,21 @@ describe("Tenant Members MSW contract", () => {
         })
       );
       expect(added.userId).toBe(candidate.id);
+    });
+
+    it("removes a non-last Tenant Admin when another active Tenant Admin exists", async () => {
+      const tenantId = firstTenantId();
+      const secondAdmin = TenantMemberDtoSchema.parse(
+        await api.tenant.workspace.addMember(tenantId, {
+          name: "Second Admin",
+          email: "second.admin@example.com",
+          tenantRole: "Tenant Admin",
+        })
+      );
+
+      await expect(
+        api.tenant.workspace.removeMember(tenantId, secondAdmin.userId)
+      ).resolves.toBeUndefined();
     });
   });
 
@@ -118,6 +135,25 @@ describe("Tenant Members MSW contract", () => {
         })
       );
       expect(created.tenantRole).toBe("Operations Auditor");
+    });
+
+    it("invites a member by email without sending userId or reading candidateUsers", async () => {
+      const tenantId = firstTenantId();
+
+      const invited = TenantMemberDtoSchema.parse(
+        await api.tenant.workspace.addMember(tenantId, {
+          email: "email-only.invite@example.com",
+          tenantRole: "Tenant Member",
+        })
+      );
+      expect(invited.user.email).toBe("email-only.invite@example.com");
+      expect(invited.tenantRole).toBe("Tenant Member");
+
+      const directoryWithoutCandidates = TenantMembersDirectoryDtoSchema.parse({
+        members: [invited],
+        assignableRoles: [],
+      });
+      expect(directoryWithoutCandidates.candidateUsers).toBeUndefined();
     });
   });
 
@@ -231,6 +267,96 @@ describe("Tenant Members MSW contract", () => {
           err.status === 409 &&
           err.code === TENANT_WORKSPACE_ERROR_CODES.platformOwnerRestricted
       );
+    });
+
+    it("returns 409 LAST_TENANT_ADMIN when demoting or removing the sole active Tenant Admin", async () => {
+      const store = getStore();
+      const tenantId = firstTenantId();
+      const admins = store
+        .getTenantMembers(tenantId)
+        .filter((m) => m.tenantRole.toLowerCase() === "tenant admin");
+      for (const extra of admins.slice(1)) {
+        store.removeTenantMember(tenantId, extra.userId);
+      }
+      const soleAdmin = admins[0];
+      if (!soleAdmin) throw new Error("Expected at least one seeded Tenant Admin");
+
+      await expect(
+        api.tenant.workspace.updateMemberRole(tenantId, soleAdmin.userId, {
+          tenantRole: "Tenant Member",
+        })
+      ).rejects.toSatisfy(
+        (err: unknown) =>
+          isApiError(err) &&
+          err.status === 409 &&
+          err.code === TENANT_WORKSPACE_ERROR_CODES.lastTenantAdmin
+      );
+
+      await expect(
+        api.tenant.workspace.removeMember(tenantId, soleAdmin.userId)
+      ).rejects.toSatisfy(
+        (err: unknown) =>
+          isApiError(err) &&
+          err.status === 409 &&
+          err.code === TENANT_WORKSPACE_ERROR_CODES.lastTenantAdmin
+      );
+    });
+
+    it("returns 409 TENANT_ARCHIVED on member writes for suspended tenants", async () => {
+      const store = getStore();
+      const tenantId = firstTenantId();
+      const existingMember = store.getTenantMembers(tenantId)[0]!;
+      store.updateTenant(tenantId, { status: "Suspended" });
+
+      await expect(
+        api.tenant.workspace.addMember(tenantId, {
+          email: "blocked@example.com",
+          tenantRole: "Tenant Member",
+        })
+      ).rejects.toSatisfy(
+        (err: unknown) =>
+          isApiError(err) &&
+          err.status === 409 &&
+          err.code === TENANT_WORKSPACE_ERROR_CODES.tenantArchived
+      );
+
+      await expect(
+        api.tenant.workspace.updateMemberRole(tenantId, existingMember.userId, {
+          tenantRole: "Tenant Manager",
+        })
+      ).rejects.toSatisfy(
+        (err: unknown) =>
+          isApiError(err) &&
+          err.status === 409 &&
+          err.code === TENANT_WORKSPACE_ERROR_CODES.tenantArchived
+      );
+
+      await expect(
+        api.tenant.workspace.removeMember(tenantId, existingMember.userId)
+      ).rejects.toSatisfy(
+        (err: unknown) =>
+          isApiError(err) &&
+          err.status === 409 &&
+          err.code === TENANT_WORKSPACE_ERROR_CODES.tenantArchived
+      );
+    });
+
+    it("rejects non-ISO joinedAt in TenantMemberDtoSchema", () => {
+      const result = TenantMemberDtoSchema.safeParse({
+        id: UNKNOWN_UUID_V7,
+        tenantId: UNKNOWN_UUID_V7,
+        userId: UNKNOWN_UUID_V7,
+        tenantRole: "Tenant Member",
+        status: "active",
+        joinedAt: "2026-09-12",
+        user: {
+          id: UNKNOWN_UUID_V7,
+          name: "Test User",
+          email: "test@example.com",
+          platformRole: "Platform User",
+        },
+      });
+      expect(result.success).toBe(false);
     });
   });
 });

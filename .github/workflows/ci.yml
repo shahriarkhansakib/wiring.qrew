@@ -56,6 +56,9 @@ jobs:
       - name: Check OpenAPI spec
         run: pnpm spec:openapi:check
 
+      - name: Check DB schema
+        run: pnpm schema:check
+
       - name: Check agent config is in sync
         run: pnpm agents:check
 
