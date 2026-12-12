@@ -1,16 +1,15 @@
 import {
   OfficeLifecycleStatusSchema,
   TenantLifecycleStatusSchema,
-  type AccountTenantItemDto,
   type AuditLogDto,
+  type OfficeDto,
   type OfficeLifecycleStatus,
   type PlatformTenantListItemDto,
   type PlatformTenantOfficeDto,
   type SubscriptionPlanDto,
   type TenantLifecycleStatus,
-  type TenantMemberDto,
-  type TenantMemberStatus,
   type TenantPortalSummaryDto,
+  type TenantWithRoleDto,
 } from "@/contracts";
 import { PLAN_QUOTA_MAX, PLAN_TEXT_LIMITS } from "@/contracts";
 import { normalizePlanCurrency } from "@/lib/data-store";
@@ -20,7 +19,6 @@ import type {
   OfficeWithCounts,
   SubscriptionPlan,
   TenantMember,
-  TenantMemberWithUser,
   TenantWithCounts,
   User,
 } from "@/lib/types";
@@ -158,11 +156,30 @@ export function toTenantPortalSummary(tenant: TenantWithCounts): TenantPortalSum
   };
 }
 
-export function toAccountTenantItem(
+export function toOfficeDto(office: {
+  id: string;
+  tenantId: string;
+  name: string;
+  slug: string;
+  status: string;
+  createdAt: string;
+}): OfficeDto {
+  const lifecycleStatus = toOfficeLifecycleStatus(office.status);
+  return {
+    id: office.id,
+    tenantId: office.tenantId,
+    name: office.name,
+    slug: office.slug,
+    status: lifecycleStatus === "archived" ? "archived" : "active",
+    createdAt: toIsoTimestamp(office.createdAt),
+  };
+}
+
+export function toTenantWithRoleDto(
   tenant: TenantWithCounts,
   holder: User | null,
   memberships: ReadonlyArray<TenantMember>,
-): AccountTenantItemDto {
+): TenantWithRoleDto {
   const lifecycleStatus = toLifecycleStatus(tenant.status);
   const isOwner =
     (holder !== null && tenant.qrewAccountUserId === holder.id) ||
@@ -199,9 +216,6 @@ export function toAccountTenantItem(
     createdAt: toIsoTimestamp(tenant.createdAt),
     roleKey,
     membershipStatus,
-    plan: tenant.plan ?? "Enterprise",
-    officeCount: tenant.officeCount,
-    memberCount: tenant.memberCount,
   };
 }
 
@@ -240,26 +254,4 @@ export function toAuditLogDto(
   };
 }
 
-export function toTenantMemberDto(
-  member: TenantMemberWithUser,
-  users: ReadonlyArray<User>
-): TenantMemberDto {
-  const rawStatus = (member.status ?? "Active").toLowerCase();
-  const status: TenantMemberStatus =
-    rawStatus === "suspended" ? "suspended" : rawStatus === "revoked" ? "revoked" : "active";
-  const fullUser = users.find((u) => u.id === member.userId);
-  return {
-    id: member.id,
-    tenantId: member.tenantId,
-    userId: member.userId,
-    tenantRole: member.tenantRole,
-    status,
-    joinedAt: toIsoTimestamp(member.joinedAt),
-    user: {
-      id: member.user.id,
-      name: member.user.name,
-      email: member.user.email,
-      platformRole: fullUser?.platformRole ?? "Platform User",
-    },
-  };
-}
+

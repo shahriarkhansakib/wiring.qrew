@@ -3,7 +3,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   AccessContextDto,
+  BetterAuthChangePasswordRequest,
   BetterAuthSignInResponse,
+  BetterAuthUpdateUserRequest,
   InvitationAcceptRequest,
   ResendVerificationEmailRequest,
   SignInRequest,
@@ -61,6 +63,24 @@ export function useSignOut() {
 export function useResendVerificationEmail() {
   return useMutation({
     mutationFn: (body: ResendVerificationEmailRequest) => api.auth.resendVerificationEmail(body),
+  });
+}
+
+/** Updates the signed-in universal user's name via Better Auth (`POST /api/auth/update-user`). */
+export function useBetterAuthUpdateUser() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: BetterAuthUpdateUserRequest) => api.auth.updateUser(body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.account.me() });
+    },
+  });
+}
+
+/** Changes the signed-in universal user's password via Better Auth (`POST /api/auth/change-password`). */
+export function useBetterAuthChangePassword() {
+  return useMutation({
+    mutationFn: (body: BetterAuthChangePasswordRequest) => api.auth.changePassword(body),
   });
 }
 

@@ -5,15 +5,17 @@ import {
   CreatePlatformTenantRequestSchema,
   PlatformTenantParamsSchema,
   UpdatePlatformTenantRequestSchema,
+  UpdatePlatformTenantStatusRequestSchema,
   type DeletePlatformTenantResponse,
   type PlatformTenantListResponse,
   type PlatformTenantOfficeListResponse,
+  type TenantDto,
   type TenantLifecycleStatus,
 } from "@/contracts";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
-import { toPlatformTenantListItem, toPlatformTenantOffice } from "../mappers";
+import { toIsoTimestamp, toPlatformTenantListItem, toPlatformTenantOffice } from "../mappers";
 import { parseJsonBody } from "../office-state";
 
 function toStoreTenantStatus(status: TenantLifecycleStatus): string {
@@ -115,6 +117,39 @@ export const platformTenantHandlers = [
     notifyMockDbChanged();
     const updated = db.getTenants().find((t) => t.id === existing.id)!;
     return HttpResponse.json(toPlatformTenantListItem(updated));
+  }),
+
+  // PATCH /api/v1/platform/tenants/{tenantId}/status — Qrew status update (active | suspended)
+  http.patch("*/api/v1/platform/tenants/:tenantId/status", async ({ params, request }) => {
+    const parsedParams = PlatformTenantParamsSchema.safeParse({ tenantId: params.tenantId });
+    if (!parsedParams.success) return validationErrorResponse(parsedParams.error, "Invalid tenant id");
+
+    const db = getMockDb();
+    const tenantId = parsedParams.data.tenantId.toLowerCase();
+    const existing = db.getTenants().find((t) => t.id.toLowerCase() === tenantId);
+    if (!existing) return errorResponse(404, "TENANT_NOT_FOUND", "Tenant not found");
+
+    const json = await parseJsonBody(request);
+    if ("response" in json) return json.response;
+
+    const parsedBody = UpdatePlatformTenantStatusRequestSchema.safeParse(json.body);
+    if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
+
+    const nextStatus = parsedBody.data.status;
+    db.updateTenant(existing.id, {
+      status: nextStatus === "suspended" ? "Suspended" : "Active",
+    });
+    notifyMockDbChanged();
+
+    const updated = db.getTenants().find((t) => t.id === existing.id)!;
+    const dto: TenantDto = {
+      id: updated.id,
+      name: updated.name,
+      slug: updated.slug,
+      status: nextStatus,
+      createdAt: toIsoTimestamp(updated.createdAt),
+    };
+    return HttpResponse.json(dto);
   }),
 
   // POST /api/v1/platform/tenants/{tenantId}/archive — suspend (archive) or restore

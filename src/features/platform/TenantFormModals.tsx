@@ -174,7 +174,7 @@ export function EditTenantModal({
 
   const [planKey, setPlanKey] = useState(tenant.planKey || "Enterprise");
   const [lifecycleStatus, setLifecycleStatus] = useState<TenantLifecycleStatus>(
-    tenant.lifecycleStatus
+    tenant.lifecycleStatus ?? tenant.status
   );
   const [formError, setFormError] = useState<string | null>(null);
 

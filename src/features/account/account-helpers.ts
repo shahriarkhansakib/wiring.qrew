@@ -1,5 +1,5 @@
 import { API_MODE, isApiError } from "@/api";
-import type { AccountTenantItemDto, AuditLogDto } from "@/contracts";
+import type { AuditLogDto, TenantWithRoleDto } from "@/contracts";
 import type { TenantSlug } from "@/lib/slugs";
 
 export interface ExtractedAccountApiErrors {
@@ -14,9 +14,9 @@ export function asTenantSlug(slug: string): TenantSlug {
 
 /** Filters Account Hub organizations by name, slug, or lifecycle status. */
 export function filterAccountTenants(
-  tenants: readonly AccountTenantItemDto[],
+  tenants: readonly TenantWithRoleDto[],
   query: string,
-): AccountTenantItemDto[] {
+): TenantWithRoleDto[] {
   const normalized = query.trim().toLowerCase();
   if (!normalized) return [...tenants];
   return tenants.filter(
@@ -28,7 +28,7 @@ export function filterAccountTenants(
 }
 
 /** Computes summary KPI metrics for the Account Hub overview cards. */
-export function computeAccountSummary(tenants: readonly AccountTenantItemDto[]): {
+export function computeAccountSummary(tenants: readonly TenantWithRoleDto[]): {
   totalCount: number;
   activeCount: number;
 } {

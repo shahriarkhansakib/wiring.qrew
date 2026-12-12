@@ -262,6 +262,17 @@ describe("Platform Tenants & Offices mutations", () => {
       const restored = await api.platform.tenants.archive(created.id, { archived: false });
       expect(restored.status).toBe("active");
 
+      const statusSuspended = await api.platform.tenants.updateStatus(created.id, {
+        status: "suspended",
+        reason: "Contract test suspension",
+      });
+      expect(statusSuspended.status).toBe("suspended");
+
+      const statusActive = await api.platform.tenants.updateStatus(created.id, {
+        status: "active",
+      });
+      expect(statusActive.status).toBe("active");
+
       await api.platform.tenants.archive(created.id, { archived: true });
       const deleted = await api.platform.tenants.delete(created.id);
       expect(deleted).toEqual({ deleted: true, id: created.id });

@@ -14,6 +14,7 @@ import type {
   CreatePlatformTenantRequest,
   PlatformTenantOfficeListResponse,
   UpdatePlatformTenantRequest,
+  UpdatePlatformTenantStatusRequest,
 } from "@/contracts";
 import { api } from "../endpoints";
 import { queryKeys } from "../query-keys";
@@ -100,6 +101,20 @@ export function useArchiveTenant() {
   return useMutation({
     mutationFn: ({ tenantId, body }: { tenantId: string; body: ArchivePlatformTenantRequest }) =>
       api.platform.tenants.archive(tenantId, body),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.platform.tenants.all }),
+  });
+}
+
+export function useUpdatePlatformTenantStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      tenantId,
+      body,
+    }: {
+      tenantId: string;
+      body: UpdatePlatformTenantStatusRequest;
+    }) => api.platform.tenants.updateStatus(tenantId, body),
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.platform.tenants.all }),
   });
 }

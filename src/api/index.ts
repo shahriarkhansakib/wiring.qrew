@@ -20,6 +20,8 @@ export {
 } from "./hooks/account";
 export {
   useAcceptInvitation,
+  useBetterAuthChangePassword,
+  useBetterAuthUpdateUser,
   useDemoAuthPresets,
   useInvitationPreview,
   useResendVerificationEmail,
@@ -127,6 +129,7 @@ export {
   useDeleteTenant,
   useTenantOffices,
   useTenants,
+  useUpdatePlatformTenantStatus,
   useUpdateTenant,
   type TenantOfficesResult,
   type TenantOfficesState,
@@ -235,14 +238,14 @@ export {
 } from "./hooks/tenant-roles";
 export { useTenantSettings, useUpdateTenantSettings } from "./hooks/tenant-settings";
 export {
-  useAddTenantMember,
   useCreateTenantWorkspaceOffice,
-  useDeleteTenantWorkspaceOffice,
+  useInviteTenantMember,
   useRemoveTenantMember,
+  useRevokeTenantInvitation,
+  useTenantInvitations,
   useTenantMembers,
-  useTenantOverview,
   useTenantWorkspaceOffices,
-  useUpdateTenantMemberRole,
+  useUpdateTenantMemberStatus,
   useUpdateTenantWorkspaceOffice,
 } from "./hooks/tenant-workspace";
 export { createQueryClient } from "./query-client";

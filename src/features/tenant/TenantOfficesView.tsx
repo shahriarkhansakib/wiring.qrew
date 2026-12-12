@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   isApiError,
-  useDeleteTenantWorkspaceOffice,
-  useTenantOverview,
+  useTenantPortalSummary,
   useTenantWorkspaceOffices,
   useUpdateTenantWorkspaceOffice,
 } from "@/api";
+import { useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
   Alert,
@@ -26,20 +26,29 @@ import {
   StatusBadge,
   Toolbar,
 } from "@/components/ui";
-import { TENANT_WORKSPACE_ERROR_CODES, type TenantOfficeDto } from "@/contracts";
+import type { OfficeDto } from "@/contracts";
 import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
-import { EditOfficeModalContent, CreateOfficeModalContent } from "./TenantWorkspaceModals";
+import { CreateOfficeModalContent, EditOfficeModalContent } from "./TenantWorkspaceModals";
 import { TenantNotFoundCard } from "./TenantNotFoundCard";
-import { formatLifecycleLabel } from "./tenant-workspace-utils";
+import { formatIsoDate, formatLifecycleLabel } from "./tenant-workspace-utils";
 import styles from "./TenantOfficesView.module.css";
 
-export function TenantOfficesView({ tenantId }: { tenantId: string }) {
+export function TenantOfficesView({
+  tenantId,
+  tenantSlug,
+}: {
+  tenantId: string;
+  tenantSlug: string;
+}) {
   const router = useRouter();
+  const tenantScope = useMemo(() => ({ type: "tenant" as const, tenantId }), [tenantId]);
+  const canCreateOffice = useCan("office.create", tenantScope).allowed;
+  const canUpdateOffice = useCan("office.update", tenantScope).allowed;
+
   const officesQuery = useTenantWorkspaceOffices(tenantId);
-  const overviewQuery = useTenantOverview(tenantId);
+  const portalQuery = useTenantPortalSummary(tenantSlug);
   const updateOffice = useUpdateTenantWorkspaceOffice(tenantId);
-  const deleteOffice = useDeleteTenantWorkspaceOffice(tenantId);
   const { openModal, closeModal, confirmDialog, showToast } = useUiFeedback();
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -51,12 +60,12 @@ export function TenantOfficesView({ tenantId }: { tenantId: string }) {
     return offices.filter(
       (o) =>
         o.name.toLowerCase().includes(filter) ||
-        o.id.toLowerCase().includes(filter) ||
-        (o.location && o.location.toLowerCase().includes(filter))
+        o.slug.toLowerCase().includes(filter) ||
+        o.id.toLowerCase().includes(filter)
     );
   }, [offices, filter]);
 
-  if (officesQuery.isLoading || overviewQuery.isLoading) {
+  if (officesQuery.isLoading || portalQuery.isLoading) {
     return (
       <Stack direction="vertical" gap="5">
         <PageHeader title="Branch & Facility Offices" />
@@ -67,12 +76,9 @@ export function TenantOfficesView({ tenantId }: { tenantId: string }) {
     );
   }
 
-  const queryError = officesQuery.error ?? overviewQuery.error;
-  if (officesQuery.isError || overviewQuery.isError) {
-    if (
-      isApiError(queryError) &&
-      queryError.code === TENANT_WORKSPACE_ERROR_CODES.tenantNotFound
-    ) {
+  const queryError = officesQuery.error ?? portalQuery.error;
+  if (officesQuery.isError || portalQuery.isError) {
+    if (isApiError(queryError) && queryError.code === "TENANT_NOT_FOUND") {
       return <TenantNotFoundCard tenantId={tenantId} />;
     }
     const isForbidden = isApiError(queryError) && queryError.status === 403;
@@ -94,7 +100,7 @@ export function TenantOfficesView({ tenantId }: { tenantId: string }) {
                 variant="secondary"
                 onClick={() => {
                   void officesQuery.refetch();
-                  void overviewQuery.refetch();
+                  void portalQuery.refetch();
                 }}
               >
                 Retry
@@ -106,11 +112,11 @@ export function TenantOfficesView({ tenantId }: { tenantId: string }) {
     );
   }
 
-  const tenant = overviewQuery.data;
+  const tenant = portalQuery.data;
   if (!tenant) {
     return <TenantNotFoundCard tenantId={tenantId} />;
   }
-  const tenantSlug = tenant.slug as TenantSlug;
+  const brandedTenantSlug = tenant.slug as TenantSlug;
 
   const handleOpenCreate = () => {
     openModal({
@@ -119,47 +125,33 @@ export function TenantOfficesView({ tenantId }: { tenantId: string }) {
     });
   };
 
-  const handleOpenEdit = (office: TenantOfficeDto) => {
+  const handleOpenEdit = (office: OfficeDto) => {
     openModal({
       title: `Edit Office: ${office.name}`,
       content: <EditOfficeModalContent tenantId={tenantId} office={office} onCancel={closeModal} />,
     });
   };
 
-  const handleToggleStatus = (office: TenantOfficeDto) => {
-    const nextStatus = office.lifecycleStatus === "active" ? "suspended" : "active";
-    const nextLabel = formatLifecycleLabel(nextStatus);
+  const handleToggleStatus = (office: OfficeDto) => {
+    const nextStatus = office.status === "active" ? "archived" : "active";
+    const nextLabel = nextStatus === "active" ? "Activate" : "Archive";
     confirmDialog({
-      title: `${nextLabel === "Active" ? "Activate" : "Suspend"} Office`,
-      message: `Change office status to "${nextLabel}"?`,
-      confirmText: nextLabel === "Active" ? "Activate" : "Suspend",
-      confirmClass: nextLabel === "Active" ? "btn-primary" : "btn-danger",
+      title: `${nextLabel} Office`,
+      message:
+        nextStatus === "archived"
+          ? `Archive office "${office.name}"? Archived offices can be reactivated later.`
+          : `Reactivate office "${office.name}"?`,
+      confirmText: nextLabel,
+      confirmClass: nextStatus === "active" ? "btn-primary" : "btn-danger",
       onConfirm: async () => {
         try {
           await updateOffice.mutateAsync({
             officeId: office.id,
-            body: { lifecycleStatus: nextStatus },
+            body: { status: nextStatus },
           });
-          showToast(`Office marked as ${nextLabel}.`, "success");
+          showToast(`Office marked as ${formatLifecycleLabel(nextStatus)}.`, "success");
         } catch (err) {
           showToast(isApiError(err) ? err.message : "Status update failed", "danger");
-        }
-      },
-    });
-  };
-
-  const handleDeleteOffice = (office: TenantOfficeDto) => {
-    confirmDialog({
-      title: "Delete Office Branch",
-      message: `Permanently delete branch office "${office.name}"? All staff assignments for this office will be revoked.`,
-      confirmText: "Delete Office",
-      confirmClass: "btn-danger",
-      onConfirm: async () => {
-        try {
-          await deleteOffice.mutateAsync(office.id);
-          showToast(`Office "${office.name}" deleted.`, "success");
-        } catch (err) {
-          showToast(isApiError(err) ? err.message : "Delete failed", "danger");
         }
       },
     });
@@ -175,7 +167,7 @@ export function TenantOfficesView({ tenantId }: { tenantId: string }) {
       showDoNotAskAgain: true,
       doNotAskAgainKey: "qrew_skip_confirm_switch_office_admin",
       onConfirm: () => {
-        router.push(routes.officeAdmin(tenantSlug, officeSlug, "overview"));
+        router.push(routes.officeAdmin(brandedTenantSlug, officeSlug, "overview"));
       },
     });
   };
@@ -185,14 +177,16 @@ export function TenantOfficesView({ tenantId }: { tenantId: string }) {
       <PageHeader
         title="Branch & Facility Offices"
         actions={
-          <Button
-            id="btn-create-office"
-            variant="primary"
-            leftIcon={<QrewIcon name="plus" />}
-            onClick={handleOpenCreate}
-          >
-            Create Office
-          </Button>
+          canCreateOffice ? (
+            <Button
+              id="btn-create-office"
+              variant="primary"
+              leftIcon={<QrewIcon name="plus" />}
+              onClick={handleOpenCreate}
+            >
+              Create Office
+            </Button>
+          ) : undefined
         }
       />
 
@@ -205,7 +199,7 @@ export function TenantOfficesView({ tenantId }: { tenantId: string }) {
                 <Input
                   id="tree-search-input"
                   leftIcon={<QrewIcon name="search" />}
-                  placeholder="Search offices, IDs, or locations..."
+                  placeholder="Search offices, slugs, or IDs..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
@@ -228,28 +222,73 @@ export function TenantOfficesView({ tenantId }: { tenantId: string }) {
                     : "No offices created yet under this organization."
                 }
                 action={
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    leftIcon={<QrewIcon name="plus" />}
-                    onClick={handleOpenCreate}
-                  >
-                    Create Office
-                  </Button>
+                  canCreateOffice ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      leftIcon={<QrewIcon name="plus" />}
+                      onClick={handleOpenCreate}
+                    >
+                      Create Office
+                    </Button>
+                  ) : undefined
                 }
               />
             ) : (
               <Stack direction="vertical" gap="2-5">
                 <div className={styles.listHeader}>
                   <div>Office</div>
-                  <div>Location</div>
-                  <div>Staff</div>
+                  <div>Slug</div>
+                  <div>Created</div>
                   <div>Status</div>
                   <div className={styles.headerActions}>Actions</div>
                 </div>
 
                 {filteredOffices.map((off) => {
                   const officeSlug = off.slug as OfficeSlug;
+                  const menuItems = [
+                    {
+                      id: "open-hub",
+                      label: "Open Branch Hub",
+                      icon: <QrewIcon name="building" />,
+                      onSelect: () =>
+                        router.push(routes.office(brandedTenantSlug, officeSlug, "overview")),
+                    },
+                    {
+                      id: "office-admin",
+                      label: "Office Admin",
+                      icon: <QrewIcon name="shield" />,
+                      onSelect: () => handleSwitchToOfficeAdmin(officeSlug),
+                    },
+                    {
+                      id: "configure",
+                      label: "Configure Facility Specs",
+                      icon: <QrewIcon name="settings" />,
+                      onSelect: () =>
+                        router.push(routes.officeConfig(brandedTenantSlug, officeSlug, "overview")),
+                    },
+                    ...(canUpdateOffice
+                      ? [
+                          {
+                            id: "edit",
+                            label: "Edit Office Details",
+                            icon: <QrewIcon name="edit" />,
+                            onSelect: () => handleOpenEdit(off),
+                          },
+                        ]
+                      : []),
+                    ...(canCreateOffice
+                      ? [
+                          {
+                            id: "toggle-status",
+                            label: off.status === "active" ? "Archive Office" : "Activate Office",
+                            icon: <QrewIcon name="power" />,
+                            onSelect: () => handleToggleStatus(off),
+                          },
+                        ]
+                      : []),
+                  ];
+
                   return (
                     <div className={styles.officeRow} key={off.id}>
                       <div className={styles.colIdentity}>
@@ -258,7 +297,7 @@ export function TenantOfficesView({ tenantId }: { tenantId: string }) {
                         </div>
                         <div className={styles.titleWrap}>
                           <Link
-                            href={routes.office(tenantSlug, officeSlug, "overview")}
+                            href={routes.office(brandedTenantSlug, officeSlug, "overview")}
                             className={styles.officeNameLink}
                             title="Open Branch Facility Workspace"
                           >
@@ -271,41 +310,30 @@ export function TenantOfficesView({ tenantId }: { tenantId: string }) {
                       </div>
 
                       <div className={styles.colMeta}>
-                        <span className={styles.metaIcon}>
-                          <QrewIcon name="mapPin" />
-                        </span>
-                        <span
-                          className={styles.metaText}
-                          title={off.location || "Location Not Specified"}
-                        >
-                          {off.location || "Location Not Specified"}
-                        </span>
+                        <span className={styles.metaText}>{off.slug}</span>
                       </div>
 
                       <div className={styles.colMeta}>
-                        <span className={styles.metaIcon}>
-                          <QrewIcon name="users" />
-                        </span>
-                        <span>
-                          {off.staffCount} staff member{off.staffCount === 1 ? "" : "s"}
-                        </span>
+                        <span>{formatIsoDate(off.createdAt)}</span>
                       </div>
 
                       <div className={styles.colStatus}>
-                        <StatusBadge status={formatLifecycleLabel(off.lifecycleStatus)} />
+                        <StatusBadge status={formatLifecycleLabel(off.status)} />
                       </div>
 
                       <div className={styles.colActions}>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          iconOnly
-                          title="Edit Office Details"
-                          aria-label={`Edit ${off.name}`}
-                          onClick={() => handleOpenEdit(off)}
-                        >
-                          <QrewIcon name="edit" />
-                        </Button>
+                        {canUpdateOffice ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            iconOnly
+                            title="Edit Office Details"
+                            aria-label={`Edit ${off.name}`}
+                            onClick={() => handleOpenEdit(off)}
+                          >
+                            <QrewIcon name="edit" />
+                          </Button>
+                        ) : null}
 
                         <DropdownMenu
                           align="right"
@@ -320,51 +348,7 @@ export function TenantOfficesView({ tenantId }: { tenantId: string }) {
                               <QrewIcon name="moreHorizontal" />
                             </Button>
                           }
-                          items={[
-                            {
-                              id: "open-hub",
-                              label: "Open Branch Hub",
-                              icon: <QrewIcon name="building" />,
-                              onSelect: () =>
-                                router.push(routes.office(tenantSlug, officeSlug, "overview")),
-                            },
-                            {
-                              id: "office-admin",
-                              label: "Office Admin",
-                              icon: <QrewIcon name="shield" />,
-                              onSelect: () => handleSwitchToOfficeAdmin(officeSlug),
-                            },
-                            {
-                              id: "configure",
-                              label: "Configure Facility Specs",
-                              icon: <QrewIcon name="settings" />,
-                              onSelect: () =>
-                                router.push(routes.officeConfig(tenantSlug, officeSlug, "overview")),
-                            },
-                            {
-                              id: "edit",
-                              label: "Edit Office Details",
-                              icon: <QrewIcon name="edit" />,
-                              onSelect: () => handleOpenEdit(off),
-                            },
-                            {
-                              id: "toggle-status",
-                              label:
-                                off.lifecycleStatus === "active"
-                                  ? "Suspend Office"
-                                  : "Activate Office",
-                              icon: <QrewIcon name="power" />,
-                              onSelect: () => handleToggleStatus(off),
-                            },
-                            { type: "separator", id: "sep-delete" },
-                            {
-                              id: "delete",
-                              label: "Delete Office Branch",
-                              icon: <QrewIcon name="trash" />,
-                              danger: true,
-                              onSelect: () => handleDeleteOffice(off),
-                            },
-                          ]}
+                          items={menuItems}
                         />
                       </div>
                     </div>

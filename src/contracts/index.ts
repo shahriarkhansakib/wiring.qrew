@@ -17,7 +17,15 @@ export * from "./proposed/platform-tenants";
 export * from "./proposed/platform-access";
 export * from "./proposed/platform-settings";
 export * from "./proposed/permission-keys";
-export * from "./proposed/currency";
+export {
+  CURRENCY_CODES,
+  CURRENCY_MINOR_UNITS,
+  CurrencyCodeSchema,
+  isCurrencyCode,
+  MAX_MINOR_AMOUNT,
+  MinorAmountSchema,
+  type CurrencyCode,
+} from "./proposed/currency";
 export * from "./proposed/subscription-plans";
 export * from "./proposed/office-common";
 export * from "./proposed/office-files";
@@ -34,4 +42,3 @@ export * from "./proposed/member";
 export * from "./proposed/landing";
 export * from "./proposed/profile";
 export * from "./proposed/tenant-settings";
-export * from "./proposed/tenant-workspace";

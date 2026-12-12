@@ -1,300 +1,378 @@
 import { HttpResponse, http } from "msw";
 import {
-  AddTenantMemberRequestSchema,
-  TENANT_WORKSPACE_ERROR_CODES as CODES,
-  UpdateTenantMemberRequestSchema,
+  CreateInvitationRequestSchema,
+  UpdateMemberStatusRequestSchema,
   UuidV7Schema,
-  type TenantAssignableRoleDto,
-  type TenantMembersDirectoryDto,
+  type MembershipStatus,
+  type OfficeAssignmentDto,
+  type TenantInvitationDto,
+  type TenantMemberDto,
 } from "@/contracts";
 import type { DataStore } from "@/lib/data-store";
+import { uuidV7 } from "@/lib/uuid-v7";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
-import { toTenantMemberDto } from "../mappers";
-import { toAttachedRoleDto } from "../office-role-mappers";
+import { toIsoTimestamp } from "../mappers";
+import {
+  buildMemberCustomRoles,
+  buildOfficeAssignmentDto,
+  isActiveTenantAdminMember,
+} from "../office-role-mappers";
 import { parseJsonBody } from "../office-state";
 
-function parseUuidParam(rawValue: unknown, field: "tenantId" | "userId", label: string) {
+/** Per-DataStore in-memory invitation list (test-isolated). */
+const storeInvitations = new WeakMap<DataStore, Map<string, TenantInvitationDto[]>>();
+
+function getTenantInvitations(db: DataStore, tenantId: string): TenantInvitationDto[] {
+  let byTenant = storeInvitations.get(db);
+  if (!byTenant) {
+    byTenant = new Map();
+    storeInvitations.set(db, byTenant);
+  }
+  let list = byTenant.get(tenantId);
+  if (!list) {
+    list = [];
+    byTenant.set(tenantId, list);
+  }
+  return list;
+}
+
+function parseUuidParam(rawValue: unknown, field: "tenantId" | "membershipId" | "invitationId", label: string) {
   const parsed = UuidV7Schema.safeParse(rawValue);
   if (!parsed.success) {
-    return {
-      ok: false as const,
-      response: errorResponse(422, CODES.validationError, `Invalid ${label}`, [
-        { field, message: `Expected a UUIDv7 ${label}` },
-      ]),
-    };
+    return { ok: false as const, response: errorResponse(422, "VALIDATION_ERROR", `Invalid ${label}`, [{ field, message: `Expected a UUIDv7 ${label}` }]) };
   }
   return { ok: true as const, value: parsed.data };
 }
 
-function buildAssignableRoles(db: DataStore, tenantId: string): TenantAssignableRoleDto[] {
-  const studioRoles = db.getTenantStudioRoles(tenantId);
-  const colorByName = new Map(studioRoles.map((r) => [r.name.toLowerCase(), r.color] as const));
-  return db.getAssignableTenantRoles(tenantId).map((role) => {
-    const resolvedColor = role.color ?? colorByName.get(role.name.toLowerCase()) ?? null;
-    return {
-      name: role.name,
-      color: resolvedColor && /^#[0-9a-f]{6}$/i.test(resolvedColor) ? resolvedColor : null,
-      isCustom: role.isCustom,
-      scopeType: role.scopeType === "office" ? "office" : "tenant",
-    };
-  });
+function resolveTenantByParam(rawTenantId: unknown) {
+  const parsedId = parseUuidParam(rawTenantId, "tenantId", "tenant id");
+  if (!parsedId.ok) return parsedId;
+  const db = getMockDb();
+  const tenant = db.getTenantById(parsedId.value);
+  if (!tenant) return { ok: false as const, response: errorResponse(404, "TENANT_NOT_FOUND", "Tenant not found") };
+  return { ok: true as const, db, tenant };
 }
 
-function isActiveTenantAdmin(member: { tenantRole: string; status?: string | null }): boolean {
-  return (
-    member.tenantRole.trim().toLowerCase() === "tenant admin" &&
-    (member.status ?? "Active").trim().toLowerCase() === "active"
-  );
+function toMembershipStatus(raw: string | undefined | null): MembershipStatus {
+  const lower = (raw ?? "Active").trim().toLowerCase();
+  if (lower === "suspended") return "suspended";
+  if (lower === "revoked") return "revoked";
+  return "active";
 }
 
-function countActiveTenantAdmins(db: DataStore, tenantId: string): number {
-  return db.getTenantMembers(tenantId).filter(isActiveTenantAdmin).length;
+function countActiveOwnersOrAdmins(db: DataStore, tenantId: string): number {
+  return db.getTenantMembers(tenantId).filter(isActiveTenantAdminMember).length;
 }
 
 /**
- * Tenant Members (`GET/POST /tenants/{tenantId}/members`, `PATCH/DELETE /tenants/{tenantId}/members/{userId}`).
- * Permissions are documented in `src/contracts/registry/tenant.ts` and not enforced in mock mode (#3).
+ * Tenant Members & Invitations (Qrew endpoints):
+ * - `GET /api/v1/tenants/{tenantId}/members` -> `TenantMemberDto[]`
+ * - `GET/POST /api/v1/tenants/{tenantId}/invitations`
+ * - `DELETE /api/v1/tenants/{tenantId}/invitations/{invitationId}`
+ * - `PATCH /api/v1/tenants/{tenantId}/members/{membershipId}/status`
+ * - `DELETE /api/v1/tenants/{tenantId}/members/{membershipId}`
  */
 export const tenantMemberHandlers = [
   http.get("*/api/v1/tenants/:tenantId/members", ({ params }) => {
-    const parsedId = parseUuidParam(params.tenantId, "tenantId", "tenant id");
-    if (!parsedId.ok) return parsedId.response;
+    const resolved = resolveTenantByParam(params.tenantId);
+    if (!resolved.ok) return resolved.response;
+    const { db, tenant } = resolved;
 
-    const db = getMockDb();
-    const tenant = db.getTenantById(parsedId.value);
-    if (!tenant) {
-      return errorResponse(404, CODES.tenantNotFound, "Tenant not found");
+    if (currentMockControls().empty) {
+      return HttpResponse.json([] satisfies TenantMemberDto[]);
     }
 
     const studioRoles = db.getTenantStudioRoles(tenant.id);
-    const roleById = new Map(studioRoles.map((r) => [r.id, r] as const));
-    const roleByName = new Map(studioRoles.map((r) => [r.name.trim().toLowerCase(), r] as const));
-    const members = currentMockControls().empty
-      ? []
-      : db.getTenantMembers(tenant.id).map((m) => {
-          const base = toTenantMemberDto(m, db.data.users);
-          const matchedRole = roleByName.get(m.tenantRole.trim().toLowerCase());
-          const customRoles = (m.customRoleIds ?? [])
-            .map((id) => roleById.get(id))
-            .filter((r): r is NonNullable<typeof r> => Boolean(r && !r.isSystem))
-            .map(toAttachedRoleDto);
-          return {
-            ...base,
-            ...(matchedRole ? { roleId: matchedRole.id, roleKey: matchedRole.key } : {}),
-            customRoles,
-          };
-        });
-    const existingIds = new Set(db.getTenantMembers(tenant.id).map((m) => m.userId));
-    const candidateUsers = db
-      .getPlatformUsers()
-      .filter((u) => !existingIds.has(u.id))
-      .map((u) => ({
-        id: u.id,
-        name: u.name,
-        email: u.email,
-        platformRole: u.platformRole,
-      }));
+    const tenantRoles = studioRoles.filter((r) => r.scopeType === "tenant");
+    const roleByName = new Map(tenantRoles.map((r) => [r.name.trim().toLowerCase(), r] as const));
+    const roleByKey = new Map(tenantRoles.map((r) => [r.key.trim().toLowerCase(), r] as const));
+    const tenantOffices = db.getOfficesByTenant(tenant.id);
+    const tenantMembers = db.data.tenantMembers.filter((m) => m.tenantId === tenant.id);
 
-    const body: TenantMembersDirectoryDto = {
-      members,
-      assignableRoles: buildAssignableRoles(db, tenant.id),
-      candidateUsers,
+    const officeAssignmentsByUserId = new Map<string, OfficeAssignmentDto[]>();
+    for (const office of tenantOffices) {
+      const officeRoles = db.getOfficeRoles(office.id);
+      for (const staff of db.getOfficeStaff(office.id)) {
+        const dto = buildOfficeAssignmentDto(db, office, staff, officeRoles, tenantMembers);
+        const list = officeAssignmentsByUserId.get(staff.userId) ?? [];
+        list.push(dto);
+        officeAssignmentsByUserId.set(staff.userId, list);
+      }
+    }
+
+    const members: TenantMemberDto[] = db.getTenantMembers(tenant.id).map((m) => {
+      const normalizedRole = m.tenantRole.trim().toLowerCase();
+      const matchedRole =
+        roleByName.get(normalizedRole) ??
+        roleByKey.get(normalizedRole) ??
+        (normalizedRole === "tenant admin" ? roleByKey.get("tenant_owner") : undefined) ??
+        (normalizedRole === "tenant owner" ? roleByKey.get("tenant_admin") : undefined);
+      const fallbackRoleId = matchedRole?.id ?? m.id;
+      const fallbackRoleKey =
+        matchedRole?.key ?? m.tenantRole.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_");
+      const fallbackRoleName = matchedRole?.name ?? m.tenantRole;
+      const isOwner =
+        fallbackRoleKey === "tenant_owner" ||
+        tenant.ownerEmail.toLowerCase() === m.user.email.toLowerCase();
+
+      return {
+        id: m.id,
+        tenantId: m.tenantId,
+        userId: m.userId,
+        accountType: isOwner ? "universal" : "tenant_local",
+        email: m.user.email,
+        name: m.user.name,
+        roleId: fallbackRoleId,
+        roleKey: fallbackRoleKey,
+        roleName: fallbackRoleName,
+        customRoles: buildMemberCustomRoles(db, tenant.id, m.customRoleIds),
+        status: toMembershipStatus(m.status),
+        officeAssignments: officeAssignmentsByUserId.get(m.userId) ?? [],
+        createdAt: toIsoTimestamp(m.joinedAt),
+      };
+    });
+
+    return HttpResponse.json(members);
+  }),
+
+  http.get("*/api/v1/tenants/:tenantId/invitations", ({ params }) => {
+    const resolved = resolveTenantByParam(params.tenantId);
+    if (!resolved.ok) return resolved.response;
+    const { db, tenant } = resolved;
+
+    if (currentMockControls().empty) {
+      return HttpResponse.json([] satisfies TenantInvitationDto[]);
+    }
+
+    return HttpResponse.json(getTenantInvitations(db, tenant.id));
+  }),
+
+  http.post("*/api/v1/tenants/:tenantId/invitations", async ({ params, request }) => {
+    const resolved = resolveTenantByParam(params.tenantId);
+    if (!resolved.ok) return resolved.response;
+    const { db, tenant } = resolved;
+
+    if (tenant.status.toLowerCase() === "suspended") {
+      return errorResponse(
+        409,
+        "TENANT_ARCHIVED",
+        "Suspended tenants cannot invite new members."
+      );
+    }
+
+    const json = await parseJsonBody(request);
+    if ("response" in json) return json.response;
+
+    const parsedBody = CreateInvitationRequestSchema.safeParse(json.body);
+    if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
+
+    const { email, roleId, officeId, officeRoleId } = parsedBody.data;
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const existingMember = db
+      .getTenantMembers(tenant.id)
+      .find((m) => m.user.email.trim().toLowerCase() === normalizedEmail);
+    if (existingMember) {
+      return errorResponse(
+        409,
+        "MEMBER_ALREADY_EXISTS",
+        `${email} is already a member of this tenant.`
+      );
+    }
+
+    const invitations = getTenantInvitations(db, tenant.id);
+    if (
+      invitations.some(
+        (inv) => inv.status === "pending" && inv.email.trim().toLowerCase() === normalizedEmail
+      )
+    ) {
+      return errorResponse(
+        409,
+        "INVITATION_ALREADY_PENDING",
+        `A pending invitation already exists for ${email}.`
+      );
+    }
+
+    const tenantRole = db
+      .getTenantStudioRoles(tenant.id)
+      .find((r) => r.id === roleId && r.scopeType === "tenant");
+    if (!tenantRole) {
+      return errorResponse(404, "ROLE_NOT_FOUND", "Tenant role not found");
+    }
+
+    let officeName: string | null = null;
+    let resolvedOfficeRoleKey: string | null = null;
+    if (officeId) {
+      const office = db.getOfficesByTenant(tenant.id).find((o) => o.id === officeId);
+      if (!office) {
+        return errorResponse(404, "OFFICE_NOT_FOUND", "Office not found");
+      }
+      officeName = office.name;
+      if (officeRoleId) {
+        const officeRole = db.getOfficeRoles(office.id).find((r) => r.id === officeRoleId);
+        if (!officeRole) {
+          return errorResponse(404, "ROLE_NOT_FOUND", "Office role not found");
+        }
+        resolvedOfficeRoleKey =
+          officeRole.key ?? officeRole.name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+      }
+    }
+
+    const now = new Date();
+    const expires = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const created: TenantInvitationDto = {
+      id: uuidV7(),
+      tenantId: tenant.id,
+      email: email.trim(),
+      roleId: tenantRole.id,
+      roleKey: tenantRole.key,
+      roleName: tenantRole.name,
+      officeId: officeId ?? null,
+      officeName,
+      officeRoleId: officeRoleId ?? null,
+      officeRoleKey: resolvedOfficeRoleKey,
+      status: "pending",
+      expiresAt: expires.toISOString(),
+      acceptedAt: null,
+      revokedAt: null,
+      createdAt: now.toISOString(),
     };
 
-    return HttpResponse.json(body);
-  }),
-
-  http.post("*/api/v1/tenants/:tenantId/members", async ({ params, request }) => {
-    const parsedId = parseUuidParam(params.tenantId, "tenantId", "tenant id");
-    if (!parsedId.ok) return parsedId.response;
-
-    const db = getMockDb();
-    const tenant = db.getTenantById(parsedId.value);
-    if (!tenant) {
-      return errorResponse(404, CODES.tenantNotFound, "Tenant not found");
-    }
-
-    if (tenant.status.toLowerCase() === "suspended") {
-      return errorResponse(
-        409,
-        CODES.tenantArchived,
-        "Suspended tenants cannot add or invite new members."
-      );
-    }
-
-    const json = await parseJsonBody(request);
-    if ("response" in json) return json.response;
-
-    const parsedBody = AddTenantMemberRequestSchema.safeParse(json.body);
-    if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
-
-    const { userId, name, email, tenantRole } = parsedBody.data;
-    const assignableRoles = buildAssignableRoles(db, tenant.id);
-    const matchedRole = assignableRoles.find(
-      (r) => r.name.toLowerCase() === tenantRole.trim().toLowerCase()
-    );
-    if (!matchedRole) {
-      return errorResponse(422, CODES.validationError, `Unknown tenant role "${tenantRole}"`, [
-        { field: "tenantRole", message: "Select a valid assignable tenant role" },
-      ]);
-    }
-
-    let targetUser = userId ? db.data.users.find((u) => u.id === userId) : undefined;
-    if (userId && !targetUser) {
-      return errorResponse(404, CODES.userNotFound, "Selected platform user not found");
-    }
-    if (!targetUser && email) {
-      targetUser = db.data.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
-    }
-
-    if (
-      targetUser &&
-      db.getTenantMembers(tenant.id).some((m) => m.userId === targetUser.id)
-    ) {
-      return errorResponse(
-        409,
-        CODES.memberAlreadyExists,
-        `"${targetUser.name}" is already a member of this tenant.`
-      );
-    }
-
-    if (targetUser?.platformRole === "Platform Owner" && matchedRole.name === "Tenant Admin") {
-      return errorResponse(
-        409,
-        CODES.platformOwnerRestricted,
-        `"${targetUser.name}" is a Platform Owner. A Platform Owner cannot be assigned the Tenant Admin role.`,
-        [{ field: "tenantRole", message: "Platform Owners cannot be assigned the Tenant Admin role." }]
-      );
-    }
-
-    const created = db.addTenantMember(tenant.id, {
-      userId: targetUser?.id ?? userId,
-      name,
-      email,
-      tenantRole: matchedRole.name,
-    });
+    invitations.unshift(created);
     notifyMockDbChanged();
-
-    return HttpResponse.json(toTenantMemberDto(created, db.data.users), { status: 201 });
+    return HttpResponse.json(created, { status: 201 });
   }),
 
-  http.patch("*/api/v1/tenants/:tenantId/members/:userId", async ({ params, request }) => {
-    const parsedTenant = parseUuidParam(params.tenantId, "tenantId", "tenant id");
-    if (!parsedTenant.ok) return parsedTenant.response;
-    const parsedUser = parseUuidParam(params.userId, "userId", "user id");
-    if (!parsedUser.ok) return parsedUser.response;
+  http.delete(
+    "*/api/v1/tenants/:tenantId/invitations/:invitationId",
+    ({ params }) => {
+      const resolved = resolveTenantByParam(params.tenantId);
+      if (!resolved.ok) return resolved.response;
+      const { db, tenant } = resolved;
+      const parsedInv = parseUuidParam(params.invitationId, "invitationId", "invitation id");
+      if (!parsedInv.ok) return parsedInv.response;
 
-    const db = getMockDb();
-    const tenant = db.getTenantById(parsedTenant.value);
-    if (!tenant) {
-      return errorResponse(404, CODES.tenantNotFound, "Tenant not found");
+      const invitations = getTenantInvitations(db, tenant.id);
+      const index = invitations.findIndex((inv) => inv.id === parsedInv.value);
+      if (index === -1) {
+        return errorResponse(404, "INVITATION_NOT_FOUND", "Invitation not found");
+      }
+
+      const existing = invitations[index];
+      if (existing.status !== "pending") {
+        return errorResponse(
+          409,
+          "INVITATION_NOT_PENDING",
+          `Cannot revoke an invitation with status "${existing.status}".`
+        );
+      }
+
+      invitations[index] = {
+        ...existing,
+        status: "revoked",
+        revokedAt: new Date().toISOString(),
+      };
+      notifyMockDbChanged();
+      return HttpResponse.json({ id: existing.id, status: "revoked" as const });
     }
+  ),
 
-    if (tenant.status.toLowerCase() === "suspended") {
-      return errorResponse(
-        409,
-        CODES.tenantArchived,
-        "Suspended tenants cannot modify member roles."
+  http.patch(
+    "*/api/v1/tenants/:tenantId/members/:membershipId/status",
+    async ({ params, request }) => {
+      const resolved = resolveTenantByParam(params.tenantId);
+      if (!resolved.ok) return resolved.response;
+      const { db, tenant } = resolved;
+      const parsedMember = parseUuidParam(params.membershipId, "membershipId", "membership id");
+      if (!parsedMember.ok) return parsedMember.response;
+
+      if (tenant.status.toLowerCase() === "suspended") {
+        return errorResponse(
+          409,
+          "TENANT_ARCHIVED",
+          "Suspended tenants cannot modify member statuses."
+        );
+      }
+
+      const existingMember = db.data.tenantMembers.find(
+        (m) => m.tenantId === tenant.id && m.id === parsedMember.value
       );
+      if (!existingMember) {
+        return errorResponse(404, "MEMBER_NOT_FOUND", "Tenant membership not found");
+      }
+
+      const json = await parseJsonBody(request);
+      if ("response" in json) return json.response;
+
+      const parsedBody = UpdateMemberStatusRequestSchema.safeParse(json.body);
+      if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
+
+      const nextStatus = parsedBody.data.status;
+      if (
+        nextStatus !== "active" &&
+        isActiveTenantAdminMember(existingMember) &&
+        countActiveOwnersOrAdmins(db, tenant.id) <= 1
+      ) {
+        return errorResponse(
+          409,
+          "LAST_TENANT_ADMIN",
+          "Cannot suspend or revoke the last active Tenant Owner. Transfer ownership or assign another owner first."
+        );
+      }
+
+      existingMember.status =
+        nextStatus === "suspended" ? "Suspended" : nextStatus === "revoked" ? "Revoked" : "Active";
+      notifyMockDbChanged();
+      return HttpResponse.json({ id: existingMember.id, status: nextStatus });
     }
+  ),
 
-    const existingMember = db
-      .getTenantMembers(tenant.id)
-      .find((m) => m.userId === parsedUser.value);
-    if (!existingMember) {
-      return errorResponse(404, CODES.memberNotFound, "Tenant membership not found");
-    }
+  http.delete(
+    "*/api/v1/tenants/:tenantId/members/:membershipId",
+    ({ params }) => {
+      const resolved = resolveTenantByParam(params.tenantId);
+      if (!resolved.ok) return resolved.response;
+      const { db, tenant } = resolved;
+      const parsedMember = parseUuidParam(params.membershipId, "membershipId", "membership id");
+      if (!parsedMember.ok) return parsedMember.response;
 
-    const json = await parseJsonBody(request);
-    if ("response" in json) return json.response;
+      if (tenant.status.toLowerCase() === "suspended") {
+        return errorResponse(
+          409,
+          "TENANT_ARCHIVED",
+          "Suspended tenants cannot remove members."
+        );
+      }
 
-    const parsedBody = UpdateTenantMemberRequestSchema.safeParse(json.body);
-    if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
-
-    const assignableRoles = buildAssignableRoles(db, tenant.id);
-    const matchedRole = assignableRoles.find(
-      (r) => r.name.toLowerCase() === parsedBody.data.tenantRole.trim().toLowerCase()
-    );
-    if (!matchedRole) {
-      return errorResponse(
-        422,
-        CODES.validationError,
-        `Unknown tenant role "${parsedBody.data.tenantRole}"`,
-        [{ field: "tenantRole", message: "Select a valid assignable tenant role" }]
+      const existingMember = db.data.tenantMembers.find(
+        (m) => m.tenantId === tenant.id && m.id === parsedMember.value
       );
+      if (!existingMember) {
+        return errorResponse(404, "MEMBER_NOT_FOUND", "Tenant membership not found");
+      }
+
+      if (
+        isActiveTenantAdminMember(existingMember) &&
+        countActiveOwnersOrAdmins(db, tenant.id) <= 1
+      ) {
+        return errorResponse(
+          409,
+          "LAST_TENANT_ADMIN",
+          "Cannot remove the last active Tenant Owner. Transfer ownership first."
+        );
+      }
+
+      const user = db.data.users.find((u) => u.id === existingMember.userId);
+      db.removeTenantMember(tenant.id, existingMember.userId);
+      notifyMockDbChanged();
+
+      return HttpResponse.json({
+        id: existingMember.id,
+        email: user?.email ?? "member@qrew.demo",
+        deleted: true as const,
+      });
     }
-
-    if (
-      isActiveTenantAdmin(existingMember) &&
-      matchedRole.name.toLowerCase() !== "tenant admin" &&
-      countActiveTenantAdmins(db, tenant.id) <= 1
-    ) {
-      return errorResponse(
-        409,
-        CODES.lastTenantAdmin,
-        "Cannot demote the last active Tenant Admin. Assign another Tenant Admin first.",
-        [{ field: "tenantRole", message: "At least one active Tenant Admin is required." }]
-      );
-    }
-
-    const user = db.data.users.find((u) => u.id === parsedUser.value);
-    if (user?.platformRole === "Platform Owner" && matchedRole.name === "Tenant Admin") {
-      return errorResponse(
-        409,
-        CODES.platformOwnerRestricted,
-        `"${user.name}" is a Platform Owner and cannot hold the Tenant Admin role.`,
-        [{ field: "tenantRole", message: "Platform Owners cannot be assigned the Tenant Admin role." }]
-      );
-    }
-
-    db.updateTenantMemberRole(tenant.id, parsedUser.value, matchedRole.name);
-    notifyMockDbChanged();
-
-    const updated = db
-      .getTenantMembers(tenant.id)
-      .find((m) => m.userId === parsedUser.value)!;
-    return HttpResponse.json(toTenantMemberDto(updated, db.data.users));
-  }),
-
-  http.delete("*/api/v1/tenants/:tenantId/members/:userId", ({ params }) => {
-    const parsedTenant = parseUuidParam(params.tenantId, "tenantId", "tenant id");
-    if (!parsedTenant.ok) return parsedTenant.response;
-    const parsedUser = parseUuidParam(params.userId, "userId", "user id");
-    if (!parsedUser.ok) return parsedUser.response;
-
-    const db = getMockDb();
-    const tenant = db.getTenantById(parsedTenant.value);
-    if (!tenant) {
-      return errorResponse(404, CODES.tenantNotFound, "Tenant not found");
-    }
-
-    if (tenant.status.toLowerCase() === "suspended") {
-      return errorResponse(
-        409,
-        CODES.tenantArchived,
-        "Suspended tenants cannot remove members."
-      );
-    }
-
-    const existingMember = db
-      .getTenantMembers(tenant.id)
-      .find((m) => m.userId === parsedUser.value);
-    if (!existingMember) {
-      return errorResponse(404, CODES.memberNotFound, "Tenant membership not found");
-    }
-
-    if (isActiveTenantAdmin(existingMember) && countActiveTenantAdmins(db, tenant.id) <= 1) {
-      return errorResponse(
-        409,
-        CODES.lastTenantAdmin,
-        "Cannot remove the last active Tenant Admin. Assign another Tenant Admin first."
-      );
-    }
-
-    db.removeTenantMember(tenant.id, parsedUser.value);
-    notifyMockDbChanged();
-    return new HttpResponse(null, { status: 204 });
-  }),
+  ),
 ];

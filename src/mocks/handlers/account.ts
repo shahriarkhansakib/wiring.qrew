@@ -5,14 +5,14 @@ import {
   AuditLogQuerySchema,
   CreateTenantRequestSchema,
   TenantPortalSlugParamsSchema,
-  type AccountTenantListResponse,
   type SessionResponseDto,
   type TenantAuditLogListResponse,
+  type TenantWithRoleDto,
 } from "@/contracts";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
-import { toAccountTenantItem, toAuditLogDto, toTenantPortalSummary } from "../mappers";
+import { toAuditLogDto, toTenantPortalSummary, toTenantWithRoleDto } from "../mappers";
 
 function readMockMfaFlag(email: string): boolean {
   if (typeof window === "undefined") return false;
@@ -69,13 +69,13 @@ export const accountHandlers = [
 
   http.get("*/api/v1/tenants", () => {
     if (currentMockControls().empty) {
-      return HttpResponse.json([] satisfies AccountTenantListResponse);
+      return HttpResponse.json([] satisfies TenantWithRoleDto[]);
     }
     const db = getMockDb();
     const holder = db.getAccountHolderUser();
-    const body: AccountTenantListResponse = db
+    const body: TenantWithRoleDto[] = db
       .getTenantsForAccount(holder.id, holder.email)
-      .map((tenant) => toAccountTenantItem(tenant, holder, db.data.tenantMembers));
+      .map((tenant) => toTenantWithRoleDto(tenant, holder, db.data.tenantMembers));
     return HttpResponse.json(body);
   }),
 
@@ -115,7 +115,7 @@ export const accountHandlers = [
       officeCount: 0,
       memberCount: 1,
     };
-    return HttpResponse.json(toAccountTenantItem(withCounts, holder, db.data.tenantMembers), {
+    return HttpResponse.json(toTenantWithRoleDto(withCounts, holder, db.data.tenantMembers), {
       status: 201,
     });
   }),

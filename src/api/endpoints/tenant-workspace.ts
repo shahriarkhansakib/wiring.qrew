@@ -1,105 +1,113 @@
+import { z } from "zod";
 import {
+  MembershipStatusSchema,
+  OfficeDtoSchema,
+  TenantInvitationDtoSchema,
   TenantMemberDtoSchema,
-  TenantMembersDirectoryDtoSchema,
-  TenantOfficeDtoSchema,
-  TenantOfficeListResponseSchema,
-  TenantOverviewDtoSchema,
-  type AddTenantMemberRequest,
-  type CreateTenantOfficeRequest,
+  UuidV7Schema,
+  type CreateInvitationRequest,
+  type CreateOfficeRequest,
+  type OfficeDto,
+  type TenantInvitationDto,
   type TenantMemberDto,
-  type TenantMembersDirectoryDto,
-  type TenantOfficeDto,
-  type TenantOfficeListResponse,
-  type TenantOverviewDto,
-  type UpdateTenantMemberRequest,
-  type UpdateTenantOfficeRequest,
+  type UpdateMemberStatusRequest,
+  type UpdateOfficeRequest,
 } from "@/contracts";
 import { apiFetch } from "../client";
 
+const OfficeListSchema = z.array(OfficeDtoSchema);
+const TenantMemberListSchema = z.array(TenantMemberDtoSchema);
+const TenantInvitationListSchema = z.array(TenantInvitationDtoSchema);
+const RevokeInvitationResponseSchema = z.object({
+  id: UuidV7Schema,
+  status: z.literal("revoked"),
+});
+const UpdateMemberStatusResponseSchema = z.object({
+  id: UuidV7Schema,
+  status: MembershipStatusSchema,
+});
+const DeleteMemberResponseSchema = z.object({
+  id: UuidV7Schema,
+  email: z.string().email(),
+  deleted: z.literal(true),
+});
+
 export const tenantWorkspaceApi = {
-  getOverview(tenantId: string, signal?: AbortSignal): Promise<TenantOverviewDto> {
-    return apiFetch(`/tenants/${encodeURIComponent(tenantId)}/overview`, {
-      schema: TenantOverviewDtoSchema,
-      signal,
-    });
-  },
-
-  listOffices(tenantId: string, signal?: AbortSignal): Promise<TenantOfficeListResponse> {
+  listOffices(tenantId: string, signal?: AbortSignal): Promise<OfficeDto[]> {
     return apiFetch(`/tenants/${encodeURIComponent(tenantId)}/offices`, {
-      schema: TenantOfficeListResponseSchema,
+      schema: OfficeListSchema,
       signal,
     });
   },
 
-  createOffice(tenantId: string, body: CreateTenantOfficeRequest): Promise<TenantOfficeDto> {
+  createOffice(tenantId: string, body: CreateOfficeRequest): Promise<OfficeDto> {
     return apiFetch(`/tenants/${encodeURIComponent(tenantId)}/offices`, {
       method: "POST",
       body,
-      schema: TenantOfficeDtoSchema,
+      schema: OfficeDtoSchema,
     });
   },
 
-  updateOffice(
-    tenantId: string,
-    officeId: string,
-    body: UpdateTenantOfficeRequest
-  ): Promise<TenantOfficeDto> {
+  updateOffice(tenantId: string, officeId: string, body: UpdateOfficeRequest): Promise<OfficeDto> {
     return apiFetch(
       `/tenants/${encodeURIComponent(tenantId)}/offices/${encodeURIComponent(officeId)}`,
       {
         method: "PATCH",
         body,
-        schema: TenantOfficeDtoSchema,
+        schema: OfficeDtoSchema,
       }
     );
   },
 
-  deleteOffice(tenantId: string, officeId: string): Promise<void> {
-    return apiFetch(
-      `/tenants/${encodeURIComponent(tenantId)}/offices/${encodeURIComponent(officeId)}`,
-      {
-        method: "DELETE",
-        schema: null,
-      }
-    );
-  },
-
-  listMembers(tenantId: string, signal?: AbortSignal): Promise<TenantMembersDirectoryDto> {
+  listMembers(tenantId: string, signal?: AbortSignal): Promise<TenantMemberDto[]> {
     return apiFetch(`/tenants/${encodeURIComponent(tenantId)}/members`, {
-      schema: TenantMembersDirectoryDtoSchema,
+      schema: TenantMemberListSchema,
       signal,
     });
   },
 
-  addMember(tenantId: string, body: AddTenantMemberRequest): Promise<TenantMemberDto> {
-    return apiFetch(`/tenants/${encodeURIComponent(tenantId)}/members`, {
-      method: "POST",
-      body,
-      schema: TenantMemberDtoSchema,
+  listInvitations(tenantId: string, signal?: AbortSignal): Promise<TenantInvitationDto[]> {
+    return apiFetch(`/tenants/${encodeURIComponent(tenantId)}/invitations`, {
+      schema: TenantInvitationListSchema,
+      signal,
     });
   },
 
-  updateMemberRole(
-    tenantId: string,
-    userId: string,
-    body: UpdateTenantMemberRequest
-  ): Promise<TenantMemberDto> {
+  createInvitation(tenantId: string, body: CreateInvitationRequest): Promise<TenantInvitationDto> {
+    return apiFetch(`/tenants/${encodeURIComponent(tenantId)}/invitations`, {
+      method: "POST",
+      body,
+      schema: TenantInvitationDtoSchema,
+    });
+  },
+
+  revokeInvitation(tenantId: string, invitationId: string) {
     return apiFetch(
-      `/tenants/${encodeURIComponent(tenantId)}/members/${encodeURIComponent(userId)}`,
+      `/tenants/${encodeURIComponent(tenantId)}/invitations/${encodeURIComponent(invitationId)}`,
       {
-        method: "PATCH",
-        body,
-        schema: TenantMemberDtoSchema,
+        method: "DELETE",
+        schema: RevokeInvitationResponseSchema,
       }
     );
   },
 
-  removeMember(tenantId: string, userId: string): Promise<void> {
+  updateMemberStatus(tenantId: string, membershipId: string, body: UpdateMemberStatusRequest) {
     return apiFetch(
-      `/tenants/${encodeURIComponent(tenantId)}/members/${encodeURIComponent(userId)}`,
+      `/tenants/${encodeURIComponent(tenantId)}/members/${encodeURIComponent(membershipId)}/status`,
+      {
+        method: "PATCH",
+        body,
+        schema: UpdateMemberStatusResponseSchema,
+      }
+    );
+  },
+
+  removeMember(tenantId: string, membershipId: string) {
+    return apiFetch(
+      `/tenants/${encodeURIComponent(tenantId)}/members/${encodeURIComponent(membershipId)}`,
       {
         method: "DELETE",
-        schema: null,
+        schema: DeleteMemberResponseSchema,
       }
     );
   },

@@ -1,19 +1,30 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/tenancy.ts
-// Commit: a7c0d30455a757347f330a4e2d4848971dc2ed89
+// Commit: 697a1f991c8cc03e7b334bba5240e4ade7bb296f
 // Subset: only the exports listed below, each copied verbatim. The one change from the
 // source: relative imports drop the `.js` suffix (`./common.js` -> `./common`).
 //   - SlugSchema
 //   - CreateTenantRequestSchema / CreateTenantRequest
 //   - TenantDtoSchema / TenantDto
 //   - TenantWithRoleDtoSchema / TenantWithRoleDto
+//   - CurrencyCodeSchema
+//   - CreateOfficeRequestSchema / CreateOfficeRequest
 //   - OfficeDtoSchema / OfficeDto
+//   - InvitationStatusSchema / InvitationStatus
+//   - MembershipStatusSchema / MembershipStatus
+//   - TenantAccountTypeSchema / TenantAccountType
 //   - OfficeAssignmentStatusSchema / OfficeAssignmentStatus
 //   - AttachedRoleDtoSchema / AttachedRoleDto
 //   - AssignCustomRoleRequestSchema / AssignCustomRoleRequest
+//   - UpdateOfficeRequestSchema / UpdateOfficeRequest
+//   - OfficeWithRoleDtoSchema / OfficeWithRoleDto
+//   - CreateInvitationRequestSchema / CreateInvitationRequest
+//   - TenantInvitationDtoSchema / TenantInvitationDto
 //   - TenantPortalSummaryDtoSchema / TenantPortalSummaryDto
 //   - OfficeAssignmentDtoSchema / OfficeAssignmentDto
+//   - TenantMemberDtoSchema / TenantMemberDto
 //   - UpdateMemberRoleRequestSchema / UpdateMemberRoleRequest
+//   - UpdateMemberStatusRequestSchema / UpdateMemberStatusRequest
 //   - AssignOfficeMemberRequestSchema / AssignOfficeMemberRequest
 //   - UpdateOfficeAssignmentRequestSchema / UpdateOfficeAssignmentRequest
 import { z } from 'zod';
@@ -53,6 +64,22 @@ export const TenantWithRoleDtoSchema = TenantDtoSchema.extend({
 
 export type TenantWithRoleDto = z.infer<typeof TenantWithRoleDtoSchema>;
 
+export const CurrencyCodeSchema = z
+  .string()
+  .refine(
+    (code) => Intl.supportedValuesOf('currency').includes(code),
+    'Must be an ISO 4217 currency code such as BDT',
+  );
+
+export const CreateOfficeRequestSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  slug: SlugSchema,
+  /** Omitted: the currency of the tenant's first office that has one. Cannot be changed later. */
+  currency: CurrencyCodeSchema.optional(),
+});
+
+export type CreateOfficeRequest = z.infer<typeof CreateOfficeRequestSchema>;
+
 export const OfficeDtoSchema = z.object({
   id: UuidV7Schema,
   tenantId: UuidV7Schema,
@@ -63,6 +90,15 @@ export const OfficeDtoSchema = z.object({
 });
 
 export type OfficeDto = z.infer<typeof OfficeDtoSchema>;
+
+export const InvitationStatusSchema = z.enum(['pending', 'accepted', 'revoked', 'expired']);
+export type InvitationStatus = z.infer<typeof InvitationStatusSchema>;
+
+export const MembershipStatusSchema = z.enum(['active', 'suspended', 'revoked']);
+export type MembershipStatus = z.infer<typeof MembershipStatusSchema>;
+
+export const TenantAccountTypeSchema = z.enum(['universal', 'tenant_local']);
+export type TenantAccountType = z.infer<typeof TenantAccountTypeSchema>;
 
 export const OfficeAssignmentStatusSchema = z.enum(['active', 'revoked']);
 export type OfficeAssignmentStatus = z.infer<typeof OfficeAssignmentStatusSchema>;
@@ -82,6 +118,69 @@ export const AssignCustomRoleRequestSchema = z.object({
 });
 
 export type AssignCustomRoleRequest = z.infer<typeof AssignCustomRoleRequestSchema>;
+
+export const UpdateOfficeRequestSchema = z
+  .object({
+    name: z.string().trim().min(2).max(120).optional(),
+    slug: SlugSchema.optional(),
+    status: z.enum(['active', 'archived']).optional(),
+  })
+  .refine(
+    (data) => data.name !== undefined || data.slug !== undefined || data.status !== undefined,
+    {
+      message: 'At least one of name, slug, or status must be provided',
+    },
+  );
+
+export type UpdateOfficeRequest = z.infer<typeof UpdateOfficeRequestSchema>;
+
+export const OfficeWithRoleDtoSchema = OfficeDtoSchema.extend({
+  tenantName: z.string(),
+  tenantSlug: z.string(),
+  effectiveRoleKey: z.string(),
+  effectiveRoleName: z.string(),
+  officeRoleKey: z.string().nullable(),
+  assignmentId: UuidV7Schema.nullable(),
+  assignmentStatus: OfficeAssignmentStatusSchema.nullable(),
+  customRoles: z.array(AttachedRoleDtoSchema).default([]),
+  permissions: z.array(z.string()),
+});
+
+export type OfficeWithRoleDto = z.infer<typeof OfficeWithRoleDtoSchema>;
+
+export const CreateInvitationRequestSchema = z
+  .object({
+    email: z.string().trim().email(),
+    roleId: UuidV7Schema,
+    officeId: UuidV7Schema.optional(),
+    officeRoleId: UuidV7Schema.optional(),
+  })
+  .refine((data) => !(data.officeRoleId && !data.officeId), {
+    message: 'officeId is required when officeRoleId is specified',
+    path: ['officeId'],
+  });
+
+export type CreateInvitationRequest = z.infer<typeof CreateInvitationRequestSchema>;
+
+export const TenantInvitationDtoSchema = z.object({
+  id: UuidV7Schema,
+  tenantId: UuidV7Schema,
+  email: z.string().email(),
+  roleId: UuidV7Schema.nullable(),
+  roleKey: z.string(),
+  roleName: z.string(),
+  officeId: UuidV7Schema.nullable(),
+  officeName: z.string().nullable(),
+  officeRoleId: UuidV7Schema.nullable(),
+  officeRoleKey: z.string().nullable(),
+  status: InvitationStatusSchema,
+  expiresAt: z.string(),
+  acceptedAt: z.string().nullable(),
+  revokedAt: z.string().nullable(),
+  createdAt: z.string(),
+});
+
+export type TenantInvitationDto = z.infer<typeof TenantInvitationDtoSchema>;
 
 export const TenantPortalSummaryDtoSchema = z.object({
   id: UuidV7Schema,
@@ -112,11 +211,35 @@ export const OfficeAssignmentDtoSchema = z.object({
 
 export type OfficeAssignmentDto = z.infer<typeof OfficeAssignmentDtoSchema>;
 
+export const TenantMemberDtoSchema = z.object({
+  id: UuidV7Schema,
+  tenantId: UuidV7Schema,
+  userId: UuidV7Schema.nullable(),
+  accountType: TenantAccountTypeSchema,
+  email: z.string().email(),
+  name: z.string(),
+  roleId: UuidV7Schema,
+  roleKey: z.string(),
+  roleName: z.string(),
+  customRoles: z.array(AttachedRoleDtoSchema).default([]),
+  status: MembershipStatusSchema,
+  officeAssignments: z.array(OfficeAssignmentDtoSchema),
+  createdAt: z.string(),
+});
+
+export type TenantMemberDto = z.infer<typeof TenantMemberDtoSchema>;
+
 export const UpdateMemberRoleRequestSchema = z.object({
   roleId: UuidV7Schema,
 });
 
 export type UpdateMemberRoleRequest = z.infer<typeof UpdateMemberRoleRequestSchema>;
+
+export const UpdateMemberStatusRequestSchema = z.object({
+  status: MembershipStatusSchema,
+});
+
+export type UpdateMemberStatusRequest = z.infer<typeof UpdateMemberStatusRequestSchema>;
 
 export const AssignOfficeMemberRequestSchema = z
   .object({

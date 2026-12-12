@@ -148,7 +148,7 @@ export function SuperAdminThemeSettingsView() {
 
           <ThemeFeatureAccessSection
             key={`${tenantId}-${packageQuery.data.updatedAt}`}
-            planKey={activeTenant.planKey}
+            planKey={activeTenant.planKey ?? "Enterprise"}
             pkg={packageQuery.data}
             saving={updateMutation.isPending || resetMutation.isPending}
             onSave={handleSave}

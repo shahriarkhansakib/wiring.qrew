@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import {
+  API_MODE,
+  useBetterAuthChangePassword,
   useChangePassword,
   useDisableTwoFactor,
   useEnrollTwoFactor,
@@ -31,7 +33,9 @@ export function SecurityTab({
   apiContext: ProfileContextQuery;
 }) {
   const { showToast } = useUiFeedback();
+  const isHttpMode = API_MODE === "http";
   const changePasswordMutation = useChangePassword(apiContext);
+  const betterAuthChangePasswordMutation = useBetterAuthChangePassword();
   const enrollMutation = useEnrollTwoFactor(apiContext);
   const disableMutation = useDisableTwoFactor(apiContext);
 
@@ -67,11 +71,18 @@ export function SecurityTab({
     setPwdFieldErrors({});
     setPwdFormError(null);
     try {
-      await changePasswordMutation.mutateAsync({
-        currentPassword: currentPwd,
-        newPassword: newPwd,
-        confirmPassword: confirmPwd,
-      });
+      if (isHttpMode) {
+        await betterAuthChangePasswordMutation.mutateAsync({
+          currentPassword: currentPwd,
+          newPassword: newPwd,
+        });
+      } else {
+        await changePasswordMutation.mutateAsync({
+          currentPassword: currentPwd,
+          newPassword: newPwd,
+          confirmPassword: confirmPwd,
+        });
+      }
       setCurrentPwd("");
       setNewPwd("");
       setConfirmPwd("");
@@ -146,7 +157,7 @@ export function SecurityTab({
                 placeholder="••••••••••••"
                 value={currentPwd}
                 error={pwdFieldErrors.currentPassword}
-                disabled={changePasswordMutation.isPending}
+                disabled={changePasswordMutation.isPending || betterAuthChangePasswordMutation.isPending}
                 required
                 onChange={(e) => {
                   setCurrentPwd(e.target.value);
@@ -164,7 +175,7 @@ export function SecurityTab({
                 placeholder="Enter new password"
                 value={newPwd}
                 error={pwdFieldErrors.newPassword}
-                disabled={changePasswordMutation.isPending}
+                disabled={changePasswordMutation.isPending || betterAuthChangePasswordMutation.isPending}
                 required
                 onChange={(e) => {
                   setNewPwd(e.target.value);
@@ -179,7 +190,7 @@ export function SecurityTab({
                 placeholder="Confirm new password"
                 value={confirmPwd}
                 error={pwdFieldErrors.confirmPassword}
-                disabled={changePasswordMutation.isPending}
+                disabled={changePasswordMutation.isPending || betterAuthChangePasswordMutation.isPending}
                 required
                 onChange={(e) => {
                   setConfirmPwd(e.target.value);
@@ -194,7 +205,7 @@ export function SecurityTab({
                 type="submit"
                 variant="primary"
                 id="btn-update-password"
-                loading={changePasswordMutation.isPending}
+                loading={changePasswordMutation.isPending || betterAuthChangePasswordMutation.isPending}
               >
                 Update Password
               </Button>
@@ -202,9 +213,11 @@ export function SecurityTab({
           </form>
         </div>
 
-        <Separator />
+        {!isHttpMode ? (
+          <>
+            <Separator />
 
-        <div id="security-2fa-section">
+            <div id="security-2fa-section">
           <Stack gap="3">
             {twoFaError ? (
               <Alert variant="danger" title="Two-factor update failed" description={twoFaError} />
@@ -298,6 +311,8 @@ export function SecurityTab({
             </div>
           </Stack>
         </div>
+          </>
+        ) : null}
       </div>
 
       <TwoFactorSetupModal

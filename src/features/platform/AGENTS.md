@@ -3,8 +3,8 @@
 ## Data
 
 - **All Tenants & Archive** (`PlatformTenantsView.tsx`, `PlatformArchiveView.tsx`, `TenantFormModals.tsx`, `TenantInfoAndDeleteModals.tsx`):
-  - Endpoints: `GET /api/v1/platform/tenants`, `POST /api/v1/platform/tenants`, `PATCH /api/v1/platform/tenants/{tenantId}`, `POST /api/v1/platform/tenants/{tenantId}/archive`, `DELETE /api/v1/platform/tenants/{tenantId}`, `GET /api/v1/platform/tenants/{tenantId}/offices`, `POST /api/v1/platform/tenants/{tenantId}/offices`.
-  - Contract file: `src/contracts/proposed/platform-tenants.ts`.
+  - Endpoints: `GET /api/v1/platform/tenants`, `PATCH /api/v1/platform/tenants/{tenantId}/status` (Qrew), plus proposed `POST /api/v1/platform/tenants`, `PATCH /api/v1/platform/tenants/{tenantId}`, `POST /api/v1/platform/tenants/{tenantId}/archive`, `DELETE /api/v1/platform/tenants/{tenantId}`, `GET /api/v1/platform/tenants/{tenantId}/offices`, `POST /api/v1/platform/tenants/{tenantId}/offices` (hidden in `API_MODE === "http"`, where actions are gated by `useCan("platform:tenants:manage")`).
+  - Contract files: `src/contracts/qrew1/platform.ts` (`PlatformTenantSummaryDtoSchema`, `UpdatePlatformTenantStatusRequestSchema`) and `src/contracts/proposed/platform-tenants.ts` (proposed fields optional).
   - Rules:
     - **Slug uniqueness & format:** `TenantSlugSchema` requires lowercase alphanumeric + hyphens (`^[a-z0-9]+(?:-[a-z0-9]+)*$`, 2–64 chars). Duplicate tenant or office slug returns `409 TENANT_SLUG_CONFLICT` / `OFFICE_SLUG_CONFLICT`; omitted slug is auto-generated uniquely.
     - **Plan assignment:** Platform Admin assigns/updates `planKey` on create/update; plan catalog comes from `GET /api/v1/platform/subscription-plans`.

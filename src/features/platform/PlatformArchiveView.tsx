@@ -31,7 +31,7 @@ export function PlatformArchiveView() {
   const [actionError, setActionError] = useState<string | null>(null);
 
   const suspendedTenants = useMemo(
-    () => (tenantsQuery.data ?? []).filter((t) => t.lifecycleStatus === "suspended"),
+    () => (tenantsQuery.data ?? []).filter((t) => (t.lifecycleStatus ?? t.status) === "suspended"),
     [tenantsQuery.data]
   );
 
@@ -43,8 +43,8 @@ export function PlatformArchiveView() {
         t.name.toLowerCase().includes(term) ||
         t.id.toLowerCase().includes(term) ||
         t.slug.toLowerCase().includes(term) ||
-        t.ownerName.toLowerCase().includes(term) ||
-        t.ownerEmail.toLowerCase().includes(term)
+        (t.ownerName ?? "").toLowerCase().includes(term) ||
+        (t.ownerEmail ?? "").toLowerCase().includes(term)
     );
   }, [suspendedTenants, term]);
 

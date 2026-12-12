@@ -1,20 +1,21 @@
+import { z } from "zod";
 import {
   AccessSnapshotDtoSchema,
-  AccountTenantItemDtoSchema,
-  AccountTenantListResponseSchema,
   SessionResponseDtoSchema,
   TenantAuditLogListResponseSchema,
   TenantPortalSummaryDtoSchema,
+  TenantWithRoleDtoSchema,
   type AccessSnapshotDto,
-  type AccountTenantItemDto,
-  type AccountTenantListResponse,
   type AuditLogQuery,
   type CreateTenantRequest,
   type SessionResponseDto,
   type TenantAuditLogListResponse,
   type TenantPortalSummaryDto,
+  type TenantWithRoleDto,
 } from "@/contracts";
 import { apiFetch } from "../client";
+
+const TenantWithRoleListSchema = z.array(TenantWithRoleDtoSchema);
 
 /** Account Hub & tenant portal slug resolution (`/api/v1/me`, `/tenants`, `/t/{slug}`). */
 export const accountApi = {
@@ -29,16 +30,16 @@ export const accountApi = {
   },
 
   /** GET /api/v1/tenants — organizations accessible from the caller's universal account. */
-  listTenants(signal?: AbortSignal): Promise<AccountTenantListResponse> {
-    return apiFetch("/tenants", { schema: AccountTenantListResponseSchema, signal });
+  listTenants(signal?: AbortSignal): Promise<TenantWithRoleDto[]> {
+    return apiFetch("/tenants", { schema: TenantWithRoleListSchema, signal });
   },
 
   /** POST /api/v1/tenants — create a tenant organization with a user-supplied slug. */
-  createTenant(body: CreateTenantRequest): Promise<AccountTenantItemDto> {
+  createTenant(body: CreateTenantRequest): Promise<TenantWithRoleDto> {
     return apiFetch("/tenants", {
       method: "POST",
       body,
-      schema: AccountTenantItemDtoSchema,
+      schema: TenantWithRoleDtoSchema,
     });
   },
 

@@ -2,13 +2,17 @@ import { HttpResponse, http } from "msw";
 import type { z } from "zod";
 import {
   AUTH_ERROR_CODES,
+  BetterAuthChangePasswordRequestSchema,
+  BetterAuthUpdateUserRequestSchema,
   InvitationAcceptRequestSchema,
   ResendVerificationEmailRequestSchema,
   SignInRequestSchema,
   TenantLoginRequestSchema,
   type AccessContextDto,
   type AccessSnapshotDto,
+  type BetterAuthChangePasswordResponse,
   type BetterAuthSignInResponse,
+  type BetterAuthUpdateUserResponse,
   type DemoAuthPresetListResponse,
   type InvitationAcceptResponseDto,
   type InvitationPreviewDto,
@@ -167,6 +171,53 @@ export const authHandlers = [
     const bodyResult = await readJsonBody(request, ResendVerificationEmailRequestSchema);
     if ("response" in bodyResult) return bodyResult.response;
     return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.post("*/api/auth/update-user", async ({ request }) => {
+    const bodyResult = await readJsonBody(request, BetterAuthUpdateUserRequestSchema);
+    if ("response" in bodyResult) return bodyResult.response;
+
+    const db = getMockDb();
+    const holder = db.getAccountHolderUser();
+    holder.name = bodyResult.data.name;
+    notifyMockDbChanged();
+
+    const response: BetterAuthUpdateUserResponse = {
+      status: true,
+      user: {
+        id: holder.id,
+        email: holder.email,
+        name: holder.name,
+      },
+    };
+    return HttpResponse.json(response);
+  }),
+
+  http.post("*/api/auth/change-password", async ({ request }) => {
+    const bodyResult = await readJsonBody(request, BetterAuthChangePasswordRequestSchema);
+    if ("response" in bodyResult) return bodyResult.response;
+
+    const db = getMockDb();
+    const holder = db.getAccountHolderUser();
+    const creds = getCredentialsMap(db);
+    const expected = creds.get(holder.email.toLowerCase());
+    if (expected && expected !== bodyResult.data.currentPassword) {
+      return HttpResponse.json(
+        { code: "INVALID_PASSWORD", message: "Current password is incorrect." },
+        { status: 400 },
+      );
+    }
+
+    creds.set(holder.email.toLowerCase(), bodyResult.data.newPassword);
+    const response: BetterAuthChangePasswordResponse = {
+      token: null,
+      user: {
+        id: holder.id,
+        email: holder.email,
+        name: holder.name,
+      },
+    };
+    return HttpResponse.json(response);
   }),
 
   http.get("*/api/v1/access-context", () => {

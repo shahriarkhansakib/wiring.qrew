@@ -4,12 +4,14 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  API_MODE,
   isApiError,
   useArchiveTenant,
   useTenantOffices,
   useTenants,
-  type ApiError,
+  useUpdatePlatformTenantStatus,
 } from "@/api";
+import { useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import type { PlatformTenantListItemDto, PlatformTenantOfficeDto } from "@/contracts";
 import { StatusBadge } from "@/components/ui/Badges";
@@ -19,6 +21,7 @@ import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import { CreateOfficeModal, CreateTenantModal, EditTenantModal } from "./TenantFormModals";
 import { OwnerProfileModal } from "./TenantInfoAndDeleteModals";
+import { QueryErrorAlert, TenantListSkeleton } from "./PlatformTenantListStates";
 
 /**
  * Platform → All Tenants. Reads only the API (`useTenants`, `useTenantOffices`); row actions
@@ -38,6 +41,12 @@ const STATUS_FILTER_OPTIONS = [
   { value: "cancelled", label: "Cancelled" },
 ] as const;
 
+const HTTP_STATUS_FILTER_OPTIONS = [
+  { value: "All", label: "All Statuses" },
+  { value: "active", label: "Active" },
+  { value: "suspended", label: "Suspended" },
+] as const;
+
 function statusLabel(status: string): string {
   return status ? status.charAt(0).toUpperCase() + status.slice(1) : status;
 }
@@ -54,79 +63,14 @@ function matchesOffice(office: PlatformTenantOfficeDto, filter: string): boolean
   );
 }
 
-function TenantListSkeleton() {
-  return (
-    <div role="status" aria-live="polite" aria-busy="true" className="tree-root-list">
-      <span className="sr-only">Loading tenants…</span>
-      {[0, 1, 2].map((row) => (
-        <div className="tree-tenant-card" key={row} aria-hidden="true">
-          <div className="tree-tenant-row">
-            <div className="tree-col-identity">
-              <Skeleton variant="circle" width="var(--icon-lg)" height="var(--icon-lg)" />
-              <div className="tree-title-group tenant-skeleton-title">
-                <Skeleton width="60%" />
-                <Skeleton width="40%" />
-              </div>
-            </div>
-            <div className="tree-col-detail">
-              <Skeleton width="70%" />
-            </div>
-            <div className="tree-col-stats">
-              <Skeleton width="80%" />
-            </div>
-            <div className="tree-col-status">
-              <Skeleton width="var(--space-16)" />
-            </div>
-            <div className="tree-col-date">
-              <Skeleton width="var(--space-16)" />
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** Error state of a query: forbidden (403) has no Retry; anything else does. */
-function QueryErrorAlert({
-  error,
-  resource,
-  onRetry,
-  retrying,
-}: {
-  error: ApiError | Error;
-  resource: "tenants" | "offices";
-  onRetry: () => void;
-  retrying: boolean;
-}) {
-  if (isApiError(error) && error.isForbidden) {
-    return (
-      <Alert
-        variant="warning"
-        title={`You don't have access to ${resource}`}
-        description="Viewing them needs the platform:tenants:read permission. Ask a platform owner to grant it."
-      />
-    );
-  }
-  return (
-    <Alert
-      variant="danger"
-      title={`Couldn't load ${resource}`}
-      description={error.message}
-      action={
-        <Button variant="secondary" size="sm" onClick={onRetry} loading={retrying}>
-          Retry
-        </Button>
-      }
-    />
-  );
-}
-
 export function PlatformTenantsView() {
   const router = useRouter();
   const { showToast } = useUiFeedback();
+  const isHttpMode = API_MODE === "http";
+  const canManageTenants = useCan("platform:tenants:manage", { type: "platform" }).allowed;
   const tenantsQuery = useTenants();
   const archiveMutation = useArchiveTenant();
+  const updateStatusMutation = useUpdatePlatformTenantStatus();
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editingTenant, setEditingTenant] = useState<PlatformTenantListItemDto | null>(null);
@@ -144,30 +88,37 @@ export function PlatformTenantsView() {
     () => tenantsQuery.data ?? [],
     [tenantsQuery.data]
   );
-  const tenantIds = useMemo(() => allTenants.map((t) => t.id), [allTenants]);
+  const tenantIds = useMemo(
+    () => (isHttpMode ? [] : allTenants.map((t) => t.id)),
+    [allTenants, isHttpMode]
+  );
   const offices = useTenantOffices(tenantIds);
 
-  const suspendedCount = allTenants.filter((t) => t.lifecycleStatus === "suspended").length;
+  const suspendedCount = allTenants.filter(
+    (t) => (t.lifecycleStatus ?? t.status) === "suspended"
+  ).length;
   const totalOfficesCount = allTenants.reduce((sum, t) => sum + t.officeCount, 0);
 
   const filter = searchTerm.toLowerCase().trim();
 
   const filteredTenants = useMemo(() => {
     return allTenants.filter((t) => {
-      const tenantOffices = offices[t.id]?.data ?? [];
+      const tenantOffices = isHttpMode ? [] : (offices[t.id]?.data ?? []);
+      const effectiveStatus = t.lifecycleStatus ?? t.status;
       const matchesSearch =
         !filter ||
         t.name.toLowerCase().includes(filter) ||
+        t.slug.toLowerCase().includes(filter) ||
         t.id.toLowerCase().includes(filter) ||
-        t.ownerName.toLowerCase().includes(filter) ||
+        (t.ownerName ?? "").toLowerCase().includes(filter) ||
         tenantOffices.some((o) => matchesOffice(o, filter));
       const matchesStatus =
         statusFilter === "All"
-          ? t.lifecycleStatus !== "suspended"
-          : t.lifecycleStatus === statusFilter;
+          ? isHttpMode || effectiveStatus !== "suspended"
+          : effectiveStatus === statusFilter;
       return matchesSearch && matchesStatus;
     });
-  }, [allTenants, offices, filter, statusFilter]);
+  }, [allTenants, offices, filter, statusFilter, isHttpMode]);
 
   const toggleTenant = (tenantId: string) => {
     setCollapsedTenants((prev) => {
@@ -182,6 +133,19 @@ export function PlatformTenantsView() {
     if (!suspendingTenant) return;
     setActionError(null);
     try {
+      if (isHttpMode) {
+        const nextStatus = suspendingTenant.status === "suspended" ? "active" : "suspended";
+        await updateStatusMutation.mutateAsync({
+          tenantId: suspendingTenant.id,
+          body: { status: nextStatus },
+        });
+        showToast(
+          `Organization "${suspendingTenant.name}" ${nextStatus === "suspended" ? "suspended" : "reactivated"}.`,
+          "info"
+        );
+        setSuspendingTenant(null);
+        return;
+      }
       await archiveMutation.mutateAsync({
         tenantId: suspendingTenant.id,
         body: { archived: true },
@@ -190,7 +154,7 @@ export function PlatformTenantsView() {
       setSuspendingTenant(null);
       router.push(routes.platform("archive"));
     } catch (err) {
-      setActionError(isApiError(err) ? err.message : "Failed to suspend organization.");
+      setActionError(isApiError(err) ? err.message : "Failed to update organization status.");
     }
   };
 
@@ -215,15 +179,19 @@ export function PlatformTenantsView() {
         <div className="tenant-list-empty">
           <span className="tenant-list-empty-title">No tenant organizations yet</span>
           <span className="tenant-list-empty-desc">
-            Create the first tenant to start delivering its workspace.
+            {isHttpMode
+              ? "Customer tenants provisioned on the platform will appear here."
+              : "Create the first tenant to start delivering its workspace."}
           </span>
-          <Button
-            size="sm"
-            leftIcon={<QrewIcon name="plus" />}
-            onClick={() => setCreateOpen(true)}
-          >
-            Create Tenant
-          </Button>
+          {!isHttpMode && canManageTenants ? (
+            <Button
+              size="sm"
+              leftIcon={<QrewIcon name="plus" />}
+              onClick={() => setCreateOpen(true)}
+            >
+              Create Tenant
+            </Button>
+          ) : null}
         </div>
       );
     }
@@ -388,15 +356,17 @@ export function PlatformTenantsView() {
   };
 
   const renderTenant = (t: PlatformTenantListItemDto) => {
-    const isTenantExpanded = filter ? true : !collapsedTenants.has(t.id);
+    const isTenantExpanded = !isHttpMode && (filter ? true : !collapsedTenants.has(t.id));
+    const effectiveStatus = t.lifecycleStatus ?? t.status;
 
     return (
       <div className="tree-tenant-card" key={t.id} data-tenant-id={t.id}>
         <div
           className={`tree-tenant-row${isTenantExpanded ? " expanded" : ""}`}
-          aria-expanded={isTenantExpanded}
+          aria-expanded={isHttpMode ? undefined : isTenantExpanded}
           aria-label={`Tenant Organization ${t.name}`}
           onClick={(e) => {
+            if (isHttpMode) return;
             if (
               (e.target as HTMLElement).closest(
                 "button, a, input, select, .tree-col-actions, .tree-owner-link, .tree-tenant-link"
@@ -408,51 +378,55 @@ export function PlatformTenantsView() {
           }}
         >
           <div className="tree-col-identity">
-            <Button
-              variant="ghost"
-              className="tree-folder-toggle-btn"
-              title={isTenantExpanded ? "Click to collapse offices" : "Click to expand offices"}
-              aria-label={isTenantExpanded ? "Collapse offices" : "Expand offices"}
-              aria-expanded={isTenantExpanded}
-              onClick={(e) => {
-                e.stopPropagation();
-                toggleTenant(t.id);
-              }}
-            >
-              <span className="tree-chevron" aria-hidden="true">
-                <QrewIcon name="chevronRight" />
-              </span>
-              <span className="tree-folder-icon" aria-hidden="true">
-                <QrewIcon name={isTenantExpanded ? "folderOpen" : "folderClosed"} />
-              </span>
-            </Button>
+            {!isHttpMode ? (
+              <Button
+                variant="ghost"
+                className="tree-folder-toggle-btn"
+                title={isTenantExpanded ? "Click to collapse offices" : "Click to expand offices"}
+                aria-label={isTenantExpanded ? "Collapse offices" : "Expand offices"}
+                aria-expanded={isTenantExpanded}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleTenant(t.id);
+                }}
+              >
+                <span className="tree-chevron" aria-hidden="true">
+                  <QrewIcon name="chevronRight" />
+                </span>
+                <span className="tree-folder-icon" aria-hidden="true">
+                  <QrewIcon name={isTenantExpanded ? "folderOpen" : "folderClosed"} />
+                </span>
+              </Button>
+            ) : null}
             <div className="tree-title-group">
               <span className="tree-entity-name tree-tenant-text" title={t.name}>
                 {t.name}
               </span>
               <span className="tree-id-badge" title={`Tenant Organization Identifier: ${t.id}`}>
-                {t.id}
+                {isHttpMode ? `/t/${t.slug}` : t.id}
               </span>
             </div>
           </div>
 
-          <div className="tree-col-detail">
-            <span className="tree-meta-icon">
-              <QrewIcon name="users" />
-            </span>
-            <span className="tree-meta-label">Owner:</span>
-            <Button
-              variant="ghost"
-              className="tree-owner-link"
-              title={`View profile details of ${t.ownerName || "the owner"}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                setProfileTenant(t);
-              }}
-            >
-              {t.ownerName || "Not assigned"}
-            </Button>
-          </div>
+          {!isHttpMode ? (
+            <div className="tree-col-detail">
+              <span className="tree-meta-icon">
+                <QrewIcon name="users" />
+              </span>
+              <span className="tree-meta-label">Owner:</span>
+              <Button
+                variant="ghost"
+                className="tree-owner-link"
+                title={`View profile details of ${t.ownerName || "the owner"}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setProfileTenant(t);
+                }}
+              >
+                {t.ownerName || "Not assigned"}
+              </Button>
+            </div>
+          ) : null}
 
           <div className="tree-col-stats">
             <span className="tree-meta-pill" title="Total Offices">
@@ -474,7 +448,7 @@ export function PlatformTenantsView() {
           </div>
 
           <div className="tree-col-status">
-            <StatusBadge status={statusLabel(t.lifecycleStatus)} />
+            <StatusBadge status={statusLabel(effectiveStatus)} />
           </div>
 
           <div className="tree-col-date" title="Organization Created Date">
@@ -482,34 +456,46 @@ export function PlatformTenantsView() {
           </div>
 
           <div className="tree-col-actions" onClick={(e) => e.stopPropagation()}>
-            <Button
-              variant="ghost"
-              size="sm"
-              iconOnly
-              className="action-icon-btn edit-tenant-btn"
-              title="Edit Organization"
-              aria-label="Edit Organization"
-              onClick={(e) => {
-                e.stopPropagation();
-                setEditingTenant(t);
-              }}
-            >
-              <QrewIcon name="edit" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              iconOnly
-              className="action-icon-btn warning suspend-tenant-btn"
-              title="Suspend Organization"
-              aria-label="Suspend Organization"
-              onClick={(e) => {
-                e.stopPropagation();
-                setSuspendingTenant(t);
-              }}
-            >
-              <QrewIcon name="pause" />
-            </Button>
+            {!isHttpMode && canManageTenants ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                className="action-icon-btn edit-tenant-btn"
+                title="Edit Organization"
+                aria-label="Edit Organization"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setEditingTenant(t);
+                }}
+              >
+                <QrewIcon name="edit" />
+              </Button>
+            ) : null}
+            {canManageTenants ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                iconOnly
+                className="action-icon-btn warning suspend-tenant-btn"
+                title={
+                  isHttpMode && t.status === "suspended"
+                    ? "Reactivate Organization"
+                    : "Suspend Organization"
+                }
+                aria-label={
+                  isHttpMode && t.status === "suspended"
+                    ? "Reactivate Organization"
+                    : "Suspend Organization"
+                }
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSuspendingTenant(t);
+                }}
+              >
+                <QrewIcon name={isHttpMode && t.status === "suspended" ? "play" : "pause"} />
+              </Button>
+            ) : null}
           </div>
         </div>
 
@@ -526,29 +512,33 @@ export function PlatformTenantsView() {
         <div className="page-title-group">
           <h1 className="page-title">All Tenants</h1>
         </div>
-        <div className="page-actions tenant-page-actions">
-          <Link
-            href={routes.platform("archive")}
-            className="btn btn-secondary tenant-archive-link"
-            id="btn-view-archive"
-            title="View Suspended & Archived Organizations"
-          >
-            <QrewIcon name="archive" />
-            <span>Archive</span>
-            {suspendedCount > 0 ? (
-              <span className="badge badge-suspended tenant-archive-count">
-                {suspendedCount}
-              </span>
+        {!isHttpMode ? (
+          <div className="page-actions tenant-page-actions">
+            <Link
+              href={routes.platform("archive")}
+              className="btn btn-secondary tenant-archive-link"
+              id="btn-view-archive"
+              title="View Suspended & Archived Organizations"
+            >
+              <QrewIcon name="archive" />
+              <span>Archive</span>
+              {suspendedCount > 0 ? (
+                <span className="badge badge-suspended tenant-archive-count">
+                  {suspendedCount}
+                </span>
+              ) : null}
+            </Link>
+            {canManageTenants ? (
+              <Button
+                id="btn-create-tenant"
+                leftIcon={<QrewIcon name="plus" />}
+                onClick={() => setCreateOpen(true)}
+              >
+                Create Tenant
+              </Button>
             ) : null}
-          </Link>
-          <Button
-            id="btn-create-tenant"
-            leftIcon={<QrewIcon name="plus" />}
-            onClick={() => setCreateOpen(true)}
-          >
-            Create Tenant
-          </Button>
-        </div>
+          </div>
+        ) : null}
       </div>
 
       {actionError ? (
@@ -564,8 +554,16 @@ export function PlatformTenantsView() {
               id="tenant-tree-search"
               containerClassName="tenant-toolbar-search"
               leftIcon={<QrewIcon name="search" />}
-              placeholder="Search offices, IDs, or locations..."
-              aria-label="Search tenants, offices, IDs or locations"
+              placeholder={
+                isHttpMode
+                  ? "Search tenants, slugs, or IDs..."
+                  : "Search offices, IDs, or locations..."
+              }
+              aria-label={
+                isHttpMode
+                  ? "Search tenants, slugs, or IDs"
+                  : "Search tenants, offices, IDs or locations"
+              }
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -574,7 +572,9 @@ export function PlatformTenantsView() {
               id="tenant-tree-status-filter"
               containerClassName="tenant-toolbar-filter"
               aria-label="Filter tenants by status"
-              options={[...STATUS_FILTER_OPTIONS]}
+              options={
+                isHttpMode ? [...HTTP_STATUS_FILTER_OPTIONS] : [...STATUS_FILTER_OPTIONS]
+              }
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             />
@@ -613,15 +613,29 @@ export function PlatformTenantsView() {
       <ConfirmDialog
         open={Boolean(suspendingTenant)}
         onClose={() => setSuspendingTenant(null)}
-        title="Suspend Organization"
+        title={
+          isHttpMode && suspendingTenant?.status === "suspended"
+            ? "Reactivate Organization"
+            : "Suspend Organization"
+        }
         description={
           suspendingTenant
-            ? `Are you sure you want to suspend organization "${suspendingTenant.name}"? Suspended organizations are moved to the Archive and cannot access operational workspaces.`
+            ? isHttpMode
+              ? suspendingTenant.status === "suspended"
+                ? `Reactivate organization "${suspendingTenant.name}"?`
+                : `Suspend organization "${suspendingTenant.name}"? Suspended tenants cannot access operational workspaces.`
+              : `Are you sure you want to suspend organization "${suspendingTenant.name}"? Suspended organizations are moved to the Archive and cannot access operational workspaces.`
             : ""
         }
-        confirmLabel="Suspend & Move to Archive"
-        variant="danger"
-        loading={archiveMutation.isPending}
+        confirmLabel={
+          isHttpMode
+            ? suspendingTenant?.status === "suspended"
+              ? "Reactivate"
+              : "Suspend"
+            : "Suspend & Move to Archive"
+        }
+        variant={isHttpMode && suspendingTenant?.status === "suspended" ? "default" : "danger"}
+        loading={archiveMutation.isPending || updateStatusMutation.isPending}
         onConfirm={handleConfirmSuspend}
       />
     </>

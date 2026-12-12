@@ -59,7 +59,7 @@ export function useTenantRolesStudio(tenantId: string) {
 
   const roles = useMemo(() => rolesQuery.data ?? [], [rolesQuery.data]);
   const offices = useMemo(() => officesQuery.data ?? [], [officesQuery.data]);
-  const members = useMemo(() => membersQuery.data?.members ?? [], [membersQuery.data]);
+  const members = useMemo(() => membersQuery.data ?? [], [membersQuery.data]);
   const catalogItems = useMemo(() => flattenCatalogPermissions(catalogQuery.data), [catalogQuery.data]);
   const defaultRole = useMemo(() => roles.find((r) => !r.isSystem) ?? roles[0] ?? null, [roles]);
 

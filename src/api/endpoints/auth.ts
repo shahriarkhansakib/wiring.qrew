@@ -1,14 +1,20 @@
 import {
   AccessContextDtoSchema,
   AccessSnapshotDtoSchema,
+  BetterAuthChangePasswordResponseSchema,
   BetterAuthSignInResponseSchema,
+  BetterAuthUpdateUserResponseSchema,
   DemoAuthPresetListResponseSchema,
   InvitationAcceptResponseDtoSchema,
   InvitationPreviewDtoSchema,
   TenantLoginResponseDtoSchema,
   type AccessContextDto,
   type AccessSnapshotDto,
+  type BetterAuthChangePasswordRequest,
+  type BetterAuthChangePasswordResponse,
   type BetterAuthSignInResponse,
+  type BetterAuthUpdateUserRequest,
+  type BetterAuthUpdateUserResponse,
   type DemoAuthPresetListResponse,
   type InvitationAcceptRequest,
   type InvitationAcceptResponseDto,
@@ -62,6 +68,26 @@ export const authApi = {
       method: "POST",
       body,
       schema: null,
+    });
+  },
+
+  /** POST /api/auth/update-user — update current universal user's name via Better Auth. */
+  updateUser(body: BetterAuthUpdateUserRequest): Promise<BetterAuthUpdateUserResponse> {
+    return authFetch("/update-user", {
+      method: "POST",
+      body,
+      schema: BetterAuthUpdateUserResponseSchema,
+    });
+  },
+
+  /** POST /api/auth/change-password — change current universal user's password via Better Auth. */
+  changePassword(
+    body: BetterAuthChangePasswordRequest,
+  ): Promise<BetterAuthChangePasswordResponse> {
+    return authFetch("/change-password", {
+      method: "POST",
+      body,
+      schema: BetterAuthChangePasswordResponseSchema,
     });
   },
 

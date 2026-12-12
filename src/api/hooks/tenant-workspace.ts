@@ -2,10 +2,10 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
-  AddTenantMemberRequest,
-  CreateTenantOfficeRequest,
-  UpdateTenantMemberRequest,
-  UpdateTenantOfficeRequest,
+  CreateInvitationRequest,
+  CreateOfficeRequest,
+  UpdateMemberStatusRequest,
+  UpdateOfficeRequest,
 } from "@/contracts";
 import { api } from "../endpoints";
 import { queryKeys } from "../query-keys";
@@ -18,14 +18,7 @@ function invalidateTenantCrossQueries(
   void qc.invalidateQueries({ queryKey: queryKeys.platform.tenants.all });
   void qc.invalidateQueries({ queryKey: queryKeys.account.tenants.all });
   void qc.invalidateQueries({ queryKey: queryKeys.landing.all });
-}
-
-export function useTenantOverview(tenantId: string) {
-  return useQuery({
-    queryKey: queryKeys.tenant.overview.detail(tenantId),
-    queryFn: ({ signal }) => api.tenant.workspace.getOverview(tenantId, signal),
-    enabled: Boolean(tenantId),
-  });
+  void qc.invalidateQueries({ queryKey: ["offices"] });
 }
 
 export function useTenantWorkspaceOffices(tenantId: string) {
@@ -39,8 +32,7 @@ export function useTenantWorkspaceOffices(tenantId: string) {
 export function useCreateTenantWorkspaceOffice(tenantId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: CreateTenantOfficeRequest) =>
-      api.tenant.workspace.createOffice(tenantId, body),
+    mutationFn: (body: CreateOfficeRequest) => api.tenant.workspace.createOffice(tenantId, body),
     onSuccess: () => {
       invalidateTenantCrossQueries(qc, tenantId);
     },
@@ -50,18 +42,8 @@ export function useCreateTenantWorkspaceOffice(tenantId: string) {
 export function useUpdateTenantWorkspaceOffice(tenantId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ officeId, body }: { officeId: string; body: UpdateTenantOfficeRequest }) =>
+    mutationFn: ({ officeId, body }: { officeId: string; body: UpdateOfficeRequest }) =>
       api.tenant.workspace.updateOffice(tenantId, officeId, body),
-    onSuccess: () => {
-      invalidateTenantCrossQueries(qc, tenantId);
-    },
-  });
-}
-
-export function useDeleteTenantWorkspaceOffice(tenantId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (officeId: string) => api.tenant.workspace.deleteOffice(tenantId, officeId),
     onSuccess: () => {
       invalidateTenantCrossQueries(qc, tenantId);
     },
@@ -76,21 +58,46 @@ export function useTenantMembers(tenantId: string) {
   });
 }
 
-export function useAddTenantMember(tenantId: string) {
+export function useTenantInvitations(tenantId: string) {
+  return useQuery({
+    queryKey: queryKeys.tenant.invitations.list(tenantId),
+    queryFn: ({ signal }) => api.tenant.workspace.listInvitations(tenantId, signal),
+    enabled: Boolean(tenantId),
+  });
+}
+
+export function useInviteTenantMember(tenantId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: AddTenantMemberRequest) => api.tenant.workspace.addMember(tenantId, body),
+    mutationFn: (body: CreateInvitationRequest) =>
+      api.tenant.workspace.createInvitation(tenantId, body),
     onSuccess: () => {
       invalidateTenantCrossQueries(qc, tenantId);
     },
   });
 }
 
-export function useUpdateTenantMemberRole(tenantId: string) {
+export function useRevokeTenantInvitation(tenantId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ userId, body }: { userId: string; body: UpdateTenantMemberRequest }) =>
-      api.tenant.workspace.updateMemberRole(tenantId, userId, body),
+    mutationFn: (invitationId: string) =>
+      api.tenant.workspace.revokeInvitation(tenantId, invitationId),
+    onSuccess: () => {
+      invalidateTenantCrossQueries(qc, tenantId);
+    },
+  });
+}
+
+export function useUpdateTenantMemberStatus(tenantId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      membershipId,
+      body,
+    }: {
+      membershipId: string;
+      body: UpdateMemberStatusRequest;
+    }) => api.tenant.workspace.updateMemberStatus(tenantId, membershipId, body),
     onSuccess: () => {
       invalidateTenantCrossQueries(qc, tenantId);
     },
@@ -100,7 +107,7 @@ export function useUpdateTenantMemberRole(tenantId: string) {
 export function useRemoveTenantMember(tenantId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (userId: string) => api.tenant.workspace.removeMember(tenantId, userId),
+    mutationFn: (membershipId: string) => api.tenant.workspace.removeMember(tenantId, membershipId),
     onSuccess: () => {
       invalidateTenantCrossQueries(qc, tenantId);
     },

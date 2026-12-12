@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { isApiError, useAccountTenants, useMe } from "@/api";
+import { API_MODE, isApiError, useAccountTenants, useMe } from "@/api";
 import {
   Alert,
   Badge,
@@ -18,7 +18,7 @@ import {
   Stack,
   StatCard,
 } from "@/components/ui";
-import type { AccountTenantItemDto } from "@/contracts";
+import type { TenantWithRoleDto } from "@/contracts";
 import { routes } from "@/lib/routes";
 import {
   computeAccountSummary,
@@ -43,10 +43,11 @@ export function AccountHubView({ view = "hub" }: { view?: string }) {
   const tenantsQuery = useAccountTenants();
 
   const isTenantsView = view === "tenants";
+  const canCreateTenant = API_MODE !== "http";
   const [orgSearch, setOrgSearch] = useState("");
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [createModalKey, setCreateModalKey] = useState(0);
-  const [monitoringTarget, setMonitoringTarget] = useState<AccountTenantItemDto | null>(null);
+  const [monitoringTarget, setMonitoringTarget] = useState<TenantWithRoleDto | null>(null);
 
   const hydrated = useSyncExternalStore(
     subscribeNoop,
@@ -60,7 +61,7 @@ export function AccountHubView({ view = "hub" }: { view?: string }) {
     }
   }, [meQuery.error, tenantsQuery.error, router]);
 
-  const organizations = useMemo<AccountTenantItemDto[]>(
+  const organizations = useMemo<TenantWithRoleDto[]>(
     () => tenantsQuery.data ?? [],
     [tenantsQuery.data],
   );
@@ -196,7 +197,7 @@ export function AccountHubView({ view = "hub" }: { view?: string }) {
             </Grid>
           )}
 
-          <section className={styles.hubGrid}>
+          <section className={canCreateTenant ? styles.hubGrid : undefined}>
             <AccountOrganizationsSection
               tenants={organizations}
               filteredTenants={filteredOrganizations}
@@ -205,25 +206,28 @@ export function AccountHubView({ view = "hub" }: { view?: string }) {
               error={tenantsQuery.error}
               onRetry={() => void tenantsQuery.refetch()}
               showToolbar={false}
+              canCreateTenant={canCreateTenant}
               search={orgSearch}
               onSearchChange={setOrgSearch}
               onOpenCreate={handleOpenCreateModal}
               onOpenMonitoring={setMonitoringTarget}
             />
 
-            <Card>
-              <CardHeader>
-                <div className={styles.panelHeading}>
-                  <span className={styles.panelIcon} aria-hidden="true">
-                    <QrewIcon name="plus" size={16} />
-                  </span>
-                  <CardTitle>Create tenant</CardTitle>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <CreateTenantForm formId={INLINE_CREATE_FORM_ID} />
-              </CardContent>
-            </Card>
+            {canCreateTenant ? (
+              <Card>
+                <CardHeader>
+                  <div className={styles.panelHeading}>
+                    <span className={styles.panelIcon} aria-hidden="true">
+                      <QrewIcon name="plus" size={16} />
+                    </span>
+                    <CardTitle>Create tenant</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <CreateTenantForm formId={INLINE_CREATE_FORM_ID} />
+                </CardContent>
+              </Card>
+            ) : null}
           </section>
         </>
       ) : (
@@ -235,6 +239,7 @@ export function AccountHubView({ view = "hub" }: { view?: string }) {
           error={tenantsQuery.error}
           onRetry={() => void tenantsQuery.refetch()}
           showToolbar
+          canCreateTenant={canCreateTenant}
           search={orgSearch}
           onSearchChange={setOrgSearch}
           onOpenCreate={handleOpenCreateModal}
@@ -242,11 +247,13 @@ export function AccountHubView({ view = "hub" }: { view?: string }) {
         />
       )}
 
-      <CreateTenantModal
-        key={createModalKey}
-        open={createModalOpen}
-        onClose={() => setCreateModalOpen(false)}
-      />
+      {canCreateTenant ? (
+        <CreateTenantModal
+          key={createModalKey}
+          open={createModalOpen}
+          onClose={() => setCreateModalOpen(false)}
+        />
+      ) : null}
 
       <MonitoringModalContent
         open={Boolean(monitoringTarget)}

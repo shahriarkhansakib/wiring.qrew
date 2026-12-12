@@ -10,7 +10,7 @@
     "commerce-stock.ts": "002c5d4f0cc1c47d161809a1a2c2ba44070a618dcf669dcaed6041e388efb8c5",
     "commerce.ts": "e3527adf9c48167c2e448927c6775e86204141202013937c4a6d18eb3ed25824",
     "common.ts": "3eedf7e1fd5860dcba0539e89982fa9ff1bbabdbf19aad002339e6e235f433b7",
-    "platform.ts": "074de2bfc4d43a090db54470aedfa2271a96e75dcb9c0c79c61107ec21d95bba",
-    "tenancy.ts": "43e35b90a23a1976857cb57dfeb93f9cb290926ab141e5cb04f3d20e1377aaaa"
+    "platform.ts": "5aba176c333188e545954a02f9bf08ea2504b7a7c32bab1c80ab07226f852648",
+    "tenancy.ts": "b5527f061ded5ed30c3503bcf0bb97ee4b19e26164f2b9e2a17c1d89b1bc7970"
   }
 }
