@@ -204,17 +204,27 @@ export const accessHandlers = [
       });
     }
 
-    const primaryOffice = activeOffices[0];
-    grants.push({
-      scope: {
-        type: "member",
-        ...(primaryOffice
-          ? { tenantId: primaryOffice.tenantId, officeId: primaryOffice.officeId }
-          : {}),
-        userId: current.id,
-      },
-      permissions: MEMBER_KEYS,
-    });
+    if (activeOffices.length > 0) {
+      for (const assignment of activeOffices) {
+        grants.push({
+          scope: {
+            type: "member",
+            tenantId: assignment.tenantId,
+            officeId: assignment.officeId,
+            userId: current.id,
+          },
+          permissions: MEMBER_KEYS,
+        });
+      }
+    } else {
+      grants.push({
+        scope: {
+          type: "member",
+          userId: current.id,
+        },
+        permissions: MEMBER_KEYS,
+      });
+    }
 
     const entitlements: AccessEntitlement[] = [];
     for (const tenantId of tenantIds) {
