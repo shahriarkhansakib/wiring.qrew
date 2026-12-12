@@ -157,9 +157,18 @@ export const routes = {
   landing: () => "/",
   signIn: () => "/sign-in",
   signUp: () => "/sign-up",
+  forgotPassword: () => "/forgot-password",
+  resetPassword: (token?: string) =>
+    token ? `/reset-password?token=${encodeURIComponent(token)}` : "/reset-password",
   account: (view: string = "hub") => `/account/${encodeURIComponent(view)}`,
   tenantPortal: (slug: TenantSlug) => `/t/${encodeURIComponent(slug)}`,
   tenantSignIn: (slug: TenantSlug | string) => `/t/${encodeURIComponent(slug)}/sign-in`,
+  tenantForgotPassword: (slug: TenantSlug | string) =>
+    `/t/${encodeURIComponent(slug)}/forgot-password`,
+  tenantResetPassword: (slug: TenantSlug | string, token?: string) =>
+    token
+      ? `/t/${encodeURIComponent(slug)}/reset-password?token=${encodeURIComponent(token)}`
+      : `/t/${encodeURIComponent(slug)}/reset-password`,
   tenantInvitationAccept: (slug: TenantSlug | string, token?: string) =>
     token
       ? `/t/${encodeURIComponent(slug)}/invitations/accept?token=${encodeURIComponent(token)}`

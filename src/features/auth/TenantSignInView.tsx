@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTenantSignIn } from "@/api";
@@ -15,6 +15,13 @@ import {
 } from "./auth-helpers";
 import styles from "./Auth.module.css";
 import { AuthNavbar } from "./AuthNavbar";
+
+const subscribeNoop = () => () => {};
+
+function getTenantResetSuccess(): boolean {
+  if (typeof window === "undefined") return false;
+  return new URLSearchParams(window.location.search).get("reset") === "1";
+}
 
 export interface TenantSignInViewProps {
   tenantSlug: string;
@@ -31,6 +38,7 @@ export function TenantSignInView({ tenantSlug }: TenantSignInViewProps) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [blurErrors, setBlurErrors] = useState<Record<string, string | undefined>>({});
+  const resetSuccess = useSyncExternalStore(subscribeNoop, getTenantResetSuccess, () => false);
 
   useEffect(() => {
     setShellFlags({ workspace: "landing", isLandingMode: true, isProfileMode: false });
@@ -80,6 +88,14 @@ export function TenantSignInView({ tenantSlug }: TenantSignInViewProps) {
                   <code className={styles.inlineCode}>{tenantSlug}</code>.
                 </p>
               </Stack>
+
+              {resetSuccess && !apiErrors.formError ? (
+                <Alert
+                  variant="success"
+                  title="Password updated"
+                  description="Your password has been updated. Sign in with your new password."
+                />
+              ) : null}
 
               {apiErrors.formError ? (
                 <Alert
@@ -184,6 +200,10 @@ export function TenantSignInView({ tenantSlug }: TenantSignInViewProps) {
               </form>
 
               <p className={styles.footerSwitch}>
+                <Link href={routes.tenantForgotPassword(tenantSlug)} className={styles.authLink}>
+                  Forgot password?
+                </Link>
+                {" · "}
                 Shop owner or platform admin?{" "}
                 <Link href={routes.signIn()} className={styles.authLink}>
                   Sign in with your Qrew account
