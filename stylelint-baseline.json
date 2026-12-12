@@ -21,9 +21,9 @@
     "qrew/known-tokens": 2
   },
   "src/styles/components.css": {
-    "color-no-hex": 23,
-    "declaration-property-value-disallowed-list": 5,
-    "scale-unlimited/declaration-strict-value": 213
+    "color-no-hex": 18,
+    "declaration-property-value-disallowed-list": 4,
+    "scale-unlimited/declaration-strict-value": 166
   },
   "src/styles/ui-primitives.css": {
     "declaration-property-value-disallowed-list": 2

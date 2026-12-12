@@ -85,7 +85,13 @@ export function useUpdateTenant() {
   return useMutation({
     mutationFn: ({ tenantId, body }: { tenantId: string; body: UpdatePlatformTenantRequest }) =>
       api.platform.tenants.update(tenantId, body),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.platform.tenants.all }),
+    onSettled: (_data, _error, { tenantId }) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.platform.tenants.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.tenant.all(tenantId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.account.tenants.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.landing.all }),
+      ]),
   });
 }
 
@@ -120,6 +126,9 @@ export function useCreateTenantOffice() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.platform.tenants.all }),
         queryClient.invalidateQueries({ queryKey: queryKeys.platform.tenants.offices(tenantId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.tenant.all(tenantId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.account.tenants.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.landing.all }),
       ]),
   });
 }

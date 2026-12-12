@@ -190,13 +190,6 @@ html[data-mode="dark"] .btn-danger-light:hover:not(:disabled) {
   color: var(--text-muted);
 }
 
-/* Overview Layout */
-.dashboard-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
 /* =========================================
    Component: Tables & Data Presentation
    ========================================= */
@@ -244,20 +237,6 @@ html[data-mode="dark"] .btn-danger-light:hover:not(:disabled) {
 
 .data-table tbody tr:last-child td {
   border-bottom: none;
-}
-
-.table-row-link {
-  color: var(--text-primary);
-  font-weight: 600;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  transition: var(--transition-fast);
-}
-
-.table-row-link:hover {
-  color: var(--text-link);
 }
 
 .id-badge {
@@ -415,53 +394,6 @@ html[data-mode="dark"] .badge-role.office {
 }
 
 /* =========================================
-   Detail Pages & Two-Column Layouts
-   ========================================= */
-.detail-header-card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  padding: 20px 24px;
-  margin-bottom: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  box-shadow: var(--shadow-xs);
-  flex-wrap: wrap;
-}
-
-.detail-meta-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 16px;
-  width: 100%;
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.meta-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.meta-label {
-  font-size: 11px;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  font-weight: 500;
-}
-
-.meta-value {
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-/* =========================================
    Component: Modals & Dialogs (Legacy Body / Footer)
    ========================================= */
 .modal-body {
@@ -526,25 +458,6 @@ html[data-mode="dark"] .badge-role.office {
 .form-hint {
   font-size: 11.5px;
   color: var(--text-muted);
-}
-
-/* Rule notice box in modals */
-.notice-box {
-  background-color: var(--bg-subtle);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
-  padding: 12px;
-  font-size: 12px;
-  color: var(--text-muted);
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.notice-box svg {
-  color: var(--text-link);
-  flex-shrink: 0;
-  margin-top: 1px;
 }
 
 /* =========================================
@@ -1136,136 +1049,6 @@ html[data-mode="dark"] .badge-role.office {
   box-shadow: none;
 }
 
-/* Precise Office Column Alignment */
-.offices-list-header {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 6px 16px 8px;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--text-muted);
-  border-bottom: 1px solid var(--border-default);
-  margin-bottom: 8px;
-}
-
-.offices-th-identity,
-.office-col-identity {
-  width: 300px;
-  min-width: 280px;
-  flex-shrink: 0;
-}
-
-.office-col-identity {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.office-title-wrap {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.office-name-link {
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--text-primary);
-  text-decoration: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  transition: color var(--transition-fast);
-}
-
-.office-name-link:hover {
-  color: var(--text-link);
-  text-decoration: underline;
-}
-
-.offices-th-location,
-.office-col-location {
-  width: 280px;
-  min-width: 240px;
-  flex-shrink: 0;
-}
-
-.office-col-location {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--text-muted);
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.office-col-location .office-meta-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.offices-th-staff,
-.office-col-staff {
-  width: 150px;
-  min-width: 140px;
-  flex-shrink: 0;
-}
-
-.office-col-staff {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-
-.offices-th-status,
-.office-col-status {
-  width: 90px;
-  min-width: 90px;
-  flex-shrink: 0;
-}
-
-.office-col-status {
-  display: flex;
-  align-items: center;
-}
-
-.offices-th-actions,
-.office-col-actions {
-  width: 72px;
-  min-width: 72px;
-  margin-left: auto;
-  flex-shrink: 0;
-  text-align: right;
-}
-
-.office-col-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-}
-
-.office-meta-icon {
-  display: inline-flex;
-  align-items: center;
-  color: var(--text-muted);
-  flex-shrink: 0;
-}
-
-.office-meta-icon svg {
-  width: 14px;
-  height: 14px;
-}
-
 /* Common Column Alignments for Tenant and Office Rows */
 .tree-col-identity {
   display: flex;
@@ -1492,106 +1275,6 @@ html[data-mode="dark"] .badge-role.office {
   border-color: var(--border-default);
 }
 
-/* Three-dot Action Dropdown Menu */
-.tree-action-dropdown-wrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
-.tree-action-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  min-width: 200px;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
-  padding: 6px;
-  display: none;
-  flex-direction: column;
-  gap: 2px;
-  z-index: 1000;
-  animation: dropdownFadeIn 0.15s ease-out;
-}
-
-.tree-action-menu.show {
-  display: flex;
-}
-
-@keyframes dropdownFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.tree-action-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 7px 10px;
-  border: none;
-  background: transparent;
-  color: var(--text-primary);
-  font-size: 12.5px;
-  font-weight: 500;
-  text-decoration: none;
-  border-radius: var(--radius-xs);
-  cursor: pointer;
-  text-align: left;
-  transition: all var(--transition-fast);
-}
-
-.tree-action-item:hover,
-.tree-action-item:focus-visible {
-  background-color: var(--bg-subtle);
-  color: var(--text-link);
-  outline: none;
-}
-
-.tree-action-item svg {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-  color: var(--text-muted);
-  transition: color var(--transition-fast);
-}
-
-.tree-action-item:hover svg {
-  color: var(--text-link);
-}
-
-.tree-action-item.danger {
-  color: #B91C1C;
-}
-
-.tree-action-item.danger svg {
-  color: #B91C1C;
-}
-
-.tree-action-item.danger:hover,
-.tree-action-item.danger:focus-visible {
-  background-color: #FEF2F2;
-  color: #991B1B;
-}
-
-.tree-action-item.danger:hover svg {
-  color: #991B1B;
-}
-
-.tree-action-divider {
-  height: 1px;
-  background-color: var(--border-default);
-  margin: 4px 0;
-}
-
 /* Responsiveness */
 @media (max-width: 1100px) {
   .tree-col-date {
@@ -1661,48 +1344,17 @@ html[data-mode="dark"] .badge-role.office {
    ========================================= */
 
 @media (max-width: 900px) {
-  .offices-list-header {
-    display: none !important;
-  }
   .tree-office-item {
     flex-direction: column;
     align-items: stretch;
     gap: 10px;
     padding: 14px 16px;
   }
-  .office-col-identity,
-  .office-col-location,
-  .office-col-staff,
-  .office-col-status,
-  .office-col-actions {
-    width: 100% !important;
-    min-width: 0 !important;
-  }
-  .office-col-identity {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .office-col-actions {
-    margin-left: 0 !important;
-    justify-content: flex-end;
-    padding-top: 8px;
-    border-top: 1px solid var(--border-subtle);
-  }
 }
 
 @media (max-width: 640px) {
-  .detail-meta-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-  }
   .card {
     padding: 16px;
-  }
-  .detail-header-card {
-    padding: 16px;
-    flex-direction: column;
-    align-items: stretch;
   }
   .data-table th,
   .data-table td {
@@ -1744,12 +1396,6 @@ html[data-mode="dark"] .badge-role.office {
     width: 100% !important;
     max-width: 100% !important;
     gap: 8px;
-  }
-}
-
-@media (max-width: 380px) {
-  .detail-meta-grid {
-    grid-template-columns: 1fr;
   }
 }
 

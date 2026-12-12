@@ -1,66 +1,116 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useQrewStore } from "@/components/providers/StoreProvider";
+import {
+  isApiError,
+  useDeleteTenantWorkspaceOffice,
+  useTenantOverview,
+  useTenantWorkspaceOffices,
+  useUpdateTenantWorkspaceOffice,
+} from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
-import { StatusBadge } from "@/components/ui/Badges";
-import { QrewIcon } from "@/components/ui/Icons";
-import { CreateOfficeModalContent } from "./TenantWorkspaceModals";
+import {
+  Alert,
+  Badge,
+  Button,
+  DropdownMenu,
+  EmptyState,
+  Input,
+  PageHeader,
+  QrewIcon,
+  Section,
+  Skeleton,
+  Stack,
+  StatusBadge,
+  Toolbar,
+} from "@/components/ui";
+import { TENANT_WORKSPACE_ERROR_CODES, type TenantOfficeDto } from "@/contracts";
 import { routes } from "@/lib/routes";
-import { EditOfficeModalContent } from "./TenantMemberOfficeModals";
+import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
+import { EditOfficeModalContent, CreateOfficeModalContent } from "./TenantWorkspaceModals";
 import { TenantNotFoundCard } from "./TenantNotFoundCard";
-import type { OfficeSlug } from "@/lib/slugs";
+import { formatLifecycleLabel } from "./tenant-workspace-utils";
+import styles from "./TenantOfficesView.module.css";
 
 export function TenantOfficesView({ tenantId }: { tenantId: string }) {
   const router = useRouter();
-  const { store, mutate } = useQrewStore();
+  const officesQuery = useTenantWorkspaceOffices(tenantId);
+  const overviewQuery = useTenantOverview(tenantId);
+  const updateOffice = useUpdateTenantWorkspaceOffice(tenantId);
+  const deleteOffice = useDeleteTenantWorkspaceOffice(tenantId);
   const { openModal, closeModal, confirmDialog, showToast } = useUiFeedback();
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
 
-  useEffect(() => {
-    const close = () => setOpenDropdownId(null);
-    const onDocumentClick = (e: MouseEvent) => {
-      const target = e.target as Element | null;
-      if (!target || !target.closest(".tree-action-dropdown-wrap")) {
-        close();
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
-    };
-    document.addEventListener("click", onDocumentClick);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("click", onDocumentClick);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, []);
-
-  const tenant = store.getTenantById(tenantId);
-  const tenantOffices = useMemo(
-    () => (tenant ? store.getOfficesByTenant(tenant.id) : []),
-    [tenant, store]
-  );
-
+  const offices = useMemo(() => officesQuery.data ?? [], [officesQuery.data]);
   const filter = searchTerm.toLowerCase().trim();
   const filteredOffices = useMemo(() => {
-    if (!filter) return tenantOffices;
-    return tenantOffices.filter(
+    if (!filter) return offices;
+    return offices.filter(
       (o) =>
         o.name.toLowerCase().includes(filter) ||
         o.id.toLowerCase().includes(filter) ||
         (o.location && o.location.toLowerCase().includes(filter))
     );
-  }, [tenantOffices, filter]);
+  }, [offices, filter]);
 
+  if (officesQuery.isLoading || overviewQuery.isLoading) {
+    return (
+      <Stack direction="vertical" gap="5">
+        <PageHeader title="Branch & Facility Offices" />
+        <Skeleton height="56px" />
+        <Skeleton height="92px" />
+        <Skeleton height="92px" />
+      </Stack>
+    );
+  }
+
+  const queryError = officesQuery.error ?? overviewQuery.error;
+  if (officesQuery.isError || overviewQuery.isError) {
+    if (
+      isApiError(queryError) &&
+      queryError.code === TENANT_WORKSPACE_ERROR_CODES.tenantNotFound
+    ) {
+      return <TenantNotFoundCard tenantId={tenantId} />;
+    }
+    const isForbidden = isApiError(queryError) && queryError.status === 403;
+    return (
+      <Stack direction="vertical" gap="5">
+        <PageHeader title="Branch & Facility Offices" />
+        <Alert
+          variant="danger"
+          title={isForbidden ? "Access denied" : "Unable to load offices"}
+          description={
+            isApiError(queryError)
+              ? queryError.message
+              : "An unexpected error occurred while loading branch offices."
+          }
+          action={
+            isForbidden ? undefined : (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  void officesQuery.refetch();
+                  void overviewQuery.refetch();
+                }}
+              >
+                Retry
+              </Button>
+            )
+          }
+        />
+      </Stack>
+    );
+  }
+
+  const tenant = overviewQuery.data;
   if (!tenant) {
     return <TenantNotFoundCard tenantId={tenantId} />;
   }
-  const tenantSlug = tenant.slug;
+  const tenantSlug = tenant.slug as TenantSlug;
 
   const handleOpenCreate = () => {
     openModal({
@@ -69,58 +119,59 @@ export function TenantOfficesView({ tenantId }: { tenantId: string }) {
     });
   };
 
-  const handleOpenEdit = (officeId: string, officeName: string) => {
-    setOpenDropdownId(null);
+  const handleOpenEdit = (office: TenantOfficeDto) => {
     openModal({
-      title: `Edit Office: ${officeName}`,
-      content: <EditOfficeModalContent officeId={officeId} onCancel={closeModal} />,
+      title: `Edit Office: ${office.name}`,
+      content: <EditOfficeModalContent tenantId={tenantId} office={office} onCancel={closeModal} />,
     });
   };
 
-  const handleToggleStatus = (officeId: string, currentStatus: string) => {
-    setOpenDropdownId(null);
-    const newStatus = currentStatus === "Active" ? "Suspended" : "Active";
+  const handleToggleStatus = (office: TenantOfficeDto) => {
+    const nextStatus = office.lifecycleStatus === "active" ? "suspended" : "active";
+    const nextLabel = formatLifecycleLabel(nextStatus);
     confirmDialog({
-      title: `${newStatus === "Active" ? "Activate" : "Suspend"} Office`,
-      message: `Change office status to "${newStatus}"?`,
-      confirmText: newStatus === "Active" ? "Activate" : "Suspend",
-      confirmClass: newStatus === "Active" ? "btn-primary" : "btn-danger",
-      onConfirm: () => {
-        mutate((s) => s.updateOffice(officeId, { status: newStatus }, tenantId));
-        showToast(`Office marked as ${newStatus}.`, "success");
-      },
-    });
-  };
-
-  const handleDeleteOffice = (officeId: string, officeName: string) => {
-    setOpenDropdownId(null);
-    confirmDialog({
-      title: "Delete Office Branch",
-      message: `Permanently delete branch office "${officeName}"? All staff assignments for this office will be revoked.`,
-      confirmText: "Delete Office",
-      confirmClass: "btn-danger",
-      onConfirm: () => {
+      title: `${nextLabel === "Active" ? "Activate" : "Suspend"} Office`,
+      message: `Change office status to "${nextLabel}"?`,
+      confirmText: nextLabel === "Active" ? "Activate" : "Suspend",
+      confirmClass: nextLabel === "Active" ? "btn-primary" : "btn-danger",
+      onConfirm: async () => {
         try {
-          mutate((s) => s.deleteOffice(officeId, tenantId));
-          showToast(`Office "${officeName}" deleted.`, "success");
+          await updateOffice.mutateAsync({
+            officeId: office.id,
+            body: { lifecycleStatus: nextStatus },
+          });
+          showToast(`Office marked as ${nextLabel}.`, "success");
         } catch (err) {
-          showToast(err instanceof Error ? err.message : "Delete failed", "danger");
+          showToast(isApiError(err) ? err.message : "Status update failed", "danger");
         }
       },
     });
   };
 
-  const handleSwitchToOfficeAdmin = (e: React.MouseEvent, officeSlug: OfficeSlug) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setOpenDropdownId(null);
+  const handleDeleteOffice = (office: TenantOfficeDto) => {
+    confirmDialog({
+      title: "Delete Office Branch",
+      message: `Permanently delete branch office "${office.name}"? All staff assignments for this office will be revoked.`,
+      confirmText: "Delete Office",
+      confirmClass: "btn-danger",
+      onConfirm: async () => {
+        try {
+          await deleteOffice.mutateAsync(office.id);
+          showToast(`Office "${office.name}" deleted.`, "success");
+        } catch (err) {
+          showToast(isApiError(err) ? err.message : "Delete failed", "danger");
+        }
+      },
+    });
+  };
+
+  const handleSwitchToOfficeAdmin = (officeSlug: OfficeSlug) => {
     confirmDialog({
       title: "Switch to Office Admin",
       message: "Are you sure you want to switch to Office Admin?",
       confirmText: "Continue",
       confirmClass: "btn-primary",
       icon: "settings",
-      iconColor: "var(--brand-teal)",
       showDoNotAskAgain: true,
       doNotAskAgainKey: "qrew_skip_confirm_switch_office_admin",
       onConfirm: () => {
@@ -130,134 +181,109 @@ export function TenantOfficesView({ tenantId }: { tenantId: string }) {
   };
 
   return (
-    <>
-      <div className="page-header" style={{ marginBottom: "20px" }}>
-        <div className="page-title-group">
-          <h1 className="page-title">Branch &amp; Facility Offices</h1>
-        </div>
-        <div className="page-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
+    <Stack direction="vertical" gap="5">
+      <PageHeader
+        title="Branch & Facility Offices"
+        actions={
+          <Button
             id="btn-create-office"
+            variant="primary"
+            leftIcon={<QrewIcon name="plus" />}
             onClick={handleOpenCreate}
           >
-            <QrewIcon name="plus" /> Create Office
-          </button>
-        </div>
-      </div>
+            Create Office
+          </Button>
+        }
+      />
 
-      <div className="tree-view-wrapper">
-        <div className="tree-toolbar">
-          <div className="tree-search-wrap">
-            <span className="tree-search-icon">
-              <QrewIcon name="search" />
-            </span>
-            <input
-              type="text"
-              className="tree-search-input"
-              id="tree-search-input"
-              placeholder="Search offices, IDs, or locations..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-
-          <div className="tree-toolbar-actions">
-            <span
-              className="tree-meta-badge"
-              id="offices-count-badge"
-              style={{
-                background: "var(--bg-subtle)",
-                color: "var(--text-muted)",
-                border: "1px solid var(--border-default)",
-                fontSize: "12px",
-                padding: "5px 10px",
-              }}
-            >
-              {tenantOffices.length} Office{tenantOffices.length === 1 ? "" : "s"}
-            </span>
-          </div>
-        </div>
-
-        <div className="tree-root-list" id="tree-root-list">
-          {filteredOffices.length === 0 ? (
-            <div
-              style={{
-                padding: "40px 24px",
-                textAlign: "center",
-                background: "var(--bg-surface)",
-                border: "1px dashed var(--border-default)",
-                borderRadius: "var(--radius-md)",
-              }}
-            >
-              <p style={{ color: "var(--text-muted)", fontSize: "13.5px", margin: "0 0 14px" }}>
-                {filter
-                  ? `No offices match "${filter}"`
-                  : "No offices created yet under this organization."}
-              </p>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={handleOpenCreate}
-              >
-                <QrewIcon name="plus" /> Create Office
-              </button>
-            </div>
-          ) : (
-            <>
-              <div className="offices-list-header">
-                <div className="offices-th-identity">Office</div>
-                <div className="offices-th-location">Location</div>
-                <div className="offices-th-staff">Staff</div>
-                <div className="offices-th-status">Status</div>
-                <div className="offices-th-actions">Actions</div>
+      <Section variant="surface">
+        <Stack direction="vertical" gap="4">
+          <Toolbar
+            variant="plain"
+            start={
+              <div className={styles.searchWrap}>
+                <Input
+                  id="tree-search-input"
+                  leftIcon={<QrewIcon name="search" />}
+                  placeholder="Search offices, IDs, or locations..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
               </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+            }
+            end={
+              <Badge id="offices-count-badge" variant="neutral">
+                {offices.length} Office{offices.length === 1 ? "" : "s"}
+              </Badge>
+            }
+          />
+
+          <div id="tree-root-list">
+            {filteredOffices.length === 0 ? (
+              <EmptyState
+                title={filter ? "No matching offices" : "No offices created yet"}
+                description={
+                  filter
+                    ? `No offices match "${filter}"`
+                    : "No offices created yet under this organization."
+                }
+                action={
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    leftIcon={<QrewIcon name="plus" />}
+                    onClick={handleOpenCreate}
+                  >
+                    Create Office
+                  </Button>
+                }
+              />
+            ) : (
+              <Stack direction="vertical" gap="2-5">
+                <div className={styles.listHeader}>
+                  <div>Office</div>
+                  <div>Location</div>
+                  <div>Staff</div>
+                  <div>Status</div>
+                  <div className={styles.headerActions}>Actions</div>
+                </div>
+
                 {filteredOffices.map((off) => {
-                  const isMenuOpen = openDropdownId === off.id;
+                  const officeSlug = off.slug as OfficeSlug;
                   return (
-                    <div
-                      className="tree-office-item"
-                      key={off.id}
-                      style={isMenuOpen ? { zIndex: 50 } : undefined}
-                    >
-                      <div className="office-col-identity">
-                        <div
-                          className="tree-office-icon-wrap"
-                          aria-hidden="true"
-                          title="Facility Branch"
-                        >
+                    <div className={styles.officeRow} key={off.id}>
+                      <div className={styles.colIdentity}>
+                        <div className={styles.officeIconWrap} aria-hidden="true">
                           <QrewIcon name="building2" />
                         </div>
-                        <div className="office-title-wrap">
+                        <div className={styles.titleWrap}>
                           <Link
-                            href={routes.office(tenantSlug, off.slug, "overview")}
-                            className="office-name-link"
+                            href={routes.office(tenantSlug, officeSlug, "overview")}
+                            className={styles.officeNameLink}
                             title="Open Branch Facility Workspace"
                           >
                             {off.name}
                           </Link>
-                          <span className="tree-id-badge" title="Branch Office Identifier">
+                          <span className={styles.idBadge} title="Branch Office Identifier">
                             {off.id}
                           </span>
                         </div>
                       </div>
 
-                      <div className="office-col-location">
-                        <span className="office-meta-icon">
+                      <div className={styles.colMeta}>
+                        <span className={styles.metaIcon}>
                           <QrewIcon name="mapPin" />
                         </span>
                         <span
-                          className="office-meta-text"
+                          className={styles.metaText}
                           title={off.location || "Location Not Specified"}
                         >
                           {off.location || "Location Not Specified"}
                         </span>
                       </div>
 
-                      <div className="office-col-staff">
-                        <span className="office-meta-icon">
+                      <div className={styles.colMeta}>
+                        <span className={styles.metaIcon}>
                           <QrewIcon name="users" />
                         </span>
                         <span>
@@ -265,98 +291,90 @@ export function TenantOfficesView({ tenantId }: { tenantId: string }) {
                         </span>
                       </div>
 
-                      <div className="office-col-status">
-                        <StatusBadge status={off.status} />
+                      <div className={styles.colStatus}>
+                        <StatusBadge status={formatLifecycleLabel(off.lifecycleStatus)} />
                       </div>
 
-                      <div className="office-col-actions" onClick={(e) => e.stopPropagation()}>
-                        <button
-                          type="button"
-                          className="action-icon-btn edit-office-btn"
+                      <div className={styles.colActions}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          iconOnly
                           title="Edit Office Details"
-                          aria-label="Edit Office"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleOpenEdit(off.id, off.name);
-                          }}
+                          aria-label={`Edit ${off.name}`}
+                          onClick={() => handleOpenEdit(off)}
                         >
                           <QrewIcon name="edit" />
-                        </button>
+                        </Button>
 
-                        <div className="tree-action-dropdown-wrap">
-                          <button
-                            type="button"
-                            className="action-icon-btn tree-dropdown-trigger"
-                            title="More Office Actions"
-                            aria-label="More Office Actions"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setOpenDropdownId((prev) => (prev === off.id ? null : off.id));
-                            }}
-                          >
-                            <QrewIcon name="moreHorizontal" />
-                          </button>
-                          <div className={`tree-action-menu${isMenuOpen ? " show" : ""}`}>
-                            <Link
-                              href={routes.office(tenantSlug, off.slug, "overview")}
-                              className="tree-action-item"
-                              title="Open Branch Hub"
-                              onClick={() => setOpenDropdownId(null)}
+                        <DropdownMenu
+                          align="right"
+                          trigger={
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              iconOnly
+                              title="More Office Actions"
+                              aria-label={`More actions for ${off.name}`}
                             >
-                              <QrewIcon name="building" /> <span>Open Branch Hub</span>
-                            </Link>
-                            <Link
-                              href={routes.officeAdmin(tenantSlug, off.slug, "overview")}
-                              className="tree-action-item"
-                              title="Open Office Administration"
-                              onClick={(e) => handleSwitchToOfficeAdmin(e, off.slug)}
-                            >
-                              <QrewIcon name="shield" /> <span>Office Admin</span>
-                            </Link>
-                            <Link
-                              href={routes.officeConfig(tenantSlug, off.slug, "overview")}
-                              className="tree-action-item"
-                              title="Configure Facility Specs, Shift Templates & Custom Fields"
-                              onClick={() => setOpenDropdownId(null)}
-                            >
-                              <QrewIcon name="settings" /> <span>Configure Facility Specs</span>
-                            </Link>
-                            <button
-                              type="button"
-                              className="tree-action-item"
-                              onClick={() => handleOpenEdit(off.id, off.name)}
-                            >
-                              <QrewIcon name="edit" /> <span>Edit Office Details</span>
-                            </button>
-                            <button
-                              type="button"
-                              className="tree-action-item"
-                              onClick={() => handleToggleStatus(off.id, off.status)}
-                            >
-                              <QrewIcon name="power" />{" "}
-                              <span>
-                                {off.status === "Active" ? "Suspend Office" : "Activate Office"}
-                              </span>
-                            </button>
-                            <div className="tree-action-divider" />
-                            <button
-                              type="button"
-                              className="tree-action-item danger"
-                              onClick={() => handleDeleteOffice(off.id, off.name)}
-                            >
-                              <QrewIcon name="trash" /> <span>Delete Office Branch</span>
-                            </button>
-                          </div>
-                        </div>
+                              <QrewIcon name="moreHorizontal" />
+                            </Button>
+                          }
+                          items={[
+                            {
+                              id: "open-hub",
+                              label: "Open Branch Hub",
+                              icon: <QrewIcon name="building" />,
+                              onSelect: () =>
+                                router.push(routes.office(tenantSlug, officeSlug, "overview")),
+                            },
+                            {
+                              id: "office-admin",
+                              label: "Office Admin",
+                              icon: <QrewIcon name="shield" />,
+                              onSelect: () => handleSwitchToOfficeAdmin(officeSlug),
+                            },
+                            {
+                              id: "configure",
+                              label: "Configure Facility Specs",
+                              icon: <QrewIcon name="settings" />,
+                              onSelect: () =>
+                                router.push(routes.officeConfig(tenantSlug, officeSlug, "overview")),
+                            },
+                            {
+                              id: "edit",
+                              label: "Edit Office Details",
+                              icon: <QrewIcon name="edit" />,
+                              onSelect: () => handleOpenEdit(off),
+                            },
+                            {
+                              id: "toggle-status",
+                              label:
+                                off.lifecycleStatus === "active"
+                                  ? "Suspend Office"
+                                  : "Activate Office",
+                              icon: <QrewIcon name="power" />,
+                              onSelect: () => handleToggleStatus(off),
+                            },
+                            { type: "separator", id: "sep-delete" },
+                            {
+                              id: "delete",
+                              label: "Delete Office Branch",
+                              icon: <QrewIcon name="trash" />,
+                              danger: true,
+                              onSelect: () => handleDeleteOffice(off),
+                            },
+                          ]}
+                        />
                       </div>
                     </div>
                   );
                 })}
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-    </>
+              </Stack>
+            )}
+          </div>
+        </Stack>
+      </Section>
+    </Stack>
   );
 }

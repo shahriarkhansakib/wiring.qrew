@@ -8,6 +8,8 @@ import {
   type PlatformTenantOfficeDto,
   type SubscriptionPlanDto,
   type TenantLifecycleStatus,
+  type TenantMemberDto,
+  type TenantMemberStatus,
   type TenantPortalSummaryDto,
 } from "@/contracts";
 import { PLAN_QUOTA_MAX, PLAN_TEXT_LIMITS } from "@/contracts";
@@ -18,6 +20,7 @@ import type {
   OfficeWithCounts,
   SubscriptionPlan,
   TenantMember,
+  TenantMemberWithUser,
   TenantWithCounts,
   User,
 } from "@/lib/types";
@@ -234,5 +237,29 @@ export function toAuditLogDto(
     targetId: entry.resourceId,
     metadata: { description: entry.description },
     createdAt: toIsoTimestamp(entry.timestamp),
+  };
+}
+
+export function toTenantMemberDto(
+  member: TenantMemberWithUser,
+  users: ReadonlyArray<User>
+): TenantMemberDto {
+  const rawStatus = (member.status ?? "Active").toLowerCase();
+  const status: TenantMemberStatus =
+    rawStatus === "suspended" ? "suspended" : rawStatus === "revoked" ? "revoked" : "active";
+  const fullUser = users.find((u) => u.id === member.userId);
+  return {
+    id: member.id,
+    tenantId: member.tenantId,
+    userId: member.userId,
+    tenantRole: member.tenantRole,
+    status,
+    joinedAt: toIsoTimestamp(member.joinedAt),
+    user: {
+      id: member.user.id,
+      name: member.user.name,
+      email: member.user.email,
+      platformRole: fullUser?.platformRole ?? "Platform User",
+    },
   };
 }

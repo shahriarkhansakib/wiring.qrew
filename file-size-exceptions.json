@@ -40,7 +40,7 @@
     "issue": 34
   },
   "src/styles/components.css": {
-    "ceiling": 2150,
+    "ceiling": 1750,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
