@@ -1,13 +1,28 @@
 import type {
-  EcommerceCustomerDto,
   EcommerceOrderDto,
   EcommerceOrderStatus,
   EcommerceProductDto,
   EcommerceReviewDto,
   EcommerceSupplierDto,
+  OfficeConfiguredFields,
+  OfficeRecordLifecycleStatus,
   ProductImageMimeType,
   StockMovementDto,
 } from "@/contracts";
+
+export interface LegacyEcommerceCustomerRecord {
+  id: string;
+  officeId: string;
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+  lifecycleStatus: OfficeRecordLifecycleStatus;
+  fields: OfficeConfiguredFields;
+  createdAt: string;
+  updatedAt: string;
+  archivedAt: string | null;
+}
 
 export interface PresignedUploadEntry {
   id: string;
@@ -24,7 +39,7 @@ export interface PresignedUploadEntry {
 export interface OfficeEcommerceMockState {
   products: EcommerceProductDto[];
   orders: EcommerceOrderDto[];
-  customers: EcommerceCustomerDto[];
+  customers: LegacyEcommerceCustomerRecord[];
   suppliers: EcommerceSupplierDto[];
   reviews: EcommerceReviewDto[];
   stockMovements: StockMovementDto[];

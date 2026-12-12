@@ -2,18 +2,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   AdjustStockRequest,
   ArchiveEcommerceRecordRequest,
-  CreateEcommerceCustomerRequest,
   CreateEcommerceOrderRequest,
   CreateEcommerceProductRequest,
   CreateEcommerceSupplierRequest,
-  ListEcommerceCustomersQuery,
   ListEcommerceOrdersQuery,
   ListEcommerceProductsQuery,
   ListEcommerceReviewsQuery,
   ListEcommerceSuppliersQuery,
   ListStockMovementsQuery,
   PresignProductImageRequest,
-  UpdateEcommerceCustomerRequest,
   UpdateEcommerceOrderFieldsRequest,
   UpdateEcommerceOrderStatusRequest,
   UpdateEcommerceProductRequest,
@@ -171,60 +168,6 @@ export function useUpdateEcommerceReviewStatus(officeId: string) {
       reviewId: string;
       body: UpdateEcommerceReviewStatusRequest;
     }) => officeEcommerceApi.reviews.updateStatus(officeId, reviewId, body),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: officeKeys.ecommerce.all(officeId) });
-    },
-  });
-}
-
-export function useEcommerceCustomers(
-  officeId: string,
-  query: Partial<ListEcommerceCustomersQuery> = {}
-) {
-  return useQuery({
-    queryKey: officeKeys.ecommerce.customers(officeId, query),
-    queryFn: ({ signal }) => officeEcommerceApi.customers.list(officeId, query, signal),
-    enabled: Boolean(officeId),
-  });
-}
-
-export function useCreateEcommerceCustomer(officeId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body: CreateEcommerceCustomerRequest) =>
-      officeEcommerceApi.customers.create(officeId, body),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: officeKeys.ecommerce.all(officeId) });
-    },
-  });
-}
-
-export function useUpdateEcommerceCustomer(officeId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      customerId,
-      body,
-    }: {
-      customerId: string;
-      body: UpdateEcommerceCustomerRequest;
-    }) => officeEcommerceApi.customers.update(officeId, customerId, body),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: officeKeys.ecommerce.all(officeId) });
-    },
-  });
-}
-
-export function useArchiveEcommerceCustomer(officeId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      customerId,
-      body,
-    }: {
-      customerId: string;
-      body: ArchiveEcommerceRecordRequest;
-    }) => officeEcommerceApi.customers.archive(officeId, customerId, body),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: officeKeys.ecommerce.all(officeId) });
     },

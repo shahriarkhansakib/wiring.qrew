@@ -1,10 +1,8 @@
 import {
-  EcommerceCustomerDtoSchema,
   EcommerceOrderDtoSchema,
   EcommerceProductDtoSchema,
   EcommerceReviewDtoSchema,
   EcommerceSupplierDtoSchema,
-  PaginatedEcommerceCustomersResponseSchema,
   PaginatedEcommerceOrdersResponseSchema,
   PaginatedEcommerceProductsResponseSchema,
   PaginatedEcommerceReviewsResponseSchema,
@@ -13,18 +11,15 @@ import {
   PresignProductImageResponseSchema,
   type AdjustStockRequest,
   type ArchiveEcommerceRecordRequest,
-  type CreateEcommerceCustomerRequest,
   type CreateEcommerceOrderRequest,
   type CreateEcommerceProductRequest,
   type CreateEcommerceSupplierRequest,
-  type ListEcommerceCustomersQuery,
   type ListEcommerceOrdersQuery,
   type ListEcommerceProductsQuery,
   type ListEcommerceReviewsQuery,
   type ListEcommerceSuppliersQuery,
   type ListStockMovementsQuery,
   type PresignProductImageRequest,
-  type UpdateEcommerceCustomerRequest,
   type UpdateEcommerceOrderFieldsRequest,
   type UpdateEcommerceOrderStatusRequest,
   type UpdateEcommerceProductRequest,
@@ -139,36 +134,6 @@ export const officeEcommerceApi = {
         method: "PATCH",
         body,
         schema: EcommerceReviewDtoSchema,
-      });
-    },
-  },
-  customers: {
-    list(officeId: string, query: Partial<ListEcommerceCustomersQuery> = {}, signal?: AbortSignal) {
-      return apiFetch(`/offices/${enc(officeId)}/ecommerce/customers`, {
-        query,
-        signal,
-        schema: PaginatedEcommerceCustomersResponseSchema,
-      });
-    },
-    create(officeId: string, body: CreateEcommerceCustomerRequest) {
-      return apiFetch(`/offices/${enc(officeId)}/ecommerce/customers`, {
-        method: "POST",
-        body,
-        schema: EcommerceCustomerDtoSchema,
-      });
-    },
-    update(officeId: string, customerId: string, body: UpdateEcommerceCustomerRequest) {
-      return apiFetch(`/offices/${enc(officeId)}/ecommerce/customers/${enc(customerId)}`, {
-        method: "PATCH",
-        body,
-        schema: EcommerceCustomerDtoSchema,
-      });
-    },
-    archive(officeId: string, customerId: string, body: ArchiveEcommerceRecordRequest) {
-      return apiFetch(`/offices/${enc(officeId)}/ecommerce/customers/${enc(customerId)}/archive`, {
-        method: "POST",
-        body,
-        schema: EcommerceCustomerDtoSchema,
       });
     },
   },

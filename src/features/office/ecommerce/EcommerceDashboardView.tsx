@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import {
-  useEcommerceCustomers,
+  useCommerceCustomers,
   useEcommerceOrders,
   useEcommerceProducts,
   useEcommerceStockMovements,
@@ -35,12 +35,21 @@ import { EcommercePageSkeleton, OrderStatusBadge, ProductThumb } from "./ecommer
 import { OrderDetailsModal } from "./modals/OrderModals";
 import styles from "./ecommerce.module.css";
 
-export function EcommerceDashboardView({ officeId }: { officeId: string }) {
+export function EcommerceDashboardView({
+  tenantId,
+  officeId,
+}: {
+  tenantId: string;
+  officeId: string;
+}) {
   const settingsQuery = useOfficeSettings(officeId);
   const configQuery = useOfficeConfig(officeId);
   const productsQuery = useEcommerceProducts(officeId, { lifecycleStatus: "active", pageSize: 100 });
   const ordersQuery = useEcommerceOrders(officeId, { pageSize: 100 });
-  const customersQuery = useEcommerceCustomers(officeId, { lifecycleStatus: "active", pageSize: 100 });
+  const customersQuery = useCommerceCustomers(tenantId, officeId, {
+    status: "active",
+    pageSize: 1,
+  });
   const movementsQuery = useEcommerceStockMovements(officeId, { pageSize: 10 });
 
   const [selectedOrder, setSelectedOrder] = useState<EcommerceOrderDto | null>(null);
@@ -81,7 +90,7 @@ export function EcommerceDashboardView({ officeId }: { officeId: string }) {
   const currency = settingsQuery.data?.currency ?? "USD";
   const products = productsQuery.data?.items ?? [];
   const orders = ordersQuery.data?.items ?? [];
-  const customers = customersQuery.data?.items ?? [];
+  const totalCustomers = customersQuery.data?.meta.totalItems ?? 0;
   const movements = movementsQuery.data?.items ?? [];
   const productById = new Map(products.map((p) => [p.id, p]));
 
@@ -97,7 +106,7 @@ export function EcommerceDashboardView({ officeId }: { officeId: string }) {
       <Grid columns={{ base: 2, lg: 4 }} gap="4">
         <StatCard label="Total products" value={String(products.length)} />
         <StatCard label="Total stock" value={String(totalStock)} />
-        <StatCard label="Total customers" value={String(customers.length)} />
+        <StatCard label="Total customers" value={String(totalCustomers)} />
         <StatCard label="Total orders" value={String(orders.length)} />
       </Grid>
 
