@@ -45,7 +45,7 @@ describe("Tenant Roles MSW contract", () => {
         name: "Original Role",
         key: "original-role",
         scopeType: "tenant",
-        permissions: ["tenant:overview:read"],
+        permissions: ["tenant:read"],
       });
       store.updateTenantMemberRole(tenantId, member.userId, created.name);
 
@@ -67,7 +67,7 @@ describe("Tenant Roles MSW contract", () => {
           key: "port-coordinator",
           color: "#1abc9c",
           scopeType: "tenant",
-          permissions: ["tenant:overview:read", "office:files:read"],
+          permissions: ["tenant:read", "office.ops.file.read"],
         })
       );
 
@@ -77,11 +77,11 @@ describe("Tenant Roles MSW contract", () => {
       const updated = TenantStudioRoleDtoSchema.parse(
         await api.tenant.roles.update(tenantId, created.id, {
           name: "Senior Port Coordinator",
-          permissions: ["tenant:overview:read"],
+          permissions: ["tenant:read"],
         })
       );
       expect(updated.name).toBe("Senior Port Coordinator");
-      expect(updated.permissions).toEqual(["tenant:overview:read"]);
+      expect(updated.permissions).toEqual(["tenant:read"]);
 
       await expect(api.tenant.roles.delete(tenantId, created.id)).resolves.toBeUndefined();
 
@@ -102,7 +102,7 @@ describe("Tenant Roles MSW contract", () => {
           key: "shift-lead",
           scopeType: "office",
           officeId,
-          permissions: ["office:files:read"],
+          permissions: ["office.ops.file.read"],
         })
       );
 

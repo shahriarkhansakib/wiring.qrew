@@ -43,9 +43,9 @@ Migrated to `src/api` hooks and MSW mocks (`src/contracts/proposed/tenant-worksp
     - Who may manage tenant members: not enforced in mock mode (`#3`).
 
 ### Roles & Permissions (`/tenant/[tenantSlug]/roles`) and Settings (`/tenant/[tenantSlug]/settings`)
-Migrated to `src/api` hooks and MSW mocks (`src/contracts/proposed/tenant-roles.ts`, `src/contracts/proposed/tenant-settings.ts`, `src/contracts/proposed/permission-catalog.ts`).
+Migrated to `src/api` hooks and MSW mocks (`src/contracts/proposed/tenant-roles.ts`, `src/contracts/proposed/tenant-settings.ts`, `PermissionCatalogItemDtoSchema` in `src/contracts/qrew1/authz.ts`).
 
-- **Roles endpoints:** `GET /api/v1/tenants/{tenantId}/roles`, `POST /api/v1/tenants/{tenantId}/roles`, `PATCH /api/v1/tenants/{tenantId}/roles/{roleId}`, `DELETE /api/v1/tenants/{tenantId}/roles/{roleId}`, plus `GET /api/v1/permission-catalog` for the canonical `<scope>:<resource>:<action>` catalog (reconciling legacy keys via `legacyKeys[]`).
+- **Roles endpoints:** `GET /api/v1/tenants/{tenantId}/roles`, `POST /api/v1/tenants/{tenantId}/roles`, `PATCH /api/v1/tenants/{tenantId}/roles/{roleId}`, `DELETE /api/v1/tenants/{tenantId}/roles/{roleId}`, plus `GET /api/v1/permissions` for Qrew's permission catalog.
   - **Rules:**
     - System preset roles (`isSystem: true`) are read-only (`409 ROLE_BUILT_IN` on `PATCH` or `DELETE`).
     - Role `name` (2–80 chars) and `key` (2–63 lowercase slug chars) must be unique per tenant (case-insensitive); duplicates return `422 VALIDATION_ERROR` with `details[].field`. `key` is immutable after creation (rejected as an unknown field on `PATCH`).

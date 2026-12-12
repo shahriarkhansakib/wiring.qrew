@@ -18,7 +18,7 @@
     - **Built-in immutability & delete protection:** Built-in plans (`isCustom: false`) reject `name`/`key` changes with `400 PLAN_BUILT_IN_IMMUTABLE` and reject deletion with `409 PLAN_BUILT_IN`. Custom plans with enrolled tenants require `?reassignTo={planId}` (`409 PLAN_IN_USE` otherwise).
     - **Uniqueness:** Plan `name` and `key` are unique case-insensitively (`409 PLAN_NAME_TAKEN`).
     - **Money & Best Choice:** Prices are integer minor units (`monthlyPriceMinor`, `annualPriceMinor`) in the plan's ISO 4217 `currency`, formatted with `formatMoney()` and parsed with `parseMajorInput()`. Setting `isPopular: true` promotes that plan and clears `isPopular` on all other plans.
-    - **Permissions:** `platform:plans:read` and `platform:plans:manage` are not enforced in mock mode yet (#3).
+    - **Permissions:** `platform.plan.read` and `platform.plan.update` are not enforced in mock mode yet (#3).
 
 ## What
 `/platform/tenants`, `/platform/plans-entitlements` and `/platform/archive`.

@@ -159,6 +159,12 @@ export {
 } from "./hooks/theme-packages";
 export { usePermissionCatalog } from "./hooks/permission-catalog";
 export {
+  buildPermissionCatalog,
+  type PermissionCatalog,
+  type PermissionCatalogCategory,
+  type PermissionCatalogScope,
+} from "./permission-catalog-view";
+export {
   useCreateMemberTask,
   useMemberActivities,
   useMemberTasks,

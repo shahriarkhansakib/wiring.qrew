@@ -17,7 +17,7 @@ function userPath(userId: string): string {
   return `${USERS_PATH}/${encodeURIComponent(userId)}`;
 }
 
-/** Super Admin → Platform Access. Permissions: `platform:access:read` / `platform:access:manage`. */
+/** Super Admin → Platform Access. Permissions: `platform.member.read` / `platform.member.add`. */
 export const platformAccessApi = {
   /** GET /api/v1/super-admin/platform-users */
   listUsers(signal?: AbortSignal): Promise<PlatformUserListResponse> {

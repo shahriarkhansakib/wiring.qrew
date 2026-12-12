@@ -172,13 +172,6 @@
   min-width: 0;
 }
 
-.filterGroup {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  flex-wrap: wrap;
-}
-
 .categoryCard {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
@@ -220,21 +213,6 @@
   border: 1px solid var(--border-subtle);
 }
 
-.typeBandRead {
-  background: var(--status-info-bg);
-  border-color: var(--status-info-border);
-}
-
-.typeBandWrite {
-  background: var(--status-success-bg);
-  border-color: var(--status-success-border);
-}
-
-.typeBandDanger {
-  background: var(--status-danger-bg);
-  border-color: var(--status-danger-border);
-}
-
 .typeBandHeader {
   display: flex;
   align-items: center;
@@ -272,13 +250,6 @@
   min-width: 0;
 }
 
-.permTitleRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  flex-wrap: wrap;
-}
-
 .permTitle {
   font-size: var(--type-table-size);
   line-height: var(--type-table-lh);
@@ -291,12 +262,6 @@
   font-size: var(--type-mono-size);
   line-height: var(--type-mono-lh);
   color: var(--text-secondary);
-}
-
-.permDesc {
-  font-size: var(--type-sm-size);
-  line-height: var(--type-sm-lh);
-  color: var(--text-muted);
 }
 
 .assignRow {

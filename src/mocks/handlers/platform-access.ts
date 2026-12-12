@@ -85,7 +85,7 @@ function checkLastAdminInvariant(params: {
 
 /**
  * Super Admin → Platform Access.
- * Permissions: `platform:access:read` / `platform:access:manage` (enforced in #3).
+ * Permissions: `platform.member.read` / `platform.member.add` (enforced in #3).
  */
 export const platformAccessHandlers = [
   http.get(USERS_PATH, () => {

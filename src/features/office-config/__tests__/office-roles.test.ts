@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PermissionCatalogDto } from "@/contracts";
+import { buildPermissionCatalog, type PermissionCatalog } from "@/api";
 import { ApiError } from "@/api";
 import {
   countGrantedPermissions,
@@ -8,69 +8,23 @@ import {
   mapOfficeRoleApiError,
 } from "../office-roles-helpers";
 
-const SAMPLE_CATALOG: PermissionCatalogDto = {
-  catalogVersion: "1.0.0",
-  updatedAt: "2026-12-09T00:00:00.000Z",
-  scopes: [
-    {
-      id: "office",
-      name: "Office",
-      scopeLabel: "Office",
-      description: "Office permissions",
-      categories: [
-        {
-          name: "Files",
-          slug: "files",
-          permissions: [
-            {
-              key: "office:files:read",
-              resource: "files",
-              action: "read",
-              scopeLevel: "office",
-              category: "Files",
-              title: "View Files",
-              scope: "Files",
-              type: "read",
-              description: "Read office files",
-              sensitive: false,
-              planFeature: null,
-              legacyKeys: ["file:view"],
-            },
-            {
-              key: "office:files:archive",
-              resource: "files",
-              action: "archive",
-              scopeLevel: "office",
-              category: "Files",
-              title: "Archive Files",
-              scope: "Files",
-              type: "danger",
-              description: "Archive office files",
-              sensitive: true,
-              planFeature: null,
-              legacyKeys: ["file:archive"],
-            },
-          ],
-        },
-      ],
-    },
-  ],
-};
+const SAMPLE_CATALOG: PermissionCatalog = buildPermissionCatalog([
+  { id: "019a0000-0000-7000-8000-000000000001", catalogCode: "PER_000001", key: "office.ops.file.read", scopeType: "office", moduleKey: "Files", description: "View operational files", isActive: true },
+  { id: "019a0000-0000-7000-8000-000000000002", catalogCode: "PER_000002", key: "office.ops.file.archive", scopeType: "office", moduleKey: "Files", description: "Archive operational files", isActive: true },
+  { id: "019a0000-0000-7000-8000-000000000003", catalogCode: "PER_000003", key: "shared.audit.event.read", scopeType: "shared", moduleKey: "Audit", description: "Read audit events", isActive: true },
+  { id: "019a0000-0000-7000-8000-000000000004", catalogCode: "PER_000004", key: "tenant:read", scopeType: "tenant", moduleKey: "Tenancy", description: "View tenant summary", isActive: true },
+]);
 
 describe("Office Roles helpers", () => {
   describe("happy paths", () => {
-    it("extracts categories and filters by search query and access type", () => {
+    it("extracts categories and filters by search query", () => {
       const categories = extractOfficeCatalogCategories(SAMPLE_CATALOG);
-      expect(categories).toHaveLength(1);
+      expect(categories.map(([name]) => name)).toEqual(["Files", "Audit"]);
 
-      const filtered = filterOfficeCatalogCategories(
-        categories,
-        "archive",
-        new Set(["danger"])
-      );
+      const filtered = filterOfficeCatalogCategories(categories, "archive");
       expect(filtered).toHaveLength(1);
-      expect(filtered[0]?.visible.map((p) => p.key)).toEqual(["office:files:archive"]);
-      expect(countGrantedPermissions(categories[0]![1], new Set(["office:files:read"]))).toBe(1);
+      expect(filtered[0]?.visible.map((p) => p.key)).toEqual(["office.ops.file.archive"]);
+      expect(countGrantedPermissions(categories[0]![1], new Set(["office.ops.file.read"]))).toBe(1);
     });
   });
 
@@ -78,7 +32,7 @@ describe("Office Roles helpers", () => {
     it("returns empty categories when catalog is undefined or search has no match", () => {
       expect(extractOfficeCatalogCategories(undefined)).toEqual([]);
       const categories = extractOfficeCatalogCategories(SAMPLE_CATALOG);
-      expect(filterOfficeCatalogCategories(categories, "nonexistent", new Set())).toEqual([]);
+      expect(filterOfficeCatalogCategories(categories, "nonexistent")).toEqual([]);
     });
   });
 

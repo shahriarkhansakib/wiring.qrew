@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PERMISSION_CATALOG_VERSION, type AccessSnapshotDto } from "@/contracts";
+import { type AccessSnapshotDto } from "@/contracts";
 import { can, scopeCovers } from "../access";
 import { SEED_IDS } from "../seed-ids";
 
@@ -11,7 +11,7 @@ const AFTER_EXPIRY = Date.parse("2026-12-12T10:20:00.000Z");
 
 function makeSnapshot(overrides: Partial<AccessSnapshotDto> = {}): AccessSnapshotDto {
   return {
-    catalogVersion: PERMISSION_CATALOG_VERSION,
+    catalogVersion: "1.0.0",
     subject: {
       userId: SEED_IDS.user.rafiq,
       email: "rafiq@qrew.io",
@@ -21,10 +21,10 @@ function makeSnapshot(overrides: Partial<AccessSnapshotDto> = {}): AccessSnapsho
       {
         scope: { type: "tenant", tenantId: SEED_IDS.tenant.sst },
         permissions: [
-          "tenant:organization:read",
-          "tenant:roles:create",
-          "office:files:manage",
-          "office:invoices:author_formulas",
+          "tenant:read",
+          "tenant.role.create",
+          "office.ops.file.update",
+          "office.finance.invoice_template.author_formula",
         ],
       },
       {
@@ -33,7 +33,7 @@ function makeSnapshot(overrides: Partial<AccessSnapshotDto> = {}): AccessSnapsho
           tenantId: SEED_IDS.tenant.sst,
           officeId: SEED_IDS.office.chittagong,
         },
-        permissions: ["office:clients:read"],
+        permissions: ["office.crm.contact.read"],
       },
       {
         scope: {
@@ -42,14 +42,14 @@ function makeSnapshot(overrides: Partial<AccessSnapshotDto> = {}): AccessSnapsho
           officeId: SEED_IDS.office.chittagong,
           userId: SEED_IDS.user.rafiq,
         },
-        permissions: ["member:tasks:read"],
+        permissions: ["office.workspace.task.read"],
       },
     ],
     entitlements: [
       {
         tenantId: SEED_IDS.tenant.sst,
-        planKey: "Enterprise",
-        features: ["Custom RBAC Role Matrix Builder", "Advanced Dynamic Formula Invoicing"],
+        officeId: SEED_IDS.office.chittagong,
+        modules: ["commerce"],
       },
     ],
     issuedAt: ISSUED_AT,
@@ -65,7 +65,7 @@ describe("access engine (scopeCovers & can)", () => {
       expect(
         can(
           snapshot,
-          "office:clients:read",
+          "office.crm.contact.read",
           { type: "office", tenantId: SEED_IDS.tenant.sst, officeId: SEED_IDS.office.chittagong },
           BEFORE_EXPIRY
         )
@@ -77,7 +77,7 @@ describe("access engine (scopeCovers & can)", () => {
       expect(
         can(
           snapshot,
-          "office:files:manage",
+          "office.ops.file.update",
           { type: "office", tenantId: SEED_IDS.tenant.sst, officeId: SEED_IDS.office.mongla },
           BEFORE_EXPIRY
         )
@@ -85,7 +85,7 @@ describe("access engine (scopeCovers & can)", () => {
       expect(
         can(
           snapshot,
-          "office:files:manage",
+          "office.ops.file.update",
           {
             type: "department",
             tenantId: SEED_IDS.tenant.sst,
@@ -99,12 +99,12 @@ describe("access engine (scopeCovers & can)", () => {
 
     it("allows platform grant to cover all downstream scopes and matches UUIDs case-insensitively", () => {
       const platformSnapshot = makeSnapshot({
-        grants: [{ scope: { type: "platform" }, permissions: ["office:files:manage"] }],
+        grants: [{ scope: { type: "platform" }, permissions: ["office.ops.file.update"] }],
       });
       expect(
         can(
           platformSnapshot,
-          "office:files:manage",
+          "office.ops.file.update",
           {
             type: "office",
             tenantId: SEED_IDS.tenant.apex.toUpperCase(),
@@ -127,10 +127,10 @@ describe("access engine (scopeCovers & can)", () => {
     it("fails closed with reason 'expired' at and after expiresAt", () => {
       const snapshot = makeSnapshot();
       expect(
-        can(snapshot, "tenant:organization:read", { type: "tenant", tenantId: SEED_IDS.tenant.sst }, AT_EXPIRY)
+        can(snapshot, "tenant:read", { type: "tenant", tenantId: SEED_IDS.tenant.sst }, AT_EXPIRY)
       ).toEqual({ allowed: false, reason: "expired" });
       expect(
-        can(snapshot, "tenant:organization:read", { type: "tenant", tenantId: SEED_IDS.tenant.sst }, AFTER_EXPIRY)
+        can(snapshot, "tenant:read", { type: "tenant", tenantId: SEED_IDS.tenant.sst }, AFTER_EXPIRY)
       ).toEqual({ allowed: false, reason: "expired" });
     });
 
@@ -139,38 +139,28 @@ describe("access engine (scopeCovers & can)", () => {
       expect(
         can(
           snapshot,
-          "office:files:manage",
+          "office.ops.file.update",
           { type: "office", tenantId: SEED_IDS.tenant.apex, officeId: SEED_IDS.office.dhaka },
           BEFORE_EXPIRY
         )
       ).toEqual({ allowed: false, reason: "no-grant" });
     });
 
-    it("fails closed with reason 'not-entitled' when plan feature is missing", () => {
+    it("fails closed with reason 'not-entitled' when the office lacks the module", () => {
+      const office = { type: "office", tenantId: SEED_IDS.tenant.sst, officeId: SEED_IDS.office.chittagong } as const;
       const snapshot = makeSnapshot({
-        entitlements: [{ tenantId: SEED_IDS.tenant.sst, planKey: "Starter", features: [] }],
+        grants: [{ scope: office, permissions: ["office.commerce.product.read", "office.crm.contact.read"] }],
+        entitlements: [{ tenantId: office.tenantId, officeId: office.officeId, modules: [] }],
       });
-      expect(
-        can(
-          snapshot,
-          "office:invoices:author_formulas",
-          { type: "office", tenantId: SEED_IDS.tenant.sst, officeId: SEED_IDS.office.chittagong },
-          BEFORE_EXPIRY
-        )
-      ).toEqual({ allowed: false, reason: "not-entitled" });
 
+      expect(can(snapshot, "office.commerce.product.read", office, BEFORE_EXPIRY)).toEqual({
+        allowed: false,
+        reason: "not-entitled",
+      });
+      // Only commerce keys need the module by default.
+      expect(can(snapshot, "office.crm.contact.read", office, BEFORE_EXPIRY)).toEqual({ allowed: true });
       expect(
-        can(snapshot, "tenant:roles:create", { type: "tenant", tenantId: SEED_IDS.tenant.sst }, BEFORE_EXPIRY)
-      ).toEqual({ allowed: false, reason: "not-entitled" });
-
-      expect(
-        can(
-          snapshot,
-          "office:clients:read",
-          { type: "office", tenantId: SEED_IDS.tenant.sst, officeId: SEED_IDS.office.chittagong },
-          BEFORE_EXPIRY,
-          { requiredFeature: "Dedicated Account Manager & 99.99% SLA" }
-        )
+        can(snapshot, "office.crm.contact.read", office, BEFORE_EXPIRY, { requiredModule: "commerce" })
       ).toEqual({ allowed: false, reason: "not-entitled" });
     });
 
@@ -193,7 +183,7 @@ describe("access engine (scopeCovers & can)", () => {
   describe("error cases", () => {
     it("fails closed with reason 'loading' when snapshot is null or undefined", () => {
       expect(
-        can(null, "tenant:organization:read", { type: "tenant", tenantId: SEED_IDS.tenant.sst }, BEFORE_EXPIRY)
+        can(null, "tenant:read", { type: "tenant", tenantId: SEED_IDS.tenant.sst }, BEFORE_EXPIRY)
       ).toEqual({ allowed: false, reason: "loading" });
       expect(
         can(undefined, "platform:tenants:read", { type: "platform" }, BEFORE_EXPIRY)
@@ -203,7 +193,7 @@ describe("access engine (scopeCovers & can)", () => {
     it("fails closed with reason 'expired' when expiresAt is malformed", () => {
       const badSnapshot = makeSnapshot({ expiresAt: "not-a-timestamp" });
       expect(
-        can(badSnapshot, "tenant:organization:read", { type: "tenant", tenantId: SEED_IDS.tenant.sst }, BEFORE_EXPIRY)
+        can(badSnapshot, "tenant:read", { type: "tenant", tenantId: SEED_IDS.tenant.sst }, BEFORE_EXPIRY)
       ).toEqual({ allowed: false, reason: "expired" });
     });
 

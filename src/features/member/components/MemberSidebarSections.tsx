@@ -101,7 +101,7 @@ export function MemberSidebarSections({
               <Alert
                 variant="warning"
                 title="Activity feed restricted"
-                description="Viewing shift activity requires the member:activities:read permission."
+                description="Viewing shift activity requires the office.workspace.activity.read permission."
               />
             ) : (
               <Alert

@@ -116,7 +116,7 @@ export function SuperAdminPlatformAccessView() {
           <Alert
             variant="warning"
             title="You don't have access to platform administrators"
-            description="Viewing platform accounts needs the platform:access:read permission. Ask a platform owner to grant it."
+            description="Viewing platform accounts needs the platform.member.read permission. Ask a platform owner to grant it."
           />
         ) : (
           <Alert

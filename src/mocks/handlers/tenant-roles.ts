@@ -1,9 +1,6 @@
 import { HttpResponse, http } from "msw";
 import {
-  buildPermissionLookupMaps,
   CreateTenantRoleRequestSchema,
-  PermissionKeySchema,
-  resolveCanonicalPermissionKey,
   TENANT_ROLE_ERROR_CODES as CODES,
   TenantRoleScopeSchema,
   UpdateTenantRoleRequestSchema,
@@ -18,66 +15,10 @@ import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
 import { toIsoTimestamp } from "../mappers";
 import { parseJsonBody } from "../office-state";
-import { CANONICAL_PERMISSION_CATALOG } from "../permission-catalog-data";
+import { knownPermissions } from "../permission-catalog-data";
 
 const ROLES_PATH = "*/api/v1/tenants/:tenantId/roles";
 const ROLE_PATH = "*/api/v1/tenants/:tenantId/roles/:roleId";
-
-const LEGACY_STUDIO_KEY_MAP: Readonly<Record<string, string>> = {
-  "office.read": "tenant:branches:read",
-  "office:read": "tenant:branches:read",
-  "office:create": "tenant:branches:create",
-  "office:list": "tenant:branches:read",
-  "office:manage": "tenant:branches:manage",
-  "tenant:read": "tenant:overview:read",
-  "tenant.member.read": "tenant:members:read",
-  "tenant.member.invite": "tenant:members:invite",
-  "tenant.member.revoke_invite": "tenant:members:revoke",
-  "tenant.member.assign_role": "tenant:members:edit_role",
-  "tenant.member.remove": "tenant:members:revoke",
-  "tenant.role.read": "tenant:roles:read",
-  "tenant.role.create": "tenant:roles:create",
-  "tenant.role.update": "tenant:roles:edit",
-  "tenant.role.delete": "tenant:roles:delete",
-  "tenant.role.grant_permission": "tenant:roles:edit",
-  "tenant.role.revoke_permission": "tenant:roles:edit",
-  "office.member.read": "office:staff:read",
-  "office.member.add": "office:staff:create",
-  "office.member.update": "office:staff:edit_role",
-  "office.member.remove": "office:staff:revoke",
-  "office.member.assign_role": "office:staff:edit_role",
-  "office.role.read": "office:roles:read",
-  "office.role.create": "office:roles:create",
-  "office.role.update": "office:roles:edit",
-  "office.role.delete": "office:roles:delete",
-  "office.role.grant_permission": "office:roles:edit",
-  "office.role.revoke_permission": "office:roles:edit",
-};
-
-const ALL_CATALOG_ITEMS = CANONICAL_PERMISSION_CATALOG.scopes.flatMap((scope) =>
-  scope.categories.flatMap((cat) => cat.permissions)
-);
-const CATALOG_LOOKUPS = buildPermissionLookupMaps(ALL_CATALOG_ITEMS);
-
-function canonicalizeSeedPermissions(permissions: readonly string[]): string[] {
-  const resolved = new Set<string>();
-  for (const key of permissions) {
-    const mapped = resolveCanonicalPermissionKey(key, CATALOG_LOOKUPS.legacyToCanonical);
-    if (CATALOG_LOOKUPS.byKey.has(mapped)) {
-      resolved.add(mapped);
-      continue;
-    }
-    const studioFallback = LEGACY_STUDIO_KEY_MAP[key];
-    if (studioFallback && CATALOG_LOOKUPS.byKey.has(studioFallback)) {
-      resolved.add(studioFallback);
-      continue;
-    }
-    if (PermissionKeySchema.safeParse(mapped).success) {
-      resolved.add(mapped);
-    }
-  }
-  return [...resolved];
-}
 
 function toTenantStudioRoleDto(role: TenantStudioRole): TenantStudioRoleDto {
   return {
@@ -89,7 +30,7 @@ function toTenantStudioRoleDto(role: TenantStudioRole): TenantStudioRoleDto {
     name: role.name,
     color: role.color,
     isSystem: role.isSystem,
-    permissions: canonicalizeSeedPermissions(role.permissions),
+    permissions: knownPermissions(role.permissions),
     createdAt: toIsoTimestamp(role.createdAt),
   };
 }

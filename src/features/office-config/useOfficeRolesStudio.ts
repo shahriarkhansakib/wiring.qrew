@@ -15,14 +15,12 @@ import {
 } from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
-  applyCatalogPermissionToggle,
-  isCatalogPermissionGranted,
-  type PermissionAccessType,
   type PermissionCatalogItemDto,
 } from "@/contracts";
 import {
   extractOfficeCatalogCategories,
   filterOfficeCatalogCategories,
+  togglePermissionKeys,
 } from "./office-roles-helpers";
 
 export type OfficeRoleTab = "permissions" | "members";
@@ -30,7 +28,7 @@ export type OfficeRoleTab = "permissions" | "members";
 export function useOfficeRolesStudio(officeId: string) {
   const { showToast, confirmDialog } = useUiFeedback();
   const rolesQuery = useOfficeRoles(officeId);
-  const catalogQuery = usePermissionCatalog({ scope: "office" });
+  const catalogQuery = usePermissionCatalog();
 
   const updateRole = useUpdateOfficeRole(officeId);
   const duplicateRole = useDuplicateOfficeRole(officeId);
@@ -43,7 +41,6 @@ export function useOfficeRolesStudio(officeId: string) {
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<OfficeRoleTab>("permissions");
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeTypes, setActiveTypes] = useState<ReadonlySet<PermissionAccessType>>(new Set());
   const [selectedCandidateId, setSelectedCandidateId] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -66,8 +63,8 @@ export function useOfficeRolesStudio(officeId: string) {
   );
 
   const filteredCategories = useMemo(
-    () => filterOfficeCatalogCategories(categories, searchQuery, activeTypes),
-    [categories, searchQuery, activeTypes]
+    () => filterOfficeCatalogCategories(categories, searchQuery),
+    [categories, searchQuery]
   );
 
   const allVisiblePerms = useMemo(
@@ -81,7 +78,7 @@ export function useOfficeRolesStudio(officeId: string) {
   const allVisibleGranted = useMemo(
     () =>
       allVisiblePerms.length > 0 &&
-      allVisiblePerms.every((p) => isCatalogPermissionGranted(p, grantedSet)),
+      allVisiblePerms.every((p) => grantedSet.has(p.key)),
     [allVisiblePerms, grantedSet]
   );
 
@@ -117,15 +114,6 @@ export function useOfficeRolesStudio(officeId: string) {
     showToast(message, "danger");
   }
 
-  function toggleAccessType(type: PermissionAccessType) {
-    setActiveTypes((prev) => {
-      const next = new Set(prev);
-      if (next.has(type)) next.delete(type);
-      else next.add(type);
-      return next;
-    });
-  }
-
   async function savePermissions(nextPermissions: string[]) {
     if (!activeRole) return;
     setActionError(null);
@@ -141,14 +129,14 @@ export function useOfficeRolesStudio(officeId: string) {
 
   async function togglePermission(perm: PermissionCatalogItemDto) {
     if (!activeRole) return;
-    const currentlyGranted = isCatalogPermissionGranted(perm, grantedSet);
-    const next = applyCatalogPermissionToggle(activeRole.permissions, [perm], !currentlyGranted);
+    const currentlyGranted = grantedSet.has(perm.key);
+    const next = togglePermissionKeys(activeRole.permissions, [perm], !currentlyGranted);
     await savePermissions(next);
   }
 
   async function toggleGroup(perms: readonly PermissionCatalogItemDto[], grantAll: boolean) {
     if (!activeRole) return;
-    const next = applyCatalogPermissionToggle(activeRole.permissions, perms, grantAll);
+    const next = togglePermissionKeys(activeRole.permissions, perms, grantAll);
     await savePermissions(next);
   }
 
@@ -252,7 +240,6 @@ export function useOfficeRolesStudio(officeId: string) {
     activeRole,
     activeTab,
     searchQuery,
-    activeTypes,
     filteredCategories,
     allVisiblePerms,
     allVisibleGranted,
@@ -265,7 +252,6 @@ export function useOfficeRolesStudio(officeId: string) {
     setActiveTab,
     setSearchQuery,
     setSelectedCandidateId,
-    toggleAccessType,
     togglePermission,
     toggleGroup,
     toggleAllVisible,

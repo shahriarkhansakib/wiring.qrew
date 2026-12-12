@@ -97,7 +97,7 @@ export function MemberView({ userId }: { userId: string }) {
           <Alert
             variant="warning"
             title="You don't have access to this member workspace"
-            description="Viewing this workspace requires the member:workspace:read permission."
+            description="Viewing this workspace requires the office.workspace.read permission."
           />
         </Stack>
       );

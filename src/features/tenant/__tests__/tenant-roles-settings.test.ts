@@ -9,62 +9,10 @@ import {
 } from "../role-studio-utils";
 
 const SAMPLE_CATALOG: PermissionCatalogItemDto[] = [
-  {
-    key: "tenant:overview:read",
-    resource: "overview",
-    action: "read",
-    scopeLevel: "tenant",
-    category: "Tenant",
-    title: "View tenant overview",
-    scope: "Tenant",
-    type: "read",
-    description: "View tenant summary",
-    sensitive: false,
-    planFeature: null,
-    legacyKeys: ["tenant:read"],
-  },
-  {
-    key: "tenant:owner:transfer",
-    resource: "owner",
-    action: "transfer",
-    scopeLevel: "tenant",
-    category: "Tenant",
-    title: "Transfer ownership",
-    scope: "Tenant",
-    type: "danger",
-    description: "Transfer tenant ownership",
-    sensitive: true,
-    planFeature: null,
-    legacyKeys: ["tenant.owner.transfer"],
-  },
-  {
-    key: "office:files:read",
-    resource: "files",
-    action: "read",
-    scopeLevel: "office",
-    category: "Files",
-    title: "View files",
-    scope: "Office",
-    type: "read",
-    description: "View office files",
-    sensitive: false,
-    planFeature: null,
-    legacyKeys: ["file:view"],
-  },
-  {
-    key: "platform:tenants:manage",
-    resource: "tenants",
-    action: "manage",
-    scopeLevel: "platform",
-    category: "Platform",
-    title: "Manage tenants",
-    scope: "Platform",
-    type: "write",
-    description: "Platform-only tenant management",
-    sensitive: true,
-    planFeature: null,
-    legacyKeys: [],
-  },
+  { id: "019a0000-0000-7000-8000-000000000001", catalogCode: "PER_000001", key: "tenant:read", scopeType: "tenant", moduleKey: "Tenant", description: "View tenant summary", isActive: true },
+  { id: "019a0000-0000-7000-8000-000000000002", catalogCode: "PER_000002", key: "tenant.owner.transfer", scopeType: "tenant", moduleKey: "Tenant", description: "Transfer tenant ownership", isActive: true },
+  { id: "019a0000-0000-7000-8000-000000000003", catalogCode: "PER_000003", key: "office.ops.file.read", scopeType: "office", moduleKey: "Files", description: "View office files", isActive: true },
+  { id: "019a0000-0000-7000-8000-000000000004", catalogCode: "PER_000004", key: "platform:tenants:manage", scopeType: "platform", moduleKey: "Platform", description: "Platform-only tenant management", isActive: true },
 ];
 
 describe("Tenant Roles & Settings helpers", () => {
@@ -81,20 +29,20 @@ describe("Tenant Roles & Settings helpers", () => {
         name: "Operations Lead",
         color: "#5865f2",
         isSystem: false,
-        permissions: ["tenant:overview:read"],
+        permissions: ["tenant:read"],
         createdAt: "2026-01-01T00:00:00.000Z",
       };
       const draft = draftFromRole(role);
-      expect(draft.permissions).toEqual(["tenant:overview:read"]);
+      expect(draft.permissions).toEqual(["tenant:read"]);
     });
 
     it("groups eligible permissions by category and filters by selected-only", () => {
-      const selected = new Set(["office:files:read"]);
+      const selected = new Set(["office.ops.file.read"]);
       const groups = groupPermissionsByCategory(SAMPLE_CATALOG, "tenant", "", true, selected);
 
       expect(groups).toHaveLength(1);
       expect(groups[0]?.category).toBe("Files");
-      expect(groups[0]?.items.map((p) => p.key)).toEqual(["office:files:read"]);
+      expect(groups[0]?.items.map((p) => p.key)).toEqual(["office.ops.file.read"]);
     });
   });
 

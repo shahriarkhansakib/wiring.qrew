@@ -124,7 +124,7 @@ describe("Tenant Members MSW contract", () => {
         key: "operations_auditor",
         color: "#0ea5e9",
         scopeType: "tenant",
-        permissions: ["tenant:overview:read"],
+        permissions: ["tenant:read"],
       });
 
       const created = TenantMemberDtoSchema.parse(

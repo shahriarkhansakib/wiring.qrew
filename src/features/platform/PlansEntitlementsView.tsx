@@ -48,7 +48,7 @@ export function PlansQueryError({
       <Alert
         variant="warning"
         title={`You don't have access to ${resource}`}
-        description="Viewing them needs the platform:plans:read permission. Ask a platform owner to grant it."
+        description="Viewing them needs the platform.plan.read permission. Ask a platform owner to grant it."
       />
     );
   }
@@ -149,7 +149,7 @@ export function PlansEntitlementsView() {
           onError: (err) =>
             showToast(
               isApiError(err) && err.isForbidden
-                ? "You don't have permission to reset plans (platform:plans:manage)."
+                ? "You don't have permission to reset plans (platform.plan.update)."
                 : err.message,
               "danger"
             ),

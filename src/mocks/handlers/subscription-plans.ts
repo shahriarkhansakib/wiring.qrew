@@ -24,8 +24,8 @@ import { isTenantOnPlan, toPlatformTenantListItem, toSubscriptionPlanDto } from 
 
 /**
  * Platform → subscription plans (proposed; the rules are in src/contracts/AGENTS.md).
- * Permissions (enforced by qrew1, not by the mock): `platform:plans:read` for GET,
- * `platform:plans:manage` for writes. 403 only comes from `?mock_error=403` (#3).
+ * Permissions (enforced by qrew1, not by the mock): `platform.plan.read` for GET,
+ * `platform.plan.update` for writes. 403 only comes from `?mock_error=403` (#3).
  */
 
 const BASE = "*/api/v1/platform/subscription-plans";

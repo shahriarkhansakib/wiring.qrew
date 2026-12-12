@@ -1,18 +1,19 @@
-import {
-  PERMISSION_REQUIRED_FEATURES,
-  type AccessCheckReason,
-  type AccessScope,
-  type AccessSnapshotDto,
-  type PermissionKey,
-} from "@/contracts";
+import type { AccessScope, AccessSnapshotDto, PermissionKey } from "@/contracts";
+
+export type AccessCheckReason = "no-grant" | "not-entitled" | "expired" | "loading";
 
 export type AccessCheckResult =
   | { allowed: true; reason?: undefined }
   | { allowed: false; reason: AccessCheckReason };
 
 export interface CanOptions {
-  /** Override the default plan feature requirement for this permission check (`null` disables gating). */
-  requiredFeature?: string | null;
+  /** Override the office module this check needs (`null` disables module gating). */
+  requiredModule?: string | null;
+}
+
+/** Qrew's commerce keys work only in an office with the `commerce` module. */
+function moduleFor(permission: PermissionKey): string | null {
+  return permission.startsWith("office.commerce.") ? "commerce" : null;
 }
 
 function eqId(a: string | undefined | null, b: string | undefined | null): boolean {
@@ -61,7 +62,7 @@ export function scopeCovers(grant: AccessScope, target: AccessScope): boolean {
 
 /**
  * Pure fail-closed authorization check against a host-flattened `AccessSnapshotDto`.
- * Evaluates only explicit grants and tenant plan entitlements; never infers role inheritance.
+ * Evaluates only explicit grants and the office's enabled modules; never infers role inheritance.
  */
 export function can(
   snapshot: AccessSnapshotDto | null | undefined,
@@ -87,19 +88,16 @@ export function can(
     return { allowed: false, reason: "no-grant" };
   }
 
-  const requiredFeature =
-    options?.requiredFeature !== undefined
-      ? options.requiredFeature
-      : (PERMISSION_REQUIRED_FEATURES[permission] ?? null);
+  const requiredModule =
+    options?.requiredModule !== undefined ? options.requiredModule : moduleFor(permission);
 
-  if (requiredFeature) {
-    const tenantId = "tenantId" in scope ? scope.tenantId : undefined;
-    if (!tenantId) {
-      return { allowed: false, reason: "not-entitled" };
-    }
+  if (requiredModule) {
     const isEntitled = snapshot.entitlements.some(
       (entitlement) =>
-        eqId(entitlement.tenantId, tenantId) && entitlement.features.includes(requiredFeature)
+        "officeId" in scope &&
+        eqId(entitlement.tenantId, scope.tenantId) &&
+        eqId(entitlement.officeId, scope.officeId) &&
+        entitlement.modules.includes(requiredModule)
     );
     if (!isEntitled) {
       return { allowed: false, reason: "not-entitled" };

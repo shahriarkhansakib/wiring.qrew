@@ -47,7 +47,7 @@ Add these to the **page** URL (handlers read `window.location.search` on each re
 | File | What |
 | :--- | :--- |
 | [`handlers/index.ts`](handlers/index.ts) | All handlers; the delay / error handler ([`handlers/controls.ts`](handlers/controls.ts)) stays first and the 404 catch-all ([`handlers/not-found.ts`](handlers/not-found.ts)) stays last |
-| [`handlers/access.ts`](handlers/access.ts) | `GET /api/v1/me/access` — computes host-flattened canonical grants and tenant plan entitlements for the active mock user |
+| [`handlers/access.ts`](handlers/access.ts) | `GET /api/v1/me/access` — computes host-flattened grants and each office's enabled modules (every seeded office has `commerce`) for the active mock user |
 | [`handlers/platform-tenants.ts`](handlers/platform-tenants.ts) | `GET/POST /platform/tenants`, `PATCH/DELETE /platform/tenants/{tenantId}`, `POST /platform/tenants/{tenantId}/archive`, `GET/POST /platform/tenants/{tenantId}/offices` |
 | [`handlers/subscription-plans.ts`](handlers/subscription-plans.ts) | The plans API: list, get, tenants on a plan, create, update, delete, reset (rules in `src/contracts/AGENTS.md`) |
 | [`handlers/workflows.ts`](handlers/workflows.ts) | Office-scoped QrewFlow folders, workflow graphs, and publish versioning backed by `DataStore` (`workflowWorkspaces`, persisted in `localStorage`) and synced with `office-state.ts` (`workflowVersions`) |
@@ -56,7 +56,7 @@ Add these to the **page** URL (handlers read `window.location.search` on each re
 | [`handlers/theme-packages.ts`](handlers/theme-packages.ts) | `GET`/`PUT /super-admin/tenants/:tenantId/theme-package` and `POST .../reset` — per-tenant deliverable Theme Packages with bundle validation and expired grant fallback |
 | [`handlers/platform-access.ts`](handlers/platform-access.ts) | `GET/POST /super-admin/platform-users`, `GET /super-admin/platform-roles`, `PATCH/DELETE /super-admin/platform-users/:userId` — platform administrators, role checks, Tenant-Admin separation (`409`), and last-admin protection (`409`) |
 | [`handlers/platform-settings.ts`](handlers/platform-settings.ts) | `GET/PATCH /super-admin/platform-settings` — global platform policy state with locked-field guard (`409 PLATFORM_SETTING_LOCKED`) and typed bounds (`422`) |
-| [`handlers/permission-catalog.ts`](handlers/permission-catalog.ts) | `GET /api/v1/permission-catalog` — shared read-only canonical permission catalog (`src/contracts/proposed/permission-catalog.ts`, data in `src/mocks/permission-catalog-data.ts`) |
+| [`handlers/permission-catalog.ts`](handlers/permission-catalog.ts) | `GET /api/v1/permissions` — Qrew's flat permission catalog ([`qrew-permissions.json`](qrew-permissions.json), copied from Qrew `5b846ff`) plus the proposed keys ([`permission-catalog-data.ts`](permission-catalog-data.ts)) |
 | [`handlers/member.ts`](handlers/member.ts) | Member workspace (`/members/{userId}/workspace`), checklist tasks (`GET/POST/PATCH`), and activities (`GET`) |
 | [`handlers/landing.ts`](handlers/landing.ts) | Public platform (`GET /landing/platform`) and tenant (`GET /landing/tenants/:tenantSlug`) landing payloads with delivered Theme Package branding flags |
 | [`handlers/profile.ts`](handlers/profile.ts) | Personal Profile (`GET/PATCH/DELETE /profile`), Password (`POST /profile/password`), TOTP 2FA (`enroll`/`confirm`/`backup-codes`/`disable`), and scoped Appearance (`GET/PUT /profile/appearance`, `POST .../reset`) bounded by the tenant Theme Package |

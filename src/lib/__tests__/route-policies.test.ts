@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { AccessSnapshotDto } from "@/contracts";
+import { PROPOSED_PERMISSION_KEYS, type AccessSnapshotDto } from "@/contracts";
+import qrewPermissions from "@/mocks/qrew-permissions.json";
 import { DataStore } from "../data-store";
 import { evaluateRoutePolicy, getRoutePolicy, ROUTE_POLICIES } from "../route-policies";
 import { DEFAULT_CONTEXT_IDS, WORKSPACE_BLANK_TITLES } from "../routes";
@@ -79,7 +80,7 @@ describe("route-policies", () => {
         grants: [
           {
             scope: { type: "platform" },
-            permissions: ["platform:tenants:read", "platform:access:manage", "platform:themes:manage"],
+            permissions: ["platform:tenants:read", "platform.member.add", "platform.theme.manage"],
           },
         ],
       });
@@ -102,7 +103,7 @@ describe("route-policies", () => {
               tenantId: SEED_IDS.tenant.sst,
               officeId: SEED_IDS.office.chittagong,
             },
-            permissions: ["office:files:read", "office:clients:read"],
+            permissions: ["office.ops.file.read", "office.crm.contact.read"],
           },
           {
             scope: {
@@ -111,7 +112,7 @@ describe("route-policies", () => {
               officeId: SEED_IDS.office.chittagong,
               userId: SEED_IDS.user.nusrat,
             },
-            permissions: ["member:workspace:read"],
+            permissions: ["office.workspace.read"],
           },
         ],
       });
@@ -146,7 +147,7 @@ describe("route-policies", () => {
         grants: [
           {
             scope: { type: "platform" },
-            permissions: ["platform:audit:read"],
+            permissions: ["shared.audit.event.read"],
           },
         ],
       });
@@ -156,27 +157,37 @@ describe("route-policies", () => {
       ).toEqual({ allowed: true });
     });
 
-    it("surfaces not-entitled when a feature-gated policy lacks plan entitlement", () => {
+    it("disables commerce nav in an office without the commerce module", () => {
+      const tenantId = SEED_IDS.tenant.sst;
+      const officeId = SEED_IDS.office.chittagong;
       const snapshot = makeSnapshot({
         grants: [
           {
-            scope: { type: "tenant", tenantId: SEED_IDS.tenant.sst },
-            permissions: ["tenant:roles:create"],
+            scope: { type: "office", tenantId, officeId },
+            permissions: ["office.commerce.product.read", "office.crm.contact.read"],
           },
         ],
-        entitlements: [{ tenantId: SEED_IDS.tenant.sst, planKey: "starter", features: [] }],
+        entitlements: [{ tenantId, officeId, modules: [] }],
       });
+      const check = (view: string, officeMode: "ecommerce" | "standard") =>
+        evaluateRoutePolicy(getRoutePolicy("office", view), snapshot, { tenantId, officeId, officeMode }, NOW);
 
-      const policy = {
-        kind: "permission" as const,
-        permissions: ["tenant:roles:create"],
-        scope: (p: { tenantId?: string }) =>
-          p.tenantId ? { type: "tenant" as const, tenantId: p.tenantId } : null,
-      };
+      expect(check("products", "ecommerce")).toEqual({ allowed: false, reason: "not-entitled" });
+      // E-commerce Customers needs the module, logistics Clients does not.
+      expect(check("clients", "ecommerce")).toEqual({ allowed: false, reason: "not-entitled" });
+      expect(check("clients", "standard")).toEqual({ allowed: true });
+    });
 
+    it("lets office staff pass the commerce routes of an office with the module", () => {
+      const tenantId = SEED_IDS.tenant.sst;
+      const officeId = SEED_IDS.office.chittagong;
+      const snapshot = makeSnapshot({
+        grants: [{ scope: { type: "office", tenantId, officeId }, permissions: ["office.commerce.product.read"] }],
+        entitlements: [{ tenantId, officeId, modules: ["commerce"] }],
+      });
       expect(
-        evaluateRoutePolicy(policy, snapshot, { tenantId: SEED_IDS.tenant.sst }, NOW)
-      ).toEqual({ allowed: false, reason: "not-entitled" });
+        evaluateRoutePolicy(getRoutePolicy("office", "products"), snapshot, { tenantId, officeId }, NOW)
+      ).toEqual({ allowed: true });
     });
 
     it("surfaces expired when snapshot.expiresAt is in the past, including authenticated routes", () => {
@@ -194,6 +205,17 @@ describe("route-policies", () => {
   });
 
   describe("error cases", () => {
+    it("uses only keys that Qrew enforces or Qrew#23 proposes", () => {
+      const known = new Set<string>([...qrewPermissions.map((p) => p.key), ...PROPOSED_PERMISSION_KEYS]);
+      const used = Object.values(ROUTE_POLICIES).flatMap((views) =>
+        Object.values(views ?? {}).flatMap((policy) => (policy.kind === "permission" ? policy.permissions : []))
+      );
+
+      expect(used.filter((key) => !known.has(key))).toEqual([]);
+      expect(PROPOSED_PERMISSION_KEYS.filter((key) => qrewPermissions.some((p) => p.key === key))).toEqual([]);
+      expect(known.has("office:ecommerce:products:read")).toBe(false);
+    });
+
     it("denies Office Staff on platform, super-admin, and other tenant/office routes", () => {
       const officeStaffSnapshot = makeSnapshot({
         subject: { userId: SEED_IDS.user.nusrat, email: "nusrat@sst.com", name: "Nusrat Jahan" },
@@ -204,7 +226,7 @@ describe("route-policies", () => {
               tenantId: SEED_IDS.tenant.sst,
               officeId: SEED_IDS.office.chittagong,
             },
-            permissions: ["office:files:read", "office:clients:read"],
+            permissions: ["office.ops.file.read", "office.crm.contact.read"],
           },
         ],
       });

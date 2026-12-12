@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { UuidV7Schema } from "../qrew1/common";
 import { IsoDateTimeSchema } from "./office-common";
-import { PermissionKeySchema } from "./permission-catalog";
+import { PermissionKeySchema } from "./permission-keys";
 
 export const TENANT_ROLE_ERROR_CODES = {
   validationError: "VALIDATION_ERROR",

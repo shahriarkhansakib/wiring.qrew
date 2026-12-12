@@ -49,7 +49,7 @@ export function describeSaveError(error: ApiError | Error): {
   if (error.isForbidden) {
     return {
       fields: {},
-      form: "You don't have permission to change plans (platform:plans:manage).",
+      form: "You don't have permission to change plans (platform.plan.update).",
     };
   }
   const fields: FieldErrors = {};

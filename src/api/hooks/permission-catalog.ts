@@ -1,13 +1,15 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import type { PermissionCatalogQuery } from "@/contracts";
 import { api } from "../endpoints";
+import { buildPermissionCatalog } from "../permission-catalog-view";
 import { queryKeys } from "../query-keys";
 
-export function usePermissionCatalog(query: PermissionCatalogQuery = {}) {
+/** The catalog grouped by scope and module. */
+export function usePermissionCatalog() {
   return useQuery({
-    queryKey: queryKeys.permissionCatalog.list(query),
-    queryFn: ({ signal }) => api.permissionCatalog.get(query, signal),
+    queryKey: queryKeys.permissionCatalog.all,
+    queryFn: ({ signal }) => api.permissionCatalog.list(signal),
+    select: buildPermissionCatalog,
   });
 }

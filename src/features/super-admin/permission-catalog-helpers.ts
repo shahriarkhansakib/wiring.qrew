@@ -1,21 +1,6 @@
 import type { TabItem } from "@/components/ui";
-import type {
-  PermissionAccessType,
-  PermissionCatalogCategoryDto,
-  PermissionCatalogItemDto,
-  PermissionCatalogScopeDto,
-} from "@/contracts";
-
-export interface AccessGroupMeta {
-  id: PermissionAccessType;
-  label: string;
-}
-
-export const ACCESS_GROUP_META: readonly AccessGroupMeta[] = [
-  { id: "read", label: "View" },
-  { id: "write", label: "Modify" },
-  { id: "danger", label: "Destructive" },
-] as const;
+import type { PermissionCatalogCategory, PermissionCatalogScope } from "@/api";
+import type { PermissionCatalogItemDto } from "@/contracts";
 
 export interface FilteredCatalogCategory {
   name: string;
@@ -25,7 +10,7 @@ export interface FilteredCatalogCategory {
 }
 
 export function getScopePermissions(
-  scope: PermissionCatalogScopeDto | undefined
+  scope: PermissionCatalogScope | undefined
 ): PermissionCatalogItemDto[] {
   if (!scope) return [];
   return scope.categories.flatMap((category) => category.permissions);
@@ -33,32 +18,15 @@ export function getScopePermissions(
 
 export function matchesCatalogPermission(
   perm: PermissionCatalogItemDto,
-  queryLower: string,
-  activeFilters: ReadonlySet<PermissionAccessType>
+  queryLower: string
 ): boolean {
-  const matchesType = activeFilters.size === 0 || activeFilters.has(perm.type);
-  if (!matchesType) return false;
   if (!queryLower) return true;
-
-  const haystack = [
-    perm.key,
-    perm.title,
-    perm.description,
-    perm.resource,
-    perm.action,
-    perm.scope,
-    perm.planFeature ?? "",
-    ...perm.legacyKeys,
-  ]
-    .join(" ")
-    .toLowerCase();
-  return haystack.includes(queryLower);
+  return `${perm.key} ${perm.description} ${perm.moduleKey}`.toLowerCase().includes(queryLower);
 }
 
 export function filterScopeCategories(
-  categories: readonly PermissionCatalogCategoryDto[],
-  searchQuery: string,
-  activeFilters: ReadonlySet<PermissionAccessType>
+  categories: readonly PermissionCatalogCategory[],
+  searchQuery: string
 ): FilteredCatalogCategory[] {
   const queryLower = searchQuery.toLowerCase().trim();
   return categories
@@ -67,7 +35,7 @@ export function filterScopeCategories(
       slug: category.slug,
       allPerms: category.permissions,
       visiblePerms: category.permissions.filter((perm) =>
-        matchesCatalogPermission(perm, queryLower, activeFilters)
+        matchesCatalogPermission(perm, queryLower)
       ),
     }))
     .filter((category) => category.visiblePerms.length > 0);
@@ -84,25 +52,8 @@ export function countSelectedInPermissions(
   return count;
 }
 
-export function countDestructiveSelected(
-  scopes: readonly PermissionCatalogScopeDto[],
-  selectedKeys: ReadonlySet<string>
-): number {
-  let count = 0;
-  for (const scope of scopes) {
-    for (const category of scope.categories) {
-      for (const perm of category.permissions) {
-        if (perm.type === "danger" && selectedKeys.has(perm.key)) {
-          count += 1;
-        }
-      }
-    }
-  }
-  return count;
-}
-
 export function buildScopeTabItems(
-  scopes: readonly PermissionCatalogScopeDto[],
+  scopes: readonly PermissionCatalogScope[],
   selectedKeys: ReadonlySet<string>
 ): TabItem[] {
   return scopes.map((scope) => {

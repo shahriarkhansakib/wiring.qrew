@@ -76,7 +76,7 @@ describe("Plans & Entitlements helpers", () => {
         code: "FORBIDDEN",
         message: "Forbidden",
       });
-      expect(describeSaveError(err403).form).toContain("platform:plans:manage");
+      expect(describeSaveError(err403).form).toContain("platform.plan.update");
     });
   });
 });

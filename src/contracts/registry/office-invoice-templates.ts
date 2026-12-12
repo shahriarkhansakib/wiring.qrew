@@ -43,7 +43,7 @@ export const OFFICE_INVOICE_TEMPLATES_ENDPOINTS: readonly EndpointDefinition[] =
     domain: "office-invoice-templates",
     source: "proposed",
     summary: "Create an invoice template with header grid, token pool, and DAG formulas",
-    permission: `${OFFICE_PERMISSION_KEYS.invoiceTemplatesManage} (not enforced yet, #3)`,
+    permission: `${OFFICE_PERMISSION_KEYS.invoiceTemplatesCreate}`,
     params: OfficeRouteParamsSchema,
     body: CreateInvoiceTemplateRequestSchema,
     response: { status: 201, schema: InvoiceTemplateDtoSchema },
@@ -81,7 +81,7 @@ export const OFFICE_INVOICE_TEMPLATES_ENDPOINTS: readonly EndpointDefinition[] =
     domain: "office-invoice-templates",
     source: "proposed",
     summary: "Duplicate an existing invoice template inside the same office",
-    permission: `${OFFICE_PERMISSION_KEYS.invoiceTemplatesManage} (not enforced yet, #3)`,
+    permission: `${OFFICE_PERMISSION_KEYS.invoiceTemplatesCreate}`,
     params: OfficeInvoiceTemplateRouteParamsSchema,
     response: { status: 201, schema: InvoiceTemplateDtoSchema },
     errors: [
@@ -132,7 +132,7 @@ export const OFFICE_INVOICE_TEMPLATES_ENDPOINTS: readonly EndpointDefinition[] =
     domain: "office-invoice-templates",
     source: "proposed",
     summary: "Delete an invoice template unless referenced by an issued invoice",
-    permission: `${OFFICE_PERMISSION_KEYS.invoiceTemplatesManage} (not enforced yet, #3)`,
+    permission: `${OFFICE_PERMISSION_KEYS.invoiceTemplatesDelete}`,
     params: OfficeInvoiceTemplateRouteParamsSchema,
     response: { status: 204, schema: null },
     errors: [

@@ -9,7 +9,7 @@ import { apiFetch } from "../client";
 
 const SETTINGS_PATH = "/super-admin/platform-settings";
 
-/** Super Admin → Platform Settings. Permissions: `platform:settings:read` / `platform:settings:manage`. */
+/** Super Admin → Platform Settings. Permissions: `platform.setting.read` / `platform.setting.update`. */
 export const platformSettingsApi = {
   /** GET /api/v1/super-admin/platform-settings */
   get(signal?: AbortSignal): Promise<PlatformSettingsReadResponse> {

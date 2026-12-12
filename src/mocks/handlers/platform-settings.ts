@@ -51,7 +51,7 @@ function getOrInitSettings(db: DataStore): PlatformSettingsDto {
 
 /**
  * Super Admin → Platform Settings.
- * Permissions: `platform:settings:read` / `platform:settings:manage` (enforced in #3).
+ * Permissions: `platform.setting.read` / `platform.setting.update` (enforced in #3).
  */
 export const platformSettingsHandlers = [
   http.get(SETTINGS_PATH, () => {

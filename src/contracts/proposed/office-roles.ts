@@ -3,7 +3,7 @@
 // Listed in src/contracts/AGENTS.md.
 import { z } from "zod";
 import { UuidV7Schema } from "../qrew1/common";
-import { PermissionKeySchema } from "./permission-catalog";
+import { PermissionKeySchema } from "./permission-keys";
 
 export const OFFICE_ROLE_ERROR_CODES = {
   validationError: "VALIDATION_ERROR",

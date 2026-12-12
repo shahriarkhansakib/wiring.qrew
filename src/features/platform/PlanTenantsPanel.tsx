@@ -71,7 +71,7 @@ function PlanTenantsBody({ state }: { readonly state: PlanTenantsState | undefin
         <Alert
           variant="warning"
           title="You don't have access to this plan's tenants"
-          description="Viewing them needs the platform:plans:read permission."
+          description="Viewing them needs the platform.plan.read permission."
         />
       );
     }
