@@ -121,7 +121,7 @@ export class DataStore {
   getOfficeRouteSlugs(officeId: string): { tenantSlug: TenantSlug; officeSlug: OfficeSlug } {
     return offices.getOfficeRouteSlugs(this.ctx, officeId);
   }
-  createOffice(tenantId: string, input: { name: string; location?: string }): Office {
+  createOffice(tenantId: string, input: { name: string; location?: string; slug?: string }): Office {
     return offices.createOffice(this.ctx, tenantId, input);
   }
   updateOffice(officeId: string, updates: Partial<Office>, tenantId?: string): Office {

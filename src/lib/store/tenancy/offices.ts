@@ -42,7 +42,7 @@ export function getOfficeRouteSlugs(
 export function createOffice(
   ctx: StoreContext,
   tenantId: string,
-  { name, location }: { name: string; location?: string },
+  { name, location, slug }: { name: string; location?: string; slug?: string },
 ): Office {
   if (!tenantId) {
     throw new Error("Scope Violation: An office can only be created under an explicit tenant organization.");
@@ -57,11 +57,12 @@ export function createOffice(
     id,
     tenantId,
     name,
-    slug: uniqueSlug(
-      name,
-      "office",
-      ctx.data.offices.filter((o) => o.tenantId === tenantId).map((o) => o.slug),
-    ) as OfficeSlug,
+    slug: (slug ||
+      uniqueSlug(
+        name,
+        "office",
+        ctx.data.offices.filter((o) => o.tenantId === tenantId).map((o) => o.slug),
+      )) as OfficeSlug,
     location: location || "Headquarters",
     status: "Active",
     createdAt: date,

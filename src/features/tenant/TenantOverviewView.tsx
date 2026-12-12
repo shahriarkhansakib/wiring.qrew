@@ -2,19 +2,77 @@
 
 import React from "react";
 import Link from "next/link";
-import { useQrewStore } from "@/components/providers/StoreProvider";
+import { isApiError, useTenantOverview, useUpdateTenant } from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
-import { RoleBadge, StatusBadge } from "@/components/ui/Badges";
-import { QrewIcon } from "@/components/ui/Icons";
-import { EditTenantModalContent } from "./TenantWorkspaceModals";
+import {
+  Alert,
+  Button,
+  DescriptionList,
+  EmptyState,
+  Grid,
+  QrewIcon,
+  RoleBadge,
+  Section,
+  Skeleton,
+  Stack,
+  StatCard,
+  StatusBadge,
+} from "@/components/ui";
+import { TENANT_WORKSPACE_ERROR_CODES } from "@/contracts";
 import { routes } from "@/lib/routes";
+import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import { TenantNotFoundCard } from "./TenantNotFoundCard";
+import { EditTenantModalContent } from "./TenantWorkspaceModals";
+import { formatIsoDate, formatLifecycleLabel } from "./tenant-workspace-utils";
+import styles from "./TenantOverviewView.module.css";
 
 export function TenantOverviewView({ tenantId }: { tenantId: string }) {
-  const { store, mutate } = useQrewStore();
+  const { data: tenant, isLoading, isError, error, refetch } = useTenantOverview(tenantId);
+  const updateTenant = useUpdateTenant();
   const { openModal, closeModal, confirmDialog, showToast } = useUiFeedback();
 
-  const tenant = store.getTenantById(tenantId);
+  if (isLoading) {
+    return (
+      <Stack direction="vertical" gap="5">
+        <Skeleton height="180px" />
+        <Grid columns={{ base: 1, md: 3 }} gap="4">
+          <Skeleton height="100px" />
+          <Skeleton height="100px" />
+          <Skeleton height="100px" />
+        </Grid>
+        <Grid columns={{ base: 1, lg: 2 }} gap="5">
+          <Skeleton height="220px" />
+          <Skeleton height="220px" />
+        </Grid>
+      </Stack>
+    );
+  }
+
+  if (isError) {
+    if (isApiError(error) && error.code === TENANT_WORKSPACE_ERROR_CODES.tenantNotFound) {
+      return <TenantNotFoundCard tenantId={tenantId} />;
+    }
+    const isForbidden = isApiError(error) && error.status === 403;
+    return (
+      <Alert
+        variant="danger"
+        title={isForbidden ? "Access denied" : "Unable to load tenant overview"}
+        description={
+          isApiError(error)
+            ? error.message
+            : "An unexpected error occurred while loading this tenant."
+        }
+        action={
+          isForbidden ? undefined : (
+            <Button size="sm" variant="secondary" onClick={() => void refetch()}>
+              Retry
+            </Button>
+          )
+        }
+      />
+    );
+  }
+
   if (!tenant) {
     return <TenantNotFoundCard tenantId={tenantId} />;
   }
@@ -27,197 +85,175 @@ export function TenantOverviewView({ tenantId }: { tenantId: string }) {
   };
 
   const handleToggleStatus = () => {
-    const newStatus = tenant.status === "Active" ? "Suspended" : "Active";
-    const actionVerb = newStatus === "Active" ? "activate" : "suspend";
+    const isCurrentlyActive = tenant.lifecycleStatus === "active";
+    const nextStatus = isCurrentlyActive ? "suspended" : "active";
+    const actionVerb = nextStatus === "active" ? "activate" : "suspend";
 
     confirmDialog({
-      title: `${newStatus === "Active" ? "Activate" : "Suspend"} Tenant`,
+      title: `${nextStatus === "active" ? "Activate" : "Suspend"} Tenant`,
       message: `Are you sure you want to ${actionVerb} this tenant? Suspended tenants and their offices cannot access operational endpoints.`,
-      confirmText: newStatus === "Active" ? "Activate" : "Suspend",
-      confirmClass: newStatus === "Active" ? "btn-primary" : "btn-danger",
-      onConfirm: () => {
-        mutate((s) => s.updateTenant(tenant.id, { status: newStatus }));
-        showToast(`Tenant status updated to ${newStatus}.`, "success");
+      confirmText: nextStatus === "active" ? "Activate" : "Suspend",
+      confirmClass: nextStatus === "active" ? "btn-primary" : "btn-danger",
+      onConfirm: async () => {
+        try {
+          await updateTenant.mutateAsync({
+            tenantId: tenant.id,
+            body: { lifecycleStatus: nextStatus },
+          });
+          showToast(`Tenant status updated to ${formatLifecycleLabel(nextStatus)}.`, "success");
+        } catch (err) {
+          showToast(
+            isApiError(err) ? err.message : "Failed to update tenant status.",
+            "danger"
+          );
+        }
       },
     });
   };
 
   return (
-    <>
-      <div className="detail-header-card">
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "6px" }}>
-            <h1 className="page-title" style={{ margin: 0 }}>
-              {tenant.name}
-            </h1>
-            <StatusBadge status={tenant.status} />
-          </div>
-        </div>
+    <Stack direction="vertical" gap="5">
+      <Section
+        variant="surface"
+        title={tenant.name}
+        badge={<StatusBadge status={formatLifecycleLabel(tenant.lifecycleStatus)} />}
+        actions={
+          <Stack direction="horizontal" gap="2" wrap>
+            <Button
+              id="btn-edit-tenant-header"
+              variant="secondary"
+              leftIcon={<QrewIcon name="edit" />}
+              onClick={handleEditTenant}
+            >
+              Edit Tenant
+            </Button>
+            <Button
+              id="btn-toggle-tenant-header"
+              variant="outline"
+              loading={updateTenant.isPending}
+              onClick={handleToggleStatus}
+            >
+              {tenant.lifecycleStatus === "active" ? "Suspend Tenant" : "Activate Tenant"}
+            </Button>
+          </Stack>
+        }
+      >
+        <DescriptionList
+          variant="bordered"
+          columns={{ base: 1, sm: 2, lg: 3 }}
+          items={[
+            {
+              id: "tenant-id",
+              label: "Tenant ID",
+              value: <span className={styles.idBadge}>{tenant.id}</span>,
+            },
+            { id: "owner-name", label: "Tenant Owner", value: tenant.ownerName },
+            { id: "owner-email", label: "Owner Email", value: tenant.ownerEmail },
+            { id: "office-count", label: "Total Offices", value: tenant.officeCount },
+            { id: "member-count", label: "Total Members", value: tenant.memberCount },
+            {
+              id: "created-at",
+              label: "Created Date",
+              value: formatIsoDate(tenant.createdAt),
+            },
+          ]}
+        />
+      </Section>
 
-        <div className="page-actions">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            id="btn-edit-tenant-header"
-            onClick={handleEditTenant}
-          >
-            <QrewIcon name="edit" /> Edit Tenant
-          </button>
-          <button
-            type="button"
-            className="btn btn-outline"
-            id="btn-toggle-tenant-header"
-            onClick={handleToggleStatus}
-          >
-            {tenant.status === "Active" ? "Suspend Tenant" : "Activate Tenant"}
-          </button>
-        </div>
-
-        <div className="detail-meta-grid">
-          <div className="meta-item">
-            <span className="meta-label">Tenant ID</span>
-            <span className="meta-value">
-              <span className="id-badge">{tenant.id}</span>
-            </span>
-          </div>
-          <div className="meta-item">
-            <span className="meta-label">Tenant Owner</span>
-            <span className="meta-value">{tenant.ownerName}</span>
-          </div>
-          <div className="meta-item">
-            <span className="meta-label">Owner Email</span>
-            <span className="meta-value">{tenant.ownerEmail}</span>
-          </div>
-          <div className="meta-item">
-            <span className="meta-label">Total Offices</span>
-            <span className="meta-value">{tenant.officeCount}</span>
-          </div>
-          <div className="meta-item">
-            <span className="meta-label">Total Members</span>
-            <span className="meta-value">{tenant.memberCount}</span>
-          </div>
-          <div className="meta-item">
-            <span className="meta-label">Created Date</span>
-            <span className="meta-value">{tenant.createdAt}</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="metrics-grid">
-        <div className="metric-card">
-          <div className="metric-header">
-            <span className="metric-label">Branch Offices</span>
-            <div className="metric-icon-wrap">
-              <QrewIcon name="offices" />
-            </div>
-          </div>
-          <div className="metric-value-row">
-            <div className="metric-value">{tenant.offices.length}</div>
-            <div className="metric-subtext">Active locations</div>
-          </div>
-        </div>
-
-        <div className="metric-card">
-          <div className="metric-header">
-            <span className="metric-label">Organization Members</span>
-            <div className="metric-icon-wrap">
-              <QrewIcon name="users" />
-            </div>
-          </div>
-          <div className="metric-value-row">
-            <div className="metric-value">{tenant.members.length}</div>
-            <div className="metric-subtext">Verified personnel</div>
-          </div>
-        </div>
-
-        <div className="metric-card">
-          <div className="metric-header">
-            <span className="metric-label">Tenant Admin</span>
-            <div className="metric-icon-wrap" style={{ color: "var(--status-warning)" }}>
+      <Grid columns={{ base: 1, md: 3 }} gap="4">
+        <StatCard
+          label="Branch Offices"
+          value={tenant.offices.length}
+          hint="Active locations"
+          icon={<QrewIcon name="offices" />}
+        />
+        <StatCard
+          label="Organization Members"
+          value={tenant.members.length}
+          hint="Verified personnel"
+          icon={<QrewIcon name="users" />}
+        />
+        <StatCard
+          label="Tenant Admin"
+          value={tenant.ownerName}
+          hint="Scoped admin"
+          icon={
+            <span className={styles.warningIcon}>
               <QrewIcon name="roles" />
-            </div>
-          </div>
-          <div className="metric-value-row">
-            <div style={{ fontSize: "16px", fontWeight: 700 }}>{tenant.ownerName}</div>
-            <div className="metric-subtext">Scoped admin</div>
-          </div>
-        </div>
-      </div>
+            </span>
+          }
+        />
+      </Grid>
 
-      <div className="dashboard-grid">
-        <div className="card">
-          <div className="card-header">
-            <div>
-              <h2 className="card-title">Branch Offices</h2>
-            </div>
-          </div>
-          <div className="table-wrapper" style={{ border: "none", boxShadow: "none" }}>
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Office Name</th>
-                  <th>Location</th>
-                  <th>Staff</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {tenant.offices.map((o) => (
-                  <tr key={o.id}>
-                    <td>
-                      <Link
-                        href={routes.office(tenant.slug, o.slug, "overview")}
-                        className="table-row-link"
-                      >
-                        <strong>{o.name}</strong>
-                      </Link>
-                    </td>
-                    <td>{o.location}</td>
-                    <td>{o.staffCount} staff</td>
-                    <td>
-                      <StatusBadge status={o.status} />
-                    </td>
+      <Grid columns={{ base: 1, lg: 2 }} gap="5">
+        <Section variant="surface" title="Branch Offices">
+          {tenant.offices.length === 0 ? (
+            <EmptyState
+              size="sm"
+              title="No branch offices yet"
+              description="Create a branch office in the Offices tab to assign staff and manage operations."
+            />
+          ) : (
+            <div className={styles.tableWrap}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th scope="col">Office Name</th>
+                    <th scope="col">Location</th>
+                    <th scope="col">Staff</th>
+                    <th scope="col">Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div className="card">
-          <div className="card-header">
-            <div>
-              <h2 className="card-title">Tenant Members</h2>
+                </thead>
+                <tbody>
+                  {tenant.offices.map((o) => (
+                    <tr key={o.id}>
+                      <td>
+                        <Link
+                          href={routes.office(
+                            tenant.slug as TenantSlug,
+                            o.slug as OfficeSlug,
+                            "overview"
+                          )}
+                          className={styles.officeLink}
+                        >
+                          {o.name}
+                        </Link>
+                      </td>
+                      <td>{o.location}</td>
+                      <td>{o.staffCount} staff</td>
+                      <td>
+                        <StatusBadge status={formatLifecycleLabel(o.lifecycleStatus)} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          </div>
-          <div className="card-body">
-            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+          )}
+        </Section>
+
+        <Section variant="surface" title="Tenant Members">
+          {tenant.members.length === 0 ? (
+            <EmptyState
+              size="sm"
+              title="No members in this tenant"
+              description="Add or invite members in the Members tab."
+            />
+          ) : (
+            <Stack direction="vertical" gap="2">
               {tenant.members.map((m) => (
-                <div
-                  key={m.id}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    padding: "8px 10px",
-                    background: "var(--bg-subtle)",
-                    borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--border-subtle)",
-                  }}
-                >
-                  <div>
-                    <strong>{m.user.name}</strong>
-                    <div style={{ fontSize: "11px", color: "var(--text-muted)" }}>
-                      {m.user.email}
-                    </div>
+                <div key={m.id} className={styles.memberRow}>
+                  <div className={styles.memberInfo}>
+                    <div className={styles.memberName}>{m.user.name}</div>
+                    <div className={styles.memberEmail}>{m.user.email}</div>
                   </div>
                   <RoleBadge roleName={m.tenantRole} level="tenant" />
                 </div>
               ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </>
+            </Stack>
+          )}
+        </Section>
+      </Grid>
+    </Stack>
   );
 }

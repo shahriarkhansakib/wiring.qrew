@@ -173,6 +173,18 @@ export const queryKeys = {
   },
   tenant: {
     all: (tenantId: string) => ["tenants", tenantId] as const,
+    overview: {
+      all: (tenantId: string) => ["tenants", tenantId, "overview"] as const,
+      detail: (tenantId: string) => ["tenants", tenantId, "overview", "detail"] as const,
+    },
+    offices: {
+      all: (tenantId: string) => ["tenants", tenantId, "offices"] as const,
+      list: (tenantId: string) => ["tenants", tenantId, "offices", "list"] as const,
+    },
+    members: {
+      all: (tenantId: string) => ["tenants", tenantId, "members"] as const,
+      list: (tenantId: string) => ["tenants", tenantId, "members", "list"] as const,
+    },
     roles: {
       all: (tenantId: string) => ["tenants", tenantId, "roles"] as const,
       list: (tenantId: string) => ["tenants", tenantId, "roles", "list"] as const,

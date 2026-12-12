@@ -75,6 +75,7 @@ Proposed upstream in [qrew1#9](https://github.com/shahriarkhansakib/qrew1/issues
 | Profile, Personal Appearance & Two-Factor ([proposed/profile.ts](proposed/profile.ts)) | User profile (`GET/PATCH/DELETE /api/v1/profile`), password change (`POST /profile/password`), TOTP 2FA enrol/confirm/backup-codes/disable, and per-user Appearance preferences bounded by the tenant Theme Package (`GET/PUT /profile/appearance`, `POST .../reset`). | Proposed (`@upstream pending`, Issue #81). |
 | Tenant Roles Studio API ([proposed/tenant-roles.ts](proposed/tenant-roles.ts)) | Tenant-scoped role studio (`GET/POST /tenants/{tenantId}/roles`, `PATCH/DELETE /tenants/{tenantId}/roles/{roleId}`) using canonical permission keys, `422` per-tenant name/key uniqueness, and `409` built-in/in-use delete guards. | Proposed (`@upstream pending`, Issue #74). |
 | Tenant Settings API ([proposed/tenant-settings.ts](proposed/tenant-settings.ts)) | Organization profile, custom domain, and plan summary (`GET/PATCH /tenants/{tenantId}/settings`) with `.strict()` updates and minor-unit plan pricing. | Proposed (`@upstream pending`, Issue #74). |
+| Tenant Overview, Offices & Members API ([proposed/tenant-workspace.ts](proposed/tenant-workspace.ts)) | Tenant overview (`GET /tenants/{tenantId}/overview`), tenant-scoped branch office CRUD (`GET/POST/PATCH/DELETE .../offices`), and tenant member management (`GET/POST/PATCH/DELETE .../members`) reusing `TenantDtoSchema` and `OfficeDtoSchema` from `qrew1/tenancy.ts`. | Proposed (`@upstream pending`, Issue #73). |
 | Office Roles & Permissions API ([proposed/office-roles.ts](proposed/office-roles.ts)) | Office-scoped role studio (`GET/POST /offices/{officeId}/roles`, `PATCH/DELETE .../roles/{roleId}`, `POST .../duplicate`, `POST .../reset`) and staff role assignment (`POST/PATCH/DELETE .../roles/members`) using canonical `PermissionKeySchema` keys, `422` per-office name uniqueness, and `409 ROLE_BUILT_IN` / `ROLE_IN_USE` guards. | Proposed (`@upstream pending`, Issue #77). |
 | Office Invoice Templates API ([proposed/office-invoice-templates.ts](proposed/office-invoice-templates.ts)) | Office-scoped invoice templates (`GET/POST /offices/{officeId}/invoice-templates`, `GET .../resources`, `PATCH/DELETE .../{templateId}`, `POST .../duplicate`, `POST .../set-default`, `POST .../archive`) with single-default-per-office, token-pool/DAG `422` validation, and issued-invoice `409` delete protection. | Proposed (`@upstream pending`, Issue #76). |
 
@@ -305,6 +306,24 @@ Permission Catalog rules:
 - **Immutability & versioning:** Catalog items carry a SemVer `catalogVersion` (`"1.0.0"`) and unique `key` per entry. Once a permission key is assigned to any role, its `key` is immutable.
 - **Reconciliation with `OFFICE_PERMISSION_KEYS` & legacy aliases:** Every key in `OFFICE_PERMISSION_KEYS` (`proposed/office-common.ts`), `platform:*`, `office:workflows:*`, and `member:*` is included verbatim. Legacy 2-segment keys from the former static catalog (`tenant:view`, `office:create`, `file:view`, etc.) live in `legacyKeys[]` so existing seeded roles resolve without breaking until #74 / #77 migrate role storage.
 - **Plan feature metadata:** `planFeature` (`string | null`) marks capabilities gated by subscription plan entitlements (such as `"Advanced Dynamic Formula Invoicing"` or `"Custom RBAC Role Matrix Builder"`).
+
+### Tenant Overview, Offices & Members (proposed, Issue #73)
+
+| Endpoint | Success | Errors | Permission |
+| :--- | :--- | :--- | :--- |
+| `GET /api/v1/tenants/{tenantId}/overview` | 200 `TenantOverviewDto` | 403, 404 `TENANT_NOT_FOUND`, 422 `VALIDATION_ERROR` | `tenant:overview:read` (not enforced yet, #3) |
+| `GET /api/v1/tenants/{tenantId}/offices` | 200 `TenantOfficeDto[]` | 403, 404 `TENANT_NOT_FOUND`, 422 `VALIDATION_ERROR` | `tenant:offices:read` (not enforced yet, #3) |
+| `POST /api/v1/tenants/{tenantId}/offices` | **201** `TenantOfficeDto` | 400 (bad JSON), 403, 404 `TENANT_NOT_FOUND`, 409 `TENANT_ARCHIVED` / `OFFICE_SLUG_CONFLICT`, 422 `VALIDATION_ERROR` | `tenant:offices:manage` (not enforced yet, #3) |
+| `PATCH /api/v1/tenants/{tenantId}/offices/{officeId}` | 200 `TenantOfficeDto` | 400 (bad JSON), 403, 404 `TENANT_NOT_FOUND` / `OFFICE_NOT_FOUND`, 422 `VALIDATION_ERROR` | `tenant:offices:manage` (not enforced yet, #3) |
+| `DELETE /api/v1/tenants/{tenantId}/offices/{officeId}` | **204**, no body | 403, 404 `TENANT_NOT_FOUND` / `OFFICE_NOT_FOUND`, 422 `VALIDATION_ERROR` | `tenant:offices:delete` (not enforced yet, #3) |
+| `GET /api/v1/tenants/{tenantId}/members` | 200 `TenantMembersDirectoryDto` | 403, 404 `TENANT_NOT_FOUND`, 422 `VALIDATION_ERROR` | `tenant:members:read` (not enforced yet, #3) |
+| `POST /api/v1/tenants/{tenantId}/members` | **201** `TenantMemberDto` | 400 (bad JSON), 403, 404 `TENANT_NOT_FOUND` / `USER_NOT_FOUND`, 409 `MEMBER_ALREADY_EXISTS` / `PLATFORM_OWNER_RESTRICTED`, 422 `VALIDATION_ERROR` | `tenant:members:manage` (not enforced yet, #3) |
+| `PATCH /api/v1/tenants/{tenantId}/members/{userId}` | 200 `TenantMemberDto` | 400 (bad JSON), 403, 404 `TENANT_NOT_FOUND` / `MEMBER_NOT_FOUND`, 409 `PLATFORM_OWNER_RESTRICTED`, 422 `VALIDATION_ERROR` | `tenant:members:manage` (not enforced yet, #3) |
+| `DELETE /api/v1/tenants/{tenantId}/members/{userId}` | **204**, no body | 403, 404 `TENANT_NOT_FOUND` / `MEMBER_NOT_FOUND`, 422 `VALIDATION_ERROR` | `tenant:members:delete` (not enforced yet, #3) |
+
+Tenant workspace rules:
+- **Office slug & lifecycle:** Creating an office under a suspended tenant returns `409 TENANT_ARCHIVED`. User-supplied office slugs must be unique within the tenant (`409 OFFICE_SLUG_CONFLICT` with `details[].field = "slug"`); omitted slugs auto-generate uniquely within the tenant. `PATCH`/`DELETE` verify `office.tenantId === tenantId` (`404 OFFICE_NOT_FOUND` on cross-tenant ids), and `DELETE` revokes all `officeStaff` rows for that office.
+- **Member roles & Platform Owner separation:** `POST`/`PATCH` validate `tenantRole` against the tenant's assignable roles (`422 VALIDATION_ERROR` with `details[].field = "tenantRole"`), reject duplicate membership (`409 MEMBER_ALREADY_EXISTS`), and forbid assigning `"Tenant Admin"` to a `"Platform Owner"` (`409 PLATFORM_OWNER_RESTRICTED`). `DELETE` cascades removal to all `officeStaff` rows in child offices of that tenant.
 
 ### Rules for every endpoint
 

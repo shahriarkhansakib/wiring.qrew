@@ -4,48 +4,6 @@
       "count": 1
     }
   },
-  "src/features/office-config/OfficeConfigRouteView.tsx": {
-    "qrew/import-boundaries": {
-      "count": 1
-    }
-  },
-  "src/features/tenant/TenantMemberOfficeModals.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 24
-    }
-  },
-  "src/features/tenant/TenantMembersView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
-  "src/features/tenant/TenantNotFoundCard.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "src/features/tenant/TenantOfficesView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 14
-    }
-  },
-  "src/features/tenant/TenantOverviewView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 10
-    }
-  },
   "src/lib/__tests__/modal-and-confirm-dialog.test.ts": {
     "qrew/import-boundaries": {
       "count": 2

@@ -18,6 +18,7 @@ import { profileApi } from "./profile";
 import { subscriptionPlansApi } from "./subscription-plans";
 import { tenantRolesApi } from "./tenant-roles";
 import { tenantSettingsApi } from "./tenant-settings";
+import { tenantWorkspaceApi } from "./tenant-workspace";
 import { themePackagesApi } from "./theme-packages";
 import { workflowsApi } from "./workflows";
 
@@ -54,5 +55,6 @@ export const api = {
   tenant: {
     roles: tenantRolesApi,
     settings: tenantSettingsApi,
+    workspace: tenantWorkspaceApi,
   },
 };

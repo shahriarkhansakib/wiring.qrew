@@ -3,7 +3,7 @@
 import React from "react";
 import { useRouteResolution } from "@/components/shell/useRouteResolution";
 import { BlankTitledPage } from "@/components/ui/Badges";
-import { QrewFlowView } from "@/features/qrewflow/QrewFlowView";
+import { QrewFlowView } from "@/features/qrewflow";
 import { OFFICE_CONFIG_VIEW_TO_PAGE_ID } from "@/lib/office-sections-config";
 import { getWorkspacePageTitle } from "@/lib/routes";
 import { InvoiceTemplatesView } from "./InvoiceTemplatesView";

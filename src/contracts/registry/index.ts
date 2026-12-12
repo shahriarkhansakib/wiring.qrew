@@ -23,7 +23,11 @@ import {
   SUBSCRIPTION_PLANS_ENDPOINTS,
 } from "./platform-tenants-plans";
 import { MEMBER_ENDPOINTS, PROFILE_ENDPOINTS } from "./profile-member";
-import { TENANT_ROLES_ENDPOINTS, TENANT_SETTINGS_ENDPOINTS } from "./tenant";
+import {
+  TENANT_ROLES_ENDPOINTS,
+  TENANT_SETTINGS_ENDPOINTS,
+  TENANT_WORKSPACE_ENDPOINTS,
+} from "./tenant";
 import type { EndpointDefinition } from "./types";
 import { WORKFLOWS_ENDPOINTS } from "./workflows";
 
@@ -50,6 +54,7 @@ export const DOMAIN_DESCRIPTIONS: Readonly<Record<string, string>> = {
   "subscription-plans": "Platform subscription plan catalog, quotas, entitlements, and tenant reassignment.",
   "tenant-roles": "Tenant-scoped RBAC role studio for tenant and office roles.",
   "tenant-settings": "Tenant organization profile, custom domain, and plan summary.",
+  "tenant-workspace": "Tenant overview summary, branch office CRUD, and tenant membership management.",
   "theme-packages": "Per-tenant Theme Package deliverable configuration in Super Admin.",
   workflows: "Office-scoped QrewFlow folders, workflow graphs, and immutable published versions.",
 };
@@ -66,6 +71,7 @@ export const API_ENDPOINTS: readonly EndpointDefinition[] = [
   ...THEME_PACKAGES_ENDPOINTS,
   ...TENANT_ROLES_ENDPOINTS,
   ...TENANT_SETTINGS_ENDPOINTS,
+  ...TENANT_WORKSPACE_ENDPOINTS,
   ...PROFILE_ENDPOINTS,
   ...MEMBER_ENDPOINTS,
   ...OFFICE_SETTINGS_ENDPOINTS,

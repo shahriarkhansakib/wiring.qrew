@@ -1,0 +1,24 @@
+.actionLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1-5);
+  height: var(--control-h-md);
+  padding: var(--space-0) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--accent-default);
+  color: var(--text-on-accent);
+  font-size: var(--type-table-size);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.actionLink:hover {
+  background: var(--accent-hover);
+}
+
+.actionLink:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}

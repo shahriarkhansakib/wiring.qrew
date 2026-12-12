@@ -180,4 +180,15 @@ export {
   useUpdateTenantRole,
 } from "./hooks/tenant-roles";
 export { useTenantSettings, useUpdateTenantSettings } from "./hooks/tenant-settings";
+export {
+  useAddTenantMember,
+  useCreateTenantWorkspaceOffice,
+  useDeleteTenantWorkspaceOffice,
+  useRemoveTenantMember,
+  useTenantMembers,
+  useTenantOverview,
+  useTenantWorkspaceOffices,
+  useUpdateTenantMemberRole,
+  useUpdateTenantWorkspaceOffice,
+} from "./hooks/tenant-workspace";
 export { createQueryClient } from "./query-client";

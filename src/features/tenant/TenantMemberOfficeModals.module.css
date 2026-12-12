@@ -1,0 +1,15 @@
+.divider {
+  text-align: center;
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-lh);
+  letter-spacing: var(--type-label-tracking);
+  color: var(--text-muted);
+  margin: var(--space-1) var(--space-0);
+}
+
+.warningHint {
+  display: block;
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--status-warning-text);
+}
