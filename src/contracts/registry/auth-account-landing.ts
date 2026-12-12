@@ -1,4 +1,5 @@
 import {
+  AccessSnapshotDtoSchema,
   AccountTenantItemDtoSchema,
   AccountTenantListResponseSchema,
   AccountTenantParamsSchema,
@@ -76,6 +77,17 @@ export const ACCOUNT_HUB_ENDPOINTS: readonly EndpointDefinition[] = [
     summary: "Get current authenticated user session",
     permission: "authenticated universal session (not enforced yet, #3)",
     response: { status: 200, schema: SessionResponseDtoSchema },
+    errors: [err(401, ["UNAUTHORIZED"])],
+  },
+  {
+    method: "get",
+    path: "/api/v1/me/access",
+    operationId: "getCurrentAccessSnapshot",
+    domain: "account-hub",
+    source: "proposed",
+    summary: "Get flattened authorization grants and plan entitlements for the current session",
+    permission: "authenticated session",
+    response: { status: 200, schema: AccessSnapshotDtoSchema },
     errors: [err(401, ["UNAUTHORIZED"])],
   },
   {

@@ -106,6 +106,7 @@ export const queryKeys = {
   account: {
     all: ["account"] as const,
     me: () => ["account", "me"] as const,
+    access: () => ["account", "me", "access"] as const,
     tenants: {
       all: ["account", "tenants"] as const,
       list: () => ["account", "tenants", "list"] as const,

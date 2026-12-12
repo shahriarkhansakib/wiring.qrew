@@ -9,8 +9,10 @@ export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 export type QueryValue = string | number | boolean | null | undefined;
 
 export type UnauthorizedHandler = (error: ApiError) => void;
+export type ForbiddenHandler = (error: ApiError, context: { path: string }) => void;
 
 let unauthorizedHandler: UnauthorizedHandler | null = null;
+let forbiddenHandler: ForbiddenHandler | null = null;
 
 /** Registers a global listener invoked whenever `apiFetch` receives a `401` response. */
 export function setOnUnauthorized(handler: UnauthorizedHandler | null): () => void {
@@ -22,9 +24,27 @@ export function setOnUnauthorized(handler: UnauthorizedHandler | null): () => vo
   };
 }
 
+/** Registers a global listener invoked whenever `apiFetch` receives a `403` response. */
+export function setOnForbidden(handler: ForbiddenHandler | null): () => void {
+  forbiddenHandler = handler;
+  return () => {
+    if (forbiddenHandler === handler) {
+      forbiddenHandler = null;
+    }
+  };
+}
+
 function notifyUnauthorized(error: ApiError): void {
   try {
     unauthorizedHandler?.(error);
+  } catch {
+    // Ignore listener errors so the rejected ApiError always surfaces to callers.
+  }
+}
+
+function notifyForbidden(error: ApiError, path: string): void {
+  try {
+    forbiddenHandler?.(error, { path });
   } catch {
     // Ignore listener errors so the rejected ApiError always surfaces to callers.
   }
@@ -113,6 +133,8 @@ export async function apiFetch<TSchema extends z.ZodType | null>(
     });
     if (response.status === 401) {
       notifyUnauthorized(error);
+    } else if (response.status === 403) {
+      notifyForbidden(error, path);
     }
     throw error;
   }
@@ -135,6 +157,8 @@ export async function apiFetch<TSchema extends z.ZodType | null>(
         });
     if (response.status === 401) {
       notifyUnauthorized(error);
+    } else if (response.status === 403) {
+      notifyForbidden(error, path);
     }
     throw error;
   }
