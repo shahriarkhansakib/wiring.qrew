@@ -5,6 +5,7 @@ import type {
   ProductDetailDto,
   ProductDto,
   ProductVariantDto,
+  StockMovementDto,
 } from "@/contracts";
 import type { DataStore } from "@/lib/data-store";
 import { uuidV7 } from "@/lib/uuid-v7";
@@ -12,11 +13,13 @@ import {
   seedCommerceCustomers,
   seedCustomerFieldDefinitions,
 } from "./commerce-customers-state";
+import { seedCommerceStockMovements } from "./commerce-stock-state";
 
 export interface CommerceOfficeState {
   fieldDefinitions: FieldDefinitionDto[];
   products: ProductDetailDto[];
   customers: CustomerDto[];
+  stockMovements: StockMovementDto[];
 }
 
 const STATE_BY_DB = new WeakMap<DataStore, Map<string, CommerceOfficeState>>();
@@ -168,7 +171,9 @@ function seedOfficeCommerceState(
   ];
 
   const customers = seedCommerceCustomers(db, tenantId, officeId);
-  return { fieldDefinitions, products, customers };
+  const stockMovements = seedCommerceStockMovements(products, now);
+
+  return { fieldDefinitions, products, customers, stockMovements };
 }
 
 export function getCommerceOfficeState(

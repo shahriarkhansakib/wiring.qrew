@@ -7,9 +7,9 @@ import {
   PaginatedEcommerceProductsResponseSchema,
   PaginatedEcommerceReviewsResponseSchema,
   PaginatedEcommerceSuppliersResponseSchema,
-  PaginatedStockMovementsResponseSchema,
+  PaginatedEcommerceStockMovementsResponseSchema,
   PresignProductImageResponseSchema,
-  type AdjustStockRequest,
+  type AdjustEcommerceStockRequest,
   type ArchiveEcommerceRecordRequest,
   type CreateEcommerceOrderRequest,
   type CreateEcommerceProductRequest,
@@ -18,7 +18,7 @@ import {
   type ListEcommerceProductsQuery,
   type ListEcommerceReviewsQuery,
   type ListEcommerceSuppliersQuery,
-  type ListStockMovementsQuery,
+  type ListEcommerceStockMovementsQuery,
   type PresignProductImageRequest,
   type UpdateEcommerceOrderFieldsRequest,
   type UpdateEcommerceOrderStatusRequest,
@@ -74,7 +74,7 @@ export const officeEcommerceApi = {
         schema: EcommerceProductDtoSchema,
       });
     },
-    adjustStock(officeId: string, productId: string, body: AdjustStockRequest) {
+    adjustStock(officeId: string, productId: string, body: AdjustEcommerceStockRequest) {
       return apiFetch(`/offices/${enc(officeId)}/ecommerce/products/${enc(productId)}/stock`, {
         method: "POST",
         body,
@@ -83,11 +83,15 @@ export const officeEcommerceApi = {
     },
   },
   stockMovements: {
-    list(officeId: string, query: Partial<ListStockMovementsQuery> = {}, signal?: AbortSignal) {
+    list(
+      officeId: string,
+      query: Partial<ListEcommerceStockMovementsQuery> = {},
+      signal?: AbortSignal
+    ) {
       return apiFetch(`/offices/${enc(officeId)}/ecommerce/stock-movements`, {
         query,
         signal,
-        schema: PaginatedStockMovementsResponseSchema,
+        schema: PaginatedEcommerceStockMovementsResponseSchema,
       });
     },
   },

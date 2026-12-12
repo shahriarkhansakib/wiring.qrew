@@ -12,15 +12,10 @@ import {
 } from "@/contracts";
 import { uuidV7 } from "@/lib/uuid-v7";
 import {
-  allOfficeSkus,
-  findVariantInState,
-  getCommerceOfficeState,
-  optionComboKey,
-  stripProductVariants,
-  validateCreateProductVariants,
-  validateCustomFieldValues,
-  validateVariantOptions,
+  allOfficeSkus, findVariantInState, getCommerceOfficeState, optionComboKey,
+  stripProductVariants, validateCreateProductVariants, validateCustomFieldValues, validateVariantOptions,
 } from "../commerce-products-state";
+import { recordOpeningStockMovements } from "../commerce-stock-state";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
@@ -184,6 +179,7 @@ export const commerceProductHandlers = [
     };
 
     state.products.unshift(created);
+    recordOpeningStockMovements(state.stockMovements, created.variants);
     notifyMockDbChanged();
     return HttpResponse.json(created, { status: 201 });
   }),
@@ -311,6 +307,7 @@ export const commerceProductHandlers = [
 
     product.variants.push(created);
     product.updatedAt = now;
+    recordOpeningStockMovements(state.stockMovements, [created]);
     notifyMockDbChanged();
     return HttpResponse.json(created, { status: 201 });
   }),

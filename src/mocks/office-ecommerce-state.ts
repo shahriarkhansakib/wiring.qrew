@@ -7,7 +7,7 @@ import type {
   OfficeConfiguredFields,
   OfficeRecordLifecycleStatus,
   ProductImageMimeType,
-  StockMovementDto,
+  EcommerceStockMovementDto,
 } from "@/contracts";
 
 export interface LegacyEcommerceCustomerRecord {
@@ -42,7 +42,7 @@ export interface OfficeEcommerceMockState {
   customers: LegacyEcommerceCustomerRecord[];
   suppliers: EcommerceSupplierDto[];
   reviews: EcommerceReviewDto[];
-  stockMovements: StockMovementDto[];
+  stockMovements: EcommerceStockMovementDto[];
   media: Map<string, PresignedUploadEntry>;
   orderSeq: number;
 }

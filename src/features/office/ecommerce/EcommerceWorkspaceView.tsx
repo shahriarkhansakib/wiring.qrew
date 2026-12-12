@@ -48,7 +48,7 @@ export function EcommerceWorkspaceView({
         />
       );
     case "inventory":
-      return <EcommerceInventoryView key={officeId} officeId={officeId} />;
+      return <EcommerceInventoryView key={officeId} tenantId={tenantId} officeId={officeId} />;
     case "orders":
       return <EcommerceOrdersView key={officeId} officeId={officeId} />;
     case "customers":
