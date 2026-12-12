@@ -68,8 +68,42 @@ export const MOCK_PERMISSIONS: readonly PermissionCatalogItemDto[] = PermissionC
 ]);
 
 const KNOWN_KEYS: ReadonlySet<string> = new Set(MOCK_PERMISSIONS.map((item) => item.key));
+const CATALOG_BY_KEY: ReadonlyMap<string, PermissionCatalogItemDto> = new Map(
+  MOCK_PERMISSIONS.map((item) => [item.key, item] as const)
+);
 
 /** Drops keys that are neither in Qrew's catalog nor proposed, such as ones saved before #134. */
 export function knownPermissions(permissions: readonly string[]): string[] {
   return [...new Set(permissions)].filter((key) => KNOWN_KEYS.has(key));
+}
+
+/**
+ * Validates that every permission key exists in the active catalog and is eligible for the role's
+ * scope (mirroring Qrew's CreateCustomRole / UpdateCustomRole rules).
+ */
+export function findInvalidRolePermissions(
+  permissions: readonly string[],
+  scopeType: "tenant" | "office"
+): { readonly unknown: string[]; readonly ineligible: string[] } {
+  const unknown: string[] = [];
+  const ineligible: string[] = [];
+  for (const key of permissions) {
+    const item = CATALOG_BY_KEY.get(key);
+    if (!item || !item.isActive) {
+      unknown.push(key);
+      continue;
+    }
+    if (key === "tenant.owner.transfer") {
+      ineligible.push(key);
+      continue;
+    }
+    if (scopeType === "office" && item.scopeType !== "office" && item.scopeType !== "shared") {
+      ineligible.push(key);
+      continue;
+    }
+    if (scopeType === "tenant" && item.scopeType === "platform") {
+      ineligible.push(key);
+    }
+  }
+  return { unknown, ineligible };
 }

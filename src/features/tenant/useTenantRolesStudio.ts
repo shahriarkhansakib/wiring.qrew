@@ -3,72 +3,65 @@
 import { useMemo, useState } from "react";
 import {
   isApiError,
+  useAttachTenantMemberCustomRole,
   useCreateTenantRole,
   useDeleteTenantRole,
+  useDetachTenantMemberCustomRole,
   usePermissionCatalog,
+  useTenantMembers,
   useTenantRoles,
+  useTenantWorkspaceOffices,
+  useUpdateTenantMembershipRole,
   useUpdateTenantRole,
 } from "@/api";
+import { useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
-import type { PermissionCatalogItemDto, TenantStudioRoleDto } from "@/contracts";
+import type { PermissionCatalogItemDto, RoleDto } from "@/contracts";
 import {
   draftFromRole,
   EMPTY_ROLE_DRAFT,
   flattenCatalogPermissions,
   groupPermissionsByCategory,
+  mapTenantRoleMutationError,
   resolveRoleColor,
+  roleColor,
   sameSet,
   slugifyRoleKey,
   triggerCatalogJsonDownload,
   type EditorTab,
   type RoleDraft,
   type RoleScope,
+  type TenantRoleFieldErrors,
 } from "./role-studio-utils";
 
-function mapMutationError(error: unknown, fallback: string): {
-  formError: string | null;
-  fieldErrors: { name?: string; key?: string; officeId?: string };
-} {
-  if (!isApiError(error)) {
-    return {
-      formError: error instanceof Error ? error.message : fallback,
-      fieldErrors: {},
-    };
-  }
-  const fieldErrors: { name?: string; key?: string; officeId?: string } = {};
-  for (const detail of error.details) {
-    if (detail.field === "name" && !fieldErrors.name) fieldErrors.name = detail.message;
-    else if (detail.field === "key" && !fieldErrors.key) fieldErrors.key = detail.message;
-    else if (detail.field === "officeId" && !fieldErrors.officeId) {
-      fieldErrors.officeId = detail.message;
-    }
-  }
-  const hasFieldError = Boolean(fieldErrors.name || fieldErrors.key || fieldErrors.officeId);
-  return {
-    formError: hasFieldError ? null : error.message,
-    fieldErrors,
-  };
-}
+export { mapTenantRoleMutationError, type TenantRoleFieldErrors };
 
 export function useTenantRolesStudio(tenantId: string) {
   const { confirmDialog, showToast } = useUiFeedback();
+  const tenantScope = useMemo(() => ({ type: "tenant" as const, tenantId }), [tenantId]);
+  const canCreate = useCan("tenant.role.create", tenantScope).allowed;
+  const canUpdate = useCan("tenant.role.update", tenantScope).allowed;
+  const canGrantPermissions = useCan("tenant.role.grant_permission", tenantScope).allowed;
+  const canDelete = useCan("tenant.role.delete", tenantScope).allowed;
+  const canAssignRoles = useCan("tenant.member.assign_role", tenantScope).allowed;
+
   const rolesQuery = useTenantRoles(tenantId);
+  const officesQuery = useTenantWorkspaceOffices(tenantId);
+  const membersQuery = useTenantMembers(tenantId);
   const catalogQuery = usePermissionCatalog();
+
   const createRole = useCreateTenantRole(tenantId);
   const updateRole = useUpdateTenantRole(tenantId);
   const deleteRole = useDeleteTenantRole(tenantId);
+  const updateMemberBaseRole = useUpdateTenantMembershipRole(tenantId);
+  const attachCustomRole = useAttachTenantMemberCustomRole(tenantId);
+  const detachCustomRole = useDetachTenantMemberCustomRole(tenantId);
 
-  const roles = useMemo(() => rolesQuery.data?.roles ?? [], [rolesQuery.data]);
-  const offices = useMemo(() => rolesQuery.data?.offices ?? [], [rolesQuery.data]);
-  const catalogItems = useMemo(
-    () => flattenCatalogPermissions(catalogQuery.data),
-    [catalogQuery.data]
-  );
-
-  const defaultRole = useMemo(
-    () => roles.find((r) => !r.isSystem) ?? roles[0] ?? null,
-    [roles]
-  );
+  const roles = useMemo(() => rolesQuery.data ?? [], [rolesQuery.data]);
+  const offices = useMemo(() => officesQuery.data ?? [], [officesQuery.data]);
+  const members = useMemo(() => membersQuery.data?.members ?? [], [membersQuery.data]);
+  const catalogItems = useMemo(() => flattenCatalogPermissions(catalogQuery.data), [catalogQuery.data]);
+  const defaultRole = useMemo(() => roles.find((r) => !r.isSystem) ?? roles[0] ?? null, [roles]);
 
   const [roleSearch, setRoleSearch] = useState("");
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
@@ -81,27 +74,24 @@ export function useTenantRolesStudio(tenantId: string) {
   const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<string>>(new Set());
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<{
-    name?: string;
-    key?: string;
-    officeId?: string;
-  }>({});
+  const [fieldErrors, setFieldErrors] = useState<TenantRoleFieldErrors>({});
 
-  const selectedRole = useMemo(() => {
-    if (isCreating) return null;
-    return roles.find((r) => r.id === selectedRoleId) ?? defaultRole;
-  }, [isCreating, roles, selectedRoleId, defaultRole]);
+  const selectedRole = useMemo(
+    () => (isCreating ? null : roles.find((r) => r.id === selectedRoleId) ?? defaultRole),
+    [isCreating, roles, selectedRoleId, defaultRole]
+  );
 
   const effectiveDraft = useMemo(() => {
     if (isCreating) return draft;
     if (!selectedRole) return EMPTY_ROLE_DRAFT;
-    if (selectedRoleId === selectedRole.id) return draft;
-    return draftFromRole(selectedRole);
+    return selectedRoleId === selectedRole.id ? draft : draftFromRole(selectedRole);
   }, [isCreating, selectedRole, selectedRoleId, draft]);
 
   const isReadOnly = selectedRole?.isSystem ?? false;
   const editorScope: RoleScope = selectedRole
-    ? selectedRole.scopeType
+    ? selectedRole.scopeType === "office"
+      ? "office"
+      : "tenant"
     : effectiveDraft.scopeType;
 
   const isDirty = useMemo(() => {
@@ -109,7 +99,6 @@ export function useTenantRolesStudio(tenantId: string) {
     if (!selectedRole || selectedRole.isSystem) return false;
     return (
       effectiveDraft.name.trim() !== selectedRole.name ||
-      effectiveDraft.color.toLowerCase() !== resolveRoleColor(selectedRole).toLowerCase() ||
       !sameSet(effectiveDraft.permissions, selectedRole.permissions)
     );
   }, [isCreating, selectedRole, effectiveDraft]);
@@ -125,24 +114,20 @@ export function useTenantRolesStudio(tenantId: string) {
     );
   }, [roles, roleSearch]);
 
-  const selectedSet = useMemo(
-    () => new Set(effectiveDraft.permissions),
-    [effectiveDraft.permissions]
-  );
+  const selectedSet = useMemo(() => new Set(effectiveDraft.permissions), [effectiveDraft.permissions]);
 
   const permissionGroups = useMemo(
-    () =>
-      groupPermissionsByCategory(
-        catalogItems,
-        editorScope,
-        permFilter,
-        showSelectedOnly,
-        selectedSet
-      ),
+    () => groupPermissionsByCategory(catalogItems, editorScope, permFilter, showSelectedOnly, selectedSet),
     [catalogItems, editorScope, permFilter, showSelectedOnly, selectedSet]
   );
 
-  const isSubmitting = createRole.isPending || updateRole.isPending || deleteRole.isPending;
+  const isSubmitting =
+    createRole.isPending ||
+    updateRole.isPending ||
+    deleteRole.isPending ||
+    updateMemberBaseRole.isPending ||
+    attachCustomRole.isPending ||
+    detachCustomRole.isPending;
 
   function clearErrors() {
     setFormError(null);
@@ -163,7 +148,7 @@ export function useTenantRolesStudio(tenantId: string) {
     });
   }
 
-  function selectRole(role: TenantStudioRoleDto) {
+  function selectRole(role: RoleDto) {
     if (role.id === selectedRole?.id && !isCreating) return;
     runWithUnsavedGuard(() => {
       clearErrors();
@@ -176,7 +161,7 @@ export function useTenantRolesStudio(tenantId: string) {
   }
 
   function startCreate() {
-    if (isCreating) return;
+    if (isCreating || !canCreate) return;
     runWithUnsavedGuard(() => {
       clearErrors();
       setIsCreating(true);
@@ -189,7 +174,8 @@ export function useTenantRolesStudio(tenantId: string) {
     });
   }
 
-  function duplicateRole(role: TenantStudioRoleDto) {
+  function duplicateRole(role: RoleDto) {
+    if (!canCreate) return;
     runWithUnsavedGuard(() => {
       clearErrors();
       const baseDraft = draftFromRole(role);
@@ -266,9 +252,10 @@ export function useTenantRolesStudio(tenantId: string) {
       const created = await createRole.mutateAsync({
         name: effectiveDraft.name,
         key: effectiveDraft.key,
-        color: effectiveDraft.color,
         scopeType: effectiveDraft.scopeType,
-        officeId: effectiveDraft.scopeType === "office" ? effectiveDraft.officeId || null : null,
+        ...(effectiveDraft.scopeType === "office" && effectiveDraft.officeId
+          ? { officeId: effectiveDraft.officeId }
+          : {}),
         permissions: [...effectiveDraft.permissions],
       });
       setSelectedRoleId(created.id);
@@ -276,10 +263,14 @@ export function useTenantRolesStudio(tenantId: string) {
       setIsCreating(false);
       showToast(`Custom role "${created.name}" created.`, "success");
     } catch (error) {
-      const mapped = mapMutationError(error, "Unable to create custom role.");
+      const mapped = mapTenantRoleMutationError(error, "Unable to create custom role.");
       setFormError(mapped.formError);
       setFieldErrors(mapped.fieldErrors);
-      setActiveTab("display");
+      if (mapped.fieldErrors.permissions && !mapped.fieldErrors.name && !mapped.fieldErrors.key) {
+        setActiveTab("permissions");
+      } else {
+        setActiveTab("display");
+      }
     }
   }
 
@@ -287,12 +278,13 @@ export function useTenantRolesStudio(tenantId: string) {
     if (!selectedRole) return;
     clearErrors();
     try {
+      const nameChanged = effectiveDraft.name.trim() !== selectedRole.name;
+      const permsChanged = !sameSet(effectiveDraft.permissions, selectedRole.permissions);
       const updated = await updateRole.mutateAsync({
         roleId: selectedRole.id,
         body: {
-          name: effectiveDraft.name,
-          color: effectiveDraft.color,
-          permissions: [...effectiveDraft.permissions],
+          ...(nameChanged ? { name: effectiveDraft.name } : {}),
+          ...(permsChanged ? { permissions: [...effectiveDraft.permissions] } : {}),
         },
       });
       setDraft(draftFromRole(updated));
@@ -303,10 +295,11 @@ export function useTenantRolesStudio(tenantId: string) {
         showToast("This role no longer exists.", "danger");
         return;
       }
-      const mapped = mapMutationError(error, "Unable to update role.");
+      const mapped = mapTenantRoleMutationError(error, "Unable to update role.");
       setFormError(mapped.formError);
       setFieldErrors(mapped.fieldErrors);
-      if (mapped.fieldErrors.name) setActiveTab("display");
+      if (mapped.fieldErrors.permissions) setActiveTab("permissions");
+      else if (mapped.fieldErrors.name) setActiveTab("display");
     }
   }
 
@@ -327,7 +320,40 @@ export function useTenantRolesStudio(tenantId: string) {
         showToast("This role was already deleted.", "danger");
         return;
       }
-      const mapped = mapMutationError(error, "Unable to delete role.");
+      const mapped = mapTenantRoleMutationError(error, "Unable to delete role.");
+      setFormError(mapped.formError);
+    }
+  }
+
+  async function handleUpdateMemberBaseRole(membershipId: string, roleId: string) {
+    clearErrors();
+    try {
+      await updateMemberBaseRole.mutateAsync({ membershipId, body: { roleId } });
+      showToast("Updated member role.", "success");
+    } catch (error) {
+      const mapped = mapTenantRoleMutationError(error, "Unable to update member role.");
+      setFormError(mapped.formError);
+    }
+  }
+
+  async function handleAttachCustomRole(membershipId: string, roleId: string) {
+    clearErrors();
+    try {
+      await attachCustomRole.mutateAsync({ membershipId, body: { roleId } });
+      showToast("Attached custom role to member.", "success");
+    } catch (error) {
+      const mapped = mapTenantRoleMutationError(error, "Unable to attach custom role.");
+      setFormError(mapped.formError);
+    }
+  }
+
+  async function handleDetachCustomRole(membershipId: string, roleId: string) {
+    clearErrors();
+    try {
+      await detachCustomRole.mutateAsync({ membershipId, roleId });
+      showToast("Detached custom role from member.", "success");
+    } catch (error) {
+      const mapped = mapTenantRoleMutationError(error, "Unable to detach custom role.");
       setFormError(mapped.formError);
     }
   }
@@ -341,57 +367,21 @@ export function useTenantRolesStudio(tenantId: string) {
     ? effectiveDraft.name.trim() || "New role"
     : selectedRole?.name ?? "Select a role";
   const headerColor = isCreating
-    ? effectiveDraft.color
+    ? roleColor(effectiveDraft.key || effectiveDraft.name || "new")
     : selectedRole
-      ? effectiveDraft.color || resolveRoleColor(selectedRole)
-      : EMPTY_ROLE_DRAFT.color;
+      ? resolveRoleColor(selectedRole)
+      : roleColor("new");
 
   return {
-    rolesQuery,
-    catalogQuery,
-    roles,
-    offices,
-    catalogItems,
-    filteredRoles,
-    selectedRole,
-    effectiveDraft,
-    isCreating,
-    activeTab,
-    keyTouched,
-    permFilter,
-    showSelectedOnly,
-    collapsedGroups,
-    confirmDelete,
-    formError,
-    fieldErrors,
-    isReadOnly,
-    editorScope,
-    isDirty,
-    selectedSet,
-    permissionGroups,
-    isSubmitting,
-    headerName,
-    headerColor,
-    roleSearch,
-    setRoleSearch,
-    setActiveTab,
-    setConfirmDelete,
-    setKeyTouched,
-    setPermFilter,
-    setShowSelectedOnly,
-    selectRole,
-    startCreate,
-    duplicateRole,
-    cancelCreate,
-    resetDraft,
-    handleDraftChange,
-    setRolePermissions,
-    togglePermission,
-    setGroup,
-    toggleGroupCollapsed,
-    handleCreateRole,
-    handleSaveEdit,
-    handleDeleteRole,
+    rolesQuery, catalogQuery, roles, offices, members, catalogItems, filteredRoles, selectedRole,
+    effectiveDraft, isCreating, canCreate, canUpdate, canGrantPermissions, canDelete, canAssignRoles,
+    activeTab, keyTouched, permFilter, showSelectedOnly, collapsedGroups, confirmDelete, formError,
+    fieldErrors, isReadOnly, editorScope, isDirty, selectedSet, permissionGroups, isSubmitting,
+    headerName, headerColor, roleSearch, setRoleSearch, setActiveTab, setConfirmDelete, setKeyTouched,
+    setPermFilter, setShowSelectedOnly, selectRole, startCreate, duplicateRole, cancelCreate,
+    resetDraft, handleDraftChange, setRolePermissions, togglePermission, setGroup,
+    toggleGroupCollapsed, handleCreateRole, handleSaveEdit, handleDeleteRole,
+    handleUpdateMemberBaseRole, handleAttachCustomRole, handleDetachCustomRole,
     handleExportCatalogJson,
   };
 }

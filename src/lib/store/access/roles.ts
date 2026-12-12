@@ -110,10 +110,12 @@ export function createOfficeRole(ctx: StoreContext, input: CreateOfficeRoleInput
   }
 
   const cleanKey =
+    (input.key || "").trim() ||
     cleanName
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "_")
-      .replace(/^_+|_+$/g, "") || "custom_role";
+      .replace(/^_+|_+$/g, "") ||
+    "custom_role";
   const rawColor = (input.color || "").trim();
   const cleanColor = /^#[0-9a-f]{6}$/i.test(rawColor) ? rawColor.toUpperCase() : "#5865F2";
   const uniquePerms = Array.from(

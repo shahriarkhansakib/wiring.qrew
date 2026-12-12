@@ -7,7 +7,7 @@
 - **Overview** (`TenantOverviewView.tsx`, `TenantOverviewView.module.css`): tenant summary header, KPI cards, branch office summary table, and member list backed by `useTenantOverview`, `useUpdateTenant`, and `EditTenantModalContent` (`TenantWorkspaceModals.tsx`).
 - **Offices** (`TenantOfficesView.tsx`, `TenantOfficesView.module.css`, `CreateOfficeModalContent` and `EditOfficeModalContent` in `TenantWorkspaceModals.tsx`): searchable branch office directory with create, edit, suspend/activate, delete, and deep-link navigation into Office / Office Admin / Office Config workspaces, backed by `useTenantWorkspaceOffices`, `useCreateTenantWorkspaceOffice`, `useUpdateTenantWorkspaceOffice`, and `useDeleteTenantWorkspaceOffice`.
 - **Members** (`TenantMembersView.tsx`, `TenantMembersView.module.css`, `AddTenantMemberModalContent` / `ChangeTenantRoleModalContent` in `TenantMemberOfficeModals.tsx`): tenant membership table with role badges, member invitation/addition, role reassignment, and cascade removal backed by `useTenantMembers`, `useAddTenantMember`, `useUpdateTenantMemberRole`, and `useRemoveTenantMember`.
-- **Roles & Permissions** (`TenantRolesView.tsx`, `useTenantRolesStudio.ts`, `TenantRoleListRail.tsx`, `TenantRoleEditorPanel.tsx`, `TenantRoleDisplayTab.tsx`, `TenantRolePermissionsTab.tsx`, `role-studio-utils.ts`, `TenantRolesView.module.css`): split master-detail role studio backed by `src/api` hooks (`useTenantRoles`, `usePermissionCatalog`, `useCreateTenantRole`, `useUpdateTenantRole`, `useDeleteTenantRole`) and `@/components/ui` primitives.
+- **Roles & Permissions** (`TenantRolesView.tsx`, `useTenantRolesStudio.ts`, `TenantRoleListRail.tsx`, `TenantRoleEditorPanel.tsx`, `TenantRoleDisplayTab.tsx`, `TenantRolePermissionsTab.tsx`, `TenantRoleMembersTab.tsx`, `role-studio-utils.ts`, `TenantRolesView.module.css`): split master-detail role studio backed by Qrew's role and member-role endpoints (`useTenantRoles`, `usePermissionCatalog`, `useCreateTenantRole`, `useUpdateTenantRole`, `useDeleteTenantRole`, `useUpdateTenantMembershipRole`, `useAttachTenantMemberCustomRole`, `useDetachTenantMemberCustomRole`), `useCan()` permission gates, sensitive-key badges, and `@/components/ui` primitives.
 - **Settings** (`TenantSettingsView.tsx`, `TenantSettingsView.module.css`): organization profile, custom domain, and plan summary backed by `useTenantSettings` and `useUpdateTenantSettings`.
 - **Shared helpers & not-found** (`tenant-workspace-utils.ts`, `TenantNotFoundCard.tsx`): lifecycle label formatting, ISO date formatting, field-error mapping, and `TENANT_NOT_FOUND` recovery card.
 
@@ -43,17 +43,16 @@ Migrated to `src/api` hooks and MSW mocks (`src/contracts/proposed/tenant-worksp
     - Who may manage tenant members: not enforced in mock mode (`#3`).
 
 ### Roles & Permissions (`/tenant/[tenantSlug]/roles`) and Settings (`/tenant/[tenantSlug]/settings`)
-Migrated to `src/api` hooks and MSW mocks (`src/contracts/proposed/tenant-roles.ts`, `src/contracts/proposed/tenant-settings.ts`, `PermissionCatalogItemDtoSchema` in `src/contracts/qrew1/authz.ts`).
+Migrated to `src/api` hooks and MSW mocks using Qrew's verbatim contracts in `src/contracts/qrew1/authz.ts` (`RoleDtoSchema`, `CreateCustomRoleRequestSchema`, `UpdateCustomRoleRequestSchema`, `PermissionCatalogItemDtoSchema`) and `src/contracts/qrew1/tenancy.ts` (`UpdateMemberRoleRequestSchema`, `AssignCustomRoleRequestSchema`, `AttachedRoleDtoSchema`), plus `src/contracts/proposed/tenant-settings.ts`.
 
-- **Roles endpoints:** `GET /api/v1/tenants/{tenantId}/roles`, `POST /api/v1/tenants/{tenantId}/roles`, `PATCH /api/v1/tenants/{tenantId}/roles/{roleId}`, `DELETE /api/v1/tenants/{tenantId}/roles/{roleId}`, plus `GET /api/v1/permissions` for Qrew's permission catalog.
+- **Roles & Member Role Assignment endpoints:** `GET/POST /api/v1/tenants/{tenantId}/roles`, `PATCH/DELETE /api/v1/tenants/{tenantId}/roles/{roleId}`, `PATCH /api/v1/tenants/{tenantId}/members/{membershipId}/role`, `POST/DELETE /api/v1/tenants/{tenantId}/members/{membershipId}/custom-roles[/{roleId}]`, plus `GET /api/v1/permissions`.
   - **Rules:**
-    - System preset roles (`isSystem: true`) are read-only (`409 ROLE_BUILT_IN` on `PATCH` or `DELETE`).
-    - Role `name` (2–80 chars) and `key` (2–63 lowercase slug chars) must be unique per tenant (case-insensitive); duplicates return `422 VALIDATION_ERROR` with `details[].field`. `key` is immutable after creation (rejected as an unknown field on `PATCH`).
-    - `permissions[]` entries must match `PermissionKeySchema` (`<scope>:<resource>:<action>`, `422` otherwise).
-    - `scopeType: "office"` requires a UUIDv7 `officeId` belonging to `tenantId` (`422` if missing, `404 OFFICE_NOT_FOUND` if missing/cross-tenant); `scopeType: "tenant"` rejects a non-null `officeId` (`422`).
-    - Deleting a role assigned to any tenant member or office staff returns `409 ROLE_IN_USE`. Renaming an in-use role keeps tenant member and office staff role assignments synchronized.
-    - Duplicating a role opens create mode prefilled with `"<name> Copy"` and submits `POST /api/v1/tenants/{tenantId}/roles`.
-    - Who may edit roles: not enforced in mock mode (`#3`).
+    - System preset roles (`isSystem: true`) are strictly read-only (`409 ROLE_BUILT_IN` on `PATCH` or `DELETE`).
+    - Role `name` (2–100 chars) and `key` (2–63 lowercase slug chars) must be unique per tenant (case-insensitive → `409 CONFLICT` with `details[].field`). `key` is immutable after creation.
+    - `permissions[]` entries are validated against the active permission catalog and the role's scope (`422 VALIDATION_ERROR` with `details[].field = "permissions"` for unknown/ineligible keys); roles with zero permissions (`[]`) are allowed.
+    - Deleting a role assigned as a base role or attached custom role returns `409 ROLE_IN_USE`.
+    - Role updates, deletions, and member role changes invalidate `queryKeys.account.access()` so the active user's access snapshot refetches immediately.
+    - Actions are gated with `useCan()` on Qrew dot keys (`tenant.role.create`, `tenant.role.update`, `tenant.role.grant_permission`, `tenant.role.delete`, `tenant.member.assign_role`).
 - **Settings endpoints:** `GET /api/v1/tenants/{tenantId}/settings`, `PATCH /api/v1/tenants/{tenantId}/settings` (`TenantSettingsDto` extends `qrew1` `TenantDtoSchema` additively).
   - **Rules:**
     - `PATCH` requires at least one of `name` (2–120 chars) or `domain` (valid domain format); invalid input returns `422 VALIDATION_ERROR` with `details[].field`.

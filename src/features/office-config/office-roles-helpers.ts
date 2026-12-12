@@ -1,22 +1,24 @@
 import { isApiError } from "@/api";
 import type { PermissionCatalog } from "@/api";
 import type { PermissionCatalogItemDto } from "@/contracts";
-import { ROLE_COLOR_PALETTE } from "@/lib/role-colors";
+import { isSensitivePermissionKey } from "@/lib/permission-sensitivity";
+import { roleColorFromKey } from "@/lib/role-colors";
 
-export const OFFICE_ROLE_COLORS = [
-  { label: "Blurple", hex: ROLE_COLOR_PALETTE[0] },
-  { label: "Ocean Blue", hex: ROLE_COLOR_PALETTE[1] },
-  { label: "Maritime Teal", hex: ROLE_COLOR_PALETTE[8] },
-  { label: "Emerald", hex: ROLE_COLOR_PALETTE[5] },
-  { label: "Amber", hex: ROLE_COLOR_PALETTE[6] },
-  { label: "Crimson", hex: ROLE_COLOR_PALETTE[4] },
-  { label: "Executive Slate", hex: ROLE_COLOR_PALETTE[7] },
-] as const;
+export { isSensitivePermissionKey, roleColorFromKey };
 
 export interface OfficeCatalogCategory {
   readonly catName: string;
   readonly perms: readonly PermissionCatalogItemDto[];
   readonly visible: readonly PermissionCatalogItemDto[];
+}
+
+export function slugifyOfficeRoleKey(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 63);
 }
 
 /** Modules an office role may hold: office keys, then Qrew's shared keys. */
@@ -70,7 +72,7 @@ export function togglePermissionKeys(
 
 export function mapOfficeRoleApiError(error: unknown, fallback: string): {
   formError: string | null;
-  fieldErrors: { name?: string; description?: string; color?: string };
+  fieldErrors: { name?: string; key?: string; permissions?: string };
 } {
   if (!isApiError(error)) {
     return {
@@ -78,16 +80,18 @@ export function mapOfficeRoleApiError(error: unknown, fallback: string): {
       fieldErrors: {},
     };
   }
-  const fieldErrors: { name?: string; description?: string; color?: string } = {};
+  const fieldErrors: { name?: string; key?: string; permissions?: string } = {};
   for (const detail of error.details) {
     if (detail.field === "name" && !fieldErrors.name) fieldErrors.name = detail.message;
-    else if (detail.field === "description" && !fieldErrors.description) {
-      fieldErrors.description = detail.message;
-    } else if (detail.field === "color" && !fieldErrors.color) {
-      fieldErrors.color = detail.message;
+    else if (detail.field === "key" && !fieldErrors.key) fieldErrors.key = detail.message;
+    else if (
+      (detail.field === "permissions" || detail.field?.startsWith("permissions.")) &&
+      !fieldErrors.permissions
+    ) {
+      fieldErrors.permissions = detail.message;
     }
   }
-  const hasFieldError = Boolean(fieldErrors.name || fieldErrors.description || fieldErrors.color);
+  const hasFieldError = Boolean(fieldErrors.name || fieldErrors.key || fieldErrors.permissions);
   return {
     formError: hasFieldError ? null : error.message,
     fieldErrors,

@@ -1,12 +1,11 @@
 "use client";
 
 import React from "react";
-import { Badge, Button, EmptyState, Input, QrewIcon, Stack, Switch } from "@/components/ui";
-import {
-  type PermissionCatalogItemDto,
-} from "@/contracts";
+import { Alert, Badge, Button, EmptyState, Input, QrewIcon, Stack, Switch } from "@/components/ui";
+import type { PermissionCatalogItemDto } from "@/contracts";
 import {
   countGrantedPermissions,
+  isSensitivePermissionKey,
   type OfficeCatalogCategory,
 } from "./office-roles-helpers";
 import styles from "./OfficeRolesPermissionsView.module.css";
@@ -17,7 +16,9 @@ interface OfficeRolePermissionsPanelProps {
   readonly allVisiblePerms: readonly PermissionCatalogItemDto[];
   readonly allVisibleGranted: boolean;
   readonly grantedSet: ReadonlySet<string>;
+  readonly isReadOnly: boolean;
   readonly isUpdating: boolean;
+  readonly permissionsError?: string | null;
   readonly onSearchQueryChange: (value: string) => void;
   readonly onToggleAllVisible: () => void;
   readonly onTogglePermission: (perm: PermissionCatalogItemDto) => void;
@@ -30,7 +31,9 @@ export function OfficeRolePermissionsPanel({
   allVisiblePerms,
   allVisibleGranted,
   grantedSet,
+  isReadOnly,
   isUpdating,
+  permissionsError,
   onSearchQueryChange,
   onToggleAllVisible,
   onTogglePermission,
@@ -38,6 +41,10 @@ export function OfficeRolePermissionsPanel({
 }: OfficeRolePermissionsPanelProps) {
   return (
     <Stack direction="vertical" gap="4">
+      {permissionsError ? (
+        <Alert variant="danger" title="Permission error" description={permissionsError} />
+      ) : null}
+
       <div className={styles.toolbar}>
         <div className={styles.searchWrap}>
           <Input
@@ -51,15 +58,17 @@ export function OfficeRolePermissionsPanel({
           />
         </div>
 
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          disabled={allVisiblePerms.length === 0 || isUpdating}
-          onClick={onToggleAllVisible}
-        >
-          {allVisibleGranted ? "Disable all" : "Enable all"} ({allVisiblePerms.length})
-        </Button>
+        {!isReadOnly ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            disabled={allVisiblePerms.length === 0 || isUpdating}
+            onClick={onToggleAllVisible}
+          >
+            {allVisibleGranted ? "Disable all" : "Enable all"} ({allVisiblePerms.length})
+          </Button>
+        ) : null}
       </div>
 
       {filteredCategories.length === 0 ? (
@@ -82,35 +91,53 @@ export function OfficeRolePermissionsPanel({
               </div>
 
               <div className={styles.categoryBody}>
-                <div className={styles.typeBandHeader}>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    disabled={isUpdating}
-                    onClick={() =>
-                      onToggleGroup(visible, countGrantedPermissions(visible, grantedSet) !== visible.length)
-                    }
-                  >
-                    {countGrantedPermissions(visible, grantedSet) === visible.length ? "Revoke all" : "Grant all"}
-                  </Button>
-                </div>
+                {!isReadOnly ? (
+                  <div className={styles.typeBandHeader}>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={isUpdating}
+                      onClick={() =>
+                        onToggleGroup(
+                          visible,
+                          countGrantedPermissions(visible, grantedSet) !== visible.length
+                        )
+                      }
+                    >
+                      {countGrantedPermissions(visible, grantedSet) === visible.length
+                        ? "Revoke all"
+                        : "Grant all"}
+                    </Button>
+                  </div>
+                ) : null}
 
                 <div className={styles.permGrid}>
-                  {visible.map((perm) => (
-                    <div key={perm.key} className={styles.permCard}>
-                      <div className={styles.permCardText}>
-                        <span className={styles.permTitle}>{perm.description}</span>
-                        <code className={styles.permKey}>{perm.key}</code>
+                  {visible.map((perm) => {
+                    const sensitive = isSensitivePermissionKey(perm.key);
+                    return (
+                      <div key={perm.key} className={styles.permCard}>
+                        <div className={styles.permCardText}>
+                          <span className={styles.permTitle}>
+                            {perm.description}
+                            {sensitive ? (
+                              <>
+                                {" "}
+                                <Badge variant="warning">Sensitive</Badge>
+                              </>
+                            ) : null}
+                          </span>
+                          <code className={styles.permKey}>{perm.key}</code>
+                        </div>
+                        <Switch
+                          ariaLabel={perm.key}
+                          disabled={isReadOnly || isUpdating}
+                          checked={grantedSet.has(perm.key)}
+                          onCheckedChange={() => onTogglePermission(perm)}
+                        />
                       </div>
-                      <Switch
-                        ariaLabel={perm.description}
-                        disabled={isUpdating}
-                        checked={grantedSet.has(perm.key)}
-                        onCheckedChange={() => onTogglePermission(perm)}
-                      />
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </div>

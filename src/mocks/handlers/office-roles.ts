@@ -1,94 +1,102 @@
 import { HttpResponse, http } from "msw";
 import {
-  AssignOfficeRoleMemberRequestSchema,
-  CreateOfficeRoleRequestSchema,
-  OFFICE_ROLE_ERROR_CODES as CODES,
-  UpdateOfficeRoleMemberRequestSchema,
-  UpdateOfficeRoleRequestSchema,
+  AssignCustomRoleRequestSchema,
+  AssignOfficeMemberRequestSchema,
+  CreateOfficeCustomRoleRequestSchema,
+  UpdateCustomRoleRequestSchema,
+  UpdateOfficeAssignmentRequestSchema,
+  type AttachedRoleDto,
 } from "@/contracts";
+import type { RoleDefinition } from "@/lib/types";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
 import {
-  buildStaffDto,
+  buildOfficeAssignmentDto,
   parseUuidParam,
-  resolveOfficeRecord,
+  resolveTenantAndOffice,
+  toAttachedRoleDto,
   toOfficeRoleDto,
+  validateRolePermissionKeys,
 } from "../office-role-mappers";
 import { parseJsonBody } from "../office-state";
 
-const ROLES_PATH = "*/api/v1/offices/:officeId/roles";
-const ROLE_PATH = "*/api/v1/offices/:officeId/roles/:roleId";
-const ROLE_DUPLICATE_PATH = "*/api/v1/offices/:officeId/roles/:roleId/duplicate";
-const ROLE_RESET_PATH = "*/api/v1/offices/:officeId/roles/:roleId/reset";
-const ROLE_MEMBERS_PATH = "*/api/v1/offices/:officeId/roles/members";
-const ROLE_MEMBER_PATH = "*/api/v1/offices/:officeId/roles/members/:userId";
+const ROLES_PATH = "*/api/v1/tenants/:tenantId/offices/:officeId/roles";
+const ROLE_PATH = "*/api/v1/tenants/:tenantId/offices/:officeId/roles/:roleId";
+const MEMBERS_PATH = "*/api/v1/tenants/:tenantId/offices/:officeId/members";
+const MEMBER_ASSIGNMENT_PATH =
+  "*/api/v1/tenants/:tenantId/offices/:officeId/members/:assignmentId";
+const MEMBER_CUSTOM_ROLES_PATH =
+  "*/api/v1/tenants/:tenantId/offices/:officeId/members/:assignmentId/custom-roles";
+const MEMBER_CUSTOM_ROLE_PATH =
+  "*/api/v1/tenants/:tenantId/offices/:officeId/members/:assignmentId/custom-roles/:roleId";
+
+function buildAssignmentCustomRoles(
+  roles: readonly RoleDefinition[],
+  customRoleIds: readonly string[] | undefined
+): AttachedRoleDto[] {
+  if (!customRoleIds?.length) return [];
+  const byId = new Map(roles.map((r) => [r.id, r] as const));
+  return customRoleIds
+    .map((id) => byId.get(id))
+    .filter((r): r is RoleDefinition => Boolean(r && !r.isSystem))
+    .map(toAttachedRoleDto);
+}
 
 export const officeRoleHandlers = [
   http.get(ROLES_PATH, ({ params }) => {
     const db = getMockDb();
-    const resolved = resolveOfficeRecord(db, params);
+    const resolved = resolveTenantAndOffice(db, params);
     if ("response" in resolved) return resolved.response;
     const { officeRecord } = resolved;
 
-    const officeSummary = {
-      id: officeRecord.id,
-      tenantId: officeRecord.tenantId,
-      name: officeRecord.name,
-      slug: officeRecord.slug,
-    };
-
     if (currentMockControls().empty) {
-      return HttpResponse.json({
-        office: officeSummary,
-        roles: [],
-        staff: [],
-        eligibleTenantMembers: [],
-      });
+      return HttpResponse.json([]);
     }
 
     const roles = db.getOfficeRoles(officeRecord.id, officeRecord.tenantId).map(toOfficeRoleDto);
-    const tenantMembers = db.getTenantMembers(officeRecord.tenantId);
-    const tenantRoleByUserId = new Map(tenantMembers.map((tm) => [tm.userId, tm.tenantRole]));
-    const officeStaff = db.getOfficeStaff(officeRecord.id);
-    const assignedIds = new Set(officeStaff.map((s) => s.userId));
-
-    const staff = officeStaff.map((s) => buildStaffDto(s, tenantRoleByUserId));
-    const eligibleTenantMembers = tenantMembers
-      .filter((tm) => !assignedIds.has(tm.userId) && tm.user.platformRole !== "Platform Owner")
-      .map((tm) => ({
-        userId: tm.userId,
-        name: tm.user.name,
-        email: tm.user.email,
-        tenantRole: tm.tenantRole,
-      }));
-
-    return HttpResponse.json({ office: officeSummary, roles, staff, eligibleTenantMembers });
+    return HttpResponse.json(roles);
   }),
 
   http.post(ROLES_PATH, async ({ params, request }) => {
     const db = getMockDb();
-    const resolved = resolveOfficeRecord(db, params);
+    const resolved = resolveTenantAndOffice(db, params);
     if ("response" in resolved) return resolved.response;
     const { officeRecord } = resolved;
 
     const json = await parseJsonBody(request);
     if ("response" in json) return json.response;
 
-    const parsedBody = CreateOfficeRoleRequestSchema.safeParse(json.body);
+    const parsedBody = CreateOfficeCustomRoleRequestSchema.safeParse(json.body);
     if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
+
+    const permError = validateRolePermissionKeys(parsedBody.data.permissions, "office");
+    if (permError) return permError;
 
     const existing = db.getOfficeRoles(officeRecord.id, officeRecord.tenantId);
     const cleanLower = parsedBody.data.name.trim().toLowerCase();
+    const cleanKey = parsedBody.data.key.trim().toLowerCase();
+    const details: Array<{ field: string; message: string }> = [];
+
     if (existing.some((r) => r.name.trim().toLowerCase() === cleanLower)) {
-      const msg = `An office role named "${parsedBody.data.name.trim()}" already exists in this workspace.`;
-      return errorResponse(422, CODES.validationError, msg, [{ field: "name", message: msg }]);
+      details.push({
+        field: "name",
+        message: `An office role named "${parsedBody.data.name.trim()}" already exists in this workspace.`,
+      });
+    }
+    if (existing.some((r) => (r.key ?? "").trim().toLowerCase() === cleanKey)) {
+      details.push({
+        field: "key",
+        message: `An office role with key "${cleanKey}" already exists in this workspace.`,
+      });
+    }
+    if (details.length > 0) {
+      return errorResponse(409, "CONFLICT", details[0].message, details);
     }
 
     const created = db.createOfficeRole({
+      key: cleanKey,
       name: parsedBody.data.name,
-      description: parsedBody.data.description,
-      color: parsedBody.data.color,
       tenantId: officeRecord.tenantId,
       officeId: officeRecord.id,
       permissions: parsedBody.data.permissions,
@@ -97,54 +105,9 @@ export const officeRoleHandlers = [
     return HttpResponse.json(toOfficeRoleDto(created), { status: 201 });
   }),
 
-  http.post(ROLE_DUPLICATE_PATH, ({ params }) => {
-    const db = getMockDb();
-    const resolved = resolveOfficeRecord(db, params);
-    if ("response" in resolved) return resolved.response;
-    const { officeRecord } = resolved;
-
-    const roleIdRes = parseUuidParam(params.roleId, "roleId", "role id");
-    if ("response" in roleIdRes) return roleIdRes.response;
-
-    const source = db
-      .getOfficeRoles(officeRecord.id, officeRecord.tenantId)
-      .find((r) => r.id === roleIdRes.id);
-    if (!source) return errorResponse(404, CODES.roleNotFound, "Office role not found");
-
-    const duplicated = db.duplicateOfficeRole(source.id, officeRecord.tenantId, officeRecord.id);
-    notifyMockDbChanged();
-    return HttpResponse.json(toOfficeRoleDto(duplicated), { status: 201 });
-  }),
-
-  http.post(ROLE_RESET_PATH, ({ params }) => {
-    const db = getMockDb();
-    const resolved = resolveOfficeRecord(db, params);
-    if ("response" in resolved) return resolved.response;
-    const { officeRecord } = resolved;
-
-    const roleIdRes = parseUuidParam(params.roleId, "roleId", "role id");
-    if ("response" in roleIdRes) return roleIdRes.response;
-
-    const target = db
-      .getOfficeRoles(officeRecord.id, officeRecord.tenantId)
-      .find((r) => r.id === roleIdRes.id);
-    if (!target) return errorResponse(404, CODES.roleNotFound, "Office role not found");
-    if (!target.isSystem) {
-      return errorResponse(
-        409,
-        CODES.roleNotResettable,
-        "Only built-in system roles can be reset to factory baseline."
-      );
-    }
-
-    const reset = db.resetOfficeRoleToDefault(target.id);
-    notifyMockDbChanged();
-    return HttpResponse.json(toOfficeRoleDto(reset));
-  }),
-
   http.patch(ROLE_PATH, async ({ params, request }) => {
     const db = getMockDb();
-    const resolved = resolveOfficeRecord(db, params);
+    const resolved = resolveTenantAndOffice(db, params);
     if ("response" in resolved) return resolved.response;
     const { officeRecord } = resolved;
 
@@ -153,30 +116,33 @@ export const officeRoleHandlers = [
 
     const roles = db.getOfficeRoles(officeRecord.id, officeRecord.tenantId);
     const target = roles.find((r) => r.id === roleIdRes.id);
-    if (!target) return errorResponse(404, CODES.roleNotFound, "Office role not found");
+    if (!target) return errorResponse(404, "ROLE_NOT_FOUND", "Office role not found");
+    if (target.isSystem) {
+      return errorResponse(409, "ROLE_BUILT_IN", `System role "${target.name}" is read-only.`);
+    }
 
     const json = await parseJsonBody(request);
     if ("response" in json) return json.response;
 
-    const parsedBody = UpdateOfficeRoleRequestSchema.safeParse(json.body);
+    const parsedBody = UpdateCustomRoleRequestSchema.safeParse(json.body);
     if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
+
+    if (parsedBody.data.permissions !== undefined) {
+      const permError = validateRolePermissionKeys(parsedBody.data.permissions, "office");
+      if (permError) return permError;
+    }
 
     if (parsedBody.data.name !== undefined) {
       const nextTrimmed = parsedBody.data.name.trim();
-      if (target.isSystem && nextTrimmed !== target.name) {
-        return errorResponse(409, CODES.roleBuiltIn, `System role "${target.name}" cannot be renamed.`);
-      }
       const nextLower = nextTrimmed.toLowerCase();
       if (roles.some((r) => r.id !== target.id && r.name.trim().toLowerCase() === nextLower)) {
         const msg = `Another office role named "${nextTrimmed}" already exists.`;
-        return errorResponse(422, CODES.validationError, msg, [{ field: "name", message: msg }]);
+        return errorResponse(409, "CONFLICT", msg, [{ field: "name", message: msg }]);
       }
     }
 
     const updated = db.updateOfficeRole(target.id, {
       name: parsedBody.data.name,
-      description: parsedBody.data.description,
-      color: parsedBody.data.color,
       permissions: parsedBody.data.permissions,
     });
     notifyMockDbChanged();
@@ -185,7 +151,7 @@ export const officeRoleHandlers = [
 
   http.delete(ROLE_PATH, ({ params }) => {
     const db = getMockDb();
-    const resolved = resolveOfficeRecord(db, params);
+    const resolved = resolveTenantAndOffice(db, params);
     if ("response" in resolved) return resolved.response;
     const { officeRecord } = resolved;
 
@@ -195,117 +161,232 @@ export const officeRoleHandlers = [
     const target = db
       .getOfficeRoles(officeRecord.id, officeRecord.tenantId)
       .find((r) => r.id === roleIdRes.id);
-    if (!target) return errorResponse(404, CODES.roleNotFound, "Office role not found");
+    if (!target) return errorResponse(404, "ROLE_NOT_FOUND", "Office role not found");
     if (target.isSystem) {
-      return errorResponse(409, CODES.roleBuiltIn, `System role "${target.name}" cannot be deleted.`);
+      return errorResponse(409, "ROLE_BUILT_IN", `System role "${target.name}" cannot be deleted.`);
     }
 
-    const assignedStaff = db
-      .getOfficeStaff(officeRecord.id)
-      .filter((s) => s.officeRole.trim().toLowerCase() === target.name.trim().toLowerCase());
+    const assignedStaff = db.data.officeStaff.filter(
+      (s) =>
+        s.officeId === officeRecord.id &&
+        s.status.toLowerCase() !== "revoked" &&
+        (s.officeRole.trim().toLowerCase() === target.name.trim().toLowerCase() ||
+          (s.customRoleIds ?? []).includes(target.id))
+    );
     if (assignedStaff.length > 0) {
       return errorResponse(
         409,
-        CODES.roleInUse,
+        "ROLE_IN_USE",
         `Role "${target.name}" is currently assigned to ${assignedStaff.length} staff member(s).`
       );
     }
 
     db.deleteOfficeRole(target.id);
     notifyMockDbChanged();
-    return new HttpResponse(null, { status: 204 });
+    return HttpResponse.json({ deleted: true as const });
   }),
 
-  http.post(ROLE_MEMBERS_PATH, async ({ params, request }) => {
+  http.get(MEMBERS_PATH, ({ params }) => {
     const db = getMockDb();
-    const resolved = resolveOfficeRecord(db, params);
+    const resolved = resolveTenantAndOffice(db, params);
+    if ("response" in resolved) return resolved.response;
+    const { officeRecord } = resolved;
+
+    if (currentMockControls().empty) {
+      return HttpResponse.json([]);
+    }
+
+    const roles = db.getOfficeRoles(officeRecord.id, officeRecord.tenantId);
+    const tenantMembers = db.data.tenantMembers.filter((m) => m.tenantId === officeRecord.tenantId);
+    const assignments = db.data.officeStaff
+      .filter((s) => s.officeId === officeRecord.id && s.status.toLowerCase() !== "revoked")
+      .map((s) => buildOfficeAssignmentDto(db, officeRecord, s, roles, tenantMembers));
+
+    return HttpResponse.json(assignments);
+  }),
+
+  http.post(MEMBERS_PATH, async ({ params, request }) => {
+    const db = getMockDb();
+    const resolved = resolveTenantAndOffice(db, params);
     if ("response" in resolved) return resolved.response;
     const { officeRecord } = resolved;
 
     const json = await parseJsonBody(request);
     if ("response" in json) return json.response;
 
-    const parsedBody = AssignOfficeRoleMemberRequestSchema.safeParse(json.body);
+    const parsedBody = AssignOfficeMemberRequestSchema.safeParse(json.body);
     if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
 
-    const role = db
-      .getOfficeRoles(officeRecord.id, officeRecord.tenantId)
-      .find((r) => r.id === parsedBody.data.roleId);
-    if (!role) return errorResponse(404, CODES.roleNotFound, "Office role not found");
+    const roles = db.getOfficeRoles(officeRecord.id, officeRecord.tenantId);
+    const role = roles.find((r) => r.id === parsedBody.data.roleId);
+    if (!role) return errorResponse(404, "ROLE_NOT_FOUND", "Office role not found");
 
-    const tenantMembers = db.getTenantMembers(officeRecord.tenantId);
-    const tenantMember = tenantMembers.find((tm) => tm.userId === parsedBody.data.userId);
-    if (!tenantMember || tenantMember.user.platformRole === "Platform Owner") {
+    const tenantMembers = db.data.tenantMembers.filter((m) => m.tenantId === officeRecord.tenantId);
+    const tenantMember = parsedBody.data.membershipId
+      ? tenantMembers.find((m) => m.id === parsedBody.data.membershipId)
+      : tenantMembers.find((m) => {
+          const u = db.data.users.find((user) => user.id === m.userId);
+          return u?.email.toLowerCase() === parsedBody.data.email?.toLowerCase();
+        });
+    const targetUser = tenantMember
+      ? db.data.users.find((u) => u.id === tenantMember.userId)
+      : undefined;
+    if (!tenantMember || !targetUser || targetUser.platformRole === "Platform Owner") {
       return errorResponse(
         404,
-        CODES.userNotFound,
-        "User was not found among eligible members of this tenant."
+        "MEMBER_NOT_FOUND",
+        "Member was not found among eligible members of this tenant."
       );
     }
 
-    if (db.getOfficeStaff(officeRecord.id).some((s) => s.userId === parsedBody.data.userId)) {
-      return errorResponse(409, CODES.memberAlreadyAssigned, "This member is already assigned to the office.");
+    const existingAssignment = db.data.officeStaff.find(
+      (s) => s.officeId === officeRecord.id && s.userId === tenantMember.userId
+    );
+    if (existingAssignment && existingAssignment.status.toLowerCase() !== "revoked") {
+      return errorResponse(
+        409,
+        "MEMBER_ALREADY_ASSIGNED",
+        "This member is already assigned to the office."
+      );
     }
 
-    const added = db.addOfficeStaff(officeRecord.id, {
-      userId: parsedBody.data.userId,
-      officeRole: role.name,
-    });
+    let staffRecord;
+    if (existingAssignment) {
+      existingAssignment.officeRole = role.name;
+      existingAssignment.status = "Active";
+      db.save();
+      staffRecord = existingAssignment;
+    } else {
+      const added = db.addOfficeStaff(officeRecord.id, {
+        userId: tenantMember.userId,
+        officeRole: role.name,
+      });
+      staffRecord = db.data.officeStaff.find((s) => s.id === added.id)!;
+    }
+
     notifyMockDbChanged();
-    const tenantRoleByUserId = new Map(tenantMembers.map((tm) => [tm.userId, tm.tenantRole]));
-    return HttpResponse.json(buildStaffDto(added, tenantRoleByUserId), { status: 201 });
+    return HttpResponse.json(
+      buildOfficeAssignmentDto(db, officeRecord, staffRecord, roles, tenantMembers),
+      { status: 201 }
+    );
   }),
 
-  http.patch(ROLE_MEMBER_PATH, async ({ params, request }) => {
+  http.patch(MEMBER_ASSIGNMENT_PATH, async ({ params, request }) => {
     const db = getMockDb();
-    const resolved = resolveOfficeRecord(db, params);
+    const resolved = resolveTenantAndOffice(db, params);
     if ("response" in resolved) return resolved.response;
     const { officeRecord } = resolved;
 
-    const userIdRes = parseUuidParam(params.userId, "userId", "user id");
-    if ("response" in userIdRes) return userIdRes.response;
+    const assignmentRes = parseUuidParam(params.assignmentId, "assignmentId", "assignment id");
+    if ("response" in assignmentRes) return assignmentRes.response;
+
+    const staffRecord = db.data.officeStaff.find(
+      (s) => s.officeId === officeRecord.id && s.id === assignmentRes.id
+    );
+    if (!staffRecord) {
+      return errorResponse(404, "ASSIGNMENT_NOT_FOUND", "Office assignment not found");
+    }
 
     const json = await parseJsonBody(request);
     if ("response" in json) return json.response;
 
-    const parsedBody = UpdateOfficeRoleMemberRequestSchema.safeParse(json.body);
+    const parsedBody = UpdateOfficeAssignmentRequestSchema.safeParse(json.body);
     if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
 
-    const role = db
-      .getOfficeRoles(officeRecord.id, officeRecord.tenantId)
-      .find((r) => r.id === parsedBody.data.roleId);
-    if (!role) return errorResponse(404, CODES.roleNotFound, "Office role not found");
-
-    if (!db.getOfficeStaff(officeRecord.id).some((s) => s.userId === userIdRes.id)) {
-      return errorResponse(404, CODES.userNotFound, "Office staff member not found");
+    const roles = db.getOfficeRoles(officeRecord.id, officeRecord.tenantId);
+    if (parsedBody.data.roleId !== undefined) {
+      const role = roles.find((r) => r.id === parsedBody.data.roleId);
+      if (!role) return errorResponse(404, "ROLE_NOT_FOUND", "Office role not found");
+      staffRecord.officeRole = role.name;
     }
-
-    db.updateOfficeStaffRole(officeRecord.id, userIdRes.id, role.name);
+    if (parsedBody.data.status !== undefined) {
+      staffRecord.status = parsedBody.data.status === "revoked" ? "Revoked" : "Active";
+    }
+    db.save();
     notifyMockDbChanged();
 
-    const refreshed = db.getOfficeStaff(officeRecord.id).find((s) => s.userId === userIdRes.id);
-    if (!refreshed) return errorResponse(404, CODES.userNotFound, "Office staff member not found");
-    const tenantRoleByUserId = new Map(
-      db.getTenantMembers(officeRecord.tenantId).map((tm) => [tm.userId, tm.tenantRole])
+    const tenantMembers = db.data.tenantMembers.filter((m) => m.tenantId === officeRecord.tenantId);
+    return HttpResponse.json(
+      buildOfficeAssignmentDto(db, officeRecord, staffRecord, roles, tenantMembers)
     );
-    return HttpResponse.json(buildStaffDto(refreshed, tenantRoleByUserId));
   }),
 
-  http.delete(ROLE_MEMBER_PATH, ({ params }) => {
+  http.post(MEMBER_CUSTOM_ROLES_PATH, async ({ params, request }) => {
     const db = getMockDb();
-    const resolved = resolveOfficeRecord(db, params);
+    const resolved = resolveTenantAndOffice(db, params);
     if ("response" in resolved) return resolved.response;
     const { officeRecord } = resolved;
 
-    const userIdRes = parseUuidParam(params.userId, "userId", "user id");
-    if ("response" in userIdRes) return userIdRes.response;
+    const assignmentRes = parseUuidParam(params.assignmentId, "assignmentId", "assignment id");
+    if ("response" in assignmentRes) return assignmentRes.response;
 
-    if (!db.getOfficeStaff(officeRecord.id).some((s) => s.userId === userIdRes.id)) {
-      return errorResponse(404, CODES.userNotFound, "Office staff member not found");
+    const staffRecord = db.data.officeStaff.find(
+      (s) => s.officeId === officeRecord.id && s.id === assignmentRes.id
+    );
+    if (!staffRecord) {
+      return errorResponse(404, "ASSIGNMENT_NOT_FOUND", "Office assignment not found");
     }
 
-    db.removeOfficeStaff(officeRecord.id, userIdRes.id);
-    notifyMockDbChanged();
-    return new HttpResponse(null, { status: 204 });
+    const json = await parseJsonBody(request);
+    if ("response" in json) return json.response;
+
+    const parsedBody = AssignCustomRoleRequestSchema.safeParse(json.body);
+    if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
+
+    const roles = db.getOfficeRoles(officeRecord.id, officeRecord.tenantId);
+    const role = roles.find((r) => r.id === parsedBody.data.roleId);
+    if (!role) return errorResponse(404, "ROLE_NOT_FOUND", "Office role not found");
+    if (role.isSystem) {
+      return errorResponse(
+        422,
+        "VALIDATION_ERROR",
+        "Only custom office roles can be attached as additional roles.",
+        [{ field: "roleId", message: "Select a custom office role" }]
+      );
+    }
+
+    const currentIds = staffRecord.customRoleIds ?? [];
+    if (!currentIds.includes(role.id)) {
+      staffRecord.customRoleIds = [...currentIds, role.id];
+      db.save();
+      notifyMockDbChanged();
+    }
+
+    return HttpResponse.json({
+      assignmentId: staffRecord.id,
+      customRoles: buildAssignmentCustomRoles(roles, staffRecord.customRoleIds),
+    });
+  }),
+
+  http.delete(MEMBER_CUSTOM_ROLE_PATH, ({ params }) => {
+    const db = getMockDb();
+    const resolved = resolveTenantAndOffice(db, params);
+    if ("response" in resolved) return resolved.response;
+    const { officeRecord } = resolved;
+
+    const assignmentRes = parseUuidParam(params.assignmentId, "assignmentId", "assignment id");
+    if ("response" in assignmentRes) return assignmentRes.response;
+    const roleIdRes = parseUuidParam(params.roleId, "roleId", "role id");
+    if ("response" in roleIdRes) return roleIdRes.response;
+
+    const staffRecord = db.data.officeStaff.find(
+      (s) => s.officeId === officeRecord.id && s.id === assignmentRes.id
+    );
+    if (!staffRecord) {
+      return errorResponse(404, "ASSIGNMENT_NOT_FOUND", "Office assignment not found");
+    }
+
+    const roles = db.getOfficeRoles(officeRecord.id, officeRecord.tenantId);
+    const currentIds = staffRecord.customRoleIds ?? [];
+    if (currentIds.includes(roleIdRes.id)) {
+      staffRecord.customRoleIds = currentIds.filter((id) => id !== roleIdRes.id);
+      db.save();
+      notifyMockDbChanged();
+    }
+
+    return HttpResponse.json({
+      assignmentId: staffRecord.id,
+      customRoles: buildAssignmentCustomRoles(roles, staffRecord.customRoleIds),
+    });
   }),
 ];

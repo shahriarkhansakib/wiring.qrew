@@ -1,18 +1,14 @@
-import type {
-  PermissionCatalogItemDto,
-  TenantRoleScope,
-  TenantStudioRoleDto,
-} from "@/contracts";
-import type { PermissionCatalog } from "@/api";
-import { ROLE_COLOR_PALETTE } from "@/lib/role-colors";
+import { isApiError, type PermissionCatalog } from "@/api";
+import type { PermissionCatalogItemDto, RoleDto } from "@/contracts";
+import { isSensitivePermissionKey } from "@/lib/permission-sensitivity";
+import { ROLE_COLOR_PALETTE, roleColorFromKey } from "@/lib/role-colors";
 
-export type RoleScope = TenantRoleScope;
-export type EditorTab = "display" | "permissions";
+export type RoleScope = "tenant" | "office";
+export type EditorTab = "display" | "permissions" | "members";
 
 export interface RoleDraft {
   readonly name: string;
   readonly key: string;
-  readonly color: string;
   readonly scopeType: RoleScope;
   readonly officeId: string;
   readonly permissions: readonly string[];
@@ -23,23 +19,20 @@ export const ROLE_COLORS = ROLE_COLOR_PALETTE;
 export const EMPTY_ROLE_DRAFT: RoleDraft = {
   name: "",
   key: "",
-  color: ROLE_COLORS[0],
   scopeType: "tenant",
   officeId: "",
   permissions: [],
 };
 
 export function roleColor(key: string): string {
-  let hash = 0;
-  for (let i = 0; i < key.length; i++) {
-    hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
-  }
-  return ROLE_COLORS[hash % ROLE_COLORS.length] ?? ROLE_COLORS[0];
+  return roleColorFromKey(key);
 }
 
-export function resolveRoleColor(role: Pick<TenantStudioRoleDto, "key" | "color">): string {
-  return role.color ?? roleColor(role.key);
+export function resolveRoleColor(role: Pick<RoleDto, "key">): string {
+  return roleColorFromKey(role.key);
 }
+
+export { isSensitivePermissionKey };
 
 export function slugifyRoleKey(value: string): string {
   return value
@@ -81,11 +74,10 @@ export function sameSet(a: readonly string[], b: readonly string[]): boolean {
   return b.every((item) => set.has(item));
 }
 
-export function draftFromRole(role: TenantStudioRoleDto): RoleDraft {
+export function draftFromRole(role: RoleDto): RoleDraft {
   return {
     name: role.name,
     key: role.key,
-    color: resolveRoleColor(role),
     scopeType: role.scopeType === "office" ? "office" : "tenant",
     officeId: role.officeId ?? "",
     permissions: [...role.permissions],
@@ -144,4 +136,46 @@ export function triggerCatalogJsonDownload(catalogItems: readonly PermissionCata
   a.download = "permission-catalog.json";
   a.click();
   URL.revokeObjectURL(url);
+}
+
+export interface TenantRoleFieldErrors {
+  readonly name?: string;
+  readonly key?: string;
+  readonly officeId?: string;
+  readonly permissions?: string;
+}
+
+export function mapTenantRoleMutationError(
+  error: unknown,
+  fallback: string
+): {
+  formError: string | null;
+  fieldErrors: TenantRoleFieldErrors;
+} {
+  if (!isApiError(error)) {
+    return {
+      formError: error instanceof Error ? error.message : fallback,
+      fieldErrors: {},
+    };
+  }
+  const fieldErrors: { name?: string; key?: string; officeId?: string; permissions?: string } = {};
+  for (const detail of error.details) {
+    if (detail.field === "name" && !fieldErrors.name) fieldErrors.name = detail.message;
+    else if (detail.field === "key" && !fieldErrors.key) fieldErrors.key = detail.message;
+    else if (detail.field === "officeId" && !fieldErrors.officeId) {
+      fieldErrors.officeId = detail.message;
+    } else if (
+      (detail.field === "permissions" || detail.field?.startsWith("permissions.")) &&
+      !fieldErrors.permissions
+    ) {
+      fieldErrors.permissions = detail.message;
+    }
+  }
+  const hasFieldError = Boolean(
+    fieldErrors.name || fieldErrors.key || fieldErrors.officeId || fieldErrors.permissions
+  );
+  return {
+    formError: hasFieldError ? null : error.message,
+    fieldErrors,
+  };
 }

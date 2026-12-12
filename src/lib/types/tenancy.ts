@@ -62,6 +62,7 @@ export interface TenantMember {
   tenantId: string;
   userId: string;
   tenantRole: TenantRole;
+  customRoleIds?: string[];
   status: string;
   joinedAt: string;
 }
@@ -76,6 +77,7 @@ export interface OfficeStaff {
   tenantId: string;
   userId: string;
   officeRole: OfficeRole;
+  customRoleIds?: string[];
   status: string;
   assignedAt: string;
 }

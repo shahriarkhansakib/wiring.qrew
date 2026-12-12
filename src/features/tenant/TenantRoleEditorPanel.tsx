@@ -4,8 +4,9 @@ import React from "react";
 import { Alert, Badge, Button, EmptyState, QrewIcon, Tabs } from "@/components/ui";
 import type {
   PermissionCatalogItemDto,
-  TenantRoleOfficeSummaryDto,
-  TenantStudioRoleDto,
+  RoleDto,
+  TenantMemberDto,
+  TenantOfficeDto,
 } from "@/contracts";
 import type {
   EditorTab,
@@ -14,23 +15,31 @@ import type {
   RoleScope,
 } from "./role-studio-utils";
 import { TenantRoleDisplayTab } from "./TenantRoleDisplayTab";
+import { TenantRoleMembersTab } from "./TenantRoleMembersTab";
 import { TenantRolePermissionsTab } from "./TenantRolePermissionsTab";
 import styles from "./TenantRolesView.module.css";
 
 interface TenantRoleEditorPanelProps {
   readonly isCreating: boolean;
-  readonly selectedRole: TenantStudioRoleDto | null;
+  readonly selectedRole: RoleDto | null;
+  readonly roles: readonly RoleDto[];
+  readonly members: readonly TenantMemberDto[];
   readonly effectiveDraft: RoleDraft;
   readonly editorScope: RoleScope;
   readonly headerName: string;
   readonly headerColor: string;
   readonly isReadOnly: boolean;
+  readonly canCreate: boolean;
+  readonly canUpdate: boolean;
+  readonly canGrantPermissions: boolean;
+  readonly canDelete: boolean;
+  readonly canAssignRoles: boolean;
   readonly isDirty: boolean;
   readonly isSubmitting: boolean;
   readonly activeTab: EditorTab;
   readonly confirmDelete: boolean;
   readonly keyTouched: boolean;
-  readonly offices: readonly TenantRoleOfficeSummaryDto[];
+  readonly offices: readonly TenantOfficeDto[];
   readonly catalogItems: readonly PermissionCatalogItemDto[];
   readonly permFilter: string;
   readonly showSelectedOnly: boolean;
@@ -38,11 +47,16 @@ interface TenantRoleEditorPanelProps {
   readonly permissionGroups: readonly PermissionCategoryGroup[];
   readonly collapsedGroups: ReadonlySet<string>;
   readonly formError: string | null;
-  readonly fieldErrors: { readonly name?: string; readonly key?: string; readonly officeId?: string };
+  readonly fieldErrors: {
+    readonly name?: string;
+    readonly key?: string;
+    readonly officeId?: string;
+    readonly permissions?: string;
+  };
   readonly onActiveTabChange: (tab: EditorTab) => void;
   readonly onConfirmDeleteChange: (open: boolean) => void;
   readonly onDeleteRole: () => void;
-  readonly onDuplicateRole: (role: TenantStudioRoleDto) => void;
+  readonly onDuplicateRole: (role: RoleDto) => void;
   readonly onDraftChange: (updater: (prev: RoleDraft) => RoleDraft) => void;
   readonly onKeyTouched: () => void;
   readonly onPermFilterChange: (value: string) => void;
@@ -55,16 +69,26 @@ interface TenantRoleEditorPanelProps {
   readonly onCreateRole: () => void;
   readonly onResetDraft: () => void;
   readonly onSaveEdit: () => void;
+  readonly onUpdateMemberBaseRole: (membershipId: string, roleId: string) => void;
+  readonly onAttachCustomRole: (membershipId: string, roleId: string) => void;
+  readonly onDetachCustomRole: (membershipId: string, roleId: string) => void;
 }
 
 export function TenantRoleEditorPanel({
   isCreating,
   selectedRole,
+  roles,
+  members,
   effectiveDraft,
   editorScope,
   headerName,
   headerColor,
   isReadOnly,
+  canCreate,
+  canUpdate,
+  canGrantPermissions,
+  canDelete,
+  canAssignRoles,
   isDirty,
   isSubmitting,
   activeTab,
@@ -95,6 +119,9 @@ export function TenantRoleEditorPanel({
   onCreateRole,
   onResetDraft,
   onSaveEdit,
+  onUpdateMemberBaseRole,
+  onAttachCustomRole,
+  onDetachCustomRole,
 }: TenantRoleEditorPanelProps) {
   const hasEditor = isCreating || Boolean(selectedRole);
 
@@ -108,6 +135,14 @@ export function TenantRoleEditorPanel({
       </div>
     );
   }
+
+  const displayReadOnly = isReadOnly || (!isCreating && !canUpdate);
+  const permissionsReadOnly = isReadOnly || (!isCreating && !canGrantPermissions);
+  const tabItems = [
+    { id: "display", label: "Display" },
+    { id: "permissions", label: `Permissions (${effectiveDraft.permissions.length})` },
+    ...(isCreating || !selectedRole ? [] : [{ id: "members", label: "Members" }]),
+  ];
 
   return (
     <div className={styles.editor}>
@@ -125,7 +160,7 @@ export function TenantRoleEditorPanel({
         </div>
 
         <div className={styles.editorActions}>
-          {!isCreating && selectedRole ? (
+          {!isCreating && selectedRole && canCreate ? (
             <Button
               type="button"
               size="sm"
@@ -138,7 +173,7 @@ export function TenantRoleEditorPanel({
             </Button>
           ) : null}
 
-          {selectedRole && !selectedRole.isSystem ? (
+          {selectedRole && !selectedRole.isSystem && canDelete ? (
             confirmDelete ? (
               <div className={styles.confirmDelete}>
                 <span className={styles.confirmText}>Delete this role?</span>
@@ -186,10 +221,7 @@ export function TenantRoleEditorPanel({
       <Tabs
         activeId={activeTab}
         onChange={(value) => onActiveTabChange(value as EditorTab)}
-        items={[
-          { id: "display", label: "Display" },
-          { id: "permissions", label: `Permissions (${effectiveDraft.permissions.length})` },
-        ]}
+        items={tabItems}
       />
 
       {isReadOnly ? (
@@ -203,7 +235,7 @@ export function TenantRoleEditorPanel({
       {activeTab === "display" ? (
         <TenantRoleDisplayTab
           isCreating={isCreating}
-          isReadOnly={isReadOnly}
+          isReadOnly={displayReadOnly}
           keyTouched={keyTouched}
           effectiveDraft={effectiveDraft}
           offices={offices}
@@ -213,13 +245,14 @@ export function TenantRoleEditorPanel({
           onKeyTouched={onKeyTouched}
           onActiveTabChange={onActiveTabChange}
         />
-      ) : (
+      ) : activeTab === "permissions" ? (
         <TenantRolePermissionsTab
           permFilter={permFilter}
           showSelectedOnly={showSelectedOnly}
           selectedCount={effectiveDraft.permissions.length}
           selectedSet={selectedSet}
-          isReadOnly={isReadOnly}
+          isReadOnly={permissionsReadOnly}
+          permissionsError={fieldErrors.permissions}
           permissionGroups={permissionGroups}
           collapsedGroups={collapsedGroups}
           onPermFilterChange={onPermFilterChange}
@@ -229,7 +262,18 @@ export function TenantRoleEditorPanel({
           onSetGroup={onSetGroup}
           onTogglePermission={onTogglePermission}
         />
-      )}
+      ) : selectedRole ? (
+        <TenantRoleMembersTab
+          selectedRole={selectedRole}
+          tenantRoles={roles}
+          members={members}
+          canAssignRoles={canAssignRoles}
+          isSubmitting={isSubmitting}
+          onUpdateMemberBaseRole={onUpdateMemberBaseRole}
+          onAttachCustomRole={onAttachCustomRole}
+          onDetachCustomRole={onDetachCustomRole}
+        />
+      ) : null}
 
       {isCreating ? (
         <div className={styles.stickyBar}>
@@ -258,7 +302,7 @@ export function TenantRoleEditorPanel({
             </Button>
           </div>
         </div>
-      ) : isDirty ? (
+      ) : isDirty && (canUpdate || canGrantPermissions) ? (
         <div className={styles.stickyBar} data-testid="role-unsaved-bar">
           <span className={styles.stickySummary}>Careful — you have unsaved changes!</span>
           <div className={styles.stickyActions}>

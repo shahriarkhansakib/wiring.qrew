@@ -2,10 +2,9 @@
 
 import React from "react";
 import { Button, Input, QrewIcon, Select, Stack } from "@/components/ui";
-import type { PermissionCatalogItemDto, TenantRoleOfficeSummaryDto } from "@/contracts";
+import type { PermissionCatalogItemDto, TenantOfficeDto } from "@/contracts";
 import {
   isEligiblePermission,
-  ROLE_COLORS,
   slugifyRoleKey,
   type EditorTab,
   type RoleDraft,
@@ -18,9 +17,13 @@ interface TenantRoleDisplayTabProps {
   readonly isReadOnly: boolean;
   readonly keyTouched: boolean;
   readonly effectiveDraft: RoleDraft;
-  readonly offices: readonly TenantRoleOfficeSummaryDto[];
+  readonly offices: readonly TenantOfficeDto[];
   readonly catalogItems: readonly PermissionCatalogItemDto[];
-  readonly fieldErrors: { readonly name?: string; readonly key?: string; readonly officeId?: string };
+  readonly fieldErrors: {
+    readonly name?: string;
+    readonly key?: string;
+    readonly officeId?: string;
+  };
   readonly onDraftChange: (updater: (prev: RoleDraft) => RoleDraft) => void;
   readonly onKeyTouched: () => void;
   readonly onActiveTabChange: (tab: EditorTab) => void;
@@ -46,7 +49,7 @@ export function TenantRoleDisplayTab({
         type="text"
         required
         minLength={2}
-        maxLength={80}
+        maxLength={100}
         disabled={isReadOnly}
         value={effectiveDraft.name}
         error={fieldErrors.name}
@@ -82,52 +85,6 @@ export function TenantRoleDisplayTab({
         }}
         placeholder="ops-lead"
       />
-
-      <div>
-        <div className={styles.colorHead}>
-          <span className={styles.fieldLabel}>Role color</span>
-          <code className={styles.colorCode}>{effectiveDraft.color}</code>
-        </div>
-        <div className={styles.swatches}>
-          {ROLE_COLORS.map((hex) => {
-            const selected = effectiveDraft.color.toLowerCase() === hex.toLowerCase();
-            return (
-              <Button
-                key={hex}
-                type="button"
-                size="sm"
-                variant="ghost"
-                disabled={isReadOnly}
-                aria-label={`Select role color ${hex}`}
-                aria-pressed={selected}
-                data-testid={`role-color-swatch-${hex.slice(1)}`}
-                onClick={() => onDraftChange((prev) => ({ ...prev, color: hex }))}
-                style={{ "--local-role-color": hex }}
-                className={`${styles.swatch}${selected ? ` ${styles.swatchSelected}` : ""}`}
-              >
-                {selected ? <QrewIcon name="check" size={14} /> : null}
-              </Button>
-            );
-          })}
-
-          <label
-            className={`${styles.colorCustom}${isReadOnly ? ` ${styles.colorCustomDisabled}` : ""}`}
-          >
-            <span className={styles.colorInputWrap}>
-              <Input
-                type="color"
-                size="sm"
-                aria-label="Custom role color"
-                data-testid="role-color-picker"
-                disabled={isReadOnly}
-                value={effectiveDraft.color}
-                onChange={(e) => onDraftChange((prev) => ({ ...prev, color: e.target.value }))}
-              />
-            </span>
-            <span>Custom</span>
-          </label>
-        </div>
-      </div>
 
       <div className={styles.scopeGrid}>
         <Select

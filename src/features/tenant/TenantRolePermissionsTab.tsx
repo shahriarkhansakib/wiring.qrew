@@ -1,9 +1,9 @@
 "use client";
 
 import React from "react";
-import { Button, EmptyState, Input, QrewIcon, Stack, Switch } from "@/components/ui";
+import { Alert, Badge, Button, EmptyState, Input, QrewIcon, Stack, Switch } from "@/components/ui";
 import type { PermissionCatalogItemDto } from "@/contracts";
-import type { PermissionCategoryGroup } from "./role-studio-utils";
+import { isSensitivePermissionKey, type PermissionCategoryGroup } from "./role-studio-utils";
 import styles from "./TenantRolesView.module.css";
 
 interface TenantRolePermissionsTabProps {
@@ -12,6 +12,7 @@ interface TenantRolePermissionsTabProps {
   readonly selectedCount: number;
   readonly selectedSet: ReadonlySet<string>;
   readonly isReadOnly: boolean;
+  readonly permissionsError?: string;
   readonly permissionGroups: readonly PermissionCategoryGroup[];
   readonly collapsedGroups: ReadonlySet<string>;
   readonly onPermFilterChange: (value: string) => void;
@@ -28,6 +29,7 @@ export function TenantRolePermissionsTab({
   selectedCount,
   selectedSet,
   isReadOnly,
+  permissionsError,
   permissionGroups,
   collapsedGroups,
   onPermFilterChange,
@@ -39,6 +41,14 @@ export function TenantRolePermissionsTab({
 }: TenantRolePermissionsTabProps) {
   return (
     <Stack direction="vertical" gap="3">
+      {permissionsError ? (
+        <Alert
+          variant="danger"
+          title="Permission error"
+          description={permissionsError}
+        />
+      ) : null}
+
       <div className={styles.permsToolbar}>
         <div className={styles.permsSearch}>
           <Input
@@ -117,22 +127,28 @@ export function TenantRolePermissionsTab({
 
               {collapsed ? null : (
                 <ul className={styles.permList}>
-                  {items.map((perm) => (
-                    <li key={perm.key} className={styles.permRow}>
-                      <div className={styles.permText}>
-                        <div className={styles.permTitleRow}>
-                          <span className={styles.permTitle}>{perm.description}</span>
+                  {items.map((perm) => {
+                    const sensitive = isSensitivePermissionKey(perm.key);
+                    return (
+                      <li key={perm.key} className={styles.permRow}>
+                        <div className={styles.permText}>
+                          <div className={styles.permTitleRow}>
+                            <span className={styles.permTitle}>{perm.description}</span>
+                            {sensitive ? (
+                              <Badge variant="warning">Sensitive</Badge>
+                            ) : null}
+                          </div>
+                          <code className={styles.permKey}>{perm.key}</code>
                         </div>
-                        <code className={styles.permKey}>{perm.key}</code>
-                      </div>
-                      <Switch
-                        ariaLabel={perm.key}
-                        disabled={isReadOnly}
-                        checked={selectedSet.has(perm.key)}
-                        onCheckedChange={() => onTogglePermission(perm.key)}
-                      />
-                    </li>
-                  ))}
+                        <Switch
+                          ariaLabel={perm.key}
+                          disabled={isReadOnly}
+                          checked={selectedSet.has(perm.key)}
+                          onCheckedChange={() => onTogglePermission(perm.key)}
+                        />
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>

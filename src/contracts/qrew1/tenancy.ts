@@ -1,6 +1,6 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
-// Source: shahriarkhansakib/qrew1 packages/contracts/src/tenancy.ts
-// Commit: ad5229128717f59f8e0faf47c1138816d75e251e
+// Source: shahriarkhansakib/Qrew packages/contracts/src/tenancy.ts
+// Commit: a7c0d30455a757347f330a4e2d4848971dc2ed89
 // Subset: only the exports listed below, each copied verbatim. The one change from the
 // source: relative imports drop the `.js` suffix (`./common.js` -> `./common`).
 //   - SlugSchema
@@ -8,7 +8,14 @@
 //   - TenantDtoSchema / TenantDto
 //   - TenantWithRoleDtoSchema / TenantWithRoleDto
 //   - OfficeDtoSchema / OfficeDto
+//   - OfficeAssignmentStatusSchema / OfficeAssignmentStatus
+//   - AttachedRoleDtoSchema / AttachedRoleDto
+//   - AssignCustomRoleRequestSchema / AssignCustomRoleRequest
 //   - TenantPortalSummaryDtoSchema / TenantPortalSummaryDto
+//   - OfficeAssignmentDtoSchema / OfficeAssignmentDto
+//   - UpdateMemberRoleRequestSchema / UpdateMemberRoleRequest
+//   - AssignOfficeMemberRequestSchema / AssignOfficeMemberRequest
+//   - UpdateOfficeAssignmentRequestSchema / UpdateOfficeAssignmentRequest
 import { z } from 'zod';
 import { UuidV7Schema } from './common';
 
@@ -57,6 +64,25 @@ export const OfficeDtoSchema = z.object({
 
 export type OfficeDto = z.infer<typeof OfficeDtoSchema>;
 
+export const OfficeAssignmentStatusSchema = z.enum(['active', 'revoked']);
+export type OfficeAssignmentStatus = z.infer<typeof OfficeAssignmentStatusSchema>;
+
+export const AttachedRoleDtoSchema = z.object({
+  id: UuidV7Schema,
+  key: z.string(),
+  name: z.string(),
+  scopeType: z.enum(['tenant', 'office']),
+  officeId: UuidV7Schema.nullable(),
+});
+
+export type AttachedRoleDto = z.infer<typeof AttachedRoleDtoSchema>;
+
+export const AssignCustomRoleRequestSchema = z.object({
+  roleId: UuidV7Schema,
+});
+
+export type AssignCustomRoleRequest = z.infer<typeof AssignCustomRoleRequestSchema>;
+
 export const TenantPortalSummaryDtoSchema = z.object({
   id: UuidV7Schema,
   name: z.string(),
@@ -65,3 +91,52 @@ export const TenantPortalSummaryDtoSchema = z.object({
 });
 
 export type TenantPortalSummaryDto = z.infer<typeof TenantPortalSummaryDtoSchema>;
+
+export const OfficeAssignmentDtoSchema = z.object({
+  id: UuidV7Schema,
+  tenantId: UuidV7Schema,
+  officeId: UuidV7Schema,
+  officeName: z.string(),
+  officeSlug: z.string(),
+  membershipId: UuidV7Schema,
+  userId: UuidV7Schema.nullable(),
+  userName: z.string(),
+  userEmail: z.string().email(),
+  roleId: UuidV7Schema,
+  roleKey: z.string(),
+  roleName: z.string(),
+  customRoles: z.array(AttachedRoleDtoSchema).default([]),
+  status: OfficeAssignmentStatusSchema,
+  createdAt: z.string(),
+});
+
+export type OfficeAssignmentDto = z.infer<typeof OfficeAssignmentDtoSchema>;
+
+export const UpdateMemberRoleRequestSchema = z.object({
+  roleId: UuidV7Schema,
+});
+
+export type UpdateMemberRoleRequest = z.infer<typeof UpdateMemberRoleRequestSchema>;
+
+export const AssignOfficeMemberRequestSchema = z
+  .object({
+    membershipId: UuidV7Schema.optional(),
+    email: z.string().trim().email().optional(),
+    roleId: UuidV7Schema,
+  })
+  .refine((data) => Boolean(data.membershipId) !== Boolean(data.email), {
+    message: 'Provide either membershipId or email (not both)',
+  });
+
+export type AssignOfficeMemberRequest = z.infer<typeof AssignOfficeMemberRequestSchema>;
+
+export const UpdateOfficeAssignmentRequestSchema = z
+  .object({
+    roleId: UuidV7Schema.optional(),
+    status: OfficeAssignmentStatusSchema.optional(),
+  })
+  .refine((data) => data.roleId !== undefined || data.status !== undefined, {
+    message: 'At least one of roleId or status must be provided',
+  });
+
+export type UpdateOfficeAssignmentRequest = z.infer<typeof UpdateOfficeAssignmentRequestSchema>;

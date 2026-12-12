@@ -36,6 +36,7 @@ export const officeKeys = {
   roles: {
     all: (officeId: string) => ["offices", officeId, "roles"] as const,
     list: (officeId: string) => ["offices", officeId, "roles", "list"] as const,
+    members: (officeId: string) => ["offices", officeId, "roles", "members"] as const,
   },
   invoiceTemplates: {
     all: (officeId: string) => ["offices", officeId, "invoice-templates"] as const,

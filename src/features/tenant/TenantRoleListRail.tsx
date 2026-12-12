@@ -2,27 +2,29 @@
 
 import React from "react";
 import { Button, Input, QrewIcon } from "@/components/ui";
-import type { TenantStudioRoleDto } from "@/contracts";
+import type { RoleDto } from "@/contracts";
 import { resolveRoleColor } from "./role-studio-utils";
 import styles from "./TenantRolesView.module.css";
 
 interface TenantRoleListRailProps {
-  readonly roles: readonly TenantStudioRoleDto[];
-  readonly filteredRoles: readonly TenantStudioRoleDto[];
+  readonly roles: readonly RoleDto[];
+  readonly filteredRoles: readonly RoleDto[];
   readonly selectedRoleId: string | null;
   readonly isCreating: boolean;
+  readonly canCreate: boolean;
   readonly headerName: string;
   readonly headerColor: string;
   readonly roleSearch: string;
   readonly onRoleSearchChange: (value: string) => void;
   readonly onStartCreate: () => void;
-  readonly onSelectRole: (role: TenantStudioRoleDto) => void;
+  readonly onSelectRole: (role: RoleDto) => void;
 }
 
 export function TenantRoleListRail({
   filteredRoles,
   selectedRoleId,
   isCreating,
+  canCreate,
   headerName,
   headerColor,
   roleSearch,
@@ -33,7 +35,7 @@ export function TenantRoleListRail({
   const customRoles = filteredRoles.filter((r) => !r.isSystem);
   const systemRoles = filteredRoles.filter((r) => r.isSystem);
 
-  function renderRoleItem(role: TenantStudioRoleDto) {
+  function renderRoleItem(role: RoleDto) {
     const active = !isCreating && selectedRoleId === role.id;
     return (
       <li key={role.id}>
@@ -68,15 +70,17 @@ export function TenantRoleListRail({
 
   return (
     <aside className={styles.rail}>
-      <Button
-        type="button"
-        variant="primary"
-        onClick={onStartCreate}
-        data-testid="create-role-btn"
-      >
-        <QrewIcon name="plus" size={15} />
-        <span>Create role</span>
-      </Button>
+      {canCreate ? (
+        <Button
+          type="button"
+          variant="primary"
+          onClick={onStartCreate}
+          data-testid="create-role-btn"
+        >
+          <QrewIcon name="plus" size={15} />
+          <span>Create role</span>
+        </Button>
+      ) : null}
 
       <Input
         type="text"

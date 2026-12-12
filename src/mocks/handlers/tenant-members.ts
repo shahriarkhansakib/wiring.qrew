@@ -12,6 +12,7 @@ import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
 import { toTenantMemberDto } from "../mappers";
+import { toAttachedRoleDto } from "../office-role-mappers";
 import { parseJsonBody } from "../office-state";
 
 function parseUuidParam(rawValue: unknown, field: "tenantId" | "userId", label: string) {
@@ -67,9 +68,24 @@ export const tenantMemberHandlers = [
       return errorResponse(404, CODES.tenantNotFound, "Tenant not found");
     }
 
+    const studioRoles = db.getTenantStudioRoles(tenant.id);
+    const roleById = new Map(studioRoles.map((r) => [r.id, r] as const));
+    const roleByName = new Map(studioRoles.map((r) => [r.name.trim().toLowerCase(), r] as const));
     const members = currentMockControls().empty
       ? []
-      : db.getTenantMembers(tenant.id).map((m) => toTenantMemberDto(m, db.data.users));
+      : db.getTenantMembers(tenant.id).map((m) => {
+          const base = toTenantMemberDto(m, db.data.users);
+          const matchedRole = roleByName.get(m.tenantRole.trim().toLowerCase());
+          const customRoles = (m.customRoleIds ?? [])
+            .map((id) => roleById.get(id))
+            .filter((r): r is NonNullable<typeof r> => Boolean(r && !r.isSystem))
+            .map(toAttachedRoleDto);
+          return {
+            ...base,
+            ...(matchedRole ? { roleId: matchedRole.id, roleKey: matchedRole.key } : {}),
+            customRoles,
+          };
+        });
     const existingIds = new Set(db.getTenantMembers(tenant.id).map((m) => m.userId));
     const candidateUsers = db
       .getPlatformUsers()

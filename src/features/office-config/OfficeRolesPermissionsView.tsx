@@ -15,6 +15,7 @@ import {
   Stack,
   Tabs,
 } from "@/components/ui";
+import { roleColorFromKey } from "./office-roles-helpers";
 import { OfficeRoleListRail } from "./OfficeRoleListRail";
 import { CreateOfficeRoleModalContent, EditOfficeRoleModalContent } from "./OfficeRoleModals";
 import { OfficeRolePermissionsPanel } from "./OfficeRolePermissionsPanel";
@@ -24,14 +25,16 @@ import { useOfficeRolesStudio, type OfficeRoleTab } from "./useOfficeRolesStudio
 
 export function OfficeRolesPermissionsView({
   officeId,
+  tenantId,
 }: {
   readonly officeId: string;
   readonly tenantId?: string | null;
 }) {
+  const resolvedTenantId = tenantId ?? "";
   const { openModal, closeModal } = useUiFeedback();
-  const studio = useOfficeRolesStudio(officeId);
+  const studio = useOfficeRolesStudio(resolvedTenantId, officeId);
 
-  if (studio.rolesQuery.isLoading || studio.catalogQuery.isLoading) {
+  if (studio.rolesQuery.isLoading || studio.membersQuery.isLoading || studio.catalogQuery.isLoading) {
     return (
       <Stack direction="vertical" gap="6">
         <PageHeader
@@ -46,8 +49,9 @@ export function OfficeRolesPermissionsView({
     );
   }
 
-  const queryError = studio.rolesQuery.error ?? studio.catalogQuery.error;
-  if (studio.rolesQuery.isError || studio.catalogQuery.isError) {
+  const queryError =
+    studio.rolesQuery.error ?? studio.membersQuery.error ?? studio.catalogQuery.error;
+  if (studio.rolesQuery.isError || studio.membersQuery.isError || studio.catalogQuery.isError) {
     const isForbidden = isApiError(queryError) && queryError.status === 403;
     return (
       <Stack direction="vertical" gap="6">
@@ -70,6 +74,7 @@ export function OfficeRolesPermissionsView({
                 variant="secondary"
                 onClick={() => {
                   void studio.rolesQuery.refetch();
+                  void studio.membersQuery.refetch();
                   void studio.catalogQuery.refetch();
                 }}
               >
@@ -87,6 +92,7 @@ export function OfficeRolesPermissionsView({
       title: "Create Office Role",
       content: (
         <CreateOfficeRoleModalContent
+          tenantId={resolvedTenantId}
           officeId={officeId}
           roles={studio.roles}
           onCreated={(roleId) => studio.setSelectedRoleId(roleId)}
@@ -97,11 +103,12 @@ export function OfficeRolesPermissionsView({
   }
 
   function openEditModal() {
-    if (!studio.activeRole) return;
+    if (!studio.activeRole || studio.activeRole.isSystem) return;
     openModal({
       title: `Edit ${studio.activeRole.name}`,
       content: (
         <EditOfficeRoleModalContent
+          tenantId={resolvedTenantId}
           officeId={officeId}
           role={studio.activeRole}
           onCancel={closeModal}
@@ -110,19 +117,17 @@ export function OfficeRolesPermissionsView({
     });
   }
 
-  const officeName = studio.office?.name ?? officeId;
-
   return (
     <Stack direction="vertical" gap="6">
       <PageHeader
         title="Office Roles & Permissions"
-        description={`Configure role-based access control and staff assignments for ${officeName}.`}
+        description={`Configure role-based access control and staff assignments for ${studio.officeName}.`}
       />
 
       <Section
         variant="surface"
         title="Roles Studio"
-        description="Built-in system roles protect core defaults while custom roles can be tailored and assigned to office staff."
+        description="Built-in system roles are read-only while custom roles can be tailored and assigned to office staff."
         actions={
           <Badge variant="neutral">
             {studio.roles.filter((r) => !r.isSystem).length} custom ·{" "}
@@ -135,18 +140,21 @@ export function OfficeRolesPermissionsView({
             title="No office roles found"
             description="Create a custom office role to define permissions for this branch."
             action={
-              <Button type="button" variant="primary" onClick={openCreateModal}>
-                <QrewIcon name="plus" size={14} />
-                <span>New Role</span>
-              </Button>
+              studio.canCreate ? (
+                <Button type="button" variant="primary" onClick={openCreateModal}>
+                  <QrewIcon name="plus" size={14} />
+                  <span>New Role</span>
+                </Button>
+              ) : undefined
             }
           />
         ) : (
           <div className={styles.split}>
             <OfficeRoleListRail
               roles={studio.roles}
-              staff={studio.staff}
+              assignments={studio.assignments}
               selectedRoleId={studio.activeRole?.id ?? null}
+              canCreate={studio.canCreate}
               onSelectRole={studio.setSelectedRoleId}
               onOpenCreateModal={openCreateModal}
             />
@@ -158,7 +166,7 @@ export function OfficeRolesPermissionsView({
                     <div className={styles.editorTitleRow}>
                       <span
                         className={`${styles.roleDot} ${styles.roleDotLg}`}
-                        style={{ "--local-role-color": studio.activeRole.color }}
+                        style={{ "--local-role-color": roleColorFromKey(studio.activeRole.key) }}
                         aria-hidden="true"
                       />
                       <h2 className={styles.editorTitle}>{studio.activeRole.name}</h2>
@@ -166,51 +174,46 @@ export function OfficeRolesPermissionsView({
                         {studio.activeRole.isSystem ? "System Role" : "Custom Role"}
                       </Badge>
                     </div>
-                    <p className={styles.editorDesc}>{studio.activeRole.description}</p>
+                    <p className={styles.editorDesc}>
+                      <code>{studio.activeRole.key}</code>
+                    </p>
                   </div>
 
-                  <div className={styles.editorActions}>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      disabled={studio.isMutating}
-                      onClick={openEditModal}
-                    >
-                      Edit Role
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      disabled={studio.isMutating}
-                      onClick={() => void studio.handleDuplicateRole()}
-                    >
-                      Duplicate
-                    </Button>
-                    {studio.activeRole.isSystem ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        disabled={studio.isMutating}
-                        onClick={studio.handleResetRole}
-                      >
-                        Reset Default
-                      </Button>
-                    ) : (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="danger"
-                        disabled={studio.isMutating}
-                        onClick={studio.handleDeleteRole}
-                      >
-                        Delete Role
-                      </Button>
-                    )}
-                  </div>
+                  {!studio.activeRole.isSystem ? (
+                    <div className={styles.editorActions}>
+                      {studio.canUpdate ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          disabled={studio.isMutating}
+                          onClick={openEditModal}
+                        >
+                          Edit Role
+                        </Button>
+                      ) : null}
+                      {studio.canDelete ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="danger"
+                          disabled={studio.isMutating}
+                          onClick={studio.handleDeleteRole}
+                        >
+                          Delete Role
+                        </Button>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
+
+                {studio.activeRole.isSystem ? (
+                  <Alert
+                    variant="info"
+                    title="Read-only system role"
+                    description="System roles are managed by Qrew and cannot be edited or deleted. Create a custom office role to define your own permission set."
+                  />
+                ) : null}
 
                 {studio.actionError ? (
                   <Alert variant="danger" title="Action failed" description={studio.actionError} />
@@ -228,7 +231,7 @@ export function OfficeRolesPermissionsView({
                     {
                       id: "members",
                       label: "Manage Members",
-                      badge: studio.roleStaffMembers.length,
+                      badge: studio.roleAssignments.length,
                     },
                   ]}
                 />
@@ -240,7 +243,9 @@ export function OfficeRolesPermissionsView({
                     allVisiblePerms={studio.allVisiblePerms}
                     allVisibleGranted={studio.allVisibleGranted}
                     grantedSet={studio.grantedSet}
+                    isReadOnly={studio.isRoleReadOnly}
                     isUpdating={studio.isMutating}
+                    permissionsError={studio.permissionsError}
                     onSearchQueryChange={studio.setSearchQuery}
                     onToggleAllVisible={() => void studio.toggleAllVisible()}
                     onTogglePermission={(perm) => void studio.togglePermission(perm)}
@@ -248,19 +253,31 @@ export function OfficeRolesPermissionsView({
                   />
                 ) : (
                   <OfficeRoleStaffPanel
-                    officeName={officeName}
+                    officeName={studio.officeName}
                     activeRole={studio.activeRole}
                     allRoles={studio.roles}
-                    roleStaffMembers={studio.roleStaffMembers}
+                    allAssignments={studio.assignments}
+                    roleAssignments={studio.roleAssignments}
                     eligibleTenantMembers={studio.eligibleTenantMembers}
                     selectedCandidateId={studio.resolvedCandidateId}
+                    canAddMember={studio.canAddMember}
+                    canAssignRole={studio.canAssignRole}
+                    canRemoveMember={studio.canRemoveMember}
                     isMutating={studio.isMutating}
                     onSelectedCandidateChange={studio.setSelectedCandidateId}
                     onAssignCandidate={() => void studio.handleAssignCandidate()}
-                    onReassignMember={(userId, roleId) =>
-                      void studio.handleReassignMember(userId, roleId)
+                    onReassignMember={(assignmentId, roleId) =>
+                      void studio.handleReassignMember(assignmentId, roleId)
                     }
-                    onRemoveMember={(userId) => void studio.handleRemoveMember(userId)}
+                    onRevokeAssignment={(assignmentId) =>
+                      void studio.handleRevokeAssignment(assignmentId)
+                    }
+                    onAttachCustomRole={(assignmentId, roleId) =>
+                      void studio.handleAttachCustomRole(assignmentId, roleId)
+                    }
+                    onDetachCustomRole={(assignmentId, roleId) =>
+                      void studio.handleDetachCustomRole(assignmentId, roleId)
+                    }
                   />
                 )}
               </div>
