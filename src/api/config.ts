@@ -17,6 +17,17 @@ export function parseApiMode(raw: string | undefined): ApiMode {
 
 export const API_MODE: ApiMode = parseApiMode(process.env.NEXT_PUBLIC_API_MODE);
 
+export function isDocsEnabled(mode: ApiMode = API_MODE): boolean {
+  return mode !== "http";
+}
+
+export function buildDocsGateRewrites(rawApiMode: string | undefined): BackendRewrite[] {
+  if (isDocsEnabled(parseApiMode(rawApiMode))) {
+    return [];
+  }
+  return [{ source: "/spec/:path*", destination: "/api/docs/disabled" }];
+}
+
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 export function parseHttpPassthrough(raw: string | undefined): string[] {

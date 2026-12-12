@@ -1,7 +1,7 @@
 # UI components workspace (`src/features/ui-components/`)
 
 ## What
-`/ui-components`, `/ui-components/design-system` (`UiComponentsOverviewView`), and `/ui-components/table` (`UiComponentsTableView`).
+`/docs/ui-components/design-system` (`UiComponentsOverviewView`), and `/docs/ui-components/table` (`UiComponentsTableView`), mounted under the unified `/docs` workspace (with redirects from legacy `/ui-components/*` URLs).
 
 ## How
 - `overview/` holds the Design Reference sections (`ThemesPreviewSection`, `TokenEditorSection`, `FoundationsSection`, `MotionAndSpacingSection`, `IconsSection`, `ComponentsShowcaseSection` composing `ButtonsAndFormsShowcase`, `SurfacesAndDataShowcase`, `NavigationAndOverlaysShowcase`, `LayoutShowcaseSection`, and `DedicatedPagesSection`) plus `SectionHeading`, all styled via CSS Modules (`overview.module.css`, `tokens.module.css`, `LayoutShowcaseSection.module.css`) and `@/components/ui` primitives.

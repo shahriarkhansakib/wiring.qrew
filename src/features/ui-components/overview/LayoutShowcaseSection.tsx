@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { routes } from "@/lib/routes";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
   Badge,
@@ -60,8 +61,8 @@ export function LayoutShowcaseSection() {
             <PageHeader
               headingAs="h2"
               breadcrumbs={[
-                { label: "Platform", href: "/ui-components/design-system" },
-                { label: "Northstar Logistics", href: "/ui-components/design-system" },
+                { label: "Platform", href: routes.docs("ui-components/design-system") },
+                { label: "Northstar Logistics", href: routes.docs("ui-components/design-system") },
                 { label: "Regional Offices" },
               ]}
               title="Regional Offices"
@@ -92,7 +93,7 @@ export function LayoutShowcaseSection() {
           <div className={styles.specimenFrame}>
             <PageHeader
               headingAs="h2"
-              backLink={{ label: "Back to Directory", href: "/ui-components/design-system" }}
+              backLink={{ label: "Back to Directory", href: routes.docs("ui-components/design-system") }}
               title="Extremely Long Tenant Organization & Operations Control Center Title That Truncates Cleanly"
               truncateTitle
               badge={<Badge variant="accent">Truncated</Badge>}

@@ -34,7 +34,7 @@ export const ProfileWorkspaceSchema = z.enum([
   "office-admin",
   "department",
   "member",
-  "ui-components",
+  "docs",
 ]);
 
 export type ProfileWorkspace = z.infer<typeof ProfileWorkspaceSchema>;

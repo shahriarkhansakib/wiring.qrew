@@ -8,7 +8,11 @@ export function generateStaticParams() {
   return [{ view: "design-system" }, { view: "table" }];
 }
 
-async function UiComponentsViewContent({ params }: { params: Promise<{ view: string }> }) {
+async function DocsUiComponentsViewContent({
+  params,
+}: {
+  params: Promise<{ view: string }>;
+}) {
   const { view } = await params;
 
   if (view === "table") {
@@ -21,14 +25,14 @@ async function UiComponentsViewContent({ params }: { params: Promise<{ view: str
   return <BlankTitledPage title={view} />;
 }
 
-export default function UiComponentsViewPage({
+export default function DocsUiComponentsViewPage({
   params,
 }: {
   params: Promise<{ view: string }>;
 }) {
   return (
     <Suspense fallback={<RouteSuspenseFallback />}>
-      <UiComponentsViewContent params={params} />
+      <DocsUiComponentsViewContent params={params} />
     </Suspense>
   );
 }

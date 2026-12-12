@@ -146,7 +146,7 @@ export function ShellLayoutProvider({ children }: { children: React.ReactNode })
       "ws-office",
       "ws-office-admin",
       "ws-office-config",
-      "ws-ui-components",
+      "ws-docs",
       "ws-department",
       "ws-member",
       "ws-landing",

@@ -1,3 +1,4 @@
+import { API_MODE, isDocsEnabled, type ApiMode } from "@/api/config";
 import { DEFAULT_CONTEXT_SLUGS, routes, SEED_SLUGS } from "@/lib/routes";
 import type { IconName } from "@/lib/types";
 
@@ -16,8 +17,7 @@ export interface WorkspaceSwitcherItem {
   }[];
 }
 
-/** Non-secret workspace navigation pills used by the landing shell switcher. */
-export const WORKSPACE_SWITCHER_LINKS: readonly WorkspaceSwitcherItem[] = [
+const ALL_WORKSPACE_SWITCHER_LINKS: readonly WorkspaceSwitcherItem[] = [
   {
     id: "qrew-account",
     label: "Qrew Account",
@@ -81,10 +81,23 @@ export const WORKSPACE_SWITCHER_LINKS: readonly WorkspaceSwitcherItem[] = [
     ),
   },
   {
-    id: "ui-components",
-    label: "UI Component",
-    title: "UI Component",
-    indicatorClass: "ui-components",
-    href: routes.uiComponents("design-system"),
+    id: "docs",
+    label: "Docs",
+    title: "Engineering Docs",
+    indicatorClass: "docs",
+    href: routes.docs("ui-components/design-system"),
   },
 ];
+
+export function getWorkspaceSwitcherLinks(
+  apiMode: ApiMode = API_MODE,
+): readonly WorkspaceSwitcherItem[] {
+  if (isDocsEnabled(apiMode)) {
+    return ALL_WORKSPACE_SWITCHER_LINKS;
+  }
+  return ALL_WORKSPACE_SWITCHER_LINKS.filter((item) => item.id !== "docs");
+}
+
+/** Non-secret workspace navigation pills used by the landing shell switcher. */
+export const WORKSPACE_SWITCHER_LINKS: readonly WorkspaceSwitcherItem[] =
+  getWorkspaceSwitcherLinks();
