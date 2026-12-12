@@ -45,7 +45,8 @@ Never reuse a branch from an already-merged PR.
 
 ## 4. Plan, post it, continue
 
-Read the code the issue touches, the nearest `AGENTS.md` of each folder you will edit, the
+Read only the code the issue touches (search large files such as `workspace-config.ts`,
+`routes.ts` or the contracts with `rg` instead of reading them whole), the nearest `AGENTS.md` of each folder you will edit, the
 `refactor-screen` skill for per-screen refactor issues, and `.agents/rules/ui-design-standards.md`
 for any UI work. Write a plan of **at most about one page** that covers only what the issue doesn't
 already say; don't restate the issue:
@@ -74,7 +75,9 @@ as a comment before implementing them.
 
 - Follow the plan (and the `refactor-screen` skill for per-screen refactor issues); if the plan has
   to change, say so and why.
-- Add or update tests in happy / edge / error sections (`test-suite` skill).
+- Add or update tests in happy / edge / error sections (`test-suite` skill). While iterating, run
+  only the test files you are writing (`pnpm exec vitest run <path>`); the full checks run once in
+  step 6.
 - Update the `AGENTS.md` of every folder whose behaviour changed. Whenever any `AGENTS.md` or
   `.agents/` file is edited, run `pnpm agents:sync` and commit the generated `.claude/` and
   `CLAUDE.md` files.
@@ -94,15 +97,18 @@ re-run locally only what failed.
 Fix every failure and run that check again. Report results honestly. Never use `--no-verify`; if a
 git hook fails, fix the cause or stop and ask.
 
-## 7. Review
+## 7. Review (risky diffs only)
+
+Run a review **only when the diff touches** `src/contracts/`, `src/mocks/`, `src/api/`,
+`src/lib/access.ts` or route/nav permission policies, the data store or seed data, `scripts/`,
+lint or CI config, or `next.config.ts`. Otherwise skip it: the owner reviews every PR.
 
 - **Claude Code:** run the `reviewer` subagent (`.claude/agents/reviewer.md`) on the branch.
-- **Other tools (Antigravity and others):** prefer a fresh read-only subagent review against
-  [`review-checklist.md`](review-checklist.md) on `git diff origin/main...HEAD` where supported;
-  otherwise go through [`review-checklist.md`](review-checklist.md) yourself.
+- **Other tools (Antigravity and others):** go through [`review-checklist.md`](review-checklist.md)
+  on `git diff origin/main...HEAD`.
 
-Fix every blocker and should-fix; fix nits or list them as left open. Re-run the checks the fixes
-touch.
+Fix every blocker and should-fix; fix nits or list them as left open. Re-run only the checks the
+fixes touch.
 
 ## 8. Push and open a draft PR
 

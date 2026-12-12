@@ -88,7 +88,7 @@ CI enforces the design system on all new and changed UI code while ratcheting do
 - Every change starts from a GitHub issue with **Acceptance criteria** (issue forms in `.github/ISSUE_TEMPLATE/`).
 - Plan first: read the issue and every comment, post a short plan on the issue, then implement. Stop and wait only when an open question would change product behaviour (what a user sees or can do, a product decision nobody has made) or the owner asked you to wait. Agents use the `task` skill for the whole loop.
 - Tests use **happy paths**, **edge cases**, **error cases** sections (`test-suite` skill).
-- Before pushing, run the quick checks locally (`pre-pr-check` skill; the full CI run is the gate), then review the branch (`reviewer` subagent in Claude Code, or `.agents/skills/task/review-checklist.md` in other tools).
+- Before pushing, run the quick checks that match the diff, once (`pre-pr-check` skill; the full CI run is the gate). Review the branch (`reviewer` subagent in Claude Code, or `.agents/skills/task/review-checklist.md` in other tools) only when the diff touches contracts, mocks, the API layer, access or permission policies, the data store, scripts, config or CI (`task` skill, step 7); the owner reviews every PR.
 - No screenshots on logic/data-only PRs (a person checks the Vercel preview), **except** PRs touching `src/components/shell/`, `src/styles/`, any `*.module.css`, or `next.config.ts` (or when the issue or a reviewer explicitly asks) **must** run `pnpm test:smoke` and attach light, dark, and `375px` screenshots to the PR.
 
 ## Git
