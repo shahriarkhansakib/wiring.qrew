@@ -76,9 +76,10 @@ function tenantPerm(
 
 function officePerm(
   permissions: readonly PermissionKey[],
-  match: "all" | "any" = "all"
+  match: "all" | "any" = "all",
+  requiredModule?: (params: RoutePolicyScopeParams) => string | null
 ): RouteAccessPolicy {
-  return { kind: "permission", permissions, match, scope: officeScope };
+  return { kind: "permission", permissions, match, scope: officeScope, requiredModule };
 }
 
 export const ROUTE_POLICIES: Readonly<
@@ -192,11 +193,8 @@ export const ROUTE_POLICIES: Readonly<
       ],
       "any"
     ),
-    clients: {
-      ...officePerm([OFFICE_PERMISSION_KEYS.clientsRead]),
-      // E-commerce Customers needs the module; logistics Clients does not. Unknown mode needs it.
-      requiredModule: ({ officeMode }) => (officeMode === "standard" ? null : "commerce"),
-    } as RouteAccessPolicy,
+    // E-commerce Customers needs the module; logistics Clients does not. Unknown mode needs it.
+    clients: officePerm([OFFICE_PERMISSION_KEYS.clientsRead], "all", ({ officeMode }) => (officeMode === "standard" ? null : "commerce")),
     files: officePerm([OFFICE_PERMISSION_KEYS.filesRead]),
     financials: officePerm(
       [

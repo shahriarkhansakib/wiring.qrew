@@ -8,9 +8,18 @@ import type {
 import { uuidV7 } from "../../uuid-v7";
 import { cloneValue, type StoreContext } from "../context";
 
-/** False for a role saved before Qrew's dot keys (#134). */
-function hasDotKeys(role: RoleDefinition): boolean {
-  return Array.isArray(role.permissions) && role.permissions.some((perm) => perm.startsWith("office."));
+/** Qrew's foundation keys, the only current keys written with a colon. */
+const FOUNDATION_KEY = /^(office:(create|list|read|manage)|tenant:(read|manage))$/;
+
+/**
+ * True for a role saved before Qrew's keys (#134): it holds a colon or underscore key. An empty list
+ * is not old data, it is a role whose permissions were all revoked.
+ */
+function hasOldKeys(role: RoleDefinition): boolean {
+  return (
+    Array.isArray(role.permissions) &&
+    role.permissions.some((perm) => !perm.includes(".") && !FOUNDATION_KEY.test(perm))
+  );
 }
 
 export function upgradeLegacyOfficeRoles(officeRoles?: RoleDefinition[]): RoleDefinition[] {
@@ -33,7 +42,7 @@ export function upgradeLegacyOfficeRoles(officeRoles?: RoleDefinition[]): RoleDe
     return {
       ...def,
       ...role,
-      permissions: hasDotKeys(role) ? role.permissions : def.permissions,
+      permissions: hasOldKeys(role) ? def.permissions : role.permissions,
       key: role.key || def.key,
       scopeType: role.scopeType || def.scopeType || "office",
       isSystem: role.isSystem !== undefined ? role.isSystem : def.isSystem,
@@ -49,7 +58,7 @@ function ensureOfficeRolesReady(ctx: StoreContext): RoleDefinition[] {
     current.length > 0 &&
     current.every(
       (role) =>
-        role.scopeType && role.color && role.isSystem !== undefined && (!role.isSystem || hasDotKeys(role)),
+        role.scopeType && role.color && role.isSystem !== undefined && !(role.isSystem && hasOldKeys(role)),
     );
 
   if (!isCurrent) {

@@ -68,6 +68,7 @@ const OFFICE_SUPERVISOR_KEYS = [
   "office.automation.workflow.update",
   "office.automation.workflow.create",
   "office.automation.workflow.activate",
+  "office.automation.workflow.delete_draft",
   "office.commerce.product.read",
   "office.commerce.variant.read",
   "office.commerce.stock.read",

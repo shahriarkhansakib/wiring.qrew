@@ -138,7 +138,7 @@ export const WORKFLOWS_ENDPOINTS: readonly EndpointDefinition[] = [
     domain: "workflows",
     source: "proposed",
     summary: "Delete a workflow",
-    permission: "office.automation.workflow.update (not enforced yet, #3)",
+    permission: "office.automation.workflow.delete_draft (not enforced yet, #3)",
     params: WorkflowParamsSchema,
     response: { status: 204, schema: null, description: "Workflow deleted" },
     errors: [

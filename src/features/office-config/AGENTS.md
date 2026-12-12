@@ -34,7 +34,7 @@ Where an office's sections, fields, documents and roles are set up.
     - Built-in system roles (`isSystem: true`) cannot be renamed or deleted (`409 ROLE_BUILT_IN`), though their permissions/color/description can be updated or reset to factory baseline (`POST .../reset`).
     - Custom role `name` (2–80 chars) must be unique per office (case-insensitive → `422 VALIDATION_ERROR` with `details[].field = "name"`). Renaming a custom role keeps `officeStaff` role assignments synchronized.
     - Deleting a custom role currently assigned to any office staff returns `409 ROLE_IN_USE`.
-    - `permissions[]` entries validate against `PermissionKeySchema` (`<scope>:<resource>:<action>`).
+    - `permissions[]` entries validate against `PermissionKeySchema` (Qrew permission keys).
     - Assigning/reassigning/removing office staff (`.../roles/members`) requires a valid `userId` belonging to the parent tenant (`404 USER_NOT_FOUND` for unknown or cross-tenant users, `409 MEMBER_ALREADY_ASSIGNED` on duplicate assignment).
     - Who may edit roles: not enforced yet in mock mode (#3).
 - **Invoice Templates (`/office-config/[tenantSlug]/[officeSlug]/invoice-templates`):** Migrated to `src/api` hooks (`useOfficeInvoiceTemplates`, `useOfficeInvoiceTemplateResources`, `useCreateInvoiceTemplate`, `useUpdateInvoiceTemplate`, `useDuplicateInvoiceTemplate`, `useSetDefaultInvoiceTemplate`, `useArchiveInvoiceTemplate`, `useDeleteInvoiceTemplate`) backed by `src/contracts/proposed/office-invoice-templates.ts` and `src/contracts/proposed/office-common.ts`.
@@ -53,5 +53,5 @@ Where an office's sections, fields, documents and roles are set up.
     - **Single default template per office:** Exactly one Active template per office has `isDefault: true`. Creating the first active template auto-sets `isDefault: true`; `POST .../set-default` promotes an Active template (archived templates reject with `409 OFFICE_RECORD_ARCHIVED`); unsetting the sole default via `PATCH { isDefault: false }` returns `409 OFFICE_INVOICE_TEMPLATE_DEFAULT_REQUIRED`; archiving or deleting the current default auto-promotes the next active template if one exists.
     - **Token pool & DAG validation:** Every identifier referenced in row, charge, subtotal, or grandTotal formulas must exist in the template's token pool (global/local constants, header fields/grid cells, row/charge/subtotal/grandTotal tokens, or built-in expense category tokens) and form an acyclic graph; unknown tokens or cycles return `422 VALIDATION_ERROR` with `details[]`.
     - **Issued invoice delete guard:** Deleting a template referenced by an issued invoice returns `409 OFFICE_INVOICE_TEMPLATE_IN_USE`.
-    - **Who may edit:** `office.finance.invoice_template.read` / `office.finance.invoice_template.update` (not enforced yet in mock mode, #3).
+    - **Who may edit:** `office.finance.invoice_template.read` / `office.finance.invoice_template.create` / `update` / `delete` (not enforced yet in mock mode, #3).
 - **Other views:** QrewFlow (#105) remains on the old store.

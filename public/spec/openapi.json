@@ -1088,7 +1088,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office.crm.contact.create",
+        "x-qrew-permission": "office.crm.contact.create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -2181,7 +2181,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office.crm.contact.create",
+        "x-qrew-permission": "office.crm.contact.create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -3126,7 +3126,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office.commerce.order.update (not enforced yet, #3)",
+        "x-qrew-permission": "office.commerce.order.update / office.commerce.order.cancel (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -3385,7 +3385,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office.commerce.product.create",
+        "x-qrew-permission": "office.commerce.product.create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -4059,7 +4059,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office.commerce.stock.read (not enforced yet, #3)",
+        "x-qrew-permission": "office.commerce.stock.read_movements (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -4300,7 +4300,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office.commerce.supplier.create",
+        "x-qrew-permission": "office.commerce.supplier.create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -5112,7 +5112,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office.ops.file.create",
+        "x-qrew-permission": "office.ops.file.create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -6116,7 +6116,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office.finance.invoice_template.create",
+        "x-qrew-permission": "office.finance.invoice_template.create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -6419,7 +6419,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office.finance.invoice_template.delete",
+        "x-qrew-permission": "office.finance.invoice_template.delete (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -6616,7 +6616,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office.finance.invoice_template.create",
+        "x-qrew-permission": "office.finance.invoice_template.create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -9422,7 +9422,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office.automation.workflow.update (not enforced yet, #3)",
+        "x-qrew-permission": "office.automation.workflow.delete_draft (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
