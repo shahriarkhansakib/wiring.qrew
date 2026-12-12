@@ -46,7 +46,7 @@ export function OfficeRolePermissionsPanel({
             aria-label="Search office permissions"
             value={searchQuery}
             onChange={(e) => onSearchQueryChange(e.target.value)}
-            placeholder="Search permissions by title, key, or description"
+            placeholder="Search permissions by key or description"
             leftIcon={<QrewIcon name="search" size={14} />}
           />
         </div>
