@@ -5,6 +5,7 @@
     "auth.ts": "04cea07f965b339d02e372f5efb88f8324c269cca7432acc611556df0ab08885",
     "authz.ts": "60affc1f4d788bef9dd7e10d0e04df22f7dccfb5ce0f6dd1d0d90f18f148a9e0",
     "commerce-customers.ts": "5d0a2613eb9c2db0501faaeb5ebdc8396cbb543ca12a18b2f20e47a0a25c1c0b",
+    "commerce-orders.ts": "e1355706d4a2f90e94076616089ca96cf548a801f06200abccbadad764de7e14",
     "commerce-products.ts": "b7dff7567496ca4952cc60ea0d3fe838d6d6a266ffd1b9b69e4b7b9ed634b211",
     "commerce-stock.ts": "002c5d4f0cc1c47d161809a1a2c2ba44070a618dcf669dcaed6041e388efb8c5",
     "commerce.ts": "e3527adf9c48167c2e448927c6775e86204141202013937c4a6d18eb3ed25824",

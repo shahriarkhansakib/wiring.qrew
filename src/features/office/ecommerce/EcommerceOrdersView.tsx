@@ -1,14 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import { useCommerceOrderDetails, useCommerceOrders } from "@/api";
+import { Can } from "@/components/providers/AccessProvider";
 import {
-  useEcommerceOrders,
-  useEcommerceProducts,
-  useOfficeConfig,
-  useUpdateEcommerceOrderStatus,
-} from "@/api";
-import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
-import {
+  Badge,
   Button,
   DataTable,
   Input,
@@ -19,118 +15,148 @@ import {
   Toolbar,
   type DataTableColumn,
 } from "@/components/ui";
-import type { EcommerceOrderDto, EcommerceOrderStatus } from "@/contracts";
+import type { OrderDto, OrderStatus } from "@/contracts";
 import { formatMoney } from "@/lib/money";
-import { buildConfiguredFieldColumns, OfficeQueryErrorAlert } from "../office-ui-helpers";
-import { formatIsoDate, ORDER_STATUS_OPTIONS } from "./ecommerce-helpers";
-import { EcommercePageSkeleton, OrderStatusBadge } from "./ecommerce-ui";
-import { CreateOrderModal, OrderDetailsModal } from "./modals/OrderModals";
+import { OfficeQueryErrorAlert } from "../office-ui-helpers";
+import {
+  buildDateRangeBounds,
+  formatOrderNumber,
+  ORDER_STATUS_BADGE_VARIANT,
+  ORDER_STATUS_LABELS,
+  ORDER_STATUS_LIST,
+} from "./commerce-orders-helpers";
+import { CommerceOrderDetailDrawer } from "./CommerceOrderDetailDrawer";
+import { formatIsoDate } from "./ecommerce-helpers";
+import { EcommercePageSkeleton } from "./ecommerce-ui";
+import { CreateCommerceOrderModal } from "./modals/CreateCommerceOrderModal";
 import styles from "./ecommerce.module.css";
 
-const CORE_ORDER_KEYS = new Set([
-  "customer",
-  "email",
-  "phone",
-  "address",
-  "shippingMethod",
-  "paymentStatus",
-  "status",
-]);
+const PAGE_SIZE = 20;
 
-export function EcommerceOrdersView({ officeId }: { officeId: string }) {
-  const { showToast } = useUiFeedback();
+export function EcommerceOrdersView({
+  tenantId,
+  officeId,
+}: {
+  readonly tenantId: string;
+  readonly officeId: string;
+}) {
+  const officeScope = useMemo(
+    () => ({ type: "office" as const, tenantId, officeId }),
+    [tenantId, officeId]
+  );
+
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
-  const [createOpen, setCreateOpen] = useState(false);
-  const [detailsOrder, setDetailsOrder] = useState<EcommerceOrderDto | null>(null);
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const [page, setPage] = useState(1);
 
-  const configQuery = useOfficeConfig(officeId);
-  const ordersQuery = useEcommerceOrders(officeId, {
-    ...(statusFilter ? { status: statusFilter as EcommerceOrderStatus } : {}),
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createSession, setCreateSession] = useState(0);
+  const [detailOrderId, setDetailOrderId] = useState<string | null>(null);
+
+  const dateBounds = useMemo(() => buildDateRangeBounds(fromDate, toDate), [fromDate, toDate]);
+
+  const ordersQuery = useCommerceOrders(tenantId, officeId, {
+    page,
+    pageSize: PAGE_SIZE,
+    ...(statusFilter ? { status: statusFilter as OrderStatus } : {}),
     ...(search.trim() ? { search: search.trim() } : {}),
-    pageSize: 100,
+    ...dateBounds,
   });
-  const productsQuery = useEcommerceProducts(officeId, { lifecycleStatus: "active", pageSize: 100 });
-  const statusMutation = useUpdateEcommerceOrderStatus(officeId);
+
+  const orders = useMemo(() => ordersQuery.data?.items ?? [], [ordersQuery.data?.items]);
+  const orderIds = useMemo(() => orders.map((o) => o.id), [orders]);
+  const detailMap = useCommerceOrderDetails(tenantId, officeId, orderIds);
 
   if (ordersQuery.isPending) return <EcommercePageSkeleton />;
-  const firstError = ordersQuery.error ?? configQuery.error;
-  if (firstError) {
+  if (ordersQuery.error) {
     return (
       <Stack gap="4">
         <PageHeader title="Orders" />
         <OfficeQueryErrorAlert
-          error={firstError}
+          error={ordersQuery.error}
           title="Could not load orders"
-          onRetry={() => {
-            void ordersQuery.refetch();
-            void configQuery.refetch();
-          }}
+          onRetry={() => void ordersQuery.refetch()}
         />
       </Stack>
     );
   }
 
-  const orders = ordersQuery.data?.items ?? [];
-  const products = productsQuery.data?.items ?? [];
-  const pageFields = configQuery.data?.pages.orders ?? [];
-
-  const handleStatusChange = async (order: EcommerceOrderDto, nextStatus: EcommerceOrderStatus) => {
-    try {
-      await statusMutation.mutateAsync({ orderId: order.id, body: { status: nextStatus } });
-      showToast(`${order.orderCode} updated to ${nextStatus}.`, "success");
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Could not update order status.", "danger");
-    }
+  const meta = ordersQuery.data?.meta ?? {
+    page: 1,
+    pageSize: PAGE_SIZE,
+    totalItems: orders.length,
+    totalPages: 1,
   };
+  const hasFilters = Boolean(statusFilter || search.trim() || fromDate || toDate);
 
-  const configuredCols = buildConfiguredFieldColumns<EcommerceOrderDto>(
-    pageFields.filter((f) => !CORE_ORDER_KEYS.has(f.key)),
-    (o) => o.fields
-  );
-
-  const columns: DataTableColumn<EcommerceOrderDto>[] = [
+  const columns: DataTableColumn<OrderDto>[] = [
     {
-      key: "orderCode",
+      key: "number",
       header: "Order",
-      render: (o) => (
-        <Button variant="ghost" size="sm" onClick={() => setDetailsOrder(o)}>
-          <span className={styles.mono}>{o.orderCode}</span>
+      render: (order) => (
+        <Button variant="ghost" size="sm" onClick={() => setDetailOrderId(order.id)}>
+          <span className={styles.mono}>{formatOrderNumber(order.number)}</span>
         </Button>
       ),
     },
-    { key: "customer", header: "Customer", render: (o) => o.customerName },
-    { key: "date", header: "Date", render: (o) => formatIsoDate(o.createdAt) },
+    {
+      key: "customer",
+      header: "Customer",
+      render: (order) => (
+        <Stack gap="1">
+          <strong>{order.customerName}</strong>
+          {order.customerPhone ? (
+            <span className={styles.metaText}>{order.customerPhone}</span>
+          ) : null}
+        </Stack>
+      ),
+    },
+    {
+      key: "items",
+      header: "Items",
+      align: "right",
+      render: (order) => {
+        const detail = detailMap.get(order.id);
+        if (!detail) return "—";
+        const totalUnits = detail.items.reduce((sum, item) => sum + item.quantity, 0);
+        return `${totalUnits} (${detail.items.length} ${detail.items.length === 1 ? "line" : "lines"})`;
+      },
+    },
     {
       key: "total",
       header: "Total",
       align: "right",
-      render: (o) => formatMoney(o.totalMinor, o.currency),
+      render: (order) => formatMoney(order.totalMinor, order.currency),
     },
-    { key: "status", header: "Status", render: (o) => <OrderStatusBadge status={o.status} /> },
-    ...configuredCols,
+    {
+      key: "status",
+      header: "Status",
+      render: (order) => (
+        <Badge variant={ORDER_STATUS_BADGE_VARIANT[order.status]}>
+          {ORDER_STATUS_LABELS[order.status]}
+        </Badge>
+      ),
+    },
+    {
+      key: "date",
+      header: "Date",
+      render: (order) => formatIsoDate(order.createdAt),
+    },
     {
       key: "actions",
       header: "Actions",
       align: "right",
-      render: (o) => (
-        <Stack direction="horizontal" gap="2" justify="end" align="center">
-          <Select
-            aria-label={`Change status for ${o.orderCode}`}
-            size="sm"
-            value={o.status}
-            options={ORDER_STATUS_OPTIONS.map((s) => ({ value: s, label: s }))}
-            onChange={(e) => void handleStatusChange(o, e.target.value as EcommerceOrderStatus)}
-          />
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={`View ${o.orderCode}`}
-            onClick={() => setDetailsOrder(o)}
-          >
-            <QrewIcon name="eye" size={15} />
-          </Button>
-        </Stack>
+      render: (order) => (
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={`View order ${formatOrderNumber(order.number)}`}
+          onClick={() => setDetailOrderId(order.id)}
+        >
+          <QrewIcon name="eye" size={15} />
+        </Button>
       ),
     },
   ];
@@ -139,56 +165,134 @@ export function EcommerceOrdersView({ officeId }: { officeId: string }) {
     <Stack gap="4">
       <PageHeader
         title="Orders"
+        description="Take orders with idempotent checkout, server-computed totals, and status tracking."
         actions={
-          <Button disabled={!products.length} onClick={() => setCreateOpen(true)}>
-            <QrewIcon name="plus" size={15} />
-            <span>Create order</span>
-          </Button>
+          <Can permission="office.commerce.order.create" scope={officeScope}>
+            <Button
+              onClick={() => {
+                setCreateSession((n) => n + 1);
+                setCreateOpen(true);
+              }}
+              data-testid="create-order-btn"
+            >
+              <QrewIcon name="plus" size={15} />
+              <span>Create order</span>
+            </Button>
+          </Can>
         }
       />
 
       <Toolbar>
         <Input
-          placeholder="Search order code, customer, or email"
+          placeholder="Search #number, customer, or phone"
           aria-label="Search orders"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
         />
         <Select
           aria-label="Filter by order status"
           value={statusFilter}
           options={[
             { value: "", label: "All statuses" },
-            ...ORDER_STATUS_OPTIONS.map((s) => ({ value: s, label: s })),
+            ...ORDER_STATUS_LIST.map((s) => ({ value: s, label: ORDER_STATUS_LABELS[s] })),
           ]}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => {
+            setStatusFilter(e.target.value);
+            setPage(1);
+          }}
         />
+        <Input
+          type="date"
+          aria-label="From date"
+          value={fromDate}
+          onChange={(e) => {
+            setFromDate(e.target.value);
+            setPage(1);
+          }}
+        />
+        <Input
+          type="date"
+          aria-label="To date"
+          value={toDate}
+          onChange={(e) => {
+            setToDate(e.target.value);
+            setPage(1);
+          }}
+        />
+        {hasFilters ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setStatusFilter("");
+              setSearch("");
+              setFromDate("");
+              setToDate("");
+              setPage(1);
+            }}
+          >
+            Clear
+          </Button>
+        ) : null}
       </Toolbar>
 
       <DataTable
         columns={columns}
         rows={orders}
-        rowKey={(o) => o.id}
+        rowKey={(order) => order.id}
         emptyTitle="No orders found"
         emptyDescription="Create an order or adjust your filters."
       />
 
-      <CreateOrderModal
-        key={createOpen ? "open" : "closed"}
+      {meta.totalPages > 1 ? (
+        <Stack direction="horizontal" justify="between" align="center">
+          <span>
+            Page {meta.page} of {meta.totalPages} ({meta.totalItems} orders)
+          </span>
+          <Stack direction="horizontal" gap="2">
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              Previous
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={page >= meta.totalPages}
+              onClick={() => setPage((p) => Math.min(meta.totalPages, p + 1))}
+            >
+              Next
+            </Button>
+          </Stack>
+        </Stack>
+      ) : null}
+
+      <CreateCommerceOrderModal
+        key={`create-order-${createSession}`}
         open={createOpen}
+        tenantId={tenantId}
         officeId={officeId}
-        products={products}
-        pageFields={pageFields}
+        currency={orders[0]?.currency ?? "BDT"}
         onClose={() => setCreateOpen(false)}
+        onCreated={(created) => {
+          setCreateOpen(false);
+          setDetailOrderId(created.id);
+        }}
       />
 
-      <OrderDetailsModal
-        key={detailsOrder?.id ?? "none"}
-        open={Boolean(detailsOrder)}
+      <CommerceOrderDetailDrawer
+        key={detailOrderId ?? "closed"}
+        open={Boolean(detailOrderId)}
+        tenantId={tenantId}
         officeId={officeId}
-        order={detailsOrder}
-        pageFields={pageFields}
-        onClose={() => setDetailsOrder(null)}
+        orderId={detailOrderId}
+        onClose={() => setDetailOrderId(null)}
       />
     </Stack>
   );

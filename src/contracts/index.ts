@@ -3,6 +3,7 @@ export * from "./qrew1/auth";
 export * from "./qrew1/authz";
 export * from "./qrew1/commerce";
 export * from "./qrew1/commerce-customers";
+export * from "./qrew1/commerce-orders";
 export * from "./qrew1/commerce-products";
 export * from "./qrew1/commerce-stock";
 export * from "./qrew1/common";
