@@ -2,14 +2,29 @@
 
 import React from "react";
 import Link from "next/link";
-import { QrewIcon } from "@/components/ui";
-import type { SidebarConfig } from "@/lib/workspace-config";
+import { QrewIcon, Tooltip } from "@/components/ui";
+import type { AccessCheckReason } from "@/contracts";
+import type { SidebarConfig, SidebarFooterAction, SidebarNavItem } from "@/lib/workspace-config";
 import styles from "./Sidebar.module.css";
 
 type TooltipHandler = (
   e: React.MouseEvent<HTMLElement> | React.FocusEvent<HTMLElement>,
   text: string
 ) => void;
+
+export interface AuthorizedSidebarNavItem extends SidebarNavItem {
+  disabledReason?: Exclude<AccessCheckReason, "loading" | "no-grant">;
+}
+
+export interface AuthorizedSidebarFooterAction extends SidebarFooterAction {
+  disabledReason?: Exclude<AccessCheckReason, "loading" | "no-grant">;
+}
+
+function getDisabledTooltip(reason: Exclude<AccessCheckReason, "loading" | "no-grant">): string {
+  return reason === "not-entitled"
+    ? "Not included in your current plan"
+    : "Session expired — refresh to restore access";
+}
 
 export function SidebarNavSection({
   items,
@@ -18,7 +33,7 @@ export function SidebarNavSection({
   onShowTooltip,
   onClearTooltip,
 }: {
-  items: SidebarConfig["items"];
+  items: readonly AuthorizedSidebarNavItem[];
   isCollapsedRail: boolean;
   onCloseMobile: () => void;
   onShowTooltip: TooltipHandler;
@@ -29,29 +44,51 @@ export function SidebarNavSection({
       <div className={styles.navSection}>
         {items.map((item) => {
           const itemTooltip = item.badge !== undefined ? `${item.label} (${item.badge})` : item.label;
+          const inner = (
+            <>
+              <span className={styles.navIcon}>
+                <QrewIcon name={item.icon} />
+              </span>
+              <span className={styles.navLabel}>{item.label}</span>
+              {item.badge !== undefined ? (
+                <span className={styles.navBadge}>{item.badge}</span>
+              ) : null}
+            </>
+          );
+
           return (
             <React.Fragment key={item.href}>
               {item.dividerBefore ? <div className={styles.navDivider} /> : null}
-              <Link
-                href={item.href}
-                prefetch={true}
-                className={`${styles.navItem}${item.active ? ` ${styles.active}` : ""}`}
-                title={isCollapsedRail ? undefined : item.label}
-                aria-label={item.label}
-                onClick={onCloseMobile}
-                onMouseEnter={(e) => onShowTooltip(e, itemTooltip)}
-                onMouseLeave={onClearTooltip}
-                onFocus={(e) => onShowTooltip(e, itemTooltip)}
-                onBlur={onClearTooltip}
-              >
-                <span className={styles.navIcon}>
-                  <QrewIcon name={item.icon} />
-                </span>
-                <span className={styles.navLabel}>{item.label}</span>
-                {item.badge !== undefined ? (
-                  <span className={styles.navBadge}>{item.badge}</span>
-                ) : null}
-              </Link>
+              {item.disabledReason ? (
+                <Tooltip content={getDisabledTooltip(item.disabledReason)} placement="top">
+                  <span
+                    className={`${styles.navItem} ${styles.navItemDisabled}`}
+                    aria-disabled="true"
+                    aria-label={item.label}
+                    onMouseEnter={(e) =>
+                      onShowTooltip(e, `${item.label} — ${getDisabledTooltip(item.disabledReason!)}`)
+                    }
+                    onMouseLeave={onClearTooltip}
+                  >
+                    {inner}
+                  </span>
+                </Tooltip>
+              ) : (
+                <Link
+                  href={item.href}
+                  prefetch={true}
+                  className={`${styles.navItem}${item.active ? ` ${styles.active}` : ""}`}
+                  title={isCollapsedRail ? undefined : item.label}
+                  aria-label={item.label}
+                  onClick={onCloseMobile}
+                  onMouseEnter={(e) => onShowTooltip(e, itemTooltip)}
+                  onMouseLeave={onClearTooltip}
+                  onFocus={(e) => onShowTooltip(e, itemTooltip)}
+                  onBlur={onClearTooltip}
+                >
+                  {inner}
+                </Link>
+              )}
             </React.Fragment>
           );
         })}
@@ -69,7 +106,7 @@ export function SidebarFooterSection({
   onClearTooltip,
 }: {
   userFooter: SidebarConfig["userFooter"];
-  footerAction: SidebarConfig["footerAction"];
+  footerAction: AuthorizedSidebarFooterAction | null;
   isCollapsedRail: boolean;
   onFooterClick: (e: React.MouseEvent<HTMLAnchorElement>) => void;
   onShowTooltip: TooltipHandler;
@@ -98,24 +135,38 @@ export function SidebarFooterSection({
           </div>
         </div>
       ) : footerAction ? (
-        <Link
-          href={footerAction.href}
-          prefetch={true}
-          className={styles.footerActionLink}
-          title={isCollapsedRail ? undefined : footerAction.tooltip}
-          onClick={onFooterClick}
-          onMouseEnter={(e) =>
-            onShowTooltip(e, footerAction.tooltip || footerAction.label)
-          }
-          onMouseLeave={onClearTooltip}
-          onFocus={(e) => onShowTooltip(e, footerAction.tooltip || footerAction.label)}
-          onBlur={onClearTooltip}
-        >
-          <span className={styles.footerActionIcon}>
-            <QrewIcon name={footerAction.icon} />
-          </span>
-          <span className={styles.footerActionLabel}>{footerAction.label}</span>
-        </Link>
+        footerAction.disabledReason ? (
+          <Tooltip content={getDisabledTooltip(footerAction.disabledReason)} placement="top">
+            <span
+              className={`${styles.footerActionLink} ${styles.footerActionDisabled}`}
+              aria-disabled="true"
+            >
+              <span className={styles.footerActionIcon}>
+                <QrewIcon name={footerAction.icon} />
+              </span>
+              <span className={styles.footerActionLabel}>{footerAction.label}</span>
+            </span>
+          </Tooltip>
+        ) : (
+          <Link
+            href={footerAction.href}
+            prefetch={true}
+            className={styles.footerActionLink}
+            title={isCollapsedRail ? undefined : footerAction.tooltip}
+            onClick={onFooterClick}
+            onMouseEnter={(e) =>
+              onShowTooltip(e, footerAction.tooltip || footerAction.label)
+            }
+            onMouseLeave={onClearTooltip}
+            onFocus={(e) => onShowTooltip(e, footerAction.tooltip || footerAction.label)}
+            onBlur={onClearTooltip}
+          >
+            <span className={styles.footerActionIcon}>
+              <QrewIcon name={footerAction.icon} />
+            </span>
+            <span className={styles.footerActionLabel}>{footerAction.label}</span>
+          </Link>
+        )
       ) : null}
     </div>
   );

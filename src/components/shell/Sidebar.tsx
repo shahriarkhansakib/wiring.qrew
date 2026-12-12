@@ -1,14 +1,16 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui";
+import { useAccess } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { routes } from "@/lib/routes";
 import type { SidebarConfig, WorkspaceRuntimeContext } from "@/lib/workspace-config";
+import { filterSidebarConfig } from "./sidebar-authz";
 import { sidebarCollapsedController } from "./sidebar-collapsed-store";
 import { SidebarFooterSection, SidebarNavSection } from "./SidebarNavSection";
 import { SidebarContextPicker, SidebarIdentityCard } from "./SidebarPanels";
@@ -29,6 +31,7 @@ export function Sidebar({
 }) {
   const router = useRouter();
   const { store } = useQrewStore();
+  const { snapshot } = useAccess();
   const { confirmDialog } = useUiFeedback();
   const sidebarRef = useRef<HTMLElement | null>(null);
   const resizerRef = useRef<HTMLDivElement | null>(null);
@@ -238,6 +241,12 @@ export function Sidebar({
 
   const toggleLabel = isCollapsedRail ? "Expand sidebar (Ctrl+B)" : "Collapse sidebar (Ctrl+B)";
 
+  const {
+    items: authorizedItems,
+    footerAction: authorizedFooterAction,
+    picker: authorizedPicker,
+  } = useMemo(() => filterSidebarConfig(config, snapshot, ctx, store), [config, snapshot, ctx, store]);
+
   return (
     <aside
       ref={sidebarRef}
@@ -317,7 +326,7 @@ export function Sidebar({
 
       {/* Context Selector (Tenant / Office / Department Switcher) */}
       <SidebarContextPicker
-        picker={config.picker}
+        picker={authorizedPicker}
         workspace={ctx.workspace}
         collapsed={collapsed}
         isCollapsedRail={isCollapsedRail}
@@ -340,7 +349,7 @@ export function Sidebar({
       ) : null}
 
       <SidebarNavSection
-        items={config.items}
+        items={authorizedItems}
         isCollapsedRail={isCollapsedRail}
         onCloseMobile={onCloseMobile}
         onShowTooltip={showCollapsedTooltip}
@@ -349,7 +358,7 @@ export function Sidebar({
 
       <SidebarFooterSection
         userFooter={config.userFooter}
-        footerAction={config.footerAction}
+        footerAction={authorizedFooterAction}
         isCollapsedRail={isCollapsedRail}
         onFooterClick={handleFooterClick}
         onShowTooltip={showCollapsedTooltip}
