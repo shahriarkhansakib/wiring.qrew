@@ -240,6 +240,15 @@
   border-color: var(--accent-border);
 }
 
+.navItemDisabled,
+.navItemDisabled:hover,
+.footerActionDisabled,
+.footerActionDisabled:hover {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background-color: transparent;
+}
+
 .navIcon {
   width: var(--icon-lg);
   height: var(--icon-lg);

@@ -1,8 +1,13 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import Link from "next/link";
+import { useAccess } from "@/components/providers/AccessProvider";
 import { Button, QrewIcon } from "@/components/ui";
+import type { AccessSnapshotDto } from "@/contracts";
+import { evaluateRoutePolicy, getRoutePolicy } from "@/lib/route-policies";
+import { parseRouteFromPathname, SEED_SLUGS } from "@/lib/routes";
+import { SEED_IDS } from "@/lib/seed-ids";
 import {
   getWorkspaceSwitcherLinks,
   type WorkspaceSwitcherItem,
@@ -19,6 +24,33 @@ interface WorkspaceSwitcherPillsProps<TItem extends WorkspaceSwitcherItem = Work
   className?: string;
 }
 
+const SLUG_TO_TENANT_ID: Record<string, string> = {
+  [SEED_SLUGS.tenant.sst]: SEED_IDS.tenant.sst,
+  [SEED_SLUGS.tenant.apex]: SEED_IDS.tenant.apex,
+  [SEED_SLUGS.tenant.meridian]: SEED_IDS.tenant.meridian,
+};
+
+const SLUG_TO_OFFICE_ID: Record<string, string> = {
+  [SEED_SLUGS.office.chittagong]: SEED_IDS.office.chittagong,
+  [SEED_SLUGS.office.mongla]: SEED_IDS.office.mongla,
+  [SEED_SLUGS.office.dhaka]: SEED_IDS.office.dhaka,
+  [SEED_SLUGS.office.sylhet]: SEED_IDS.office.sylhet,
+};
+
+function isHrefAllowed(href: string | undefined, snapshot: AccessSnapshotDto): boolean {
+  if (!href) return true;
+  const parsed = parseRouteFromPathname(href);
+  const policy = getRoutePolicy(parsed.workspace, parsed.view, parsed.isProfile);
+  const tenantId = parsed.tenantSlug ? SLUG_TO_TENANT_ID[parsed.tenantSlug] : undefined;
+  const officeId = parsed.officeSlug ? SLUG_TO_OFFICE_ID[parsed.officeSlug] : undefined;
+  return evaluateRoutePolicy(policy, snapshot, {
+    tenantId,
+    officeId,
+    deptId: parsed.deptId,
+    userId: parsed.userId,
+  }).allowed;
+}
+
 export function WorkspaceSwitcherPills<
   TItem extends WorkspaceSwitcherItem = WorkspaceSwitcherItem,
 >({
@@ -29,7 +61,20 @@ export function WorkspaceSwitcherPills<
   ariaLabel = "Workspaces",
   className = "",
 }: WorkspaceSwitcherPillsProps<TItem>) {
-  const pillItems = (items ?? getWorkspaceSwitcherLinks()) as readonly TItem[];
+  const { snapshot } = useAccess();
+
+  const pillItems = useMemo(() => {
+    const base = (items ?? getWorkspaceSwitcherLinks()) as readonly TItem[];
+    if (mode !== "navigate" || !snapshot) return base;
+    return base.flatMap((item): TItem[] => {
+      if (item.splitLinks && item.splitLinks.length > 0) {
+        const allowedSplit = item.splitLinks.filter((seg) => isHrefAllowed(seg.href, snapshot));
+        if (allowedSplit.length === 0) return [];
+        return [{ ...item, splitLinks: allowedSplit }];
+      }
+      return isHrefAllowed(item.href, snapshot) ? [item] : [];
+    });
+  }, [items, mode, snapshot]);
 
   return (
     <div

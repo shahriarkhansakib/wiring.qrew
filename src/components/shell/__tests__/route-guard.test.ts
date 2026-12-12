@@ -1,0 +1,136 @@
+import { describe, expect, it } from "vitest";
+import type { AccessSnapshotDto } from "@/contracts";
+import { SEED_IDS } from "@/lib/seed-ids";
+import { isDemoPersonasEnabled } from "../PersonaModal";
+import { checkRouteGuardAccess } from "../RouteGuard";
+
+function futureIso(offsetMs: number = 15 * 60 * 1000): string {
+  return new Date(Date.now() + offsetMs).toISOString();
+}
+
+function makeSnapshot(overrides: Partial<AccessSnapshotDto> = {}): AccessSnapshotDto {
+  return {
+    catalogVersion: "1.0.0",
+    subject: {
+      userId: SEED_IDS.user.sakib,
+      email: "sakib@qrew.io",
+      name: "Sakib",
+    },
+    grants: [],
+    entitlements: [],
+    issuedAt: new Date().toISOString(),
+    expiresAt: futureIso(),
+    ...overrides,
+  };
+}
+
+describe("RouteGuard & persona gating", () => {
+  describe("happy paths", () => {
+    it("allows Platform Owner on platform/tenants and super-admin/platform-access", () => {
+      const snapshot = makeSnapshot({
+        grants: [
+          {
+            scope: { type: "platform" },
+            permissions: ["platform:tenants:read", "platform:access:manage"],
+          },
+        ],
+      });
+
+      expect(checkRouteGuardAccess(snapshot, "platform", "tenants", {})).toEqual({ allowed: true });
+      expect(checkRouteGuardAccess(snapshot, "super-admin", "platform-access", {})).toEqual({
+        allowed: true,
+      });
+    });
+
+    it("allows Office Staff on their assigned office and member workspace", () => {
+      const snapshot = makeSnapshot({
+        subject: { userId: SEED_IDS.user.nusrat, email: "nusrat@sst.com", name: "Nusrat Jahan" },
+        grants: [
+          {
+            scope: {
+              type: "office",
+              tenantId: SEED_IDS.tenant.sst,
+              officeId: SEED_IDS.office.chittagong,
+            },
+            permissions: ["office:files:read"],
+          },
+          {
+            scope: {
+              type: "member",
+              tenantId: SEED_IDS.tenant.sst,
+              officeId: SEED_IDS.office.chittagong,
+              userId: SEED_IDS.user.nusrat,
+            },
+            permissions: ["member:workspace:read"],
+          },
+        ],
+      });
+
+      expect(
+        checkRouteGuardAccess(snapshot, "office", "files", {
+          tenantId: SEED_IDS.tenant.sst,
+          officeId: SEED_IDS.office.chittagong,
+        })
+      ).toEqual({ allowed: true });
+
+      expect(
+        checkRouteGuardAccess(snapshot, "member", "overview", {
+          tenantId: SEED_IDS.tenant.sst,
+          officeId: SEED_IDS.office.chittagong,
+          userId: SEED_IDS.user.nusrat,
+        })
+      ).toEqual({ allowed: true });
+    });
+
+    it("enables demo personas in mock mode", () => {
+      expect(isDemoPersonasEnabled("mock")).toBe(true);
+    });
+  });
+
+  describe("edge cases", () => {
+    it("returns loading when snapshot is null so RouteGuard shows fallback without flashing", () => {
+      expect(checkRouteGuardAccess(null, "platform", "tenants", {})).toEqual({
+        allowed: false,
+        reason: "loading",
+      });
+    });
+
+    it("allows /profile for any authenticated user with a valid snapshot", () => {
+      const snapshot = makeSnapshot();
+      expect(checkRouteGuardAccess(snapshot, "office", "profile", {}, true)).toEqual({
+        allowed: true,
+      });
+    });
+  });
+
+  describe("error cases", () => {
+    it("blocks Office Staff from /platform/tenants and /super-admin/platform-access with no-grant", () => {
+      const officeStaff = makeSnapshot({
+        subject: { userId: SEED_IDS.user.nusrat, email: "nusrat@sst.com", name: "Nusrat Jahan" },
+        grants: [
+          {
+            scope: {
+              type: "office",
+              tenantId: SEED_IDS.tenant.sst,
+              officeId: SEED_IDS.office.chittagong,
+            },
+            permissions: ["office:files:read"],
+          },
+        ],
+      });
+
+      expect(checkRouteGuardAccess(officeStaff, "platform", "tenants", {})).toEqual({
+        allowed: false,
+        reason: "no-grant",
+      });
+      expect(checkRouteGuardAccess(officeStaff, "super-admin", "platform-access", {})).toEqual({
+        allowed: false,
+        reason: "no-grant",
+      });
+    });
+
+    it("disables demo personas when API_MODE is http", () => {
+      expect(isDemoPersonasEnabled("http")).toBe(false);
+    });
+  });
+});

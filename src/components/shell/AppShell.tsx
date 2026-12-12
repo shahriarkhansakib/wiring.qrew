@@ -14,6 +14,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useShellLayout } from "@/components/providers/ShellLayoutProvider";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { parseRouteFromPathname, type ProfileRouteContext } from "@/lib/routes";
+import { RouteGuard } from "./RouteGuard";
 import { RouteNotFound } from "./RouteNotFound";
 import { RouteSuspenseFallback } from "./RouteSuspenseFallback";
 import { useRouteResolution } from "./useRouteResolution";
@@ -248,43 +249,53 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (!resolution.found) return <RouteNotFound missing={resolution.missing} />;
 
   return (
-    <ShellContext.Provider value={shellCtxValue}>
-      <Suspense fallback={null}>
-        <ProfileQueryReader onQuery={handleProfileQuery} />
-      </Suspense>
-      <div className={styles.appShell}>
-        <Sidebar
-          config={sidebarConfig}
-          ctx={ctx}
-          mobileOpen={mobileOpen}
-          onCloseMobile={closeMobile}
-        />
-
-        <div
-          className={`${styles.sidebarBackdrop}${mobileOpen ? ` ${styles.sidebarBackdropActive}` : ""}`}
-          id="sidebar-backdrop"
-          aria-hidden="true"
-          onClick={closeMobile}
-        />
-
-        <div className={styles.mainWrapper}>
-          <Topbar
-            sidebarConfig={sidebarConfig}
+    <RouteGuard
+      workspace={parsed.workspace}
+      view={parsed.view}
+      isProfile={parsed.isProfile}
+      tenantId={routeIds?.tenantId ?? ctx.tenantId}
+      officeId={routeIds?.officeId ?? ctx.officeId}
+      deptId={parsed.deptId ?? ctx.deptId}
+      userId={parsed.userId ?? ctx.userId}
+    >
+      <ShellContext.Provider value={shellCtxValue}>
+        <Suspense fallback={null}>
+          <ProfileQueryReader onQuery={handleProfileQuery} />
+        </Suspense>
+        <div className={styles.appShell}>
+          <Sidebar
+            config={sidebarConfig}
             ctx={ctx}
-            isProfile={parsed.isProfile}
-            profileTab={parsed.profileTab}
-            onOpenMobileMenu={toggleMobile}
+            mobileOpen={mobileOpen}
+            onCloseMobile={closeMobile}
           />
 
-          <main
-            className={`${styles.contentArea}${studioMode ? ` ${styles.contentAreaStudio}` : ""}`}
-            id="main-content"
-            role="main"
-          >
-            {children}
-          </main>
+          <div
+            className={`${styles.sidebarBackdrop}${mobileOpen ? ` ${styles.sidebarBackdropActive}` : ""}`}
+            id="sidebar-backdrop"
+            aria-hidden="true"
+            onClick={closeMobile}
+          />
+
+          <div className={styles.mainWrapper}>
+            <Topbar
+              sidebarConfig={sidebarConfig}
+              ctx={ctx}
+              isProfile={parsed.isProfile}
+              profileTab={parsed.profileTab}
+              onOpenMobileMenu={toggleMobile}
+            />
+
+            <main
+              className={`${styles.contentArea}${studioMode ? ` ${styles.contentAreaStudio}` : ""}`}
+              id="main-content"
+              role="main"
+            >
+              {children}
+            </main>
+          </div>
         </div>
-      </div>
-    </ShellContext.Provider>
+      </ShellContext.Provider>
+    </RouteGuard>
   );
 }

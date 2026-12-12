@@ -1,6 +1,7 @@
 import { assetPath } from "@/lib/asset-path";
 import type { DataStore } from "./data-store";
-import { DEFAULT_CONTEXT_IDS, DEFAULT_CONTEXT_SLUGS, routes } from "./routes";
+import { getRoutePolicy, type RouteAccessPolicy } from "./route-policies";
+import { DEFAULT_CONTEXT_IDS, DEFAULT_CONTEXT_SLUGS, parseRouteFromPathname, routes } from "./routes";
 import { SEED_IDS } from "./seed-ids";
 import type { OfficeSlug, TenantSlug } from "./slugs";
 import type {
@@ -334,6 +335,7 @@ export interface SidebarNavItem {
   active: boolean;
   dividerBefore?: boolean;
   badge?: string | number;
+  policy?: RouteAccessPolicy | null;
 }
 
 export interface SidebarIdentityCard {
@@ -354,6 +356,7 @@ export interface SidebarFooterAction {
   icon: IconName;
   href: string;
   confirmKind?: "super-admin" | "tenant-super-admin" | "office-admin";
+  policy?: RouteAccessPolicy | null;
 }
 
 export interface SidebarConfig {
@@ -378,7 +381,35 @@ export interface SidebarConfig {
   backHref: string;
 }
 
+function resolvePolicyForHref(href: string): RouteAccessPolicy | null {
+  const parsed = parseRouteFromPathname(href);
+  return getRoutePolicy(parsed.workspace, parsed.view, parsed.isProfile);
+}
+
+function attachSidebarPolicies(config: SidebarConfig): SidebarConfig {
+  return {
+    ...config,
+    items: config.items.map((item) => ({
+      ...item,
+      policy: item.policy !== undefined ? item.policy : resolvePolicyForHref(item.href),
+    })),
+    footerAction: config.footerAction
+      ? {
+          ...config.footerAction,
+          policy:
+            config.footerAction.policy !== undefined
+              ? config.footerAction.policy
+              : resolvePolicyForHref(config.footerAction.href),
+        }
+      : null,
+  };
+}
+
 export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
+  return attachSidebarPolicies(buildSidebarConfig(ctx));
+}
+
+function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
   const { store, workspace, view, tenantId, officeId, deptId, userId, tenant, office, dept } = ctx;
   const { tenantSlug, officeSlug } = ctx;
   const tenantDomain = getTenantDomain(store, tenantId);

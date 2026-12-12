@@ -2,6 +2,7 @@
 
 import React, { useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { API_MODE, type ApiMode } from "@/api/config";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Badge, Button, type BadgeVariant } from "@/components/ui";
@@ -9,7 +10,11 @@ import { routes, SEED_SLUGS } from "@/lib/routes";
 import { SEED_IDS } from "@/lib/seed-ids";
 import styles from "./PersonaModal.module.css";
 
-export const DEMO_PERSONAS_ENABLED = process.env.NEXT_PUBLIC_ENABLE_DEMO_PERSONAS !== "false";
+export function isDemoPersonasEnabled(mode: ApiMode = API_MODE): boolean {
+  return mode !== "http" && process.env.NEXT_PUBLIC_ENABLE_DEMO_PERSONAS !== "false";
+}
+
+export const DEMO_PERSONAS_ENABLED = isDemoPersonasEnabled();
 
 export type PersonaAvatarVariant = "platform" | "tenant" | "office" | "member";
 

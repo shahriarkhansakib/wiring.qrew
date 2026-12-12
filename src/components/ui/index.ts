@@ -1,3 +1,4 @@
+export { AccessDenied, type AccessDeniedProps } from "./access-denied";
 export { Alert, type AlertProps, type AlertVariant } from "./alert";
 export { Avatar, type AvatarProps } from "./avatar";
 export { Badge, type BadgeProps, type BadgeVariant } from "./badge";
