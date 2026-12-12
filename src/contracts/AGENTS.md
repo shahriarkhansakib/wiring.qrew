@@ -14,12 +14,14 @@ them, and the mock backend (`src/mocks/`) validates every request with them.
 | [`qrew1/`](qrew1) | Copied **verbatim** from qrew1 `packages/contracts/src` (`@qrew/contracts`) | What qrew1 implements today, so `NEXT_PUBLIC_API_MODE=http` keeps working. **Never edit by hand** (a should-fix in review); see "Contract lifecycle". |
 | [`proposed/`](proposed) | What the UI needs beyond qrew1, written here first | Only additive (`.extend()` a copied schema, or a new schema or endpoint). Listed in the table below. |
 
-- **qrew1 source commit:** `ad5229128717f59f8e0faf47c1138816d75e251e` (`shahriarkhansakib/qrew1`, zod `4.6.7`).
+- **qrew1 source commit:** `ad5229128717f59f8e0faf47c1138816d75e251e` (`shahriarkhansakib/Qrew`, then named `qrew1`; zod `4.6.7`).
 - Each copied file's header names its source file, the commit and which exports it copies. The
   only change allowed in a copy: relative imports drop qrew1's `.js` suffix.
 - The rule for every screen: **copied schemas are never edited; UI needs beyond qrew1 go into
   clearly marked proposed additions.** A proposed schema extends the copied one, so a qrew1
   response stays valid against both (a test checks this for the tenant list).
+
+> **Repository rename (2026-12-12):** the backend repository `shahriarkhansakib/qrew1` is now `shahriarkhansakib/Qrew`, and the name `Qrew1` belongs to the old v1 repository, so old `qrew1#N` links open the wrong repository. Upstream tags and links use `shahriarkhansakib/Qrew#N`. The folder `qrew1/` and the headers inside its hash-locked files keep the old name until the next re-sync.
 
 ## Contract lifecycle
 
@@ -28,7 +30,7 @@ Contracts are designed in this repository, then adopted by qrew1.
 1. **Design in `proposed/`.** A new contract, and a change to an existing qrew1 endpoint, both
    start there. Never edit `qrew1/` for them.
 2. **Name the upstream issue.** The file's leading comment has
-   `// @upstream shahriarkhansakib/qrew1#N`, or `// @upstream pending` while no qrew1 issue
+   `// @upstream shahriarkhansakib/Qrew#N`, or `// @upstream pending` while no qrew1 issue
    exists yet. `pnpm check:contracts` fails without it.
 3. **Move on adoption.** Once qrew1 implements it, copy qrew1's file into `qrew1/` and delete the
    proposed one, in one PR ("Re-syncing from qrew1" below).
@@ -47,14 +49,14 @@ Contracts are designed in this repository, then adopted by qrew1.
 
 ## Proposed changes to qrew1
 
-Proposed upstream in [qrew1#9](https://github.com/shahriarkhansakib/qrew1/issues/9) (tenants) and [qrew1#10](https://github.com/shahriarkhansakib/qrew1/issues/10) (subscription plans).
+Proposed upstream in [Qrew#9](https://github.com/shahriarkhansakib/Qrew/issues/9) (tenants) and [Qrew#10](https://github.com/shahriarkhansakib/Qrew/issues/10) (subscription plans).
 
 | Schema or endpoint | Why the UI needs it | Status |
 | :--- | :--- | :--- |
 | Paginate `GET /api/v1/platform/tenants` (`{ items, meta }`) | The tenant list grows with every customer. | Proposed. The prototype keeps qrew1's bare array until qrew1 decides. |
 | `PlatformTenantListItemDtoSchema` = summary + `ownerName`, `planKey`, `lifecycleStatus` ([proposed/platform-tenants.ts](proposed/platform-tenants.ts)) | All Tenants shows the owner (and opens their profile), the plan, and filters by Active / Trial / Expired / Pending / Suspended / Cancelled. qrew1's `status` only has `active` / `suspended`. | Proposed; served by the mock. |
-| `GET /api/v1/platform/tenants/{tenantId}/offices` → `PlatformTenantOfficeDto[]` (`OfficeDto` + `location`, `staffCount`, `lifecycleStatus`) | All Tenants nests each tenant's offices under it, searches office names and locations, and shows suspended offices as Suspended. qrew1's office `status` only has `active` / `archived`. | Proposed; served by the mock. Add `lifecycleStatus` to qrew1#9. |
-| The whole subscription plans API ([proposed/subscription-plans.ts](proposed/subscription-plans.ts), endpoints below) | Plans & Entitlements lists, creates, edits, deletes and resets plans, and shows the tenants on each plan. qrew1 has no plans API. | Proposed; served by the mock. Proposed upstream in [qrew1#10](https://github.com/shahriarkhansakib/qrew1/issues/10). |
+| `GET /api/v1/platform/tenants/{tenantId}/offices` → `PlatformTenantOfficeDto[]` (`OfficeDto` + `location`, `staffCount`, `lifecycleStatus`) | All Tenants nests each tenant's offices under it, searches office names and locations, and shows suspended offices as Suspended. qrew1's office `status` only has `active` / `archived`. | Proposed; served by the mock. Add `lifecycleStatus` to Qrew#9. |
+| The whole subscription plans API ([proposed/subscription-plans.ts](proposed/subscription-plans.ts), endpoints below) | Plans & Entitlements lists, creates, edits, deletes and resets plans, and shows the tenants on each plan. qrew1 has no plans API. | Proposed; served by the mock. Proposed upstream in [Qrew#10](https://github.com/shahriarkhansakib/Qrew/issues/10). |
 | `CurrencyCodeSchema`, `MinorAmountSchema` ([proposed/currency.ts](proposed/currency.ts)) | Every plan has its own ISO 4217 currency; amounts are integer minor units. | Proposed with the plans API. |
 | Office common primitives, error codes & permission keys ([proposed/office-common.ts](proposed/office-common.ts)) | Shared `officeId` route params, `OFFICE_ERROR_CODES`, `OFFICE_PERMISSION_KEYS`, integer minor-unit amounts, and dynamic `OfficeConfiguredFieldsSchema` driven by `office-sections-config.ts`. | Proposed (`@upstream pending`, Issue #43). |
 | Office Files & QrewFlow stages API ([proposed/office-files.ts](proposed/office-files.ts)) | Files list/create/update/stage-advance/soft-archive with QrewFlow workflow tracking, integer `totalExpensesMinor`, attachments, and invoices. | Proposed (`@upstream pending`, Issue #43). |

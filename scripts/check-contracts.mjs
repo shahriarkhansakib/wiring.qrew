@@ -21,7 +21,7 @@ const TESTS_DIR = "src/mocks/__tests__";
 /** Handler files that serve no endpoint of their own. */
 export const EXEMPT_HANDLERS = ["controls", "index", "not-found"];
 
-const UPSTREAM = /@upstream[ \t]+(?:shahriarkhansakib\/qrew1#[1-9]\d*|pending)[ \t]*(?:\*\/)?[ \t]*$/m;
+const UPSTREAM = /@upstream[ \t]+(?:shahriarkhansakib\/Qrew#[1-9]\d*|pending)[ \t]*(?:\*\/)?[ \t]*$/m;
 const LEADING_COMMENTS = /^(?:\s|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*/;
 
 /** TypeScript files under `rel`, as paths relative to it. Tests are skipped. */
@@ -133,7 +133,7 @@ export function checkContracts({ rootDir = DEFAULT_ROOT } = {}) {
     const rel = `${PROPOSED_DIR}/${file}`;
     if (!hasUpstreamHeader(read(rootDir, rel))) {
       problems.push(
-        `${rel} has no \`@upstream\` header. Start the file with \`// @upstream shahriarkhansakib/qrew1#N\`, ` +
+        `${rel} has no \`@upstream\` header. Start the file with \`// @upstream shahriarkhansakib/Qrew#N\`, ` +
           "or `// @upstream pending` while no qrew1 issue exists yet.",
       );
     }

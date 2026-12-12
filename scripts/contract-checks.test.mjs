@@ -29,7 +29,7 @@ afterEach(() => {
 describe("check-contracts", () => {
   describe("happy paths", () => {
     it("accepts a proposed contract that names its upstream issue", () => {
-      proposed("// @upstream shahriarkhansakib/qrew1#10\nexport {};\n");
+      proposed("// @upstream shahriarkhansakib/Qrew#10\nexport {};\n");
       expect(check()).toEqual([]);
     });
 
@@ -93,7 +93,8 @@ describe("check-contracts", () => {
         "export {};\n// @upstream pending\n",
         "// @upstream\nexport {};\n",
         "// @upstream qrew1#10\nexport {};\n",
-        "// @upstream shahriarkhansakib/qrew1#N\nexport {};\n",
+        "// @upstream shahriarkhansakib/Qrew#N\nexport {};\n",
+        "// @upstream shahriarkhansakib/qrew1#10\nexport {};\n",
       ]) {
         proposed(text);
         expect(check(), text).toHaveLength(1);
