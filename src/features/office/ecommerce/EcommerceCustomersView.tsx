@@ -1,49 +1,89 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
-  useArchiveEcommerceCustomer,
-  useEcommerceCustomers,
-  useOfficeConfig,
+  useArchiveCommerceCustomer,
+  useCommerceCustomers,
+  useCommerceFieldDefinitions,
+  useOfficeSettings,
 } from "@/api";
+import { Can, useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
+  Badge,
   Button,
   ConfirmDialog,
   DataTable,
   Input,
   PageHeader,
   QrewIcon,
+  Select,
   Stack,
   Toolbar,
   type DataTableColumn,
 } from "@/components/ui";
-import type { EcommerceCustomerDto } from "@/contracts";
-import { buildConfiguredFieldColumns, OfficeQueryErrorAlert } from "../office-ui-helpers";
+import type { CatalogStatus, CustomerDto } from "@/contracts";
+import { OfficeQueryErrorAlert } from "../office-ui-helpers";
+import {
+  formatCustomerCustomFieldValue,
+  getCustomerActionAccess,
+} from "./commerce-customers-helpers";
+import { mapCommerceApiErrors } from "./commerce-products-helpers";
+import { CustomerDetailDrawer } from "./CustomerDetailDrawer";
 import { EcommercePageSkeleton } from "./ecommerce-ui";
-import { CustomerFormModal, RecordDetailsModal } from "./modals/CustomerAndSupplierModals";
+import { CustomerEditorModal } from "./modals/CustomerEditorModal";
 
-const CORE_CUSTOMER_KEYS = new Set(["name", "email", "phone", "address"]);
+const PAGE_SIZE = 20;
 
-export function EcommerceCustomersView({ officeId }: { officeId: string }) {
+export function EcommerceCustomersView({
+  tenantId,
+  officeId,
+}: {
+  readonly tenantId: string;
+  readonly officeId: string;
+}) {
   const { showToast } = useUiFeedback();
-  const [showArchived, setShowArchived] = useState(false);
-  const [search, setSearch] = useState("");
-  const [formOpen, setFormOpen] = useState(false);
-  const [editing, setEditing] = useState<EcommerceCustomerDto | null>(null);
-  const [details, setDetails] = useState<EcommerceCustomerDto | null>(null);
-  const [archiveTarget, setArchiveTarget] = useState<EcommerceCustomerDto | null>(null);
+  const officeScope = useMemo(
+    () => ({ type: "office" as const, tenantId, officeId }),
+    [tenantId, officeId]
+  );
 
-  const configQuery = useOfficeConfig(officeId);
-  const customersQuery = useEcommerceCustomers(officeId, {
-    lifecycleStatus: showArchived ? "archived" : "active",
+  const canUpdatePerm = useCan("office.crm.contact.update", officeScope).allowed;
+  const canArchivePerm = useCan("office.crm.contact.archive", officeScope).allowed;
+
+  const [status, setStatus] = useState<CatalogStatus>("active");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editing, setEditing] = useState<CustomerDto | null>(null);
+  const [detailCustomerId, setDetailCustomerId] = useState<string | null>(null);
+  const [archiveTarget, setArchiveTarget] = useState<CustomerDto | null>(null);
+
+  const settingsQuery = useOfficeSettings(officeId);
+  const fieldsQuery = useCommerceFieldDefinitions(tenantId, officeId, "customer");
+  const customersQuery = useCommerceCustomers(tenantId, officeId, {
+    page,
+    pageSize: PAGE_SIZE,
+    status,
     ...(search.trim() ? { search: search.trim() } : {}),
-    pageSize: 100,
   });
-  const archiveMutation = useArchiveEcommerceCustomer(officeId);
+  const archiveMutation = useArchiveCommerceCustomer(tenantId, officeId);
+
+  const customerFields = useMemo(() => fieldsQuery.data ?? [], [fieldsQuery.data]);
+  const tableFieldDefs = useMemo(
+    () =>
+      customerFields
+        .filter((d) => d.retiredAt === null)
+        .slice()
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .slice(0, 2),
+    [customerFields]
+  );
 
   if (customersQuery.isPending) return <EcommercePageSkeleton />;
-  const firstError = customersQuery.error ?? configQuery.error;
+
+  const firstError = customersQuery.error ?? fieldsQuery.error;
   if (firstError) {
     return (
       <Stack gap="4">
@@ -53,7 +93,7 @@ export function EcommerceCustomersView({ officeId }: { officeId: string }) {
           title="Could not load customers"
           onRetry={() => {
             void customersQuery.refetch();
-            void configQuery.refetch();
+            void fieldsQuery.refetch();
           }}
         />
       </Stack>
@@ -61,85 +101,98 @@ export function EcommerceCustomersView({ officeId }: { officeId: string }) {
   }
 
   const customers = customersQuery.data?.items ?? [];
-  const pageFields = configQuery.data?.pages.customers ?? [];
-
-  const handleConfirmArchive = async () => {
-    if (!archiveTarget) return;
-    const nextArchived = archiveTarget.lifecycleStatus !== "archived";
-    try {
-      await archiveMutation.mutateAsync({
-        customerId: archiveTarget.id,
-        body: { archived: nextArchived },
-      });
-      showToast(
-        nextArchived ? `${archiveTarget.name} archived.` : `${archiveTarget.name} restored.`,
-        "success"
-      );
-      setArchiveTarget(null);
-    } catch {
-      showToast("Could not update customer archive status.", "danger");
-    }
+  const meta = customersQuery.data?.meta ?? {
+    page: 1,
+    pageSize: PAGE_SIZE,
+    totalItems: customers.length,
+    totalPages: 1,
   };
+  const currency = settingsQuery.data?.currency ?? "USD";
 
-  const configuredCols = buildConfiguredFieldColumns<EcommerceCustomerDto>(
-    pageFields.filter((f) => !CORE_CUSTOMER_KEYS.has(f.key)),
-    (c) => c.fields
-  );
+  async function handleConfirmArchive() {
+    if (!archiveTarget) return;
+    try {
+      await archiveMutation.mutateAsync(archiveTarget.id);
+      showToast(`${archiveTarget.name} archived.`, "success");
+      setArchiveTarget(null);
+    } catch (error) {
+      const mapped = mapCommerceApiErrors(error, "Could not archive customer.");
+      showToast(mapped.formError ?? "Could not archive customer.", "danger");
+    }
+  }
 
-  const columns: DataTableColumn<EcommerceCustomerDto>[] = [
+  const customColumns: DataTableColumn<CustomerDto>[] = tableFieldDefs.map((def) => ({
+    key: `field_${def.key}`,
+    header: def.label,
+    render: (c) => formatCustomerCustomFieldValue(c.fields[def.key], def),
+  }));
+
+  const columns: DataTableColumn<CustomerDto>[] = [
     {
       key: "name",
       header: "Customer",
       render: (c) => (
-        <Button variant="ghost" size="sm" onClick={() => setDetails(c)}>
+        <Button variant="ghost" size="sm" onClick={() => setDetailCustomerId(c.id)}>
           {c.name}
         </Button>
       ),
     },
-    { key: "email", header: "Email", render: (c) => c.email || "—" },
-    { key: "phone", header: "Phone", render: (c) => c.phone || "—" },
-    { key: "address", header: "Address", render: (c) => c.address || "—" },
-    ...configuredCols,
+    { key: "phone", header: "Phone", render: (c) => c.phone ?? "—" },
+    { key: "email", header: "Email", render: (c) => c.email ?? "—" },
+    ...customColumns,
+    {
+      key: "status",
+      header: "Status",
+      render: (c) => (
+        <Badge variant={c.status === "active" ? "success" : "neutral"}>{c.status}</Badge>
+      ),
+    },
     {
       key: "actions",
       header: "Actions",
       align: "right",
-      render: (c) => (
-        <Stack direction="horizontal" gap="1" justify="end">
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={`View ${c.name}`}
-            onClick={() => setDetails(c)}
-          >
-            <QrewIcon name="eye" size={15} />
-          </Button>
-          {c.lifecycleStatus === "active" ? (
+      render: (c) => {
+        const access = getCustomerActionAccess({
+          status: c.status,
+          canUpdatePerm,
+          canArchivePerm,
+        });
+        return (
+          <Stack direction="horizontal" gap="1" justify="end">
             <Button
               variant="ghost"
               size="sm"
-              aria-label={`Edit ${c.name}`}
-              onClick={() => {
-                setEditing(c);
-                setFormOpen(true);
-              }}
+              aria-label={`View ${c.name}`}
+              onClick={() => setDetailCustomerId(c.id)}
             >
-              <QrewIcon name="edit" size={15} />
+              <QrewIcon name="eye" size={15} />
             </Button>
-          ) : null}
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={c.lifecycleStatus === "archived" ? `Restore ${c.name}` : `Archive ${c.name}`}
-            onClick={() => setArchiveTarget(c)}
-          >
-            <QrewIcon
-              name={c.lifecycleStatus === "archived" ? "refresh" : "archive"}
-              size={15}
-            />
-          </Button>
-        </Stack>
-      ),
+            {access.canEdit ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={`Edit ${c.name}`}
+                onClick={() => {
+                  setEditing(c);
+                  setEditorOpen(true);
+                }}
+              >
+                <QrewIcon name="edit" size={15} />
+              </Button>
+            ) : null}
+            {access.canArchive ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={`Archive ${c.name}`}
+                onClick={() => setArchiveTarget(c)}
+              >
+                <QrewIcon name="archive" size={15} />
+              </Button>
+            ) : null}
+          </Stack>
+        );
+      },
     },
   ];
 
@@ -147,34 +200,44 @@ export function EcommerceCustomersView({ officeId }: { officeId: string }) {
     <Stack gap="4">
       <PageHeader
         title="Customers"
+        description="Manage office customer profiles, contact numbers, and custom attributes."
         actions={
-          <Stack direction="horizontal" gap="2">
-            <Button
-              variant={showArchived ? "primary" : "secondary"}
-              onClick={() => setShowArchived((v) => !v)}
-            >
-              <QrewIcon name="archive" size={15} />
-              <span>{showArchived ? "Active customers" : "Archived"}</span>
-            </Button>
+          <Can permission="office.crm.contact.create" scope={officeScope}>
             <Button
               onClick={() => {
                 setEditing(null);
-                setFormOpen(true);
+                setEditorOpen(true);
               }}
+              data-testid="add-customer-btn"
             >
               <QrewIcon name="plus" size={15} />
               <span>Add customer</span>
             </Button>
-          </Stack>
+          </Can>
         }
       />
 
       <Toolbar>
         <Input
-          placeholder="Search name, email, or phone"
+          placeholder="Search name, phone, or email"
           aria-label="Search customers"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
+        />
+        <Select
+          aria-label="Filter by status"
+          value={status}
+          options={[
+            { value: "active", label: "Active" },
+            { value: "archived", label: "Archived" },
+          ]}
+          onChange={(e) => {
+            setStatus(e.target.value as CatalogStatus);
+            setPage(1);
+          }}
         />
       </Toolbar>
 
@@ -182,48 +245,74 @@ export function EcommerceCustomersView({ officeId }: { officeId: string }) {
         columns={columns}
         rows={customers}
         rowKey={(c) => c.id}
-        emptyTitle={showArchived ? "No archived customers" : "No customers yet"}
-        emptyDescription="Add customers to track orders and contact records."
+        emptyTitle={status === "archived" ? "No archived customers" : "No customers yet"}
+        emptyDescription={
+          status === "archived"
+            ? "Archived customers remain readable for past orders."
+            : "Add customers to track orders and contact records."
+        }
       />
 
-      <CustomerFormModal
-        key={editing?.id ?? (formOpen ? "new" : "closed")}
-        open={formOpen}
+      {meta.totalPages > 1 ? (
+        <Stack direction="horizontal" justify="between" align="center">
+          <span>
+            Page {meta.page} of {meta.totalPages} ({meta.totalItems} customers)
+          </span>
+          <Stack direction="horizontal" gap="2">
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              Previous
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={page >= meta.totalPages}
+              onClick={() => setPage((p) => Math.min(meta.totalPages, p + 1))}
+            >
+              Next
+            </Button>
+          </Stack>
+        </Stack>
+      ) : null}
+
+      <CustomerEditorModal
+        key={editing?.id ?? (editorOpen ? "new" : "closed")}
+        open={editorOpen}
+        tenantId={tenantId}
         officeId={officeId}
         customer={editing}
-        pageFields={pageFields}
+        customerFields={customerFields}
         onClose={() => {
-          setFormOpen(false);
+          setEditorOpen(false);
           setEditing(null);
         }}
       />
 
-      <RecordDetailsModal
-        open={Boolean(details)}
-        title={details?.name ?? "Customer details"}
-        items={
-          details
-            ? [
-                { label: "Email", value: details.email || "—" },
-                { label: "Phone", value: details.phone || "—" },
-                { label: "Address", value: details.address || "—" },
-                { label: "Status", value: details.lifecycleStatus },
-              ]
-            : []
-        }
-        onClose={() => setDetails(null)}
+      <CustomerDetailDrawer
+        open={Boolean(detailCustomerId)}
+        tenantId={tenantId}
+        officeId={officeId}
+        customerId={detailCustomerId}
+        currency={currency}
+        customerFields={customerFields}
+        onClose={() => setDetailCustomerId(null)}
+        onEdit={(customer) => {
+          setEditing(customer);
+          setEditorOpen(true);
+        }}
+        onArchive={(customer) => setArchiveTarget(customer)}
       />
 
       <ConfirmDialog
         open={Boolean(archiveTarget)}
-        title={archiveTarget?.lifecycleStatus === "archived" ? "Restore customer" : "Archive customer"}
-        description={
-          archiveTarget?.lifecycleStatus === "archived"
-            ? `Restore ${archiveTarget?.name} to active customers?`
-            : `Archive ${archiveTarget?.name}? Archived customers become read-only while preserving order history.`
-        }
-        confirmLabel={archiveTarget?.lifecycleStatus === "archived" ? "Restore" : "Archive"}
-        variant={archiveTarget?.lifecycleStatus === "archived" ? "default" : "danger"}
+        title="Archive customer"
+        description={`Archive ${archiveTarget?.name ?? ""}? Archived customers cannot be edited or picked for new orders while preserving order history.`}
+        confirmLabel="Archive"
+        variant="danger"
         loading={archiveMutation.isPending}
         onClose={() => setArchiveTarget(null)}
         onConfirm={() => void handleConfirmArchive()}

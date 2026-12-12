@@ -1,6 +1,5 @@
 import type {
   CurrencyCode,
-  EcommerceCustomerDto,
   EcommerceProductDto,
   EcommerceSupplierDto,
   ProductImageDto,
@@ -8,7 +7,7 @@ import type {
 import { assetPath } from "@/lib/asset-path";
 import type { DataStore } from "@/lib/data-store";
 import { buildSeedOrdersAndReviews } from "./office-ecommerce-seed-orders";
-import type { OfficeEcommerceMockState } from "./office-ecommerce-state";
+import type { LegacyEcommerceCustomerRecord, OfficeEcommerceMockState } from "./office-ecommerce-state";
 
 function makeSeedImage(
   id: string,
@@ -150,7 +149,7 @@ export function seedOfficeEcommerceState(
   const cSabbirId = newUuidV7();
   const cTaniaId = newUuidV7();
 
-  const customers: EcommerceCustomerDto[] = [
+  const customers: LegacyEcommerceCustomerRecord[] = [
     {
       id: cNadiaId,
       officeId,

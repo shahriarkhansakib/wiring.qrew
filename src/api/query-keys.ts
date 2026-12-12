@@ -1,7 +1,7 @@
 import type {
   AuditLogQuery,
   CustomFieldEntity,
-  ListEcommerceCustomersQuery,
+  ListCustomersQuery,
   ListEcommerceOrdersQuery,
   ListEcommerceProductsQuery,
   ListEcommerceReviewsQuery,
@@ -93,8 +93,6 @@ export const officeKeys = {
       ["offices", officeId, "ecommerce", "orders", query] as const,
     reviews: (officeId: string, query: Partial<ListEcommerceReviewsQuery> = {}) =>
       ["offices", officeId, "ecommerce", "reviews", query] as const,
-    customers: (officeId: string, query: Partial<ListEcommerceCustomersQuery> = {}) =>
-      ["offices", officeId, "ecommerce", "customers", query] as const,
     suppliers: (officeId: string, query: Partial<ListEcommerceSuppliersQuery> = {}) =>
       ["offices", officeId, "ecommerce", "suppliers", query] as const,
   },
@@ -144,6 +142,10 @@ export const queryKeys = {
       ["commerce", tenantId, officeId, "products", "list", query] as const,
     productDetail: (tenantId: string, officeId: string, productId: string) =>
       ["commerce", tenantId, officeId, "products", "detail", productId] as const,
+    customers: (tenantId: string, officeId: string, query: Partial<ListCustomersQuery> = {}) =>
+      ["commerce", tenantId, officeId, "customers", "list", query] as const,
+    customerDetail: (tenantId: string, officeId: string, customerId: string) =>
+      ["commerce", tenantId, officeId, "customers", "detail", customerId] as const,
   },
   office: officeKeys,
   offices: {

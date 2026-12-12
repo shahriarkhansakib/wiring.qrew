@@ -1,4 +1,5 @@
 import type {
+  CustomerDto,
   CustomFieldEntity,
   FieldDefinitionDto,
   ProductDetailDto,
@@ -7,15 +8,24 @@ import type {
 } from "@/contracts";
 import type { DataStore } from "@/lib/data-store";
 import { uuidV7 } from "@/lib/uuid-v7";
+import {
+  seedCommerceCustomers,
+  seedCustomerFieldDefinitions,
+} from "./commerce-customers-state";
 
 export interface CommerceOfficeState {
   fieldDefinitions: FieldDefinitionDto[];
   products: ProductDetailDto[];
+  customers: CustomerDto[];
 }
 
 const STATE_BY_DB = new WeakMap<DataStore, Map<string, CommerceOfficeState>>();
 
-function seedOfficeCommerceState(tenantId: string, officeId: string): CommerceOfficeState {
+function seedOfficeCommerceState(
+  db: DataStore,
+  tenantId: string,
+  officeId: string
+): CommerceOfficeState {
   const now = "2026-03-01T10:00:00.000Z";
   const fieldDefinitions: FieldDefinitionDto[] = [
     {
@@ -63,6 +73,7 @@ function seedOfficeCommerceState(tenantId: string, officeId: string): CommerceOf
       createdAt: now,
       updatedAt: now,
     },
+    ...seedCustomerFieldDefinitions(tenantId, officeId, now),
   ];
 
   const teeId = uuidV7();
@@ -156,7 +167,8 @@ function seedOfficeCommerceState(tenantId: string, officeId: string): CommerceOf
     },
   ];
 
-  return { fieldDefinitions, products };
+  const customers = seedCommerceCustomers(db, tenantId, officeId);
+  return { fieldDefinitions, products, customers };
 }
 
 export function getCommerceOfficeState(
@@ -172,7 +184,7 @@ export function getCommerceOfficeState(
   const key = `${tenantId}:${officeId}`;
   let state = byOffice.get(key);
   if (!state) {
-    state = seedOfficeCommerceState(tenantId, officeId);
+    state = seedOfficeCommerceState(db, tenantId, officeId);
     byOffice.set(key, state);
   }
   return state;

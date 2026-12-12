@@ -3,6 +3,8 @@
 import React from "react";
 import { useOfficeConfig } from "@/api";
 import { BlankTitledPage } from "@/components/ui";
+import { OfficeClientsView } from "../records/OfficeClientsView";
+import { EcommercePageSkeleton } from "./ecommerce-ui";
 import { EcommerceCustomersView } from "./EcommerceCustomersView";
 import { EcommerceDashboardView } from "./EcommerceDashboardView";
 import { EcommerceInventoryView } from "./EcommerceInventoryView";
@@ -30,7 +32,11 @@ export function EcommerceWorkspaceView({
     case "dashboard":
     case "overview":
       if (isStandard) return <BlankTitledPage title="Dashboard" />;
-      return <EcommerceDashboardView key={officeId} officeId={officeId} />;
+      return <EcommerceDashboardView key={officeId} tenantId={tenantId} officeId={officeId} />;
+    case "clients":
+      if (configQuery.isPending) return <EcommercePageSkeleton />;
+      if (isStandard) return <OfficeClientsView officeId={officeId} />;
+      return <EcommerceCustomersView key={officeId} tenantId={tenantId} officeId={officeId} />;
     case "products":
       return (
         <EcommerceProductsView
@@ -46,7 +52,7 @@ export function EcommerceWorkspaceView({
     case "orders":
       return <EcommerceOrdersView key={officeId} officeId={officeId} />;
     case "customers":
-      return <EcommerceCustomersView key={officeId} officeId={officeId} />;
+      return <EcommerceCustomersView key={officeId} tenantId={tenantId} officeId={officeId} />;
     case "suppliers":
       return <EcommerceSuppliersView key={officeId} officeId={officeId} />;
     default:

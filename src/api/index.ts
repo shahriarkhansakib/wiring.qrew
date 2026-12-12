@@ -81,21 +81,24 @@ export {
   useUpdateCommerceVariant,
 } from "./hooks/commerce-products";
 export {
+  useArchiveCommerceCustomer,
+  useCommerceCustomer,
+  useCommerceCustomers,
+  useCreateCommerceCustomer,
+  useUpdateCommerceCustomer,
+} from "./hooks/commerce-customers";
+export {
   useAdjustEcommerceStock,
-  useArchiveEcommerceCustomer,
   useArchiveEcommerceProduct,
   useArchiveEcommerceSupplier,
-  useCreateEcommerceCustomer,
   useCreateEcommerceOrder,
   useCreateEcommerceProduct,
   useCreateEcommerceSupplier,
-  useEcommerceCustomers,
   useEcommerceOrders,
   useEcommerceProducts,
   useEcommerceReviews,
   useEcommerceStockMovements,
   useEcommerceSuppliers,
-  useUpdateEcommerceCustomer,
   useUpdateEcommerceOrderFields,
   useUpdateEcommerceOrderStatus,
   useUpdateEcommerceProduct,

@@ -2,14 +2,12 @@ import { describe, expect, it } from "vitest";
 import { api } from "@/api";
 import {
   ApiErrorSchema,
-  EcommerceCustomerDtoSchema,
   EcommerceOrderDtoSchema,
   EcommerceProductDtoSchema,
   EcommerceReviewDtoSchema,
   EcommerceSupplierDtoSchema,
   MAX_PRODUCT_IMAGE_BYTES,
   OFFICE_ERROR_CODES,
-  PaginatedEcommerceCustomersResponseSchema,
   PaginatedEcommerceOrdersResponseSchema,
   PaginatedEcommerceProductsResponseSchema,
   PaginatedEcommerceReviewsResponseSchema,
@@ -46,11 +44,6 @@ describe("Office E-commerce MSW contract", () => {
         await api.office.ecommerce.reviews.list(OFFICE_ID)
       );
       expect(reviews.items.length).toBeGreaterThan(0);
-
-      const customers = PaginatedEcommerceCustomersResponseSchema.parse(
-        await api.office.ecommerce.customers.list(OFFICE_ID)
-      );
-      expect(customers.items.length).toBeGreaterThan(0);
 
       const suppliers = PaginatedEcommerceSuppliersResponseSchema.parse(
         await api.office.ecommerce.suppliers.list(OFFICE_ID)
@@ -137,17 +130,6 @@ describe("Office E-commerce MSW contract", () => {
         await api.office.ecommerce.products.archive(OFFICE_ID, created.id, { archived: false })
       );
       expect(restored.lifecycleStatus).toBe("active");
-
-      const customer = EcommerceCustomerDtoSchema.parse(
-        await api.office.ecommerce.customers.create(OFFICE_ID, {
-          name: "Kamal Uddin",
-          email: "kamal@example.com",
-        })
-      );
-      const archivedCustomer = EcommerceCustomerDtoSchema.parse(
-        await api.office.ecommerce.customers.archive(OFFICE_ID, customer.id, { archived: true })
-      );
-      expect(archivedCustomer.lifecycleStatus).toBe("archived");
 
       const supplier = EcommerceSupplierDtoSchema.parse(
         await api.office.ecommerce.suppliers.create(OFFICE_ID, {
