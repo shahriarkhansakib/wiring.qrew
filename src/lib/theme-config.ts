@@ -389,10 +389,10 @@ export const QREW_DEFAULT_RULES: ThemeRule[] = [
     enabled: true,
   },
   {
-    id: "qrew-ws-ui-components",
-    label: "UI Components",
+    id: "qrew-ws-docs",
+    label: "Docs",
     matchType: "workspace",
-    pattern: "ui-components",
+    pattern: "docs",
     presetId: "qrew-office-teal",
     mode: "inherit",
     enabled: true,

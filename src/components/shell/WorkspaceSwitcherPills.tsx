@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Button, QrewIcon } from "@/components/ui";
 import {
-  WORKSPACE_SWITCHER_LINKS,
+  getWorkspaceSwitcherLinks,
   type WorkspaceSwitcherItem,
 } from "./workspace-switcher-links";
 
@@ -29,7 +29,7 @@ export function WorkspaceSwitcherPills<
   ariaLabel = "Workspaces",
   className = "",
 }: WorkspaceSwitcherPillsProps<TItem>) {
-  const pillItems = (items ?? WORKSPACE_SWITCHER_LINKS) as readonly TItem[];
+  const pillItems = (items ?? getWorkspaceSwitcherLinks()) as readonly TItem[];
 
   return (
     <div

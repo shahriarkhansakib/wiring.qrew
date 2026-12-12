@@ -10957,7 +10957,7 @@
                 "office-admin",
                 "department",
                 "member",
-                "ui-components"
+                "docs"
               ]
             }
           }
@@ -11079,7 +11079,7 @@
                 "office-admin",
                 "department",
                 "member",
-                "ui-components"
+                "docs"
               ]
             }
           }
@@ -11237,7 +11237,7 @@
                 "office-admin",
                 "department",
                 "member",
-                "ui-components"
+                "docs"
               ]
             }
           }
@@ -11361,7 +11361,7 @@
                 "office-admin",
                 "department",
                 "member",
-                "ui-components"
+                "docs"
               ]
             }
           }
@@ -11484,7 +11484,7 @@
                 "office-admin",
                 "department",
                 "member",
-                "ui-components"
+                "docs"
               ]
             }
           }
@@ -11633,7 +11633,7 @@
                 "office-admin",
                 "department",
                 "member",
-                "ui-components"
+                "docs"
               ]
             }
           }
@@ -11758,7 +11758,7 @@
                 "office-admin",
                 "department",
                 "member",
-                "ui-components"
+                "docs"
               ]
             }
           }
@@ -11906,7 +11906,7 @@
                 "office-admin",
                 "department",
                 "member",
-                "ui-components"
+                "docs"
               ]
             }
           }
@@ -12043,7 +12043,7 @@
                 "office-admin",
                 "department",
                 "member",
-                "ui-components"
+                "docs"
               ]
             }
           }
@@ -12205,7 +12205,7 @@
                 "office-admin",
                 "department",
                 "member",
-                "ui-components"
+                "docs"
               ]
             }
           }
@@ -12342,7 +12342,7 @@
                 "office-admin",
                 "department",
                 "member",
-                "ui-components"
+                "docs"
               ]
             }
           }
@@ -29848,7 +29848,7 @@
                   "office-admin",
                   "department",
                   "member",
-                  "ui-components"
+                  "docs"
                 ]
               },
               "workspaceTitle": {
@@ -29987,7 +29987,7 @@
                       "office-admin",
                       "department",
                       "member",
-                      "ui-components"
+                      "docs"
                     ]
                   },
                   "workspaceTitle": {

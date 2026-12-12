@@ -372,6 +372,7 @@ Rules the backend applies (the prototype implements them in `src/lib/slugs.ts`,
 
 The typed endpoint registry in [`registry/`](registry) maps every `/api/v1/*` route to its HTTP method, Zod 4 `params` / `query` / `body` / `response` schemas, status codes (`200` / `201` / `204` / error codes referencing `ApiErrorSchema`), `qrew1` vs `proposed` source tag, and permission key.
 
-- **Generate spec:** `pnpm spec:openapi` runs `scripts/generate-openapi.mjs` using Zod 4's native `z.toJSONSchema()` (`draft-2020-12`) and writes the deterministic OpenAPI `3.1.0` artifact to [`public/spec/openapi.json`](../../public/spec/openapi.json) (served at `/spec/openapi.json`).
+- **Generate spec:** `pnpm spec:openapi` runs `scripts/generate-openapi.mjs` using Zod 4's native `z.toJSONSchema()` (`draft-2020-12`) and writes the deterministic OpenAPI `3.1.0` artifact to [`public/spec/openapi.json`](../../public/spec/openapi.json) (served at `/spec/openapi.json` and mounted interactively via Scalar at `/docs/api-contracts`; gated to 404 when `NEXT_PUBLIC_API_MODE=http`).
 - **Drift check (run in CI):** `pnpm spec:openapi:check` fails if `public/spec/openapi.json` is missing or out of date with `src/contracts/`.
 - **Adding new endpoints:** Register new routes under `src/contracts/registry/` and run `pnpm spec:openapi` in the same PR. Do not hand-edit `public/spec/openapi.json`.
+- **Workspace enum note:** `ProfileWorkspaceSchema` (`proposed/profile.ts`) uses `"docs"` (replacing `"ui-components"`).

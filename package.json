@@ -26,6 +26,7 @@
     "schema:erd": "node scripts/build-schema-erd.mjs"
   },
   "dependencies": {
+    "@scalar/api-reference-react": "^0.9.104",
     "@tanstack/react-query": "5.108.4",
     "@xyflow/react": "13.0.3",
     "lucide-react": "1.78.0",

@@ -82,16 +82,16 @@ export const MOCK_DEMO_AUTH_ACCOUNTS: readonly MockDemoAuthAccount[] = [
     ),
   },
   {
-    id: "ui-components",
-    label: "UI Component",
-    title: "UI Component",
-    indicatorClass: "ui-components",
+    id: "docs",
+    label: "Docs",
+    title: "Engineering Docs",
+    indicatorClass: "docs",
     name: "Sakib",
     email: "ui.demo@qrew.io",
     password: "UiShowcase#2026",
-    roleLabel: "UI Components",
+    roleLabel: "Engineering Docs",
     platformRole: "Platform User",
-    redirectPath: routes.uiComponents("design-system"),
+    redirectPath: routes.docs("ui-components/design-system"),
   },
 ];
 

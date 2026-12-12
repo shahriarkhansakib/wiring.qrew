@@ -30,20 +30,43 @@ describe("App Router paths & legacy hash mapping", () => {
       view: "members",
     });
 
-    expect(parseRouteFromPathname("/ui-components")).toMatchObject({
-      workspace: "ui-components",
-      view: "design-system",
+    expect(parseRouteFromPathname("/docs")).toMatchObject({
+      workspace: "docs",
+      view: "ui-components/design-system",
     });
 
-    expect(parseRouteFromPathname("/ui-components/design-system")).toMatchObject({
-      workspace: "ui-components",
-      view: "design-system",
+    expect(parseRouteFromPathname("/docs/ui-components/design-system")).toMatchObject({
+      workspace: "docs",
+      view: "ui-components/design-system",
+    });
+
+    expect(parseRouteFromPathname("/docs/api-contracts")).toMatchObject({
+      workspace: "docs",
+      view: "api-contracts",
+    });
+
+    expect(parseRouteFromPathname("/docs/database-schema")).toMatchObject({
+      workspace: "docs",
+      view: "database-schema",
+    });
+
+    expect(parseRouteFromPathname("/ui-components")).toMatchObject({
+      workspace: "docs",
+      view: "ui-components/design-system",
+    });
+
+    expect(parseRouteFromPathname("/ui-components/table")).toMatchObject({
+      workspace: "docs",
+      view: "ui-components/table",
     });
   });
 
   it("maps legacy hash URLs to idiomatic App Router routes", () => {
     expect(mapHashToPath("#landing")).toBe(routes.landing());
-    expect(mapHashToPath("#ui-components")).toBe(routes.uiComponents("design-system"));
+    expect(mapHashToPath("#docs")).toBe(routes.docs("ui-components/design-system"));
+    expect(mapHashToPath("#docs/api-contracts")).toBe(routes.docs("api-contracts"));
+    expect(mapHashToPath("#ui-components")).toBe(routes.docs("ui-components/design-system"));
+    expect(mapHashToPath("#ui-components/table")).toBe(routes.docs("ui-components/table"));
     expect(mapHashToPath("#platform/tenants")).toBe(routes.platform("tenants"));
     expect(mapHashToPath("#permission-catalog")).toBe(
       routes.superAdmin("permission-catalog")
@@ -130,5 +153,18 @@ describe("App Router paths & legacy hash mapping", () => {
     expect(getWorkspacePageTitle("office-config", "customers-config")).toBe("Customers Config");
     expect(getWorkspacePageTitle("office-config", "inventory-config")).toBe("Inventory Config");
     expect(getWorkspacePageTitle("office-config", "staffs-config")).toBe("Staffs Config");
+  });
+
+  it("builds the unified /docs sidebar with Design System, DataTable, API Contracts, and Database Schema", () => {
+    const store = new DataStore();
+    const docsCtx = buildWorkspaceContext(store, "docs", "api-contracts", {});
+    const sidebar = getSidebarConfig(docsCtx);
+    expect(sidebar.brandBadge).toBe("Docs");
+    expect(sidebar.items.map((item) => ({ label: item.label, href: item.href, active: item.active }))).toEqual([
+      { label: "Design System", href: "/docs/ui-components/design-system", active: false },
+      { label: "DataTable", href: "/docs/ui-components/table", active: false },
+      { label: "API Contracts", href: "/docs/api-contracts", active: true },
+      { label: "Database Schema", href: "/docs/database-schema", active: false },
+    ]);
   });
 });

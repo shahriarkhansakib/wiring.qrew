@@ -233,8 +233,8 @@ function resolveNavigationTarget(
       backHref: routes.officeConfig(ctx.tenantSlug, ctx.officeSlug, "overview"),
     };
   }
-  if (ws === "ui-components") {
-    return { workspaceTitle: "UI Components", backHref: routes.uiComponents("design-system") };
+  if (ws === "docs") {
+    return { workspaceTitle: "Docs", backHref: routes.docs("ui-components/design-system") };
   }
   if (ws === "department") {
     return { workspaceTitle: "Department", backHref: routes.department(ctx.deptId, "overview") };

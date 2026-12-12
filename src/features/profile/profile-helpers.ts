@@ -83,7 +83,7 @@ const VALID_WORKSPACES = new Set<ProfileWorkspace>([
   "office-admin",
   "department",
   "member",
-  "ui-components",
+  "docs",
 ]);
 
 export function resolveProfileTab(tabParam?: string | null): ProfileTabId {

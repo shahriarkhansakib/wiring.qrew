@@ -11,7 +11,7 @@ export type WorkspaceId =
   | "office-admin"
   | "department"
   | "member"
-  | "ui-components";
+  | "docs";
 
 export type ThemeMode = "light" | "dark" | "system";
 export type DensityMode = "comfortable" | "compact";

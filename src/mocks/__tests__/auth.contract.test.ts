@@ -28,7 +28,7 @@ describe("Auth contracts (/api/v1/auth/*)", () => {
       const presets = await api.auth.getDemoPresets();
       const accountDemo = presets.find((p) => p.id === "qrew-account")!;
       const platformDemo = presets.find((p) => p.id === "platform")!;
-      const uiDemo = presets.find((p) => p.id === "ui-components")!;
+      const uiDemo = presets.find((p) => p.id === "docs")!;
 
       const res1 = await rawRequest("/auth/sign-in", {
         method: "POST",
@@ -50,7 +50,7 @@ describe("Auth contracts (/api/v1/auth/*)", () => {
         email: uiDemo.email,
         password: uiDemo.password,
       });
-      expect(session3.defaultRedirectPath).toBe("/ui-components/design-system");
+      expect(session3.defaultRedirectPath).toBe("/docs/ui-components/design-system");
     });
 
     it("registers a new user via POST /api/v1/auth/sign-up and lets them sign in afterwards", async () => {

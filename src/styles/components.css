@@ -1713,14 +1713,14 @@ html[data-mode="dark"] .ws-tab-indicator.tenant {
 .ws-tab-indicator.office,
 .ws-tab-indicator.department,
 .ws-tab-indicator.member,
-.ws-tab-indicator.ui-components {
+.ws-tab-indicator.docs {
   background-color: var(--brand-teal);
 }
 
 html[data-mode="dark"] .ws-tab-indicator.office,
 html[data-mode="dark"] .ws-tab-indicator.department,
 html[data-mode="dark"] .ws-tab-indicator.member,
-html[data-mode="dark"] .ws-tab-indicator.ui-components {
+html[data-mode="dark"] .ws-tab-indicator.docs {
   background-color: color-mix(in oklab, var(--brand-teal) 60%, var(--text-on-accent));
 }
 

@@ -209,10 +209,10 @@ export function getPanelUserInfo(
       avatar: "J",
       avatarBg: "var(--accent-default)",
     };
-  } else if (workspace === "ui-components") {
+  } else if (workspace === "docs") {
     defaultInfo = {
       name: "Sakib",
-      role: "UI Designer",
+      role: "Engineering Docs",
       email: "sakib@qrew.io",
       address: "Gulshan-2, Dhaka",
       avatar: "S",
@@ -278,8 +278,8 @@ export function getDomainBadge(
       domainText = `${officeDomain}/office-admin/setting/${activeTab}`;
     } else if (workspace === "office-config") {
       domainText = `app.qrew.com/office-config/setting/${activeTab}`;
-    } else if (workspace === "ui-components") {
-      domainText = `app.qrew.com/ui-components/setting/${activeTab}`;
+    } else if (workspace === "docs") {
+      domainText = `app.qrew.com/docs/setting/${activeTab}`;
     } else if (workspace === "department") {
       domainText = `${officeDomain}/department/setting/${activeTab}`;
     } else if (workspace === "member") {
@@ -307,9 +307,9 @@ export function getDomainBadge(
   } else if (workspace === "office-config") {
     const subPath = view ? `/${view}` : "";
     badgePath = `app.qrew.com/office-config${subPath}`;
-  } else if (workspace === "ui-components") {
+  } else if (workspace === "docs") {
     const subPath = view ? `/${view}` : "";
-    badgePath = `app.qrew.com/ui-components${subPath}`;
+    badgePath = `app.qrew.com/docs${subPath}`;
   } else if (workspace === "office") {
     const subPath = view && view !== "dashboard" && view !== "overview" ? `/${view}` : "";
     badgePath = `${officeDomain}${subPath}`;
@@ -988,8 +988,7 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
     };
   }
 
-  if (workspace === "ui-components") {
-    const activeView = view === "table" ? "table" : "design-system";
+  if (workspace === "docs") {
     return {
       brandHome: "platform",
       brandHref: routes.landing(),
@@ -997,25 +996,38 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
       logoText: "Q",
       logoBg: "transparent",
       brandName: "Qrew",
-      brandBadge: "UI Components",
+      brandBadge: "Docs",
       brandTitle: "Go to Platform Landing Page (qrew.com)",
       picker: null,
       items: [
         {
           label: "Design System",
-          href: routes.uiComponents("design-system"),
+          href: routes.docs("ui-components/design-system"),
           icon: "overview",
-          active: activeView === "design-system",
+          active: view === "ui-components/design-system" || view === "design-system",
         },
         {
-          label: "Table",
-          href: routes.uiComponents("table"),
+          label: "DataTable",
+          href: routes.docs("ui-components/table"),
           icon: "table",
-          active: activeView === "table",
+          active: view === "ui-components/table" || view === "table",
+        },
+        {
+          label: "API Contracts",
+          href: routes.docs("api-contracts"),
+          icon: "file",
+          active: view === "api-contracts",
+          dividerBefore: true,
+        },
+        {
+          label: "Database Schema",
+          href: routes.docs("database-schema"),
+          icon: "layers",
+          active: view === "database-schema",
         },
       ],
       footerAction: null,
-      backHref: routes.uiComponents("design-system"),
+      backHref: routes.docs("ui-components/design-system"),
     };
   }
 

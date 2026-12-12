@@ -197,8 +197,8 @@ export const routes = {
     `/department/${encodeURIComponent(deptId)}/${encodeURIComponent(view)}`,
   member: (userId: string = DEFAULT_CONTEXT_IDS.memberId, view: string = "overview") =>
     `/member/${encodeURIComponent(userId)}/${encodeURIComponent(view)}`,
-  uiComponents: (view: string = "design-system") =>
-    `/ui-components/${encodeURIComponent(view)}`,
+  docs: (view: string = "ui-components/design-system") =>
+    `/docs/${view.split("/").map(encodeURIComponent).join("/")}`,
   profile: (tab?: string, ws?: string, context?: ProfileRouteContext) => {
     const params = new URLSearchParams();
     if (tab) params.set("tab", tab);
@@ -397,11 +397,26 @@ export function parseRouteFromPathname(
     };
   }
 
+  if (root === "docs") {
+    const rawSubPath = segments.slice(1).join("/") || "ui-components/design-system";
+    const normalizedView =
+      rawSubPath === "ui-components" || rawSubPath === "ui-components/overview"
+        ? "ui-components/design-system"
+        : rawSubPath;
+    return {
+      workspace: "docs",
+      view: normalizedView,
+      isLanding: false,
+      isProfile: false,
+    };
+  }
+
   if (root === "ui-components" || root === "ui-component") {
     const rawView = segments[1] || "design-system";
+    const normalized = rawView === "overview" ? "design-system" : rawView;
     return {
-      workspace: "ui-components",
-      view: rawView === "overview" ? "design-system" : rawView,
+      workspace: "docs",
+      view: `ui-components/${normalized}`,
       isLanding: false,
       isProfile: false,
     };
@@ -501,6 +516,17 @@ export function mapHashToPath(
     return routes.officeConfig(tenantSlug, officeSlug, view);
   }
 
+  if (pathPart === "docs" || pathPart.startsWith("docs/")) {
+    const rawView = pathPart.startsWith("docs/")
+      ? pathPart.replace("docs/", "") || "ui-components/design-system"
+      : "ui-components/design-system";
+    const view =
+      rawView === "ui-components" || rawView === "ui-components/overview"
+        ? "ui-components/design-system"
+        : rawView;
+    return routes.docs(view);
+  }
+
   if (
     pathPart === "ui-components" ||
     pathPart.startsWith("ui-components/") ||
@@ -516,7 +542,7 @@ export function mapHashToPath(
     if (view === "overview") {
       view = "design-system";
     }
-    return routes.uiComponents(view);
+    return routes.docs(`ui-components/${view}`);
   }
 
   if (pathPart === "department" || pathPart.startsWith("department/")) {
