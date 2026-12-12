@@ -82,7 +82,11 @@ async function readJson(response: Response): Promise<unknown> {
   return JSON.parse(text) as unknown;
 }
 
-function parseErrorPayload(status: number, payload: unknown): ApiError {
+function parseErrorPayload(
+  status: number,
+  payload: unknown,
+  allowFlatError: boolean
+): ApiError {
   const envelope = ApiErrorSchema.safeParse(payload);
   if (envelope.success) {
     return new ApiError({
@@ -93,8 +97,8 @@ function parseErrorPayload(status: number, payload: unknown): ApiError {
       requestId: envelope.data.error.requestId,
     });
   }
-  // Better Auth returns flat `{ code?: string, message?: string }` error payloads.
-  if (payload && typeof payload === "object") {
+  // Better Auth (`/api/auth/*`) returns flat `{ code?: string, message?: string }` error payloads.
+  if (allowFlatError && payload && typeof payload === "object") {
     const record = payload as Record<string, unknown>;
     const message = typeof record.message === "string" && record.message.trim() ? record.message : null;
     const code = typeof record.code === "string" && record.code.trim() ? record.code : null;
@@ -117,7 +121,8 @@ function parseErrorPayload(status: number, payload: unknown): ApiError {
 async function performFetch<TSchema extends z.ZodType | null>(
   baseUrl: string,
   path: string,
-  request: ApiRequest<TSchema>
+  request: ApiRequest<TSchema>,
+  allowFlatError: boolean
 ): Promise<ApiResult<TSchema>> {
   const { method = "GET", query, body, schema, signal } = request;
 
@@ -173,7 +178,7 @@ async function performFetch<TSchema extends z.ZodType | null>(
   }
 
   if (!response.ok) {
-    const error = parseErrorPayload(response.status, payload);
+    const error = parseErrorPayload(response.status, payload, allowFlatError);
     if (response.status === 401) {
       notifyUnauthorized(error);
     } else if (response.status === 403) {
@@ -211,7 +216,7 @@ export function apiFetch<TSchema extends z.ZodType | null>(
   path: string,
   request: ApiRequest<TSchema>
 ): Promise<ApiResult<TSchema>> {
-  return performFetch(getApiBaseUrl(), path, request);
+  return performFetch(getApiBaseUrl(), path, request, false);
 }
 
 /**
@@ -222,7 +227,7 @@ export function authFetch<TSchema extends z.ZodType | null>(
   path: string,
   request: ApiRequest<TSchema>
 ): Promise<ApiResult<TSchema>> {
-  return performFetch(getAuthBaseUrl(), path, request);
+  return performFetch(getAuthBaseUrl(), path, request, true);
 }
 
 /** Uploads binary bytes directly to a presigned URL (keeps all `fetch` calls inside client.ts). */
