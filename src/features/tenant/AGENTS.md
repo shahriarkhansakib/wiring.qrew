@@ -25,17 +25,19 @@ Migrated to `src/api` hooks and MSW mocks (`src/contracts/proposed/tenant-worksp
 - **Offices endpoints:** `GET /api/v1/tenants/{tenantId}/offices`, `POST /api/v1/tenants/{tenantId}/offices`, `PATCH /api/v1/tenants/{tenantId}/offices/{officeId}`, `DELETE /api/v1/tenants/{tenantId}/offices/{officeId}`.
   - **Rules:**
     - `POST` requires trimmed `name` (1–160 chars), optional `slug` (`SlugSchema`), and optional `location` (max 200 chars); unknown fields are rejected (`.strict()`, `422 VALIDATION_ERROR`).
-    - Creating an office under a suspended tenant returns `409 TENANT_ARCHIVED`.
+    - Creating, updating, or deleting an office under a suspended tenant returns `409 TENANT_ARCHIVED`.
     - Office `slug` must be unique within the tenant (case-insensitive); user-supplied clashes return `409 OFFICE_SLUG_CONFLICT` (`details[].field = "slug"`), while omitted slugs auto-generate a unique slug within the tenant.
     - `PATCH` requires at least one of `name`, `location`, or `lifecycleStatus` (`"active"` | `"suspended"` | `"archived"`) and validates that `officeId` belongs to `tenantId` (`404 OFFICE_NOT_FOUND` on unknown or cross-tenant office ids).
-    - `DELETE` verifies `officeId` belongs to `tenantId`, revokes all `officeStaff` rows for that office, and deletes the office (`204`).
+    - `DELETE` verifies `officeId` belongs to `tenantId`, requires `lifecycleStatus === "archived"` (`409 OFFICE_NOT_ARCHIVED` otherwise), revokes all `officeStaff` rows for that office, and deletes the office (`204`).
     - One currency per office is governed separately in `GET`/`PATCH /api/v1/offices/{officeId}/settings` (`src/contracts/proposed/office-settings.ts`).
     - Who may create/edit/delete offices: not enforced in mock mode (`#3`).
-- **Members endpoints:** `GET /api/v1/tenants/{tenantId}/members` (`TenantMembersDirectoryDto` with `members`, `assignableRoles`, `candidateUsers`), `POST /api/v1/tenants/{tenantId}/members`, `PATCH /api/v1/tenants/{tenantId}/members/{userId}`, `DELETE /api/v1/tenants/{tenantId}/members/{userId}`.
+- **Members endpoints:** `GET /api/v1/tenants/{tenantId}/members` (`TenantMembersDirectoryDto` with `members`, `assignableRoles`, and optional mock-only `candidateUsers` — never returned by `qrew1`, which invites by `email`), `POST /api/v1/tenants/{tenantId}/members`, `PATCH /api/v1/tenants/{tenantId}/members/{userId}`, `DELETE /api/v1/tenants/{tenantId}/members/{userId}`.
   - **Rules:**
+    - Adding, updating, or removing members under a suspended tenant returns `409 TENANT_ARCHIVED`.
     - `POST` requires either `userId` (UUIDv7) or `email` (valid email format), optional `name`, and required `tenantRole` (`.strict()`, `422 VALIDATION_ERROR`). Unknown `userId` returns `404 USER_NOT_FOUND`.
     - Both `POST` and `PATCH` validate `tenantRole` against the tenant's assignable roles (`Tenant Member`, `Tenant Manager`, `Tenant Admin`, and custom tenant studio roles); unknown roles return `422 VALIDATION_ERROR` (`details[].field = "tenantRole"`).
     - Duplicate membership in the same tenant returns `409 MEMBER_ALREADY_EXISTS`.
+    - **Last Tenant Admin guard:** `PATCH` (demoting from `Tenant Admin`) and `DELETE` return `409 LAST_TENANT_ADMIN` if the operation would leave `0` active `Tenant Admin` memberships.
     - **Platform Owner separation:** A user with `platformRole === "Platform Owner"` cannot be assigned the `"Tenant Admin"` role on add or update (`409 PLATFORM_OWNER_RESTRICTED`, `details[].field = "tenantRole"`).
     - `DELETE` removes the `tenantMembers` row and cascades removal to all `officeStaff` assignments in child offices of that tenant (`204`).
     - Who may manage tenant members: not enforced in mock mode (`#3`).

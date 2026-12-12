@@ -41,6 +41,17 @@ function buildAssignableRoles(db: DataStore, tenantId: string): TenantAssignable
   });
 }
 
+function isActiveTenantAdmin(member: { tenantRole: string; status?: string | null }): boolean {
+  return (
+    member.tenantRole.trim().toLowerCase() === "tenant admin" &&
+    (member.status ?? "Active").trim().toLowerCase() === "active"
+  );
+}
+
+function countActiveTenantAdmins(db: DataStore, tenantId: string): number {
+  return db.getTenantMembers(tenantId).filter(isActiveTenantAdmin).length;
+}
+
 /**
  * Tenant Members (`GET/POST /tenants/{tenantId}/members`, `PATCH/DELETE /tenants/{tenantId}/members/{userId}`).
  * Permissions are documented in `src/contracts/registry/tenant.ts` and not enforced in mock mode (#3).
@@ -87,6 +98,14 @@ export const tenantMemberHandlers = [
     const tenant = db.getTenantById(parsedId.value);
     if (!tenant) {
       return errorResponse(404, CODES.tenantNotFound, "Tenant not found");
+    }
+
+    if (tenant.status.toLowerCase() === "suspended") {
+      return errorResponse(
+        409,
+        CODES.tenantArchived,
+        "Suspended tenants cannot add or invite new members."
+      );
     }
 
     const json = await parseJsonBody(request);
@@ -157,6 +176,14 @@ export const tenantMemberHandlers = [
       return errorResponse(404, CODES.tenantNotFound, "Tenant not found");
     }
 
+    if (tenant.status.toLowerCase() === "suspended") {
+      return errorResponse(
+        409,
+        CODES.tenantArchived,
+        "Suspended tenants cannot modify member roles."
+      );
+    }
+
     const existingMember = db
       .getTenantMembers(tenant.id)
       .find((m) => m.userId === parsedUser.value);
@@ -180,6 +207,19 @@ export const tenantMemberHandlers = [
         CODES.validationError,
         `Unknown tenant role "${parsedBody.data.tenantRole}"`,
         [{ field: "tenantRole", message: "Select a valid assignable tenant role" }]
+      );
+    }
+
+    if (
+      isActiveTenantAdmin(existingMember) &&
+      matchedRole.name.toLowerCase() !== "tenant admin" &&
+      countActiveTenantAdmins(db, tenant.id) <= 1
+    ) {
+      return errorResponse(
+        409,
+        CODES.lastTenantAdmin,
+        "Cannot demote the last active Tenant Admin. Assign another Tenant Admin first.",
+        [{ field: "tenantRole", message: "At least one active Tenant Admin is required." }]
       );
     }
 
@@ -214,11 +254,27 @@ export const tenantMemberHandlers = [
       return errorResponse(404, CODES.tenantNotFound, "Tenant not found");
     }
 
+    if (tenant.status.toLowerCase() === "suspended") {
+      return errorResponse(
+        409,
+        CODES.tenantArchived,
+        "Suspended tenants cannot remove members."
+      );
+    }
+
     const existingMember = db
       .getTenantMembers(tenant.id)
       .find((m) => m.userId === parsedUser.value);
     if (!existingMember) {
       return errorResponse(404, CODES.memberNotFound, "Tenant membership not found");
+    }
+
+    if (isActiveTenantAdmin(existingMember) && countActiveTenantAdmins(db, tenant.id) <= 1) {
+      return errorResponse(
+        409,
+        CODES.lastTenantAdmin,
+        "Cannot remove the last active Tenant Admin. Assign another Tenant Admin first."
+      );
     }
 
     db.removeTenantMember(tenant.id, parsedUser.value);

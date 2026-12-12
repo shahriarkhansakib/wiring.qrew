@@ -4,6 +4,7 @@
 import { z } from "zod";
 import { UuidV7Schema } from "../qrew1/common";
 import { OfficeDtoSchema, SlugSchema, TenantDtoSchema } from "../qrew1/tenancy";
+import { IsoDateTimeSchema } from "./office-common";
 import { OfficeLifecycleStatusSchema, TenantLifecycleStatusSchema } from "./platform-tenants";
 
 export const TENANT_WORKSPACE_ERROR_CODES = {
@@ -12,10 +13,12 @@ export const TENANT_WORKSPACE_ERROR_CODES = {
   tenantNotFound: "TENANT_NOT_FOUND",
   tenantArchived: "TENANT_ARCHIVED",
   officeNotFound: "OFFICE_NOT_FOUND",
+  officeNotArchived: "OFFICE_NOT_ARCHIVED",
   officeSlugConflict: "OFFICE_SLUG_CONFLICT",
   userNotFound: "USER_NOT_FOUND",
   memberNotFound: "MEMBER_NOT_FOUND",
   memberAlreadyExists: "MEMBER_ALREADY_EXISTS",
+  lastTenantAdmin: "LAST_TENANT_ADMIN",
   platformOwnerRestricted: "PLATFORM_OWNER_RESTRICTED",
 } as const;
 
@@ -77,7 +80,7 @@ export const TenantMemberDtoSchema = z.object({
   userId: UuidV7Schema,
   tenantRole: z.string(),
   status: TenantMemberStatusSchema,
-  joinedAt: z.string(),
+  joinedAt: IsoDateTimeSchema,
   user: TenantMemberUserDtoSchema,
 });
 
@@ -104,7 +107,16 @@ export type TenantCandidateUserDto = z.infer<typeof TenantCandidateUserDtoSchema
 export const TenantMembersDirectoryDtoSchema = z.object({
   members: z.array(TenantMemberDtoSchema),
   assignableRoles: z.array(TenantAssignableRoleDtoSchema),
-  candidateUsers: z.array(TenantCandidateUserDtoSchema),
+  /**
+   * Mock-only convenience list for the browser prototype. Never returned by `qrew1`
+   * (to prevent cross-tenant platform user enumeration); `qrew1` invites new members by `email`.
+   */
+  candidateUsers: z
+    .array(TenantCandidateUserDtoSchema)
+    .optional()
+    .describe(
+      "Mock-only prototype field; never returned by qrew1 (invite new members by email)."
+    ),
 });
 
 export type TenantMembersDirectoryDto = z.infer<typeof TenantMembersDirectoryDtoSchema>;
