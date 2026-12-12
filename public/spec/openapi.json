@@ -520,7 +520,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "member:activities:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.workspace.activity.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "userId",
@@ -594,7 +594,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "member:tasks:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.workspace.task.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "userId",
@@ -666,7 +666,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "member:tasks:create (not enforced yet, #3)",
+        "x-qrew-permission": "office.workspace.task.create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "userId",
@@ -778,7 +778,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "member:tasks:update (not enforced yet, #3)",
+        "x-qrew-permission": "office.workspace.task.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "userId",
@@ -899,7 +899,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "member:workspace:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.workspace.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "userId",
@@ -973,7 +973,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:clients:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.crm.contact.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -1088,7 +1088,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:clients:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.crm.contact.create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -1185,7 +1185,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:clients:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.crm.contact.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -1305,7 +1305,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:clients:archive (not enforced yet, #3)",
+        "x-qrew-permission": "office.crm.contact.archive (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -1412,7 +1412,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:settings:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.settings.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -1486,7 +1486,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:settings:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.settings.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -1583,7 +1583,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:settings:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.settings.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -1695,7 +1695,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:settings:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.settings.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -1769,7 +1769,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:settings:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.settings.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -1882,7 +1882,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:settings:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.settings.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -1992,7 +1992,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:settings:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.settings.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -2066,7 +2066,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:ecommerce:customers:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.crm.contact.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -2181,7 +2181,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:ecommerce:customers:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.crm.contact.create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -2291,7 +2291,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:ecommerce:customers:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.crm.contact.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -2412,7 +2412,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:ecommerce:customers:archive (not enforced yet, #3)",
+        "x-qrew-permission": "office.crm.contact.archive (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -2519,7 +2519,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:ecommerce:products:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.commerce.product.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -2616,7 +2616,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:ecommerce:products:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.commerce.product.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -2704,7 +2704,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:ecommerce:products:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.commerce.product.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -2789,7 +2789,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:ecommerce:orders:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.commerce.order.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -2907,7 +2907,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:ecommerce:orders:create (not enforced yet, #3)",
+        "x-qrew-permission": "office.commerce.order.create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -3019,7 +3019,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:ecommerce:orders:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.commerce.order.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -3126,7 +3126,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:ecommerce:orders:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.commerce.order.update / office.commerce.order.cancel (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -3248,7 +3248,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:ecommerce:products:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.commerce.product.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -3385,7 +3385,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:ecommerce:products:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.commerce.product.create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -3496,7 +3496,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:ecommerce:products:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.commerce.product.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -3618,7 +3618,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:ecommerce:products:archive (not enforced yet, #3)",
+        "x-qrew-permission": "office.commerce.product.archive (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -3725,7 +3725,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:ecommerce:inventory:adjust (not enforced yet, #3)",
+        "x-qrew-permission": "office.commerce.stock.adjust (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -3847,7 +3847,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:ecommerce:products:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.commerce.product.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -3952,7 +3952,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:ecommerce:reviews:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.commerce.review.moderate (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -4059,7 +4059,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:ecommerce:inventory:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.commerce.stock.read_movements (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -4173,7 +4173,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:ecommerce:suppliers:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.commerce.supplier.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -4300,7 +4300,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:ecommerce:suppliers:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.commerce.supplier.create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -4410,7 +4410,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:ecommerce:suppliers:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.commerce.supplier.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -4531,7 +4531,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:ecommerce:suppliers:archive (not enforced yet, #3)",
+        "x-qrew-permission": "office.commerce.supplier.archive (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -4638,7 +4638,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:expenses:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.finance.expense.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -4771,7 +4771,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:expenses:create (not enforced yet, #3)",
+        "x-qrew-permission": "office.finance.expense.create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -4870,7 +4870,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:expenses:archive (not enforced yet, #3)",
+        "x-qrew-permission": "office.finance.expense.void (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -4978,7 +4978,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:files:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.ops.file.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -5112,7 +5112,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:files:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.ops.file.create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -5210,7 +5210,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:files:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.ops.file.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -5292,7 +5292,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:files:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.ops.file.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -5413,7 +5413,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:files:archive (not enforced yet, #3)",
+        "x-qrew-permission": "office.ops.file.archive (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -5520,7 +5520,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:files:manage / office:files:stage:advance (not enforced yet, #3)",
+        "x-qrew-permission": "office.ops.file.update / office.ops.file.advance_stage (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -5641,7 +5641,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:invoice-templates:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.finance.invoice_template.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -6116,7 +6116,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:invoice-templates:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.finance.invoice_template.create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -6226,7 +6226,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:invoice-templates:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.finance.invoice_template.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -6300,7 +6300,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:invoice-templates:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.finance.invoice_template.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -6419,7 +6419,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:invoice-templates:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.finance.invoice_template.delete (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -6509,7 +6509,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:invoice-templates:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.finance.invoice_template.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -6616,7 +6616,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:invoice-templates:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.finance.invoice_template.create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -6700,7 +6700,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:invoice-templates:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.finance.invoice_template.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -6797,7 +6797,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:requisitions:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.finance.requisition.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -6914,7 +6914,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:requisitions:create (not enforced yet, #3)",
+        "x-qrew-permission": "office.finance.requisition.create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -7012,7 +7012,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:requisitions:update-amount (not enforced yet, #3)",
+        "x-qrew-permission": "office.finance.requisition.update_amount (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -7132,7 +7132,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:requisitions:approve / office:requisitions:reject / office:requisitions:disburse (not enforced yet, #3)",
+        "x-qrew-permission": "office.finance.requisition.approve / office.finance.requisition.reject / office.finance.requisition.disburse (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -7253,7 +7253,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:roles:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.role.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -7325,7 +7325,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:roles:create (not enforced yet, #3)",
+        "x-qrew-permission": "office.role.create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -7423,7 +7423,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:staff:create (not enforced yet, #3)",
+        "x-qrew-permission": "office.member.add (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -7536,7 +7536,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:staff:edit_role (not enforced yet, #3)",
+        "x-qrew-permission": "office.member.assign_role (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -7643,7 +7643,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:staff:revoke (not enforced yet, #3)",
+        "x-qrew-permission": "office.member.remove (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -7720,7 +7720,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:roles:edit (not enforced yet, #3)",
+        "x-qrew-permission": "office.role.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -7839,7 +7839,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:roles:delete (not enforced yet, #3)",
+        "x-qrew-permission": "office.role.delete (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -7930,7 +7930,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:roles:create (not enforced yet, #3)",
+        "x-qrew-permission": "office.role.create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -8014,7 +8014,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:roles:edit (not enforced yet, #3)",
+        "x-qrew-permission": "office.role.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -8111,7 +8111,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:settings:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.settings.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -8183,7 +8183,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:settings:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.settings.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -8293,7 +8293,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:staffs:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.member.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -8420,7 +8420,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:staffs:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.member.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -8527,7 +8527,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:wallets:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.finance.wallet.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -8644,7 +8644,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:wallets:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.finance.wallet.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -8771,7 +8771,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:workflows:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.automation.workflow.create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -8869,7 +8869,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:workflows:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.automation.workflow.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -8974,7 +8974,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:workflows:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.automation.workflow.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -9064,7 +9064,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:workflows:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.automation.workflow.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -9136,7 +9136,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:workflows:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.automation.workflow.create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -9234,7 +9234,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:workflows:read (not enforced yet, #3)",
+        "x-qrew-permission": "office.automation.workflow.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -9316,7 +9316,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:workflows:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.automation.workflow.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -9422,7 +9422,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:workflows:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.automation.workflow.delete_draft (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -9499,7 +9499,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:workflows:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.automation.workflow.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -9606,7 +9606,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office:workflows:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office.automation.workflow.activate (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -9681,81 +9681,74 @@
         }
       }
     },
-    "/api/v1/permission-catalog": {
+    "/api/v1/permissions": {
       "get": {
-        "operationId": "getPermissionCatalog",
-        "summary": "Get the canonical shared permission catalog",
+        "operationId": "listPermissions",
+        "summary": "List active Qrew permission catalog entries",
         "tags": [
           "permission-catalog",
-          "proposed"
+          "qrew1"
         ],
-        "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:permissions:read or role-studio read (not enforced yet, #3)",
-        "parameters": [
-          {
-            "name": "scope",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "platform",
-                "tenant",
-                "office"
-              ]
-            }
-          },
-          {
-            "name": "search",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "maxLength": 120
-            }
-          },
-          {
-            "name": "type",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "read",
-                "write",
-                "danger"
-              ]
-            }
-          }
-        ],
+        "x-qrew-source": "qrew1",
+        "x-qrew-permission": "authenticated session",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PermissionCatalogDto"
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                      },
+                      "catalogCode": {
+                        "type": "string"
+                      },
+                      "key": {
+                        "type": "string"
+                      },
+                      "scopeType": {
+                        "type": "string",
+                        "enum": [
+                          "platform",
+                          "tenant",
+                          "office",
+                          "shared"
+                        ]
+                      },
+                      "moduleKey": {
+                        "type": "string"
+                      },
+                      "description": {
+                        "type": "string"
+                      },
+                      "isActive": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "catalogCode",
+                      "key",
+                      "scopeType",
+                      "moduleKey",
+                      "description",
+                      "isActive"
+                    ],
+                    "additionalProperties": false
+                  }
                 }
               }
             }
           },
-          "403": {
-            "description": "Forbidden (FORBIDDEN)",
+          "401": {
+            "description": "Unauthorized (UNAUTHORIZED)",
             "x-qrew-error-codes": [
-              "FORBIDDEN"
-            ],
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity (VALIDATION_ERROR)",
-            "x-qrew-error-codes": [
-              "VALIDATION_ERROR"
+              "UNAUTHORIZED"
             ],
             "content": {
               "application/json": {
@@ -9777,7 +9770,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:plans:read (not enforced yet, #3)",
+        "x-qrew-permission": "platform.plan.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "page",
@@ -9849,7 +9842,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:plans:manage (not enforced yet, #3)",
+        "x-qrew-permission": "platform.plan.create (not enforced yet, #3)",
         "requestBody": {
           "required": true,
           "content": {
@@ -9935,7 +9928,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:plans:manage (not enforced yet, #3)",
+        "x-qrew-permission": "platform.plan.update (not enforced yet, #3)",
         "responses": {
           "200": {
             "description": "OK",
@@ -9972,7 +9965,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:plans:read (not enforced yet, #3)",
+        "x-qrew-permission": "platform.plan.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "planId",
@@ -10044,7 +10037,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:plans:manage (not enforced yet, #3)",
+        "x-qrew-permission": "platform.plan.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "planId",
@@ -10153,7 +10146,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:plans:manage (not enforced yet, #3)",
+        "x-qrew-permission": "platform.plan.retire (not enforced yet, #3)",
         "parameters": [
           {
             "name": "planId",
@@ -10243,7 +10236,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:plans:read (not enforced yet, #3)",
+        "x-qrew-permission": "platform.plan.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "planId",
@@ -12459,7 +12452,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:access:read (not enforced yet, #3)",
+        "x-qrew-permission": "platform.member.read (not enforced yet, #3)",
         "responses": {
           "200": {
             "description": "OK",
@@ -12496,7 +12489,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:settings:read (not enforced yet, #3)",
+        "x-qrew-permission": "platform.setting.read (not enforced yet, #3)",
         "responses": {
           "200": {
             "description": "OK",
@@ -12531,7 +12524,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:settings:manage (not enforced yet, #3)",
+        "x-qrew-permission": "platform.setting.update (not enforced yet, #3)",
         "requestBody": {
           "required": true,
           "content": {
@@ -12617,7 +12610,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:access:read (not enforced yet, #3)",
+        "x-qrew-permission": "platform.member.read (not enforced yet, #3)",
         "responses": {
           "200": {
             "description": "OK",
@@ -12652,7 +12645,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:access:manage (not enforced yet, #3)",
+        "x-qrew-permission": "platform.member.add (not enforced yet, #3)",
         "requestBody": {
           "required": true,
           "content": {
@@ -12738,7 +12731,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:access:manage (not enforced yet, #3)",
+        "x-qrew-permission": "platform.member.assign_role (not enforced yet, #3)",
         "parameters": [
           {
             "name": "userId",
@@ -12847,7 +12840,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:access:manage (not enforced yet, #3)",
+        "x-qrew-permission": "platform.member.remove (not enforced yet, #3)",
         "parameters": [
           {
             "name": "userId",
@@ -12927,7 +12920,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:themes:read (not enforced yet, #3)",
+        "x-qrew-permission": "platform.theme.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "tenantId",
@@ -12999,7 +12992,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:themes:manage (not enforced yet, #3)",
+        "x-qrew-permission": "platform.theme.manage (not enforced yet, #3)",
         "parameters": [
           {
             "name": "tenantId",
@@ -13096,7 +13089,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:themes:manage (not enforced yet, #3)",
+        "x-qrew-permission": "platform.theme.manage (not enforced yet, #3)",
         "parameters": [
           {
             "name": "tenantId",
@@ -13502,7 +13495,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "tenant:members:read (not enforced yet, #3)",
+        "x-qrew-permission": "tenant.member.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "tenantId",
@@ -13574,7 +13567,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "tenant:members:manage (not enforced yet, #3)",
+        "x-qrew-permission": "tenant.member.invite (not enforced yet, #3)",
         "parameters": [
           {
             "name": "tenantId",
@@ -13687,7 +13680,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "tenant:members:manage (not enforced yet, #3)",
+        "x-qrew-permission": "tenant.member.assign_role (not enforced yet, #3)",
         "parameters": [
           {
             "name": "tenantId",
@@ -13807,7 +13800,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "tenant:members:delete (not enforced yet, #3)",
+        "x-qrew-permission": "tenant.member.remove (not enforced yet, #3)",
         "parameters": [
           {
             "name": "tenantId",
@@ -13898,7 +13891,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "tenant:offices:read (not enforced yet, #3)",
+        "x-qrew-permission": "office:list (not enforced yet, #3)",
         "parameters": [
           {
             "name": "tenantId",
@@ -13970,7 +13963,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "tenant:offices:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office:create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "tenantId",
@@ -14081,7 +14074,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "tenant:offices:manage (not enforced yet, #3)",
+        "x-qrew-permission": "office:manage (not enforced yet, #3)",
         "parameters": [
           {
             "name": "tenantId",
@@ -14199,7 +14192,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "tenant:offices:delete (not enforced yet, #3)",
+        "x-qrew-permission": "office.delete (not enforced yet, #3)",
         "parameters": [
           {
             "name": "tenantId",
@@ -14290,7 +14283,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "tenant:overview:read (not enforced yet, #3)",
+        "x-qrew-permission": "tenant:read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "tenantId",
@@ -14364,7 +14357,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "tenant:roles:read (not enforced yet, #3)",
+        "x-qrew-permission": "tenant.role.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "tenantId",
@@ -14436,7 +14429,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "tenant:roles:create (not enforced yet, #3)",
+        "x-qrew-permission": "tenant.role.create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "tenantId",
@@ -14535,7 +14528,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "tenant:roles:edit (not enforced yet, #3)",
+        "x-qrew-permission": "tenant.role.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "tenantId",
@@ -14654,7 +14647,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "tenant:roles:delete (not enforced yet, #3)",
+        "x-qrew-permission": "tenant.role.delete (not enforced yet, #3)",
         "parameters": [
           {
             "name": "tenantId",
@@ -14745,7 +14738,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "tenant:settings:read (not enforced yet, #3)",
+        "x-qrew-permission": "tenant:read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "tenantId",
@@ -14818,7 +14811,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "tenant:settings:manage (not enforced yet, #3)",
+        "x-qrew-permission": "tenant:manage (not enforced yet, #3)",
         "parameters": [
           {
             "name": "tenantId",
@@ -15076,10 +15069,7 @@
                 "permissions": {
                   "type": "array",
                   "items": {
-                    "type": "string",
-                    "minLength": 3,
-                    "maxLength": 120,
-                    "pattern": "^(?:platform|tenant|office|member):[a-z][a-z0-9_-]*(?::[a-z0-9_-]+)+$"
+                    "type": "string"
                   }
                 }
               },
@@ -15099,24 +15089,21 @@
                   "type": "string",
                   "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
                 },
-                "planKey": {
+                "officeId": {
                   "type": "string",
-                  "minLength": 1,
-                  "maxLength": 80
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
                 },
-                "features": {
+                "modules": {
                   "type": "array",
                   "items": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 120
+                    "type": "string"
                   }
                 }
               },
               "required": [
                 "tenantId",
-                "planKey",
-                "features"
+                "officeId",
+                "modules"
               ],
               "additionalProperties": false
             }
@@ -15124,12 +15111,12 @@
           "issuedAt": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "expiresAt": {
             "type": "string",
             "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -16558,9 +16545,8 @@
             "type": "array",
             "items": {
               "type": "string",
-              "minLength": 3,
               "maxLength": 120,
-              "pattern": "^(?:platform|tenant|office|member):[a-z][a-z0-9_-]*(?::[a-z0-9_-]+)+$"
+              "pattern": "^(platform|tenant|office|shared)([.:][a-z_]+)+$"
             }
           }
         },
@@ -16870,9 +16856,8 @@
             "type": "array",
             "items": {
               "type": "string",
-              "minLength": 3,
               "maxLength": 120,
-              "pattern": "^(?:platform|tenant|office|member):[a-z][a-z0-9_-]*(?::[a-z0-9_-]+)+$"
+              "pattern": "^(platform|tenant|office|shared)([.:][a-z_]+)+$"
             }
           }
         },
@@ -25935,9 +25920,8 @@
             "type": "array",
             "items": {
               "type": "string",
-              "minLength": 3,
               "maxLength": 120,
-              "pattern": "^(?:platform|tenant|office|member):[a-z][a-z0-9_-]*(?::[a-z0-9_-]+)+$"
+              "pattern": "^(platform|tenant|office|shared)([.:][a-z_]+)+$"
             }
           }
         },
@@ -26084,9 +26068,8 @@
                   "type": "array",
                   "items": {
                     "type": "string",
-                    "minLength": 3,
                     "maxLength": 120,
-                    "pattern": "^(?:platform|tenant|office|member):[a-z][a-z0-9_-]*(?::[a-z0-9_-]+)+$"
+                    "pattern": "^(platform|tenant|office|shared)([.:][a-z_]+)+$"
                   }
                 }
               },
@@ -28551,186 +28534,6 @@
         "required": [
           "items",
           "meta"
-        ],
-        "additionalProperties": false
-      },
-      "PermissionCatalogDto": {
-        "type": "object",
-        "properties": {
-          "catalogVersion": {
-            "type": "string",
-            "pattern": "^\\d+\\.\\d+\\.\\d+$"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time",
-            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
-          },
-          "scopes": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "enum": [
-                    "platform",
-                    "tenant",
-                    "office"
-                  ]
-                },
-                "name": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 120
-                },
-                "scopeLabel": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 80
-                },
-                "description": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 300
-                },
-                "categories": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "name": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 120
-                      },
-                      "slug": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 120
-                      },
-                      "permissions": {
-                        "type": "array",
-                        "items": {
-                          "type": "object",
-                          "properties": {
-                            "key": {
-                              "type": "string",
-                              "minLength": 3,
-                              "maxLength": 120,
-                              "pattern": "^(?:platform|tenant|office|member):[a-z][a-z0-9_-]*(?::[a-z0-9_-]+)+$"
-                            },
-                            "resource": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 80
-                            },
-                            "action": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 80
-                            },
-                            "scopeLevel": {
-                              "type": "string",
-                              "enum": [
-                                "platform",
-                                "tenant",
-                                "office"
-                              ]
-                            },
-                            "category": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 120
-                            },
-                            "title": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 120
-                            },
-                            "scope": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 80
-                            },
-                            "type": {
-                              "type": "string",
-                              "enum": [
-                                "read",
-                                "write",
-                                "danger"
-                              ]
-                            },
-                            "description": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 400
-                            },
-                            "sensitive": {
-                              "type": "boolean"
-                            },
-                            "planFeature": {
-                              "anyOf": [
-                                {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "maxLength": 80
-                                },
-                                {
-                                  "type": "null"
-                                }
-                              ]
-                            },
-                            "legacyKeys": {
-                              "type": "array",
-                              "items": {
-                                "type": "string",
-                                "minLength": 1
-                              }
-                            }
-                          },
-                          "required": [
-                            "key",
-                            "resource",
-                            "action",
-                            "scopeLevel",
-                            "category",
-                            "title",
-                            "scope",
-                            "type",
-                            "description",
-                            "sensitive",
-                            "planFeature",
-                            "legacyKeys"
-                          ],
-                          "additionalProperties": false
-                        }
-                      }
-                    },
-                    "required": [
-                      "name",
-                      "slug",
-                      "permissions"
-                    ],
-                    "additionalProperties": false
-                  }
-                }
-              },
-              "required": [
-                "id",
-                "name",
-                "scopeLabel",
-                "description",
-                "categories"
-              ],
-              "additionalProperties": false
-            }
-          }
-        },
-        "required": [
-          "catalogVersion",
-          "updatedAt",
-          "scopes"
         ],
         "additionalProperties": false
       },
@@ -36529,9 +36332,8 @@
                   "type": "array",
                   "items": {
                     "type": "string",
-                    "minLength": 3,
                     "maxLength": 120,
-                    "pattern": "^(?:platform|tenant|office|member):[a-z][a-z0-9_-]*(?::[a-z0-9_-]+)+$"
+                    "pattern": "^(platform|tenant|office|shared)([.:][a-z_]+)+$"
                   }
                 },
                 "createdAt": {
@@ -36750,9 +36552,8 @@
             "type": "array",
             "items": {
               "type": "string",
-              "minLength": 3,
               "maxLength": 120,
-              "pattern": "^(?:platform|tenant|office|member):[a-z][a-z0-9_-]*(?::[a-z0-9_-]+)+$"
+              "pattern": "^(platform|tenant|office|shared)([.:][a-z_]+)+$"
             }
           },
           "createdAt": {
@@ -38131,9 +37932,8 @@
             "type": "array",
             "items": {
               "type": "string",
-              "minLength": 3,
               "maxLength": 120,
-              "pattern": "^(?:platform|tenant|office|member):[a-z][a-z0-9_-]*(?::[a-z0-9_-]+)+$"
+              "pattern": "^(platform|tenant|office|shared)([.:][a-z_]+)+$"
             }
           }
         },
@@ -38682,9 +38482,8 @@
             "type": "array",
             "items": {
               "type": "string",
-              "minLength": 3,
               "maxLength": 120,
-              "pattern": "^(?:platform|tenant|office|member):[a-z][a-z0-9_-]*(?::[a-z0-9_-]+)+$"
+              "pattern": "^(platform|tenant|office|shared)([.:][a-z_]+)+$"
             }
           }
         },

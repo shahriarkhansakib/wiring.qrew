@@ -43,6 +43,7 @@ export function RouteGuard({
   officeId,
   deptId,
   userId,
+  officeMode,
   children,
 }: RouteGuardProps) {
   const { snapshot, isLoading } = useAccess();
@@ -55,7 +56,7 @@ export function RouteGuard({
     snapshot,
     workspace,
     view,
-    { tenantId, officeId, deptId, userId },
+    { tenantId, officeId, deptId, userId, officeMode },
     isProfile
   );
 

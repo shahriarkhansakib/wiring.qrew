@@ -127,7 +127,7 @@ export function MemberChecklistSection({
               <Alert
                 variant="warning"
                 title="You don't have access to this checklist"
-                description="Viewing member duties requires the member:tasks:read permission."
+                description="Viewing member duties requires the office.workspace.task.read permission."
               />
             ) : (
               <Alert

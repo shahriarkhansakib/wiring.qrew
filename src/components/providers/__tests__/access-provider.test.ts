@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, it } from "vitest";
 import { api, queryKeys, setOnForbidden } from "@/api";
-import { PERMISSION_CATALOG_VERSION, type AccessSnapshotDto } from "@/contracts";
+import { type AccessSnapshotDto } from "@/contracts";
 import { SEED_IDS } from "@/lib/seed-ids";
 import { server } from "@/mocks/node";
 import { setupMockApi, TEST_API_BASE_URL } from "@/mocks/__tests__/helpers";
@@ -25,7 +25,7 @@ afterEach(() => {
 function createValidSnapshot(): AccessSnapshotDto {
   const now = Date.now();
   return {
-    catalogVersion: PERMISSION_CATALOG_VERSION,
+    catalogVersion: "1.0.0",
     subject: {
       userId: SEED_IDS.user.rafiq,
       email: "rafiq@qrew.io",
@@ -34,14 +34,14 @@ function createValidSnapshot(): AccessSnapshotDto {
     grants: [
       {
         scope: { type: "tenant", tenantId: SEED_IDS.tenant.sst },
-        permissions: ["tenant:organization:read"],
+        permissions: ["tenant:read"],
       },
     ],
     entitlements: [
       {
         tenantId: SEED_IDS.tenant.sst,
-        planKey: "Enterprise",
-        features: ["Custom RBAC Role Matrix Builder"],
+        officeId: SEED_IDS.office.chittagong,
+        modules: ["commerce"],
       },
     ],
     issuedAt: new Date(now).toISOString(),
@@ -51,7 +51,7 @@ function createValidSnapshot(): AccessSnapshotDto {
 
 function Probe() {
   const { isLoading } = useAccess();
-  const check = useCan("tenant:organization:read", {
+  const check = useCan("tenant:read", {
     type: "tenant",
     tenantId: SEED_IDS.tenant.sst,
   });
@@ -79,7 +79,7 @@ describe("AccessProvider", () => {
             React.createElement(
               Can,
               {
-                permission: "tenant:organization:read",
+                permission: "tenant:read",
                 scope: { type: "tenant", tenantId: SEED_IDS.tenant.sst },
                 fallback: React.createElement("span", null, "denied-1"),
               },
@@ -173,7 +173,7 @@ describe("AccessProvider", () => {
             React.createElement(
               Can,
               {
-                permission: "tenant:organization:read",
+                permission: "tenant:read",
                 scope: { type: "tenant", tenantId: SEED_IDS.tenant.sst },
                 fallback: React.createElement("span", null, "blocked"),
               },

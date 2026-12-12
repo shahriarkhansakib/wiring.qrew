@@ -13,7 +13,6 @@ import type {
   ListOfficeWalletTransactionsQuery,
   ListOfficeWalletsQuery,
   ListStockMovementsQuery,
-  PermissionCatalogQuery,
   ProfileContextQuery,
   SubscriptionPlanListQuery,
 } from "@/contracts";
@@ -152,7 +151,6 @@ export const queryKeys = {
   },
   permissionCatalog: {
     all: ["permission-catalog"] as const,
-    list: (query: PermissionCatalogQuery = {}) => ["permission-catalog", query] as const,
   },
   member: {
     all: ["member"] as const,

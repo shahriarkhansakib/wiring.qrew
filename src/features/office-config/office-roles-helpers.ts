@@ -1,10 +1,6 @@
 import { isApiError } from "@/api";
-import {
-  isCatalogPermissionGranted,
-  type PermissionAccessType,
-  type PermissionCatalogDto,
-  type PermissionCatalogItemDto,
-} from "@/contracts";
+import type { PermissionCatalog } from "@/api";
+import type { PermissionCatalogItemDto } from "@/contracts";
 import { ROLE_COLOR_PALETTE } from "@/lib/role-colors";
 
 export const OFFICE_ROLE_COLORS = [
@@ -17,50 +13,37 @@ export const OFFICE_ROLE_COLORS = [
   { label: "Executive Slate", hex: ROLE_COLOR_PALETTE[7] },
 ] as const;
 
-export const TYPE_LABELS: Record<PermissionAccessType, string> = {
-  read: "View",
-  write: "Modify",
-  danger: "Destructive",
-};
-
-export const ACCESS_TYPES: ReadonlyArray<{ id: PermissionAccessType; label: string }> = [
-  { id: "read", label: "View" },
-  { id: "write", label: "Modify" },
-  { id: "danger", label: "Destructive" },
-];
-
 export interface OfficeCatalogCategory {
   readonly catName: string;
   readonly perms: readonly PermissionCatalogItemDto[];
   readonly visible: readonly PermissionCatalogItemDto[];
 }
 
+/** Modules an office role may hold: office keys, then Qrew's shared keys. */
 export function extractOfficeCatalogCategories(
-  catalog: PermissionCatalogDto | undefined
+  catalog: PermissionCatalog | undefined
 ): ReadonlyArray<readonly [string, readonly PermissionCatalogItemDto[]]> {
-  const officeScope = catalog?.scopes.find((s) => s.id === "office");
-  if (!officeScope) return [];
-  return officeScope.categories.map((cat) => [cat.name, cat.permissions] as const);
+  const byName = new Map<string, PermissionCatalogItemDto[]>();
+  for (const scope of catalog?.scopes ?? []) {
+    if (scope.id !== "office" && scope.id !== "shared") continue;
+    for (const cat of scope.categories) {
+      byName.set(cat.name, [...(byName.get(cat.name) ?? []), ...cat.permissions]);
+    }
+  }
+  return [...byName];
 }
 
 export function filterOfficeCatalogCategories(
   categories: ReadonlyArray<readonly [string, readonly PermissionCatalogItemDto[]]>,
-  searchQuery: string,
-  activeTypes: ReadonlySet<PermissionAccessType>
+  searchQuery: string
 ): OfficeCatalogCategory[] {
   const queryLower = searchQuery.trim().toLowerCase();
   const result: OfficeCatalogCategory[] = [];
   for (const [catName, perms] of categories) {
-    const visible = perms.filter((p) => {
-      if (activeTypes.size > 0 && !activeTypes.has(p.type)) return false;
-      if (!queryLower) return true;
-      return `${p.key} ${p.title} ${p.description} ${p.legacyKeys.join(" ")}`
-        .toLowerCase()
-        .includes(queryLower);
-    });
-    if (visible.length > 0) {
-      result.push({ catName, perms, visible });
-    }
+    const visible = queryLower
+      ? perms.filter((p) => `${p.key} ${p.description}`.toLowerCase().includes(queryLower))
+      : perms;
+    if (visible.length > 0) result.push({ catName, perms, visible });
   }
   return result;
 }
@@ -69,7 +52,20 @@ export function countGrantedPermissions(
   perms: readonly PermissionCatalogItemDto[],
   grantedSet: ReadonlySet<string>
 ): number {
-  return perms.filter((p) => isCatalogPermissionGranted(p, grantedSet)).length;
+  return perms.filter((p) => grantedSet.has(p.key)).length;
+}
+
+export function togglePermissionKeys(
+  current: readonly string[],
+  perms: readonly PermissionCatalogItemDto[],
+  grant: boolean
+): string[] {
+  const next = new Set(current);
+  for (const perm of perms) {
+    if (grant) next.add(perm.key);
+    else next.delete(perm.key);
+  }
+  return [...next];
 }
 
 export function mapOfficeRoleApiError(error: unknown, fallback: string): {

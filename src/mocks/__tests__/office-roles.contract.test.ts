@@ -8,6 +8,7 @@ import {
   OfficeRoleStaffMemberDtoSchema,
   PermissionKeySchema,
 } from "@/contracts";
+import { SEED_IDS } from "@/lib/seed-ids";
 import { rawRequest, setupMockApi } from "./helpers";
 
 const getStore = setupMockApi();
@@ -43,7 +44,7 @@ describe("Office Roles MSW contract", () => {
           name: "Customs Auditor",
           description: "Audits shipment files",
           color: "#2563EB",
-          permissions: ["office:files:read"],
+          permissions: ["office.ops.file.read"],
         })
       );
       expect(created.name).toBe("Customs Auditor");
@@ -52,11 +53,11 @@ describe("Office Roles MSW contract", () => {
       const updated = OfficeRoleDtoSchema.parse(
         await api.office.roles.update(officeId, created.id, {
           name: "Senior Customs Auditor",
-          permissions: ["office:files:read", "office:clients:read"],
+          permissions: ["office.ops.file.read", "office.crm.contact.read"],
         })
       );
       expect(updated.name).toBe("Senior Customs Auditor");
-      expect(updated.permissions).toEqual(["office:files:read", "office:clients:read"]);
+      expect(updated.permissions).toEqual(["office.ops.file.read", "office.crm.contact.read"]);
 
       const duplicated = OfficeRoleDtoSchema.parse(
         await api.office.roles.duplicate(officeId, updated.id)
@@ -98,6 +99,24 @@ describe("Office Roles MSW contract", () => {
   });
 
   describe("edge cases", () => {
+    it("keeps a built-in role empty after every permission is revoked", () => {
+      const officeRoles = () => getStore().getOfficeRoles(SEED_IDS.office.chittagong, SEED_IDS.tenant.sst);
+      const manager = officeRoles().find((role) => role.key === "office_manager")!;
+
+      getStore().updateOfficeRole(manager.id, { permissions: [] });
+
+      expect(officeRoles().find((role) => role.id === manager.id)?.permissions).toEqual([]);
+    });
+
+    it("moves a built-in role saved with old keys back to the seeded ones", () => {
+      const officeRoles = () => getStore().getOfficeRoles(SEED_IDS.office.chittagong, SEED_IDS.tenant.sst);
+      const manager = officeRoles().find((role) => role.key === "office_manager")!;
+
+      getStore().updateOfficeRole(manager.id, { permissions: ["client:view", "office:files:read"] });
+
+      expect(officeRoles().find((role) => role.id === manager.id)?.permissions).toContain("office.ops.file.read");
+    });
+
     it("resets a modified system role back to factory baseline", async () => {
       const officeId = firstOfficeId();
       const studio = await api.office.roles.list(officeId);
@@ -116,7 +135,7 @@ describe("Office Roles MSW contract", () => {
       const officeId = firstOfficeId();
       await api.office.roles.create(officeId, {
         name: "Port Checker",
-        permissions: ["office:files:read"],
+        permissions: ["office.ops.file.read"],
       });
 
       const dupRes = await rawRequest(`/offices/${officeId}/roles`, {
@@ -166,7 +185,7 @@ describe("Office Roles MSW contract", () => {
 
       const custom = await api.office.roles.create(officeId, {
         name: "Assigned Branch Role",
-        permissions: ["office:files:read"],
+        permissions: ["office.ops.file.read"],
       });
       await api.office.roles.assignMember(officeId, {
         userId: candidate.userId,

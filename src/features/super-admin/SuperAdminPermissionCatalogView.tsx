@@ -5,7 +5,6 @@ import { isApiError, usePermissionCatalog } from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
   Alert,
-  Badge,
   Button,
   EmptyState,
   Input,
@@ -15,35 +14,22 @@ import {
   Tabs,
 } from "@/components/ui";
 import { QrewIcon } from "@/components/ui/Icons";
-import type {
-  PermissionAccessType,
-  PermissionCatalogItemDto,
-  PermissionScopeId,
-} from "@/contracts";
+import type { PermissionCatalogItemDto, PermissionScopeType } from "@/contracts";
 import { PermissionCatalogCategorySection } from "./PermissionCatalogCategorySection";
 import { PermissionSelectionDock } from "./PermissionSelectionDock";
 import {
-  ACCESS_GROUP_META,
   buildScopeTabItems,
-  countDestructiveSelected,
   countSelectedInPermissions,
   filterScopeCategories,
   getScopePermissions,
 } from "./permission-catalog-helpers";
 import styles from "./SuperAdminPermissionCatalogView.module.css";
 
-const FILTER_ACTIVE_CLASS: Record<PermissionAccessType, string> = {
-  read: styles.filterReadActive,
-  write: styles.filterWriteActive,
-  danger: styles.filterDangerActive,
-};
-
 export function SuperAdminPermissionCatalogView() {
   const { showToast } = useUiFeedback();
   const catalogQuery = usePermissionCatalog();
 
-  const [activeTab, setActiveTab] = useState<PermissionScopeId>("platform");
-  const [activeFilters, setActiveFilters] = useState<Set<PermissionAccessType>>(() => new Set());
+  const [activeTab, setActiveTab] = useState<PermissionScopeType>("platform");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set());
   const searchWrapRef = useRef<HTMLDivElement | null>(null);
@@ -61,8 +47,8 @@ export function SuperAdminPermissionCatalogView() {
   );
 
   const visibleCategories = useMemo(
-    () => (curTab ? filterScopeCategories(curTab.categories, searchQuery, activeFilters) : []),
-    [curTab, searchQuery, activeFilters]
+    () => (curTab ? filterScopeCategories(curTab.categories, searchQuery) : []),
+    [curTab, searchQuery]
   );
 
   const allVisiblePerms = useMemo(
@@ -77,12 +63,7 @@ export function SuperAdminPermissionCatalogView() {
   );
   const allVisibleSelected =
     allVisiblePerms.length > 0 && allVisiblePerms.every((p) => selectedKeys.has(p.key));
-  const isFiltered = Boolean(searchQuery.trim() || activeFilters.size > 0);
-
-  const destructiveSelectedCount = useMemo(
-    () => countDestructiveSelected(scopes, selectedKeys),
-    [scopes, selectedKeys]
-  );
+  const isFiltered = Boolean(searchQuery.trim());
 
   const tabItems = useMemo(
     () => buildScopeTabItems(scopes, selectedKeys),
@@ -168,9 +149,8 @@ export function SuperAdminPermissionCatalogView() {
           title="Permission Catalog"
           description={
             curTab?.description ??
-            "Canonical platform, tenant, and office capability definitions — read-only inspection"
+            "Qrew's permission keys — read-only inspection"
           }
-          badge={catalog ? <Badge variant="accent">v{catalog.catalogVersion}</Badge> : undefined}
         />
 
         {catalogQuery.isPending ? (
@@ -184,7 +164,7 @@ export function SuperAdminPermissionCatalogView() {
             <Alert
               variant="warning"
               title="You don't have access to the permission catalog"
-              description="Viewing the permission catalog requires the platform:permissions:read permission. Ask a platform owner to grant it."
+              description="Viewing the permission catalog requires the platform.permission.read permission. Ask a platform owner to grant it."
             />
           ) : (
             <Alert
@@ -216,7 +196,7 @@ export function SuperAdminPermissionCatalogView() {
               <Tabs
                 items={tabItems}
                 activeId={curTab.id}
-                onChange={(id) => setActiveTab(id as PermissionScopeId)}
+                onChange={(id) => setActiveTab(id as PermissionScopeType)}
                 ariaLabel="Permission scope"
               />
 
@@ -232,31 +212,6 @@ export function SuperAdminPermissionCatalogView() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
-                </div>
-
-                <div className={styles.filterGroup} role="group" aria-label="Filter by access type">
-                  {ACCESS_GROUP_META.map((btn) => {
-                    const on = activeFilters.has(btn.id);
-                    return (
-                      <Button
-                        key={btn.id}
-                        variant={on ? "secondary" : "ghost"}
-                        size="sm"
-                        className={`${styles.filterBtn}${on ? ` ${FILTER_ACTIVE_CLASS[btn.id]}` : ""}`}
-                        aria-pressed={on}
-                        onClick={() =>
-                          setActiveFilters((prev) => {
-                            const next = new Set(prev);
-                            if (next.has(btn.id)) next.delete(btn.id);
-                            else next.add(btn.id);
-                            return next;
-                          })
-                        }
-                      >
-                        {btn.label}
-                      </Button>
-                    );
-                  })}
                 </div>
 
                 <div className={styles.toolbarEnd}>
@@ -285,17 +240,16 @@ export function SuperAdminPermissionCatalogView() {
                   icon="search"
                   variant="card"
                   title="No matching permissions"
-                  description="No permissions match your search or filter."
+                  description="No permissions match your search."
                   action={
                     <Button
                       variant="secondary"
                       size="sm"
                       onClick={() => {
                         setSearchQuery("");
-                        setActiveFilters(new Set());
                       }}
                     >
-                      Clear search and filter
+                      Clear search
                     </Button>
                   }
                 />
@@ -317,7 +271,6 @@ export function SuperAdminPermissionCatalogView() {
 
             <PermissionSelectionDock
               selectedCount={selectedKeys.size}
-              destructiveCount={destructiveSelectedCount}
               onReset={handleClearAll}
               onCopy={() => void handleCopyKeys()}
             />

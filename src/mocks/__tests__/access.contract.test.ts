@@ -46,7 +46,7 @@ describe("GET /api/v1/me/access contract", () => {
       // Platform Owner (Sakib)
       getStore().setCurrentUser(SEED_IDS.user.sakib);
       const sakibSnap = await api.account.getAccessSnapshot();
-      expect(can(sakibSnap, "platform:tenants:delete", { type: "platform" })).toEqual({
+      expect(can(sakibSnap, "platform:tenants:manage", { type: "platform" })).toEqual({
         allowed: true,
       });
 
@@ -54,14 +54,14 @@ describe("GET /api/v1/me/access contract", () => {
       getStore().setCurrentUser(SEED_IDS.user.rafiq);
       const rafiqSnap = await api.account.getAccessSnapshot();
       expect(
-        can(rafiqSnap, "office:files:manage", {
+        can(rafiqSnap, "office.ops.file.update", {
           type: "office",
           tenantId: SEED_IDS.tenant.sst,
           officeId: SEED_IDS.office.chittagong,
         })
       ).toEqual({ allowed: true });
       expect(
-        can(rafiqSnap, "office:files:manage", {
+        can(rafiqSnap, "office.ops.file.update", {
           type: "office",
           tenantId: SEED_IDS.tenant.apex,
           officeId: SEED_IDS.office.dhaka,
@@ -72,7 +72,7 @@ describe("GET /api/v1/me/access contract", () => {
       getStore().setCurrentUser(SEED_IDS.user.nusrat);
       const nusratSnap = await api.account.getAccessSnapshot();
       expect(
-        can(nusratSnap, "member:tasks:read", {
+        can(nusratSnap, "office.workspace.task.read", {
           type: "member",
           tenantId: SEED_IDS.tenant.sst,
           officeId: SEED_IDS.office.chittagong,
@@ -87,24 +87,15 @@ describe("GET /api/v1/me/access contract", () => {
   });
 
   describe("edge cases", () => {
-    it("fails closed with 'not-entitled' when a tenant is downgraded to Starter plan", async () => {
+    it("enables the commerce module for every office in the snapshot", async () => {
       getStore().setCurrentUser(SEED_IDS.user.rafiq);
-      getStore().updateTenant(SEED_IDS.tenant.sst, { plan: "Starter" });
-
       const snapshot = await api.account.getAccessSnapshot();
-      expect(
-        can(snapshot, "tenant:roles:create", {
-          type: "tenant",
-          tenantId: SEED_IDS.tenant.sst,
-        })
-      ).toEqual({ allowed: false, reason: "not-entitled" });
-      expect(
-        can(snapshot, "office:invoices:author_formulas", {
-          type: "office",
-          tenantId: SEED_IDS.tenant.sst,
-          officeId: SEED_IDS.office.chittagong,
-        })
-      ).toEqual({ allowed: false, reason: "not-entitled" });
+      const offices = getStore().getOfficesByTenant(SEED_IDS.tenant.sst);
+
+      expect(snapshot.entitlements.map((e) => e.officeId)).toEqual(
+        expect.arrayContaining(offices.map((o) => o.id))
+      );
+      expect(snapshot.entitlements.every((e) => e.modules.includes("commerce"))).toBe(true);
     });
 
     it("returns self member grant without tenant/office scope for an unassigned user", async () => {
@@ -119,7 +110,7 @@ describe("GET /api/v1/me/access contract", () => {
       expect(snapshot.grants).toHaveLength(1);
       expect(snapshot.grants[0]?.scope).toEqual({ type: "member", userId: created.id });
       expect(
-        can(snapshot, "member:workspace:read", { type: "member", userId: created.id })
+        can(snapshot, "office.workspace.read", { type: "member", userId: created.id })
       ).toEqual({ allowed: true });
     });
   });

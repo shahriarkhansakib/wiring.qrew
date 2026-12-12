@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import type { AccessCheckReason } from "@/contracts";
+import type { AccessCheckReason } from "@/lib/access";
 import { routes } from "@/lib/routes";
 import { Badge } from "./badge";
 import { EmptyState } from "./empty-state";
@@ -27,10 +27,10 @@ const COPY: Record<
       "Your current role does not include permission to view this page. Contact your administrator if you need access.",
   },
   "not-entitled": {
-    badge: "403 · Plan Entitlement Required",
-    title: "This feature is not included in your plan",
+    badge: "403 · Module Required",
+    title: "This feature is not enabled for this office",
     description:
-      "Your organization's subscription plan does not include this capability. Contact your tenant owner or platform support to upgrade.",
+      "This office does not have the module this page needs. Contact your tenant owner or platform support to enable it.",
   },
   expired: {
     badge: "403 · Session Expired",
@@ -42,7 +42,7 @@ const COPY: Record<
 
 /**
  * Full-page 403 access-denied view rendered by `RouteGuard` when a user lacks permission,
- * plan entitlement, or a valid session for the target route.
+ * the office module, or a valid session for the target route.
  */
 export function AccessDenied({
   reason = "no-grant",

@@ -43,6 +43,7 @@ Contracts are designed in this repository, then adopted by qrew1.
 | :--- | :--- | :--- |
 | `ApiErrorSchema`, `ApiErrorDetailSchema`, `UuidSchema`, `UuidV7Schema`, `PaginationQuerySchema`, `PaginationMetaSchema`, `createPaginatedResponseSchema`, `HealthResponseSchema` | `common.ts` (whole file) | error envelope, ids, future paginated lists |
 | `AuthenticatedUserDtoSchema`, `SessionResponseDtoSchema` | `auth.ts` (whole file) | current authenticated account holder & MFA status (`GET /api/v1/me`) |
+| `AccessSnapshotDtoSchema` and its parts (`AccessScopeSchema`, `AccessSubjectSchema`, `AccessGrantSchema`, `AccessEntitlementSchema`), `PermissionScopeTypeSchema`, `PermissionCatalogItemDtoSchema` | `authz.ts` (from `5b846ff`) | `GET /api/v1/me/access`, `GET /api/v1/permissions` |
 | `AuditScopeTypeSchema`, `AuditLogDtoSchema`, `AuditLogQuerySchema` | `authz.ts` | tenant audit logs (`GET /api/v1/tenants/{tenantId}/audit-logs`) |
 | `PlatformTenantSummaryDtoSchema` | `platform.ts` | base of the tenant list item (also the plan's tenants) |
 | `SlugSchema`, `CreateTenantRequestSchema`, `TenantDtoSchema`, `TenantWithRoleDtoSchema`, `OfficeDtoSchema`, `TenantPortalSummaryDtoSchema` | `tenancy.ts` | account-hub tenant list/create, portal slug redirect, and office base item |
@@ -70,8 +71,7 @@ Proposed upstream in [Qrew#9](https://github.com/shahriarkhansakib/Qrew/issues/9
 | Tenant Theme Packages API ([proposed/theme-packages.ts](proposed/theme-packages.ts)) | Per-tenant Theme Package (`GET`/`PUT /super-admin/tenants/{tenantId}/theme-package`, `POST .../reset`) with bundle/default-preset validation and expired temporary override fallback. | Proposed (`@upstream pending`, Issue #90). |
 | Platform Access API ([proposed/platform-access.ts](proposed/platform-access.ts)) | Super Admin platform administrator directory, role catalog (`GET /super-admin/platform-roles`), direct account creation, role/status updates, and deletion with `422` role validation and `409` last-admin / Tenant-Admin separation guards. | Proposed (`@upstream pending`, Issue #88). |
 | Platform Settings API ([proposed/platform-settings.ts](proposed/platform-settings.ts)) | Global platform policies (`GET`/`PATCH /super-admin/platform-settings`) separating 10 locked safety invariants (`409 PLATFORM_SETTING_LOCKED`) from 9 typed editable settings (`422 VALIDATION_ERROR`). | Proposed (`@upstream pending`, Issue #88). |
-| Canonical Permission Catalog API ([proposed/permission-catalog.ts](proposed/permission-catalog.ts)) | Shared read-only permission catalog (`GET /api/v1/permission-catalog?scope&type&search`) reconciling legacy `resource:action` keys with `OFFICE_PERMISSION_KEYS` and platform/member contracts under `<scope>:<resource>:<action>`, carrying `catalogVersion`, `sensitive`, `planFeature`, and `legacyKeys[]`. | Proposed (`@upstream pending`, Issues #89 & #3). |
-| Access Snapshot API ([proposed/access.ts](proposed/access.ts)) | `AccessSnapshotDtoSchema` (`GET /api/v1/me/access`), `AccessScopeSchema` (`platform` \| `tenant` \| `office` \| `department` \| `member`), `AccessGrantSchema`, `AccessEntitlementSchema`, and `AccessCheckReasonSchema` over canonical `PermissionKeySchema` keys. | Proposed (`@upstream pending`, Issue #128). |
+| Permission key format & proposed keys ([proposed/permission-keys.ts](proposed/permission-keys.ts)) | `PermissionKeySchema` (Qrew's dot keys and colon foundation keys) and `PROPOSED_PERMISSION_KEYS`, the keys of screens that do not ship at launch. | Proposed ([Qrew#23](https://github.com/shahriarkhansakib/Qrew/issues/23)). |
 | `AccountTenantItemDtoSchema` (`TenantWithRoleDto` + `plan`, `officeCount`, `memberCount`) ([proposed/account-hub.ts](proposed/account-hub.ts)) | Account Hub's Monitoring modal displays `plan`, `officeCount`, and `memberCount` alongside `TenantWithRoleDto`. `qrew1`'s `TenantWithRoleDto` does not include those summary counters yet. | Proposed (`@upstream pending`, Issue #82). |
 | Auth Sign In, Sign Up & Demo Presets ([proposed/auth.ts](proposed/auth.ts)) | `SignInRequestSchema`, `SignUpRequestSchema`, `AuthSessionResponseDtoSchema` (`SessionResponseDto` + `defaultRedirectPath`), and mock-only `DemoAuthPresetDtoSchema`. `qrew1` handles sign-in/sign-up via Better Auth (`/api/auth/*`) rather than `/api/v1/auth/*` DTOs. | Proposed (`@upstream pending`, Issue #83). |
 | Public Platform & Tenant Landing ([proposed/landing.ts](proposed/landing.ts)) | `PlatformLandingDtoSchema` (`GET /api/v1/landing/platform`) and `TenantLandingDtoSchema` (`GET /api/v1/landing/tenants/{tenantSlug}`, extending qrew1's `TenantPortalSummaryDtoSchema` with public domain, counts, delivered Theme Package branding flags, and workspace links). | Proposed (`@upstream pending`, Issue #84). |
@@ -99,7 +99,7 @@ Proposed upstream in [Qrew#9](https://github.com/shahriarkhansakib/Qrew/issues/9
 | Endpoint | Success | Errors | Permission |
 | :--- | :--- | :--- | :--- |
 | `GET /api/v1/me` (`qrew1`) | 200 `SessionResponseDto` (`{ authenticated: true, user }`) | 401 `UNAUTHORIZED` | authenticated universal session |
-| `GET /api/v1/me/access` (proposed, Issue #128) | 200 `AccessSnapshotDto` (`{ catalogVersion, subject, grants, entitlements, issuedAt, expiresAt }`) | 401 `UNAUTHORIZED` | authenticated session |
+| `GET /api/v1/me/access` (`qrew1`) | 200 `AccessSnapshotDto` (`{ catalogVersion, subject, grants, entitlements, issuedAt, expiresAt }`) | 401 `UNAUTHORIZED` | authenticated session |
 | `GET /api/v1/tenants` (`qrew1` + `AccountTenantItemDto` proposed fields) | 200 `AccountTenantItemDto[]` (bare array) | 401 `UNAUTHORIZED`, 403 `FORBIDDEN` | universal customer user |
 | `POST /api/v1/tenants` (`qrew1` + `AccountTenantItemDto` response) | **201** `AccountTenantItemDto` | 400 (non-JSON), 401 `UNAUTHORIZED`, 403 `FORBIDDEN`, 409 `TENANT_SLUG_TAKEN` (`details[].field = "slug"`), 422 `VALIDATION_ERROR` | universal customer user |
 | `GET /api/v1/t/{tenantSlug}` (`qrew1`) | 200 `TenantPortalSummaryDto` (`{ id, name, slug, status }`) | 422 `VALIDATION_ERROR` (bad slug), 404 `TENANT_NOT_FOUND` | public slug lookup |
@@ -127,13 +127,13 @@ Auth rules:
 
 | Endpoint | Success | Errors | Permission |
 | :--- | :--- | :--- | :--- |
-| `GET /api/v1/platform/subscription-plans?page&pageSize` | 200 `{ items: SubscriptionPlanDto[], meta }`, catalog order (built-ins, then custom plans by creation) | 422 (qrew1 pagination: `page` ≥ 1, `pageSize` 1–100), 403 | `platform:plans:read` |
-| `GET /api/v1/platform/subscription-plans/{planId}` | 200 `SubscriptionPlanDto` | 422 (`planId` not a UUIDv7), 403, 404 `PLAN_NOT_FOUND` | `platform:plans:read` |
-| `GET /api/v1/platform/subscription-plans/{planId}/tenants?page&pageSize` | 200 `{ items: PlatformTenantListItemDto[], meta }`, store order | 422, 403, 404 `PLAN_NOT_FOUND` | `platform:plans:read` |
-| `POST /api/v1/platform/subscription-plans` | **201** `SubscriptionPlanDto` | 422 `VALIDATION_ERROR` (one `details[]` per field; 400 for a body that is not JSON), 403, 409 `PLAN_NAME_TAKEN` | `platform:plans:manage` |
-| `PATCH /api/v1/platform/subscription-plans/{planId}` | 200 `SubscriptionPlanDto` | 422 `VALIDATION_ERROR`, 400 `PLAN_BUILT_IN_IMMUTABLE` or a body that is not JSON, 403, 404, 409 `PLAN_NAME_TAKEN` | `platform:plans:manage` |
-| `DELETE /api/v1/platform/subscription-plans/{planId}?reassignTo={planId}` | **204**, no body | 422 (`reassignTo` malformed, unknown or the same plan), 403, 404 (also a second delete), 409 `PLAN_BUILT_IN`, 409 `PLAN_IN_USE` | `platform:plans:manage` |
-| `POST /api/v1/platform/subscription-plans/reset` | 200 `{ items, meta }` (page 1, pageSize 25) | 403 | `platform:plans:manage` |
+| `GET /api/v1/platform/subscription-plans?page&pageSize` | 200 `{ items: SubscriptionPlanDto[], meta }`, catalog order (built-ins, then custom plans by creation) | 422 (qrew1 pagination: `page` ≥ 1, `pageSize` 1–100), 403 | `platform.plan.read` |
+| `GET /api/v1/platform/subscription-plans/{planId}` | 200 `SubscriptionPlanDto` | 422 (`planId` not a UUIDv7), 403, 404 `PLAN_NOT_FOUND` | `platform.plan.read` |
+| `GET /api/v1/platform/subscription-plans/{planId}/tenants?page&pageSize` | 200 `{ items: PlatformTenantListItemDto[], meta }`, store order | 422, 403, 404 `PLAN_NOT_FOUND` | `platform.plan.read` |
+| `POST /api/v1/platform/subscription-plans` | **201** `SubscriptionPlanDto` | 422 `VALIDATION_ERROR` (one `details[]` per field; 400 for a body that is not JSON), 403, 409 `PLAN_NAME_TAKEN` | `platform.plan.update` |
+| `PATCH /api/v1/platform/subscription-plans/{planId}` | 200 `SubscriptionPlanDto` | 422 `VALIDATION_ERROR`, 400 `PLAN_BUILT_IN_IMMUTABLE` or a body that is not JSON, 403, 404, 409 `PLAN_NAME_TAKEN` | `platform.plan.update` |
+| `DELETE /api/v1/platform/subscription-plans/{planId}?reassignTo={planId}` | **204**, no body | 422 (`reassignTo` malformed, unknown or the same plan), 403, 404 (also a second delete), 409 `PLAN_BUILT_IN`, 409 `PLAN_IN_USE` | `platform.plan.update` |
+| `POST /api/v1/platform/subscription-plans/reset` | 200 `{ items, meta }` (page 1, pageSize 25) | 403 | `platform.plan.update` |
 
 Plan rules:
 
@@ -173,58 +173,58 @@ Plan rules:
 - Per-office field definitions come from `OfficePageConfig.fields` (`src/lib/office-sections-config.ts`, persisted per office in the store/API).
 - Records for **Clients**, **Staffs**, **Files**, and **Financials** each store a fixed core (`id`, `officeId`, timestamps, etc.) plus a dynamic `fields` map (`OfficeConfiguredFieldsSchema`) keyed by the office's `OfficeFieldConfig[]`.
 - `validateOfficeConfiguredFields(fields, pageFieldConfigs, { partial })` / `buildConfiguredFieldsSchema(fieldConfigs)` validate submitted `fields` against the office's config — unknown keys, missing required fields, and wrong value types (`number`, `checkbox`, `email`, `url`, `select` options, `text`/`textarea`/`tel`/`date`) return `422 VALIDATION_ERROR` with one `details[]` entry per failing field (`details: [{ field: "fields.<key>", message }]`).
-- Field editability is governed by the office's page config (`showInForm` / `enabled`) plus the record's edit permission (`office:files:manage`, `office:clients:manage`, `office:staffs:manage`) — there are no separate per-field RBAC keys.
+- Field editability is governed by the office's page config (`showInForm` / `enabled`) plus the record's edit permission (`office.ops.file.update`, `office.crm.contact.update`, `office.member.update`) — there are no separate per-field RBAC keys.
 - No hard-coded office-specific columns (such as `category` or `contactPerson`) live in the contracts.
 
 | Endpoint | Success | Errors | Permission |
 | :--- | :--- | :--- | :--- |
-| `GET /api/v1/offices/{officeId}/config` | 200 `OfficeConfiguredPagesDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office:settings:read` |
-| `GET /api/v1/offices/{officeId}/config/workspace` | 200 `OfficeConfigWorkspaceDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office:settings:read` |
-| `GET /api/v1/offices/{officeId}/config/preview` | 200 `OfficeConfigPreviewDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office:settings:read` |
-| `PUT /api/v1/offices/{officeId}/config/draft` | 200 `OfficeConfigWorkspaceDto` | 400 (bad JSON), 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND`, 409 `OFFICE_CONFIG_CONFLICT` / `OFFICE_CONFIG_SYSTEM_FIELD_LOCKED` / `OFFICE_CURRENCY_LOCKED` | `office:settings:manage` |
-| `POST /api/v1/offices/{officeId}/config/publish` | 200 `PublishOfficeConfigResponse` | 400 (bad JSON), 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND`, 409 `OFFICE_CONFIG_CONFLICT` / `OFFICE_CONFIG_RENAME_CONFIRMATION_REQUIRED` / `OFFICE_CONFIG_SYSTEM_FIELD_LOCKED` / `OFFICE_CURRENCY_LOCKED` | `office:settings:manage` |
-| `POST /api/v1/offices/{officeId}/config/reset` | 200 `OfficeConfigWorkspaceDto` | 400 (bad JSON), 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND`, 409 `OFFICE_CONFIG_CONFLICT` | `office:settings:manage` |
-| `POST /api/v1/offices/{officeId}/config/clear-renamed-fields` | 200 `ClearRenamedOfficeFieldsResponse` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office:settings:manage` |
-| `GET /api/v1/offices/{officeId}/settings` | 200 `OfficeSettingsDto` | 403, 404 `OFFICE_NOT_FOUND` | `office:settings:read` |
-| `PATCH /api/v1/offices/{officeId}/settings` | 200 `OfficeSettingsDto` | 422 `VALIDATION_ERROR` (unknown or lowercase currency code), 403, 404 `OFFICE_NOT_FOUND`, 409 `OFFICE_CURRENCY_LOCKED` | `office:settings:manage` |
-| `GET /api/v1/offices/{officeId}/files?page&pageSize&lifecycleStatus&stageKey&clientId&search` | 200 `{ items: OfficeFileDto[], meta }` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office:files:read` |
-| `POST /api/v1/offices/{officeId}/files` | 201 `OfficeFileDto` | 422 `VALIDATION_ERROR`, 403, 404 | `office:files:manage` |
-| `PATCH /api/v1/offices/{officeId}/files/{fileId}` | 200 `OfficeFileDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_FILE_NOT_FOUND`, 409 `OFFICE_RECORD_ARCHIVED` | `office:files:manage` |
-| `POST /api/v1/offices/{officeId}/files/{fileId}/stage` | 200 `OfficeFileDto` | 422 `VALIDATION_ERROR` (unknown `targetStageKey` in `workflowVersionId`), 403, 404, 409 `OFFICE_RECORD_ARCHIVED` / `OFFICE_FILE_STAGE_INVALID` (unreachable stage) | `office:files:manage` / `office:files:stage:advance` |
-| `POST /api/v1/offices/{officeId}/files/{fileId}/archive` | 200 `OfficeFileDto` | 422 `VALIDATION_ERROR`, 403, 404 | `office:files:archive` |
-| `GET /api/v1/offices/{officeId}/requisitions?page&pageSize&status&search` | 200 `{ items: OfficeRequisitionDto[], meta }` | 422 `VALIDATION_ERROR`, 403, 404 | `office:requisitions:read` |
-| `POST /api/v1/offices/{officeId}/requisitions` | 201 `OfficeRequisitionDto` | 422 `VALIDATION_ERROR` (`amountMinor` int > 0; rejects `currency`), 403, 404 | `office:requisitions:create` |
-| `PATCH /api/v1/offices/{officeId}/requisitions/{requisitionId}/amount` | 200 `OfficeRequisitionDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_REQUISITION_NOT_FOUND`, 409 `REQUISITION_INVALID_TRANSITION` | `office:requisitions:update-amount` |
-| `POST /api/v1/offices/{officeId}/requisitions/{requisitionId}/transition` | 200 `TransitionRequisitionResponse` (`{ requisition, ledgerTransaction }`) | 422 `VALIDATION_ERROR` (missing `rejectionReason` or currency mismatch), 403 `FORBIDDEN` (self-approval or missing role), 404, 409 `REQUISITION_INVALID_TRANSITION` | `office:requisitions:approve` / `reject` / `disburse` |
-| `GET /api/v1/offices/{officeId}/expenses?page&pageSize&lifecycleStatus&fileId&spentByUserId&search` | 200 `{ items: OfficeExpenseDto[], meta }` | 422 `VALIDATION_ERROR`, 403, 404 | `office:expenses:read` |
-| `POST /api/v1/offices/{officeId}/expenses` | 201 `OfficeExpenseDto` | 422 `VALIDATION_ERROR` (`amountMinor` int > 0, rejects `currency`, or currency mismatch), 403, 404 | `office:expenses:create` |
-| `POST /api/v1/offices/{officeId}/expenses/{expenseId}/archive` | 200 `OfficeExpenseDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_EXPENSE_NOT_FOUND` | `office:expenses:archive` |
-| `GET /api/v1/offices/{officeId}/wallets?page&pageSize&staffStatus&search` | 200 `{ items: OfficeWalletDto[], meta }` | 422 `VALIDATION_ERROR`, 403, 404 | `office:wallets:read` |
-| `GET /api/v1/offices/{officeId}/wallets/{walletId}/transactions?page&pageSize&type&search` | 200 `{ items: OfficeWalletTransactionDto[], meta }` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_WALLET_NOT_FOUND` | `office:wallets:read` |
-| `GET /api/v1/offices/{officeId}/clients?page&pageSize&lifecycleStatus&search` | 200 `{ items: OfficeClientDto[], meta }` | 422 `VALIDATION_ERROR`, 403, 404 | `office:clients:read` |
-| `POST /api/v1/offices/{officeId}/clients` | 201 `OfficeClientDto` | 422 `VALIDATION_ERROR`, 403, 404 | `office:clients:manage` |
-| `PATCH /api/v1/offices/{officeId}/clients/{clientId}` | 200 `OfficeClientDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_CLIENT_NOT_FOUND`, 409 `OFFICE_RECORD_ARCHIVED` | `office:clients:manage` |
-| `POST /api/v1/offices/{officeId}/clients/{clientId}/archive` | 200 `OfficeClientDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_CLIENT_NOT_FOUND` | `office:clients:archive` |
-| `GET /api/v1/offices/{officeId}/staffs?page&pageSize&staffStatus&officeRole&search` | 200 `{ items: OfficeStaffDto[], meta }` | 422 `VALIDATION_ERROR`, 403, 404 | `office:staffs:read` |
-| `PATCH /api/v1/offices/{officeId}/staffs/{staffId}` | 200 `OfficeStaffDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_STAFF_NOT_FOUND` | `office:staffs:manage` |
-| `GET /api/v1/offices/{officeId}/workflows` | 200 `WorkflowWorkspaceResponse` (`{ folders, workflows }`) | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office:workflows:read` |
-| `POST /api/v1/offices/{officeId}/workflow-folders` | **201** `WorkflowFolderDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` / `FOLDER_NOT_FOUND` (`parentId`) | `office:workflows:manage` |
-| `PATCH /api/v1/offices/{officeId}/workflow-folders/{folderId}` | 200 `WorkflowFolderDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` / `FOLDER_NOT_FOUND` | `office:workflows:manage` |
-| `DELETE /api/v1/offices/{officeId}/workflow-folders/{folderId}` | **204**, no body | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` / `FOLDER_NOT_FOUND`, 409 `FOLDER_NOT_EMPTY` | `office:workflows:manage` |
-| `POST /api/v1/offices/{officeId}/workflows` | **201** `WorkflowDetailDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` / `FOLDER_NOT_FOUND` | `office:workflows:manage` |
-| `GET /api/v1/offices/{officeId}/workflows/{workflowId}` | 200 `WorkflowDetailDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` / `WORKFLOW_NOT_FOUND` | `office:workflows:read` |
-| `PATCH /api/v1/offices/{officeId}/workflows/{workflowId}` | 200 `WorkflowDetailDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` / `WORKFLOW_NOT_FOUND` / `FOLDER_NOT_FOUND` | `office:workflows:manage` |
-| `DELETE /api/v1/offices/{officeId}/workflows/{workflowId}` | **204**, no body | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` / `WORKFLOW_NOT_FOUND` | `office:workflows:manage` |
-| `PUT /api/v1/offices/{officeId}/workflows/{workflowId}/graph` | 200 `WorkflowDetailDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` / `WORKFLOW_NOT_FOUND` | `office:workflows:manage` |
-| `POST /api/v1/offices/{officeId}/workflows/{workflowId}/publish` | 200 `WorkflowDetailDto` | 422 `VALIDATION_ERROR` (graph rules `details[]`), 403, 404 `OFFICE_NOT_FOUND` / `WORKFLOW_NOT_FOUND` | `office:workflows:manage` |
-| `GET /api/v1/offices/{officeId}/invoice-templates` | 200 `InvoiceTemplateDto[]` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office:invoice-templates:read` |
-| `GET /api/v1/offices/{officeId}/invoice-templates/resources` | 200 `InvoiceTemplateResourcesDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office:invoice-templates:read` |
-| `POST /api/v1/offices/{officeId}/invoice-templates` | **201** `InvoiceTemplateDto` | 400 (bad JSON), 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND`, 409 `OFFICE_RECORD_ARCHIVED` | `office:invoice-templates:manage` |
-| `PATCH /api/v1/offices/{officeId}/invoice-templates/{templateId}` | 200 `InvoiceTemplateDto` | 400 (bad JSON), 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_INVOICE_TEMPLATE_NOT_FOUND`, 409 `OFFICE_INVOICE_TEMPLATE_DEFAULT_REQUIRED` / `OFFICE_RECORD_ARCHIVED` | `office:invoice-templates:manage` |
-| `POST /api/v1/offices/{officeId}/invoice-templates/{templateId}/duplicate` | **201** `InvoiceTemplateDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_INVOICE_TEMPLATE_NOT_FOUND` | `office:invoice-templates:manage` |
-| `POST /api/v1/offices/{officeId}/invoice-templates/{templateId}/set-default` | 200 `InvoiceTemplateDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_INVOICE_TEMPLATE_NOT_FOUND`, 409 `OFFICE_RECORD_ARCHIVED` | `office:invoice-templates:manage` |
-| `POST /api/v1/offices/{officeId}/invoice-templates/{templateId}/archive` | 200 `InvoiceTemplateDto` | 400 (bad JSON), 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_INVOICE_TEMPLATE_NOT_FOUND` | `office:invoice-templates:manage` |
-| `DELETE /api/v1/offices/{officeId}/invoice-templates/{templateId}` | **204**, no body | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_INVOICE_TEMPLATE_NOT_FOUND`, 409 `OFFICE_INVOICE_TEMPLATE_IN_USE` | `office:invoice-templates:manage` |
+| `GET /api/v1/offices/{officeId}/config` | 200 `OfficeConfiguredPagesDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office.settings.read` |
+| `GET /api/v1/offices/{officeId}/config/workspace` | 200 `OfficeConfigWorkspaceDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office.settings.read` |
+| `GET /api/v1/offices/{officeId}/config/preview` | 200 `OfficeConfigPreviewDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office.settings.read` |
+| `PUT /api/v1/offices/{officeId}/config/draft` | 200 `OfficeConfigWorkspaceDto` | 400 (bad JSON), 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND`, 409 `OFFICE_CONFIG_CONFLICT` / `OFFICE_CONFIG_SYSTEM_FIELD_LOCKED` / `OFFICE_CURRENCY_LOCKED` | `office.settings.update` |
+| `POST /api/v1/offices/{officeId}/config/publish` | 200 `PublishOfficeConfigResponse` | 400 (bad JSON), 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND`, 409 `OFFICE_CONFIG_CONFLICT` / `OFFICE_CONFIG_RENAME_CONFIRMATION_REQUIRED` / `OFFICE_CONFIG_SYSTEM_FIELD_LOCKED` / `OFFICE_CURRENCY_LOCKED` | `office.settings.update` |
+| `POST /api/v1/offices/{officeId}/config/reset` | 200 `OfficeConfigWorkspaceDto` | 400 (bad JSON), 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND`, 409 `OFFICE_CONFIG_CONFLICT` | `office.settings.update` |
+| `POST /api/v1/offices/{officeId}/config/clear-renamed-fields` | 200 `ClearRenamedOfficeFieldsResponse` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office.settings.update` |
+| `GET /api/v1/offices/{officeId}/settings` | 200 `OfficeSettingsDto` | 403, 404 `OFFICE_NOT_FOUND` | `office.settings.read` |
+| `PATCH /api/v1/offices/{officeId}/settings` | 200 `OfficeSettingsDto` | 422 `VALIDATION_ERROR` (unknown or lowercase currency code), 403, 404 `OFFICE_NOT_FOUND`, 409 `OFFICE_CURRENCY_LOCKED` | `office.settings.update` |
+| `GET /api/v1/offices/{officeId}/files?page&pageSize&lifecycleStatus&stageKey&clientId&search` | 200 `{ items: OfficeFileDto[], meta }` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office.ops.file.read` |
+| `POST /api/v1/offices/{officeId}/files` | 201 `OfficeFileDto` | 422 `VALIDATION_ERROR`, 403, 404 | `office.ops.file.create` |
+| `PATCH /api/v1/offices/{officeId}/files/{fileId}` | 200 `OfficeFileDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_FILE_NOT_FOUND`, 409 `OFFICE_RECORD_ARCHIVED` | `office.ops.file.update` |
+| `POST /api/v1/offices/{officeId}/files/{fileId}/stage` | 200 `OfficeFileDto` | 422 `VALIDATION_ERROR` (unknown `targetStageKey` in `workflowVersionId`), 403, 404, 409 `OFFICE_RECORD_ARCHIVED` / `OFFICE_FILE_STAGE_INVALID` (unreachable stage) | `office.ops.file.update` / `office.ops.file.advance_stage` |
+| `POST /api/v1/offices/{officeId}/files/{fileId}/archive` | 200 `OfficeFileDto` | 422 `VALIDATION_ERROR`, 403, 404 | `office.ops.file.archive` |
+| `GET /api/v1/offices/{officeId}/requisitions?page&pageSize&status&search` | 200 `{ items: OfficeRequisitionDto[], meta }` | 422 `VALIDATION_ERROR`, 403, 404 | `office.finance.requisition.read` |
+| `POST /api/v1/offices/{officeId}/requisitions` | 201 `OfficeRequisitionDto` | 422 `VALIDATION_ERROR` (`amountMinor` int > 0; rejects `currency`), 403, 404 | `office.finance.requisition.create` |
+| `PATCH /api/v1/offices/{officeId}/requisitions/{requisitionId}/amount` | 200 `OfficeRequisitionDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_REQUISITION_NOT_FOUND`, 409 `REQUISITION_INVALID_TRANSITION` | `office.finance.requisition.update_amount` |
+| `POST /api/v1/offices/{officeId}/requisitions/{requisitionId}/transition` | 200 `TransitionRequisitionResponse` (`{ requisition, ledgerTransaction }`) | 422 `VALIDATION_ERROR` (missing `rejectionReason` or currency mismatch), 403 `FORBIDDEN` (self-approval or missing role), 404, 409 `REQUISITION_INVALID_TRANSITION` | `office.finance.requisition.approve` / `reject` / `disburse` |
+| `GET /api/v1/offices/{officeId}/expenses?page&pageSize&lifecycleStatus&fileId&spentByUserId&search` | 200 `{ items: OfficeExpenseDto[], meta }` | 422 `VALIDATION_ERROR`, 403, 404 | `office.finance.expense.read` |
+| `POST /api/v1/offices/{officeId}/expenses` | 201 `OfficeExpenseDto` | 422 `VALIDATION_ERROR` (`amountMinor` int > 0, rejects `currency`, or currency mismatch), 403, 404 | `office.finance.expense.create` |
+| `POST /api/v1/offices/{officeId}/expenses/{expenseId}/archive` | 200 `OfficeExpenseDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_EXPENSE_NOT_FOUND` | `office.finance.expense.void` |
+| `GET /api/v1/offices/{officeId}/wallets?page&pageSize&staffStatus&search` | 200 `{ items: OfficeWalletDto[], meta }` | 422 `VALIDATION_ERROR`, 403, 404 | `office.finance.wallet.read` |
+| `GET /api/v1/offices/{officeId}/wallets/{walletId}/transactions?page&pageSize&type&search` | 200 `{ items: OfficeWalletTransactionDto[], meta }` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_WALLET_NOT_FOUND` | `office.finance.wallet.read` |
+| `GET /api/v1/offices/{officeId}/clients?page&pageSize&lifecycleStatus&search` | 200 `{ items: OfficeClientDto[], meta }` | 422 `VALIDATION_ERROR`, 403, 404 | `office.crm.contact.read` |
+| `POST /api/v1/offices/{officeId}/clients` | 201 `OfficeClientDto` | 422 `VALIDATION_ERROR`, 403, 404 | `office.crm.contact.create` |
+| `PATCH /api/v1/offices/{officeId}/clients/{clientId}` | 200 `OfficeClientDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_CLIENT_NOT_FOUND`, 409 `OFFICE_RECORD_ARCHIVED` | `office.crm.contact.update` |
+| `POST /api/v1/offices/{officeId}/clients/{clientId}/archive` | 200 `OfficeClientDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_CLIENT_NOT_FOUND` | `office.crm.contact.archive` |
+| `GET /api/v1/offices/{officeId}/staffs?page&pageSize&staffStatus&officeRole&search` | 200 `{ items: OfficeStaffDto[], meta }` | 422 `VALIDATION_ERROR`, 403, 404 | `office.member.read` |
+| `PATCH /api/v1/offices/{officeId}/staffs/{staffId}` | 200 `OfficeStaffDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_STAFF_NOT_FOUND` | `office.member.update` |
+| `GET /api/v1/offices/{officeId}/workflows` | 200 `WorkflowWorkspaceResponse` (`{ folders, workflows }`) | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office.automation.workflow.read` |
+| `POST /api/v1/offices/{officeId}/workflow-folders` | **201** `WorkflowFolderDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` / `FOLDER_NOT_FOUND` (`parentId`) | `office.automation.workflow.create` |
+| `PATCH /api/v1/offices/{officeId}/workflow-folders/{folderId}` | 200 `WorkflowFolderDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` / `FOLDER_NOT_FOUND` | `office.automation.workflow.update` |
+| `DELETE /api/v1/offices/{officeId}/workflow-folders/{folderId}` | **204**, no body | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` / `FOLDER_NOT_FOUND`, 409 `FOLDER_NOT_EMPTY` | `office.automation.workflow.update` |
+| `POST /api/v1/offices/{officeId}/workflows` | **201** `WorkflowDetailDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` / `FOLDER_NOT_FOUND` | `office.automation.workflow.create` |
+| `GET /api/v1/offices/{officeId}/workflows/{workflowId}` | 200 `WorkflowDetailDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` / `WORKFLOW_NOT_FOUND` | `office.automation.workflow.read` |
+| `PATCH /api/v1/offices/{officeId}/workflows/{workflowId}` | 200 `WorkflowDetailDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` / `WORKFLOW_NOT_FOUND` / `FOLDER_NOT_FOUND` | `office.automation.workflow.update` |
+| `DELETE /api/v1/offices/{officeId}/workflows/{workflowId}` | **204**, no body | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` / `WORKFLOW_NOT_FOUND` | `office.automation.workflow.delete_draft` |
+| `PUT /api/v1/offices/{officeId}/workflows/{workflowId}/graph` | 200 `WorkflowDetailDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` / `WORKFLOW_NOT_FOUND` | `office.automation.workflow.update` |
+| `POST /api/v1/offices/{officeId}/workflows/{workflowId}/publish` | 200 `WorkflowDetailDto` | 422 `VALIDATION_ERROR` (graph rules `details[]`), 403, 404 `OFFICE_NOT_FOUND` / `WORKFLOW_NOT_FOUND` | `office.automation.workflow.activate` |
+| `GET /api/v1/offices/{officeId}/invoice-templates` | 200 `InvoiceTemplateDto[]` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office.finance.invoice_template.read` |
+| `GET /api/v1/offices/{officeId}/invoice-templates/resources` | 200 `InvoiceTemplateResourcesDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND` | `office.finance.invoice_template.read` |
+| `POST /api/v1/offices/{officeId}/invoice-templates` | **201** `InvoiceTemplateDto` | 400 (bad JSON), 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_NOT_FOUND`, 409 `OFFICE_RECORD_ARCHIVED` | `office.finance.invoice_template.create` |
+| `PATCH /api/v1/offices/{officeId}/invoice-templates/{templateId}` | 200 `InvoiceTemplateDto` | 400 (bad JSON), 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_INVOICE_TEMPLATE_NOT_FOUND`, 409 `OFFICE_INVOICE_TEMPLATE_DEFAULT_REQUIRED` / `OFFICE_RECORD_ARCHIVED` | `office.finance.invoice_template.update` |
+| `POST /api/v1/offices/{officeId}/invoice-templates/{templateId}/duplicate` | **201** `InvoiceTemplateDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_INVOICE_TEMPLATE_NOT_FOUND` | `office.finance.invoice_template.create` |
+| `POST /api/v1/offices/{officeId}/invoice-templates/{templateId}/set-default` | 200 `InvoiceTemplateDto` | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_INVOICE_TEMPLATE_NOT_FOUND`, 409 `OFFICE_RECORD_ARCHIVED` | `office.finance.invoice_template.update` |
+| `POST /api/v1/offices/{officeId}/invoice-templates/{templateId}/archive` | 200 `InvoiceTemplateDto` | 400 (bad JSON), 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_INVOICE_TEMPLATE_NOT_FOUND` | `office.finance.invoice_template.update` |
+| `DELETE /api/v1/offices/{officeId}/invoice-templates/{templateId}` | **204**, no body | 422 `VALIDATION_ERROR`, 403, 404 `OFFICE_INVOICE_TEMPLATE_NOT_FOUND`, 409 `OFFICE_INVOICE_TEMPLATE_IN_USE` | `office.finance.invoice_template.delete` |
 
 Office rules (runtime `409`/`404`/`403` and atomic disbursement handler behavior will be exercised with MSW mock handlers in PR 3):
 - **Published Office Configuration:** `GET /api/v1/offices/{officeId}/config` returns the **published** configuration of the office (from the Configuration Center's draft → preview → publish lifecycle), never an unpublished draft. Pages with no configured fields return empty arrays (`files: []`, `customers: []`, `staffs: []`), never missing keys.
@@ -234,25 +234,25 @@ Office rules (runtime `409`/`404`/`403` and atomic disbursement handler behavior
 - **QrewFlow Workflow Versioning & Stage Transitions:** Each office is seeded with a default published `created -> completed` workflow in QrewFlow data (`published: true`, `version: "1.0"`, `publishedVersionId` populated). Every folder, workflow, state, transition, and version id is a UUIDv7, and every route validates `officeId` (`404 OFFICE_NOT_FOUND` when unknown). Publishing freezes an immutable `WorkflowVersionDto` snapshot into `versions[]` (and updates `publishedVersionId`); `PUT .../graph` on a published workflow bumps the working draft version (`published: false`) without mutating any published `WorkflowVersionDto`, while renaming or moving (`PATCH .../workflows/{workflowId}`) never unpublishes or bumps the version. Folder deletion rejects non-empty folders (containing workflows or subfolders) with `409 FOLDER_NOT_EMPTY`, and unknown `folderId` / `parentId` values answer `404 FOLDER_NOT_FOUND`. `OfficeFileDto` stores both `workflowId` and `workflowVersionId`, keeping existing files pinned to the `workflowVersionId` they started on. Advancing stage returns `422 VALIDATION_ERROR` when `targetStageKey` does not exist in `workflowVersionId`, and `409 OFFICE_FILE_STAGE_INVALID` when the stage exists in that version but is not reachable via a directed edge from the current `stageKey`.
 - **Soft-Archive:** Clients, Files, and Expenses are soft-archived (`lifecycleStatus: "archived"`), never hard-deleted; writes to archived Clients or Files fail with `409 OFFICE_RECORD_ARCHIVED`.
 - **Shared `OfficeStaffDtoSchema`:** `OfficeStaffDtoSchema` is shared with the Office Staff screen refactor (S-A-ALIF) and will be reconciled if that screen lands first.
-- **File Permission Split (`office:files:manage` vs `office:files:archive`):** `office:files:manage` governs creating files (`POST /files`), updating file metadata/configured fields (`PATCH /files/{fileId}`), and advancing QrewFlow stages (`POST /files/{fileId}/stage`, alongside `office:files:stage:advance`). `office:files:archive` is distinct and governs soft-archiving/restoring files (`POST /files/{fileId}/archive`).
+- **File Permission Split (`create` / `update` vs `office.ops.file.archive`):** `office.ops.file.create` governs creating files (`POST /files`); `office.ops.file.update` governs updating file metadata/configured fields (`PATCH /files/{fileId}`), and advancing QrewFlow stages (`POST /files/{fileId}/stage`, alongside `office.ops.file.advance_stage`). `office.ops.file.archive` is distinct and governs soft-archiving/restoring files (`POST /files/{fileId}/archive`).
 - **Wallet & Ledger Scope Rule ("Own Wallet" vs Office-Wide):**
   - `Staff` (and non-finance `Approver`) has **self-scoped** wallet & ledger read access (`staffId === actorUserId` only; requesting another staff member's wallet or ledger transactions returns `403 FORBIDDEN`).
   - `Office Admin` and `Accountant` have **office-wide** wallet & ledger read access across all staff in that office.
-- **Role-to-Permission Mapping (every key below exists in `OFFICE_PERMISSION_KEYS` in `proposed/office-common.ts`):**
-  - **Owner / Tenant Admin / Office Admin (`office:manage`):** `office:settings:read`, `office:settings:manage`, `office:files:read`, `office:files:manage`, `office:files:archive`, `office:files:stage:advance`, `office:clients:read`, `office:clients:manage`, `office:clients:archive`, `office:staffs:read`, `office:staffs:manage`, `office:requisitions:read`, `office:requisitions:create`, `office:requisitions:update-amount`, `office:requisitions:approve`, `office:requisitions:reject`, `office:requisitions:disburse`, `office:expenses:read`, `office:expenses:create`, `office:expenses:archive`, `office:wallets:read` (office-wide).
-  - **Office Manager / Approver (non-finance):** `office:settings:read`, `office:files:read`, `office:files:manage`, `office:files:archive`, `office:files:stage:advance`, `office:clients:read`, `office:clients:manage`, `office:clients:archive`, `office:staffs:read`, `office:requisitions:read`, `office:requisitions:create`, `office:requisitions:update-amount`, `office:requisitions:approve`, `office:requisitions:reject`, `office:expenses:read`, `office:expenses:create`, `office:expenses:archive`, `office:wallets:read` (self-scoped only).
-  - **Finance / Accountant:** `office:settings:read`, `office:files:read`, `office:clients:read`, `office:staffs:read`, `office:requisitions:read`, `office:requisitions:approve`, `office:requisitions:reject`, `office:requisitions:disburse`, `office:expenses:read`, `office:expenses:create`, `office:expenses:archive`, `office:wallets:read` (office-wide).
-  - **Staff / Member (`office:read`):** `office:settings:read`, `office:files:read`, `office:files:manage`, `office:files:stage:advance`, `office:clients:read`, `office:requisitions:read`, `office:requisitions:create`, `office:expenses:read`, `office:expenses:create`, `office:wallets:read` (self-scoped only).
+- **Role-to-Permission Mapping (keys other than the `office:*` role labels exist in `OFFICE_PERMISSION_KEYS` in `proposed/office-common.ts`):**
+  - **Owner / Tenant Admin / Office Admin (`office:manage`):** `office.settings.read`, `office.settings.update`, `office.ops.file.read`, `office.ops.file.create`, `office.ops.file.update`, `office.ops.file.archive`, `office.ops.file.advance_stage`, `office.crm.contact.read`, `office.crm.contact.create`, `office.crm.contact.update`, `office.crm.contact.archive`, `office.member.read`, `office.member.update`, `office.finance.requisition.read`, `office.finance.requisition.create`, `office.finance.requisition.update_amount`, `office.finance.requisition.approve`, `office.finance.requisition.reject`, `office.finance.requisition.disburse`, `office.finance.expense.read`, `office.finance.expense.create`, `office.finance.expense.void`, `office.finance.wallet.read` (office-wide).
+  - **Office Manager / Approver (non-finance):** `office.settings.read`, `office.ops.file.read`, `office.ops.file.create`, `office.ops.file.update`, `office.ops.file.archive`, `office.ops.file.advance_stage`, `office.crm.contact.read`, `office.crm.contact.create`, `office.crm.contact.update`, `office.crm.contact.archive`, `office.member.read`, `office.finance.requisition.read`, `office.finance.requisition.create`, `office.finance.requisition.update_amount`, `office.finance.requisition.approve`, `office.finance.requisition.reject`, `office.finance.expense.read`, `office.finance.expense.create`, `office.finance.expense.void`, `office.finance.wallet.read` (self-scoped only).
+  - **Finance / Accountant:** `office.settings.read`, `office.ops.file.read`, `office.crm.contact.read`, `office.member.read`, `office.finance.requisition.read`, `office.finance.requisition.approve`, `office.finance.requisition.reject`, `office.finance.requisition.disburse`, `office.finance.expense.read`, `office.finance.expense.create`, `office.finance.expense.void`, `office.finance.wallet.read` (office-wide).
+  - **Staff / Member (`office:read`):** `office.settings.read`, `office.ops.file.read`, `office.ops.file.create`, `office.ops.file.update`, `office.ops.file.advance_stage`, `office.crm.contact.read`, `office.finance.requisition.read`, `office.finance.requisition.create`, `office.finance.expense.read`, `office.finance.expense.create`, `office.finance.wallet.read` (self-scoped only).
 
 ### Member workspace (proposed, Issue #80)
 
 | Endpoint | Success | Errors | Permission |
 | :--- | :--- | :--- | :--- |
-| `GET /api/v1/members/{userId}/workspace` | 200 `MemberWorkspaceDto` | 422 `VALIDATION_ERROR`, 403, 404 `MEMBER_NOT_FOUND` | `member:workspace:read` (not enforced yet, #3) |
-| `GET /api/v1/members/{userId}/tasks` | 200 `MemberTaskDto[]` | 422 `VALIDATION_ERROR`, 403, 404 `MEMBER_NOT_FOUND` | `member:tasks:read` (not enforced yet, #3) |
-| `POST /api/v1/members/{userId}/tasks` | **201** `MemberTaskDto` | 400 (bad JSON), 422 `VALIDATION_ERROR`, 403, 404 `MEMBER_NOT_FOUND` / `DEPARTMENT_NOT_FOUND`, 409 `MEMBER_NOT_ASSIGNED` / `MEMBER_TASK_DUPLICATE` | `member:tasks:create` (not enforced yet, #3) |
-| `PATCH /api/v1/members/{userId}/tasks/{taskId}` | 200 `MemberTaskDto` | 400 (bad JSON), 422 `VALIDATION_ERROR`, 403, 404 `MEMBER_NOT_FOUND` / `MEMBER_TASK_NOT_FOUND`, 409 `MEMBER_TASK_INVALID_TRANSITION` / `MEMBER_TASK_CONFLICT` | `member:tasks:update` (not enforced yet, #3) |
-| `GET /api/v1/members/{userId}/activities` | 200 `MemberActivityDto[]` | 422 `VALIDATION_ERROR`, 403, 404 `MEMBER_NOT_FOUND` | `member:activities:read` (not enforced yet, #3) |
+| `GET /api/v1/members/{userId}/workspace` | 200 `MemberWorkspaceDto` | 422 `VALIDATION_ERROR`, 403, 404 `MEMBER_NOT_FOUND` | `office.workspace.read` (not enforced yet, #3) |
+| `GET /api/v1/members/{userId}/tasks` | 200 `MemberTaskDto[]` | 422 `VALIDATION_ERROR`, 403, 404 `MEMBER_NOT_FOUND` | `office.workspace.task.read` (not enforced yet, #3) |
+| `POST /api/v1/members/{userId}/tasks` | **201** `MemberTaskDto` | 400 (bad JSON), 422 `VALIDATION_ERROR`, 403, 404 `MEMBER_NOT_FOUND` / `DEPARTMENT_NOT_FOUND`, 409 `MEMBER_NOT_ASSIGNED` / `MEMBER_TASK_DUPLICATE` | `office.workspace.task.create` (not enforced yet, #3) |
+| `PATCH /api/v1/members/{userId}/tasks/{taskId}` | 200 `MemberTaskDto` | 400 (bad JSON), 422 `VALIDATION_ERROR`, 403, 404 `MEMBER_NOT_FOUND` / `MEMBER_TASK_NOT_FOUND`, 409 `MEMBER_TASK_INVALID_TRANSITION` / `MEMBER_TASK_CONFLICT` | `office.workspace.task.update` (not enforced yet, #3) |
+| `GET /api/v1/members/{userId}/activities` | 200 `MemberActivityDto[]` | 422 `VALIDATION_ERROR`, 403, 404 `MEMBER_NOT_FOUND` | `office.workspace.activity.read` (not enforced yet, #3) |
 
 Member workspace rules:
 - **Unassigned users:** A known user with no active `officeStaff` assignment returns `200` on `GET /workspace` with `tenant: null`, `office: null`, and `assignment: null` (`MemberView` shows the `"No office assignment"` empty state); `POST /tasks` rejects unassigned users with `409 MEMBER_NOT_ASSIGNED`.
@@ -264,13 +264,13 @@ Member workspace rules:
 
 | Endpoint | Success | Errors | Permission |
 | :--- | :--- | :--- | :--- |
-| `GET /api/v1/super-admin/platform-users` | 200 `PlatformUserDto[]` (bare array) | 403 | `platform:access:read` (not enforced yet, #3) |
-| `GET /api/v1/super-admin/platform-roles` | 200 `PlatformRoleSummaryDto[]` | 403 | `platform:access:read` (not enforced yet, #3) |
-| `POST /api/v1/super-admin/platform-users` | **201** `PlatformUserDto` | 400 (bad JSON), 403, 409 `EMAIL_ALREADY_REGISTERED`, 422 `VALIDATION_ERROR` | `platform:access:manage` (not enforced yet, #3) |
-| `PATCH /api/v1/super-admin/platform-users/{userId}` | 200 `PlatformUserDto` | 400 (bad JSON), 403, 404 `PLATFORM_USER_NOT_FOUND`, 409 `PLATFORM_ROLE_CONFLICT` / `LAST_PLATFORM_ADMIN`, 422 `VALIDATION_ERROR` | `platform:access:manage` (not enforced yet, #3) |
-| `DELETE /api/v1/super-admin/platform-users/{userId}` | **204**, no body | 403, 404 `PLATFORM_USER_NOT_FOUND`, 409 `LAST_PLATFORM_ADMIN`, 422 `VALIDATION_ERROR` | `platform:access:manage` (not enforced yet, #3) |
-| `GET /api/v1/super-admin/platform-settings` | 200 `PlatformSettingsDto \| null` | 403 | `platform:settings:read` (not enforced yet, #3) |
-| `PATCH /api/v1/super-admin/platform-settings` | 200 `PlatformSettingsDto` | 400 (bad JSON), 403, 409 `PLATFORM_SETTING_LOCKED`, 422 `VALIDATION_ERROR` | `platform:settings:manage` (not enforced yet, #3) |
+| `GET /api/v1/super-admin/platform-users` | 200 `PlatformUserDto[]` (bare array) | 403 | `platform.member.read` (not enforced yet, #3) |
+| `GET /api/v1/super-admin/platform-roles` | 200 `PlatformRoleSummaryDto[]` | 403 | `platform.member.read` (not enforced yet, #3) |
+| `POST /api/v1/super-admin/platform-users` | **201** `PlatformUserDto` | 400 (bad JSON), 403, 409 `EMAIL_ALREADY_REGISTERED`, 422 `VALIDATION_ERROR` | `platform.member.add` (not enforced yet, #3) |
+| `PATCH /api/v1/super-admin/platform-users/{userId}` | 200 `PlatformUserDto` | 400 (bad JSON), 403, 404 `PLATFORM_USER_NOT_FOUND`, 409 `PLATFORM_ROLE_CONFLICT` / `LAST_PLATFORM_ADMIN`, 422 `VALIDATION_ERROR` | `platform.member.assign_role` (not enforced yet, #3) |
+| `DELETE /api/v1/super-admin/platform-users/{userId}` | **204**, no body | 403, 404 `PLATFORM_USER_NOT_FOUND`, 409 `LAST_PLATFORM_ADMIN`, 422 `VALIDATION_ERROR` | `platform.member.remove` (not enforced yet, #3) |
+| `GET /api/v1/super-admin/platform-settings` | 200 `PlatformSettingsDto \| null` | 403 | `platform.setting.read` (not enforced yet, #3) |
+| `PATCH /api/v1/super-admin/platform-settings` | 200 `PlatformSettingsDto` | 400 (bad JSON), 403, 409 `PLATFORM_SETTING_LOCKED`, 422 `VALIDATION_ERROR` | `platform.setting.update` (not enforced yet, #3) |
 
 Super Admin Access & Settings rules:
 - **Role existence & naming:** `platformRole` on create/update must match an existing platform role (`"Platform Owner"`, `"Platform Admin"`, `"Platform User"` — consistent with `roles.platform` and #89); unknown role names return `422 VALIDATION_ERROR` with `details[].field = "platformRole"`.
@@ -299,31 +299,32 @@ Profile & Appearance rules:
 - **Tenant Theme Package bounds:** `PUT /api/v1/profile/appearance` rejects `globalMode` when `!allowModeSwitch` (`403`), `presetId` selection when `!allowPresetSwitch && !allowSeedBuilder` (`403`), unknown or unbundled `presetId` (`422 VALIDATION_ERROR`), `customPresets` edits when `!allowSeedBuilder` (`403`), token `overrides` when `!allowTokenOverrides` (`403`), and `customRules`/`useCustomRules` when `!allowWorkspaceRules` (`403`).
 - **Two-factor lifecycle:** `enroll` generates a runtime TOTP key and URI (never seeded), `confirm` validates a 6-digit code and returns single-use recovery codes, `backup-codes` requires active 2FA (`409` otherwise), and `disable` requires active 2FA (`409` otherwise).
 
-### Shared Permission Catalog (proposed, Issues #89 & #3)
+### Permission keys and catalog (`qrew1`)
 
 | Endpoint | Success | Errors | Permission |
 | :--- | :--- | :--- | :--- |
-| `GET /api/v1/permission-catalog?scope&type&search` | 200 `PermissionCatalogDto` (`catalogVersion`, `updatedAt`, ordered `scopes[]`) | 422 `VALIDATION_ERROR` (bad/unknown query param), 403 `FORBIDDEN` | `platform:permissions:read` (Super Admin) or role-studio read access in Tenant (#74) / Office (#77) |
+| `GET /api/v1/permissions` | 200 `PermissionCatalogItemDto[]` (flat, active entries) | 401 `UNAUTHORIZED` | authenticated session |
 
-Permission Catalog rules:
-- **Read-only catalog & canonical key grammar:** The catalog is read-only (`GET` only; interactive selection in `/super-admin/permission-catalog` is client-local preview/copy state). Every canonical `key` follows colon-separated `<scope>:<resource>:<action>` (allowing nested segments already used in `OFFICE_PERMISSION_KEYS`, such as `office:files:stage:advance` and `office:ecommerce:products:read`).
-- **Immutability & versioning:** Catalog items carry a SemVer `catalogVersion` (`"1.0.0"`) and unique `key` per entry. Once a permission key is assigned to any role, its `key` is immutable.
-- **Reconciliation with `OFFICE_PERMISSION_KEYS` & legacy aliases:** Every key in `OFFICE_PERMISSION_KEYS` (`proposed/office-common.ts`), `platform:*`, `office:workflows:*`, and `member:*` is included verbatim. Legacy 2-segment keys from the former static catalog (`tenant:view`, `office:create`, `file:view`, etc.) live in `legacyKeys[]` so existing seeded roles resolve without breaking until #74 / #77 migrate role storage.
-- **Plan feature metadata:** `planFeature` (`string | null`) marks capabilities gated by subscription plan entitlements (such as `"Advanced Dynamic Formula Invoicing"` or `"Custom RBAC Role Matrix Builder"`).
+Permission rules:
+- **Qrew owns the keys.** Keys are Qrew's, in two styles: dot keys (`office.commerce.product.read`) and the foundation keys Qrew still enforces with colons (`office:read`, `platform:tenants:read`). Never invent one. A missing key is a Qrew issue.
+- **Proposed keys.** Screens that do not ship at launch use the names in [Qrew#23](https://github.com/shahriarkhansakib/Qrew/issues/23), listed once in `PROPOSED_PERMISSION_KEYS`. A route-policy test fails on any other key. Qrew does not enforce these yet.
+- **Modules, not plans.** The access snapshot lists each office's enabled `modules`. `office.commerce.*` keys, and the e-commerce Customers screen, need `commerce`; without it the answer is `not-entitled`. Plan features do not gate permissions.
+- **Platform administrators.** Qrew gives them platform grants only. The mock also keeps any customer memberships a demo platform user holds.
+- **Catalog display.** Qrew's entries have no title, read/write/danger type or sensitive flag, so screens show the description and group by `scopeType` and `moduleKey`.
 
 ### Tenant Overview, Offices & Members (proposed, Issue #73)
 
 | Endpoint | Success | Errors | Permission |
 | :--- | :--- | :--- | :--- |
-| `GET /api/v1/tenants/{tenantId}/overview` | 200 `TenantOverviewDto` | 403, 404 `TENANT_NOT_FOUND`, 422 `VALIDATION_ERROR` | `tenant:overview:read` (not enforced yet, #3) |
-| `GET /api/v1/tenants/{tenantId}/offices` | 200 `TenantOfficeDto[]` | 403, 404 `TENANT_NOT_FOUND`, 422 `VALIDATION_ERROR` | `tenant:offices:read` (not enforced yet, #3) |
-| `POST /api/v1/tenants/{tenantId}/offices` | **201** `TenantOfficeDto` | 400 (bad JSON), 403, 404 `TENANT_NOT_FOUND`, 409 `TENANT_ARCHIVED` / `OFFICE_SLUG_CONFLICT`, 422 `VALIDATION_ERROR` | `tenant:offices:manage` (not enforced yet, #3) |
-| `PATCH /api/v1/tenants/{tenantId}/offices/{officeId}` | 200 `TenantOfficeDto` | 400 (bad JSON), 403, 404 `TENANT_NOT_FOUND` / `OFFICE_NOT_FOUND`, 422 `VALIDATION_ERROR` | `tenant:offices:manage` (not enforced yet, #3) |
-| `DELETE /api/v1/tenants/{tenantId}/offices/{officeId}` | **204**, no body | 403, 404 `TENANT_NOT_FOUND` / `OFFICE_NOT_FOUND`, 422 `VALIDATION_ERROR` | `tenant:offices:delete` (not enforced yet, #3) |
-| `GET /api/v1/tenants/{tenantId}/members` | 200 `TenantMembersDirectoryDto` | 403, 404 `TENANT_NOT_FOUND`, 422 `VALIDATION_ERROR` | `tenant:members:read` (not enforced yet, #3) |
-| `POST /api/v1/tenants/{tenantId}/members` | **201** `TenantMemberDto` | 400 (bad JSON), 403, 404 `TENANT_NOT_FOUND` / `USER_NOT_FOUND`, 409 `MEMBER_ALREADY_EXISTS` / `PLATFORM_OWNER_RESTRICTED`, 422 `VALIDATION_ERROR` | `tenant:members:manage` (not enforced yet, #3) |
-| `PATCH /api/v1/tenants/{tenantId}/members/{userId}` | 200 `TenantMemberDto` | 400 (bad JSON), 403, 404 `TENANT_NOT_FOUND` / `MEMBER_NOT_FOUND`, 409 `PLATFORM_OWNER_RESTRICTED`, 422 `VALIDATION_ERROR` | `tenant:members:manage` (not enforced yet, #3) |
-| `DELETE /api/v1/tenants/{tenantId}/members/{userId}` | **204**, no body | 403, 404 `TENANT_NOT_FOUND` / `MEMBER_NOT_FOUND`, 422 `VALIDATION_ERROR` | `tenant:members:delete` (not enforced yet, #3) |
+| `GET /api/v1/tenants/{tenantId}/overview` | 200 `TenantOverviewDto` | 403, 404 `TENANT_NOT_FOUND`, 422 `VALIDATION_ERROR` | `tenant:read` (not enforced yet, #3) |
+| `GET /api/v1/tenants/{tenantId}/offices` | 200 `TenantOfficeDto[]` | 403, 404 `TENANT_NOT_FOUND`, 422 `VALIDATION_ERROR` | `office:list` (not enforced yet, #3) |
+| `POST /api/v1/tenants/{tenantId}/offices` | **201** `TenantOfficeDto` | 400 (bad JSON), 403, 404 `TENANT_NOT_FOUND`, 409 `TENANT_ARCHIVED` / `OFFICE_SLUG_CONFLICT`, 422 `VALIDATION_ERROR` | `office:create` (not enforced yet, #3) |
+| `PATCH /api/v1/tenants/{tenantId}/offices/{officeId}` | 200 `TenantOfficeDto` | 400 (bad JSON), 403, 404 `TENANT_NOT_FOUND` / `OFFICE_NOT_FOUND`, 422 `VALIDATION_ERROR` | `office:manage` (not enforced yet, #3) |
+| `DELETE /api/v1/tenants/{tenantId}/offices/{officeId}` | **204**, no body | 403, 404 `TENANT_NOT_FOUND` / `OFFICE_NOT_FOUND`, 422 `VALIDATION_ERROR` | `office.delete` (not enforced yet, #3) |
+| `GET /api/v1/tenants/{tenantId}/members` | 200 `TenantMembersDirectoryDto` | 403, 404 `TENANT_NOT_FOUND`, 422 `VALIDATION_ERROR` | `tenant.member.read` (not enforced yet, #3) |
+| `POST /api/v1/tenants/{tenantId}/members` | **201** `TenantMemberDto` | 400 (bad JSON), 403, 404 `TENANT_NOT_FOUND` / `USER_NOT_FOUND`, 409 `MEMBER_ALREADY_EXISTS` / `PLATFORM_OWNER_RESTRICTED`, 422 `VALIDATION_ERROR` | `tenant.member.invite` (not enforced yet, #3) |
+| `PATCH /api/v1/tenants/{tenantId}/members/{userId}` | 200 `TenantMemberDto` | 400 (bad JSON), 403, 404 `TENANT_NOT_FOUND` / `MEMBER_NOT_FOUND`, 409 `PLATFORM_OWNER_RESTRICTED`, 422 `VALIDATION_ERROR` | `tenant.member.assign_role` (not enforced yet, #3) |
+| `DELETE /api/v1/tenants/{tenantId}/members/{userId}` | **204**, no body | 403, 404 `TENANT_NOT_FOUND` / `MEMBER_NOT_FOUND`, 422 `VALIDATION_ERROR` | `tenant.member.remove` (not enforced yet, #3) |
 
 Tenant workspace rules:
 - **Office slug & lifecycle:** Creating an office under a suspended tenant returns `409 TENANT_ARCHIVED`. User-supplied office slugs must be unique within the tenant (`409 OFFICE_SLUG_CONFLICT` with `details[].field = "slug"`); omitted slugs auto-generate uniquely within the tenant. `PATCH`/`DELETE` verify `office.tenantId === tenantId` (`404 OFFICE_NOT_FOUND` on cross-tenant ids), and `DELETE` revokes all `officeStaff` rows for that office.

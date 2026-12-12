@@ -154,7 +154,7 @@ export function SuperAdminPlatformSettingsView() {
             <Alert
               variant="warning"
               title="You don't have access to platform settings"
-              description="Viewing global platform policies needs the platform:settings:read permission. Ask a platform owner to grant it."
+              description="Viewing global platform policies needs the platform.setting.read permission. Ask a platform owner to grant it."
             />
           ) : (
             <Alert

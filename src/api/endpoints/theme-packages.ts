@@ -9,7 +9,7 @@ function themePackagePath(tenantId: string): string {
   return `/super-admin/tenants/${encodeURIComponent(tenantId)}/theme-package`;
 }
 
-/** Super Admin → Theme Packages. Permission: `platform:themes:manage` (Qrew team only). */
+/** Super Admin → Theme Packages. Permission: `platform.theme.manage` (Qrew team only). */
 export const themePackagesApi = {
   /** GET /api/v1/super-admin/tenants/{tenantId}/theme-package */
   get(tenantId: string, signal?: AbortSignal): Promise<TenantThemePackageDto> {

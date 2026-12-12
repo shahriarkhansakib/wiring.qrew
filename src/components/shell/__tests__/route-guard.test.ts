@@ -31,7 +31,7 @@ describe("RouteGuard & persona gating", () => {
         grants: [
           {
             scope: { type: "platform" },
-            permissions: ["platform:tenants:read", "platform:access:manage"],
+            permissions: ["platform:tenants:read", "platform.member.add"],
           },
         ],
       });
@@ -52,7 +52,7 @@ describe("RouteGuard & persona gating", () => {
               tenantId: SEED_IDS.tenant.sst,
               officeId: SEED_IDS.office.chittagong,
             },
-            permissions: ["office:files:read"],
+            permissions: ["office.ops.file.read"],
           },
           {
             scope: {
@@ -61,7 +61,7 @@ describe("RouteGuard & persona gating", () => {
               officeId: SEED_IDS.office.chittagong,
               userId: SEED_IDS.user.nusrat,
             },
-            permissions: ["member:workspace:read"],
+            permissions: ["office.workspace.read"],
           },
         ],
       });
@@ -114,7 +114,7 @@ describe("RouteGuard & persona gating", () => {
               tenantId: SEED_IDS.tenant.sst,
               officeId: SEED_IDS.office.chittagong,
             },
-            permissions: ["office:files:read"],
+            permissions: ["office.ops.file.read"],
           },
         ],
       });

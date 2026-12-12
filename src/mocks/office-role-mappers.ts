@@ -1,8 +1,5 @@
 import {
-  buildPermissionLookupMaps,
   OFFICE_ROLE_ERROR_CODES as CODES,
-  PermissionKeySchema,
-  resolveCanonicalPermissionKey,
   UuidV7Schema,
   type OfficeRoleDto,
   type OfficeRoleStaffMemberDto,
@@ -12,23 +9,7 @@ import type { RoleDefinition } from "@/lib/types";
 import type { getMockDb } from "./db";
 import { errorResponse } from "./http";
 import { resolveOffice } from "./office-state";
-import { CANONICAL_PERMISSION_CATALOG } from "./permission-catalog-data";
-
-const ALL_CATALOG_ITEMS = CANONICAL_PERMISSION_CATALOG.scopes.flatMap((scope) =>
-  scope.categories.flatMap((cat) => cat.permissions)
-);
-const CATALOG_LOOKUPS = buildPermissionLookupMaps(ALL_CATALOG_ITEMS);
-
-export function canonicalizeOfficePermissions(permissions: readonly string[]): string[] {
-  const resolved = new Set<string>();
-  for (const key of permissions) {
-    const mapped = resolveCanonicalPermissionKey(key, CATALOG_LOOKUPS.legacyToCanonical);
-    if (CATALOG_LOOKUPS.byKey.has(mapped) || PermissionKeySchema.safeParse(mapped).success) {
-      resolved.add(mapped);
-    }
-  }
-  return [...resolved];
-}
+import { knownPermissions } from "./permission-catalog-data";
 
 export function toOfficeRoleDto(role: RoleDefinition): OfficeRoleDto {
   const rawColor = (role.color ?? "").trim();
@@ -45,7 +26,7 @@ export function toOfficeRoleDto(role: RoleDefinition): OfficeRoleDto {
     color,
     tenantId: role.tenantId ?? null,
     officeId: role.officeId ?? null,
-    permissions: canonicalizeOfficePermissions(role.permissions),
+    permissions: knownPermissions(role.permissions),
   };
 }
 

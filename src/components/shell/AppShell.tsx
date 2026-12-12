@@ -248,13 +248,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (!resolution) return <RouteSuspenseFallback />;
   if (!resolution.found) return <RouteNotFound missing={resolution.missing} />;
 
+  const guardOfficeId = routeIds?.officeId ?? ctx.officeId;
+
   return (
     <RouteGuard
       workspace={parsed.workspace}
       view={parsed.view}
       isProfile={parsed.isProfile}
       tenantId={routeIds?.tenantId ?? ctx.tenantId}
-      officeId={routeIds?.officeId ?? ctx.officeId}
+      officeId={guardOfficeId}
+      officeMode={guardOfficeId ? store.getOfficeWorkspaceConfig(guardOfficeId).mode : undefined}
       deptId={parsed.deptId ?? ctx.deptId}
       userId={parsed.userId ?? ctx.userId}
     >

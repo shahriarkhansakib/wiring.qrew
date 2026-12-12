@@ -18,8 +18,8 @@ function planPath(planId: string): string {
 }
 
 /**
- * Platform → subscription plans (proposed contract). Permission: `platform:plans:read` for
- * reads, `platform:plans:manage` for writes.
+ * Platform → subscription plans (proposed contract). Permission: `platform.plan.read` for
+ * reads, `platform.plan.update` for writes.
  */
 export const subscriptionPlansApi = {
   /** GET /api/v1/platform/subscription-plans?page&pageSize */

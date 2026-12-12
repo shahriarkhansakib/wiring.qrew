@@ -1,123 +1,102 @@
 import { HttpResponse, http } from "msw";
-import {
-  OFFICE_PERMISSION_KEYS,
-  PERMISSION_CATALOG_VERSION,
-  type AccessEntitlement,
-  type AccessGrant,
-  type AccessSnapshotDto,
-  type PermissionCatalogItemDto,
+import type {
+  AccessEntitlement,
+  AccessGrant,
+  AccessSnapshotDto,
+  PermissionScopeType,
 } from "@/contracts";
 import { getMockDb } from "../db";
-import { CANONICAL_PERMISSION_CATALOG } from "../permission-catalog-data";
+import { MOCK_PERMISSIONS, PERMISSION_CATALOG_VERSION } from "../permission-catalog-data";
 
 const SNAPSHOT_TTL_MS = 15 * 60 * 1000;
 
-function catalogItemsForScope(scopeId: "platform" | "tenant" | "office"): PermissionCatalogItemDto[] {
-  const scope = CANONICAL_PERMISSION_CATALOG.scopes.find((s) => s.id === scopeId);
-  if (!scope) return [];
-  return scope.categories.flatMap((category) => category.permissions);
+function catalogKeys(...scopes: PermissionScopeType[]): string[] {
+  return MOCK_PERMISSIONS.filter((item) => scopes.includes(item.scopeType)).map((item) => item.key);
 }
 
-const PLATFORM_ITEMS = catalogItemsForScope("platform");
-const TENANT_ITEMS = catalogItemsForScope("tenant");
-const OFFICE_ITEMS = catalogItemsForScope("office");
+/** Self-service keys every member holds in their own department or member scope. */
+const MEMBER_KEYS = catalogKeys("office").filter((key) => key.startsWith("office.workspace."));
 
-const PLATFORM_ALL_KEYS = PLATFORM_ITEMS.map((item) => item.key);
-const PLATFORM_ADMIN_KEYS = PLATFORM_ITEMS.filter((item) => item.type !== "danger").map(
-  (item) => item.key
+const PLATFORM_ALL_KEYS = catalogKeys("platform", "shared");
+const PLATFORM_ADMIN_KEYS = PLATFORM_ALL_KEYS.filter(
+  (key) => key !== "platform:admins:manage" && key !== "tenant.delete"
 );
+const OFFICE_ONLY_KEYS = catalogKeys("office", "shared").filter((key) => !MEMBER_KEYS.includes(key));
+const TENANT_ADMIN_KEYS = [...new Set([...catalogKeys("tenant"), ...OFFICE_ONLY_KEYS])];
 
-const TENANT_ALL_KEYS = TENANT_ITEMS.map((item) => item.key);
-const OFFICE_ONLY_KEYS = OFFICE_ITEMS.filter((item) => item.key.startsWith("office:")).map(
-  (item) => item.key
-);
-const MEMBER_KEYS = OFFICE_ITEMS.filter((item) => item.key.startsWith("member:")).map(
-  (item) => item.key
-);
-
-const TENANT_ADMIN_KEYS = [...TENANT_ALL_KEYS, ...OFFICE_ONLY_KEYS];
 const TENANT_MANAGER_KEYS = [
-  "tenant:organization:read",
-  "tenant:organization:read_details",
-  "tenant:branches:read",
-  "tenant:branches:read_details",
-  "tenant:branches:manage",
-  "tenant:staff:read",
-  "tenant:staff:read_details",
-  "tenant:staff:assign_office",
-  "tenant:roles:read",
-  "tenant:workspace:read",
-  "tenant:audit:read",
+  "tenant:read",
+  "office:list",
+  "office:manage",
+  "tenant.member.read",
+  "tenant.role.read",
+  "shared.audit.event.read",
 ];
 const TENANT_MEMBER_KEYS = [
-  "tenant:organization:read",
-  "tenant:branches:read",
-  "tenant:workspace:read",
+  "tenant:read",
+  "office:list",
 ];
 
 const OFFICE_SUPERVISOR_KEYS = [
-  OFFICE_PERMISSION_KEYS.settingsRead,
-  OFFICE_PERMISSION_KEYS.filesRead,
-  "office:files:read_details",
-  "office:files:read_archived",
-  OFFICE_PERMISSION_KEYS.filesManage,
-  OFFICE_PERMISSION_KEYS.filesStageAdvance,
-  OFFICE_PERMISSION_KEYS.filesArchive,
-  OFFICE_PERMISSION_KEYS.clientsRead,
-  "office:clients:read_details",
-  OFFICE_PERMISSION_KEYS.clientsManage,
-  OFFICE_PERMISSION_KEYS.clientsArchive,
-  OFFICE_PERMISSION_KEYS.staffsRead,
-  "office:staffs:read_details",
-  "office:staffs:invite",
-  OFFICE_PERMISSION_KEYS.requisitionsRead,
-  OFFICE_PERMISSION_KEYS.requisitionsCreate,
-  OFFICE_PERMISSION_KEYS.requisitionsUpdateAmount,
-  OFFICE_PERMISSION_KEYS.requisitionsApprove,
-  OFFICE_PERMISSION_KEYS.requisitionsReject,
-  OFFICE_PERMISSION_KEYS.expensesRead,
-  "office:expenses:read_details",
-  OFFICE_PERMISSION_KEYS.expensesCreate,
-  OFFICE_PERMISSION_KEYS.expensesArchive,
-  OFFICE_PERMISSION_KEYS.walletsRead,
-  OFFICE_PERMISSION_KEYS.invoiceTemplatesRead,
-  "office:invoices:read",
-  "office:invoices:read_details",
-  "office:invoices:create_draft",
-  "office:invoices:fill_values",
-  "office:invoices:edit_line_labels",
-  "office:invoices:manage_optional_rows",
-  "office:invoices:finalize",
-  "office:workflows:read",
-  "office:workflows:read_details",
-  "office:workflows:manage",
-  OFFICE_PERMISSION_KEYS.ecommerceProductsRead,
-  "office:ecommerce:products:read_details",
-  OFFICE_PERMISSION_KEYS.ecommerceInventoryRead,
-  OFFICE_PERMISSION_KEYS.ecommerceOrdersRead,
-  OFFICE_PERMISSION_KEYS.ecommerceOrdersCreate,
+  "office.settings.read",
+  "office.ops.file.read",
+  "office.ops.file.update",
+  "office.ops.file.create",
+  "office.ops.file.advance_stage",
+  "office.ops.file.archive",
+  "office.crm.contact.read",
+  "office.crm.contact.update",
+  "office.crm.contact.create",
+  "office.crm.contact.archive",
+  "office.member.read",
+  "office.member.add",
+  "office.finance.requisition.read",
+  "office.finance.requisition.create",
+  "office.finance.requisition.update_amount",
+  "office.finance.requisition.approve",
+  "office.finance.requisition.reject",
+  "office.finance.expense.read",
+  "office.finance.expense.create",
+  "office.finance.expense.void",
+  "office.finance.wallet.read",
+  "office.finance.invoice_template.read",
+  "office.finance.invoice.read",
+  "office.finance.invoice.create",
+  "office.finance.invoice.update",
+  "office.finance.invoice.issue",
+  "office.automation.workflow.read",
+  "office.automation.workflow.update",
+  "office.automation.workflow.create",
+  "office.automation.workflow.activate",
+  "office.automation.workflow.delete_draft",
+  "office.commerce.product.read",
+  "office.commerce.variant.read",
+  "office.commerce.stock.read",
+  "office.commerce.stock.read_movements",
+  "office.commerce.order.read",
+  "office.commerce.order.create",
 ];
 
 const OFFICE_STAFF_KEYS = [
-  OFFICE_PERMISSION_KEYS.settingsRead,
-  OFFICE_PERMISSION_KEYS.filesRead,
-  "office:files:read_details",
-  OFFICE_PERMISSION_KEYS.filesManage,
-  OFFICE_PERMISSION_KEYS.filesStageAdvance,
-  OFFICE_PERMISSION_KEYS.clientsRead,
-  "office:clients:read_details",
-  OFFICE_PERMISSION_KEYS.staffsRead,
-  OFFICE_PERMISSION_KEYS.requisitionsRead,
-  OFFICE_PERMISSION_KEYS.requisitionsCreate,
-  OFFICE_PERMISSION_KEYS.expensesRead,
-  OFFICE_PERMISSION_KEYS.expensesCreate,
-  OFFICE_PERMISSION_KEYS.walletsRead,
-  OFFICE_PERMISSION_KEYS.invoiceTemplatesRead,
-  "office:invoices:read",
-  "office:invoices:create_draft",
-  "office:invoices:fill_values",
-  "office:workflows:read",
-  OFFICE_PERMISSION_KEYS.ecommerceProductsRead,
+  "office.settings.read",
+  "office.ops.file.read",
+  "office.ops.file.update",
+  "office.ops.file.create",
+  "office.ops.file.advance_stage",
+  "office.crm.contact.read",
+  "office.member.read",
+  "office.finance.requisition.read",
+  "office.finance.requisition.create",
+  "office.finance.expense.read",
+  "office.finance.expense.create",
+  "office.finance.wallet.read",
+  "office.finance.invoice_template.read",
+  "office.finance.invoice.read",
+  "office.finance.invoice.create",
+  "office.finance.invoice.update",
+  "office.automation.workflow.read",
+  "office.commerce.product.read",
+  "office.commerce.variant.read",
 ];
 
 function permissionsForPlatformRole(role: string): string[] {
@@ -142,7 +121,8 @@ function permissionsForOfficeRole(role: string): string[] {
 
 /**
  * Mock handler for `GET /api/v1/me/access`.
- * Computes host-flattened canonical grants and tenant plan entitlements from the current mock user.
+ * Computes host-flattened grants and each office's enabled modules from the current mock user.
+ * Unlike Qrew, a platform administrator here also keeps any customer memberships they hold.
  */
 export const accessHandlers = [
   http.get("*/api/v1/me/access", () => {
@@ -226,21 +206,10 @@ export const accessHandlers = [
       });
     }
 
-    const entitlements: AccessEntitlement[] = [];
-    for (const tenantId of tenantIds) {
-      const tenant = db.data.tenants.find((t) => t.id === tenantId);
-      if (!tenant) continue;
-      const plan = (db.data.subscriptionPlans ?? []).find(
-        (p) => p.key.toLowerCase() === tenant.plan.toLowerCase()
-      );
-      entitlements.push({
-        tenantId: tenant.id,
-        planKey: plan?.key ?? tenant.plan,
-        features: plan
-          ? plan.entitlements.filter((ent) => ent.included).map((ent) => ent.name)
-          : [],
-      });
-    }
+    // Every seeded office has the `commerce` module (Qrew#12).
+    const entitlements: AccessEntitlement[] = db.data.offices
+      .filter((office) => tenantIds.has(office.tenantId))
+      .map((office) => ({ tenantId: office.tenantId, officeId: office.id, modules: ["commerce"] }));
 
     const now = new Date();
     const snapshot: AccessSnapshotDto = {

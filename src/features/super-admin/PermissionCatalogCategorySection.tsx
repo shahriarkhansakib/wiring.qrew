@@ -1,27 +1,13 @@
 "use client";
 
 import React, { useId } from "react";
-import { Badge, Button, Switch } from "@/components/ui";
-import { QrewIcon } from "@/components/ui/Icons";
-import type { PermissionAccessType, PermissionCatalogItemDto } from "@/contracts";
+import { Badge, Switch } from "@/components/ui";
+import type { PermissionCatalogItemDto } from "@/contracts";
 import {
-  ACCESS_GROUP_META,
   countSelectedInPermissions,
   type FilteredCatalogCategory,
 } from "./permission-catalog-helpers";
 import styles from "./SuperAdminPermissionCatalogView.module.css";
-
-const TYPE_GROUP_CLASS: Record<PermissionAccessType, string> = {
-  read: styles.typeGroupRead,
-  write: styles.typeGroupWrite,
-  danger: styles.typeGroupDanger,
-};
-
-const CHIP_ACTIVE_CLASS: Record<PermissionAccessType, string> = {
-  read: styles.chipActiveRead,
-  write: styles.chipActiveWrite,
-  danger: styles.chipActiveDanger,
-};
 
 function PermissionCard({
   perm,
@@ -38,31 +24,21 @@ function PermissionCard({
     <div className={`${styles.permCard}${checked ? ` ${styles.permCardOn}` : ""}`}>
       <div className={styles.permTop}>
         <div className={styles.permInfo}>
-          <div className={styles.rowHead}>
-            <label htmlFor={switchId} className={styles.permTitle}>
-              {perm.title}
-            </label>
-            {perm.sensitive ? (
-              <Badge variant="warning">
-                <QrewIcon name="lock" size={11} />
-                <span>Sensitive</span>
-              </Badge>
-            ) : null}
-          </div>
-          <p className={styles.rowDesc}>{perm.description}</p>
+          <label htmlFor={switchId} className={styles.permTitle}>
+            {perm.description}
+          </label>
         </div>
 
         <Switch
           id={switchId}
           checked={checked}
           onCheckedChange={() => onToggle(perm.key)}
-          ariaLabel={perm.title}
+          ariaLabel={perm.description}
         />
       </div>
 
       <div className={styles.permMeta}>
         <code className={styles.permKey}>{perm.key}</code>
-        {perm.planFeature ? <Badge variant="info">{perm.planFeature}</Badge> : null}
       </div>
     </div>
   );
@@ -117,59 +93,14 @@ export function PermissionCatalogCategorySection({
       </div>
 
       <div className={styles.groupList}>
-        {ACCESS_GROUP_META.map((groupMeta) => {
-          const groupPerms = category.visiblePerms.filter((p) => p.type === groupMeta.id);
-          if (groupPerms.length === 0) return null;
-
-          const selectedInGroup = countSelectedInPermissions(groupPerms, selectedKeys);
-          const allTypeOn = selectedInGroup === groupPerms.length;
-          const partialTypeOn = selectedInGroup > 0 && selectedInGroup < groupPerms.length;
-
-          const btnLabel = allTypeOn
-            ? `${groupMeta.label} (${groupPerms.length}/${groupPerms.length})`
-            : partialTypeOn
-              ? `${groupMeta.label} (${selectedInGroup}/${groupPerms.length})`
-              : `Select ${groupMeta.label} (${groupPerms.length})`;
-
-          return (
-            <div
-              key={groupMeta.id}
-              className={`${styles.typeGroup} ${TYPE_GROUP_CLASS[groupMeta.id]}`}
-              role="group"
-              aria-label={`${category.name} — ${groupMeta.label}`}
-            >
-              <div className={styles.groupLabel}>
-                <span className={styles.groupName}>{groupMeta.label}</span>
-                <span className={styles.groupCount}>{groupPerms.length}</span>
-                <Button
-                  variant={allTypeOn ? "secondary" : "outline"}
-                  size="sm"
-                  className={`${styles.chipBtn}${allTypeOn ? ` ${CHIP_ACTIVE_CLASS[groupMeta.id]}` : ""}${partialTypeOn ? ` ${styles.chipPartial}` : ""}`}
-                  title={`Toggle all ${groupMeta.label}-tagged permissions in ${category.name}`}
-                  aria-pressed={allTypeOn}
-                  onClick={() =>
-                    onToggleBulk(
-                      groupPerms,
-                      !allTypeOn,
-                      `${groupMeta.label} permissions in ${category.name}`
-                    )
-                  }
-                >
-                  {btnLabel}
-                </Button>
-              </div>
-
-              {groupPerms.map((perm) => (
-                <PermissionCard
-                  key={perm.key}
-                  perm={perm}
-                  checked={selectedKeys.has(perm.key)}
-                  onToggle={onTogglePermission}
-                />
-              ))}
-            </div>
-          );
-        })}
+        {category.visiblePerms.map((perm) => (
+          <PermissionCard
+            key={perm.key}
+            perm={perm}
+            checked={selectedKeys.has(perm.key)}
+            onToggle={onTogglePermission}
+          />
+        ))}
       </div>
     </section>
   );

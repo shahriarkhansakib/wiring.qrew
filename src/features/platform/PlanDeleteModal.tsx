@@ -63,7 +63,7 @@ export function DeletePlanModalContent({
           }
           setDeleteError(
             isApiError(error) && error.isForbidden
-              ? "You don't have permission to delete plans (platform:plans:manage)."
+              ? "You don't have permission to delete plans (platform.plan.retire)."
               : isApiError(error) && error.details[0]?.message
                 ? `${error.details[0].message}. Choose another plan and try again.`
                 : error.message

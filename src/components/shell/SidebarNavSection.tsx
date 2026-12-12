@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { QrewIcon, Tooltip } from "@/components/ui";
-import type { AccessCheckReason } from "@/contracts";
+import type { AccessCheckReason } from "@/lib/access";
 import type { SidebarConfig, SidebarFooterAction, SidebarNavItem } from "@/lib/workspace-config";
 import styles from "./Sidebar.module.css";
 
@@ -22,7 +22,7 @@ export interface AuthorizedSidebarFooterAction extends SidebarFooterAction {
 
 function getDisabledTooltip(reason: Exclude<AccessCheckReason, "loading" | "no-grant">): string {
   return reason === "not-entitled"
-    ? "Not included in your current plan"
+    ? "Not enabled for this office"
     : "Session expired — refresh to restore access";
 }
 

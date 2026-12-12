@@ -1,9 +1,9 @@
 import type {
-  PermissionCatalogDto,
   PermissionCatalogItemDto,
   TenantRoleScope,
   TenantStudioRoleDto,
 } from "@/contracts";
+import type { PermissionCatalog } from "@/api";
 import { ROLE_COLOR_PALETTE } from "@/lib/role-colors";
 
 export type RoleScope = TenantRoleScope;
@@ -50,21 +50,18 @@ export function slugifyRoleKey(value: string): string {
     .slice(0, 63);
 }
 
+/** Qrew's rule for which keys a custom role of this scope may hold. */
 export function isEligiblePermission(
   perm: PermissionCatalogItemDto,
   scopeType: RoleScope
 ): boolean {
-  if (perm.key === "tenant:owner:transfer" || perm.legacyKeys.includes("tenant.owner.transfer")) {
-    return false;
-  }
-  if (scopeType === "office") {
-    return perm.scopeLevel === "office";
-  }
-  return perm.scopeLevel !== "platform";
+  if (perm.key === "tenant.owner.transfer") return false;
+  if (scopeType === "office") return perm.scopeType === "office" || perm.scopeType === "shared";
+  return perm.scopeType !== "platform";
 }
 
 export function flattenCatalogPermissions(
-  catalog: PermissionCatalogDto | undefined
+  catalog: PermissionCatalog | undefined
 ): PermissionCatalogItemDto[] {
   if (!catalog) return [];
   const items: PermissionCatalogItemDto[] = [];
@@ -115,15 +112,14 @@ export function groupPermissionsByCategory(
     if (
       q &&
       !perm.key.toLowerCase().includes(q) &&
-      !perm.title.toLowerCase().includes(q) &&
-      !perm.category.toLowerCase().includes(q) &&
+      !perm.moduleKey.toLowerCase().includes(q) &&
       !perm.description.toLowerCase().includes(q)
     ) {
       continue;
     }
-    const list = groups.get(perm.category) ?? [];
+    const list = groups.get(perm.moduleKey) ?? [];
     list.push(perm);
-    groups.set(perm.category, list);
+    groups.set(perm.moduleKey, list);
   }
   return [...groups.entries()]
     .sort(([a], [b]) => a.localeCompare(b))

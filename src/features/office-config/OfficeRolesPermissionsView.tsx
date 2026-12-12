@@ -236,14 +236,12 @@ export function OfficeRolesPermissionsView({
                 {studio.activeTab === "permissions" ? (
                   <OfficeRolePermissionsPanel
                     searchQuery={studio.searchQuery}
-                    activeTypes={studio.activeTypes}
                     filteredCategories={studio.filteredCategories}
                     allVisiblePerms={studio.allVisiblePerms}
                     allVisibleGranted={studio.allVisibleGranted}
                     grantedSet={studio.grantedSet}
                     isUpdating={studio.isMutating}
                     onSearchQueryChange={studio.setSearchQuery}
-                    onToggleAccessType={studio.toggleAccessType}
                     onToggleAllVisible={() => void studio.toggleAllVisible()}
                     onTogglePermission={(perm) => void studio.togglePermission(perm)}
                     onToggleGroup={(perms, grantAll) => void studio.toggleGroup(perms, grantAll)}

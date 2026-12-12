@@ -2,113 +2,28 @@ import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ApiError, queryKeys } from "@/api";
+import { ApiError, buildPermissionCatalog, queryKeys } from "@/api";
 import { UiFeedbackProvider } from "@/components/providers/UiFeedbackProvider";
-import type { PermissionCatalogDto, PermissionCatalogItemDto } from "@/contracts";
+import type { PermissionCatalogItemDto } from "@/contracts";
 import { SuperAdminPermissionCatalogView } from "../SuperAdminPermissionCatalogView";
 import {
   buildScopeTabItems,
-  countDestructiveSelected,
   countSelectedInPermissions,
   filterScopeCategories,
   getScopePermissions,
 } from "../permission-catalog-helpers";
 
 const SAMPLE_ITEMS: PermissionCatalogItemDto[] = [
-  {
-    key: "platform:tenants:read",
-    resource: "tenants",
-    action: "read",
-    scopeLevel: "platform",
-    category: "Tenants Management",
-    title: "View Tenant Directory",
-    scope: "Platform Directory",
-    type: "read",
-    description: "Access root-level tenant directory.",
-    sensitive: false,
-    planFeature: null,
-    legacyKeys: ["tenant:view"],
-  },
-  {
-    key: "platform:tenants:read_sensitive",
-    resource: "tenants",
-    action: "read_sensitive",
-    scopeLevel: "platform",
-    category: "Tenants Management",
-    title: "View Sensitive Tenant Data",
-    scope: "Security Audit",
-    type: "read",
-    description: "Inspect root API tokens and contract terms.",
-    sensitive: true,
-    planFeature: null,
-    legacyKeys: ["tenant:view_sensitive"],
-  },
-  {
-    key: "platform:tenants:delete",
-    resource: "tenants",
-    action: "delete",
-    scopeLevel: "platform",
-    category: "Tenants Management",
-    title: "Destroy Tenant Organization",
-    scope: "Irreversible Cascade",
-    type: "danger",
-    description: "Permanently purge organization tenant instance.",
-    sensitive: false,
-    planFeature: null,
-    legacyKeys: ["tenant:delete"],
-  },
+  { id: "019a0000-0000-7000-8000-000000000001", catalogCode: "PER_000001", key: "platform:tenants:read", scopeType: "platform", moduleKey: "Platform", description: "Inspect customer tenants.", isActive: true },
+  { id: "019a0000-0000-7000-8000-000000000002", catalogCode: "PER_000002", key: "platform.role.read", scopeType: "platform", moduleKey: "Platform", description: "View platform role definitions.", isActive: true },
+  { id: "019a0000-0000-7000-8000-000000000003", catalogCode: "PER_000003", key: "platform.role.delete", scopeType: "platform", moduleKey: "Platform", description: "Remove a platform role.", isActive: true },
+  { id: "019a0000-0000-7000-8000-000000000004", catalogCode: "PER_000004", key: "office.finance.invoice.read", scopeType: "office", moduleKey: "Invoicing", description: "View an invoice and line items.", isActive: true },
 ];
 
-const SAMPLE_OFFICE_ITEM: PermissionCatalogItemDto = {
-  key: "office:invoices:author_formulas",
-  resource: "invoices",
-  action: "author_formulas",
-  scopeLevel: "office",
-  category: "Invoicing & Billing",
-  title: "Author Custom Formulas",
-  scope: "Formula Builder",
-  type: "write",
-  description: "Write custom invoice formulas and edit constants.",
-  sensitive: false,
-  planFeature: "Advanced Dynamic Formula Invoicing",
-  legacyKeys: ["invoice:author_formulas"],
-};
-
-const SAMPLE_CATALOG: PermissionCatalogDto = {
-  catalogVersion: "1.0.0",
-  updatedAt: "2026-12-09T00:00:00.000Z",
-  scopes: [
-    {
-      id: "platform",
-      name: "Platform Permissions",
-      scopeLabel: "Platform Scope",
-      description: "Root-level platform governance — Super Admin only",
-      categories: [
-        {
-          name: "Tenants Management",
-          slug: "tenants-management",
-          permissions: SAMPLE_ITEMS,
-        },
-      ],
-    },
-    {
-      id: "office",
-      name: "Office Permissions",
-      scopeLabel: "Office Scope",
-      description: "Local branch operational permissions",
-      categories: [
-        {
-          name: "Invoicing & Billing",
-          slug: "invoicing-billing",
-          permissions: [SAMPLE_OFFICE_ITEM],
-        },
-      ],
-    },
-  ],
-};
+const SAMPLE_CATALOG = buildPermissionCatalog(SAMPLE_ITEMS);
 
 async function renderCatalogView(options?: {
-  data?: PermissionCatalogDto;
+  data?: PermissionCatalogItemDto[];
   error?: ApiError;
 }): Promise<string> {
   const client = new QueryClient({
@@ -116,7 +31,7 @@ async function renderCatalogView(options?: {
       queries: { staleTime: 30_000, retry: false, retryOnMount: false },
     },
   });
-  const key = queryKeys.permissionCatalog.list({});
+  const key = queryKeys.permissionCatalog.all;
   if (options?.data !== undefined) {
     client.setQueryData(key, options.data);
   } else if (options?.error) {
@@ -144,33 +59,24 @@ async function renderCatalogView(options?: {
 
 describe("SuperAdminPermissionCatalogView", () => {
   describe("happy paths", () => {
-    it("filters categories by access type and search query and builds tab badges", () => {
+    it("filters categories by search query and builds tab badges", () => {
       const categories = SAMPLE_CATALOG.scopes[0]!.categories;
-      const dangerOnly = filterScopeCategories(categories, "", new Set(["danger"]));
-      expect(dangerOnly).toHaveLength(1);
-      expect(dangerOnly[0]!.visiblePerms.map((p) => p.key)).toEqual(["platform:tenants:delete"]);
+      const byDescription = filterScopeCategories(categories, "role definitions");
+      expect(byDescription[0]!.visiblePerms.map((p) => p.key)).toEqual(["platform.role.read"]);
 
-      const byLegacySearch = filterScopeCategories(categories, "tenant:view_sensitive", new Set());
-      expect(byLegacySearch[0]!.visiblePerms.map((p) => p.key)).toEqual([
-        "platform:tenants:read_sensitive",
-      ]);
-
-      const selected = new Set(["platform:tenants:read", "platform:tenants:delete"]);
+      const selected = new Set(["platform:tenants:read", "platform.role.delete"]);
       expect(countSelectedInPermissions(getScopePermissions(SAMPLE_CATALOG.scopes[0]), selected)).toBe(2);
-      expect(countDestructiveSelected(SAMPLE_CATALOG.scopes, selected)).toBe(1);
 
       const tabs = buildScopeTabItems(SAMPLE_CATALOG.scopes, selected);
       expect(tabs[0]).toMatchObject({ id: "platform", label: "Platform", badge: "3 · 2 selected" });
       expect(tabs[1]).toMatchObject({ id: "office", label: "Office", badge: 1 });
     });
 
-    it("renders populated catalog tabs, version badge, categories, and permission cards", async () => {
-      const html = await renderCatalogView({ data: SAMPLE_CATALOG });
+    it("renders populated catalog tabs, categories, and permission cards", async () => {
+      const html = await renderCatalogView({ data: SAMPLE_ITEMS });
       expect(html).toContain("Permission Catalog");
-      expect(html).toContain("v1.0.0");
-      expect(html).toContain("Tenants Management");
+      expect(html).toContain("Inspect customer tenants.");
       expect(html).toContain("platform:tenants:read");
-      expect(html).toContain("Sensitive");
       expect(html).toContain("0 of 3 enabled");
     });
   });
@@ -178,17 +84,9 @@ describe("SuperAdminPermissionCatalogView", () => {
   describe("edge cases", () => {
     it("handles empty catalogs, missing scopes, and Bangla/Unicode search filters", async () => {
       expect(getScopePermissions(undefined)).toEqual([]);
-      expect(
-        filterScopeCategories(SAMPLE_CATALOG.scopes[0]!.categories, "বাংলা", new Set())
-      ).toEqual([]);
+      expect(filterScopeCategories(SAMPLE_CATALOG.scopes[0]!.categories, "বাংলা")).toEqual([]);
 
-      const emptyHtml = await renderCatalogView({
-        data: {
-          catalogVersion: "1.0.0",
-          updatedAt: "2026-12-09T00:00:00.000Z",
-          scopes: [],
-        },
-      });
+      const emptyHtml = await renderCatalogView({ data: [] });
       expect(emptyHtml).toContain("No permissions in the catalog");
     });
   });

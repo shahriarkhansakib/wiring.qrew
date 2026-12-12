@@ -42,41 +42,6 @@
   pointer-events: none;
 }
 
-.filterGroup {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1);
-  border-radius: var(--radius-md);
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-subtle);
-}
-
-.filterBtn {
-  border-color: transparent;
-}
-
-.filterBtn.filterReadActive {
-  background: var(--status-info-bg);
-  color: var(--status-info-text);
-  border-color: var(--status-info-border);
-  box-shadow: var(--shadow-xs);
-}
-
-.filterBtn.filterWriteActive {
-  background: var(--status-success-bg);
-  color: var(--status-success-text);
-  border-color: var(--status-success-border);
-  box-shadow: var(--shadow-xs);
-}
-
-.filterBtn.filterDangerActive {
-  background: var(--status-danger-bg);
-  color: var(--status-danger-text);
-  border-color: var(--status-danger-border);
-  box-shadow: var(--shadow-xs);
-}
-
 .toolbarEnd {
   margin-left: auto;
   display: flex;
@@ -132,96 +97,10 @@
 }
 
 .groupList {
-  display: flex;
-  flex-direction: column;
-}
-
-.typeGroup {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2-5);
   padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--border-default);
-}
-
-.typeGroup:last-child {
-  border-bottom: 0;
-}
-
-.typeGroupRead {
-  background: color-mix(in oklab, var(--status-info-bg) 45%, transparent);
-}
-
-.typeGroupWrite {
-  background: color-mix(in oklab, var(--status-success-bg) 45%, transparent);
-}
-
-.typeGroupDanger {
-  background: color-mix(in oklab, var(--status-danger-bg) 55%, transparent);
-}
-
-.groupLabel {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.groupName {
-  font-size: var(--type-label-size);
-  line-height: var(--type-label-lh);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--type-label-tracking);
-  text-transform: uppercase;
-}
-
-.typeGroupRead .groupName,
-.typeGroupRead .permTitle {
-  color: var(--status-info-text);
-}
-
-.typeGroupWrite .groupName,
-.typeGroupWrite .permTitle {
-  color: var(--status-success-text);
-}
-
-.typeGroupDanger .groupName,
-.typeGroupDanger .permTitle {
-  color: var(--status-danger-text);
-}
-
-.groupCount {
-  font-size: var(--type-label-size);
-  line-height: var(--type-label-lh);
-  font-weight: var(--weight-semibold);
-  color: var(--text-muted);
-}
-
-.chipBtn {
-  border-radius: var(--radius-full);
-}
-
-.chipPartial {
-  border-color: var(--accent-border);
-}
-
-.chipActiveRead {
-  background: var(--status-info-bg);
-  color: var(--status-info-text);
-  border-color: var(--status-info-border);
-}
-
-.chipActiveWrite {
-  background: var(--status-success-bg);
-  color: var(--status-success-text);
-  border-color: var(--status-success-border);
-}
-
-.chipActiveDanger {
-  background: var(--status-danger-bg);
-  color: var(--status-danger-text);
-  border-color: var(--status-danger-border);
 }
 
 .permCard {
@@ -262,25 +141,11 @@
   min-width: 0;
 }
 
-.rowHead {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
 .permTitle {
   font-size: var(--type-body-size);
   font-weight: var(--weight-semibold);
   line-height: var(--type-h3-lh);
   cursor: pointer;
-}
-
-.rowDesc {
-  margin: 0;
-  font-size: var(--type-table-size);
-  line-height: var(--type-table-lh);
-  color: var(--text-muted);
 }
 
 .permMeta {
@@ -337,6 +202,10 @@
 }
 
 @media (max-width: 720px) {
+  .groupList {
+    grid-template-columns: 1fr;
+  }
+
   .chrome {
     padding: var(--space-2) var(--space-3) 0;
   }
@@ -348,11 +217,6 @@
   }
 
   .categoryHead {
-    padding: var(--space-3);
-  }
-
-  .typeGroup {
-    grid-template-columns: minmax(0, 1fr);
     padding: var(--space-3);
   }
 

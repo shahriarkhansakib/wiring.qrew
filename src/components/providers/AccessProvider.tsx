@@ -91,7 +91,7 @@ export function useCan(
 export interface CanProps {
   permission: PermissionKey;
   scope: AccessScope;
-  requiredFeature?: string | null;
+  requiredModule?: string | null;
   fallback?: React.ReactNode;
   children?: React.ReactNode;
 }
@@ -100,14 +100,14 @@ export interface CanProps {
 export function Can({
   permission,
   scope,
-  requiredFeature,
+  requiredModule,
   fallback = null,
   children,
 }: CanProps) {
   const result = useCan(
     permission,
     scope,
-    requiredFeature !== undefined ? { requiredFeature } : undefined
+    requiredModule !== undefined ? { requiredModule } : undefined
   );
   return result.allowed ? <>{children}</> : <>{fallback}</>;
 }

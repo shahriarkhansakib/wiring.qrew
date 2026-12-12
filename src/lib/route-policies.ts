@@ -5,6 +5,7 @@ import {
   type PermissionKey,
 } from "@/contracts";
 import { can, type AccessCheckResult } from "./access";
+import type { OfficeOperatingMode } from "./office-sections-config";
 import type { WorkspaceId } from "./types";
 
 export interface RoutePolicyScopeParams {
@@ -12,6 +13,8 @@ export interface RoutePolicyScopeParams {
   officeId?: string;
   deptId?: string;
   userId?: string;
+  /** How the office works: the `clients` view is Customers in e-commerce mode. */
+  officeMode?: OfficeOperatingMode;
 }
 
 export type RouteAccessPolicy =
@@ -21,7 +24,8 @@ export type RouteAccessPolicy =
       permissions: readonly PermissionKey[];
       match?: "all" | "any";
       scope: (params: RoutePolicyScopeParams) => AccessScope | null;
-      requiredFeature?: string | null;
+      /** Office module the whole route needs, on top of what `can()` derives from each key. */
+      requiredModule?: (params: RoutePolicyScopeParams) => string | null;
     };
 
 const platformScope = (): AccessScope => ({ type: "platform" });
@@ -72,9 +76,10 @@ function tenantPerm(
 
 function officePerm(
   permissions: readonly PermissionKey[],
-  match: "all" | "any" = "all"
+  match: "all" | "any" = "all",
+  requiredModule?: (params: RoutePolicyScopeParams) => string | null
 ): RouteAccessPolicy {
-  return { kind: "permission", permissions, match, scope: officeScope };
+  return { kind: "permission", permissions, match, scope: officeScope, requiredModule };
 }
 
 export const ROUTE_POLICIES: Readonly<
@@ -96,76 +101,74 @@ export const ROUTE_POLICIES: Readonly<
     overview: platformPerm(
       [
         "platform:tenants:read",
-        "platform:telemetry:read",
-        "platform:plans:read",
-        "platform:audit:read",
-        "platform:access:read",
-        "platform:blueprints:read",
-        "platform:support:read",
+        "platform.read",
+        "platform.plan.read",
+        "shared.audit.event.read",
+        "platform.member.read",
+        "platform.blueprint.read",
+        "platform.support.read",
       ],
       "any"
     ),
     tenants: platformPerm(["platform:tenants:read"]),
-    archive: platformPerm(["platform:tenants:read_archived"]),
-    "platform-access": platformPerm(["platform:access:read"]),
-    "permission-access": platformPerm(["platform:permissions:read"]),
-    "template-defaults": platformPerm(["platform:blueprints:read"]),
-    "templates-defaults": platformPerm(["platform:blueprints:read"]),
-    "plans-entitlements": platformPerm(["platform:plans:read"]),
-    "usage-analytics": platformPerm(["platform:telemetry:read"]),
-    "audit-log": platformPerm(["platform:audit:read"]),
-    "audit-logs": platformPerm(["platform:audit:read"]),
-    "support-access": platformPerm(["platform:support:read"]),
-    "system-health": platformPerm(["platform:telemetry:read"]),
+    archive: platformPerm(["platform.tenant.read_archived"]),
+    "platform-access": platformPerm(["platform.member.read"]),
+    "permission-access": platformPerm(["platform.permission.read"]),
+    "template-defaults": platformPerm(["platform.blueprint.read"]),
+    "templates-defaults": platformPerm(["platform.blueprint.read"]),
+    "plans-entitlements": platformPerm(["platform.plan.read"]),
+    "usage-analytics": platformPerm(["platform.read"]),
+    "audit-log": platformPerm(["shared.audit.event.read"]),
+    "audit-logs": platformPerm(["shared.audit.event.read"]),
+    "support-access": platformPerm(["platform.support.read"]),
+    "system-health": platformPerm(["platform.read"]),
   },
   "super-admin": {
     overview: platformPerm(
       [
-        "platform:access:manage",
-        "platform:permissions:read",
-        "platform:settings:read",
-        "platform:themes:manage",
+        "platform.member.add",
+        "platform.permission.read",
+        "platform.setting.read",
+        "platform.theme.manage",
       ],
       "any"
     ),
-    "platform-access": platformPerm(["platform:access:manage"]),
-    "permission-catalog": platformPerm(["platform:permissions:read"]),
-    "platform-settings": platformPerm(["platform:settings:read"]),
-    "platform-setting": platformPerm(["platform:settings:read"]),
-    "theme-settings": platformPerm(["platform:themes:manage"]),
-    "theme-customization": platformPerm(["platform:themes:manage"]),
+    "platform-access": platformPerm(["platform.member.add"]),
+    "permission-catalog": platformPerm(["platform.permission.read"]),
+    "platform-settings": platformPerm(["platform.setting.read"]),
+    "platform-setting": platformPerm(["platform.setting.read"]),
+    "theme-settings": platformPerm(["platform.theme.manage"]),
+    "theme-customization": platformPerm(["platform.theme.manage"]),
   },
   tenant: {
     overview: tenantPerm(
       [
-        "tenant:organization:read",
-        "tenant:branches:read",
-        "tenant:staff:read",
-        "tenant:roles:read",
-        "tenant:workspace:read",
+        "tenant:read",
+        "office:list",
+        "tenant.member.read",
+        "tenant.role.read",
       ],
       "any"
     ),
-    offices: tenantPerm(["tenant:branches:read"]),
-    members: tenantPerm(["tenant:staff:read"]),
-    roles: tenantPerm(["tenant:roles:read"]),
+    offices: tenantPerm(["office:list"]),
+    members: tenantPerm(["tenant.member.read"]),
+    roles: tenantPerm(["tenant.role.read"]),
   },
   "tenant-super-admin": {
     overview: tenantPerm(
       [
-        "tenant:organization:manage",
-        "tenant:billing:manage",
-        "tenant:workspace:manage_settings",
-        "tenant:organization:read",
+        "tenant:manage",
+        "tenant.subscription.change",
+        "tenant:read",
       ],
       "any"
     ),
-    "plan-and-entitlement": tenantPerm(["tenant:billing:manage"]),
-    "qrew-profile": tenantPerm(["tenant:organization:read"]),
-    "domain-config": tenantPerm(["tenant:organization:manage"]),
-    "company-profile": tenantPerm(["tenant:organization:manage"]),
-    setting: tenantPerm(["tenant:workspace:manage_settings"]),
-    settings: tenantPerm(["tenant:workspace:manage_settings"]),
+    "plan-and-entitlement": tenantPerm(["tenant.subscription.change"]),
+    "qrew-profile": tenantPerm(["tenant:read"]),
+    "domain-config": tenantPerm(["tenant:manage"]),
+    "company-profile": tenantPerm(["tenant:manage"]),
+    setting: tenantPerm(["tenant:manage"]),
+    settings: tenantPerm(["tenant:manage"]),
   },
   office: {
     dashboard: officePerm(
@@ -190,10 +193,8 @@ export const ROUTE_POLICIES: Readonly<
       ],
       "any"
     ),
-    clients: officePerm(
-      [OFFICE_PERMISSION_KEYS.clientsRead, OFFICE_PERMISSION_KEYS.ecommerceCustomersRead],
-      "any"
-    ),
+    // E-commerce Customers needs the module; logistics Clients does not. Unknown mode needs it.
+    clients: officePerm([OFFICE_PERMISSION_KEYS.clientsRead], "all", ({ officeMode }) => (officeMode === "standard" ? null : "commerce")),
     files: officePerm([OFFICE_PERMISSION_KEYS.filesRead]),
     financials: officePerm(
       [
@@ -214,77 +215,77 @@ export const ROUTE_POLICIES: Readonly<
     overview: officePerm(
       [
         OFFICE_PERMISSION_KEYS.settingsManage,
-        "office:invoices:read",
+        "office.finance.invoice.read",
         OFFICE_PERMISSION_KEYS.staffsManage,
-        "office:staffs:invite",
+        "office.member.add",
       ],
       "any"
     ),
-    invoice: officePerm(["office:invoices:read"]),
-    "staffs-management": officePerm([OFFICE_PERMISSION_KEYS.staffsManage, "office:staffs:invite"], "any"),
-    staff: officePerm([OFFICE_PERMISSION_KEYS.staffsManage, "office:staffs:invite"], "any"),
+    invoice: officePerm(["office.finance.invoice.read"]),
+    "staffs-management": officePerm([OFFICE_PERMISSION_KEYS.staffsManage, "office.member.add"], "any"),
+    staff: officePerm([OFFICE_PERMISSION_KEYS.staffsManage, "office.member.add"], "any"),
   },
   "office-config": {
-    overview: officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform:offices:manage"], "any"),
+    overview: officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any"),
     "roles-permissions": officePerm(
-      [OFFICE_PERMISSION_KEYS.settingsManage, "platform:offices:manage"],
+      [OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"],
       "any"
     ),
-    roles: officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform:offices:manage"], "any"),
+    roles: officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any"),
     "dashboard-config": officePerm(
-      [OFFICE_PERMISSION_KEYS.settingsManage, "platform:offices:manage"],
+      [OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"],
       "any"
     ),
     "customers-config": officePerm(
-      [OFFICE_PERMISSION_KEYS.settingsManage, "platform:offices:manage"],
+      [OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"],
       "any"
     ),
     "clients-config": officePerm(
-      [OFFICE_PERMISSION_KEYS.settingsManage, "platform:offices:manage"],
+      [OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"],
       "any"
     ),
     "products-config": officePerm(
-      [OFFICE_PERMISSION_KEYS.settingsManage, "platform:offices:manage"],
+      [OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"],
       "any"
     ),
     "inventory-config": officePerm(
-      [OFFICE_PERMISSION_KEYS.settingsManage, "platform:offices:manage"],
+      [OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"],
       "any"
     ),
     "suppliers-config": officePerm(
-      [OFFICE_PERMISSION_KEYS.settingsManage, "platform:offices:manage"],
+      [OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"],
       "any"
     ),
     "orders-config": officePerm(
-      [OFFICE_PERMISSION_KEYS.settingsManage, "platform:offices:manage"],
+      [OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"],
       "any"
     ),
     "files-config": officePerm(
-      [OFFICE_PERMISSION_KEYS.settingsManage, "platform:offices:manage"],
+      [OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"],
       "any"
     ),
     "financials-config": officePerm(
-      [OFFICE_PERMISSION_KEYS.settingsManage, "platform:offices:manage"],
+      [OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"],
       "any"
     ),
     "staffs-config": officePerm(
-      [OFFICE_PERMISSION_KEYS.settingsManage, "platform:offices:manage"],
+      [OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"],
       "any"
     ),
-    workflows: officePerm(["office:workflows:read", "platform:offices:manage"], "any"),
-    qrewflow: officePerm(["office:workflows:read", "platform:offices:manage"], "any"),
+    workflows: officePerm(["office.automation.workflow.read", "platform.office.manage"], "any"),
+    qrewflow: officePerm(["office.automation.workflow.read", "platform.office.manage"], "any"),
     "invoice-templates": officePerm(
-      [OFFICE_PERMISSION_KEYS.invoiceTemplatesRead, "platform:offices:manage"],
+      [OFFICE_PERMISSION_KEYS.invoiceTemplatesRead, "platform.office.manage"],
       "any"
     ),
   },
   department: {
-    overview: { kind: "permission", permissions: ["member:workspace:read"], scope: departmentScope },
-    members: { kind: "permission", permissions: ["member:workspace:read"], scope: departmentScope },
-    queue: { kind: "permission", permissions: ["member:workspace:read"], scope: departmentScope },
+    overview: { kind: "permission", permissions: ["office.workspace.read"], scope: departmentScope },
+    members: { kind: "permission", permissions: ["office.workspace.read"], scope: departmentScope },
+    queue: { kind: "permission", permissions: ["office.workspace.read"], scope: departmentScope },
   },
   member: {
-    overview: { kind: "permission", permissions: ["member:workspace:read"], scope: memberScope },
+    overview: { kind: "permission", permissions: ["office.workspace.read"], scope: memberScope },
   },
 };
 
@@ -339,8 +340,8 @@ export function evaluateRoutePolicy(
     return { allowed: false, reason: "no-grant" };
   }
 
-  const options =
-    policy.requiredFeature !== undefined ? { requiredFeature: policy.requiredFeature } : undefined;
+  const requiredModule = policy.requiredModule?.(params);
+  const options = requiredModule ? { requiredModule } : undefined;
   const results = policy.permissions.map((permission) =>
     can(snapshot, permission, targetScope, now, options)
   );

@@ -8,18 +8,23 @@ import type {
 import { uuidV7 } from "../../uuid-v7";
 import { cloneValue, type StoreContext } from "../context";
 
+/** Qrew's foundation keys, the only current keys written with a colon. */
+const FOUNDATION_KEY = /^(office:(create|list|read|manage)|tenant:(read|manage))$/;
+
+/**
+ * True for a role saved before Qrew's keys (#134): it holds a colon or underscore key. An empty list
+ * is not old data, it is a role whose permissions were all revoked.
+ */
+function hasOldKeys(role: RoleDefinition): boolean {
+  return (
+    Array.isArray(role.permissions) &&
+    role.permissions.some((perm) => !perm.includes(".") && !FOUNDATION_KEY.test(perm))
+  );
+}
+
 export function upgradeLegacyOfficeRoles(officeRoles?: RoleDefinition[]): RoleDefinition[] {
   const defaults = cloneValue(ACCESS_SEED.roles.office || []);
   if (!Array.isArray(officeRoles) || officeRoles.length === 0) {
-    return defaults;
-  }
-
-  const hasCanonicalKeys = officeRoles.some(
-    (role) =>
-      Array.isArray(role.permissions) &&
-      role.permissions.some((perm) => typeof perm === "string" && perm.includes(":")),
-  );
-  if (!hasCanonicalKeys) {
     return defaults;
   }
 
@@ -37,6 +42,7 @@ export function upgradeLegacyOfficeRoles(officeRoles?: RoleDefinition[]): RoleDe
     return {
       ...def,
       ...role,
+      permissions: hasOldKeys(role) ? def.permissions : role.permissions,
       key: role.key || def.key,
       scopeType: role.scopeType || def.scopeType || "office",
       isSystem: role.isSystem !== undefined ? role.isSystem : def.isSystem,
@@ -47,19 +53,15 @@ export function upgradeLegacyOfficeRoles(officeRoles?: RoleDefinition[]): RoleDe
 
 function ensureOfficeRolesReady(ctx: StoreContext): RoleDefinition[] {
   const current = ctx.data.roles.office;
-  const hasCanonicalKeys =
+  const isCurrent =
     Array.isArray(current) &&
     current.length > 0 &&
-    current.some(
+    current.every(
       (role) =>
-        Array.isArray(role.permissions) &&
-        role.permissions.some((perm) => typeof perm === "string" && perm.includes(":")),
+        role.scopeType && role.color && role.isSystem !== undefined && !(role.isSystem && hasOldKeys(role)),
     );
-  const hasAllMetadata =
-    hasCanonicalKeys &&
-    current.every((role) => role.scopeType && role.color && role.isSystem !== undefined);
 
-  if (!hasAllMetadata) {
+  if (!isCurrent) {
     ctx.data.roles.office = upgradeLegacyOfficeRoles(current);
   }
   return ctx.data.roles.office;
