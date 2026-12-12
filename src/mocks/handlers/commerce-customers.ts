@@ -125,7 +125,7 @@ export const commerceCustomerHandlers = [
     const customer = state.customers.find((c) => c.id === idRes.id);
     if (!customer) return errorResponse(404, "CUSTOMER_NOT_FOUND", "Customer not found");
 
-    return HttpResponse.json(toCustomerDetailDto(db, resolved.officeRecord.id, customer));
+    return HttpResponse.json(toCustomerDetailDto(state.orders, customer));
   }),
 
   http.post(CUSTOMERS_PATH, async ({ params, request }) => {
@@ -176,7 +176,7 @@ export const commerceCustomerHandlers = [
 
     state.customers.unshift(created);
     notifyMockDbChanged();
-    return HttpResponse.json(toCustomerDetailDto(db, resolved.officeRecord.id, created), {
+    return HttpResponse.json(toCustomerDetailDto(state.orders, created), {
       status: 201,
     });
   }),
@@ -232,7 +232,7 @@ export const commerceCustomerHandlers = [
     customer.updatedAt = new Date().toISOString();
 
     notifyMockDbChanged();
-    return HttpResponse.json(toCustomerDetailDto(db, resolved.officeRecord.id, customer));
+    return HttpResponse.json(toCustomerDetailDto(state.orders, customer));
   }),
 
   http.post(CUSTOMER_ARCHIVE_PATH, ({ params }) => {
@@ -255,6 +255,6 @@ export const commerceCustomerHandlers = [
       notifyMockDbChanged();
     }
 
-    return HttpResponse.json(toCustomerDetailDto(db, resolved.officeRecord.id, customer));
+    return HttpResponse.json(toCustomerDetailDto(state.orders, customer));
   }),
 ];

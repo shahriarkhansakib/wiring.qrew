@@ -2,6 +2,7 @@ import type {
   CustomerDto,
   CustomFieldEntity,
   FieldDefinitionDto,
+  OrderDetailDto,
   ProductDetailDto,
   ProductDto,
   ProductVariantDto,
@@ -13,6 +14,7 @@ import {
   seedCommerceCustomers,
   seedCustomerFieldDefinitions,
 } from "./commerce-customers-state";
+import { seedCommerceOrders, type OrderIdempotencyEntry } from "./commerce-orders-state";
 import { seedCommerceStockMovements } from "./commerce-stock-state";
 
 export interface CommerceOfficeState {
@@ -20,6 +22,9 @@ export interface CommerceOfficeState {
   products: ProductDetailDto[];
   customers: CustomerDto[];
   stockMovements: StockMovementDto[];
+  orders: OrderDetailDto[];
+  nextOrderNumber: number;
+  orderIdempotencyKeys: Map<string, OrderIdempotencyEntry>;
 }
 
 const STATE_BY_DB = new WeakMap<DataStore, Map<string, CommerceOfficeState>>();
@@ -172,8 +177,8 @@ function seedOfficeCommerceState(
 
   const customers = seedCommerceCustomers(db, tenantId, officeId);
   const stockMovements = seedCommerceStockMovements(products, now);
-
-  return { fieldDefinitions, products, customers, stockMovements };
+  const { orders, nextOrderNumber } = seedCommerceOrders(tenantId, officeId, products, customers, now);
+  return { fieldDefinitions, products, customers, stockMovements, orders, nextOrderNumber, orderIdempotencyKeys: new Map() };
 }
 
 export function getCommerceOfficeState(

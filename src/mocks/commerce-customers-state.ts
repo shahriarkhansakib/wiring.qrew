@@ -1,4 +1,4 @@
-import type { CustomerDetailDto, CustomerDto, FieldDefinitionDto } from "@/contracts";
+import type { CustomerDetailDto, CustomerDto, FieldDefinitionDto, OrderDetailDto } from "@/contracts";
 import type { DataStore } from "@/lib/data-store";
 import { uuidV7 } from "@/lib/uuid-v7";
 import { resolveOffice } from "./office-state";
@@ -69,16 +69,13 @@ export function seedCommerceCustomers(
 }
 
 export function toCustomerDetailDto(
-  db: DataStore,
-  officeId: string,
+  orders: readonly OrderDetailDto[],
   customer: CustomerDto
 ): CustomerDetailDto {
-  const officeResolved = resolveOffice(db, { officeId });
-  const orders = "state" in officeResolved ? officeResolved.state.ecommerce.orders : [];
   let orderCount = 0;
   let totalSpentMinor = 0;
   for (const order of orders) {
-    if (order.customerId === customer.id && order.status !== "Cancelled") {
+    if (order.customerId === customer.id && order.status !== "cancelled") {
       orderCount += 1;
       totalSpentMinor += order.totalMinor;
     }

@@ -54,6 +54,7 @@ export interface ApiRequest<TSchema extends z.ZodType | null> {
   method?: HttpMethod;
   query?: Record<string, QueryValue>;
   body?: unknown;
+  headers?: Record<string, string>;
   /** Contract schema for the 2xx body; `null` only for endpoints that answer 204 (no body). */
   schema: TSchema;
   signal?: AbortSignal;
@@ -124,7 +125,7 @@ async function performFetch<TSchema extends z.ZodType | null>(
   request: ApiRequest<TSchema>,
   allowFlatError: boolean
 ): Promise<ApiResult<TSchema>> {
-  const { method = "GET", query, body, schema, signal } = request;
+  const { method = "GET", query, body, headers, schema, signal } = request;
 
   try {
     await ensureMockReady();
@@ -146,6 +147,7 @@ async function performFetch<TSchema extends z.ZodType | null>(
       headers: {
         Accept: "application/json",
         ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...(headers ?? {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
