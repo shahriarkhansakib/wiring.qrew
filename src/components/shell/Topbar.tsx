@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { API_MODE } from "@/api/config";
+import { API_MODE, useSignOut, useTenantSignOut } from "@/api";
 import { useQrewTheme } from "@/components/providers/QrewThemeProvider";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
@@ -89,6 +89,9 @@ export function Topbar({
     togglePersonalMode();
   };
 
+  const signOutMutation = useSignOut();
+  const tenantSignOutMutation = useTenantSignOut();
+
   const handleLogout = () => {
     setOpenMenu(null);
     confirmDialog({
@@ -97,11 +100,23 @@ export function Topbar({
       confirmText: "Log Out",
       confirmClass: "btn-danger",
       onConfirm: () => {
-        showToast("You have been logged out successfully.", "info");
-        if (isTenantContextWorkspace(ctx.workspace)) {
-          router.push(routes.tenantLanding(ctx.tenantSlug));
+        const isTenantPortalSession =
+          typeof window !== "undefined" && window.location.pathname.startsWith("/t/");
+        const finishLogout = () => {
+          showToast("You have been logged out successfully.", "info");
+          if (isTenantPortalSession && ctx.tenantSlug) {
+            router.push(routes.tenantSignIn(ctx.tenantSlug));
+          } else if (isTenantContextWorkspace(ctx.workspace)) {
+            router.push(routes.tenantLanding(ctx.tenantSlug));
+          } else {
+            router.push(routes.signIn());
+          }
+        };
+
+        if (isTenantPortalSession && ctx.tenantSlug) {
+          void tenantSignOutMutation.mutateAsync(ctx.tenantSlug).catch(() => {}).finally(finishLogout);
         } else {
-          router.push(routes.landing());
+          void signOutMutation.mutateAsync().catch(() => {}).finally(finishLogout);
         }
       },
     });

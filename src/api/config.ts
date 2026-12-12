@@ -113,6 +113,14 @@ export function getApiBaseUrl(): string {
   return apiBaseUrl;
 }
 
+/** Better Auth same-origin base URL (`/api/auth`), derived from `apiBaseUrl` for test compatibility. */
+export function getAuthBaseUrl(): string {
+  if (apiBaseUrl.endsWith("/api/v1")) {
+    return `${apiBaseUrl.slice(0, -"/api/v1".length)}/api/auth`;
+  }
+  return `${BASE_PATH}/api/auth`;
+}
+
 /** Tests only: Node's fetch needs an absolute URL (for example `http://localhost/api/v1`). */
 export function setApiBaseUrl(url: string | null): void {
   apiBaseUrl = url ?? DEFAULT_API_BASE_URL;

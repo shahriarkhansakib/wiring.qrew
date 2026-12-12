@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import { ApiErrorSchema } from "@/contracts";
-import { getApiBaseUrl } from "./config";
+import { getApiBaseUrl, getAuthBaseUrl } from "./config";
 import { ApiError, CLIENT_ERROR_CODES } from "./errors";
 import { ensureMockReady } from "./mock-ready";
 
@@ -61,8 +61,12 @@ export interface ApiRequest<TSchema extends z.ZodType | null> {
 
 type ApiResult<TSchema> = TSchema extends z.ZodType ? z.infer<TSchema> : void;
 
-function buildUrl(path: string, query?: Record<string, QueryValue>): string {
-  const url = `${getApiBaseUrl()}${path}`;
+function buildUrl(
+  path: string,
+  query?: Record<string, QueryValue>,
+  baseUrl: string = getApiBaseUrl()
+): string {
+  const url = `${baseUrl}${path}`;
   if (!query) return url;
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
@@ -78,13 +82,47 @@ async function readJson(response: Response): Promise<unknown> {
   return JSON.parse(text) as unknown;
 }
 
-/**
- * The single way the app talks to `/api/v1`. Every response is parsed with its contract
- * schema; every failure (HTTP error, network error, malformed body) rejects with ApiError.
- */
-export async function apiFetch<TSchema extends z.ZodType | null>(
+function parseErrorPayload(
+  status: number,
+  payload: unknown,
+  allowFlatError: boolean
+): ApiError {
+  const envelope = ApiErrorSchema.safeParse(payload);
+  if (envelope.success) {
+    return new ApiError({
+      status,
+      code: envelope.data.error.code,
+      message: envelope.data.error.message,
+      details: envelope.data.error.details,
+      requestId: envelope.data.error.requestId,
+    });
+  }
+  // Better Auth (`/api/auth/*`) returns flat `{ code?: string, message?: string }` error payloads.
+  if (allowFlatError && payload && typeof payload === "object") {
+    const record = payload as Record<string, unknown>;
+    const message = typeof record.message === "string" && record.message.trim() ? record.message : null;
+    const code = typeof record.code === "string" && record.code.trim() ? record.code : null;
+    if (message || code) {
+      return new ApiError({
+        status,
+        code: code ?? (status === 401 ? "INVALID_CREDENTIALS" : CLIENT_ERROR_CODES.invalidResponse),
+        message: message ?? `The server answered ${status}.`,
+      });
+    }
+  }
+  return new ApiError({
+    status,
+    code: CLIENT_ERROR_CODES.invalidResponse,
+    message: `The server answered ${status} without a valid error body.`,
+    cause: envelope.error,
+  });
+}
+
+async function performFetch<TSchema extends z.ZodType | null>(
+  baseUrl: string,
   path: string,
-  request: ApiRequest<TSchema>
+  request: ApiRequest<TSchema>,
+  allowFlatError: boolean
 ): Promise<ApiResult<TSchema>> {
   const { method = "GET", query, body, schema, signal } = request;
 
@@ -101,7 +139,7 @@ export async function apiFetch<TSchema extends z.ZodType | null>(
 
   let response: Response;
   try {
-    response = await fetch(buildUrl(path, query), {
+    response = await fetch(buildUrl(path, query, baseUrl), {
       method,
       credentials: "include",
       signal,
@@ -140,21 +178,7 @@ export async function apiFetch<TSchema extends z.ZodType | null>(
   }
 
   if (!response.ok) {
-    const envelope = ApiErrorSchema.safeParse(payload);
-    const error = envelope.success
-      ? new ApiError({
-          status: response.status,
-          code: envelope.data.error.code,
-          message: envelope.data.error.message,
-          details: envelope.data.error.details,
-          requestId: envelope.data.error.requestId,
-        })
-      : new ApiError({
-          status: response.status,
-          code: CLIENT_ERROR_CODES.invalidResponse,
-          message: `The server answered ${response.status} without a valid error body.`,
-          cause: envelope.error,
-        });
+    const error = parseErrorPayload(response.status, payload, allowFlatError);
     if (response.status === 401) {
       notifyUnauthorized(error);
     } else if (response.status === 403) {
@@ -182,6 +206,28 @@ export async function apiFetch<TSchema extends z.ZodType | null>(
     });
   }
   return parsed.data as ApiResult<TSchema>;
+}
+
+/**
+ * The single way the app talks to `/api/v1`. Every response is parsed with its contract
+ * schema; every failure (HTTP error, network error, malformed body) rejects with ApiError.
+ */
+export function apiFetch<TSchema extends z.ZodType | null>(
+  path: string,
+  request: ApiRequest<TSchema>
+): Promise<ApiResult<TSchema>> {
+  return performFetch(getApiBaseUrl(), path, request, false);
+}
+
+/**
+ * Calls Qrew's same-origin Better Auth endpoints under `/api/auth/*` (proxied via
+ * `QREW_BACKEND_ORIGIN` in `http` mode, answered by MSW in `mock` mode).
+ */
+export function authFetch<TSchema extends z.ZodType | null>(
+  path: string,
+  request: ApiRequest<TSchema>
+): Promise<ApiResult<TSchema>> {
+  return performFetch(getAuthBaseUrl(), path, request, true);
 }
 
 /** Uploads binary bytes directly to a presigned URL (keeps all `fetch` calls inside client.ts). */

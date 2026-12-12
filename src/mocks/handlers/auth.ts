@@ -2,10 +2,17 @@ import { HttpResponse, http } from "msw";
 import type { z } from "zod";
 import {
   AUTH_ERROR_CODES,
+  InvitationAcceptRequestSchema,
+  ResendVerificationEmailRequestSchema,
   SignInRequestSchema,
-  SignUpRequestSchema,
-  type AuthSessionResponseDto,
+  TenantLoginRequestSchema,
+  type AccessContextDto,
+  type AccessSnapshotDto,
+  type BetterAuthSignInResponse,
   type DemoAuthPresetListResponse,
+  type InvitationAcceptResponseDto,
+  type InvitationPreviewDto,
+  type TenantLoginResponseDto,
 } from "@/contracts";
 import type { DataStore } from "@/lib/data-store";
 import { routes } from "@/lib/routes";
@@ -13,9 +20,17 @@ import { getMockDb, notifyMockDbChanged } from "../db";
 import { MOCK_DEMO_AUTH_ACCOUNTS, toDemoAuthPresetDto } from "../demo-credentials";
 import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
+import { buildAccessSnapshot } from "./access";
 
-/** Per-DataStore password registry for mock sign-in/sign-up verification (test-isolated). */
+/** Per-DataStore password registry for mock sign-in verification (test-isolated). */
 const storeCredentials = new WeakMap<DataStore, Map<string, string>>();
+
+/** Per-DataStore accepted invitation emails (test-isolated). */
+const storeAcceptedInvites = new WeakMap<DataStore, Map<string, { name: string; email: string }>>();
+
+const UNVERIFIED_DEMO_EMAIL = "unverified@qrew.demo";
+export const MOCK_VALID_INVITATION_TOKEN = "valid-invite-token";
+export const MOCK_EXPIRED_INVITATION_TOKEN = "expired-invite-token";
 
 function getCredentialsMap(db: DataStore): Map<string, string> {
   let map = storeCredentials.get(db);
@@ -24,6 +39,15 @@ function getCredentialsMap(db: DataStore): Map<string, string> {
       MOCK_DEMO_AUTH_ACCOUNTS.map((account) => [account.email.toLowerCase(), account.password]),
     );
     storeCredentials.set(db, map);
+  }
+  return map;
+}
+
+function getAcceptedInvitesMap(db: DataStore): Map<string, { name: string; email: string }> {
+  let map = storeAcceptedInvites.get(db);
+  if (!map) {
+    map = new Map();
+    storeAcceptedInvites.set(db, map);
   }
   return map;
 }
@@ -59,9 +83,21 @@ async function readJsonBody<T extends z.ZodType>(
     : { response: validationErrorResponse(parsed.error, "Request validation failed") };
 }
 
+function resolveDefaultRedirectPath(email: string, platformRole: string): string {
+  const matchedDemo = MOCK_DEMO_AUTH_ACCOUNTS.find(
+    (account) => account.email.toLowerCase() === email.toLowerCase(),
+  );
+  if (matchedDemo) return matchedDemo.redirectPath;
+  return platformRole === "Platform Owner" ? routes.platform("overview") : routes.account("hub");
+}
+
 /**
- * Auth mock handlers (`/api/v1/auth/demo-presets`, `/sign-in`, `/sign-up`).
- * Fictional demo credentials live strictly in `src/mocks/demo-credentials.ts`.
+ * Auth mock handlers:
+ * - Mock-only demo presets: `GET /api/v1/auth/demo-presets`
+ * - Better Auth universal endpoints: `/api/auth/sign-in/email`, `/sign-out`, `/send-verification-email`
+ * - Access context: `GET /api/v1/access-context`
+ * - Tenant member auth: `/api/v1/t/:tenantSlug/auth/login`, `/logout`, `/me/access`
+ * - Staff invitations: `/api/v1/t/:tenantSlug/invitations/preview`, `/accept`
  */
 export const authHandlers = [
   http.get("*/api/v1/auth/demo-presets", () => {
@@ -72,17 +108,33 @@ export const authHandlers = [
     return HttpResponse.json(body);
   }),
 
-  http.post("*/api/v1/auth/sign-in", async ({ request }) => {
+  http.post("*/api/auth/sign-in/email", async ({ request }) => {
     const bodyResult = await readJsonBody(request, SignInRequestSchema);
     if ("response" in bodyResult) return bodyResult.response;
 
     const cleanEmail = bodyResult.data.email.trim().toLowerCase();
     const { password } = bodyResult.data;
 
+    if (cleanEmail === UNVERIFIED_DEMO_EMAIL) {
+      return HttpResponse.json(
+        {
+          code: AUTH_ERROR_CODES.emailNotVerified,
+          message: "Please verify your email address before signing in.",
+        },
+        { status: 403 },
+      );
+    }
+
     const db = getMockDb();
     const credentials = getCredentialsMap(db);
     if (credentials.get(cleanEmail) !== password) {
-      return errorResponse(401, AUTH_ERROR_CODES.invalidCredentials, "Invalid email or password");
+      return HttpResponse.json(
+        {
+          code: AUTH_ERROR_CODES.invalidCredentials,
+          message: "Invalid email or password",
+        },
+        { status: 401 },
+      );
     }
 
     const matchedDemo = MOCK_DEMO_AUTH_ACCOUNTS.find(
@@ -95,67 +147,191 @@ export const authHandlers = [
     });
     notifyMockDbChanged();
 
-    const defaultRedirectPath = matchedDemo
-      ? matchedDemo.redirectPath
-      : signedIn.platformRole === "Platform Owner"
-        ? routes.platform("overview")
-        : routes.account("hub");
-
-    const response: AuthSessionResponseDto = {
-      authenticated: true,
+    const response: BetterAuthSignInResponse = {
       user: {
         id: signedIn.id,
         email: signedIn.email,
         name: signedIn.name,
         emailVerified: true,
-        mfaEnabled: readMockMfaFlag(signedIn.email),
+      },
+      redirect: false,
+    };
+    return HttpResponse.json(response);
+  }),
+
+  http.post("*/api/auth/sign-out", () => {
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.post("*/api/auth/send-verification-email", async ({ request }) => {
+    const bodyResult = await readJsonBody(request, ResendVerificationEmailRequestSchema);
+    if ("response" in bodyResult) return bodyResult.response;
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.get("*/api/v1/access-context", () => {
+    const db = getMockDb();
+    const current = db.getCurrentUser();
+    const response: AccessContextDto = {
+      defaultRedirectPath: resolveDefaultRedirectPath(current.email, current.platformRole),
+      user: {
+        id: current.id,
+        email: current.email,
+        name: current.name,
+        emailVerified: true,
+        mfaEnabled: readMockMfaFlag(current.email),
+      },
+    };
+    return HttpResponse.json(response);
+  }),
+
+  http.post("*/api/v1/t/:tenantSlug/auth/login", async ({ params, request }) => {
+    const tenantSlug = String(params.tenantSlug ?? "");
+    const db = getMockDb();
+    const tenant = db.getTenantBySlug(tenantSlug);
+    if (!tenant) {
+      return errorResponse(404, "TENANT_NOT_FOUND", `Tenant "${tenantSlug}" was not found.`);
+    }
+
+    const bodyResult = await readJsonBody(request, TenantLoginRequestSchema);
+    if ("response" in bodyResult) return bodyResult.response;
+
+    const cleanEmail = bodyResult.data.email.trim().toLowerCase();
+    const { password } = bodyResult.data;
+
+    if (cleanEmail === UNVERIFIED_DEMO_EMAIL) {
+      return errorResponse(
+        403,
+        AUTH_ERROR_CODES.emailNotVerified,
+        "Please verify your email address before signing in.",
+      );
+    }
+
+    const credentials = getCredentialsMap(db);
+    if (credentials.get(cleanEmail) !== password) {
+      return errorResponse(401, AUTH_ERROR_CODES.invalidCredentials, "Invalid email or password");
+    }
+
+    const invited = getAcceptedInvitesMap(db).get(cleanEmail);
+    const matchedDemo = MOCK_DEMO_AUTH_ACCOUNTS.find(
+      (account) => account.email.toLowerCase() === cleanEmail,
+    );
+    const signedIn = db.signInDemoUser({
+      email: cleanEmail,
+      fallbackName: invited?.name ?? matchedDemo?.name ?? "Staff Member",
+      fallbackRole: "Tenant Member",
+    });
+    notifyMockDbChanged();
+
+    const offices = db.data.offices.filter((office) => office.tenantId === tenant.id);
+    const defaultOffice = offices[0];
+    const defaultRedirectPath = defaultOffice
+      ? routes.office(tenant.slug, defaultOffice.slug, "overview")
+      : routes.tenant(tenant.slug, "overview");
+
+    const response: TenantLoginResponseDto = {
+      authenticated: true,
+      tenantSlug: tenant.slug,
+      member: {
+        id: signedIn.id,
+        email: signedIn.email,
+        name: signedIn.name,
       },
       defaultRedirectPath,
     };
     return HttpResponse.json(response);
   }),
 
-  http.post("*/api/v1/auth/sign-up", async ({ request }) => {
-    const bodyResult = await readJsonBody(request, SignUpRequestSchema);
-    if ("response" in bodyResult) return bodyResult.response;
-
-    const cleanName = bodyResult.data.name.trim();
-    const cleanEmail = bodyResult.data.email.trim().toLowerCase();
-    const { password } = bodyResult.data;
-
+  http.post("*/api/v1/t/:tenantSlug/auth/logout", ({ params }) => {
+    const tenantSlug = String(params.tenantSlug ?? "");
     const db = getMockDb();
-    const credentials = getCredentialsMap(db);
-    const existsInStore = db.data.users.some((user) => user.email.toLowerCase() === cleanEmail);
-    if (existsInStore || credentials.has(cleanEmail)) {
+    if (!db.getTenantBySlug(tenantSlug)) {
+      return errorResponse(404, "TENANT_NOT_FOUND", `Tenant "${tenantSlug}" was not found.`);
+    }
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.get("*/api/v1/t/:tenantSlug/me/access", ({ params }) => {
+    const tenantSlug = String(params.tenantSlug ?? "");
+    const db = getMockDb();
+    if (!db.getTenantBySlug(tenantSlug)) {
+      return errorResponse(404, "TENANT_NOT_FOUND", `Tenant "${tenantSlug}" was not found.`);
+    }
+    const snapshot: AccessSnapshotDto = buildAccessSnapshot(db);
+    return HttpResponse.json(snapshot);
+  }),
+
+  http.get("*/api/v1/t/:tenantSlug/invitations/preview", ({ params, request }) => {
+    const tenantSlug = String(params.tenantSlug ?? "");
+    const db = getMockDb();
+    const tenant = db.getTenantBySlug(tenantSlug);
+    if (!tenant) {
+      return errorResponse(404, "TENANT_NOT_FOUND", `Tenant "${tenantSlug}" was not found.`);
+    }
+
+    const url = new URL(request.url);
+    const token = url.searchParams.get("token")?.trim() ?? "";
+    if (!token) {
+      return errorResponse(422, "VALIDATION_ERROR", "Invitation token is required.");
+    }
+    if (token === MOCK_EXPIRED_INVITATION_TOKEN) {
+      return errorResponse(410, AUTH_ERROR_CODES.invitationExpired, "This invitation has expired.");
+    }
+    if (token !== MOCK_VALID_INVITATION_TOKEN) {
       return errorResponse(
-        409,
-        AUTH_ERROR_CODES.emailAlreadyRegistered,
-        "An account with this email already exists. Please sign in instead.",
-        [
-          {
-            field: "email",
-            code: AUTH_ERROR_CODES.emailAlreadyRegistered,
-            message: "An account with this email already exists. Please sign in instead.",
-          },
-        ],
+        404,
+        AUTH_ERROR_CODES.invitationInvalid,
+        "This invitation link is invalid or has already been used.",
       );
     }
 
-    const created = db.registerDemoUser({ name: cleanName, email: cleanEmail });
-    credentials.set(cleanEmail, password);
-    notifyMockDbChanged();
-
-    const response: AuthSessionResponseDto = {
-      authenticated: true,
-      user: {
-        id: created.id,
-        email: created.email,
-        name: created.name,
-        emailVerified: true,
-        mfaEnabled: false,
-      },
-      defaultRedirectPath: routes.account("hub"),
+    const offices = db.data.offices.filter((office) => office.tenantId === tenant.id);
+    const preview: InvitationPreviewDto = {
+      valid: true,
+      tenantSlug: tenant.slug,
+      tenantName: tenant.name,
+      email: "invited.staff@qrew.demo",
+      roleName: "Operations Specialist",
+      officeName: offices[0]?.name ?? null,
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      invitedByName: "Tenant Admin",
     };
-    return HttpResponse.json(response, { status: 201 });
+    return HttpResponse.json(preview);
+  }),
+
+  http.post("*/api/v1/t/:tenantSlug/invitations/accept", async ({ params, request }) => {
+    const tenantSlug = String(params.tenantSlug ?? "");
+    const db = getMockDb();
+    const tenant = db.getTenantBySlug(tenantSlug);
+    if (!tenant) {
+      return errorResponse(404, "TENANT_NOT_FOUND", `Tenant "${tenantSlug}" was not found.`);
+    }
+
+    const bodyResult = await readJsonBody(request, InvitationAcceptRequestSchema);
+    if ("response" in bodyResult) return bodyResult.response;
+
+    const { token, name, password } = bodyResult.data;
+    if (token === MOCK_EXPIRED_INVITATION_TOKEN) {
+      return errorResponse(410, AUTH_ERROR_CODES.invitationExpired, "This invitation has expired.");
+    }
+    if (token !== MOCK_VALID_INVITATION_TOKEN) {
+      return errorResponse(
+        404,
+        AUTH_ERROR_CODES.invitationInvalid,
+        "This invitation link is invalid or has already been used.",
+      );
+    }
+
+    const email = "invited.staff@qrew.demo";
+    getCredentialsMap(db).set(email, password);
+    getAcceptedInvitesMap(db).set(email, { name, email });
+
+    const response: InvitationAcceptResponseDto = {
+      accepted: true,
+      tenantSlug: tenant.slug,
+      email,
+      signInPath: `/t/${tenant.slug}/sign-in`,
+    };
+    return HttpResponse.json(response);
   }),
 ];

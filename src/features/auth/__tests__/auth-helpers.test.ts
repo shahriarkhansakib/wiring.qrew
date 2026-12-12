@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/api";
-import type { DemoAuthPresetDto } from "@/contracts";
+import { AUTH_ERROR_CODES, type DemoAuthPresetDto } from "@/contracts";
+import {
+  isPublicAuthPath,
+  mapDefaultRedirectPath,
+  resolveSignInUrlForPath,
+  sanitizeReturnPath,
+} from "@/lib/auth-redirect";
 import {
   extractAuthApiErrors,
+  resolvePostSignInDestination,
   toDemoSwitcherItems,
+  validateInvitationAcceptField,
   validateSignInField,
-  validateSignUpField,
 } from "../auth-helpers";
 
 const SAMPLE_PRESETS: DemoAuthPresetDto[] = [
@@ -32,7 +39,7 @@ const SAMPLE_PRESETS: DemoAuthPresetDto[] = [
   },
 ];
 
-describe("Auth helpers", () => {
+describe("Auth helpers & redirect rules", () => {
   describe("happy paths", () => {
     it("maps 422 field details without displaying a duplicate form banner", () => {
       const err = new ApiError({
@@ -51,16 +58,17 @@ describe("Auth helpers", () => {
         },
         formError: null,
         isForbidden: false,
+        isUnverifiedEmail: false,
+        isPlatformMfaRequired: false,
         canRetry: false,
       });
     });
 
-    it("validates valid Sign In and Sign Up fields", () => {
+    it("validates valid Sign In and Invitation Accept fields", () => {
       expect(validateSignInField("email", "sakib@qrew.io")).toBeUndefined();
       expect(validateSignInField("password", "x")).toBeUndefined();
-      expect(validateSignUpField("name", "Samira Khan")).toBeUndefined();
-      expect(validateSignUpField("email", "samira@northstar.io")).toBeUndefined();
-      expect(validateSignUpField("password", "Password123")).toBeUndefined();
+      expect(validateInvitationAcceptField("name", "Samira Khan")).toBeUndefined();
+      expect(validateInvitationAcceptField("password", "Password123")).toBeUndefined();
     });
 
     it("maps demo presets into WorkspaceSwitcherItems safely", () => {
@@ -68,14 +76,28 @@ describe("Auth helpers", () => {
       expect(items[0].icon).toBe("qrewAccount");
       expect(items[1].icon).toBeUndefined();
     });
+
+    it("resolves post-sign-in destinations and sign-in URLs with return path", () => {
+      expect(resolvePostSignInDestination("/office/sst/chittagong-store/files", "/account/hub")).toBe(
+        "/office/sst/chittagong-store/files",
+      );
+      expect(resolvePostSignInDestination(null, "/account")).toBe("/account/hub");
+      expect(mapDefaultRedirectPath("/platform")).toBe("/platform/overview");
+      expect(resolveSignInUrlForPath("/office/sst/chittagong-store/orders?tab=open")).toBe(
+        "/sign-in?next=%2Foffice%2Fsst%2Fchittagong-store%2Forders%3Ftab%3Dopen",
+      );
+      expect(resolveSignInUrlForPath("/t/sst/workspace")).toBe(
+        "/t/sst/sign-in?next=%2Ft%2Fsst%2Fworkspace",
+      );
+    });
   });
 
   describe("edge cases", () => {
     it("accepts Bangla names and boundary 2/120 name and 8/128 password lengths", () => {
-      expect(validateSignUpField("name", "সু")).toBeUndefined();
-      expect(validateSignUpField("name", "স".repeat(120))).toBeUndefined();
-      expect(validateSignUpField("password", "a".repeat(8))).toBeUndefined();
-      expect(validateSignUpField("password", "a".repeat(128))).toBeUndefined();
+      expect(validateInvitationAcceptField("name", "সু")).toBeUndefined();
+      expect(validateInvitationAcceptField("name", "স".repeat(120))).toBeUndefined();
+      expect(validateInvitationAcceptField("password", "a".repeat(8))).toBeUndefined();
+      expect(validateInvitationAcceptField("password", "a".repeat(128))).toBeUndefined();
       expect(toDemoSwitcherItems([])).toEqual([]);
     });
 
@@ -83,19 +105,33 @@ describe("Auth helpers", () => {
       const items = toDemoSwitcherItems([{ ...SAMPLE_PRESETS[0], icon: "unknownIcon" }]);
       expect(items[0].icon).toBeUndefined();
     });
+
+    it("rejects open redirects and auth loops in sanitizeReturnPath and isPublicAuthPath", () => {
+      expect(sanitizeReturnPath("https://evil.example/phish")).toBeNull();
+      expect(sanitizeReturnPath("//evil.example/phish")).toBeNull();
+      expect(sanitizeReturnPath("/sign-in?next=/platform")).toBeNull();
+      expect(sanitizeReturnPath("/t/sst/sign-in")).toBeNull();
+      expect(isPublicAuthPath("/")).toBe(true);
+      expect(isPublicAuthPath("/sign-in")).toBe(true);
+      expect(isPublicAuthPath("/t/sst/sign-in")).toBe(true);
+      expect(isPublicAuthPath("/t/sst/invitations/accept")).toBe(true);
+      expect(isPublicAuthPath("/office/sst/chittagong-store/files")).toBe(false);
+    });
   });
 
   describe("error cases", () => {
     it("surfaces 401 invalid credentials without retry and 500/network with retry", () => {
       const err401 = new ApiError({
         status: 401,
-        code: "INVALID_CREDENTIALS",
+        code: AUTH_ERROR_CODES.invalidCredentials,
         message: "Invalid email or password",
       });
       expect(extractAuthApiErrors(err401)).toEqual({
         fieldErrors: {},
         formError: "Invalid email or password",
         isForbidden: false,
+        isUnverifiedEmail: false,
+        isPlatformMfaRequired: false,
         canRetry: false,
       });
 
@@ -114,31 +150,35 @@ describe("Auth helpers", () => {
       expect(extractAuthApiErrors(errNetwork).canRetry).toBe(true);
     });
 
-    it("maps 409 duplicate email to both alert and email input, and handles 403/null", () => {
-      const err409 = new ApiError({
-        status: 409,
-        code: "EMAIL_ALREADY_REGISTERED",
-        message: "Already registered",
-        details: [{ field: "email", message: "Email taken" }],
+    it("flags EMAIL_NOT_VERIFIED and PLATFORM_MFA_REQUIRED distinctly from generic 403", () => {
+      const errUnverified = new ApiError({
+        status: 403,
+        code: AUTH_ERROR_CODES.emailNotVerified,
+        message: "Please verify your email address before signing in.",
       });
-      expect(extractAuthApiErrors(err409)).toEqual({
-        fieldErrors: { email: "Email taken" },
-        formError: "Already registered",
+      expect(extractAuthApiErrors(errUnverified)).toMatchObject({
+        formError: "Please verify your email address before signing in.",
+        isUnverifiedEmail: true,
         isForbidden: false,
         canRetry: false,
       });
 
-      const err403 = new ApiError({ status: 403, code: "FORBIDDEN", message: "Denied" });
-      expect(extractAuthApiErrors(err403)).toMatchObject({
-        formError: "Denied",
+      const errMfa = new ApiError({
+        status: 403,
+        code: AUTH_ERROR_CODES.platformMfaRequired,
+        message: "MFA is required for platform administrators.",
+      });
+      expect(extractAuthApiErrors(errMfa)).toMatchObject({
+        isPlatformMfaRequired: true,
         isForbidden: true,
-        canRetry: false,
       });
 
       expect(extractAuthApiErrors(null)).toEqual({
         fieldErrors: {},
         formError: null,
         isForbidden: false,
+        isUnverifiedEmail: false,
+        isPlatformMfaRequired: false,
         canRetry: false,
       });
     });
@@ -146,8 +186,8 @@ describe("Auth helpers", () => {
     it("rejects invalid field inputs on blur checks", () => {
       expect(validateSignInField("email", "bad-email")).toBeTruthy();
       expect(validateSignInField("password", "")).toBeTruthy();
-      expect(validateSignUpField("name", "A")).toBeTruthy();
-      expect(validateSignUpField("password", "1234567")).toBeTruthy();
+      expect(validateInvitationAcceptField("name", "A")).toBeTruthy();
+      expect(validateInvitationAcceptField("password", "1234567")).toBeTruthy();
     });
   });
 });

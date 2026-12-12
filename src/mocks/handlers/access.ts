@@ -5,6 +5,7 @@ import type {
   AccessSnapshotDto,
   PermissionScopeType,
 } from "@/contracts";
+import type { DataStore } from "@/lib/data-store";
 import { getMockDb } from "../db";
 import { MOCK_PERMISSIONS, PERMISSION_CATALOG_VERSION } from "../permission-catalog-data";
 
@@ -120,14 +121,11 @@ function permissionsForOfficeRole(role: string): string[] {
 }
 
 /**
- * Mock handler for `GET /api/v1/me/access`.
  * Computes host-flattened grants and each office's enabled modules from the current mock user.
- * Unlike Qrew, a platform administrator here also keeps any customer memberships they hold.
+ * Shared by `GET /api/v1/me/access` and `GET /api/v1/t/:tenantSlug/me/access`.
  */
-export const accessHandlers = [
-  http.get("*/api/v1/me/access", () => {
-    const db = getMockDb();
-    const current = db.getCurrentUser();
+export function buildAccessSnapshot(db: DataStore): AccessSnapshotDto {
+  const current = db.getCurrentUser();
     const grants: AccessGrant[] = [];
     const tenantIds = new Set<string>();
 
@@ -225,6 +223,12 @@ export const accessHandlers = [
       expiresAt: new Date(now.getTime() + SNAPSHOT_TTL_MS).toISOString(),
     };
 
-    return HttpResponse.json(snapshot);
+  return snapshot;
+}
+
+export const accessHandlers = [
+  http.get("*/api/v1/me/access", () => {
+    const db = getMockDb();
+    return HttpResponse.json(buildAccessSnapshot(db));
   }),
 ];

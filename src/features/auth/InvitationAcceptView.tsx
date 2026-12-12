@@ -1,0 +1,235 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useAcceptInvitation, useInvitationPreview } from "@/api";
+import { useShellLayout } from "@/components/providers/ShellLayoutProvider";
+import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  EmptyState,
+  Input,
+  QrewIcon,
+  Skeleton,
+  Stack,
+} from "@/components/ui";
+import { routes } from "@/lib/routes";
+import { extractAuthApiErrors, validateInvitationAcceptField } from "./auth-helpers";
+import styles from "./Auth.module.css";
+import { AuthNavbar } from "./AuthNavbar";
+
+export interface InvitationAcceptViewProps {
+  tenantSlug: string;
+}
+
+export function InvitationAcceptView({ tenantSlug }: InvitationAcceptViewProps) {
+  const router = useRouter();
+  const { setShellFlags } = useShellLayout();
+  const { showToast } = useUiFeedback();
+
+  const [token] = useState(() =>
+    typeof window !== "undefined"
+      ? (new URLSearchParams(window.location.search).get("token")?.trim() ?? "")
+      : ""
+  );
+  const [name, setName] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [blurErrors, setBlurErrors] = useState<Record<string, string | undefined>>({});
+
+  useEffect(() => {
+    setShellFlags({ workspace: "landing", isLandingMode: true, isProfileMode: false });
+  }, [setShellFlags]);
+
+  const previewQuery = useInvitationPreview(tenantSlug, token);
+  const acceptMutation = useAcceptInvitation(tenantSlug);
+
+  const apiErrors = extractAuthApiErrors(acceptMutation.error);
+  const nameError = apiErrors.fieldErrors.name ?? blurErrors.name;
+  const passwordError = apiErrors.fieldErrors.password ?? blurErrors.password;
+
+  const submitAcceptance = async () => {
+    setBlurErrors({});
+    try {
+      const result = await acceptMutation.mutateAsync({
+        token,
+        name: name.trim(),
+        password,
+      });
+      showToast("Invitation accepted. You can now sign in.", "success");
+      router.push(result.signInPath || routes.tenantSignIn(tenantSlug));
+    } catch {
+      // Mutation error is surfaced inline via Alert / Input error props.
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    void submitAcceptance();
+  };
+
+  return (
+    <div className={styles.page}>
+      <AuthNavbar mode="sign-in" />
+
+      <main className={styles.main}>
+        <Card className={styles.authCard}>
+          <CardContent className={styles.authCardBody}>
+            <Stack gap="5">
+              <Stack gap="1-5">
+                <span className={styles.eyebrow}>STAFF INVITATION · /t/{tenantSlug}</span>
+                <h1 className={styles.title}>Accept your invitation</h1>
+                <p className={styles.subtitle}>
+                  Set your name and password to activate your staff account.
+                </p>
+              </Stack>
+
+              {token && previewQuery.isPending ? (
+                <Stack gap="3" role="status" aria-live="polite" aria-busy="true">
+                  <span className="sr-only">Checking invitation…</span>
+                  <Skeleton width="100%" height="var(--control-h-lg)" />
+                  <Skeleton width="100%" height="var(--control-h-lg)" />
+                </Stack>
+              ) : !token ? (
+                <EmptyState
+                  size="sm"
+                  variant="dashed"
+                  icon="info"
+                  title="Missing invitation token"
+                  description="Open the full invitation link from your email to continue."
+                />
+              ) : previewQuery.error ? (
+                <Alert
+                  variant="danger"
+                  title="Invitation unavailable"
+                  description={previewQuery.error.message}
+                />
+              ) : previewQuery.data ? (
+                <>
+                  <Stack direction="horizontal" gap="2" wrap>
+                    <Badge variant="accent">{previewQuery.data.tenantName}</Badge>
+                    <Badge variant="neutral">{previewQuery.data.roleName}</Badge>
+                    {previewQuery.data.officeName ? (
+                      <Badge variant="neutral">{previewQuery.data.officeName}</Badge>
+                    ) : null}
+                  </Stack>
+
+                  {apiErrors.formError ? (
+                    <Alert
+                      variant="danger"
+                      title="Could not accept invitation"
+                      description={apiErrors.formError}
+                    />
+                  ) : null}
+
+                  <form onSubmit={handleSubmit} noValidate>
+                    <Stack gap="4">
+                      <Input
+                        id="invite-email"
+                        name="email"
+                        type="email"
+                        label="Invited email"
+                        size="lg"
+                        value={previewQuery.data.email}
+                        disabled
+                      />
+
+                      <Input
+                        id="invite-name"
+                        name="name"
+                        type="text"
+                        label="Full name"
+                        error={nameError}
+                        autoComplete="name"
+                        required
+                        enterKeyHint="next"
+                        size="lg"
+                        placeholder="Your full name"
+                        value={name}
+                        disabled={acceptMutation.isPending}
+                        onChange={(e) => {
+                          setName(e.target.value);
+                          setBlurErrors((prev) => ({ ...prev, name: undefined }));
+                          if (acceptMutation.error) acceptMutation.reset();
+                        }}
+                        onBlur={() =>
+                          setBlurErrors((prev) => ({
+                            ...prev,
+                            name: validateInvitationAcceptField("name", name),
+                          }))
+                        }
+                      />
+
+                      <Input
+                        id="invite-password"
+                        name="password"
+                        type={showPassword ? "text" : "password"}
+                        label="Create password"
+                        hint="At least 8 characters"
+                        error={passwordError}
+                        autoComplete="new-password"
+                        required
+                        enterKeyHint="done"
+                        size="lg"
+                        placeholder="Choose a strong password"
+                        value={password}
+                        disabled={acceptMutation.isPending}
+                        rightSlot={
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            iconOnly
+                            aria-label={showPassword ? "Hide password" : "Show password"}
+                            aria-pressed={showPassword}
+                            title={showPassword ? "Hide password" : "Show password"}
+                            onClick={() => setShowPassword((prev) => !prev)}
+                          >
+                            <QrewIcon name={showPassword ? "eyeOff" : "eye"} size={14} />
+                          </Button>
+                        }
+                        onChange={(e) => {
+                          setPassword(e.target.value);
+                          setBlurErrors((prev) => ({ ...prev, password: undefined }));
+                          if (acceptMutation.error) acceptMutation.reset();
+                        }}
+                        onBlur={() =>
+                          setBlurErrors((prev) => ({
+                            ...prev,
+                            password: validateInvitationAcceptField("password", password),
+                          }))
+                        }
+                      />
+
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        size="lg"
+                        className={styles.submitBtn}
+                        loading={acceptMutation.isPending}
+                        rightIcon={<QrewIcon name="arrowRight" size={15} />}
+                      >
+                        Accept Invitation
+                      </Button>
+                    </Stack>
+                  </form>
+                </>
+              ) : null}
+
+              <p className={styles.footerSwitch}>
+                Already activated?{" "}
+                <Link href={routes.tenantSignIn(tenantSlug)} className={styles.authLink}>
+                  Go to staff sign in
+                </Link>
+              </p>
+            </Stack>
+          </CardContent>
+        </Card>
+      </main>
+    </div>
+  );
+}

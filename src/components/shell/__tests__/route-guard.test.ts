@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AccessSnapshotDto } from "@/contracts";
 import { SEED_IDS } from "@/lib/seed-ids";
 import { isDemoPersonasEnabled } from "../PersonaModal";
-import { checkRouteGuardAccess } from "../RouteGuard";
+import { checkRouteGuardAccess, shouldRedirectUnauthenticated } from "../RouteGuard";
 
 function futureIso(offsetMs: number = 15 * 60 * 1000): string {
   return new Date(Date.now() + offsetMs).toISOString();
@@ -131,6 +131,14 @@ describe("RouteGuard & persona gating", () => {
 
     it("disables demo personas when API_MODE is http", () => {
       expect(isDemoPersonasEnabled("http")).toBe(false);
+    });
+
+    it("redirects unauthenticated workspace visits in http mode but not mock mode or public auth paths", () => {
+      expect(shouldRedirectUnauthenticated("http", false, null, "/office/sst/chittagong-store/files")).toBe(true);
+      expect(shouldRedirectUnauthenticated("http", true, null, "/office/sst/chittagong-store/files")).toBe(false);
+      expect(shouldRedirectUnauthenticated("http", false, makeSnapshot(), "/office/sst/chittagong-store/files")).toBe(false);
+      expect(shouldRedirectUnauthenticated("http", false, null, "/sign-in")).toBe(false);
+      expect(shouldRedirectUnauthenticated("mock", false, null, "/office/sst/chittagong-store/files")).toBe(false);
     });
   });
 });
