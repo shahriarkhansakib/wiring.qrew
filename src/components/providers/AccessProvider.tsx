@@ -1,10 +1,12 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { queryKeys, setOnForbidden, useAccessSnapshot } from "@/api";
+import { queryKeys, setOnForbidden, setOnUnauthorized, useAccessSnapshot } from "@/api";
 import type { AccessScope, AccessSnapshotDto, PermissionKey } from "@/contracts";
 import { can as evaluateCan, type AccessCheckResult, type CanOptions } from "@/lib/access";
+import { isPublicAuthPath, resolveSignInUrlForPath } from "@/lib/auth-redirect";
 
 export interface AccessContextValue {
   snapshot: AccessSnapshotDto | null;
@@ -38,10 +40,26 @@ export function bindAccessRefreshOnForbidden(queryClient: QueryClient): () => vo
 }
 
 /**
+ * Subscribes to `apiFetch` / `authFetch` 401 responses and redirects to the right
+ * sign-in page with `?next=` preserved, skipping public/auth routes to avoid loops.
+ */
+export function bindRedirectOnUnauthorized(
+  getCurrentPath: () => string,
+  navigate: (url: string) => void
+): () => void {
+  return setOnUnauthorized(() => {
+    const currentPath = getCurrentPath();
+    if (!currentPath || isPublicAuthPath(currentPath)) return;
+    navigate(resolveSignInUrlForPath(currentPath));
+  });
+}
+
+/**
  * Fetches and caches `GET /api/v1/me/access`, provides fail-closed `can()` evaluation,
- * and refreshes the access snapshot whenever any API call returns `403 FORBIDDEN`.
+ * refreshes on `403 FORBIDDEN`, and redirects to sign-in on `401 UNAUTHORIZED`.
  */
 export function AccessProvider({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const { data, isLoading, isFetching, error } = useAccessSnapshot();
   const snapshot = data ?? null;
@@ -51,6 +69,17 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
   }, [queryClient]);
 
   useEffect(() => bindAccessRefreshOnForbidden(queryClient), [queryClient]);
+  useEffect(
+    () =>
+      bindRedirectOnUnauthorized(
+        () =>
+          typeof window !== "undefined"
+            ? `${window.location.pathname}${window.location.search}`
+            : "",
+        (url) => router.replace(url)
+      ),
+    [router]
+  );
 
   const checkCan = useCallback(
     (permission: PermissionKey, scope: AccessScope, options?: CanOptions) =>

@@ -159,6 +159,11 @@ export const routes = {
   signUp: () => "/sign-up",
   account: (view: string = "hub") => `/account/${encodeURIComponent(view)}`,
   tenantPortal: (slug: TenantSlug) => `/t/${encodeURIComponent(slug)}`,
+  tenantSignIn: (slug: TenantSlug | string) => `/t/${encodeURIComponent(slug)}/sign-in`,
+  tenantInvitationAccept: (slug: TenantSlug | string, token?: string) =>
+    token
+      ? `/t/${encodeURIComponent(slug)}/invitations/accept?token=${encodeURIComponent(token)}`
+      : `/t/${encodeURIComponent(slug)}/invitations/accept`,
   tenantLanding: (tenantSlug: TenantSlug = DEFAULT_CONTEXT_SLUGS.tenant) =>
     `/tenant-landing/${encodeURIComponent(tenantSlug)}`,
   platform: (view: string = "overview") => `/platform/${encodeURIComponent(view)}`,

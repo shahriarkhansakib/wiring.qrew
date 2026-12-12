@@ -2,8 +2,8 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HttpResponse, http } from "msw";
-import { afterEach, describe, expect, it } from "vitest";
-import { api, queryKeys, setOnForbidden } from "@/api";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { api, queryKeys, setOnForbidden, setOnUnauthorized } from "@/api";
 import { type AccessSnapshotDto } from "@/contracts";
 import { SEED_IDS } from "@/lib/seed-ids";
 import { server } from "@/mocks/node";
@@ -11,15 +11,24 @@ import { setupMockApi, TEST_API_BASE_URL } from "@/mocks/__tests__/helpers";
 import {
   AccessProvider,
   bindAccessRefreshOnForbidden,
+  bindRedirectOnUnauthorized,
   Can,
   useAccess,
   useCan,
 } from "../AccessProvider";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    replace: vi.fn(),
+    push: vi.fn(),
+  }),
+}));
+
 setupMockApi();
 
 afterEach(() => {
   setOnForbidden(null);
+  setOnUnauthorized(null);
 });
 
 function createValidSnapshot(): AccessSnapshotDto {
@@ -150,6 +159,37 @@ describe("AccessProvider", () => {
       });
 
       expect(queryClient.getQueryState(queryKeys.account.access())?.isInvalidated).toBe(false);
+      unbind();
+    });
+
+    it("redirects to sign-in with return path on 401 and skips public auth paths", async () => {
+      const navigated: string[] = [];
+      let currentPath = "/office/sst/chittagong-store/orders";
+      const unbind = bindRedirectOnUnauthorized(
+        () => currentPath,
+        (url) => navigated.push(url)
+      );
+
+      server.use(
+        http.get(`${TEST_API_BASE_URL}/platform/tenants`, () =>
+          HttpResponse.json(
+            { error: { code: "UNAUTHORIZED", message: "Session expired", requestId: "req_401" } },
+            { status: 401 }
+          )
+        )
+      );
+
+      await expect(api.platform.tenants.list()).rejects.toMatchObject({ status: 401 });
+      expect(navigated).toEqual(["/sign-in?next=%2Foffice%2Fsst%2Fchittagong-store%2Forders"]);
+
+      currentPath = "/t/sst/workspace";
+      await expect(api.platform.tenants.list()).rejects.toMatchObject({ status: 401 });
+      expect(navigated[1]).toBe("/t/sst/sign-in?next=%2Ft%2Fsst%2Fworkspace");
+
+      currentPath = "/sign-in";
+      await expect(api.platform.tenants.list()).rejects.toMatchObject({ status: 401 });
+      expect(navigated).toHaveLength(2);
+
       unbind();
     });
   });

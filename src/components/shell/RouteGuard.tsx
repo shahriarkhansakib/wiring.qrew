@@ -1,9 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { API_MODE, type ApiMode } from "@/api";
 import { useAccess } from "@/components/providers/AccessProvider";
 import { AccessDenied } from "@/components/ui";
 import type { AccessCheckResult } from "@/lib/access";
+import { isPublicAuthPath, resolveSignInUrlForPath } from "@/lib/auth-redirect";
 import {
   evaluateRoutePolicy,
   getRoutePolicy,
@@ -31,6 +34,18 @@ export function checkRouteGuardAccess(
   return evaluateRoutePolicy(policy, snapshot, params);
 }
 
+export function shouldRedirectUnauthenticated(
+  apiMode: ApiMode,
+  isLoading: boolean,
+  snapshot: AccessSnapshotDto | null,
+  currentPath: string
+): boolean {
+  if (apiMode !== "http") return false;
+  if (isLoading || snapshot !== null) return false;
+  if (!currentPath || isPublicAuthPath(currentPath)) return false;
+  return true;
+}
+
 /**
  * Enforces the route's declared `RouteAccessPolicy` against `AccessSnapshot` before rendering
  * workspace shell or page content. Unknown slugs are handled upstream by `RouteNotFound` (404).
@@ -46,9 +61,25 @@ export function RouteGuard({
   officeMode,
   children,
 }: RouteGuardProps) {
+  const router = useRouter();
   const { snapshot, isLoading } = useAccess();
 
-  if (isLoading && !snapshot) {
+  const currentPath =
+    typeof window !== "undefined" ? `${window.location.pathname}${window.location.search}` : "";
+  const needsSignInRedirect = shouldRedirectUnauthenticated(
+    API_MODE,
+    isLoading,
+    snapshot,
+    currentPath
+  );
+
+  useEffect(() => {
+    if (needsSignInRedirect) {
+      router.replace(resolveSignInUrlForPath(currentPath));
+    }
+  }, [needsSignInRedirect, currentPath, router]);
+
+  if ((isLoading && !snapshot) || needsSignInRedirect) {
     return <RouteSuspenseFallback />;
   }
 

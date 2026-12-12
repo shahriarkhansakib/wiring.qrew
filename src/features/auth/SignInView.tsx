@@ -1,9 +1,14 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { API_MODE, isApiError, useDemoAuthPresets, useSignIn } from "@/api";
+import {
+  API_MODE,
+  isApiError,
+  useDemoAuthPresets,
+  useResendVerificationEmail,
+  useSignIn,
+} from "@/api";
 import { useShellLayout } from "@/components/providers/ShellLayoutProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { WorkspaceSwitcherPills } from "@/components/shell/WorkspaceSwitcherPills";
@@ -22,6 +27,7 @@ import {
 import { routes } from "@/lib/routes";
 import {
   extractAuthApiErrors,
+  resolvePostSignInDestination,
   toDemoSwitcherItems,
   validateSignInField,
   type DemoSwitcherPresetItem,
@@ -36,6 +42,7 @@ export function SignInView() {
 
   const demoPresetsQuery = useDemoAuthPresets();
   const signInMutation = useSignIn();
+  const resendVerificationMutation = useResendVerificationEmail();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -72,14 +79,36 @@ export function SignInView() {
   const submitCredentials = async () => {
     setBlurErrors({});
     try {
-      const session = await signInMutation.mutateAsync({
+      const { auth, accessContext } = await signInMutation.mutateAsync({
         email: email.trim(),
         password,
       });
-      showToast(`Signed in as ${session.user.name}.`, "success");
-      router.push(session.defaultRedirectPath);
+      const nextParam =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("next")
+          : null;
+      const destination = resolvePostSignInDestination(
+        nextParam,
+        accessContext.defaultRedirectPath,
+      );
+      showToast(`Signed in as ${auth.user.name}.`, "success");
+      router.push(destination);
     } catch {
       // Mutation error is surfaced inline via Alert / Input error props.
+    }
+  };
+
+  const handleResendVerification = async () => {
+    const cleanEmail = email.trim();
+    if (!cleanEmail) return;
+    try {
+      await resendVerificationMutation.mutateAsync({
+        email: cleanEmail,
+        callbackURL: routes.signIn(),
+      });
+      showToast(`Verification email sent to ${cleanEmail}.`, "success");
+    } catch {
+      showToast("Could not resend verification email. Please try again.", "danger");
     }
   };
 
@@ -179,17 +208,38 @@ export function SignInView() {
                 <span className={styles.eyebrow}>QREW ACCOUNT &amp; WORKSPACE ACCESS</span>
                 <h1 className={styles.title}>Sign in to Qrew</h1>
                 <p className={styles.subtitle}>
-                  Enter your account credentials or choose a demo preset below to auto-fill access.
+                  {API_MODE === "mock"
+                    ? "Enter your account credentials or choose a demo preset below to auto-fill access."
+                    : "Enter your Qrew account email and password to access your workspaces."}
                 </p>
               </Stack>
 
               {apiErrors.formError ? (
                 <Alert
-                  variant={apiErrors.isForbidden ? "warning" : "danger"}
-                  title={apiErrors.isForbidden ? "Sign in restricted" : "Sign in failed"}
+                  variant={
+                    apiErrors.isUnverifiedEmail || apiErrors.isForbidden ? "warning" : "danger"
+                  }
+                  title={
+                    apiErrors.isUnverifiedEmail
+                      ? "Email verification required"
+                      : apiErrors.isPlatformMfaRequired
+                        ? "Multi-factor authentication required"
+                        : apiErrors.isForbidden
+                          ? "Sign in restricted"
+                          : "Sign in failed"
+                  }
                   description={apiErrors.formError}
                   action={
-                    apiErrors.canRetry ? (
+                    apiErrors.isUnverifiedEmail ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => void handleResendVerification()}
+                        loading={resendVerificationMutation.isPending}
+                      >
+                        Resend verification email
+                      </Button>
+                    ) : apiErrors.canRetry ? (
                       <Button
                         variant="secondary"
                         size="sm"
@@ -288,10 +338,11 @@ export function SignInView() {
               {renderDemoCredentials()}
 
               <p className={styles.footerSwitch}>
-                Don&apos;t have a Qrew Account yet?{" "}
-                <Link href={routes.signUp()} className={styles.authLink}>
-                  Create an account
-                </Link>
+                <a href="/api/auth/request-password-reset" className={styles.authLink}>
+                  Forgot your password?
+                </a>
+                {" · "}
+                New to Qrew? Accounts are provisioned by the Qrew onboarding team.
               </p>
             </Stack>
           </CardContent>
