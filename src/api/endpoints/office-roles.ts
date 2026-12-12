@@ -1,88 +1,109 @@
+import { z } from "zod";
 import {
-  OfficeRoleDtoSchema,
-  OfficeRolesStudioDtoSchema,
-  OfficeRoleStaffMemberDtoSchema,
-  type AssignOfficeRoleMemberRequest,
-  type CreateOfficeRoleRequest,
-  type UpdateOfficeRoleMemberRequest,
-  type UpdateOfficeRoleRequest,
+  AttachedRoleDtoSchema,
+  OfficeAssignmentDtoSchema,
+  RoleDtoSchema,
+  UuidV7Schema,
+  type AssignCustomRoleRequest,
+  type AssignOfficeMemberRequest,
+  type CreateOfficeCustomRoleRequest,
+  type UpdateCustomRoleRequest,
+  type UpdateOfficeAssignmentRequest,
 } from "@/contracts";
 import { apiFetch } from "../client";
 
+const DeletedRoleResponseSchema = z.object({ deleted: z.literal(true) });
+const OfficeAssignmentCustomRolesResponseSchema = z.object({
+  assignmentId: UuidV7Schema,
+  customRoles: z.array(AttachedRoleDtoSchema),
+});
+
+function officeBase(tenantId: string, officeId: string): string {
+  return `/tenants/${encodeURIComponent(tenantId)}/offices/${encodeURIComponent(officeId)}`;
+}
+
 export const officeRolesApi = {
-  list(officeId: string, signal?: AbortSignal) {
-    return apiFetch(`/offices/${encodeURIComponent(officeId)}/roles`, {
-      schema: OfficeRolesStudioDtoSchema,
+  list(tenantId: string, officeId: string, signal?: AbortSignal) {
+    return apiFetch(`${officeBase(tenantId, officeId)}/roles`, {
+      schema: z.array(RoleDtoSchema),
       signal,
     });
   },
-  create(officeId: string, body: CreateOfficeRoleRequest) {
-    return apiFetch(`/offices/${encodeURIComponent(officeId)}/roles`, {
+  create(tenantId: string, officeId: string, body: CreateOfficeCustomRoleRequest) {
+    return apiFetch(`${officeBase(tenantId, officeId)}/roles`, {
       method: "POST",
       body,
-      schema: OfficeRoleDtoSchema,
+      schema: RoleDtoSchema,
     });
   },
-  update(officeId: string, roleId: string, body: UpdateOfficeRoleRequest) {
+  update(tenantId: string, officeId: string, roleId: string, body: UpdateCustomRoleRequest) {
     return apiFetch(
-      `/offices/${encodeURIComponent(officeId)}/roles/${encodeURIComponent(roleId)}`,
+      `${officeBase(tenantId, officeId)}/roles/${encodeURIComponent(roleId)}`,
       {
         method: "PATCH",
         body,
-        schema: OfficeRoleDtoSchema,
+        schema: RoleDtoSchema,
       }
     );
   },
-  duplicate(officeId: string, roleId: string) {
+  delete(tenantId: string, officeId: string, roleId: string) {
     return apiFetch(
-      `/offices/${encodeURIComponent(officeId)}/roles/${encodeURIComponent(roleId)}/duplicate`,
-      {
-        method: "POST",
-        schema: OfficeRoleDtoSchema,
-      }
-    );
-  },
-  reset(officeId: string, roleId: string) {
-    return apiFetch(
-      `/offices/${encodeURIComponent(officeId)}/roles/${encodeURIComponent(roleId)}/reset`,
-      {
-        method: "POST",
-        schema: OfficeRoleDtoSchema,
-      }
-    );
-  },
-  delete(officeId: string, roleId: string) {
-    return apiFetch(
-      `/offices/${encodeURIComponent(officeId)}/roles/${encodeURIComponent(roleId)}`,
+      `${officeBase(tenantId, officeId)}/roles/${encodeURIComponent(roleId)}`,
       {
         method: "DELETE",
-        schema: null,
+        schema: DeletedRoleResponseSchema,
       }
     );
   },
-  assignMember(officeId: string, body: AssignOfficeRoleMemberRequest) {
-    return apiFetch(`/offices/${encodeURIComponent(officeId)}/roles/members`, {
-      method: "POST",
-      body,
-      schema: OfficeRoleStaffMemberDtoSchema,
+  listMembers(tenantId: string, officeId: string, signal?: AbortSignal) {
+    return apiFetch(`${officeBase(tenantId, officeId)}/members`, {
+      schema: z.array(OfficeAssignmentDtoSchema),
+      signal,
     });
   },
-  updateMemberRole(officeId: string, userId: string, body: UpdateOfficeRoleMemberRequest) {
+  assignMember(tenantId: string, officeId: string, body: AssignOfficeMemberRequest) {
+    return apiFetch(`${officeBase(tenantId, officeId)}/members`, {
+      method: "POST",
+      body,
+      schema: OfficeAssignmentDtoSchema,
+    });
+  },
+  updateAssignment(
+    tenantId: string,
+    officeId: string,
+    assignmentId: string,
+    body: UpdateOfficeAssignmentRequest
+  ) {
     return apiFetch(
-      `/offices/${encodeURIComponent(officeId)}/roles/members/${encodeURIComponent(userId)}`,
+      `${officeBase(tenantId, officeId)}/members/${encodeURIComponent(assignmentId)}`,
       {
         method: "PATCH",
         body,
-        schema: OfficeRoleStaffMemberDtoSchema,
+        schema: OfficeAssignmentDtoSchema,
       }
     );
   },
-  removeMember(officeId: string, userId: string) {
+  attachCustomRole(
+    tenantId: string,
+    officeId: string,
+    assignmentId: string,
+    body: AssignCustomRoleRequest
+  ) {
     return apiFetch(
-      `/offices/${encodeURIComponent(officeId)}/roles/members/${encodeURIComponent(userId)}`,
+      `${officeBase(tenantId, officeId)}/members/${encodeURIComponent(assignmentId)}/custom-roles`,
+      {
+        method: "POST",
+        body,
+        schema: OfficeAssignmentCustomRolesResponseSchema,
+      }
+    );
+  },
+  detachCustomRole(tenantId: string, officeId: string, assignmentId: string, roleId: string) {
+    return apiFetch(
+      `${officeBase(tenantId, officeId)}/members/${encodeURIComponent(assignmentId)}/custom-roles/${encodeURIComponent(roleId)}`,
       {
         method: "DELETE",
-        schema: null,
+        schema: OfficeAssignmentCustomRolesResponseSchema,
       }
     );
   },

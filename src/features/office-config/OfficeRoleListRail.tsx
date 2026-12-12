@@ -2,30 +2,37 @@
 
 import React from "react";
 import { Badge, Button, QrewIcon } from "@/components/ui";
-import type { OfficeRoleDto, OfficeRoleStaffMemberDto } from "@/contracts";
+import type { OfficeAssignmentDto, RoleDto } from "@/contracts";
+import { roleColorFromKey } from "./office-roles-helpers";
 import styles from "./OfficeRolesPermissionsView.module.css";
 
 interface OfficeRoleListRailProps {
-  readonly roles: readonly OfficeRoleDto[];
-  readonly staff: readonly OfficeRoleStaffMemberDto[];
+  readonly roles: readonly RoleDto[];
+  readonly assignments: readonly OfficeAssignmentDto[];
   readonly selectedRoleId: string | null;
+  readonly canCreate: boolean;
   readonly onSelectRole: (roleId: string) => void;
   readonly onOpenCreateModal: () => void;
 }
 
 export function OfficeRoleListRail({
   roles,
-  staff,
+  assignments,
   selectedRoleId,
+  canCreate,
   onSelectRole,
   onOpenCreateModal,
 }: OfficeRoleListRailProps) {
   const systemRoles = roles.filter((r) => r.isSystem);
   const customRoles = roles.filter((r) => !r.isSystem);
 
-  function renderRoleButton(role: OfficeRoleDto) {
+  function renderRoleButton(role: RoleDto) {
     const active = role.id === selectedRoleId;
-    const memberCount = staff.filter((s) => s.officeRole === role.name).length;
+    const memberCount = assignments.filter(
+      (a) =>
+        a.status === "active" &&
+        (a.roleId === role.id || a.customRoles.some((cr) => cr.id === role.id))
+    ).length;
 
     return (
       <Button
@@ -40,7 +47,7 @@ export function OfficeRoleListRail({
         <span className={styles.roleItemMain}>
           <span
             className={styles.roleDot}
-            style={{ "--local-role-color": role.color }}
+            style={{ "--local-role-color": roleColorFromKey(role.key) }}
             aria-hidden="true"
           />
           <span className={styles.roleMeta}>
@@ -59,15 +66,17 @@ export function OfficeRoleListRail({
 
   return (
     <aside className={styles.rail}>
-      <Button
-        type="button"
-        variant="primary"
-        onClick={onOpenCreateModal}
-        data-testid="create-office-role-btn"
-      >
-        <QrewIcon name="plus" size={14} />
-        <span>New Role</span>
-      </Button>
+      {canCreate ? (
+        <Button
+          type="button"
+          variant="primary"
+          onClick={onOpenCreateModal}
+          data-testid="create-office-role-btn"
+        >
+          <QrewIcon name="plus" size={14} />
+          <span>New Role</span>
+        </Button>
+      ) : null}
 
       <div>
         <div className={styles.railGroupLabel}>System Roles ({systemRoles.length})</div>

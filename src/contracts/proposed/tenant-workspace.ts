@@ -3,7 +3,7 @@
 // Listed in src/contracts/AGENTS.md.
 import { z } from "zod";
 import { UuidV7Schema } from "../qrew1/common";
-import { OfficeDtoSchema, SlugSchema, TenantDtoSchema } from "../qrew1/tenancy";
+import { AttachedRoleDtoSchema, OfficeDtoSchema, SlugSchema, TenantDtoSchema } from "../qrew1/tenancy";
 import { IsoDateTimeSchema } from "./office-common";
 import { OfficeLifecycleStatusSchema, TenantLifecycleStatusSchema } from "./platform-tenants";
 
@@ -79,6 +79,9 @@ export const TenantMemberDtoSchema = z.object({
   tenantId: UuidV7Schema,
   userId: UuidV7Schema,
   tenantRole: z.string(),
+  roleId: UuidV7Schema.optional(),
+  roleKey: z.string().optional(),
+  customRoles: z.array(AttachedRoleDtoSchema).optional(),
   status: TenantMemberStatusSchema,
   joinedAt: IsoDateTimeSchema,
   user: TenantMemberUserDtoSchema,

@@ -120,6 +120,48 @@ function permissionsForOfficeRole(role: string): string[] {
   return OFFICE_STAFF_KEYS;
 }
 
+function resolveTenantMembershipPermissions(
+  db: DataStore,
+  tenantId: string,
+  roleName: string,
+  customRoleIds?: readonly string[]
+): string[] {
+  const studioRoles = db.getTenantStudioRoles(tenantId);
+  const normalized = roleName.trim().toLowerCase();
+  const matched = studioRoles.find(
+    (r) =>
+      r.name.trim().toLowerCase() === normalized || r.key.trim().toLowerCase() === normalized
+  );
+  const basePerms =
+    matched && !matched.isSystem ? matched.permissions : permissionsForTenantRole(roleName);
+  if (!customRoleIds?.length) return basePerms;
+  const roleById = new Map(studioRoles.map((r) => [r.id, r] as const));
+  const extra = customRoleIds.flatMap((id) => roleById.get(id)?.permissions ?? []);
+  return [...new Set([...basePerms, ...extra])];
+}
+
+function resolveOfficeAssignmentPermissions(
+  db: DataStore,
+  tenantId: string,
+  officeId: string,
+  roleName: string,
+  customRoleIds?: readonly string[]
+): string[] {
+  const officeRoles = db.getOfficeRoles(officeId, tenantId);
+  const normalized = roleName.trim().toLowerCase();
+  const matched = officeRoles.find(
+    (r) =>
+      r.name.trim().toLowerCase() === normalized ||
+      (r.key ?? "").trim().toLowerCase() === normalized
+  );
+  const basePerms =
+    matched && !matched.isSystem ? matched.permissions : permissionsForOfficeRole(roleName);
+  if (!customRoleIds?.length) return basePerms;
+  const roleById = new Map(officeRoles.map((r) => [r.id, r] as const));
+  const extra = customRoleIds.flatMap((id) => roleById.get(id)?.permissions ?? []);
+  return [...new Set([...basePerms, ...extra])];
+}
+
 /**
  * Computes host-flattened grants and each office's enabled modules from the current mock user.
  * Shared by `GET /api/v1/me/access` and `GET /api/v1/t/:tenantSlug/me/access`.
@@ -145,7 +187,12 @@ export function buildAccessSnapshot(db: DataStore): AccessSnapshotDto {
       tenantIds.add(membership.tenantId);
       grants.push({
         scope: { type: "tenant", tenantId: membership.tenantId },
-        permissions: permissionsForTenantRole(membership.tenantRole),
+        permissions: resolveTenantMembershipPermissions(
+          db,
+          membership.tenantId,
+          membership.tenantRole,
+          membership.customRoleIds
+        ),
       });
     }
 
@@ -160,7 +207,13 @@ export function buildAccessSnapshot(db: DataStore): AccessSnapshotDto {
           tenantId: assignment.tenantId,
           officeId: assignment.officeId,
         },
-        permissions: permissionsForOfficeRole(assignment.officeRole),
+        permissions: resolveOfficeAssignmentPermissions(
+          db,
+          assignment.tenantId,
+          assignment.officeId,
+          assignment.officeRole,
+          assignment.customRoleIds
+        ),
       });
     }
 

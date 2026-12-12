@@ -12,6 +12,7 @@ export interface RoleDefinition {
 }
 
 export interface CreateOfficeRoleInput {
+  key?: string;
   name: string;
   description?: string;
   color?: string;

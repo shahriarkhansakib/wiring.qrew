@@ -29,14 +29,15 @@ Where an office's sections, fields, documents and roles are set up.
     - **Optimistic concurrency:** Writes carrying `expectedVersion` fail with `409 OFFICE_CONFIG_CONFLICT` when another session updated the office configuration first.
     - **Reset:** `scope: "page"` requires `pageId` (`422 VALIDATION_ERROR`).
     - **Who may edit:** `office.settings.read` / `office.settings.update` (not enforced yet in mock mode, #3).
-- **Office Roles & Permissions (`/office-config/[tenantSlug]/[officeSlug]/roles-permissions`):** Migrated to `src/api` hooks (`useOfficeRoles`, `useCreateOfficeRole`, `useUpdateOfficeRole`, `useDuplicateOfficeRole`, `useResetOfficeRole`, `useDeleteOfficeRole`, `useAssignOfficeRoleMember`, `useUpdateOfficeRoleMember`, `useRemoveOfficeRoleMember`) and `usePermissionCatalog()`, showing office and shared keys (`src/contracts/proposed/office-roles.ts`).
+- **Office Roles & Permissions (`/office-config/[tenantSlug]/[officeSlug]/roles-permissions`):** Wired to Qrew's nested endpoints via `src/api` hooks (`useOfficeRoles`, `useOfficeMembers`, `useCreateOfficeRole`, `useUpdateOfficeRole`, `useDeleteOfficeRole`, `useAssignOfficeMember`, `useUpdateOfficeAssignment`, `useAttachOfficeCustomRole`, `useDetachOfficeCustomRole`, plus `usePermissionCatalog()` and `useTenantMembers()`), using Qrew's verbatim contracts in `src/contracts/qrew1/authz.ts` and `src/contracts/qrew1/tenancy.ts`.
   - **Rules:**
-    - Built-in system roles (`isSystem: true`) cannot be renamed or deleted (`409 ROLE_BUILT_IN`), though their permissions/color/description can be updated or reset to factory baseline (`POST .../reset`).
-    - Custom role `name` (2–80 chars) must be unique per office (case-insensitive → `422 VALIDATION_ERROR` with `details[].field = "name"`). Renaming a custom role keeps `officeStaff` role assignments synchronized.
-    - Deleting a custom role currently assigned to any office staff returns `409 ROLE_IN_USE`.
-    - `permissions[]` entries validate against `PermissionKeySchema` (Qrew permission keys).
-    - Assigning/reassigning/removing office staff (`.../roles/members`) requires a valid `userId` belonging to the parent tenant (`404 USER_NOT_FOUND` for unknown or cross-tenant users, `409 MEMBER_ALREADY_ASSIGNED` on duplicate assignment).
-    - Who may edit roles: not enforced yet in mock mode (#3).
+    - Built-in system roles (`isSystem: true`) are strictly read-only (`409 ROLE_BUILT_IN` on `PATCH` or `DELETE`); mock-only `duplicate` and `reset` endpoints are removed.
+    - Custom role `name` (2–100 chars) and `key` (2–63 lowercase slug chars) must be unique per office (case-insensitive → `409 CONFLICT` with `details[].field`).
+    - Deleting a custom role assigned as a base role or attached custom role returns `409 ROLE_IN_USE`.
+    - `permissions[]` entries validate against the active catalog filtered to `office` and `shared` scopes (`422 VALIDATION_ERROR` with `details[].field = "permissions"` for unknown or tenant/platform-scoped keys); roles with zero permissions (`[]`) are allowed, and sensitive keys are flagged with a warning badge.
+    - Staff assignment (`GET/POST /tenants/{tenantId}/offices/{officeId}/members`, `PATCH .../members/{assignmentId}`, `POST/DELETE .../members/{assignmentId}/custom-roles[/{roleId}]`) supports base-role assignment, revocation, and attaching/detaching additional custom office roles.
+    - Role updates, deletions, and member assignment mutations invalidate `queryKeys.account.access()` so the current user's access snapshot refetches immediately.
+    - Every action is gated with `useCan()` on Qrew dot keys (`office.role.create`, `office.role.update`, `office.role.grant_permission`, `office.role.delete`, `office.member.add`, `office.member.assign_role`, `office.member.remove`).
 - **Invoice Templates (`/office-config/[tenantSlug]/[officeSlug]/invoice-templates`):** Migrated to `src/api` hooks (`useOfficeInvoiceTemplates`, `useOfficeInvoiceTemplateResources`, `useCreateInvoiceTemplate`, `useUpdateInvoiceTemplate`, `useDuplicateInvoiceTemplate`, `useSetDefaultInvoiceTemplate`, `useArchiveInvoiceTemplate`, `useDeleteInvoiceTemplate`) backed by `src/contracts/proposed/office-invoice-templates.ts` and `src/contracts/proposed/office-common.ts`.
   - **Endpoints:**
     - `GET /api/v1/offices/{officeId}/invoice-templates` → `InvoiceTemplateDto[]`

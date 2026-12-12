@@ -3,37 +3,38 @@
 import React, { useState } from "react";
 import { useCreateOfficeRole, useUpdateOfficeRole } from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
-import { Alert, Button, Input, QrewIcon, Select, Stack, Textarea } from "@/components/ui";
-import type { OfficeRoleDto } from "@/contracts";
-import { mapOfficeRoleApiError, OFFICE_ROLE_COLORS } from "./office-roles-helpers";
+import { Alert, Button, Input, Select, Stack } from "@/components/ui";
+import type { RoleDto } from "@/contracts";
+import { mapOfficeRoleApiError, slugifyOfficeRoleKey } from "./office-roles-helpers";
 import styles from "./OfficeRolesPermissionsView.module.css";
 
 interface CreateOfficeRoleModalContentProps {
+  readonly tenantId: string;
   readonly officeId: string;
-  readonly roles: readonly OfficeRoleDto[];
+  readonly roles: readonly RoleDto[];
   readonly onCreated: (roleId: string) => void;
   readonly onCancel: () => void;
 }
 
 export function CreateOfficeRoleModalContent({
+  tenantId,
   officeId,
   roles,
   onCreated,
   onCancel,
 }: CreateOfficeRoleModalContentProps) {
   const { showToast, closeModal } = useUiFeedback();
-  const createRole = useCreateOfficeRole(officeId);
-  const baseline = roles.find((r) => r.key === "office_member") ?? roles[0];
+  const createRole = useCreateOfficeRole(tenantId, officeId);
 
   const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [templateRoleId, setTemplateRoleId] = useState(baseline?.id ?? "");
-  const [color, setColor] = useState<string>(OFFICE_ROLE_COLORS[0].hex);
+  const [key, setKey] = useState("");
+  const [keyTouched, setKeyTouched] = useState(false);
+  const [templateRoleId, setTemplateRoleId] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{
     name?: string;
-    description?: string;
-    color?: string;
+    key?: string;
+    permissions?: string;
   }>({});
 
   async function handleSubmit(e: React.FormEvent) {
@@ -43,9 +44,8 @@ export function CreateOfficeRoleModalContent({
     const tpl = templateRoleId ? roles.find((r) => r.id === templateRoleId) : null;
     try {
       const created = await createRole.mutateAsync({
+        key: key.trim() || slugifyOfficeRoleKey(name),
         name: name.trim(),
-        description: description.trim() || undefined,
-        color,
         permissions: tpl ? [...tpl.permissions] : [],
       });
       showToast(`Created role "${created.name}"`, "success");
@@ -53,7 +53,7 @@ export function CreateOfficeRoleModalContent({
       onCreated(created.id);
     } catch (error) {
       const mapped = mapOfficeRoleApiError(error, "Unable to create office role.");
-      setFormError(mapped.formError);
+      setFormError(mapped.formError ?? mapped.fieldErrors.permissions ?? null);
       setFieldErrors(mapped.fieldErrors);
     }
   }
@@ -61,35 +61,47 @@ export function CreateOfficeRoleModalContent({
   return (
     <form onSubmit={(e) => void handleSubmit(e)}>
       <Stack direction="vertical" gap="4">
-        {formError ? <Alert variant="danger" title="Could not create role" description={formError} /> : null}
+        {formError ? (
+          <Alert variant="danger" title="Could not create role" description={formError} />
+        ) : null}
 
         <Input
           label="Role Name"
           type="text"
           required
           minLength={2}
-          maxLength={80}
+          maxLength={100}
           value={name}
           error={fieldErrors.name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="e.g. Customs Auditor"
+          onChange={(e) => {
+            const nextName = e.target.value;
+            setName(nextName);
+            if (!keyTouched) setKey(slugifyOfficeRoleKey(nextName));
+          }}
+          placeholder="e.g. Packer"
         />
 
-        <Textarea
-          label="Description"
-          rows={2}
-          maxLength={300}
-          value={description}
-          error={fieldErrors.description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="Short summary of what this role manages in the office."
+        <Input
+          label="Role Key"
+          type="text"
+          required
+          minLength={2}
+          maxLength={63}
+          value={key}
+          error={fieldErrors.key}
+          hint="Lowercase letters, numbers, hyphens, or underscores. Cannot be changed later."
+          onChange={(e) => {
+            setKeyTouched(true);
+            setKey(e.target.value);
+          }}
+          placeholder="e.g. packer"
         />
 
         <Select
-          label="Start from Permissions Template"
+          label="Start from Permissions"
           value={templateRoleId}
           options={[
-            { value: "", label: "Start blank (no permissions)" },
+            { value: "", label: "Start blank (0 permissions)" },
             ...roles.map((r) => ({
               value: r.id,
               label: `${r.name} (${r.permissions.length} permissions)`,
@@ -98,32 +110,13 @@ export function CreateOfficeRoleModalContent({
           onChange={(e) => setTemplateRoleId(e.target.value)}
         />
 
-        <div>
-          <span className={styles.fieldLabel}>Role Color</span>
-          <div className={styles.swatches}>
-            {OFFICE_ROLE_COLORS.map((c) => {
-              const selected = color.toLowerCase() === c.hex.toLowerCase();
-              return (
-                <Button
-                  key={c.hex}
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  aria-label={`Select color ${c.label}`}
-                  aria-pressed={selected}
-                  onClick={() => setColor(c.hex)}
-                  style={{ "--local-swatch-color": c.hex }}
-                  className={`${styles.swatch}${selected ? ` ${styles.swatchSelected}` : ""}`}
-                >
-                  {selected ? <QrewIcon name="check" size={14} /> : null}
-                </Button>
-              );
-            })}
-          </div>
-        </div>
-
         <div className={styles.modalActions}>
-          <Button type="button" variant="secondary" disabled={createRole.isPending} onClick={onCancel}>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={createRole.isPending}
+            onClick={onCancel}
+          >
             Cancel
           </Button>
           <Button type="submit" variant="primary" loading={createRole.isPending}>
@@ -136,27 +129,27 @@ export function CreateOfficeRoleModalContent({
 }
 
 interface EditOfficeRoleModalContentProps {
+  readonly tenantId: string;
   readonly officeId: string;
-  readonly role: OfficeRoleDto;
+  readonly role: RoleDto;
   readonly onCancel: () => void;
 }
 
 export function EditOfficeRoleModalContent({
+  tenantId,
   officeId,
   role,
   onCancel,
 }: EditOfficeRoleModalContentProps) {
   const { showToast, closeModal } = useUiFeedback();
-  const updateRole = useUpdateOfficeRole(officeId);
+  const updateRole = useUpdateOfficeRole(tenantId, officeId);
 
   const [name, setName] = useState(role.name);
-  const [description, setDescription] = useState(role.description);
-  const [color, setColor] = useState(role.color);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{
     name?: string;
-    description?: string;
-    color?: string;
+    key?: string;
+    permissions?: string;
   }>({});
 
   async function handleSubmit(e: React.FormEvent) {
@@ -166,13 +159,9 @@ export function EditOfficeRoleModalContent({
     try {
       await updateRole.mutateAsync({
         roleId: role.id,
-        body: {
-          ...(role.isSystem ? {} : { name: name.trim() }),
-          description: description.trim(),
-          color,
-        },
+        body: { name: name.trim() },
       });
-      showToast(`Updated "${role.isSystem ? role.name : name.trim()}"`, "success");
+      showToast(`Updated "${name.trim()}"`, "success");
       closeModal();
     } catch (error) {
       const mapped = mapOfficeRoleApiError(error, "Unable to update role.");
@@ -184,59 +173,38 @@ export function EditOfficeRoleModalContent({
   return (
     <form onSubmit={(e) => void handleSubmit(e)}>
       <Stack direction="vertical" gap="4">
-        {formError ? <Alert variant="danger" title="Could not update role" description={formError} /> : null}
+        {formError ? (
+          <Alert variant="danger" title="Could not update role" description={formError} />
+        ) : null}
 
         <Input
           label="Role Name"
           type="text"
           required
           minLength={2}
-          maxLength={80}
+          maxLength={100}
           disabled={role.isSystem}
           value={name}
           error={fieldErrors.name}
-          hint={role.isSystem ? "System role names cannot be changed." : undefined}
+          hint={role.isSystem ? "System roles are read-only." : undefined}
           onChange={(e) => setName(e.target.value)}
         />
 
-        <Textarea
-          label="Description"
-          rows={2}
-          maxLength={300}
-          value={description}
-          error={fieldErrors.description}
-          onChange={(e) => setDescription(e.target.value)}
-        />
-
-        <div>
-          <span className={styles.fieldLabel}>Role Color</span>
-          <div className={styles.swatches}>
-            {OFFICE_ROLE_COLORS.map((c) => {
-              const selected = color.toLowerCase() === c.hex.toLowerCase();
-              return (
-                <Button
-                  key={c.hex}
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  aria-label={`Select color ${c.label}`}
-                  aria-pressed={selected}
-                  onClick={() => setColor(c.hex)}
-                  style={{ "--local-swatch-color": c.hex }}
-                  className={`${styles.swatch}${selected ? ` ${styles.swatchSelected}` : ""}`}
-                >
-                  {selected ? <QrewIcon name="check" size={14} /> : null}
-                </Button>
-              );
-            })}
-          </div>
-        </div>
-
         <div className={styles.modalActions}>
-          <Button type="button" variant="secondary" disabled={updateRole.isPending} onClick={onCancel}>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={updateRole.isPending}
+            onClick={onCancel}
+          >
             Cancel
           </Button>
-          <Button type="submit" variant="primary" loading={updateRole.isPending}>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={role.isSystem}
+            loading={updateRole.isPending}
+          >
             Save Changes
           </Button>
         </div>

@@ -106,10 +106,12 @@ export function TenantRolesView({ tenantId }: { readonly tenantId: string }) {
             title="No roles configured"
             description="Create your first custom role to configure tenant and office permissions."
             action={
-              <Button type="button" variant="primary" onClick={studio.startCreate}>
-                <QrewIcon name="plus" size={14} />
-                <span>Create role</span>
-              </Button>
+              studio.canCreate ? (
+                <Button type="button" variant="primary" onClick={studio.startCreate}>
+                  <QrewIcon name="plus" size={14} />
+                  <span>Create role</span>
+                </Button>
+              ) : undefined
             }
           />
         ) : (
@@ -119,6 +121,7 @@ export function TenantRolesView({ tenantId }: { readonly tenantId: string }) {
               filteredRoles={studio.filteredRoles}
               selectedRoleId={studio.selectedRole?.id ?? null}
               isCreating={studio.isCreating}
+              canCreate={studio.canCreate}
               headerName={studio.headerName}
               headerColor={studio.headerColor}
               roleSearch={studio.roleSearch}
@@ -130,11 +133,18 @@ export function TenantRolesView({ tenantId }: { readonly tenantId: string }) {
             <TenantRoleEditorPanel
               isCreating={studio.isCreating}
               selectedRole={studio.selectedRole}
+              roles={studio.roles}
+              members={studio.members}
               effectiveDraft={studio.effectiveDraft}
               editorScope={studio.editorScope}
               headerName={studio.headerName}
               headerColor={studio.headerColor}
               isReadOnly={studio.isReadOnly}
+              canCreate={studio.canCreate}
+              canUpdate={studio.canUpdate}
+              canGrantPermissions={studio.canGrantPermissions}
+              canDelete={studio.canDelete}
+              canAssignRoles={studio.canAssignRoles}
               isDirty={studio.isDirty}
               isSubmitting={studio.isSubmitting}
               activeTab={studio.activeTab}
@@ -165,6 +175,15 @@ export function TenantRolesView({ tenantId }: { readonly tenantId: string }) {
               onCreateRole={() => void studio.handleCreateRole()}
               onResetDraft={studio.resetDraft}
               onSaveEdit={() => void studio.handleSaveEdit()}
+              onUpdateMemberBaseRole={(membershipId, roleId) =>
+                void studio.handleUpdateMemberBaseRole(membershipId, roleId)
+              }
+              onAttachCustomRole={(membershipId, roleId) =>
+                void studio.handleAttachCustomRole(membershipId, roleId)
+              }
+              onDetachCustomRole={(membershipId, roleId) =>
+                void studio.handleDetachCustomRole(membershipId, roleId)
+              }
             />
           </div>
         )}

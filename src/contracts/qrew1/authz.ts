@@ -1,20 +1,97 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
-// Source: shahriarkhansakib/qrew1 packages/contracts/src/authz.ts
-// Commit: 5b846ffa38e8d57a315e343bac2d3d4ed272ce73
+// Source: shahriarkhansakib/Qrew packages/contracts/src/authz.ts
+// Commit: a7c0d30455a757347f330a4e2d4848971dc2ed89
 // Subset: only the exports listed below, each copied verbatim. The one change from the
 // source: relative imports drop the `.js` suffix (`./common.js` -> `./common`).
+//   - RoleKeySchema
 //   - PermissionScopeTypeSchema / PermissionScopeType
 //   - PermissionCatalogItemDtoSchema / PermissionCatalogItemDto
+//   - RoleScopeTypeSchema / RoleScopeType
+//   - RoleDtoSchema / RoleDto
+//   - CreateCustomRoleRequestSchema / CreateCustomRoleRequest
+//   - CreateOfficeCustomRoleRequestSchema / CreateOfficeCustomRoleRequest
+//   - UpdateCustomRoleRequestSchema / UpdateCustomRoleRequest
+//   - AuditScopeTypeSchema / AuditScopeType
+//   - AuditLogDtoSchema / AuditLogDto
+//   - AuditLogQuerySchema / AuditLogQuery
 //   - AccessScopeSchema / AccessScope
 //   - AccessSubjectSchema / AccessSubject
 //   - AccessGrantSchema / AccessGrant
 //   - AccessEntitlementSchema / AccessEntitlement
 //   - AccessSnapshotDtoSchema / AccessSnapshotDto
-//   - AuditScopeTypeSchema / AuditScopeType
-//   - AuditLogDtoSchema / AuditLogDto
-//   - AuditLogQuerySchema / AuditLogQuery
 import { z } from 'zod';
 import { UuidV7Schema } from './common';
+
+export const RoleKeySchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(63)
+  .regex(
+    /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/,
+    'Role key must contain lowercase letters, numbers, hyphens, or underscores',
+  );
+
+export const PermissionScopeTypeSchema = z.enum(['platform', 'tenant', 'office', 'shared']);
+export type PermissionScopeType = z.infer<typeof PermissionScopeTypeSchema>;
+
+export const PermissionCatalogItemDtoSchema = z.object({
+  id: UuidV7Schema,
+  catalogCode: z.string(),
+  key: z.string(),
+  scopeType: PermissionScopeTypeSchema,
+  moduleKey: z.string(),
+  description: z.string(),
+  isActive: z.boolean(),
+});
+
+export type PermissionCatalogItemDto = z.infer<typeof PermissionCatalogItemDtoSchema>;
+
+export const RoleScopeTypeSchema = z.enum(['platform', 'tenant', 'office']);
+export type RoleScopeType = z.infer<typeof RoleScopeTypeSchema>;
+
+export const RoleDtoSchema = z.object({
+  id: UuidV7Schema,
+  tenantId: UuidV7Schema.nullable(),
+  officeId: UuidV7Schema.nullable(),
+  scopeType: RoleScopeTypeSchema,
+  key: z.string(),
+  name: z.string(),
+  isSystem: z.boolean(),
+  permissions: z.array(z.string()),
+  createdAt: z.string(),
+});
+
+export type RoleDto = z.infer<typeof RoleDtoSchema>;
+
+export const CreateCustomRoleRequestSchema = z.object({
+  key: RoleKeySchema,
+  name: z.string().trim().min(2).max(100),
+  scopeType: z.enum(['tenant', 'office']),
+  officeId: UuidV7Schema.optional(),
+  permissions: z.array(z.string().trim().min(1)).default([]),
+});
+
+export type CreateCustomRoleRequest = z.infer<typeof CreateCustomRoleRequestSchema>;
+
+export const CreateOfficeCustomRoleRequestSchema = z.object({
+  key: RoleKeySchema,
+  name: z.string().trim().min(2).max(100),
+  permissions: z.array(z.string().trim().min(1)).default([]),
+});
+
+export type CreateOfficeCustomRoleRequest = z.infer<typeof CreateOfficeCustomRoleRequestSchema>;
+
+export const UpdateCustomRoleRequestSchema = z
+  .object({
+    name: z.string().trim().min(2).max(100).optional(),
+    permissions: z.array(z.string().trim().min(1)).optional(),
+  })
+  .refine((data) => data.name !== undefined || data.permissions !== undefined, {
+    message: 'At least one of name or permissions must be provided',
+  });
+
+export type UpdateCustomRoleRequest = z.infer<typeof UpdateCustomRoleRequestSchema>;
 
 export const AuditScopeTypeSchema = z.enum(['authn', 'platform', 'tenant', 'office']);
 export type AuditScopeType = z.infer<typeof AuditScopeTypeSchema>;
@@ -43,21 +120,6 @@ export const AuditLogQuerySchema = z.object({
 });
 
 export type AuditLogQuery = z.infer<typeof AuditLogQuerySchema>;
-
-export const PermissionScopeTypeSchema = z.enum(['platform', 'tenant', 'office', 'shared']);
-export type PermissionScopeType = z.infer<typeof PermissionScopeTypeSchema>;
-
-export const PermissionCatalogItemDtoSchema = z.object({
-  id: UuidV7Schema,
-  catalogCode: z.string(),
-  key: z.string(),
-  scopeType: PermissionScopeTypeSchema,
-  moduleKey: z.string(),
-  description: z.string(),
-  isActive: z.boolean(),
-});
-
-export type PermissionCatalogItemDto = z.infer<typeof PermissionCatalogItemDtoSchema>;
 
 export const AccessScopeSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('platform') }),

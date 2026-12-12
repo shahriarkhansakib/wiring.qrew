@@ -3,9 +3,9 @@
   "generatedBy": "node scripts/check-contracts.mjs --update-qrew1",
   "files": {
     "auth.ts": "04cea07f965b339d02e372f5efb88f8324c269cca7432acc611556df0ab08885",
-    "authz.ts": "00f9c2b46a39c18af84074fcf09aa1eba0abd0c81d15ed573d15c9a4eb81b17e",
+    "authz.ts": "60affc1f4d788bef9dd7e10d0e04df22f7dccfb5ce0f6dd1d0d90f18f148a9e0",
     "common.ts": "3eedf7e1fd5860dcba0539e89982fa9ff1bbabdbf19aad002339e6e235f433b7",
     "platform.ts": "074de2bfc4d43a090db54470aedfa2271a96e75dcb9c0c79c61107ec21d95bba",
-    "tenancy.ts": "6649108d5b0c9d8184bba0c59139c43f4969e6bc84194db95b2834b056cb9231"
+    "tenancy.ts": "43e35b90a23a1976857cb57dfeb93f9cb290926ab141e5cb04f3d20e1377aaaa"
   }
 }

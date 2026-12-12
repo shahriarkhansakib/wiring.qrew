@@ -1,32 +1,48 @@
+import { z } from "zod";
 import {
-  TenantRolesListDtoSchema,
-  TenantStudioRoleDtoSchema,
-  type CreateTenantRoleRequest,
-  type UpdateTenantRoleRequest,
+  AttachedRoleDtoSchema,
+  RoleDtoSchema,
+  UuidV7Schema,
+  type AssignCustomRoleRequest,
+  type CreateCustomRoleRequest,
+  type UpdateCustomRoleRequest,
+  type UpdateMemberRoleRequest,
 } from "@/contracts";
 import { apiFetch } from "../client";
 
+const DeletedRoleResponseSchema = z.object({ deleted: z.literal(true) });
+const UpdateMemberRoleResponseSchema = z.object({
+  id: UuidV7Schema,
+  roleId: UuidV7Schema,
+  roleKey: z.string(),
+});
+const MemberCustomRolesResponseSchema = z.object({
+  membershipId: UuidV7Schema,
+  customRoles: z.array(AttachedRoleDtoSchema),
+});
+
 export const tenantRolesApi = {
-  list(tenantId: string, signal?: AbortSignal) {
+  list(tenantId: string, officeId?: string, signal?: AbortSignal) {
     return apiFetch(`/tenants/${encodeURIComponent(tenantId)}/roles`, {
-      schema: TenantRolesListDtoSchema,
+      query: officeId ? { officeId } : undefined,
+      schema: z.array(RoleDtoSchema),
       signal,
     });
   },
-  create(tenantId: string, body: CreateTenantRoleRequest) {
+  create(tenantId: string, body: CreateCustomRoleRequest) {
     return apiFetch(`/tenants/${encodeURIComponent(tenantId)}/roles`, {
       method: "POST",
       body,
-      schema: TenantStudioRoleDtoSchema,
+      schema: RoleDtoSchema,
     });
   },
-  update(tenantId: string, roleId: string, body: UpdateTenantRoleRequest) {
+  update(tenantId: string, roleId: string, body: UpdateCustomRoleRequest) {
     return apiFetch(
       `/tenants/${encodeURIComponent(tenantId)}/roles/${encodeURIComponent(roleId)}`,
       {
         method: "PATCH",
         body,
-        schema: TenantStudioRoleDtoSchema,
+        schema: RoleDtoSchema,
       }
     );
   },
@@ -35,7 +51,36 @@ export const tenantRolesApi = {
       `/tenants/${encodeURIComponent(tenantId)}/roles/${encodeURIComponent(roleId)}`,
       {
         method: "DELETE",
-        schema: null,
+        schema: DeletedRoleResponseSchema,
+      }
+    );
+  },
+  updateMemberRole(tenantId: string, membershipId: string, body: UpdateMemberRoleRequest) {
+    return apiFetch(
+      `/tenants/${encodeURIComponent(tenantId)}/members/${encodeURIComponent(membershipId)}/role`,
+      {
+        method: "PATCH",
+        body,
+        schema: UpdateMemberRoleResponseSchema,
+      }
+    );
+  },
+  attachMemberCustomRole(tenantId: string, membershipId: string, body: AssignCustomRoleRequest) {
+    return apiFetch(
+      `/tenants/${encodeURIComponent(tenantId)}/members/${encodeURIComponent(membershipId)}/custom-roles`,
+      {
+        method: "POST",
+        body,
+        schema: MemberCustomRolesResponseSchema,
+      }
+    );
+  },
+  detachMemberCustomRole(tenantId: string, membershipId: string, roleId: string) {
+    return apiFetch(
+      `/tenants/${encodeURIComponent(tenantId)}/members/${encodeURIComponent(membershipId)}/custom-roles/${encodeURIComponent(roleId)}`,
+      {
+        method: "DELETE",
+        schema: MemberCustomRolesResponseSchema,
       }
     );
   },

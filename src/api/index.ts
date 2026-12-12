@@ -58,15 +58,15 @@ export {
 } from "./hooks/office-records";
 export { useOfficeSettings, useUpdateOfficeSettings } from "./hooks/office-settings";
 export {
-  useAssignOfficeRoleMember,
+  useAssignOfficeMember,
+  useAttachOfficeCustomRole,
   useCreateOfficeRole,
   useDeleteOfficeRole,
-  useDuplicateOfficeRole,
+  useDetachOfficeCustomRole,
+  useOfficeMembers,
   useOfficeRoles,
-  useRemoveOfficeRoleMember,
-  useResetOfficeRole,
+  useUpdateOfficeAssignment,
   useUpdateOfficeRole,
-  useUpdateOfficeRoleMember,
 } from "./hooks/office-roles";
 export {
   useAdjustEcommerceStock,
@@ -196,9 +196,12 @@ export {
   useUpdateProfileAppearance,
 } from "./hooks/profile";
 export {
+  useAttachTenantMemberCustomRole,
   useCreateTenantRole,
   useDeleteTenantRole,
+  useDetachTenantMemberCustomRole,
   useTenantRoles,
+  useUpdateTenantMembershipRole,
   useUpdateTenantRole,
 } from "./hooks/tenant-roles";
 export { useTenantSettings, useUpdateTenantSettings } from "./hooks/tenant-settings";

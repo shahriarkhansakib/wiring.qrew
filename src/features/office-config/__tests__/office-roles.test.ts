@@ -1,30 +1,68 @@
 import { describe, expect, it } from "vitest";
-import { buildPermissionCatalog, type PermissionCatalog } from "@/api";
-import { ApiError } from "@/api";
+import { ApiError, buildPermissionCatalog, type PermissionCatalog } from "@/api";
 import {
   countGrantedPermissions,
   extractOfficeCatalogCategories,
   filterOfficeCatalogCategories,
+  isSensitivePermissionKey,
   mapOfficeRoleApiError,
+  slugifyOfficeRoleKey,
 } from "../office-roles-helpers";
 
 const SAMPLE_CATALOG: PermissionCatalog = buildPermissionCatalog([
-  { id: "019a0000-0000-7000-8000-000000000001", catalogCode: "PER_000001", key: "office.ops.file.read", scopeType: "office", moduleKey: "Files", description: "View operational files", isActive: true },
-  { id: "019a0000-0000-7000-8000-000000000002", catalogCode: "PER_000002", key: "office.ops.file.archive", scopeType: "office", moduleKey: "Files", description: "Archive operational files", isActive: true },
-  { id: "019a0000-0000-7000-8000-000000000003", catalogCode: "PER_000003", key: "shared.audit.event.read", scopeType: "shared", moduleKey: "Audit", description: "Read audit events", isActive: true },
-  { id: "019a0000-0000-7000-8000-000000000004", catalogCode: "PER_000004", key: "tenant:read", scopeType: "tenant", moduleKey: "Tenancy", description: "View tenant summary", isActive: true },
+  {
+    id: "019a0000-0000-7000-8000-000000000001",
+    catalogCode: "PER_000001",
+    key: "office.ops.file.read",
+    scopeType: "office",
+    moduleKey: "Files",
+    description: "View operational files",
+    isActive: true,
+  },
+  {
+    id: "019a0000-0000-7000-8000-000000000002",
+    catalogCode: "PER_000002",
+    key: "office.role.delete",
+    scopeType: "office",
+    moduleKey: "Roles",
+    description: "Delete office role",
+    isActive: true,
+  },
+  {
+    id: "019a0000-0000-7000-8000-000000000003",
+    catalogCode: "PER_000003",
+    key: "shared.audit.event.read",
+    scopeType: "shared",
+    moduleKey: "Audit",
+    description: "Read audit events",
+    isActive: true,
+  },
+  {
+    id: "019a0000-0000-7000-8000-000000000004",
+    catalogCode: "PER_000004",
+    key: "tenant:read",
+    scopeType: "tenant",
+    moduleKey: "Tenancy",
+    description: "View tenant summary",
+    isActive: true,
+  },
 ]);
 
 describe("Office Roles helpers", () => {
   describe("happy paths", () => {
-    it("extracts categories and filters by search query", () => {
+    it("extracts categories, filters by search query, and marks sensitive keys", () => {
       const categories = extractOfficeCatalogCategories(SAMPLE_CATALOG);
-      expect(categories.map(([name]) => name)).toEqual(["Files", "Audit"]);
+      expect(categories.map(([name]) => name)).toEqual(["Files", "Roles", "Audit"]);
 
-      const filtered = filterOfficeCatalogCategories(categories, "archive");
+      const filtered = filterOfficeCatalogCategories(categories, "delete");
       expect(filtered).toHaveLength(1);
-      expect(filtered[0]?.visible.map((p) => p.key)).toEqual(["office.ops.file.archive"]);
+      expect(filtered[0]?.visible.map((p) => p.key)).toEqual(["office.role.delete"]);
       expect(countGrantedPermissions(categories[0]![1], new Set(["office.ops.file.read"]))).toBe(1);
+
+      expect(isSensitivePermissionKey("office.role.delete")).toBe(true);
+      expect(isSensitivePermissionKey("office.finance.requisition.disburse")).toBe(true);
+      expect(isSensitivePermissionKey("office.ops.file.read")).toBe(false);
+      expect(slugifyOfficeRoleKey("Order Packer #1")).toBe("order-packer-1");
     });
   });
 
@@ -37,16 +75,22 @@ describe("Office Roles helpers", () => {
   });
 
   describe("error cases", () => {
-    it("maps 422 field errors and unmapped ApiError messages cleanly", () => {
+    it("maps 422 field errors including permissions and unmapped ApiError messages cleanly", () => {
       const fieldErr = new ApiError({
         status: 422,
         code: "VALIDATION_ERROR",
         message: "Validation failed",
-        details: [{ field: "name", message: "Duplicate role name" }],
+        details: [
+          { field: "name", message: "Duplicate role name" },
+          { field: "permissions", message: "Unknown permission key: foo.bar" },
+        ],
       });
       expect(mapOfficeRoleApiError(fieldErr, "Fallback")).toEqual({
         formError: null,
-        fieldErrors: { name: "Duplicate role name" },
+        fieldErrors: {
+          name: "Duplicate role name",
+          permissions: "Unknown permission key: foo.bar",
+        },
       });
 
       const conflictErr = new ApiError({
