@@ -9,7 +9,7 @@ to qrew1: switching `NEXT_PUBLIC_API_MODE` from `mock` to `hybrid` (for vertical
 
 - **Screens use hooks only** (`useTenants()`, `useTenantOffices()`, `useSubscriptionPlans()`,
   `usePlanTenants()`, `useCreatePlan()` / `useUpdatePlan()` / `useDeletePlan()` /
-  `useResetPlans()`, ...), imported from `@/api`.
+  `useResetPlans()`, `useAccessSnapshot()`, ...), imported from `@/api`.
   A migrated screen imports nothing from `src/lib/data-store.ts`, `src/lib/seed-data.ts`, `StoreProvider` or `fetch`.
 - **Every response is parsed** with its contract schema from `src/contracts/`: `apiFetch` requires
   `schema`, and `schema: null` is only for responses with no body (204). Every failure
@@ -33,7 +33,7 @@ to qrew1: switching `NEXT_PUBLIC_API_MODE` from `mock` to `hybrid` (for vertical
 | File | What |
 | :--- | :--- |
 | [`config.ts`](config.ts) | `API_MODE` (`mock` default, `hybrid`, `http`), `HTTP_PASSTHROUGH_PREFIXES` (`NEXT_PUBLIC_HTTP_PASSTHROUGH`), segment-bounded `matchesPassthroughPrefix()`, `buildBackendRewrites()` (`QREW_BACKEND_ORIGIN`), and base URL (`NEXT_PUBLIC_API_BASE_URL`, default `${basePath}/api/v1`) |
-| [`client.ts`](client.ts) | `apiFetch(path, { method, query, body, schema })`: the only `fetch` call; sends `credentials: "include"` and invokes registered `setOnUnauthorized` listener on `401` |
+| [`client.ts`](client.ts) | `apiFetch(path, { method, query, body, schema })`: the only `fetch` call; sends `credentials: "include"` and invokes registered `setOnUnauthorized` (`401`) and `setOnForbidden` (`403`) listeners |
 | [`errors.ts`](errors.ts) | `ApiError`, `isApiError`, client error codes |
 | [`mock-ready.ts`](mock-ready.ts) | `ensureMockReady()`: in `mock` and `hybrid` modes `apiFetch` awaits MSW before its first request (passing `HTTP_PASSTHROUGH_PREFIXES` in `hybrid`); skipped in `http` mode; pages without API calls never wait |
 | [`query-client.ts`](query-client.ts) | `createQueryClient()`: `staleTime` 30 s, retry only network errors (once), no mutation retries |

@@ -35,6 +35,8 @@ export const PermissionKeySchema = z
     "Expected canonical <scope>:<resource>:<action> permission key"
   );
 
+export type PermissionKey = z.infer<typeof PermissionKeySchema>;
+
 export const PermissionCatalogQuerySchema = z
   .object({
     scope: PermissionScopeIdSchema.optional(),

@@ -13,6 +13,14 @@ export function useMe() {
   });
 }
 
+/** Flattened authorization grants and tenant entitlements for the current session (`GET /api/v1/me/access`). */
+export function useAccessSnapshot() {
+  return useQuery({
+    queryKey: queryKeys.account.access(),
+    queryFn: ({ signal }) => api.account.getAccessSnapshot(signal),
+  });
+}
+
 /** Organizations accessible from the signed-in universal account (`GET /api/v1/tenants`). */
 export function useAccountTenants() {
   return useQuery({

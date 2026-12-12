@@ -1,9 +1,11 @@
 import {
+  AccessSnapshotDtoSchema,
   AccountTenantItemDtoSchema,
   AccountTenantListResponseSchema,
   SessionResponseDtoSchema,
   TenantAuditLogListResponseSchema,
   TenantPortalSummaryDtoSchema,
+  type AccessSnapshotDto,
   type AccountTenantItemDto,
   type AccountTenantListResponse,
   type AuditLogQuery,
@@ -19,6 +21,11 @@ export const accountApi = {
   /** GET /api/v1/me — current authenticated universal identity. */
   getMe(signal?: AbortSignal): Promise<SessionResponseDto> {
     return apiFetch("/me", { schema: SessionResponseDtoSchema, signal });
+  },
+
+  /** GET /api/v1/me/access — flattened authorization grants and entitlements for the session. */
+  getAccessSnapshot(signal?: AbortSignal): Promise<AccessSnapshotDto> {
+    return apiFetch("/me/access", { schema: AccessSnapshotDtoSchema, signal });
   },
 
   /** GET /api/v1/tenants — organizations accessible from the caller's universal account. */

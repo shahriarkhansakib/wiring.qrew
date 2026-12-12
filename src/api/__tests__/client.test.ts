@@ -1,7 +1,7 @@
 import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { apiFetch, setOnUnauthorized } from "../client";
+import { apiFetch, setOnForbidden, setOnUnauthorized } from "../client";
 import { ApiError, CLIENT_ERROR_CODES } from "../errors";
 import { shouldRetry } from "../query-client";
 import { server } from "@/mocks/node";
@@ -11,6 +11,7 @@ setupMockApi();
 
 afterEach(() => {
   setOnUnauthorized(null);
+  setOnForbidden(null);
   vi.restoreAllMocks();
 });
 
@@ -126,6 +127,42 @@ describe("apiFetch", () => {
       });
       expect(listener).toHaveBeenCalledTimes(1);
     });
+
+    it("invokes onForbidden with typed ApiError and path on 403 and supports unsubscribe", async () => {
+      const listener = vi.fn();
+      const unsubscribe = setOnForbidden(listener);
+
+      respondWith(() =>
+        HttpResponse.json(
+          {
+            error: {
+              code: "FORBIDDEN",
+              message: "Insufficient permissions",
+              requestId: "req_403_happy",
+            },
+          },
+          { status: 403 }
+        )
+      );
+
+      await expect(apiFetch("/test/ping", { schema: PingSchema })).rejects.toMatchObject({
+        name: "ApiError",
+        status: 403,
+        code: "FORBIDDEN",
+        message: "Insufficient permissions",
+        requestId: "req_403_happy",
+      });
+
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(listener.mock.calls[0]?.[0]).toBeInstanceOf(ApiError);
+      expect(listener.mock.calls[0]?.[1]).toEqual({ path: "/test/ping" });
+
+      unsubscribe();
+      await expect(apiFetch("/test/ping", { schema: PingSchema })).rejects.toMatchObject({
+        status: 403,
+      });
+      expect(listener).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe("edge cases", () => {
@@ -178,6 +215,41 @@ describe("apiFetch", () => {
         name: "ApiError",
         status: 401,
         code: "UNAUTHORIZED",
+      });
+    });
+
+    it("does not invoke onForbidden for non-403 error responses", async () => {
+      const listener = vi.fn();
+      setOnForbidden(listener);
+
+      respondWith(() =>
+        HttpResponse.json(
+          { error: { code: "UNAUTHORIZED", message: "Nope", requestId: "req_401_nf" } },
+          { status: 401 }
+        )
+      );
+
+      await expect(apiFetch("/test/ping", { schema: PingSchema })).rejects.toMatchObject({
+        status: 401,
+      });
+      expect(listener).not.toHaveBeenCalled();
+    });
+
+    it("still rejects with ApiError even if the onForbidden listener throws", async () => {
+      setOnForbidden(() => {
+        throw new Error("forbidden listener crashed");
+      });
+      respondWith(() =>
+        HttpResponse.json(
+          { error: { code: "FORBIDDEN", message: "Denied", requestId: "req_403_throw" } },
+          { status: 403 }
+        )
+      );
+
+      await expect(apiFetch("/test/ping", { schema: PingSchema })).rejects.toMatchObject({
+        name: "ApiError",
+        status: 403,
+        code: "FORBIDDEN",
       });
     });
   });
@@ -252,6 +324,20 @@ describe("apiFetch", () => {
         status: 401,
         code: CLIENT_ERROR_CODES.invalidResponse,
       });
+    });
+
+    it("rejects with INVALID_RESPONSE and triggers onForbidden on non-JSON 403 body", async () => {
+      const listener = vi.fn();
+      setOnForbidden(listener);
+      respondWith(() => new HttpResponse("<html>Forbidden</html>", { status: 403 }));
+
+      await expect(apiFetch("/test/ping", { schema: PingSchema })).rejects.toMatchObject({
+        name: "ApiError",
+        status: 403,
+        code: CLIENT_ERROR_CODES.invalidResponse,
+      });
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(listener.mock.calls[0]?.[1]).toEqual({ path: "/test/ping" });
     });
 
     it("rejects with NETWORK_ERROR when no response arrives", async () => {

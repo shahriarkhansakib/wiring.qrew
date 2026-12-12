@@ -10,6 +10,7 @@ import {
   Plus_Jakarta_Sans,
 } from "next/font/google";
 import { QrewChatbot } from "@/components/chatbot/QrewChatbot";
+import { AccessProvider } from "@/components/providers/AccessProvider";
 import { ApiProvider } from "@/components/providers/ApiProvider";
 import { QrewThemeProvider } from "@/components/providers/QrewThemeProvider";
 import { ShellLayoutProvider } from "@/components/providers/ShellLayoutProvider";
@@ -115,14 +116,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body suppressHydrationWarning>
         <StoreProvider>
           <ApiProvider>
-            <QrewThemeProvider>
-              <ShellLayoutProvider>
-                <UiFeedbackProvider>
-                  {children}
-                  <QrewChatbot />
-                </UiFeedbackProvider>
-              </ShellLayoutProvider>
-            </QrewThemeProvider>
+            <AccessProvider>
+              <QrewThemeProvider>
+                <ShellLayoutProvider>
+                  <UiFeedbackProvider>
+                    {children}
+                    <QrewChatbot />
+                  </UiFeedbackProvider>
+                </ShellLayoutProvider>
+              </QrewThemeProvider>
+            </AccessProvider>
           </ApiProvider>
         </StoreProvider>
       </body>

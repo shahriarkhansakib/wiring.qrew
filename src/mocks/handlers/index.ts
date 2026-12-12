@@ -1,3 +1,4 @@
+import { accessHandlers } from "./access";
 import { accountHandlers } from "./account";
 import { authHandlers } from "./auth";
 import { controlHandlers } from "./controls";
@@ -34,6 +35,7 @@ export const handlers = [
   ...controlHandlers,
   ...authHandlers,
   ...accountHandlers,
+  ...accessHandlers,
   ...platformTenantHandlers,
   ...subscriptionPlanHandlers,
   ...officeFileHandlers,

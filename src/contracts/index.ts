@@ -6,6 +6,7 @@ export * from "./qrew1/platform";
 export * from "./qrew1/tenancy";
 
 // Proposed additions to qrew1 (written here first).
+export * from "./proposed/access";
 export * from "./proposed/account-hub";
 export * from "./proposed/auth";
 export * from "./proposed/platform-tenants";
