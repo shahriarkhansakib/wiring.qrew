@@ -1,20 +1,21 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import {
-  useArchiveEcommerceProduct,
-  useEcommerceOrders,
-  useEcommerceProducts,
-  useEcommerceReviews,
-  useOfficeConfig,
+  useArchiveCommerceProduct,
+  useCommerceFieldDefinitions,
+  useCommerceProductDetails,
+  useCommerceProducts,
   useOfficeSettings,
 } from "@/api";
+import { useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
+  Badge,
   Button,
   ConfirmDialog,
   DataTable,
-  EmptyState,
   Input,
   PageHeader,
   QrewIcon,
@@ -23,66 +24,71 @@ import {
   Toolbar,
   type DataTableColumn,
 } from "@/components/ui";
-import type { EcommerceProductDto } from "@/contracts";
-import { formatMoney } from "@/lib/money";
-import { buildConfiguredFieldColumns, OfficeQueryErrorAlert } from "../office-ui-helpers";
-import {
-  ECOMMERCE_CATEGORIES,
-  sortProducts,
-} from "./ecommerce-helpers";
-import {
-  EcommercePageSkeleton,
-  LayoutToggle,
-  ProductThumb,
-  RatingSummary,
-  StockStatusBadge,
-} from "./ecommerce-ui";
-import { ProductDetailsModal } from "./modals/ProductDetailsModal";
-import { ProductFormModal } from "./modals/ProductFormModal";
-import { ProductGridCard } from "./ProductGridCard";
-import styles from "./ecommerce.module.css";
+import type { CatalogStatus, ProductDto } from "@/contracts";
+import { OfficeQueryErrorAlert } from "../office-ui-helpers";
+import { mapCommerceApiErrors, summarizeProductDetail } from "./commerce-products-helpers";
+import { EcommercePageSkeleton } from "./ecommerce-ui";
+import { CreateCommerceProductModal } from "./modals/CreateCommerceProductModal";
+import { EditCommerceProductModal } from "./modals/EditCommerceProductModal";
 
-const CORE_PRODUCT_KEYS = new Set(["name", "sku", "price", "category", "description", "minimum"]);
+const PAGE_SIZE = 20;
 
-export function EcommerceProductsView({ officeId }: { officeId: string }) {
+export function EcommerceProductsView({
+  tenantId,
+  officeId,
+  tenantSlug,
+  officeSlug,
+}: {
+  readonly tenantId: string;
+  readonly officeId: string;
+  readonly tenantSlug: string;
+  readonly officeSlug: string;
+}) {
   const { showToast } = useUiFeedback();
-  const [showArchived, setShowArchived] = useState(false);
-  const [layoutMode, setLayoutMode] = useState<"grid" | "list">("list");
-  const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("");
-  const [stockFilter, setStockFilter] = useState("");
-  const [sortBy, setSortBy] = useState("name");
+  const officeScope = useMemo(
+    () => ({ type: "office" as const, tenantId, officeId }),
+    [tenantId, officeId]
+  );
 
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingProduct, setEditingProduct] = useState<EcommerceProductDto | null>(null);
-  const [detailsProduct, setDetailsProduct] = useState<EcommerceProductDto | null>(null);
-  const [archiveTarget, setArchiveTarget] = useState<EcommerceProductDto | null>(null);
+  const canCreateProductPerm = useCan("office.commerce.product.create", officeScope).allowed;
+  const canCreateVariantPerm = useCan("office.commerce.variant.create", officeScope).allowed;
+  const canUpdateProductPerm = useCan("office.commerce.product.update", officeScope).allowed;
+  const canUpdateVariantPerm = useCan("office.commerce.variant.update", officeScope).allowed;
+  const canArchiveProduct = useCan("office.commerce.product.archive", officeScope).allowed;
+
+  const canCreateProduct = canCreateProductPerm && canCreateVariantPerm;
+  const canUpdateProduct = canUpdateProductPerm || canUpdateVariantPerm;
+
+  const [status, setStatus] = useState<CatalogStatus>("active");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [editProductId, setEditProductId] = useState<string | null>(null);
+  const [archiveTarget, setArchiveTarget] = useState<ProductDto | null>(null);
 
   const settingsQuery = useOfficeSettings(officeId);
-  const configQuery = useOfficeConfig(officeId);
-  const productsQuery = useEcommerceProducts(officeId, {
-    lifecycleStatus: showArchived ? "archived" : "active",
-    ...(categoryFilter ? { category: categoryFilter } : {}),
-    ...(stockFilter
-      ? { stockStatus: stockFilter as "in_stock" | "low_stock" | "out_of_stock" }
-      : {}),
+  const productFieldsQuery = useCommerceFieldDefinitions(tenantId, officeId, "product");
+  const variantFieldsQuery = useCommerceFieldDefinitions(tenantId, officeId, "variant");
+  const productsQuery = useCommerceProducts(tenantId, officeId, {
+    page,
+    pageSize: PAGE_SIZE,
+    status,
     ...(search.trim() ? { search: search.trim() } : {}),
-    pageSize: 100,
   });
-  const reviewsQuery = useEcommerceReviews(officeId, { pageSize: 100 });
-  const ordersQuery = useEcommerceOrders(officeId, { pageSize: 100 });
-  const archiveMutation = useArchiveEcommerceProduct(officeId);
+  const archiveMutation = useArchiveCommerceProduct(tenantId, officeId);
 
-  const products = useMemo(
-    () => sortProducts(productsQuery.data?.items ?? [], sortBy, reviewsQuery.data?.items ?? []),
-    [productsQuery.data?.items, sortBy, reviewsQuery.data?.items]
-  );
-  const reviews = reviewsQuery.data?.items ?? [];
-  const orders = ordersQuery.data?.items ?? [];
-  const pageFields = configQuery.data?.pages.products ?? [];
+  const items = useMemo(() => productsQuery.data?.items ?? [], [productsQuery.data?.items]);
+  const productIds = useMemo(() => items.map((p) => p.id), [items]);
+  const detailsById = useCommerceProductDetails(tenantId, officeId, productIds);
 
   if (settingsQuery.isPending || productsQuery.isPending) return <EcommercePageSkeleton />;
-  const firstError = settingsQuery.error ?? productsQuery.error ?? configQuery.error;
+
+  const firstError =
+    settingsQuery.error ??
+    productsQuery.error ??
+    productFieldsQuery.error ??
+    variantFieldsQuery.error;
   if (firstError) {
     return (
       <Stack gap="4">
@@ -93,7 +99,8 @@ export function EcommerceProductsView({ officeId }: { officeId: string }) {
           onRetry={() => {
             void settingsQuery.refetch();
             void productsQuery.refetch();
-            void configQuery.refetch();
+            void productFieldsQuery.refetch();
+            void variantFieldsQuery.refetch();
           }}
         />
       </Stack>
@@ -101,63 +108,77 @@ export function EcommerceProductsView({ officeId }: { officeId: string }) {
   }
 
   const currency = settingsQuery.data?.currency ?? "USD";
-
-  const handleConfirmArchiveToggle = async () => {
-    if (!archiveTarget) return;
-    const nextArchived = archiveTarget.lifecycleStatus !== "archived";
-    try {
-      await archiveMutation.mutateAsync({
-        productId: archiveTarget.id,
-        body: { archived: nextArchived },
-      });
-      showToast(
-        nextArchived
-          ? `${archiveTarget.name} archived.`
-          : `${archiveTarget.name} restored.`,
-        "success"
-      );
-      setArchiveTarget(null);
-    } catch {
-      showToast("Could not update product archive status.", "danger");
-    }
+  const meta = productsQuery.data?.meta ?? {
+    page: 1,
+    pageSize: PAGE_SIZE,
+    totalItems: items.length,
+    totalPages: 1,
   };
+  const inventoryHref = `/office/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(officeSlug)}/inventory`;
 
-  const configuredCols = buildConfiguredFieldColumns<EcommerceProductDto>(
-    pageFields.filter((f) => !CORE_PRODUCT_KEYS.has(f.key)),
-    (p) => p.fields
-  );
+  async function handleConfirmArchive() {
+    if (!archiveTarget) return;
+    try {
+      await archiveMutation.mutateAsync(archiveTarget.id);
+      showToast(`${archiveTarget.name} archived.`, "success");
+      setArchiveTarget(null);
+    } catch (error) {
+      const mapped = mapCommerceApiErrors(error, "Could not archive product.");
+      showToast(mapped.formError ?? "Could not archive product.", "danger");
+    }
+  }
 
-  const columns: DataTableColumn<EcommerceProductDto>[] = [
+  const columns: DataTableColumn<ProductDto>[] = [
     {
       key: "name",
       header: "Product",
       render: (p) => (
-        <div className={styles.clickableCell}>
-          <ProductThumb product={p} />
-          <Button variant="ghost" size="sm" onClick={() => setDetailsProduct(p)}>
-            {p.name}
-          </Button>
-        </div>
+        <Button variant="ghost" size="sm" onClick={() => setEditProductId(p.id)}>
+          {p.name}
+        </Button>
       ),
     },
-    { key: "sku", header: "SKU", render: (p) => <span className={styles.mono}>{p.sku}</span> },
     {
-      key: "price",
-      header: "Price",
+      key: "variants",
+      header: "Variants",
       align: "right",
-      render: (p) => formatMoney(p.priceMinor, p.currency),
+      render: (p) => {
+        const summary = summarizeProductDetail(detailsById.get(p.id), currency);
+        return summary ? String(summary.variantCount) : "…";
+      },
     },
     {
-      key: "rating",
-      header: "Rating",
-      render: (p) => <RatingSummary productId={p.id} reviews={reviews} />,
+      key: "priceRange",
+      header: "Price range",
+      align: "right",
+      render: (p) => {
+        const summary = summarizeProductDetail(detailsById.get(p.id), currency);
+        return summary ? summary.priceRangeLabel : "…";
+      },
     },
     {
-      key: "stockStatus",
-      header: "Stock status",
-      render: (p) => <StockStatusBadge product={p} />,
+      key: "totalStock",
+      header: "Total stock",
+      align: "right",
+      render: (p) => {
+        const summary = summarizeProductDetail(detailsById.get(p.id), currency);
+        if (!summary) return "…";
+        return (
+          <Link href={inventoryHref}>
+            <Badge variant={summary.hasLowStock ? "warning" : "neutral"}>
+              {summary.totalStock}
+            </Badge>
+          </Link>
+        );
+      },
     },
-    ...configuredCols,
+    {
+      key: "status",
+      header: "Status",
+      render: (p) => (
+        <Badge variant={p.status === "active" ? "success" : "neutral"}>{p.status}</Badge>
+      ),
+    },
     {
       key: "actions",
       header: "Actions",
@@ -167,37 +188,21 @@ export function EcommerceProductsView({ officeId }: { officeId: string }) {
           <Button
             variant="ghost"
             size="sm"
-            aria-label={`View ${p.name}`}
-            onClick={() => setDetailsProduct(p)}
+            aria-label={canUpdateProduct ? `Edit ${p.name}` : `View ${p.name}`}
+            onClick={() => setEditProductId(p.id)}
           >
-            <QrewIcon name="eye" size={15} />
+            <QrewIcon name={canUpdateProduct ? "edit" : "eye"} size={15} />
           </Button>
-          {p.lifecycleStatus === "active" ? (
+          {p.status === "active" && canArchiveProduct ? (
             <Button
               variant="ghost"
               size="sm"
-              aria-label={`Edit ${p.name}`}
-              onClick={() => {
-                setEditingProduct(p);
-                setFormOpen(true);
-              }}
+              aria-label={`Archive ${p.name}`}
+              onClick={() => setArchiveTarget(p)}
             >
-              <QrewIcon name="edit" size={15} />
+              <QrewIcon name="archive" size={15} />
             </Button>
           ) : null}
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={
-              p.lifecycleStatus === "archived" ? `Restore ${p.name}` : `Archive ${p.name}`
-            }
-            onClick={() => setArchiveTarget(p)}
-          >
-            <QrewIcon
-              name={p.lifecycleStatus === "archived" ? "refresh" : "archive"}
-              size={15}
-            />
-          </Button>
         </Stack>
       ),
     },
@@ -207,148 +212,113 @@ export function EcommerceProductsView({ officeId }: { officeId: string }) {
     <Stack gap="4">
       <PageHeader
         title="Products"
-        description={showArchived ? "Restore archived products." : undefined}
+        description="Manage products, variants, prices, and custom attributes."
         actions={
-          <Stack direction="horizontal" gap="2">
-            <Button
-              variant={showArchived ? "primary" : "secondary"}
-              onClick={() => setShowArchived((v) => !v)}
-            >
-              <QrewIcon name="archive" size={15} />
-              <span>{showArchived ? "Active products" : "Archived"}</span>
-            </Button>
-            <Button
-              onClick={() => {
-                setEditingProduct(null);
-                setFormOpen(true);
-              }}
-            >
+          canCreateProduct ? (
+            <Button onClick={() => setCreateOpen(true)} data-testid="add-product-btn">
               <QrewIcon name="plus" size={15} />
               <span>Add product</span>
             </Button>
-          </Stack>
+          ) : undefined
         }
       />
 
       <Toolbar>
         <Input
-          placeholder="Search name, SKU, or category"
+          placeholder="Search product name or SKU"
           aria-label="Search products"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
         />
         <Select
-          aria-label="Filter by category"
-          value={categoryFilter}
+          aria-label="Filter by status"
+          value={status}
           options={[
-            { value: "", label: "All categories" },
-            ...ECOMMERCE_CATEGORIES.map((c) => ({ value: c, label: c })),
+            { value: "active", label: "Active" },
+            { value: "archived", label: "Archived" },
           ]}
-          onChange={(e) => setCategoryFilter(e.target.value)}
+          onChange={(e) => {
+            setStatus(e.target.value as CatalogStatus);
+            setPage(1);
+          }}
         />
-        <Select
-          aria-label="Filter by stock status"
-          value={stockFilter}
-          options={[
-            { value: "", label: "All stock" },
-            { value: "in_stock", label: "In Stock" },
-            { value: "low_stock", label: "Low Stock" },
-            { value: "out_of_stock", label: "Out of Stock" },
-          ]}
-          onChange={(e) => setStockFilter(e.target.value)}
-        />
-        <Select
-          aria-label="Sort products"
-          value={sortBy}
-          options={[
-            { value: "name", label: "Name" },
-            { value: "price-asc", label: "Price: low to high" },
-            { value: "price-desc", label: "Price: high to low" },
-            { value: "stock-desc", label: "Available stock" },
-            { value: "rating-desc", label: "Rating" },
-          ]}
-          onChange={(e) => setSortBy(e.target.value)}
-        />
-        <LayoutToggle mode={layoutMode} onChange={setLayoutMode} />
       </Toolbar>
 
-      {layoutMode === "list" ? (
-        <DataTable
-          columns={columns}
-          rows={products}
-          rowKey={(p) => p.id}
-          emptyTitle={showArchived ? "No archived products" : "No products yet"}
-          emptyDescription={
-            showArchived
-              ? "Archived products will appear here and can be restored anytime."
-              : "Add your first product to start managing inventory and orders."
-          }
-        />
-      ) : products.length ? (
-        <div className={styles.productGrid}>
-          {products.map((p) => (
-            <ProductGridCard
-              key={p.id}
-              product={p}
-              reviews={reviews}
-              onView={setDetailsProduct}
-              onEdit={(target) => {
-                setEditingProduct(target);
-                setFormOpen(true);
-              }}
-              onArchiveToggle={setArchiveTarget}
-            />
-          ))}
-        </div>
-      ) : (
-        <EmptyState
-          title={showArchived ? "No archived products" : "No products yet"}
-          description="Try clearing filters or add a new product."
-        />
-      )}
-
-      <ProductFormModal
-        key={editingProduct?.id ?? (formOpen ? "new" : "closed")}
-        open={formOpen}
-        officeId={officeId}
-        currency={currency}
-        product={editingProduct}
-        pageFields={pageFields}
-        onClose={() => {
-          setFormOpen(false);
-          setEditingProduct(null);
-        }}
+      <DataTable
+        columns={columns}
+        rows={items}
+        rowKey={(p) => p.id}
+        emptyTitle={status === "archived" ? "No archived products" : "No products yet"}
+        emptyDescription={
+          status === "archived"
+            ? "Archived products appear here for reference."
+            : "Create your first product with one or more variants."
+        }
       />
 
-      <ProductDetailsModal
-        key={detailsProduct?.id ?? "none"}
-        open={Boolean(detailsProduct)}
+      {meta.totalPages > 1 ? (
+        <Stack direction="horizontal" justify="between" align="center">
+          <span>
+            Page {meta.page} of {meta.totalPages} ({meta.totalItems} products)
+          </span>
+          <Stack direction="horizontal" gap="2">
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              Previous
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={page >= meta.totalPages}
+              onClick={() => setPage((p) => Math.min(meta.totalPages, p + 1))}
+            >
+              Next
+            </Button>
+          </Stack>
+        </Stack>
+      ) : null}
+
+      <CreateCommerceProductModal
+        key={createOpen ? "create-open" : "create-closed"}
+        open={createOpen}
+        tenantId={tenantId}
         officeId={officeId}
-        product={detailsProduct}
-        reviews={reviews}
-        orders={orders}
-        onClose={() => setDetailsProduct(null)}
+        currency={currency}
+        productFields={productFieldsQuery.data ?? []}
+        variantFields={variantFieldsQuery.data ?? []}
+        onClose={() => setCreateOpen(false)}
+      />
+
+      <EditCommerceProductModal
+        key={editProductId ?? "edit-closed"}
+        open={Boolean(editProductId)}
+        tenantId={tenantId}
+        officeId={officeId}
+        tenantSlug={tenantSlug}
+        officeSlug={officeSlug}
+        productId={editProductId}
+        currency={currency}
+        productFields={productFieldsQuery.data ?? []}
+        variantFields={variantFieldsQuery.data ?? []}
+        onClose={() => setEditProductId(null)}
       />
 
       <ConfirmDialog
         open={Boolean(archiveTarget)}
-        title={
-          archiveTarget?.lifecycleStatus === "archived"
-            ? "Restore product"
-            : "Archive product"
-        }
-        description={
-          archiveTarget?.lifecycleStatus === "archived"
-            ? `Restore ${archiveTarget?.name} to active catalog?`
-            : `Archive ${archiveTarget?.name}? Archived products become read-only while preserving order and stock history.`
-        }
-        confirmLabel={
-          archiveTarget?.lifecycleStatus === "archived" ? "Restore" : "Archive"
-        }
-        variant={archiveTarget?.lifecycleStatus === "archived" ? "default" : "danger"}
+        title="Archive product"
+        description={`Archive ${archiveTarget?.name ?? ""}? Archived products and their variants become read-only while preserving stock and order history.`}
+        confirmLabel="Archive"
+        variant="danger"
         loading={archiveMutation.isPending}
         onClose={() => setArchiveTarget(null)}
-        onConfirm={() => void handleConfirmArchiveToggle()}
+        onConfirm={() => void handleConfirmArchive()}
       />
     </Stack>
   );

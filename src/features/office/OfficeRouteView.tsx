@@ -23,7 +23,7 @@ export function OfficeRouteView({
 }) {
   const resolution = useRouteResolution({ tenantSlug, officeSlug });
   if (!resolution?.found) return null;
-  const { officeId } = resolution.ids;
+  const { tenantId, officeId } = resolution.ids;
 
   switch (view) {
     case "files":
@@ -42,6 +42,14 @@ export function OfficeRouteView({
     case "staffs":
       return <OfficeStaffsView officeId={officeId!} />;
     default:
-      return <EcommerceWorkspaceView officeId={officeId!} view={view} />;
+      return (
+        <EcommerceWorkspaceView
+          tenantId={tenantId!}
+          officeId={officeId!}
+          tenantSlug={tenantSlug}
+          officeSlug={officeSlug}
+          view={view}
+        />
+      );
   }
 }

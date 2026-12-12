@@ -3,6 +3,7 @@ import {
   AUTH_ENDPOINTS,
   LANDING_ENDPOINTS,
 } from "./auth-account-landing";
+import { COMMERCE_PRODUCTS_ENDPOINTS } from "./commerce-products";
 import { OFFICE_ECOMMERCE_ENDPOINTS } from "./office-ecommerce";
 import { OFFICE_FINANCIALS_ENDPOINTS, OFFICE_ROLES_ENDPOINTS } from "./office-finance-roles";
 import { OFFICE_INVOICE_TEMPLATES_ENDPOINTS } from "./office-invoice-templates";
@@ -81,6 +82,7 @@ export const API_ENDPOINTS: readonly EndpointDefinition[] = [
   ...OFFICE_FINANCIALS_ENDPOINTS,
   ...OFFICE_RECORDS_ENDPOINTS,
   ...OFFICE_ROLES_ENDPOINTS,
+  ...COMMERCE_PRODUCTS_ENDPOINTS,
   ...OFFICE_ECOMMERCE_ENDPOINTS,
   ...WORKFLOWS_ENDPOINTS,
 ];

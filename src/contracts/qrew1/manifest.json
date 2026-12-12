@@ -4,6 +4,8 @@
   "files": {
     "auth.ts": "04cea07f965b339d02e372f5efb88f8324c269cca7432acc611556df0ab08885",
     "authz.ts": "60affc1f4d788bef9dd7e10d0e04df22f7dccfb5ce0f6dd1d0d90f18f148a9e0",
+    "commerce-products.ts": "b7dff7567496ca4952cc60ea0d3fe838d6d6a266ffd1b9b69e4b7b9ed634b211",
+    "commerce.ts": "e3527adf9c48167c2e448927c6775e86204141202013937c4a6d18eb3ed25824",
     "common.ts": "3eedf7e1fd5860dcba0539e89982fa9ff1bbabdbf19aad002339e6e235f433b7",
     "platform.ts": "074de2bfc4d43a090db54470aedfa2271a96e75dcb9c0c79c61107ec21d95bba",
     "tenancy.ts": "43e35b90a23a1976857cb57dfeb93f9cb290926ab141e5cb04f3d20e1377aaaa"

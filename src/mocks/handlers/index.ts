@@ -1,6 +1,7 @@
 import { accessHandlers } from "./access";
 import { accountHandlers } from "./account";
 import { authHandlers } from "./auth";
+import { commerceProductHandlers } from "./commerce-products";
 import { controlHandlers } from "./controls";
 import { landingHandlers } from "./landing";
 import { memberHandlers } from "./member";
@@ -47,6 +48,7 @@ export const handlers = [
   ...officeConfigHandlers,
   ...officeInvoiceTemplateHandlers,
   ...officeEcommerceHandlers,
+  ...commerceProductHandlers,
   ...workflowHandlers,
   ...platformAccessHandlers,
   ...permissionCatalogHandlers,

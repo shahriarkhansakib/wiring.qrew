@@ -69,6 +69,18 @@ export {
   useUpdateOfficeRole,
 } from "./hooks/office-roles";
 export {
+  useAddCommerceVariant,
+  useArchiveCommerceProduct,
+  useArchiveCommerceVariant,
+  useCommerceFieldDefinitions,
+  useCommerceProduct,
+  useCommerceProductDetails,
+  useCommerceProducts,
+  useCreateCommerceProduct,
+  useUpdateCommerceProduct,
+  useUpdateCommerceVariant,
+} from "./hooks/commerce-products";
+export {
   useAdjustEcommerceStock,
   useArchiveEcommerceCustomer,
   useArchiveEcommerceProduct,

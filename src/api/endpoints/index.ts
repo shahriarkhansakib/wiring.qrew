@@ -1,5 +1,6 @@
 import { accountApi } from "./account";
 import { authApi } from "./auth";
+import { commerceProductsApi } from "./commerce-products";
 import { landingApi } from "./landing";
 import { memberApi } from "./member";
 import { officeConfigApi } from "./office-config";
@@ -26,6 +27,7 @@ import { workflowsApi } from "./workflows";
 export const api = {
   auth: authApi,
   account: accountApi,
+  commerce: commerceProductsApi,
   platform: {
     tenants: platformTenantsApi,
     subscriptionPlans: subscriptionPlansApi,

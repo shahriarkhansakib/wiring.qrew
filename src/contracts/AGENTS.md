@@ -47,6 +47,8 @@ Contracts are designed in this repository, then adopted by qrew1.
 | `AuditScopeTypeSchema`, `AuditLogDtoSchema`, `AuditLogQuerySchema` | `authz.ts` | tenant audit logs (`GET /api/v1/tenants/{tenantId}/audit-logs`) |
 | `PlatformTenantSummaryDtoSchema` | `platform.ts` | base of the tenant list item (also the plan's tenants) |
 | `SlugSchema`, `CreateTenantRequestSchema`, `TenantDtoSchema`, `TenantWithRoleDtoSchema`, `OfficeDtoSchema`, `TenantPortalSummaryDtoSchema`, `OfficeAssignmentStatusSchema`, `AttachedRoleDtoSchema`, `AssignCustomRoleRequestSchema`, `OfficeAssignmentDtoSchema`, `UpdateMemberRoleRequestSchema`, `AssignOfficeMemberRequestSchema`, `UpdateOfficeAssignmentRequestSchema` | `tenancy.ts` (from `a7c0d30`) | account-hub tenant list/create, portal slug redirect, office base item, and member role assignments |
+| `OfficeModuleKeySchema`, `OfficeModuleDtoSchema`, `CustomFieldEntitySchema`, `CustomFieldTypeSchema`, `CustomFieldKeySchema`, `CreateFieldDefinitionRequestSchema`, `UpdateFieldDefinitionRequestSchema`, `ListFieldDefinitionsQuerySchema`, `FieldDefinitionDtoSchema` | `commerce.ts` (from `a7c0d30`) | `GET /api/v1/tenants/{tenantId}/offices/{officeId}/field-definitions`, shared `CustomFieldsForm` |
+| `CatalogStatusSchema`, `MAX_STOCK`, `CreateVariantRequestSchema`, `CreateProductRequestSchema`, `UpdateProductRequestSchema`, `UpdateVariantRequestSchema`, `ListProductsQuerySchema`, `ProductDtoSchema`, `ProductVariantDtoSchema`, `ProductDetailDtoSchema`, `ProductListDtoSchema` | `commerce-products.ts` (from `a7c0d30`) | Office Commerce Products & Variants (`/api/v1/tenants/{tenantId}/offices/{officeId}/commerce/products`, `/variants`) |
 
 ## Proposed changes to qrew1
 
