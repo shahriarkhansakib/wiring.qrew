@@ -12,7 +12,7 @@ import {
   PaginatedEcommerceProductsResponseSchema,
   PaginatedEcommerceReviewsResponseSchema,
   PaginatedEcommerceSuppliersResponseSchema,
-  PaginatedStockMovementsResponseSchema,
+  PaginatedEcommerceStockMovementsResponseSchema,
   PresignProductImageResponseSchema,
 } from "@/contracts";
 import { SEED_IDS } from "@/lib/seed-ids";
@@ -30,7 +30,7 @@ describe("Office E-commerce MSW contract", () => {
       );
       expect(products.items.length).toBeGreaterThan(0);
 
-      const movements = PaginatedStockMovementsResponseSchema.parse(
+      const movements = PaginatedEcommerceStockMovementsResponseSchema.parse(
         await api.office.ecommerce.stockMovements.list(OFFICE_ID)
       );
       expect(movements.items.length).toBeGreaterThan(0);

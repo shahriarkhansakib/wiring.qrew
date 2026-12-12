@@ -1,381 +1,320 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import { useCommerceLowStock, useCommerceProductDetails, useCommerceProducts } from "@/api";
+import { useCan } from "@/components/providers/AccessProvider";
 import {
-  useEcommerceProducts,
-  useEcommerceStockMovements,
-  useEcommerceSuppliers,
-  useOfficeSettings,
-} from "@/api";
-import {
+  Badge,
   Button,
+  Checkbox,
   DataTable,
-  EmptyState,
   Grid,
   Input,
   PageHeader,
   QrewIcon,
-  Select,
   Stack,
   StatCard,
   Tabs,
   Toolbar,
   type DataTableColumn,
 } from "@/components/ui";
-import type { EcommerceProductDto, StockMovementDto } from "@/contracts";
-import { formatMoney } from "@/lib/money";
 import { OfficeQueryErrorAlert } from "../office-ui-helpers";
 import {
-  ECOMMERCE_CATEGORIES,
-  formatIsoDateTime,
-  getAvailableUnits,
-} from "./ecommerce-helpers";
-import {
-  EcommercePageSkeleton,
-  LayoutToggle,
-  ProductThumb,
-  StockStatusBadge,
-} from "./ecommerce-ui";
-import { StockFormModal, StockHistoryModal } from "./modals/StockModals";
+  buildInventoryRows,
+  buildLowStockRows,
+  formatVariantOptions,
+  getStockActionAccess,
+  isLowStockVariant,
+  type InventoryVariantRow,
+} from "./commerce-stock-helpers";
+import { EcommercePageSkeleton } from "./ecommerce-ui";
+import { InventoryMovementHistoryTab } from "./InventoryMovementHistoryTab";
+import { AdjustStockModal } from "./modals/AdjustStockModal";
+import { ReceiveStockModal } from "./modals/ReceiveStockModal";
+import { VariantMovementsDrawer } from "./VariantMovementsDrawer";
 import styles from "./ecommerce.module.css";
 
-export function EcommerceInventoryView({ officeId }: { officeId: string }) {
+const PAGE_SIZE = 20;
+
+export function EcommerceInventoryView({
+  tenantId,
+  officeId,
+}: {
+  readonly tenantId: string;
+  readonly officeId: string;
+}) {
+  const officeScope = useMemo(
+    () => ({ type: "office" as const, tenantId, officeId }),
+    [tenantId, officeId]
+  );
+
+  const canAdjustPerm = useCan("office.commerce.stock.adjust", officeScope).allowed;
+  const canReceivePerm = useCan("office.commerce.stock.receive", officeScope).allowed;
+  const canReadMovementsPerm = useCan("office.commerce.stock.read_movements", officeScope).allowed;
+
   const [tab, setTab] = useState("stock");
-  const [layoutMode, setLayoutMode] = useState<"grid" | "list">("list");
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("");
+  const [lowStockOnly, setLowStockOnly] = useState(false);
+  const [stockPage, setStockPage] = useState(1);
+  const [lowStockPage, setLowStockPage] = useState(1);
 
-  const [stockModal, setStockModal] = useState<{
-    action: "add" | "reduce";
-    productId: string;
-  } | null>(null);
-  const [historyProduct, setHistoryProduct] = useState<EcommerceProductDto | null>(null);
+  const [adjustTarget, setAdjustTarget] = useState<InventoryVariantRow | null>(null);
+  const [receiveTarget, setReceiveTarget] = useState<InventoryVariantRow | null>(null);
+  const [historyTarget, setHistoryTarget] = useState<InventoryVariantRow | null>(null);
 
-  const settingsQuery = useOfficeSettings(officeId);
-  const productsQuery = useEcommerceProducts(officeId, {
-    lifecycleStatus: "active",
-    ...(categoryFilter ? { category: categoryFilter } : {}),
-    ...(statusFilter
-      ? { stockStatus: statusFilter as "in_stock" | "low_stock" | "out_of_stock" }
-      : {}),
+  const productsQuery = useCommerceProducts(tenantId, officeId, {
+    page: stockPage,
+    pageSize: PAGE_SIZE,
+    status: "active",
     ...(search.trim() ? { search: search.trim() } : {}),
-    pageSize: 100,
   });
-  const movementsQuery = useEcommerceStockMovements(officeId, {
-    ...(search.trim() ? { search: search.trim() } : {}),
-    pageSize: 100,
-  });
-  const suppliersQuery = useEcommerceSuppliers(officeId, {
-    lifecycleStatus: "active",
-    pageSize: 100,
+  const products = useMemo(() => productsQuery.data?.items ?? [], [productsQuery.data?.items]);
+  const productIds = useMemo(() => products.map((p) => p.id), [products]);
+  const detailMap = useCommerceProductDetails(tenantId, officeId, productIds);
+
+  const lowStockQuery = useCommerceLowStock(tenantId, officeId, {
+    page: lowStockOnly ? lowStockPage : 1,
+    pageSize: PAGE_SIZE,
   });
 
-  if (settingsQuery.isPending || productsQuery.isPending) return <EcommercePageSkeleton />;
-  const firstError = settingsQuery.error ?? productsQuery.error ?? movementsQuery.error;
-  if (firstError) {
+  const allVariantRows = useMemo(
+    () => buildInventoryRows(products, detailMap, search),
+    [products, detailMap, search]
+  );
+  const lowVariantRows = useMemo(
+    () => buildLowStockRows(lowStockQuery.data?.items ?? [], search),
+    [lowStockQuery.data?.items, search]
+  );
+
+  const displayedRows = lowStockOnly ? lowVariantRows : allVariantRows;
+  const activeMeta = lowStockOnly ? lowStockQuery.data?.meta : productsQuery.data?.meta;
+
+  const isPending = lowStockOnly ? lowStockQuery.isPending : productsQuery.isPending;
+  const stockError = lowStockOnly ? lowStockQuery.error : productsQuery.error;
+
+  if (isPending && tab === "stock") return <EcommercePageSkeleton />;
+  if (stockError && tab === "stock") {
     return (
       <Stack gap="4">
         <PageHeader title="Inventory" />
         <OfficeQueryErrorAlert
-          error={firstError}
+          error={stockError}
           title="Could not load inventory"
           onRetry={() => {
-            void settingsQuery.refetch();
             void productsQuery.refetch();
-            void movementsQuery.refetch();
+            void lowStockQuery.refetch();
           }}
         />
       </Stack>
     );
   }
 
-  const currency = settingsQuery.data?.currency ?? "USD";
-  const products = productsQuery.data?.items ?? [];
-  const movements = movementsQuery.data?.items ?? [];
-  const suppliers = suppliersQuery.data?.items ?? [];
+  const totalOnHand = allVariantRows.reduce((sum, r) => sum + r.stockOnHand, 0);
+  const outOfStockCount = allVariantRows.filter((r) => r.stockOnHand <= 0).length;
+  const lowStockCount = lowStockQuery.data?.meta.totalItems ?? 0;
 
-  const totalOnHand = products.reduce((s, p) => s + p.stock, 0);
-  const lowCount = products.filter(
-    (p) => getAvailableUnits(p) > 0 && getAvailableUnits(p) <= p.minimum
-  ).length;
-  const outCount = products.filter((p) => getAvailableUnits(p) <= 0).length;
-
-  const stockColumns: DataTableColumn<EcommerceProductDto>[] = [
+  const showActionsColumn = canReceivePerm || canAdjustPerm || canReadMovementsPerm;
+  const stockColumns: DataTableColumn<InventoryVariantRow>[] = [
+    { key: "product", header: "Product", render: (row) => <strong>{row.productName}</strong> },
     {
-      key: "product",
-      header: "Product",
-      render: (p) => (
-        <div className={styles.clickableCell}>
-          <ProductThumb product={p} />
-          <Stack gap="0-5">
-            <strong>{p.name}</strong>
-            <span className={styles.metaText}>{formatIsoDateTime(p.updatedAt)}</span>
-          </Stack>
-        </div>
-      ),
+      key: "options",
+      header: "Options",
+      render: (row) => <span className={styles.metaText}>{formatVariantOptions(row.options)}</span>,
     },
-    { key: "sku", header: "SKU", render: (p) => <span className={styles.mono}>{p.sku}</span> },
-    { key: "category", header: "Category", render: (p) => p.category },
-    { key: "onHand", header: "On hand", align: "right", render: (p) => String(p.stock) },
-    { key: "committed", header: "Committed", align: "right", render: (p) => String(p.committed) },
+    { key: "sku", header: "SKU", render: (row) => <span className={styles.mono}>{row.sku}</span> },
+    { key: "onHand", header: "On hand", align: "right", render: (row) => String(row.stockOnHand) },
     {
-      key: "available",
-      header: "Available",
+      key: "threshold",
+      header: "Threshold",
       align: "right",
-      render: (p) => String(getAvailableUnits(p)),
+      render: (row) => String(row.lowStockThreshold),
     },
     {
-      key: "unavailable",
-      header: "Unavailable",
-      align: "right",
-      render: (p) => String(p.unavailable),
+      key: "status",
+      header: "Status",
+      render: (row) => {
+        if (row.stockOnHand <= 0) return <Badge variant="danger">Out of stock</Badge>;
+        if (isLowStockVariant(row.stockOnHand, row.lowStockThreshold)) {
+          return <Badge variant="warning">Low stock</Badge>;
+        }
+        return <Badge variant="success">In stock</Badge>;
+      },
     },
-    { key: "incoming", header: "Incoming", align: "right", render: (p) => String(p.incoming) },
-    { key: "status", header: "Stock status", render: (p) => <StockStatusBadge product={p} /> },
-    {
-      key: "actions",
-      header: "Actions",
-      align: "right",
-      render: (p) => (
-        <Stack direction="horizontal" gap="1" justify="end">
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={`Add stock for ${p.name}`}
-            onClick={() => setStockModal({ action: "add", productId: p.id })}
-          >
-            <QrewIcon name="plus" size={14} />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={`Reduce stock for ${p.name}`}
-            disabled={getAvailableUnits(p) <= 0}
-            onClick={() => setStockModal({ action: "reduce", productId: p.id })}
-          >
-            <QrewIcon name="minus" size={14} />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={`View stock history for ${p.name}`}
-            onClick={() => setHistoryProduct(p)}
-          >
-            <QrewIcon name="activity" size={14} />
-          </Button>
-        </Stack>
-      ),
-    },
+    ...(showActionsColumn
+      ? [
+          {
+            key: "actions",
+            header: "Actions",
+            align: "right" as const,
+            render: (row: InventoryVariantRow) => {
+              const access = getStockActionAccess({
+                status: row.status,
+                canAdjustPerm,
+                canReceivePerm,
+                canReadMovementsPerm,
+              });
+              return (
+                <Stack direction="horizontal" gap="1" justify="end">
+                  {access.canReceive ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Receive stock for ${row.sku}`}
+                      onClick={() => setReceiveTarget(row)}
+                    >
+                      <QrewIcon name="plus" size={14} />
+                      <span>Receive</span>
+                    </Button>
+                  ) : null}
+                  {access.canAdjust ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Adjust stock for ${row.sku}`}
+                      onClick={() => setAdjustTarget(row)}
+                    >
+                      <QrewIcon name="edit" size={14} />
+                      <span>Adjust</span>
+                    </Button>
+                  ) : null}
+                  {access.canReadMovements ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`View stock movements for ${row.sku}`}
+                      onClick={() => setHistoryTarget(row)}
+                    >
+                      <QrewIcon name="activity" size={14} />
+                    </Button>
+                  ) : null}
+                </Stack>
+              );
+            },
+          },
+        ]
+      : []),
   ];
 
-  const movementColumns: DataTableColumn<StockMovementDto>[] = [
-    { key: "date", header: "Date", render: (m) => formatIsoDateTime(m.createdAt) },
-    { key: "product", header: "Product", render: (m) => `${m.productName} (${m.sku})` },
-    { key: "type", header: "Type", render: (m) => m.transactionType },
-    { key: "reason", header: "Reason", render: (m) => m.reason },
-    {
-      key: "change",
-      header: "Change",
-      align: "right",
-      render: (m) => `${m.change > 0 ? "+" : ""}${m.change}`,
-    },
-    {
-      key: "cost",
-      header: "Cost",
-      align: "right",
-      render: (m) =>
-        m.purchaseCostMinor !== null ? formatMoney(m.purchaseCostMinor, m.currency) : "—",
-    },
-    { key: "by", header: "By", render: (m) => m.performedBy },
+  const tabItems = [
+    { id: "stock", label: "Stock levels" },
+    ...(canReadMovementsPerm ? [{ id: "history", label: "Movement history" }] : []),
   ];
 
   return (
     <Stack gap="4">
       <PageHeader
         title="Inventory"
-        actions={
-          <Button
-            disabled={!products.length}
-            onClick={() => {
-              if (products[0]) setStockModal({ action: "add", productId: products[0].id });
-            }}
-          >
-            <QrewIcon name="plus" size={15} />
-            <span>Add stock</span>
-          </Button>
-        }
+        description="Track stock on hand per variant, receive inbound stock, and audit every movement."
       />
 
       <Grid columns={{ base: 2, lg: 4 }} gap="4">
-        <StatCard label="Total products" value={String(products.length)} />
-        <StatCard label="Total on-hand stock" value={String(totalOnHand)} />
-        <StatCard label="Low stock items" value={String(lowCount)} />
-        <StatCard label="Out of stock items" value={String(outCount)} />
+        <StatCard label="Active variants" value={String(allVariantRows.length)} />
+        <StatCard label="Total on hand" value={String(totalOnHand)} />
+        <StatCard label="Low stock alerts" value={String(lowStockCount)} />
+        <StatCard label="Out of stock" value={String(outOfStockCount)} />
       </Grid>
 
-      <Tabs
-        activeId={tab}
-        onChange={setTab}
-        items={[
-          { id: "stock", label: "Stock" },
-          { id: "history", label: "Stock history" },
-        ]}
-      />
-
-      <Toolbar>
-        <Input
-          placeholder="Product name or SKU"
-          aria-label="Search inventory"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        {tab === "stock" ? (
-          <>
-            <Select
-              aria-label="Stock status filter"
-              value={statusFilter}
-              options={[
-                { value: "", label: "All statuses" },
-                { value: "in_stock", label: "In Stock" },
-                { value: "low_stock", label: "Low Stock" },
-                { value: "out_of_stock", label: "Out of Stock" },
-              ]}
-              onChange={(e) => setStatusFilter(e.target.value)}
-            />
-            <Select
-              aria-label="Category filter"
-              value={categoryFilter}
-              options={[
-                { value: "", label: "All categories" },
-                ...ECOMMERCE_CATEGORIES.map((c) => ({ value: c, label: c })),
-              ]}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-            />
-            <LayoutToggle mode={layoutMode} onChange={setLayoutMode} />
-          </>
-        ) : null}
-      </Toolbar>
+      <Tabs activeId={tab} onChange={setTab} items={tabItems} />
 
       {tab === "stock" ? (
-        layoutMode === "list" ? (
+        <>
+          <Toolbar>
+            <Input
+              placeholder="Search product, SKU, or options"
+              aria-label="Search inventory"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setStockPage(1);
+                setLowStockPage(1);
+              }}
+            />
+            <Checkbox
+              label="Low stock only"
+              checked={lowStockOnly}
+              onChange={(e) => {
+                setLowStockOnly(e.target.checked);
+                setLowStockPage(1);
+              }}
+            />
+          </Toolbar>
+
           <DataTable
             columns={stockColumns}
-            rows={products}
-            rowKey={(p) => p.id}
-            emptyTitle="No inventory items"
-            emptyDescription="Add products to manage stock."
+            rows={displayedRows}
+            rowKey={(row) => row.id}
+            emptyTitle={lowStockOnly ? "No low-stock variants" : "No inventory variants"}
+            emptyDescription={
+              lowStockOnly
+                ? "All active variants are above their low-stock threshold."
+                : "Add products and variants to manage stock."
+            }
           />
-        ) : products.length ? (
-          <div className={styles.inventoryGrid}>
-            {products.map((p) => (
-              <article key={p.id} className={styles.card}>
-                <div className={styles.inventoryMedia}>
-                  {p.image?.url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img className={styles.mediaImg} src={p.image.url} alt={p.name} />
-                  ) : (
-                    <div className={styles.mediaPlaceholder}>
-                      <QrewIcon name="camera" size={24} />
-                    </div>
-                  )}
-                  <div className={styles.mediaBadge}>
-                    <StockStatusBadge product={p} />
-                  </div>
-                </div>
-                <div className={styles.cardBody}>
-                  <span className={styles.metaText}>
-                    {p.category} · {p.sku}
-                  </span>
-                  <h3 className={styles.cardTitle}>{p.name}</h3>
-                  <div className={styles.stockStats}>
-                    <div className={styles.stockStat}>
-                      <span className={styles.stockStatLabel}>On hand</span>
-                      <span className={styles.stockStatValue}>{p.stock}</span>
-                    </div>
-                    <div className={styles.stockStat}>
-                      <span className={styles.stockStatLabel}>Committed</span>
-                      <span className={styles.stockStatValue}>{p.committed}</span>
-                    </div>
-                    <div className={styles.stockStat}>
-                      <span className={styles.stockStatLabel}>Available</span>
-                      <span className={styles.stockStatValue}>{getAvailableUnits(p)}</span>
-                    </div>
-                    <div className={styles.stockStat}>
-                      <span className={styles.stockStatLabel}>Unavailable</span>
-                      <span className={styles.stockStatValue}>{p.unavailable}</span>
-                    </div>
-                    <div className={styles.stockStat}>
-                      <span className={styles.stockStatLabel}>Incoming</span>
-                      <span className={styles.stockStatValue}>{p.incoming}</span>
-                    </div>
-                  </div>
-                  <div className={styles.cardFooter}>
-                    <span className={styles.metaText}>{formatIsoDateTime(p.updatedAt)}</span>
-                    <Stack direction="horizontal" gap="1">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        aria-label={`Add stock for ${p.name}`}
-                        onClick={() => setStockModal({ action: "add", productId: p.id })}
-                      >
-                        <QrewIcon name="plus" size={14} />
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        aria-label={`Reduce stock for ${p.name}`}
-                        disabled={getAvailableUnits(p) <= 0}
-                        onClick={() => setStockModal({ action: "reduce", productId: p.id })}
-                      >
-                        <QrewIcon name="minus" size={14} />
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        aria-label={`View stock history for ${p.name}`}
-                        onClick={() => setHistoryProduct(p)}
-                      >
-                        <QrewIcon name="activity" size={14} />
-                      </Button>
-                    </Stack>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <EmptyState title="No inventory items" description="Add products to manage stock." />
-        )
+
+          {activeMeta && activeMeta.totalPages > 1 ? (
+            <Stack direction="horizontal" justify="between" align="center">
+              <span>
+                Page {activeMeta.page} of {activeMeta.totalPages} ({activeMeta.totalItems}{" "}
+                {lowStockOnly ? "variants" : "products"})
+              </span>
+              <Stack direction="horizontal" gap="2">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={activeMeta.page <= 1}
+                  onClick={() =>
+                    lowStockOnly
+                      ? setLowStockPage((p) => Math.max(1, p - 1))
+                      : setStockPage((p) => Math.max(1, p - 1))
+                  }
+                >
+                  Previous
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={activeMeta.page >= activeMeta.totalPages}
+                  onClick={() =>
+                    lowStockOnly
+                      ? setLowStockPage((p) => Math.min(activeMeta.totalPages, p + 1))
+                      : setStockPage((p) => Math.min(activeMeta.totalPages, p + 1))
+                  }
+                >
+                  Next
+                </Button>
+              </Stack>
+            </Stack>
+          ) : null}
+        </>
       ) : (
-        <DataTable
-          columns={movementColumns}
-          rows={movements}
-          rowKey={(m) => m.id}
-          emptyTitle="No stock history"
-          emptyDescription="Stock adjustments and order fulfillments will appear here."
-        />
+        <InventoryMovementHistoryTab tenantId={tenantId} officeId={officeId} />
       )}
 
-      {stockModal ? (
-        <StockFormModal
-          key={`${stockModal.action}_${stockModal.productId}`}
-          open
-          officeId={officeId}
-          currency={currency}
-          action={stockModal.action}
-          products={products}
-          suppliers={suppliers}
-          initialProductId={stockModal.productId}
-          onClose={() => setStockModal(null)}
-        />
-      ) : null}
+      <AdjustStockModal
+        key={adjustTarget ? `adjust_${adjustTarget.id}` : "adjust_closed"}
+        open={Boolean(adjustTarget)}
+        tenantId={tenantId}
+        officeId={officeId}
+        variant={adjustTarget}
+        onClose={() => setAdjustTarget(null)}
+      />
 
-      <StockHistoryModal
-        open={Boolean(historyProduct)}
-        product={historyProduct}
-        movements={movements}
-        onClose={() => setHistoryProduct(null)}
+      <ReceiveStockModal
+        key={receiveTarget ? `receive_${receiveTarget.id}` : "receive_closed"}
+        open={Boolean(receiveTarget)}
+        tenantId={tenantId}
+        officeId={officeId}
+        variant={receiveTarget}
+        onClose={() => setReceiveTarget(null)}
+      />
+
+      <VariantMovementsDrawer
+        key={historyTarget ? `history_${historyTarget.id}` : "history_closed"}
+        open={Boolean(historyTarget)}
+        tenantId={tenantId}
+        officeId={officeId}
+        variant={historyTarget}
+        onClose={() => setHistoryTarget(null)}
       />
     </Stack>
   );

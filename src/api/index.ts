@@ -88,6 +88,12 @@ export {
   useUpdateCommerceCustomer,
 } from "./hooks/commerce-customers";
 export {
+  useAdjustCommerceStock,
+  useCommerceLowStock,
+  useCommerceStockMovements,
+  useReceiveCommerceStock,
+} from "./hooks/commerce-stock";
+export {
   useAdjustEcommerceStock,
   useArchiveEcommerceProduct,
   useArchiveEcommerceSupplier,

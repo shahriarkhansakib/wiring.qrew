@@ -2,7 +2,7 @@ import { HttpResponse } from "msw";
 import {
   OFFICE_ERROR_CODES as CODES,
   validateOfficeConfiguredFields,
-  type AdjustStockRequest,
+  type AdjustEcommerceStockRequest,
   type CreateEcommerceOrderRequest,
   type CreateEcommerceProductRequest,
   type EcommerceOrderDto,
@@ -190,7 +190,7 @@ export function updateEcommerceProduct(
 export function adjustEcommerceStock(
   state: OfficeMockState,
   productId: string,
-  body: AdjustStockRequest,
+  body: AdjustEcommerceStockRequest,
   actorName: string
 ): Response {
   const product = state.ecommerce.products.find((p) => p.id === productId);

@@ -14,7 +14,9 @@ import type {
   ListOfficeWalletTransactionsQuery,
   ListOfficeWalletsQuery,
   ListProductsQuery,
+  ListEcommerceStockMovementsQuery,
   ListStockMovementsQuery,
+  PaginationQuery,
   ProfileContextQuery,
   SubscriptionPlanListQuery,
 } from "@/contracts";
@@ -87,7 +89,7 @@ export const officeKeys = {
     all: (officeId: string) => ["offices", officeId, "ecommerce"] as const,
     products: (officeId: string, query: Partial<ListEcommerceProductsQuery> = {}) =>
       ["offices", officeId, "ecommerce", "products", query] as const,
-    stockMovements: (officeId: string, query: Partial<ListStockMovementsQuery> = {}) =>
+    stockMovements: (officeId: string, query: Partial<ListEcommerceStockMovementsQuery> = {}) =>
       ["offices", officeId, "ecommerce", "stock-movements", query] as const,
     orders: (officeId: string, query: Partial<ListEcommerceOrdersQuery> = {}) =>
       ["offices", officeId, "ecommerce", "orders", query] as const,
@@ -146,6 +148,13 @@ export const queryKeys = {
       ["commerce", tenantId, officeId, "customers", "list", query] as const,
     customerDetail: (tenantId: string, officeId: string, customerId: string) =>
       ["commerce", tenantId, officeId, "customers", "detail", customerId] as const,
+    stockMovements: (
+      tenantId: string,
+      officeId: string,
+      query: Partial<ListStockMovementsQuery> = {}
+    ) => ["commerce", tenantId, officeId, "stock", "movements", query] as const,
+    lowStock: (tenantId: string, officeId: string, query: Partial<PaginationQuery> = {}) =>
+      ["commerce", tenantId, officeId, "stock", "low", query] as const,
   },
   office: officeKeys,
   offices: {

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
-  AdjustStockRequest,
+  AdjustEcommerceStockRequest,
   ArchiveEcommerceRecordRequest,
   CreateEcommerceOrderRequest,
   CreateEcommerceProductRequest,
@@ -9,7 +9,7 @@ import type {
   ListEcommerceProductsQuery,
   ListEcommerceReviewsQuery,
   ListEcommerceSuppliersQuery,
-  ListStockMovementsQuery,
+  ListEcommerceStockMovementsQuery,
   PresignProductImageRequest,
   UpdateEcommerceOrderFieldsRequest,
   UpdateEcommerceOrderStatusRequest,
@@ -83,7 +83,13 @@ export function useUploadProductImage(officeId: string) {
 export function useAdjustEcommerceStock(officeId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ productId, body }: { productId: string; body: AdjustStockRequest }) =>
+    mutationFn: ({
+      productId,
+      body,
+    }: {
+      productId: string;
+      body: AdjustEcommerceStockRequest;
+    }) =>
       officeEcommerceApi.products.adjustStock(officeId, productId, body),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: officeKeys.ecommerce.all(officeId) });
@@ -93,7 +99,7 @@ export function useAdjustEcommerceStock(officeId: string) {
 
 export function useEcommerceStockMovements(
   officeId: string,
-  query: Partial<ListStockMovementsQuery> = {}
+  query: Partial<ListEcommerceStockMovementsQuery> = {}
 ) {
   return useQuery({
     queryKey: officeKeys.ecommerce.stockMovements(officeId, query),

@@ -157,7 +157,7 @@ export const ArchiveEcommerceRecordRequestSchema = z
   .strict();
 export type ArchiveEcommerceRecordRequest = z.infer<typeof ArchiveEcommerceRecordRequestSchema>;
 
-export const StockMovementDtoSchema = z.object({
+export const EcommerceStockMovementDtoSchema = z.object({
   id: UuidV7Schema,
   officeId: UuidV7Schema,
   productId: UuidV7Schema,
@@ -177,19 +177,24 @@ export const StockMovementDtoSchema = z.object({
   performedBy: z.string().trim().min(1).max(120),
   createdAt: IsoDateTimeSchema,
 });
-export type StockMovementDto = z.infer<typeof StockMovementDtoSchema>;
+export type EcommerceStockMovementDto = z.infer<typeof EcommerceStockMovementDtoSchema>;
 
-export const ListStockMovementsQuerySchema = PaginationQuerySchema.extend({
+export const ListEcommerceStockMovementsQuerySchema = PaginationQuerySchema.extend({
   productId: UuidV7Schema.optional(),
   search: z.string().trim().max(120).optional(),
 }).strict();
-export type ListStockMovementsQuery = z.infer<typeof ListStockMovementsQuerySchema>;
+export type ListEcommerceStockMovementsQuery = z.infer<
+  typeof ListEcommerceStockMovementsQuerySchema
+>;
 
-export const PaginatedStockMovementsResponseSchema =
-  createPaginatedResponseSchema(StockMovementDtoSchema);
-export type PaginatedStockMovementsResponse = z.infer<typeof PaginatedStockMovementsResponseSchema>;
+export const PaginatedEcommerceStockMovementsResponseSchema = createPaginatedResponseSchema(
+  EcommerceStockMovementDtoSchema
+);
+export type PaginatedEcommerceStockMovementsResponse = z.infer<
+  typeof PaginatedEcommerceStockMovementsResponseSchema
+>;
 
-export const AdjustStockRequestSchema = z
+export const AdjustEcommerceStockRequestSchema = z
   .object({
     action: z.enum(["add", "reduce"]),
     quantity: z.int().min(1).max(1_000_000),
@@ -200,7 +205,7 @@ export const AdjustStockRequestSchema = z
     notes: z.string().trim().max(500).optional(),
   })
   .strict();
-export type AdjustStockRequest = z.infer<typeof AdjustStockRequestSchema>;
+export type AdjustEcommerceStockRequest = z.infer<typeof AdjustEcommerceStockRequestSchema>;
 
 // ---------------------------------------------------------------------------
 // 3. Orders & Reviews

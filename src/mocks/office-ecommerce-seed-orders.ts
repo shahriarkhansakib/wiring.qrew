@@ -2,7 +2,7 @@ import type {
   CurrencyCode,
   EcommerceOrderDto,
   EcommerceReviewDto,
-  StockMovementDto,
+  EcommerceStockMovementDto,
 } from "@/contracts";
 
 export function buildSeedOrdersAndReviews(params: {
@@ -14,7 +14,7 @@ export function buildSeedOrdersAndReviews(params: {
 }): {
   orders: EcommerceOrderDto[];
   reviews: EcommerceReviewDto[];
-  stockMovements: StockMovementDto[];
+  stockMovements: EcommerceStockMovementDto[];
 } {
   const { officeId, currency, newUuidV7, productIds, customerIds } = params;
   const ord1048Id = newUuidV7();
@@ -212,7 +212,7 @@ export function buildSeedOrdersAndReviews(params: {
     },
   ];
 
-  const stockMovements: StockMovementDto[] = [
+  const stockMovements: EcommerceStockMovementDto[] = [
     {
       id: newUuidV7(),
       officeId,

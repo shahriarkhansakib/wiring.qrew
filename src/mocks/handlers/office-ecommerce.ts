@@ -1,6 +1,6 @@
 import { HttpResponse, http } from "msw";
 import {
-  AdjustStockRequestSchema,
+  AdjustEcommerceStockRequestSchema,
   ArchiveEcommerceRecordRequestSchema,
   CreateEcommerceOrderRequestSchema,
   CreateEcommerceProductRequestSchema,
@@ -10,7 +10,7 @@ import {
   ListEcommerceOrdersQuerySchema,
   ListEcommerceProductsQuerySchema,
   ListEcommerceReviewsQuerySchema,
-  ListStockMovementsQuerySchema,
+  ListEcommerceStockMovementsQuerySchema,
   MAX_PRODUCT_IMAGE_BYTES,
   OFFICE_ERROR_CODES as CODES,
   PresignProductImageRequestSchema,
@@ -201,7 +201,7 @@ export const officeEcommerceHandlers = [
     if (!routeCheck.success) return validationErrorResponse(routeCheck.error);
     const json = await parseJsonBody(request);
     if ("response" in json) return json.response;
-    const parsed = AdjustStockRequestSchema.safeParse(json.body);
+    const parsed = AdjustEcommerceStockRequestSchema.safeParse(json.body);
     if (!parsed.success) return validationErrorResponse(parsed.error);
     const actor = resolveActor(request, resolved.state);
     return adjustEcommerceStock(resolved.state, routeCheck.data.productId, parsed.data, actor.name);
@@ -210,7 +210,7 @@ export const officeEcommerceHandlers = [
   http.get(`${BASE}/stock-movements`, ({ params, request }) => {
     const resolved = resolveOffice(getMockDb(), params);
     if ("response" in resolved) return resolved.response;
-    const parsedQuery = ListStockMovementsQuerySchema.safeParse(searchParams(request));
+    const parsedQuery = ListEcommerceStockMovementsQuerySchema.safeParse(searchParams(request));
     if (!parsedQuery.success) return validationErrorResponse(parsedQuery.error);
     if (currentMockControls().empty) return HttpResponse.json(paginate([], parsedQuery.data));
 
