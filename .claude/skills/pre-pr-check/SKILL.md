@@ -11,22 +11,24 @@ description: Run the quick CI checks locally with quiet output (CI runs the full
 including the build, on every pull request. Locally you run only the quick checks below, in the
 CI's order. If CI changes, follow `ci.yml` and update this list. Run them from the repository
 root, report each result honestly (failures too), stop at the first failure, fix it, and start
-again from that step. When CI fails, fix the cause and re-run locally only what failed.
+again from that step. Run each check **once, at the end of the task**, and skip a check whose
+"When" does not match the diff (`git diff --name-only origin/main...HEAD`): CI runs every step
+anyway. When CI fails, fix the cause and re-run locally only what failed.
 
 | CI step | Local command | When |
 | --- | --- | --- |
 | Install dependencies | `pnpm install --frozen-lockfile` (if it fails, run `pnpm install` and commit `pnpm-lock.yaml`) | `package.json` or the lockfile changed |
 | Lint | `pnpm lint` | always |
-| Lint CSS | `pnpm lint:css` | always |
-| Check CSS Module keys | `pnpm check:css-modules` | always |
+| Lint CSS | `pnpm lint:css` | a `.css` file changed |
+| Check CSS Module keys | `pnpm check:css-modules` | a `.css` or `.tsx` file changed |
 | Check file size budget | `pnpm check:size` | always |
-| Check API contracts | `pnpm check:contracts` | always |
-| Check OpenAPI spec | `pnpm spec:openapi:check` | always |
-| Check DB schema | `pnpm schema:check` | always |
+| Check API contracts | `pnpm check:contracts` | `src/contracts/` or `src/mocks/` changed |
+| Check OpenAPI spec | `pnpm spec:openapi:check` | `src/contracts/` changed |
+| Check DB schema | `pnpm schema:check` | `docs/schema/` or `src/contracts/` changed |
 | Check agent config is in sync | `pnpm agents:check` (if it fails, run `pnpm agents:sync` and commit the result) | agent files changed (`AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`), `scripts/`, or a feature folder added |
 | Test repository scripts | `pnpm test:scripts --reporter=dot` | agent files, `scripts/` or a lint config changed |
 | Typecheck | `pnpm typecheck` | always |
-| Run unit tests | `pnpm test --reporter=dot` | always |
+| Run unit tests | `pnpm exec vitest related --run --reporter=dot <changed src files>` (tests that import the changed files); the full `pnpm test` only when `src/lib/`, `src/api/`, `src/contracts/`, `src/mocks/` or a config changed | always |
 | Build + warning check | `pnpm build` (piped to log) + `node scripts/check-build-warnings.mjs <log>` | when touching routing (`src/app/` routes), config files, `next.config.ts`, `src/components/shell/`, `src/styles/`, or any `*.module.css`; otherwise CI covers it |
 | Smoke render | `pnpm test:smoke` | when touching `src/components/shell/`, `src/styles/`, any `*.module.css`, or `next.config.ts`, or when the issue or a reviewer explicitly asks (attach light, dark, and `375px` screenshots to the PR; no screenshots on logic/data-only PRs) |
 
