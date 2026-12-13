@@ -306,7 +306,7 @@ export function getRoutePolicy(
   if (isProfile || view === "profile") {
     return AUTHENTICATED_POLICY;
   }
-  if (!isRouteAvailableInMode(workspace, view, apiMode)) {
+  if (!isRouteAvailableInMode(workspace, view, apiMode, isProfile)) {
     return null;
   }
   if (workspace === "docs") {
