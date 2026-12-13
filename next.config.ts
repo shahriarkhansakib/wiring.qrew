@@ -1,5 +1,9 @@
 import type { NextConfig } from "next";
-import { buildBackendRewrites, buildDocsGateRewrites } from "./src/api/config";
+import {
+  buildAuthAliasRedirects,
+  buildBackendRewrites,
+  buildDocsGateRewrites,
+} from "./src/api/config";
 
 /**
  * Static export for GitHub Pages is opt-in via STATIC_EXPORT=true so local
@@ -39,6 +43,7 @@ const nextConfig: NextConfig = {
     : {
         async redirects() {
           return [
+            ...buildAuthAliasRedirects(process.env.NEXT_PUBLIC_API_MODE),
             { source: "/platform", destination: "/platform/overview", permanent: false },
             { source: "/super-admin", destination: "/super-admin/overview", permanent: false },
             { source: "/tenant", destination: "/tenant/sst/overview", permanent: false },

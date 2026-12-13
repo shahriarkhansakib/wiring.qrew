@@ -32,7 +32,7 @@ to qrew1: switching `NEXT_PUBLIC_API_MODE` from `mock` to `hybrid` (for vertical
 
 | File | What |
 | :--- | :--- |
-| [`config.ts`](config.ts) | `API_MODE` (`mock` default, `hybrid`, `http`), `HTTP_PASSTHROUGH_PREFIXES` (`NEXT_PUBLIC_HTTP_PASSTHROUGH`), segment-bounded `matchesPassthroughPrefix()`, `buildBackendRewrites()` (`QREW_BACKEND_ORIGIN`), and base URL (`NEXT_PUBLIC_API_BASE_URL`, default `${basePath}/api/v1`) |
+| [`config.ts`](config.ts) | `API_MODE` (`mock` default, `hybrid`, `http`), `HTTP_PASSTHROUGH_PREFIXES` (`NEXT_PUBLIC_HTTP_PASSTHROUGH`), segment-bounded `matchesPassthroughPrefix()`, `buildBackendRewrites()` (`QREW_BACKEND_ORIGIN`), `buildAuthAliasRedirects()` (`/login` ? `/sign-in` always; `/` ? `/account/hub` in `http` mode, wired in `next.config.ts`), and base URL (`NEXT_PUBLIC_API_BASE_URL`, default `${basePath}/api/v1`) |
 | [`client.ts`](client.ts) | `apiFetch(path, { method, query, body, schema })`: the only `fetch` call; sends `credentials: "include"` and invokes registered `setOnUnauthorized` (`401`) and `setOnForbidden` (`403`) listeners |
 | [`errors.ts`](errors.ts) | `ApiError`, `isApiError`, client error codes |
 | [`mock-ready.ts`](mock-ready.ts) | `ensureMockReady()`: in `mock` and `hybrid` modes `apiFetch` awaits MSW before its first request (passing `HTTP_PASSTHROUGH_PREFIXES` in `hybrid`); skipped in `http` mode; pages without API calls never wait |
