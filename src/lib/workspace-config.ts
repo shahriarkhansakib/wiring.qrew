@@ -1,5 +1,6 @@
 import { assetPath } from "@/lib/asset-path";
 import type { DataStore } from "./data-store";
+import { defaultOfficeView } from "./http-route-availability";
 import { getRoutePolicy, type RouteAccessPolicy } from "./route-policies";
 import { DEFAULT_CONTEXT_IDS, DEFAULT_CONTEXT_SLUGS, parseRouteFromPathname, routes } from "./routes";
 import { SEED_IDS } from "./seed-ids";
@@ -773,7 +774,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           {
             enabled: pages.dashboard.enabled,
             label: pages.dashboard.sidebarLabel,
-            href: routes.office(tenantSlug, officeSlug, "dashboard"),
+            href: routes.office(tenantSlug, officeSlug, defaultOfficeView()),
             icon: "overview",
             active: view === "dashboard" || view === "overview",
           },
@@ -826,7 +827,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           {
             enabled: pages.dashboard.enabled,
             label: pages.dashboard.sidebarLabel,
-            href: routes.office(tenantSlug, officeSlug, "dashboard"),
+            href: routes.office(tenantSlug, officeSlug, defaultOfficeView()),
             icon: "overview",
             active: view === "dashboard" || view === "overview",
           },
@@ -897,7 +898,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
             href: routes.officeAdmin(tenantSlug, officeSlug, "overview"),
             confirmKind: "office-admin",
           },
-      backHref: routes.office(tenantSlug, officeSlug, "dashboard"),
+      backHref: routes.office(tenantSlug, officeSlug, defaultOfficeView()),
     };
   }
 
@@ -945,7 +946,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
         label: "← Office Workspace",
         tooltip: "Office Workspace",
         icon: "chevronLeft",
-        href: routes.office(tenantSlug, officeSlug, "dashboard"),
+        href: routes.office(tenantSlug, officeSlug, defaultOfficeView()),
       },
       backHref: routes.officeAdmin(tenantSlug, officeSlug, "overview"),
     };

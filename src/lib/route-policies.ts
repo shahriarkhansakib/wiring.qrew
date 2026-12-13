@@ -4,7 +4,9 @@ import {
   type AccessSnapshotDto,
   type PermissionKey,
 } from "@/contracts";
+import type { ApiMode } from "@/api/config";
 import { can, type AccessCheckResult } from "./access";
+import { isRouteAvailableInMode } from "./http-route-availability";
 import type { OfficeOperatingMode } from "./office-sections-config";
 import type { WorkspaceId } from "./types";
 
@@ -291,15 +293,21 @@ export const ROUTE_POLICIES: Readonly<
 
 /**
  * Looks up the access policy for an authenticated workspace + view.
- * Returns `null` when no policy is declared (which `evaluateRoutePolicy` fails closed).
+ * Returns `null` when no policy is declared (which `evaluateRoutePolicy` fails closed), and also
+ * in `http` mode for screens without a Qrew backend (see `http-route-availability.ts`), so the
+ * route guard denies them and the sidebar and workspace switcher hide them.
  */
 export function getRoutePolicy(
   workspace: WorkspaceId,
   view: string,
-  isProfile: boolean = false
+  isProfile: boolean = false,
+  apiMode?: ApiMode
 ): RouteAccessPolicy | null {
   if (isProfile || view === "profile") {
     return AUTHENTICATED_POLICY;
+  }
+  if (!isRouteAvailableInMode(workspace, view, apiMode, isProfile)) {
+    return null;
   }
   if (workspace === "docs") {
     return ROUTE_POLICIES.docs?.[view] ?? AUTHENTICATED_POLICY;

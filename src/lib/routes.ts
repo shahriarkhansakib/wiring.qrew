@@ -1,3 +1,4 @@
+import { defaultOfficeView } from "./http-route-availability";
 import { SEED_IDS } from "./seed-ids";
 import type { OfficeSlug, TenantSlug } from "./slugs";
 import type { WorkspaceId } from "./types";
@@ -194,7 +195,7 @@ export const routes = {
   office: (
     tenantSlug: TenantSlug = DEFAULT_CONTEXT_SLUGS.tenant,
     officeSlug: OfficeSlug = DEFAULT_CONTEXT_SLUGS.office,
-    view: string = "dashboard"
+    view: string = defaultOfficeView()
   ) =>
     `/office/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(
       officeSlug
@@ -374,7 +375,7 @@ export function parseRouteFromPathname(
       workspace: "office",
       tenantSlug: (segments[1] as TenantSlug | undefined) || DEFAULT_CONTEXT_SLUGS.tenant,
       officeSlug: (segments[2] as OfficeSlug | undefined) || DEFAULT_CONTEXT_SLUGS.office,
-      view: segments[3] || "dashboard",
+      view: segments[3] || defaultOfficeView(),
       isLanding: false,
       isProfile: false,
     };

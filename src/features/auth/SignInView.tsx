@@ -134,7 +134,8 @@ export function SignInView() {
   };
 
   const renderDemoCredentials = () => {
-    if (API_MODE !== "mock") return null;
+    // Literal env check: inlined at build time so `http` bundles drop this markup.
+    if (process.env.NEXT_PUBLIC_API_MODE === "http" || API_MODE !== "mock") return null;
 
     return (
       <Stack gap="2-5" as="section" className={styles.demoSection} aria-labelledby="demo-credentials-heading">

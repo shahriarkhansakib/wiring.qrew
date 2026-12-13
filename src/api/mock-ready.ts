@@ -11,7 +11,15 @@ let readyPromise: Promise<void> | null = null;
  * paths bypass MSW to the real backend. Memoized; a failed start is forgotten so the next call retries.
  */
 export function ensureMockReady(): Promise<void> {
-  if (API_MODE === "http" || typeof window === "undefined") {
+  // The literal env comparison is inlined at build time, so `http` builds drop the dynamic
+  // `@/mocks/browser` import (MSW) from the bundle entirely. Keep both checks: the
+  // `API_MODE === "http"` one is still needed for tests and runtime overrides (where the inlined
+  // env value is not what `API_MODE` resolved to), so neither is a duplicate of the other.
+  if (
+    process.env.NEXT_PUBLIC_API_MODE === "http" ||
+    API_MODE === "http" ||
+    typeof window === "undefined"
+  ) {
     return Promise.resolve();
   }
   if (!readyPromise) {
