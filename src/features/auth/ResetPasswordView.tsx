@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useResetPassword } from "@/api";
 import { useShellLayout } from "@/components/providers/ShellLayoutProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
@@ -11,12 +11,11 @@ import { routes } from "@/lib/routes";
 import { extractAuthApiErrors, validatePasswordConfirmation } from "./auth-helpers";
 import styles from "./Auth.module.css";
 import { AuthNavbar } from "./AuthNavbar";
+import { useCapturedResetToken } from "./useCapturedResetToken";
 
 export function ResetPasswordView() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const token = searchParams.get("token")?.trim() ?? "";
-  const urlError = searchParams.get("error")?.trim() ?? "";
+  const { token, urlError } = useCapturedResetToken();
 
   const { setShellFlags } = useShellLayout();
   const { showToast } = useUiFeedback();

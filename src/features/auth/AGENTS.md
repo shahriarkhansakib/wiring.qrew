@@ -25,6 +25,7 @@ Migrated to `@/api` hooks (`useDemoAuthPresets`, `useSignIn`, `useSignOut`, `use
 - `/t/[slug]/invitations/accept` (`InvitationAcceptView`): staff invitation preview and acceptance.
 
 ## How
+- `useCapturedResetToken.ts` reads the `?token=` once into state and strips it from the URL with `history.replaceState`; both reset-password pages also set `referrer: "no-referrer"` in their metadata so the token is never sent as a referrer.
 - `AuthNavbar.tsx` provides the shared auth topbar using `@/components/ui` `Button` and `Auth.module.css`.
 - `auth-helpers.ts` holds `extractAuthApiErrors`, schema-backed blur field validators, `resolvePostSignInDestination`, and switcher item mapping.
 - `src/lib/auth-redirect.ts` centralizes safe `?next=` validation, public auth path detection, sign-in URL resolution (`/sign-in` vs `/t/{slug}/sign-in`), and `defaultRedirectPath` mapping.
