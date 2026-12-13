@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   AccessContextDtoSchema,
   AccessSnapshotDtoSchema,
@@ -23,8 +24,22 @@ import {
   type SignInRequest,
   type TenantLoginRequest,
   type TenantLoginResponseDto,
+  type TenantMemberForgotPasswordRequest,
+  type TenantMemberResetPasswordRequest,
 } from "@/contracts";
 import { apiFetch, authFetch } from "../client";
+
+const TenantForgotPasswordResponseSchema = z.object({
+  accepted: z.literal(true),
+  message: z.string(),
+});
+
+const TenantResetPasswordResponseSchema = z.object({
+  reset: z.literal(true),
+});
+
+export type TenantForgotPasswordResponseDto = z.infer<typeof TenantForgotPasswordResponseSchema>;
+export type TenantResetPasswordResponseDto = z.infer<typeof TenantResetPasswordResponseSchema>;
 
 /** Authentication endpoints for universal Better Auth, tenant member auth, invitations, and mock demo presets. */
 export const authApi = {
@@ -65,6 +80,24 @@ export const authApi = {
   /** POST /api/auth/send-verification-email — resend email verification link for unverified accounts. */
   resendVerificationEmail(body: ResendVerificationEmailRequest): Promise<void> {
     return authFetch("/send-verification-email", {
+      method: "POST",
+      body,
+      schema: null,
+    });
+  },
+
+  /** POST /api/auth/request-password-reset — Better Auth password reset request for universal accounts. */
+  requestPasswordReset(body: { email: string; redirectTo?: string }): Promise<void> {
+    return authFetch("/request-password-reset", {
+      method: "POST",
+      body,
+      schema: null,
+    });
+  },
+
+  /** POST /api/auth/reset-password — Better Auth password reset completion for universal accounts. */
+  resetPassword(body: { token: string; newPassword: string }): Promise<void> {
+    return authFetch("/reset-password", {
       method: "POST",
       body,
       schema: null,
@@ -138,6 +171,30 @@ export const authApi = {
       method: "POST",
       body,
       schema: InvitationAcceptResponseDtoSchema,
+    });
+  },
+
+  /** POST /api/v1/t/{tenantSlug}/auth/forgot-password — request password reset for a tenant staff member. */
+  tenantForgotPassword(
+    tenantSlug: string,
+    body: TenantMemberForgotPasswordRequest
+  ): Promise<TenantForgotPasswordResponseDto> {
+    return apiFetch(`/t/${encodeURIComponent(tenantSlug)}/auth/forgot-password`, {
+      method: "POST",
+      body,
+      schema: TenantForgotPasswordResponseSchema,
+    });
+  },
+
+  /** POST /api/v1/t/{tenantSlug}/auth/reset-password — reset tenant staff member password with token. */
+  tenantResetPassword(
+    tenantSlug: string,
+    body: TenantMemberResetPasswordRequest
+  ): Promise<TenantResetPasswordResponseDto> {
+    return apiFetch(`/t/${encodeURIComponent(tenantSlug)}/auth/reset-password`, {
+      method: "POST",
+      body,
+      schema: TenantResetPasswordResponseSchema,
     });
   },
 };

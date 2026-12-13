@@ -10,6 +10,8 @@ import type {
   ResendVerificationEmailRequest,
   SignInRequest,
   TenantLoginRequest,
+  TenantMemberForgotPasswordRequest,
+  TenantMemberResetPasswordRequest,
 } from "@/contracts";
 import { API_MODE } from "../config";
 import { api } from "../endpoints";
@@ -63,6 +65,25 @@ export function useSignOut() {
 export function useResendVerificationEmail() {
   return useMutation({
     mutationFn: (body: ResendVerificationEmailRequest) => api.auth.resendVerificationEmail(body),
+  });
+}
+
+/** Requests a Better Auth password reset link for a universal account. */
+export function useRequestPasswordReset() {
+  return useMutation({
+    mutationFn: (body: { email: string; redirectTo?: string }) =>
+      api.auth.requestPasswordReset(body),
+  });
+}
+
+/** Resets a universal account password using a Better Auth token and clears cached queries. */
+export function useResetPassword() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { token: string; newPassword: string }) => api.auth.resetPassword(body),
+    onSuccess: () => {
+      queryClient.clear();
+    },
   });
 }
 
@@ -121,5 +142,25 @@ export function useInvitationPreview(tenantSlug: string, token: string) {
 export function useAcceptInvitation(tenantSlug: string) {
   return useMutation({
     mutationFn: (body: InvitationAcceptRequest) => api.auth.acceptInvitation(tenantSlug, body),
+  });
+}
+
+/** Requests a password reset email for a tenant staff member. */
+export function useTenantForgotPassword(tenantSlug: string) {
+  return useMutation({
+    mutationFn: (body: TenantMemberForgotPasswordRequest) =>
+      api.auth.tenantForgotPassword(tenantSlug, body),
+  });
+}
+
+/** Resets a tenant staff member's password using a reset token and clears cached queries. */
+export function useTenantResetPassword(tenantSlug: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: TenantMemberResetPasswordRequest) =>
+      api.auth.tenantResetPassword(tenantSlug, body),
+    onSuccess: () => {
+      queryClient.clear();
+    },
   });
 }

@@ -27,6 +27,8 @@
 //   - UpdateMemberStatusRequestSchema / UpdateMemberStatusRequest
 //   - AssignOfficeMemberRequestSchema / AssignOfficeMemberRequest
 //   - UpdateOfficeAssignmentRequestSchema / UpdateOfficeAssignmentRequest
+//   - TenantMemberForgotPasswordRequestSchema / TenantMemberForgotPasswordRequest
+//   - TenantMemberResetPasswordRequestSchema / TenantMemberResetPasswordRequest
 import { z } from 'zod';
 import { UuidV7Schema } from './common';
 
@@ -263,3 +265,20 @@ export const UpdateOfficeAssignmentRequestSchema = z
   });
 
 export type UpdateOfficeAssignmentRequest = z.infer<typeof UpdateOfficeAssignmentRequestSchema>;
+
+export const TenantMemberForgotPasswordRequestSchema = z.object({
+  email: z.string().trim().email(),
+});
+
+export type TenantMemberForgotPasswordRequest = z.infer<
+  typeof TenantMemberForgotPasswordRequestSchema
+>;
+
+export const TenantMemberResetPasswordRequestSchema = z.object({
+  token: z.string().trim().min(16).max(512),
+  password: z.string().min(8).max(128),
+});
+
+export type TenantMemberResetPasswordRequest = z.infer<
+  typeof TenantMemberResetPasswordRequestSchema
+>;

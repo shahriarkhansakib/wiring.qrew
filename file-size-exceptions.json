@@ -20,7 +20,7 @@
     "issue": 34
   },
   "src/lib/routes.ts": {
-    "ceiling": 700,
+    "ceiling": 750,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },

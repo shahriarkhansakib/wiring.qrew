@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   API_MODE,
@@ -35,6 +36,16 @@ import {
 import styles from "./Auth.module.css";
 import { AuthNavbar } from "./AuthNavbar";
 
+const subscribeNoop = () => () => {};
+
+function getSignInStatusNotice(): "reset" | "verified" | null {
+  if (typeof window === "undefined") return null;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("reset") === "1") return "reset";
+  if (params.get("verified") === "1") return "verified";
+  return null;
+}
+
 export function SignInView() {
   const router = useRouter();
   const { setShellFlags } = useShellLayout();
@@ -49,6 +60,7 @@ export function SignInView() {
   const [showPassword, setShowPassword] = useState(false);
   const [selectedDemoId, setSelectedDemoId] = useState<string | null>(null);
   const [blurErrors, setBlurErrors] = useState<Record<string, string | undefined>>({});
+  const statusNotice = useSyncExternalStore(subscribeNoop, getSignInStatusNotice, () => null);
 
   useEffect(() => {
     setShellFlags({ workspace: "landing", isLandingMode: true, isProfileMode: false });
@@ -101,10 +113,14 @@ export function SignInView() {
   const handleResendVerification = async () => {
     const cleanEmail = email.trim();
     if (!cleanEmail) return;
+    const callbackURL =
+      typeof window !== "undefined"
+        ? `${window.location.origin}${routes.signIn()}?verified=1`
+        : `${routes.signIn()}?verified=1`;
     try {
       await resendVerificationMutation.mutateAsync({
         email: cleanEmail,
-        callbackURL: routes.signIn(),
+        callbackURL,
       });
       showToast(`Verification email sent to ${cleanEmail}.`, "success");
     } catch {
@@ -213,6 +229,20 @@ export function SignInView() {
                     : "Enter your Qrew account email and password to access your workspaces."}
                 </p>
               </Stack>
+
+              {statusNotice && !apiErrors.formError ? (
+                <Alert
+                  variant="success"
+                  title={
+                    statusNotice === "reset" ? "Password updated" : "Email verified"
+                  }
+                  description={
+                    statusNotice === "reset"
+                      ? "Your password has been updated. Sign in with your new password."
+                      : "Your email address is verified. Sign in to continue."
+                  }
+                />
+              ) : null}
 
               {apiErrors.formError ? (
                 <Alert
@@ -338,9 +368,9 @@ export function SignInView() {
               {renderDemoCredentials()}
 
               <p className={styles.footerSwitch}>
-                <a href="/api/auth/request-password-reset" className={styles.authLink}>
-                  Forgot your password?
-                </a>
+                <Link href={routes.forgotPassword()} className={styles.authLink}>
+                  Forgot password?
+                </Link>
                 {" · "}
                 New to Qrew? Accounts are provisioned by the Qrew onboarding team.
               </p>

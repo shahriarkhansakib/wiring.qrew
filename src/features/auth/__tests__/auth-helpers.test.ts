@@ -11,7 +11,9 @@ import {
   extractAuthApiErrors,
   resolvePostSignInDestination,
   toDemoSwitcherItems,
+  validateEmailField,
   validateInvitationAcceptField,
+  validatePasswordConfirmation,
   validateSignInField,
 } from "../auth-helpers";
 
@@ -60,6 +62,7 @@ describe("Auth helpers & redirect rules", () => {
         isForbidden: false,
         isUnverifiedEmail: false,
         isPlatformMfaRequired: false,
+        isInvalidResetToken: false,
         canRetry: false,
       });
     });
@@ -69,6 +72,8 @@ describe("Auth helpers & redirect rules", () => {
       expect(validateSignInField("password", "x")).toBeUndefined();
       expect(validateInvitationAcceptField("name", "Samira Khan")).toBeUndefined();
       expect(validateInvitationAcceptField("password", "Password123")).toBeUndefined();
+      expect(validateEmailField("owner@company.com")).toBeUndefined();
+      expect(validatePasswordConfirmation("Secret#123", "Secret#123")).toBeUndefined();
     });
 
     it("maps demo presets into WorkspaceSwitcherItems safely", () => {
@@ -110,10 +115,18 @@ describe("Auth helpers & redirect rules", () => {
       expect(sanitizeReturnPath("https://evil.example/phish")).toBeNull();
       expect(sanitizeReturnPath("//evil.example/phish")).toBeNull();
       expect(sanitizeReturnPath("/sign-in?next=/platform")).toBeNull();
+      expect(sanitizeReturnPath("/forgot-password")).toBeNull();
+      expect(sanitizeReturnPath("/reset-password?token=abc")).toBeNull();
       expect(sanitizeReturnPath("/t/sst/sign-in")).toBeNull();
+      expect(sanitizeReturnPath("/t/sst/forgot-password")).toBeNull();
+      expect(sanitizeReturnPath("/t/sst/reset-password?token=abc")).toBeNull();
       expect(isPublicAuthPath("/")).toBe(true);
       expect(isPublicAuthPath("/sign-in")).toBe(true);
+      expect(isPublicAuthPath("/forgot-password")).toBe(true);
+      expect(isPublicAuthPath("/reset-password")).toBe(true);
       expect(isPublicAuthPath("/t/sst/sign-in")).toBe(true);
+      expect(isPublicAuthPath("/t/sst/forgot-password")).toBe(true);
+      expect(isPublicAuthPath("/t/sst/reset-password")).toBe(true);
       expect(isPublicAuthPath("/t/sst/invitations/accept")).toBe(true);
       expect(isPublicAuthPath("/office/sst/chittagong-store/files")).toBe(false);
     });
@@ -132,6 +145,7 @@ describe("Auth helpers & redirect rules", () => {
         isForbidden: false,
         isUnverifiedEmail: false,
         isPlatformMfaRequired: false,
+        isInvalidResetToken: false,
         canRetry: false,
       });
 
@@ -179,8 +193,26 @@ describe("Auth helpers & redirect rules", () => {
         isForbidden: false,
         isUnverifiedEmail: false,
         isPlatformMfaRequired: false,
+        isInvalidResetToken: false,
         canRetry: false,
       });
+
+      const errShort = new ApiError({
+        status: 400,
+        code: "PASSWORD_TOO_SHORT",
+        message: "Password must be at least 8 characters.",
+      });
+      expect(extractAuthApiErrors(errShort).fieldErrors).toEqual({
+        password: "Password must be at least 8 characters.",
+        newPassword: "Password must be at least 8 characters.",
+      });
+
+      const errExpired = new ApiError({
+        status: 409,
+        code: "RESET_TOKEN_EXPIRED",
+        message: "This password reset link has expired.",
+      });
+      expect(extractAuthApiErrors(errExpired).isInvalidResetToken).toBe(true);
     });
 
     it("rejects invalid field inputs on blur checks", () => {
@@ -188,6 +220,9 @@ describe("Auth helpers & redirect rules", () => {
       expect(validateSignInField("password", "")).toBeTruthy();
       expect(validateInvitationAcceptField("name", "A")).toBeTruthy();
       expect(validateInvitationAcceptField("password", "1234567")).toBeTruthy();
+      expect(validateEmailField("bad-email")).toBeTruthy();
+      expect(validatePasswordConfirmation("Password#1", "")).toBeTruthy();
+      expect(validatePasswordConfirmation("Password#1", "Password#2")).toBe("Passwords do not match.");
     });
   });
 });

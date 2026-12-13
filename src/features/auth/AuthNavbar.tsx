@@ -10,7 +10,7 @@ import { routes } from "@/lib/routes";
 import styles from "./Auth.module.css";
 
 interface AuthNavbarProps {
-  mode: "sign-in" | "sign-up";
+  mode: "sign-in" | "sign-up" | "recovery";
 }
 
 export function AuthNavbar({ mode }: AuthNavbarProps) {

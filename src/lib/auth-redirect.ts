@@ -1,6 +1,7 @@
 import { routes } from "./routes";
 
-const SIGN_IN_PATH_RE = /^\/(?:sign-in|sign-up)(?:\/|$)|^\/t\/[^/]+\/(?:sign-in|invitations\/accept)(?:\/|$)/;
+const SIGN_IN_PATH_RE =
+  /^\/(?:sign-in|sign-up|forgot-password|reset-password)(?:\/|$)|^\/t\/[^/]+\/(?:sign-in|forgot-password|reset-password|invitations\/accept)(?:\/|$)/;
 const TENANT_PORTAL_PREFIX_RE = /^\/t\/([^/?#]+)/;
 
 /**

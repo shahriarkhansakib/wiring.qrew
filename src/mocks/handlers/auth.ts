@@ -36,7 +36,7 @@ const UNVERIFIED_DEMO_EMAIL = "unverified@qrew.demo";
 export const MOCK_VALID_INVITATION_TOKEN = "valid-invite-token";
 export const MOCK_EXPIRED_INVITATION_TOKEN = "expired-invite-token";
 
-function getCredentialsMap(db: DataStore): Map<string, string> {
+export function getCredentialsMap(db: DataStore): Map<string, string> {
   let map = storeCredentials.get(db);
   if (!map) {
     map = new Map(
@@ -47,7 +47,7 @@ function getCredentialsMap(db: DataStore): Map<string, string> {
   return map;
 }
 
-function getAcceptedInvitesMap(db: DataStore): Map<string, { name: string; email: string }> {
+export function getAcceptedInvitesMap(db: DataStore): Map<string, { name: string; email: string }> {
   let map = storeAcceptedInvites.get(db);
   if (!map) {
     map = new Map();
@@ -68,7 +68,7 @@ function readMockMfaFlag(email: string): boolean {
   }
 }
 
-async function readJsonBody<T extends z.ZodType>(
+export async function readJsonBody<T extends z.ZodType>(
   request: Request,
   schema: T,
 ): Promise<{ data: z.infer<T> } | { response: Response }> {
