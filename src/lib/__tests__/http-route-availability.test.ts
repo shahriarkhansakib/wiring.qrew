@@ -1,5 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { HTTP_ALLOWED_VIEWS, isRouteAvailableInMode } from "../http-route-availability";
+import { describe, expect, it, vi } from "vitest";
+import {
+  defaultOfficeView,
+  HTTP_ALLOWED_VIEWS,
+  isRouteAvailableInMode,
+} from "../http-route-availability";
 import { getRoutePolicy, ROUTE_POLICIES } from "../route-policies";
 import type { WorkspaceId } from "../types";
 
@@ -14,8 +18,6 @@ describe("http-route-availability", () => {
         ["tenant", "offices"],
         ["tenant", "members"],
         ["tenant", "roles"],
-        ["office", "dashboard"],
-        ["office", "overview"],
         ["office", "products"],
         ["office", "inventory"],
         ["office", "orders"],
@@ -37,6 +39,25 @@ describe("http-route-availability", () => {
   });
 
   describe("edge cases", () => {
+    it("defaults the office to an allowed view in http mode and the dashboard otherwise", async () => {
+      expect(defaultOfficeView("http")).toBe("orders");
+      expect(isRouteAvailableInMode("office", defaultOfficeView("http"), "http")).toBe(true);
+      expect(getRoutePolicy("office", defaultOfficeView("http"), false, "http")).not.toBeNull();
+      expect(defaultOfficeView("mock")).toBe("dashboard");
+      expect(defaultOfficeView("hybrid")).toBe("dashboard");
+
+      vi.stubEnv("NEXT_PUBLIC_API_MODE", "http");
+      vi.resetModules();
+      const { routes, parseRouteFromPathname } = await import("../routes");
+      const defaultRoute = routes.office("sst" as never, "chittagong" as never);
+      expect(defaultRoute.endsWith("/orders")).toBe(true);
+      const parsed = parseRouteFromPathname("/office/sst/chittagong");
+      expect(parsed.workspace).toBe("office");
+      expect(isRouteAvailableInMode("office", parsed.view, "http")).toBe(true);
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    });
+
     it("allows everything in mock and hybrid mode", () => {
       for (const mode of ["mock", "hybrid"] as const) {
         expect(isRouteAvailableInMode("super-admin", "overview", mode)).toBe(true);
@@ -77,6 +98,8 @@ describe("http-route-availability", () => {
     it("denies unlisted and newly added screens in http mode", () => {
       const denied: [WorkspaceId, string][] = [
         ["office", "files"],
+        ["office", "dashboard"],
+        ["office", "overview"],
         ["office", "financials"],
         ["office", "staffs"],
         ["office-admin", "invoice"],
