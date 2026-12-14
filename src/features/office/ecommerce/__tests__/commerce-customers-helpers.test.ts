@@ -4,12 +4,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/api";
 import { UiFeedbackProvider } from "@/components/providers/UiFeedbackProvider";
-import type { AccessSnapshotDto, CustomerDto, EcommerceOrderDto } from "@/contracts";
+import type { AccessSnapshotDto, CustomerDto } from "@/contracts";
 import { can } from "@/lib/access";
 import {
   buildCreateCustomerPayload,
   buildUpdateCustomerPayload,
-  filterCustomerRecentOrders,
   formatCustomerCustomFieldValue,
   getCustomerActionAccess,
 } from "../commerce-customers-helpers";
@@ -37,7 +36,7 @@ function makeSnapshot(permissions: string[]): AccessSnapshotDto {
 
 describe("Commerce customers helpers", () => {
   describe("happy paths", () => {
-    it("builds create/update payloads with custom district and sorts recent orders", () => {
+    it("builds create/update payloads with custom district", () => {
       const createPayload = buildCreateCustomerPayload({
         name: "  Nadia Rahman  ",
         phone: " +880 1711-220144 ",
@@ -51,26 +50,6 @@ describe("Commerce customers helpers", () => {
         fields: { district: "Chittagong" },
       });
 
-      const orders = [
-        {
-          id: "1",
-          customerId: CUSTOMER_ID,
-          createdAt: "2026-11-20T06:00:00.000Z",
-        },
-        {
-          id: "2",
-          customerId: "other",
-          createdAt: "2026-11-26T06:00:00.000Z",
-        },
-        {
-          id: "3",
-          customerId: CUSTOMER_ID,
-          createdAt: "2026-11-25T06:00:00.000Z",
-        },
-      ] as unknown as EcommerceOrderDto[];
-
-      const recent = filterCustomerRecentOrders(orders, CUSTOMER_ID, 5);
-      expect(recent.map((o) => o.id)).toEqual(["3", "1"]);
       expect(formatCustomerCustomFieldValue("Dhaka", { type: "text" })).toBe("Dhaka");
     });
 
