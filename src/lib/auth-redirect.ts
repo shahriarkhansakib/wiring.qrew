@@ -3,6 +3,9 @@ import type { TenantSlug } from "./slugs";
 
 const SIGN_IN_PATH_RE =
   /^\/(?:sign-in|sign-up|forgot-password|reset-password)(?:\/|$)|^\/t\/[^/]+\/(?:sign-in|forgot-password|reset-password|invitations\/accept)(?:\/|$)/;
+// URL parsers drop tabs and newlines, which turns `/<tab>/host` into `//host`.
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHARS_RE = /[\u0000-\u001f\u007f]/;
 const TENANT_PORTAL_PREFIX_RE = /^\/t\/([^/?#]+)/;
 const INVITATION_SIGN_IN_PATH_RE = /^\/t\/([^/?#]+)\/(?:sign-in|login)\/?$/;
 const DASHBOARD_TENANT_OFFICE_RE = /^\/dashboard\/tenants\/([^/]+)\/offices\/([^/]+)$/;
@@ -59,7 +62,7 @@ export function sanitizeReturnPath(raw: string | null | undefined): string | nul
   if (!raw) return null;
   const trimmed = raw.trim();
   if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return null;
-  if (trimmed.includes("\\") || /[\r\n]/.test(trimmed)) return null;
+  if (trimmed.includes("\\") || CONTROL_CHARS_RE.test(trimmed)) return null;
   const pathname = trimmed.split(/[?#]/, 1)[0] ?? "";
   if (SIGN_IN_PATH_RE.test(pathname)) return null;
   return trimmed;
@@ -114,7 +117,7 @@ export function parseInvitationSignInPath(rawPath: string | null | undefined): s
   if (!rawPath) return null;
   const trimmed = rawPath.trim();
   if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return null;
-  if (trimmed.includes("\\") || /[\r\n]/.test(trimmed)) return null;
+  if (trimmed.includes("\\") || CONTROL_CHARS_RE.test(trimmed)) return null;
   const pathname = trimmed.split(/[?#]/, 1)[0] ?? "";
   const match = INVITATION_SIGN_IN_PATH_RE.exec(pathname);
   if (!match) return null;
