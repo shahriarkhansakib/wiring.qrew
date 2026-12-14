@@ -6,7 +6,7 @@ on:
   pull_request:
     branches: [main]
 
-# The job only reads the repository (public repo: least privilege).
+# The jobs only read the repository (public repo: least privilege).
 permissions:
   contents: read
 
@@ -16,9 +16,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The job id `verify` is the required status check in the `protect-main` ruleset.
-  # Renaming it blocks every pull request until the ruleset is updated too.
-  verify:
+  # `checks` and `build` run in parallel and `verify` waits for both. The job id `verify` is the
+  # required status check in the `protect-main` ruleset: renaming it blocks every pull request
+  # until the ruleset is updated too.
+  checks:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -71,6 +72,53 @@ jobs:
       - name: Run unit tests
         run: pnpm test
 
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          # On a pull request this is the merge commit, so HEAD^1 is the tip of `main` and
+          # `git diff HEAD^1 HEAD` lists what the pull request changes.
+          fetch-depth: 2
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Same rule as AGENTS.md: smoke runs when the change can alter the rendered shell, and
+      # always on pushes to `main`.
+      - name: Decide whether to run smoke
+        id: smoke
+        run: |
+          run=false
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            run=true
+          elif git diff --name-only HEAD^1 HEAD | grep -Eq '^(src/components/shell/|src/styles/|next\.config\.ts$|scripts/smoke-render\.mjs$|\.github/workflows/ci\.yml$)|\.module\.css$'; then
+            run=true
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Smoke render check: $run"
+
+      - name: Restore Next.js build cache
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('src/**', 'public/**', 'next.config.ts') }}
+          restore-keys: |
+            next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            next-${{ runner.os }}-
+
       - name: Build
         run: |
           set -o pipefail
@@ -80,12 +128,30 @@ jobs:
         run: node scripts/check-build-warnings.mjs "${{ runner.temp }}/next-build.log"
 
       - name: Smoke render check
+        if: steps.smoke.outputs.run == 'true'
         run: pnpm test:smoke
 
       - name: Upload smoke screenshots
-        if: always()
+        if: always() && steps.smoke.outputs.run == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: smoke-screenshots
           path: test-results/smoke/
           if-no-files-found: ignore
+
+  verify:
+    needs: [checks, build]
+    # Run even when a job failed or was cancelled, so the required check reports a failure
+    # instead of staying skipped (a skipped required check counts as passing).
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Require every job to pass
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          BUILD: ${{ needs.build.result }}
+        run: |
+          echo "checks: $CHECKS, build: $BUILD"
+          [ "$CHECKS" = "success" ] && [ "$BUILD" = "success" ]

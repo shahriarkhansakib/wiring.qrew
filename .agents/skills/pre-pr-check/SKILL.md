@@ -7,8 +7,10 @@ description: Run the quick CI checks locally with quiet output (CI runs the full
 
 ## 1. Run the quick checks
 
-**The full CI run is the gate:** the `verify` job in `.github/workflows/ci.yml` runs every step,
-including the build, on every pull request. Locally you run only the quick checks below, in the
+**The full CI run is the gate:** the `verify` job in `.github/workflows/ci.yml` waits for the parallel `checks`
+and `build` jobs, which together run every step, including the build, on every pull request
+(the smoke render check only when the diff touches the shell, styles, a CSS Module or
+`next.config.ts`). Locally you run only the quick checks below, in the
 CI's order. If CI changes, follow `ci.yml` and update this list. Run them from the repository
 root, report each result honestly (failures too), stop at the first failure, fix it, and start
 again from that step. Run each check **once, at the end of the task**, and skip a check whose
