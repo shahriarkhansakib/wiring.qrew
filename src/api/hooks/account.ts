@@ -6,10 +6,11 @@ import { api } from "../endpoints";
 import { queryKeys } from "../query-keys";
 
 /** Current authenticated universal user for Account Hub (`GET /api/v1/me`). */
-export function useMe() {
+export function useMe(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.account.me(),
     queryFn: ({ signal }) => api.account.getMe(signal),
+    enabled: options?.enabled ?? true,
   });
 }
 
@@ -22,10 +23,11 @@ export function useAccessSnapshot() {
 }
 
 /** Organizations accessible from the signed-in universal account (`GET /api/v1/tenants`). */
-export function useAccountTenants() {
+export function useAccountTenants(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.account.tenants.list(),
     queryFn: ({ signal }) => api.account.listTenants(signal),
+    enabled: options?.enabled ?? true,
   });
 }
 

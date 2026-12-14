@@ -193,32 +193,6 @@
   gap: var(--space-2);
 }
 
-.topbarAccountSecurityBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  height: var(--control-h-md);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background-color: var(--bg-subtle);
-  color: var(--text-primary);
-  font-size: var(--type-sm-size);
-  font-weight: var(--weight-medium);
-  text-decoration: none;
-  white-space: nowrap;
-  transition:
-    background-color var(--motion-duration-fast) var(--motion-ease-standard),
-    border-color var(--motion-duration-fast) var(--motion-ease-standard),
-    color var(--motion-duration-fast) var(--motion-ease-standard);
-}
-
-.topbarAccountSecurityBtn:hover {
-  background-color: var(--bg-surface-hover);
-  border-color: var(--accent-border);
-  color: var(--text-link);
-}
-
 .topbarThemeToggle,
 .topbarThemeToggle:global(.qrew-ui-btn) {
   background-color: var(--bg-subtle);
@@ -341,16 +315,6 @@
   .topbar {
     padding: 0 var(--space-3);
     height: calc(var(--topbar-height) - var(--space-1));
-  }
-}
-
-@media (max-width: 639px) {
-  .topbarAccountSecurityBtn span {
-    display: none;
-  }
-
-  .topbarAccountSecurityBtn {
-    padding: 0 var(--space-2);
   }
 }
 

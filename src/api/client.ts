@@ -58,6 +58,8 @@ export interface ApiRequest<TSchema extends z.ZodType | null> {
   /** Contract schema for the 2xx body; `null` only for endpoints that answer 204 (no body). */
   schema: TSchema;
   signal?: AbortSignal;
+  /** Skip the global 401 → sign-in redirect when probing an optional session endpoint. */
+  skipUnauthorizedRedirect?: boolean;
 }
 
 type ApiResult<TSchema> = TSchema extends z.ZodType ? z.infer<TSchema> : void;
@@ -172,7 +174,7 @@ async function performFetch<TSchema extends z.ZodType | null>(
       cause,
     });
     if (response.status === 401) {
-      notifyUnauthorized(error);
+      if (!request.skipUnauthorizedRedirect) notifyUnauthorized(error);
     } else if (response.status === 403) {
       notifyForbidden(error, path);
     }
@@ -182,7 +184,7 @@ async function performFetch<TSchema extends z.ZodType | null>(
   if (!response.ok) {
     const error = parseErrorPayload(response.status, payload, allowFlatError);
     if (response.status === 401) {
-      notifyUnauthorized(error);
+      if (!request.skipUnauthorizedRedirect) notifyUnauthorized(error);
     } else if (response.status === 403) {
       notifyForbidden(error, path);
     }

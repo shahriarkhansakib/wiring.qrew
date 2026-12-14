@@ -8,6 +8,7 @@ import {
   DemoAuthPresetListResponseSchema,
   InvitationAcceptResponseDtoSchema,
   InvitationPreviewDtoSchema,
+  TenantAccessContextDtoSchema,
   TenantLoginResponseDtoSchema,
   type AccessContextDto,
   type AccessSnapshotDto,
@@ -22,6 +23,7 @@ import {
   type InvitationPreviewDto,
   type ResendVerificationEmailRequest,
   type SignInRequest,
+  type TenantAccessContextDto,
   type TenantLoginRequest,
   type TenantLoginResponseDto,
   type TenantMemberForgotPasswordRequest,
@@ -146,6 +148,18 @@ export const authApi = {
     return apiFetch(`/t/${encodeURIComponent(tenantSlug)}/me/access`, {
       schema: AccessSnapshotDtoSchema,
       signal,
+    });
+  },
+
+  /** GET /api/v1/t/{tenantSlug}/access-context — tenant-scoped session identity & context. */
+  getTenantAccessContext(
+    tenantSlug: string,
+    signal?: AbortSignal
+  ): Promise<TenantAccessContextDto> {
+    return apiFetch(`/t/${encodeURIComponent(tenantSlug)}/access-context`, {
+      schema: TenantAccessContextDtoSchema,
+      signal,
+      skipUnauthorizedRedirect: true,
     });
   },
 

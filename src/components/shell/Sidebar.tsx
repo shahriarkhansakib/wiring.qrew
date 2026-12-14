@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui";
 import { useAccess } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
-import { useQrewStore } from "@/components/providers/StoreProvider";
+import { defaultOfficeView } from "@/lib/http-route-availability";
 import { routes } from "@/lib/routes";
 import type { SidebarConfig, WorkspaceRuntimeContext } from "@/lib/workspace-config";
 import { filterSidebarConfig } from "./sidebar-authz";
@@ -30,7 +30,7 @@ export function Sidebar({
   onCloseMobile: () => void;
 }) {
   const router = useRouter();
-  const { store } = useQrewStore();
+  const store = ctx.store;
   const { snapshot } = useAccess();
   const { confirmDialog } = useUiFeedback();
   const sidebarRef = useRef<HTMLElement | null>(null);
@@ -173,7 +173,7 @@ export function Sidebar({
     if (ctx.workspace === "office-config") {
       router.push(routes.officeConfig(tenantSlug, targetOffice.slug, ctx.view || "overview"));
     } else if (ctx.workspace === "office") {
-      router.push(routes.office(tenantSlug, targetOffice.slug, ctx.view || "dashboard"));
+      router.push(routes.office(tenantSlug, targetOffice.slug, ctx.view || defaultOfficeView()));
     } else if (ctx.workspace === "office-admin") {
       router.push(routes.officeAdmin(tenantSlug, targetOffice.slug, ctx.view || "overview"));
     }

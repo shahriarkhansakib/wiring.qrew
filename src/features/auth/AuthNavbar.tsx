@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useQrewTheme } from "@/components/providers/QrewThemeProvider";
 import { Button, QrewIcon } from "@/components/ui";
+import { API_MODE } from "@/api/config";
 import { assetPath } from "@/lib/asset-path";
 import { routes } from "@/lib/routes";
 import styles from "./Auth.module.css";
@@ -61,9 +62,11 @@ export function AuthNavbar({ mode }: AuthNavbarProps) {
               Back to Landing
             </Link>
             {mode === "sign-in" ? (
-              <Link href={routes.signUp()} className={styles.navPrimaryLink}>
-                Sign Up
-              </Link>
+              API_MODE === "http" ? null : (
+                <Link href={routes.signUp()} className={styles.navPrimaryLink}>
+                  Sign Up
+                </Link>
+              )
             ) : (
               <Link href={routes.signIn()} className={styles.navSecondaryLink}>
                 Sign In

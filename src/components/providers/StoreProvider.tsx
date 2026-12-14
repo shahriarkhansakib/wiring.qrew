@@ -3,7 +3,9 @@
 import React, { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from "react";
 import { DataStore, type QrewRepository } from "@/lib/data-store";
 import type { PanelUserInfo, WorkspaceId } from "@/lib/types";
-import { DEFAULT_DATA, STORAGE_KEY } from "@/lib/seed-data";
+import { API_MODE } from "@/api/config";
+import { getDefaultStoreData } from "@/lib/store-defaults";
+import { STORAGE_KEY } from "@/lib/seed-data";
 
 const OVERRIDES_KEY = "qrew_panel_user_overrides";
 
@@ -14,7 +16,7 @@ interface StoreSnapshot {
 }
 
 function readOverridesFromStorage(): Record<string, Partial<PanelUserInfo>> {
-  if (typeof window === "undefined") return {};
+  if (typeof window === "undefined" || API_MODE === "http") return {};
   try {
     return JSON.parse(window.localStorage.getItem(OVERRIDES_KEY) || "{}") as Record<
       string,
@@ -26,10 +28,10 @@ function readOverridesFromStorage(): Record<string, Partial<PanelUserInfo>> {
 }
 
 const serverReadonlyRepo: QrewRepository = {
-  loadSync: () => DEFAULT_DATA,
+  loadSync: () => getDefaultStoreData(),
   saveSync: () => {},
-  resetSync: () => DEFAULT_DATA,
-  loadAsync: async () => DEFAULT_DATA,
+  resetSync: () => getDefaultStoreData(),
+  loadAsync: async () => getDefaultStoreData(),
   saveAsync: async () => {},
 };
 
@@ -43,7 +45,7 @@ class StoreController {
   private clientSnapshot: StoreSnapshot;
 
   constructor() {
-    this.serverStore = new DataStore(serverReadonlyRepo, DEFAULT_DATA);
+    this.serverStore = new DataStore(serverReadonlyRepo, getDefaultStoreData());
     this.clientStore = new DataStore();
     this.serverSnapshot = {
       version: 0,

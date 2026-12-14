@@ -298,7 +298,7 @@ export function SignInView() {
                     required
                     enterKeyHint="next"
                     size="lg"
-                    placeholder="rafiqul.islam@meridian.com"
+                    placeholder={API_MODE === "http" ? "name@company.com" : "rafiqul.islam@meridian.com"}
                     value={email}
                     disabled={signInMutation.isPending}
                     onChange={(e) => {
