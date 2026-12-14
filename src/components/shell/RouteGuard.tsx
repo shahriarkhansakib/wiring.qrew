@@ -62,7 +62,7 @@ export function RouteGuard({
   children,
 }: RouteGuardProps) {
   const router = useRouter();
-  const { snapshot, isLoading } = useAccess();
+  const { snapshot, isLoading, signInTenantSlug } = useAccess();
 
   const currentPath =
     typeof window !== "undefined" ? `${window.location.pathname}${window.location.search}` : "";
@@ -75,9 +75,9 @@ export function RouteGuard({
 
   useEffect(() => {
     if (needsSignInRedirect) {
-      router.replace(resolveSignInUrlForPath(currentPath));
+      router.replace(resolveSignInUrlForPath(currentPath, { tenantMemberSlug: signInTenantSlug }));
     }
-  }, [needsSignInRedirect, currentPath, router]);
+  }, [needsSignInRedirect, currentPath, router, signInTenantSlug]);
 
   if ((isLoading && !snapshot) || needsSignInRedirect) {
     return <RouteSuspenseFallback />;

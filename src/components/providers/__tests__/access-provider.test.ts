@@ -3,11 +3,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api, queryKeys, setOnForbidden, setOnUnauthorized } from "@/api";
+import { ApiError, api, queryKeys, setOnForbidden, setOnUnauthorized } from "@/api";
 import { type AccessSnapshotDto } from "@/contracts";
 import { SEED_IDS } from "@/lib/seed-ids";
 import { server } from "@/mocks/node";
 import { setupMockApi, TEST_API_BASE_URL } from "@/mocks/__tests__/helpers";
+import { resolveAccessSnapshotSource } from "../access-source";
 import {
   AccessProvider,
   bindAccessRefreshOnForbidden,
@@ -17,7 +18,10 @@ import {
   useCan,
 } from "../AccessProvider";
 
+let mockPathname = "/platform/tenants";
+
 vi.mock("next/navigation", () => ({
+  usePathname: () => mockPathname,
   useRouter: () => ({
     replace: vi.fn(),
     push: vi.fn(),
@@ -27,6 +31,7 @@ vi.mock("next/navigation", () => ({
 setupMockApi();
 
 afterEach(() => {
+  mockPathname = "/platform/tenants";
   setOnForbidden(null);
   setOnUnauthorized(null);
 });
@@ -136,18 +141,124 @@ describe("AccessProvider", () => {
       expect(queryClient.getQueryState(queryKeys.account.access())?.isInvalidated).toBe(true);
       unbind();
     });
+
+    it("resolves tenant-member snapshot source on office routes and invalidates tenantAccess on 403", async () => {
+      const source = resolveAccessSnapshotSource({
+        apiMode: "http",
+        pathname: "/office/sst/chittagong-store/orders",
+        tenantAccessContext: {
+          isPending: false,
+          error: null,
+          data: {
+            authenticated: true,
+            tenantSlug: "sst",
+            member: { id: SEED_IDS.user.nusrat, email: "nusrat@sst.com", name: "Nusrat" },
+          },
+        },
+      });
+      expect(source).toEqual({ kind: "tenant-member", tenantSlug: "sst" });
+
+      const universalSource = resolveAccessSnapshotSource({
+        apiMode: "http",
+        pathname: "/office/sst/chittagong-store/orders",
+        tenantAccessContext: {
+          isPending: false,
+          error: new ApiError({ status: 401, code: "UNAUTHORIZED", message: "No member cookie" }),
+          data: undefined,
+        },
+      });
+      expect(universalSource).toEqual({ kind: "universal" });
+
+      const queryClient = new QueryClient();
+      queryClient.setQueryData(queryKeys.auth.tenantAccess("sst"), createValidSnapshot());
+      const unbind = bindAccessRefreshOnForbidden(queryClient, () => source);
+
+      server.use(
+        http.get(`${TEST_API_BASE_URL}/platform/tenants`, () =>
+          HttpResponse.json(
+            { error: { code: "FORBIDDEN", message: "No access", requestId: "req_403_m" } },
+            { status: 403 }
+          )
+        )
+      );
+
+      await expect(api.platform.tenants.list()).rejects.toMatchObject({
+        status: 403,
+      });
+
+      expect(queryClient.getQueryState(queryKeys.auth.tenantAccess("sst"))?.isInvalidated).toBe(true);
+      unbind();
+    });
   });
 
   describe("edge cases", () => {
-    it("does not invalidate /me/access when /me/access itself returns 403", async () => {
+    it("separates query keys per tenant slug, keeps mock mode universal, and returns none on 404", () => {
+      expect(queryKeys.auth.tenantAccess("sst")).not.toEqual(queryKeys.auth.tenantAccess("apex"));
+      expect(queryKeys.auth.tenantAccess("sst")).not.toEqual(queryKeys.account.access());
+
+      expect(
+        resolveAccessSnapshotSource({
+          apiMode: "mock",
+          pathname: "/office/sst/chittagong-store/orders",
+        })
+      ).toEqual({ kind: "universal" });
+
+      expect(
+        resolveAccessSnapshotSource({
+          apiMode: "http",
+          pathname: "/office/sst/chittagong-store/orders",
+          tenantAccessContext: { isPending: true, error: null, data: undefined },
+        })
+      ).toEqual({ kind: "pending", tenantSlug: "sst" });
+
+      expect(
+        resolveAccessSnapshotSource({
+          apiMode: "http",
+          pathname: "/office/unknown-shop/chittagong-store/orders",
+          tenantAccessContext: {
+            isPending: false,
+            error: new ApiError({ status: 404, code: "TENANT_NOT_FOUND", message: "Not found" }),
+            data: undefined,
+          },
+        })
+      ).toEqual({ kind: "none" });
+
+      expect(
+        resolveAccessSnapshotSource({
+          apiMode: "http",
+          pathname: "/office/sst/chittagong-store/orders",
+          tenantAccessContext: {
+            isPending: false,
+            error: new ApiError({
+              status: 403,
+              code: "PLATFORM_ADMIN_CUSTOMER_ACCESS_DENIED",
+              message: "Admin",
+            }),
+            data: undefined,
+          },
+        })
+      ).toEqual({ kind: "universal" });
+    });
+
+    it("does not invalidate /me/access or /t/{slug}/me/access when it returns 403", async () => {
       const queryClient = new QueryClient();
       queryClient.setQueryData(queryKeys.account.access(), createValidSnapshot());
-      const unbind = bindAccessRefreshOnForbidden(queryClient);
+      queryClient.setQueryData(queryKeys.auth.tenantAccess("sst"), createValidSnapshot());
+      const unbind = bindAccessRefreshOnForbidden(queryClient, () => ({
+        kind: "tenant-member",
+        tenantSlug: "sst",
+      }));
 
       server.use(
         http.get(`${TEST_API_BASE_URL}/me/access`, () =>
           HttpResponse.json(
             { error: { code: "FORBIDDEN", message: "Forbidden", requestId: "req_403_self" } },
+            { status: 403 }
+          )
+        ),
+        http.get(`${TEST_API_BASE_URL}/t/sst/me/access`, () =>
+          HttpResponse.json(
+            { error: { code: "FORBIDDEN", message: "Forbidden", requestId: "req_403_t_self" } },
             { status: 403 }
           )
         )
@@ -157,8 +268,15 @@ describe("AccessProvider", () => {
         status: 403,
         code: "FORBIDDEN",
       });
+      await expect(api.auth.getTenantAccessSnapshot("sst")).rejects.toMatchObject({
+        status: 403,
+        code: "FORBIDDEN",
+      });
 
       expect(queryClient.getQueryState(queryKeys.account.access())?.isInvalidated).toBe(false);
+      expect(queryClient.getQueryState(queryKeys.auth.tenantAccess("sst"))?.isInvalidated).toBe(
+        false
+      );
       unbind();
     });
 
@@ -226,6 +344,51 @@ describe("AccessProvider", () => {
       expect(loadingHtml).toContain("loading=true;allowed=false;reason=loading");
       expect(loadingHtml).toContain("blocked");
       expect(loadingHtml).not.toContain("visible");
+    });
+
+    it("ignores 401 from non-active snapshot source and redirects expired member session to /t/{slug}/sign-in", async () => {
+      const navigated: string[] = [];
+      let activeSource: ReturnType<typeof resolveAccessSnapshotSource> = {
+        kind: "tenant-member",
+        tenantSlug: "sst",
+      };
+      const unbind = bindRedirectOnUnauthorized(
+        () => "/office/sst/chittagong-store/orders",
+        (url) => navigated.push(url),
+        () => activeSource
+      );
+
+      server.use(
+        http.get(`${TEST_API_BASE_URL}/me/access`, () =>
+          HttpResponse.json(
+            { error: { code: "UNAUTHORIZED", message: "Universal 401", requestId: "req_u_401" } },
+            { status: 401 }
+          )
+        ),
+        http.get(`${TEST_API_BASE_URL}/t/:tenantSlug/me/access`, () =>
+          HttpResponse.json(
+            { error: { code: "UNAUTHORIZED", message: "Member 401", requestId: "req_m_401" } },
+            { status: 401 }
+          )
+        )
+      );
+
+      // Member session active: universal /me/access 401 must not redirect.
+      await expect(api.account.getAccessSnapshot()).rejects.toMatchObject({ status: 401 });
+      expect(navigated).toEqual([]);
+
+      // Member session expired: /t/sst/me/access 401 redirects to /t/sst/sign-in?next=...
+      await expect(api.auth.getTenantAccessSnapshot("sst")).rejects.toMatchObject({ status: 401 });
+      expect(navigated).toEqual([
+        "/t/sst/sign-in?next=%2Foffice%2Fsst%2Fchittagong-store%2Forders",
+      ]);
+
+      // Universal session active: /t/sst/me/access 401 must not redirect.
+      activeSource = { kind: "universal" };
+      await expect(api.auth.getTenantAccessSnapshot("sst")).rejects.toMatchObject({ status: 401 });
+      expect(navigated).toHaveLength(1);
+
+      unbind();
     });
   });
 });
