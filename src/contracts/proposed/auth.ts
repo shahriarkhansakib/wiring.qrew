@@ -4,7 +4,6 @@
 // tenant member auth, staff invitation acceptance, and mock-mode demo presets.
 // Listed in src/contracts/AGENTS.md.
 import { z } from "zod";
-import { AuthenticatedUserDtoSchema } from "../qrew1/auth";
 
 export const SIGN_IN_PASSWORD_MIN_LENGTH = 1;
 export const INVITATION_PASSWORD_MIN_LENGTH = 8;
@@ -56,15 +55,6 @@ export const ResendVerificationEmailRequestSchema = z
 
 export type ResendVerificationEmailRequest = z.infer<typeof ResendVerificationEmailRequestSchema>;
 
-/** `GET /api/v1/access-context` response for universal post-sign-in routing. */
-export const AccessContextDtoSchema = z.object({
-  defaultRedirectPath: z.string().min(1),
-  user: AuthenticatedUserDtoSchema.optional(),
-  mfaRequired: z.boolean().optional(),
-});
-
-export type AccessContextDto = z.infer<typeof AccessContextDtoSchema>;
-
 /** Path params for `/api/v1/t/{tenantSlug}/...` auth endpoints. */
 export const TenantAuthSlugParamsSchema = z.object({
   tenantSlug: z.string().min(1),
@@ -72,59 +62,12 @@ export const TenantAuthSlugParamsSchema = z.object({
 
 export type TenantAuthSlugParams = z.infer<typeof TenantAuthSlugParamsSchema>;
 
-/** `POST /api/v1/t/{tenantSlug}/auth/login` request body. */
-export const TenantLoginRequestSchema = SignInRequestSchema;
-
-export type TenantLoginRequest = z.infer<typeof TenantLoginRequestSchema>;
-
 /** Query params for `GET /api/v1/t/{tenantSlug}/invitations/preview`. */
 export const InvitationPreviewQuerySchema = z.object({
   token: z.string().min(1),
 });
 
 export type InvitationPreviewQuery = z.infer<typeof InvitationPreviewQuerySchema>;
-
-/** `GET /api/v1/t/{tenantSlug}/invitations/preview` response body. */
-export const InvitationPreviewDtoSchema = z.object({
-  valid: z.boolean(),
-  tenantSlug: z.string().min(1),
-  tenantName: z.string().min(1),
-  email: z.string().email(),
-  roleName: z.string().min(1),
-  officeName: z.string().nullable().optional(),
-  expiresAt: z.string().min(1),
-  invitedByName: z.string().nullable().optional(),
-});
-
-export type InvitationPreviewDto = z.infer<typeof InvitationPreviewDtoSchema>;
-
-/** `POST /api/v1/t/{tenantSlug}/invitations/accept` request body. */
-export const InvitationAcceptRequestSchema = z
-  .object({
-    token: z.string().min(1, "Invitation token is required."),
-    name: z
-      .string()
-      .trim()
-      .min(AUTH_NAME_MIN_LENGTH, "Please enter your full name (at least 2 characters).")
-      .max(AUTH_NAME_MAX_LENGTH),
-    password: z
-      .string()
-      .min(INVITATION_PASSWORD_MIN_LENGTH, "Password must be at least 8 characters.")
-      .max(AUTH_PASSWORD_MAX_LENGTH),
-  })
-  .strict();
-
-export type InvitationAcceptRequest = z.infer<typeof InvitationAcceptRequestSchema>;
-
-/** `POST /api/v1/t/{tenantSlug}/invitations/accept` response body. */
-export const InvitationAcceptResponseDtoSchema = z.object({
-  accepted: z.literal(true),
-  tenantSlug: z.string().min(1),
-  email: z.string().email(),
-  signInPath: z.string().min(1),
-});
-
-export type InvitationAcceptResponseDto = z.infer<typeof InvitationAcceptResponseDtoSchema>;
 
 /** Mock-only demo credential preset returned by `GET /api/v1/auth/demo-presets`. */
 export const DemoAuthPresetDtoSchema = z.object({

@@ -2,18 +2,20 @@ import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 import { api, ApiError } from "@/api";
 import {
+  AcceptInvitationResponseDtoSchema,
   AccessContextDtoSchema,
   AccessSnapshotDtoSchema,
   AUTH_ERROR_CODES,
   DemoAuthPresetListResponseSchema,
-  InvitationAcceptResponseDtoSchema,
   InvitationPreviewDtoSchema,
   TenantPortalAccessContextDtoSchema,
 } from "@/contracts";
 import {
+  MOCK_ACCEPTED_INVITATION_TOKEN,
   MOCK_EXPIRED_INVITATION_TOKEN,
+  MOCK_REVOKED_INVITATION_TOKEN,
   MOCK_VALID_INVITATION_TOKEN,
-} from "../handlers/auth";
+} from "../handlers/auth-helpers";
 import { setMockControls } from "../inject";
 import { server } from "../node";
 import { rawRequest, setupMockApi } from "./helpers";
@@ -51,22 +53,22 @@ describe("Auth contracts (Better Auth, access-context, tenant auth, invitations)
       const preview = InvitationPreviewDtoSchema.parse(
         await api.auth.previewInvitation("sst", MOCK_VALID_INVITATION_TOKEN),
       );
-      expect(preview.valid).toBe(true);
+      expect(preview.status).toBe("pending");
       expect(preview.tenantSlug).toBe("sst");
 
-      const accepted = InvitationAcceptResponseDtoSchema.parse(
+      const accepted = AcceptInvitationResponseDtoSchema.parse(
         await api.auth.acceptInvitation("sst", {
           token: MOCK_VALID_INVITATION_TOKEN,
           name: "Farhana Akter",
           password: "StaffPassword#2026",
         }),
       );
-      expect(accepted.accepted).toBe(true);
-      expect(accepted.signInPath).toBe("/t/sst/sign-in");
+      expect(accepted.accountType).toBe("tenant_local");
+      expect(accepted.defaultRedirectPath).toBe("/t/sst/sign-in");
 
       const login = TenantPortalAccessContextDtoSchema.parse(
         await api.auth.tenantSignIn("sst", {
-          email: accepted.email,
+          email: preview.email,
           password: "StaffPassword#2026",
         }),
       );
@@ -75,7 +77,7 @@ describe("Auth contracts (Better Auth, access-context, tenant auth, invitations)
       expect(login.defaultRedirectPath).toContain("/office/sst/");
 
       const access = AccessSnapshotDtoSchema.parse(await api.auth.getTenantAccessSnapshot("sst"));
-      expect(access.subject.email).toBe(accepted.email);
+      expect(access.subject.email).toBe(preview.email);
 
       await expect(api.auth.tenantSignOut("sst")).resolves.toBeUndefined();
     });
@@ -134,13 +136,21 @@ describe("Auth contracts (Better Auth, access-context, tenant auth, invitations)
       expect((err as ApiError).code).toBe(AUTH_ERROR_CODES.emailNotVerified);
     });
 
-    it("returns 410 for expired invitation and 404 for unknown invitation or tenant", async () => {
-      const expired = await api.auth
-        .previewInvitation("sst", MOCK_EXPIRED_INVITATION_TOKEN)
-        .catch((e: unknown) => e);
-      expect(expired).toBeInstanceOf(ApiError);
-      expect((expired as ApiError).status).toBe(410);
-      expect((expired as ApiError).code).toBe(AUTH_ERROR_CODES.invitationExpired);
+    it("returns expired/accepted/revoked status on preview and 404 for unknown invitation", async () => {
+      const expired = InvitationPreviewDtoSchema.parse(
+        await api.auth.previewInvitation("sst", MOCK_EXPIRED_INVITATION_TOKEN),
+      );
+      expect(expired.status).toBe("expired");
+
+      const accepted = InvitationPreviewDtoSchema.parse(
+        await api.auth.previewInvitation("sst", MOCK_ACCEPTED_INVITATION_TOKEN),
+      );
+      expect(accepted.status).toBe("accepted");
+
+      const revoked = InvitationPreviewDtoSchema.parse(
+        await api.auth.previewInvitation("sst", MOCK_REVOKED_INVITATION_TOKEN),
+      );
+      expect(revoked.status).toBe("revoked");
 
       const invalid = await api.auth
         .previewInvitation("sst", "unknown-token")

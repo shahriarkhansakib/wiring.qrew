@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { TenantPortalAccessContextDto } from "@/contracts";
 import type { DataStore } from "@/lib/data-store";
 import { routes } from "@/lib/routes";
 import { MOCK_DEMO_AUTH_ACCOUNTS } from "../demo-credentials";
@@ -13,6 +14,49 @@ const storeAcceptedInvites = new WeakMap<DataStore, Map<string, { name: string; 
 export const UNVERIFIED_DEMO_EMAIL = "unverified@qrew.demo";
 export const MOCK_VALID_INVITATION_TOKEN = "valid-invite-token";
 export const MOCK_EXPIRED_INVITATION_TOKEN = "expired-invite-token";
+export const MOCK_ACCEPTED_INVITATION_TOKEN = "accepted-invite-token";
+export const MOCK_REVOKED_INVITATION_TOKEN = "revoked-invite-token";
+
+const MOCK_PORTAL_ROLE_ID = "01900000-0000-7000-8000-000000000101";
+
+export function buildTenantPortalAccessContext(params: {
+  tenant: { id: string; name: string; slug: string; status: string; createdAt?: string };
+  user: { id: string; email: string; name: string };
+  defaultOfficeId: string | null;
+  defaultRedirectPath: string;
+  actorKind: TenantPortalAccessContextDto["actorKind"];
+}): TenantPortalAccessContextDto {
+  const { tenant, user, defaultOfficeId, defaultRedirectPath, actorKind } = params;
+  const isUniversal = actorKind === "universal_user";
+  return {
+    actorKind,
+    canReturnToUniversalHub: isUniversal,
+    tenant: {
+      id: tenant.id,
+      name: tenant.name,
+      slug: tenant.slug,
+      status: tenant.status.toLowerCase() === "suspended" ? "suspended" : "active",
+      createdAt: tenant.createdAt || new Date().toISOString(),
+      roleKey: "office_staff",
+      membershipStatus: "active",
+    },
+    membership: {
+      id: user.id,
+      userId: isUniversal ? user.id : null,
+      email: user.email,
+      name: user.name,
+      accountType: isUniversal ? "universal" : "tenant_local",
+      roleId: MOCK_PORTAL_ROLE_ID,
+      roleKey: "office_staff",
+      roleName: "Office Staff",
+      customRoles: [],
+      permissions: [],
+    },
+    entryScope: defaultOfficeId ? "office" : "tenant",
+    defaultOfficeId,
+    defaultRedirectPath,
+  };
+}
 
 export function getCredentialsMap(db: DataStore): Map<string, string> {
   let map = storeCredentials.get(db);

@@ -5,15 +5,16 @@ Migrated to `@/api` hooks (`useDemoAuthPresets`, `useSignIn`, `useSignOut`, `use
 
 - **Contracts:**
   - `src/contracts/qrew1/auth.ts`: `AuthenticatedUserDtoSchema`, `SessionResponseDtoSchema`
-  - `src/contracts/qrew1/tenancy.ts`: `TenantMemberForgotPasswordRequestSchema`, `TenantMemberResetPasswordRequestSchema`
-  - `src/contracts/proposed/auth.ts`: `SignInRequestSchema`, `BetterAuthSignInResponseSchema`, `ResendVerificationEmailRequestSchema`, `AccessContextDtoSchema`, `TenantLoginRequestSchema`, `TenantLoginResponseDtoSchema`, `InvitationPreviewDtoSchema`, `InvitationAcceptRequestSchema`, `InvitationAcceptResponseDtoSchema`, `DemoAuthPresetDtoSchema`, `DemoAuthPresetListResponseSchema`, `AUTH_ERROR_CODES`
+  - `src/contracts/qrew1/platform.ts`: `AccessContextDtoSchema`
+  - `src/contracts/qrew1/tenancy.ts`: `TenantMemberLoginRequestSchema`, `InvitationPreviewDtoSchema`, `AcceptTenantInvitationRequestSchema`, `AcceptInvitationResponseDtoSchema`, `TenantMemberForgotPasswordRequestSchema`, `TenantMemberResetPasswordRequestSchema`, `TenantPortalAccessContextDtoSchema`
+  - `src/contracts/proposed/auth.ts`: `SignInRequestSchema`, `BetterAuthSignInResponseSchema`, `ResendVerificationEmailRequestSchema`, `DemoAuthPresetDtoSchema`, `DemoAuthPresetListResponseSchema`, `AUTH_ERROR_CODES`
 - **Endpoints & Rules:**
   - `POST /api/auth/sign-in/email` → `200 BetterAuthSignInResponse`, followed by `GET /api/v1/access-context` → `200 AccessContextDto` (same-origin via `QREW_BACKEND_ORIGIN` rewrite in `http` mode). Unverified emails return `403 EMAIL_NOT_VERIFIED` and surface a resend verification action (`POST /api/auth/send-verification-email` with `callbackURL` `/sign-in?verified=1`). At launch, no verification email is sent (onboarding CLI provisions owners with `emailVerified: true`, staff use tenant-local accounts via invitation acceptance, and self sign-up is disabled).
   - `POST /api/auth/request-password-reset` → `200` (neutral response; `redirectTo` points to `/reset-password`); `POST /api/auth/reset-password` → `200` (updates password for the token's account and clears query cache; leaves any unrelated browser session untouched until next sign-in).
   - `POST /api/auth/sign-out` → `204` (universal sign-out).
   - `POST /api/v1/t/{tenantSlug}/auth/login` → `200 TenantLoginResponseDto`, `POST /api/v1/t/{tenantSlug}/auth/logout` → `204`, `GET /api/v1/t/{tenantSlug}/me/access` → `200 AccessSnapshotDto`.
   - `POST /api/v1/t/{tenantSlug}/auth/forgot-password` → `200 { accepted: true, message }` (neutral anti-enumeration response); `POST /api/v1/t/{tenantSlug}/auth/reset-password` → `200 { reset: true }` (clears query cache; Qrew revokes member sessions and clears the member session cookie).
-  - `GET /api/v1/t/{tenantSlug}/invitations/preview?token=` → `200 InvitationPreviewDto` (`404 INVITATION_INVALID`, `410 INVITATION_EXPIRED`); `POST /api/v1/t/{tenantSlug}/invitations/accept` → `200 InvitationAcceptResponseDto`.
+  - `GET /api/v1/t/{tenantSlug}/invitations/preview?token=` → `200 InvitationPreviewDto` (renders form for `status: "pending"`, clear status alerts for `accepted`/`expired`/`revoked`, and `"This invitation link is not valid."` on 404); `POST /api/v1/t/{tenantSlug}/invitations/accept` → `200 AcceptInvitationResponseDto` (redirects via `defaultRedirectPath`).
   - `GET /api/v1/auth/demo-presets` → `200 DemoAuthPresetDto[]` (mock mode only). `SignInView` hides the Demo Credentials section when `API_MODE !== "mock"`.
 
 ## What

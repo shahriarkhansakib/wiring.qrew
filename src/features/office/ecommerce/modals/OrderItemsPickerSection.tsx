@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Button, Input, QrewIcon, Stack } from "@/components/ui";
-import { formatMoney } from "@/lib/money";
+import { formatMoneyOrNeutral } from "@/lib/money";
 import type { OrderDraftLine } from "../commerce-orders-helpers";
 import { formatVariantOptions } from "../commerce-stock-helpers";
 import styles from "../ecommerce.module.css";
@@ -17,7 +17,7 @@ export interface AvailableOrderVariant {
 }
 
 interface OrderItemsPickerSectionProps {
-  readonly currency: string;
+  readonly currency: string | null;
   readonly variantSearch: string;
   readonly onVariantSearchChange: (value: string) => void;
   readonly availableVariants: readonly AvailableOrderVariant[];
@@ -60,7 +60,7 @@ export function OrderItemsPickerSection({
                   <span className={styles.metaText}>
                     <span className={styles.mono}>{variant.sku}</span>
                     {optionLabel !== "—" ? ` · ${optionLabel}` : ""} ·{" "}
-                    {formatMoney(variant.priceMinor, currency)} · {variant.stockOnHand} avail
+                    {formatMoneyOrNeutral(variant.priceMinor, currency)} · {variant.stockOnHand} avail
                   </span>
                 </Stack>
                 <Button
@@ -87,7 +87,7 @@ export function OrderItemsPickerSection({
                 <strong>{line.productName}</strong>
                 <span className={styles.metaText}>
                   <span className={styles.mono}>{line.sku}</span> ·{" "}
-                  {formatMoney(line.unitPriceMinor, currency)} each · {line.stockOnHand} in stock
+                  {formatMoneyOrNeutral(line.unitPriceMinor, currency)} each · {line.stockOnHand} in stock
                 </span>
               </Stack>
               <Input

@@ -20,7 +20,7 @@ import {
   Textarea,
 } from "@/components/ui";
 import type { OrderDetailDto } from "@/contracts";
-import { formatMoney, parseMajorInput } from "@/lib/money";
+import { formatMoney, formatMoneyOrNeutral, parseMajorInput } from "@/lib/money";
 import { uuidV7 } from "@/lib/uuid-v7";
 import {
   computeOrderEstimate,
@@ -39,7 +39,7 @@ interface CreateCommerceOrderModalProps {
   readonly open: boolean;
   readonly tenantId: string;
   readonly officeId: string;
-  readonly currency: string;
+  readonly currency: string | null;
   readonly onClose: () => void;
   readonly onCreated: (order: OrderDetailDto) => void;
 }
@@ -123,8 +123,8 @@ export function CreateCommerceOrderModal({
     return list;
   }, [productsQuery.data?.items, productDetailMap, variantSearch]);
 
-  const parsedDiscount = parseMajorInput(discountInput || "0", currency);
-  const parsedDeliveryFee = parseMajorInput(deliveryFeeInput || "0", currency);
+  const parsedDiscount = parseMajorInput(discountInput || "0", currency ?? "");
+  const parsedDeliveryFee = parseMajorInput(deliveryFeeInput || "0", currency ?? "");
   const discountMinor = parsedDiscount.ok ? parsedDiscount.minor : 0;
   const deliveryFeeMinor = parsedDeliveryFee.ok ? parsedDeliveryFee.minor : 0;
 
@@ -323,7 +323,7 @@ export function CreateCommerceOrderModal({
 
           <Grid columns={{ base: 1, sm: 2 }} gap="3">
             <Input
-              label={`Discount (${currency})`}
+              label={currency ? `Discount (${currency})` : "Discount"}
               value={discountInput}
               onChange={(e) => setDiscountInput(e.target.value)}
               error={
@@ -333,7 +333,7 @@ export function CreateCommerceOrderModal({
               }
             />
             <Input
-              label={`Delivery fee (${currency})`}
+              label={currency ? `Delivery fee (${currency})` : "Delivery fee"}
               value={deliveryFeeInput}
               onChange={(e) => setDeliveryFeeInput(e.target.value)}
               error={
@@ -368,19 +368,19 @@ export function CreateCommerceOrderModal({
               </span>
               <div className={styles.orderSummaryRow}>
                 <span>Estimated subtotal</span>
-                <span>{formatMoney(estimate.subtotalMinor, currency)}</span>
+                <span>{formatMoneyOrNeutral(estimate.subtotalMinor, currency)}</span>
               </div>
               <div className={styles.orderSummaryRow}>
                 <span>Discount</span>
-                <span>−{formatMoney(discountMinor, currency)}</span>
+                <span>−{formatMoneyOrNeutral(discountMinor, currency)}</span>
               </div>
               <div className={styles.orderSummaryRow}>
                 <span>Delivery fee</span>
-                <span>{formatMoney(deliveryFeeMinor, currency)}</span>
+                <span>{formatMoneyOrNeutral(deliveryFeeMinor, currency)}</span>
               </div>
               <div className={styles.orderSummaryTotal}>
                 <span>Estimated total</span>
-                <span>{formatMoney(estimate.totalMinor, currency)}</span>
+                <span>{formatMoneyOrNeutral(estimate.totalMinor, currency)}</span>
               </div>
             </Stack>
           </div>

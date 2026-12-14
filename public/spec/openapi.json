@@ -121,9 +121,9 @@
         "summary": "Get post-sign-in default redirect path and session context for universal accounts",
         "tags": [
           "auth",
-          "proposed"
+          "qrew1"
         ],
-        "x-qrew-source": "proposed",
+        "x-qrew-source": "qrew1",
         "x-qrew-permission": "authenticated universal session",
         "responses": {
           "200": {
@@ -12066,7 +12066,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SignInRequest"
+                "$ref": "#/components/schemas/TenantMemberLoginRequestInput"
               }
             }
           }
@@ -12334,9 +12334,9 @@
         "summary": "Accept a staff invitation and set member credentials",
         "tags": [
           "auth",
-          "proposed"
+          "qrew1"
         ],
-        "x-qrew-source": "proposed",
+        "x-qrew-source": "qrew1",
         "x-qrew-permission": "public",
         "parameters": [
           {
@@ -12354,7 +12354,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/InvitationAcceptRequest"
+                "$ref": "#/components/schemas/AcceptTenantInvitationRequestInput"
               }
             }
           }
@@ -12365,7 +12365,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/InvitationAcceptResponseDto"
+                  "$ref": "#/components/schemas/AcceptInvitationResponseDto"
                 }
               }
             }
@@ -12432,9 +12432,9 @@
         "summary": "Preview a staff invitation by token before accepting",
         "tags": [
           "auth",
-          "proposed"
+          "qrew1"
         ],
-        "x-qrew-source": "proposed",
+        "x-qrew-source": "qrew1",
         "x-qrew-permission": "public",
         "parameters": [
           {
@@ -20081,12 +20081,164 @@
   },
   "components": {
     "schemas": {
+      "AcceptInvitationResponseDto": {
+        "type": "object",
+        "properties": {
+          "invitationId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "tenantName": {
+            "type": "string"
+          },
+          "tenantSlug": {
+            "type": "string"
+          },
+          "membershipId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "roleKey": {
+            "type": "string"
+          },
+          "officeId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "officeAssignmentId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "accountType": {
+            "type": "string",
+            "enum": [
+              "universal",
+              "tenant_local"
+            ]
+          },
+          "defaultRedirectPath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "invitationId",
+          "tenantId",
+          "tenantName",
+          "tenantSlug",
+          "membershipId",
+          "roleKey",
+          "officeId",
+          "officeAssignmentId",
+          "accountType",
+          "defaultRedirectPath"
+        ],
+        "additionalProperties": false
+      },
+      "AcceptTenantInvitationRequestInput": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 512
+          },
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "token",
+          "name",
+          "password"
+        ]
+      },
       "AccessContextDto": {
         "type": "object",
         "properties": {
-          "defaultRedirectPath": {
+          "principalType": {
             "type": "string",
-            "minLength": 1
+            "enum": [
+              "admin",
+              "user"
+            ]
+          },
+          "platformRoleKey": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "super_admin",
+                  "platform_admin"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requirePlatformMfa": {
+            "type": "boolean"
+          },
+          "mfaRequired": {
+            "type": "boolean"
+          },
+          "entryScope": {
+            "type": "string",
+            "enum": [
+              "platform",
+              "tenant",
+              "office"
+            ]
+          },
+          "defaultTenantId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "defaultOfficeId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "defaultRedirectPath": {
+            "type": "string"
           },
           "user": {
             "type": "object",
@@ -20118,13 +20270,18 @@
               "mfaEnabled"
             ],
             "additionalProperties": false
-          },
-          "mfaRequired": {
-            "type": "boolean"
           }
         },
         "required": [
-          "defaultRedirectPath"
+          "principalType",
+          "platformRoleKey",
+          "requirePlatformMfa",
+          "mfaRequired",
+          "entryScope",
+          "defaultTenantId",
+          "defaultOfficeId",
+          "defaultRedirectPath",
+          "user"
         ],
         "additionalProperties": false
       },
@@ -23128,73 +23285,18 @@
         ],
         "additionalProperties": false
       },
-      "InvitationAcceptRequest": {
-        "type": "object",
-        "properties": {
-          "token": {
-            "type": "string",
-            "minLength": 1
-          },
-          "name": {
-            "type": "string",
-            "minLength": 2,
-            "maxLength": 120
-          },
-          "password": {
-            "type": "string",
-            "minLength": 8,
-            "maxLength": 128
-          }
-        },
-        "required": [
-          "token",
-          "name",
-          "password"
-        ],
-        "additionalProperties": false
-      },
-      "InvitationAcceptResponseDto": {
-        "type": "object",
-        "properties": {
-          "accepted": {
-            "type": "boolean",
-            "const": true
-          },
-          "tenantSlug": {
-            "type": "string",
-            "minLength": 1
-          },
-          "email": {
-            "type": "string",
-            "format": "email",
-            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
-          },
-          "signInPath": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "required": [
-          "accepted",
-          "tenantSlug",
-          "email",
-          "signInPath"
-        ],
-        "additionalProperties": false
-      },
       "InvitationPreviewDto": {
         "type": "object",
         "properties": {
-          "valid": {
-            "type": "boolean"
-          },
-          "tenantSlug": {
+          "tenantId": {
             "type": "string",
-            "minLength": 1
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
           },
           "tenantName": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
+          },
+          "tenantSlug": {
+            "type": "string"
           },
           "email": {
             "type": "string",
@@ -23202,8 +23304,7 @@
             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
           },
           "roleName": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           },
           "officeName": {
             "type": [
@@ -23211,23 +23312,27 @@
               "null"
             ]
           },
-          "expiresAt": {
+          "status": {
             "type": "string",
-            "minLength": 1
-          },
-          "invitedByName": {
-            "type": [
-              "string",
-              "null"
+            "enum": [
+              "pending",
+              "accepted",
+              "revoked",
+              "expired"
             ]
+          },
+          "expiresAt": {
+            "type": "string"
           }
         },
         "required": [
-          "valid",
-          "tenantSlug",
+          "tenantId",
           "tenantName",
+          "tenantSlug",
           "email",
           "roleName",
+          "officeName",
+          "status",
           "expiresAt"
         ],
         "additionalProperties": false
@@ -41165,26 +41270,6 @@
         ],
         "additionalProperties": false
       },
-      "SignInRequest": {
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string",
-            "format": "email",
-            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
-          },
-          "password": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 128
-          }
-        },
-        "required": [
-          "email",
-          "password"
-        ],
-        "additionalProperties": false
-      },
       "StockMovementDto": {
         "type": "object",
         "properties": {
@@ -42216,6 +42301,25 @@
         },
         "required": [
           "email"
+        ]
+      },
+      "TenantMemberLoginRequestInput": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "email",
+          "password"
         ]
       },
       "TenantMemberResetPasswordRequestInput": {

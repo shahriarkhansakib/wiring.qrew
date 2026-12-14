@@ -1,21 +1,22 @@
 import { z } from "zod";
 import {
   AccessSnapshotDtoSchema,
+  AuditLogDtoSchema,
   SessionResponseDtoSchema,
-  TenantAuditLogListResponseSchema,
   TenantPortalSummaryDtoSchema,
   TenantWithRoleDtoSchema,
   type AccessSnapshotDto,
+  type AuditLogDto,
   type AuditLogQuery,
   type CreateTenantRequest,
   type SessionResponseDto,
-  type TenantAuditLogListResponse,
   type TenantPortalSummaryDto,
   type TenantWithRoleDto,
 } from "@/contracts";
 import { apiFetch } from "../client";
 
 const TenantWithRoleListSchema = z.array(TenantWithRoleDtoSchema);
+const TenantAuditLogListSchema = z.array(AuditLogDtoSchema);
 
 /** Account Hub & tenant portal slug resolution (`/api/v1/me`, `/tenants`, `/t/{slug}`). */
 export const accountApi = {
@@ -56,14 +57,14 @@ export const accountApi = {
     tenantId: string,
     query: Partial<AuditLogQuery> = {},
     signal?: AbortSignal,
-  ): Promise<TenantAuditLogListResponse> {
+  ): Promise<AuditLogDto[]> {
     return apiFetch(`/tenants/${encodeURIComponent(tenantId)}/audit-logs`, {
       query: {
         limit: query.limit,
         action: query.action,
         scopeType: query.scopeType,
       },
-      schema: TenantAuditLogListResponseSchema,
+      schema: TenantAuditLogListSchema,
       signal,
     });
   },

@@ -21,8 +21,10 @@ commands.)
    and the approved plan.
 2. Read the root `AGENTS.md`, `.agents/rules/ui-design-standards.md` when the diff touches UI, and
    the nearest `AGENTS.md` of every folder the diff touches (`src/theme/AGENTS.md` for theme work).
-3. Go through `.agents/skills/task/review-checklist.md` section by section. Open the changed files
-   for context; do not review code the diff does not touch unless the change breaks it.
+3. Go through `.agents/skills/task/review-checklist.md` section by section (including the
+   **blocker** check that screens in `HTTP_ALLOWED_VIEWS` only call Qrew-verified endpoints with
+   schemas from `src/contracts/qrew1/`). Open the changed files for context; do not review code
+   the diff does not touch unless the change breaks it.
 
 **Scope:** review hand-written code and tests. Skip `pnpm-lock.yaml`, the generated agent files
 (`CLAUDE.md`, `.claude/rules/`, `.claude/skills/`, the manifest) and the baseline/suppression

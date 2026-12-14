@@ -1,6 +1,6 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/tenancy.ts
-// Commit: 9291d7a030e844e6d5a9195fce8e9449878f1949
+// Commit: cf144254de0f2ca1c6241ceb1c44fbd4d5944809
 // Subset: only the exports listed below, each copied verbatim. The one change from the
 // source: relative imports drop the `.js` suffix (`./common.js` -> `./common`).
 //   - SlugSchema
@@ -21,6 +21,11 @@
 //   - CreateInvitationRequestSchema / CreateInvitationRequest
 //   - TenantInvitationDtoSchema / TenantInvitationDto
 //   - TenantPortalSummaryDtoSchema / TenantPortalSummaryDto
+//   - InvitationPreviewDtoSchema / InvitationPreviewDto
+//   - AcceptTenantInvitationRequestSchema / AcceptTenantInvitationRequest
+//   - AcceptInvitationRequestSchema / AcceptInvitationRequest
+//   - AcceptInvitationResponseDtoSchema / AcceptInvitationResponseDto
+//   - TenantMemberLoginRequestSchema / TenantMemberLoginRequest
 //   - OfficeAssignmentDtoSchema / OfficeAssignmentDto
 //   - TenantMemberDtoSchema / TenantMemberDto
 //   - UpdateMemberRoleRequestSchema / UpdateMemberRoleRequest
@@ -193,6 +198,55 @@ export const TenantPortalSummaryDtoSchema = z.object({
 });
 
 export type TenantPortalSummaryDto = z.infer<typeof TenantPortalSummaryDtoSchema>;
+
+export const InvitationPreviewDtoSchema = z.object({
+  tenantId: UuidV7Schema,
+  tenantName: z.string(),
+  tenantSlug: z.string(),
+  email: z.string().email(),
+  roleName: z.string(),
+  officeName: z.string().nullable(),
+  status: InvitationStatusSchema,
+  expiresAt: z.string(),
+});
+
+export type InvitationPreviewDto = z.infer<typeof InvitationPreviewDtoSchema>;
+
+export const AcceptTenantInvitationRequestSchema = z.object({
+  token: z.string().trim().min(16).max(512),
+  name: z.string().trim().min(2).max(120),
+  password: z.string().min(8).max(128),
+});
+
+export type AcceptTenantInvitationRequest = z.infer<typeof AcceptTenantInvitationRequestSchema>;
+
+export const AcceptInvitationRequestSchema = z.object({
+  token: z.string().trim().min(16).max(512),
+});
+
+export type AcceptInvitationRequest = z.infer<typeof AcceptInvitationRequestSchema>;
+
+export const AcceptInvitationResponseDtoSchema = z.object({
+  invitationId: UuidV7Schema,
+  tenantId: UuidV7Schema,
+  tenantName: z.string(),
+  tenantSlug: z.string(),
+  membershipId: UuidV7Schema,
+  roleKey: z.string(),
+  officeId: UuidV7Schema.nullable(),
+  officeAssignmentId: UuidV7Schema.nullable(),
+  accountType: TenantAccountTypeSchema,
+  defaultRedirectPath: z.string(),
+});
+
+export type AcceptInvitationResponseDto = z.infer<typeof AcceptInvitationResponseDtoSchema>;
+
+export const TenantMemberLoginRequestSchema = z.object({
+  email: z.string().trim().email(),
+  password: z.string().min(1).max(128),
+});
+
+export type TenantMemberLoginRequest = z.infer<typeof TenantMemberLoginRequestSchema>;
 
 export const OfficeAssignmentDtoSchema = z.object({
   id: UuidV7Schema,
