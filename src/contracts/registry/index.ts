@@ -30,8 +30,8 @@ import { MEMBER_ENDPOINTS, PROFILE_ENDPOINTS } from "./profile-member";
 import {
   TENANT_ROLES_ENDPOINTS,
   TENANT_SETTINGS_ENDPOINTS,
-  TENANT_WORKSPACE_ENDPOINTS,
 } from "./tenant";
+import { TENANT_WORKSPACE_ENDPOINTS } from "./tenant-workspace";
 import type { EndpointDefinition } from "./types";
 import { WORKFLOWS_ENDPOINTS } from "./workflows";
 

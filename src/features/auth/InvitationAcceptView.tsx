@@ -19,7 +19,11 @@ import {
   Stack,
 } from "@/components/ui";
 import { routes } from "@/lib/routes";
-import { extractAuthApiErrors, validateInvitationAcceptField } from "./auth-helpers";
+import {
+  extractAuthApiErrors,
+  resolvePostInvitationAcceptDestination,
+  validateInvitationAcceptField,
+} from "./auth-helpers";
 import styles from "./Auth.module.css";
 import { AuthNavbar } from "./AuthNavbar";
 
@@ -40,6 +44,7 @@ export function InvitationAcceptView({ tenantSlug }: InvitationAcceptViewProps) 
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [isRedirecting, setIsRedirecting] = useState(false);
   const [blurErrors, setBlurErrors] = useState<Record<string, string | undefined>>({});
 
   useEffect(() => {
@@ -52,19 +57,27 @@ export function InvitationAcceptView({ tenantSlug }: InvitationAcceptViewProps) 
   const apiErrors = extractAuthApiErrors(acceptMutation.error);
   const nameError = apiErrors.fieldErrors.name ?? blurErrors.name;
   const passwordError = apiErrors.fieldErrors.password ?? blurErrors.password;
+  const isSubmitting = acceptMutation.isPending || isRedirecting;
 
   const submitAcceptance = async () => {
     setBlurErrors({});
+    setIsRedirecting(true);
     try {
       const result = await acceptMutation.mutateAsync({
         token,
         name: name.trim(),
         password,
       });
+      const destination = await resolvePostInvitationAcceptDestination(
+        result.signInPath,
+        tenantSlug,
+      );
       showToast("Invitation accepted. You can now sign in.", "success");
-      router.push(result.signInPath || routes.tenantSignIn(tenantSlug));
+      router.push(destination);
     } catch {
       // Mutation error is surfaced inline via Alert / Input error props.
+    } finally {
+      setIsRedirecting(false);
     }
   };
 
@@ -151,7 +164,7 @@ export function InvitationAcceptView({ tenantSlug }: InvitationAcceptViewProps) 
                         size="lg"
                         placeholder="Your full name"
                         value={name}
-                        disabled={acceptMutation.isPending}
+                        disabled={isSubmitting}
                         onChange={(e) => {
                           setName(e.target.value);
                           setBlurErrors((prev) => ({ ...prev, name: undefined }));
@@ -178,7 +191,7 @@ export function InvitationAcceptView({ tenantSlug }: InvitationAcceptViewProps) 
                         size="lg"
                         placeholder="Choose a strong password"
                         value={password}
-                        disabled={acceptMutation.isPending}
+                        disabled={isSubmitting}
                         rightSlot={
                           <Button
                             variant="ghost"
@@ -210,7 +223,7 @@ export function InvitationAcceptView({ tenantSlug }: InvitationAcceptViewProps) 
                         variant="primary"
                         size="lg"
                         className={styles.submitBtn}
-                        loading={acceptMutation.isPending}
+                        loading={isSubmitting}
                         rightIcon={<QrewIcon name="arrowRight" size={15} />}
                       >
                         Accept Invitation

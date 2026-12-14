@@ -1,12 +1,14 @@
 import { z } from "zod";
 import {
   MembershipStatusSchema,
+  OfficeAssignmentDtoSchema,
   OfficeDtoSchema,
   TenantInvitationDtoSchema,
   TenantMemberDtoSchema,
   UuidV7Schema,
   type CreateInvitationRequest,
   type CreateOfficeRequest,
+  type OfficeAssignmentDto,
   type OfficeDto,
   type TenantInvitationDto,
   type TenantMemberDto,
@@ -15,6 +17,7 @@ import {
 } from "@/contracts";
 import { apiFetch } from "../client";
 
+const OfficeAssignmentListSchema = z.array(OfficeAssignmentDtoSchema);
 const OfficeListSchema = z.array(OfficeDtoSchema);
 const TenantMemberListSchema = z.array(TenantMemberDtoSchema);
 const TenantInvitationListSchema = z.array(TenantInvitationDtoSchema);
@@ -36,6 +39,13 @@ export const tenantWorkspaceApi = {
   listOffices(tenantId: string, signal?: AbortSignal): Promise<OfficeDto[]> {
     return apiFetch(`/tenants/${encodeURIComponent(tenantId)}/offices`, {
       schema: OfficeListSchema,
+      signal,
+    });
+  },
+
+  listMyOffices(tenantId: string, signal?: AbortSignal): Promise<OfficeAssignmentDto[]> {
+    return apiFetch(`/tenants/${encodeURIComponent(tenantId)}/my-offices`, {
+      schema: OfficeAssignmentListSchema,
       signal,
     });
   },

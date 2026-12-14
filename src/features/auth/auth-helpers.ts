@@ -1,4 +1,4 @@
-import { isApiError } from "@/api";
+import { api, isApiError } from "@/api";
 import type { WorkspaceSwitcherItem } from "@/components/shell/WorkspaceSwitcherPills";
 import {
   AUTH_ERROR_CODES,
@@ -7,7 +7,15 @@ import {
   TenantMemberForgotPasswordRequestSchema,
   type DemoAuthPresetDto,
 } from "@/contracts";
-import { mapDefaultRedirectPath, sanitizeReturnPath } from "@/lib/auth-redirect";
+import {
+  parseDefaultRedirectPath,
+  parseInvitationSignInPath,
+  resolveSessionHome,
+  sanitizeReturnPath,
+  type RedirectFallbackOptions,
+} from "@/lib/auth-redirect";
+import { routes } from "@/lib/routes";
+import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 
 const INVALID_RESET_TOKEN_CODES = new Set([
   "INVALID_TOKEN",
@@ -113,12 +121,95 @@ export function validatePasswordConfirmation(
   return undefined;
 }
 
-/** Resolves the post-sign-in destination: safe `?next=` wins, else mapped `defaultRedirectPath`. */
-export function resolvePostSignInDestination(
+export interface RedirectSlugLookup {
+  listTenants: () => Promise<readonly { id: string; slug: string }[]>;
+  getTenantBySlug: (tenantSlug: string) => Promise<{ id: string; slug: string }>;
+  listTenantOffices: (tenantId: string) => Promise<readonly { id: string; slug: string }[]>;
+  listMyOffices: (tenantId: string) => Promise<readonly { officeId: string; officeSlug: string }[]>;
+}
+
+const defaultRedirectSlugLookup: RedirectSlugLookup = {
+  listTenants: () => api.account.listTenants(),
+  getTenantBySlug: (tenantSlug) => api.account.getPortalSummary(tenantSlug),
+  listTenantOffices: (tenantId) => api.tenant.workspace.listOffices(tenantId),
+  listMyOffices: (tenantId) => api.tenant.workspace.listMyOffices(tenantId),
+};
+
+async function resolveOfficeSlugDestination(
+  tenantSlug: string,
+  findOfficeSlug: () => Promise<string | undefined>,
+): Promise<string> {
+  const tenantHome = routes.tenant(tenantSlug as TenantSlug, "overview");
+  try {
+    const officeSlug = await findOfficeSlug();
+    if (!officeSlug) return tenantHome;
+    return routes.office(tenantSlug as TenantSlug, officeSlug as OfficeSlug);
+  } catch {
+    return tenantHome;
+  }
+}
+
+/**
+ * Resolves the post-sign-in destination: safe `?next=` wins, else maps `defaultRedirectPath`
+ * and resolves any Qrew tenant/office IDs to wiring slugs via `@/api`.
+ */
+export async function resolvePostSignInDestination(
   nextParam: string | null | undefined,
   defaultRedirectPath: string | null | undefined,
-): string {
-  return sanitizeReturnPath(nextParam) ?? mapDefaultRedirectPath(defaultRedirectPath);
+  options?: RedirectFallbackOptions,
+  lookup: RedirectSlugLookup = defaultRedirectSlugLookup,
+): Promise<string> {
+  const safeNext = sanitizeReturnPath(nextParam);
+  if (safeNext) return safeNext;
+
+  const parsed = parseDefaultRedirectPath(defaultRedirectPath, options);
+  if (parsed.kind === "resolved") return parsed.path;
+
+  if (parsed.kind === "tenant-office-by-ids") {
+    try {
+      const tenants = await lookup.listTenants();
+      const tenant = tenants.find((t) => t.id === parsed.tenantId);
+      if (!tenant) return resolveSessionHome(options);
+      return resolveOfficeSlugDestination(tenant.slug, async () => {
+        const offices = await lookup.listTenantOffices(tenant.id);
+        return offices.find((o) => o.id === parsed.officeId)?.slug;
+      });
+    } catch {
+      return resolveSessionHome(options);
+    }
+  }
+
+  const tenantHome = routes.tenant(parsed.tenantSlug as TenantSlug, "overview");
+  try {
+    const tenant = await lookup.getTenantBySlug(parsed.tenantSlug);
+    return resolveOfficeSlugDestination(tenant.slug, async () => {
+      const assignments = await lookup.listMyOffices(tenant.id);
+      return assignments.find((a) => a.officeId === parsed.officeId)?.officeSlug;
+    });
+  } catch {
+    return tenantHome;
+  }
+}
+
+/**
+ * Resolves the destination after accepting a staff invitation, mapping Qrew's `signInPath`
+ * (sign-in route or office landing path) onto a valid wiring route.
+ */
+export async function resolvePostInvitationAcceptDestination(
+  signInPath: string | null | undefined,
+  tenantSlug: string,
+  lookup: RedirectSlugLookup = defaultRedirectSlugLookup,
+): Promise<string> {
+  const fallbackSignIn = routes.tenantSignIn(tenantSlug);
+  const parsedSignIn = parseInvitationSignInPath(signInPath);
+  if (parsedSignIn) return parsedSignIn;
+
+  return resolvePostSignInDestination(
+    null,
+    signInPath,
+    { tenantSlug, sessionHome: fallbackSignIn },
+    lookup,
+  );
 }
 
 export type DemoSwitcherPresetItem = DemoAuthPresetDto & WorkspaceSwitcherItem;
