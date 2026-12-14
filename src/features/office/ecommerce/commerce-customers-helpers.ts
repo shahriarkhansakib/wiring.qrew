@@ -10,7 +10,8 @@ export interface CustomerFormValues {
   readonly name: string;
   readonly phone: string;
   readonly email: string;
-  readonly fields: Record<string, unknown>;
+  /** Left out when the field definitions could not be read, so stored values stay as they are. */
+  readonly fields?: Record<string, unknown>;
 }
 
 export function buildCreateCustomerPayload(values: CustomerFormValues): CreateCustomerRequest {
@@ -20,7 +21,7 @@ export function buildCreateCustomerPayload(values: CustomerFormValues): CreateCu
     name: values.name.trim(),
     phone: phone || null,
     email: email || null,
-    fields: values.fields,
+    fields: values.fields ?? {},
   };
 }
 
@@ -31,7 +32,7 @@ export function buildUpdateCustomerPayload(values: CustomerFormValues): UpdateCu
     name: values.name.trim(),
     phone: phone || null,
     email: email || null,
-    fields: values.fields,
+    ...(values.fields ? { fields: values.fields } : {}),
   };
 }
 

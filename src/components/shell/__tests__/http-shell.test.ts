@@ -26,6 +26,7 @@ import {
   resolveQrewThemeGovernance,
 } from "@/lib/theme-governance";
 import type { WorkspaceId } from "@/lib/types";
+import { getHttpPanelUserInfo } from "@/lib/workspace-http-context";
 import {
   buildWorkspaceContext,
   getPanelUserInfo,
@@ -35,6 +36,7 @@ import {
 import {
   buildHttpShellData,
   resolveHttpRoute,
+  resolveHttpRoleName,
   resolveHttpShellSession,
   shouldFallbackToUniversalMe,
 } from "../http-shell-data";
@@ -581,6 +583,65 @@ describe("tenant-member session resolution", () => {
           me: ok<SessionResponseDto>({ authenticated: true, user: ME }),
         })
       ).toMatchObject({ kind: "error", source: "tenant" });
+    });
+  });
+});
+
+describe("role label from the API", () => {
+  const offices = [
+    { id: "office-a", effectiveRoleName: "Order Staff" },
+    { id: "office-b", effectiveRoleName: "Office Manager" },
+  ];
+  const officeTarget = { tenantSlug: "harbor-shop", officeSlug: "dockside" };
+  const label = (workspace: WorkspaceId, roleName: string | undefined) =>
+    getHttpPanelUserInfo(workspace, { ...IDENTITY, roleName }).role;
+
+  describe("happy paths", () => {
+    it("uses the current office's effective role on office routes", () => {
+      const roleName = resolveHttpRoleName({
+        target: officeTarget,
+        officeId: "office-a",
+        offices,
+        membershipRoleName: "Tenant Member",
+      });
+      expect(label("office", roleName)).toBe("Order Staff");
+    });
+  });
+
+  describe("edge cases", () => {
+    it("follows the current office for a member of two offices", () => {
+      const roleName = resolveHttpRoleName({ target: officeTarget, officeId: "office-b", offices });
+      expect(label("office", roleName)).toBe("Office Manager");
+    });
+
+    it("uses the membership role on tenant routes", () => {
+      const roleName = resolveHttpRoleName({
+        target: { tenantSlug: "harbor-shop" },
+        membershipRoleName: "Tenant Owner",
+      });
+      expect(label("tenant", roleName)).toBe("Tenant Owner");
+    });
+
+    it("keeps the fixed labels on account and platform routes", () => {
+      expect(resolveHttpRoleName({ target: {} })).toBeUndefined();
+      expect(label("platform", undefined)).toBe("Platform Admin");
+      expect(label("qrew-account", undefined)).toBe("Qrew Account");
+    });
+  });
+
+  describe("error cases", () => {
+    it("shows no label when my-offices gave nothing", () => {
+      const roleName = resolveHttpRoleName({
+        target: officeTarget,
+        officeId: "office-a",
+        membershipRoleName: "Tenant Owner",
+      });
+      expect(label("office", roleName)).toBe("");
+    });
+
+    it("shows no label on a tenant route without a membership, and none on profile", () => {
+      expect(resolveHttpRoleName({ target: { tenantSlug: "harbor-shop" } })).toBe("");
+      expect(label("office", undefined)).toBe("");
     });
   });
 });

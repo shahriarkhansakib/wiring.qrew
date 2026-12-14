@@ -7,6 +7,7 @@ import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Badge, Button, Card, CardContent, Grid, Input, Stack } from "@/components/ui";
 import type { FieldDefinitionDto, ProductVariantDto } from "@/contracts";
 import { minorToInputValue, parseMajorInput } from "@/lib/money";
+import { renderedErrorTargets } from "../commerce-field-definitions-helpers";
 import { mapCommerceApiErrors } from "../commerce-products-helpers";
 import { CustomFieldsForm } from "../CustomFieldsForm";
 
@@ -17,6 +18,7 @@ export interface VariantEditorCardProps {
   readonly optionNames: readonly string[];
   readonly currency: string | null;
   readonly variantFields: readonly FieldDefinitionDto[];
+  readonly variantFieldsUnavailable: boolean;
   readonly inventoryHref: string;
   readonly isProductArchived: boolean;
   readonly canUpdateVariant: boolean;
@@ -32,6 +34,7 @@ export function VariantEditorCard({
   optionNames,
   currency,
   variantFields,
+  variantFieldsUnavailable,
   inventoryHref,
   isProductArchived,
   canUpdateVariant,
@@ -70,13 +73,16 @@ export function VariantEditorCard({
           sku: sku.trim(),
           ...(canSetPrice ? { priceMinor: parsedPrice.minor } : {}),
           lowStockThreshold: Number.parseInt(lowStock || "0", 10) || 0,
-          fields,
+          ...(variantFieldsUnavailable ? {} : { fields }),
         },
       });
       showToast(`Saved variant ${sku.trim()}.`, "success");
     } catch (error) {
       const mapped = mapCommerceApiErrors(error, "Could not update variant.", {
-        renderedFields: ["sku", "priceMinor", "lowStockThreshold", "fields.*"],
+        renderedFields: renderedErrorTargets(
+          ["sku", "priceMinor", "lowStockThreshold", "fields.*"],
+          variantFieldsUnavailable
+        ),
       });
       if (mapped.isUnauthorized) return;
       setRowError(mapped.formError);

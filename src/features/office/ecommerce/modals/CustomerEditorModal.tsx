@@ -10,6 +10,7 @@ import { useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, Grid, Input, Modal, Stack } from "@/components/ui";
 import type { CustomerDto, FieldDefinitionDto } from "@/contracts";
+import { renderedErrorTargets } from "../commerce-field-definitions-helpers";
 import {
   buildCreateCustomerPayload,
   buildUpdateCustomerPayload,
@@ -17,6 +18,7 @@ import {
 } from "../commerce-customers-helpers";
 import { mapCommerceApiErrors } from "../commerce-products-helpers";
 import { CustomFieldsForm } from "../CustomFieldsForm";
+import { CustomFieldsUnavailable } from "../CustomFieldsUnavailable";
 
 interface CustomerEditorModalProps {
   readonly open: boolean;
@@ -24,6 +26,7 @@ interface CustomerEditorModalProps {
   readonly officeId: string;
   readonly customer: CustomerDto | null;
   readonly customerFields: readonly FieldDefinitionDto[];
+  readonly customerFieldsUnavailable: boolean;
   readonly onClose: () => void;
 }
 
@@ -33,6 +36,7 @@ export function CustomerEditorModal({
   officeId,
   customer,
   customerFields,
+  customerFieldsUnavailable,
   onClose,
 }: CustomerEditorModalProps) {
   const { showToast } = useUiFeedback();
@@ -68,16 +72,17 @@ export function CustomerEditorModal({
       return;
     }
 
+    const values = { name, phone, email, ...(customerFieldsUnavailable ? {} : { fields }) };
     try {
       if (customer) {
         await updateMutation.mutateAsync({
           customerId: customer.id,
-          body: buildUpdateCustomerPayload({ name, phone, email, fields }),
+          body: buildUpdateCustomerPayload(values),
         });
         showToast("Customer updated.", "success");
       } else {
         await createMutation.mutateAsync(
-          buildCreateCustomerPayload({ name, phone, email, fields })
+          buildCreateCustomerPayload(values)
         );
         showToast("Customer added.", "success");
       }
@@ -89,7 +94,10 @@ export function CustomerEditorModal({
         return;
       }
       const mapped = mapCommerceApiErrors(error, "Could not save customer.", {
-        renderedFields: ["name", "phone", "email", "fields.*"],
+        renderedFields: renderedErrorTargets(
+          ["name", "phone", "email", "fields.*"],
+          customerFieldsUnavailable
+        ),
       });
       if (mapped.isUnauthorized) return;
       setFormError(mapped.formError);
@@ -164,6 +172,8 @@ export function CustomerEditorModal({
               onChange={(e) => setEmail(e.target.value)}
             />
           </Grid>
+
+          {customerFieldsUnavailable ? <CustomFieldsUnavailable /> : null}
 
           <CustomFieldsForm
             title="Custom fields"

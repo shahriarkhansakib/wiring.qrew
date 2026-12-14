@@ -2,6 +2,7 @@ import type {
   AccessSnapshotDto,
   AuthenticatedUserDto,
   OfficeDto,
+  OfficeWithRoleDto,
   SessionResponseDto,
   TenantPortalAccessContextDto,
   TenantPortalSummaryDto,
@@ -264,6 +265,25 @@ export function resolveHttpShellSession(params: {
     identity: { id: me.data.user.id, name: me.data.user.name, email: me.data.user.email },
     accountTenants: [],
   };
+}
+
+/**
+ * The signed-in person's role for the route: the current office's effective role on office
+ * routes, the organization membership role on tenant routes. `undefined` elsewhere (the fixed
+ * account and platform labels apply); `""` when the API has not said, so nothing is guessed.
+ */
+export function resolveHttpRoleName(params: {
+  target: RouteTarget;
+  officeId?: string;
+  offices?: readonly Pick<OfficeWithRoleDto, "id" | "effectiveRoleName">[];
+  membershipRoleName?: string;
+}): string | undefined {
+  const { target, officeId, offices, membershipRoleName } = params;
+  if (target.officeSlug !== undefined) {
+    return offices?.find((o) => o.id === officeId)?.effectiveRoleName ?? "";
+  }
+  if (target.tenantSlug !== undefined) return membershipRoleName ?? "";
+  return undefined;
 }
 
 /**

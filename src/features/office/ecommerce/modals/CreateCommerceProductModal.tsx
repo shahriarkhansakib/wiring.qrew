@@ -19,6 +19,7 @@ import {
 } from "@/components/ui";
 import type { FieldDefinitionDto } from "@/contracts";
 import { parseMajorInput } from "@/lib/money";
+import { renderedErrorTargets } from "../commerce-field-definitions-helpers";
 import {
   generateVariantRows,
   mapCommerceApiErrors,
@@ -26,6 +27,7 @@ import {
   type VariantDraftRow,
 } from "../commerce-products-helpers";
 import { CustomFieldsForm } from "../CustomFieldsForm";
+import { CustomFieldsUnavailable } from "../CustomFieldsUnavailable";
 
 interface CreateCommerceProductModalProps {
   readonly open: boolean;
@@ -34,6 +36,8 @@ interface CreateCommerceProductModalProps {
   readonly currency: string | null;
   readonly productFields: readonly FieldDefinitionDto[];
   readonly variantFields: readonly FieldDefinitionDto[];
+  readonly productFieldsUnavailable: boolean;
+  readonly variantFieldsUnavailable: boolean;
   readonly onClose: () => void;
 }
 
@@ -44,6 +48,8 @@ export function CreateCommerceProductModal({
   currency,
   productFields,
   variantFields,
+  productFieldsUnavailable,
+  variantFieldsUnavailable,
   onClose,
 }: CreateCommerceProductModalProps) {
   const { showToast } = useUiFeedback();
@@ -153,13 +159,13 @@ export function CreateCommerceProductModal({
         renderedFields: [
           "name",
           "optionNames",
-          "fields.*",
+          ...renderedErrorTargets(["fields.*"], productFieldsUnavailable),
           "variants.*.sku",
           "variants.*.priceMinor",
           "variants.*.lowStockThreshold",
           "variants.*.initialStock",
           "variants.*.options",
-          "variants.*.fields.*",
+          ...renderedErrorTargets(["variants.*.fields.*"], variantFieldsUnavailable),
         ],
         variantSkus: variants.map((v) => v.sku.trim()),
       });
@@ -186,6 +192,8 @@ export function CreateCommerceProductModal({
             onChange={(e) => handleNameChange(e.target.value)}
             placeholder="e.g. Classic Crewneck Tee"
           />
+
+          {productFieldsUnavailable || variantFieldsUnavailable ? <CustomFieldsUnavailable /> : null}
 
           <CustomFieldsForm
             title="Product custom fields"

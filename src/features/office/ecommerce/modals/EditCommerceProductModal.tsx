@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import {
-  useAddCommerceVariant,
   useArchiveCommerceVariant,
   useCommerceProduct,
   useUpdateCommerceProduct,
@@ -12,12 +11,7 @@ import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
   Alert,
   Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
   ConfirmDialog,
-  Grid,
   Input,
   Modal,
   QrewIcon,
@@ -25,9 +19,11 @@ import {
   Stack,
 } from "@/components/ui";
 import type { FieldDefinitionDto, ProductDetailDto, ProductVariantDto } from "@/contracts";
-import { parseMajorInput } from "@/lib/money";
+import { renderedErrorTargets } from "../commerce-field-definitions-helpers";
 import { mapCommerceApiErrors } from "../commerce-products-helpers";
 import { CustomFieldsForm } from "../CustomFieldsForm";
+import { CustomFieldsUnavailable } from "../CustomFieldsUnavailable";
+import { AddVariantForm } from "./AddVariantForm";
 import { VariantEditorCard } from "./VariantEditorCard";
 
 interface EditCommerceProductModalProps {
@@ -40,6 +36,8 @@ interface EditCommerceProductModalProps {
   readonly currency: string | null;
   readonly productFields: readonly FieldDefinitionDto[];
   readonly variantFields: readonly FieldDefinitionDto[];
+  readonly productFieldsUnavailable: boolean;
+  readonly variantFieldsUnavailable: boolean;
   readonly onClose: () => void;
 }
 
@@ -53,6 +51,8 @@ export function EditCommerceProductModal({
   currency,
   productFields,
   variantFields,
+  productFieldsUnavailable,
+  variantFieldsUnavailable,
   onClose,
 }: EditCommerceProductModalProps) {
   const detailQuery = useCommerceProduct(tenantId, officeId, open ? productId : null);
@@ -81,6 +81,8 @@ export function EditCommerceProductModal({
           currency={currency}
           productFields={productFields}
           variantFields={variantFields}
+          productFieldsUnavailable={productFieldsUnavailable}
+          variantFieldsUnavailable={variantFieldsUnavailable}
         />
       )}
     </Modal>
@@ -96,6 +98,8 @@ function EditProductBody({
   currency,
   productFields,
   variantFields,
+  productFieldsUnavailable,
+  variantFieldsUnavailable,
 }: {
   readonly tenantId: string;
   readonly officeId: string;
@@ -105,6 +109,8 @@ function EditProductBody({
   readonly currency: string | null;
   readonly productFields: readonly FieldDefinitionDto[];
   readonly variantFields: readonly FieldDefinitionDto[];
+  readonly productFieldsUnavailable: boolean;
+  readonly variantFieldsUnavailable: boolean;
 }) {
   const { showToast } = useUiFeedback();
   const officeScope = { type: "office" as const, tenantId, officeId };
@@ -115,7 +121,6 @@ function EditProductBody({
   const canArchiveVariant = useCan("office.commerce.variant.archive", officeScope).allowed;
 
   const updateProduct = useUpdateCommerceProduct(tenantId, officeId);
-  const addVariant = useAddCommerceVariant(tenantId, officeId);
   const archiveVariant = useArchiveCommerceVariant(tenantId, officeId);
 
   const [name, setName] = useState(product.name);
@@ -124,15 +129,6 @@ function EditProductBody({
   const [prodFieldErrors, setProdFieldErrors] = useState<Record<string, string>>({});
 
   const [addingVariant, setAddingVariant] = useState(false);
-  const [newSku, setNewSku] = useState("");
-  const [newPrice, setNewPrice] = useState("0");
-  const [newLowStock, setNewLowStock] = useState("0");
-  const [newInitialStock, setNewInitialStock] = useState("0");
-  const [newOptions, setNewOptions] = useState<Record<string, string>>({});
-  const [newVariantFields, setNewVariantFields] = useState<Record<string, unknown>>({});
-  const [addError, setAddError] = useState<string | null>(null);
-  const [addFieldErrors, setAddFieldErrors] = useState<Record<string, string>>({});
-
   const [archiveTarget, setArchiveTarget] = useState<ProductVariantDto | null>(null);
 
   const isArchived = product.status === "archived";
@@ -145,63 +141,16 @@ function EditProductBody({
     try {
       await updateProduct.mutateAsync({
         productId: product.id,
-        body: { name: name.trim(), fields },
+        body: { name: name.trim(), ...(productFieldsUnavailable ? {} : { fields }) },
       });
       showToast("Product updated.", "success");
     } catch (error) {
       const mapped = mapCommerceApiErrors(error, "Could not update product.", {
-        renderedFields: ["name", "fields.*"],
+        renderedFields: renderedErrorTargets(["name", "fields.*"], productFieldsUnavailable),
       });
       if (mapped.isUnauthorized) return;
       setProdError(mapped.formError);
       setProdFieldErrors(mapped.fieldErrors);
-    }
-  }
-
-  async function handleAddVariant(e: React.FormEvent) {
-    e.preventDefault();
-    setAddError(null);
-    setAddFieldErrors({});
-    const parsedPrice = parseMajorInput(newPrice || "0", currency ?? "");
-    if (!parsedPrice.ok) {
-      setAddFieldErrors({ priceMinor: parsedPrice.message });
-      return;
-    }
-    try {
-      await addVariant.mutateAsync({
-        productId: product.id,
-        body: {
-          sku: newSku.trim(),
-          options: newOptions,
-          priceMinor: parsedPrice.minor,
-          lowStockThreshold: Number.parseInt(newLowStock || "0", 10) || 0,
-          initialStock: Number.parseInt(newInitialStock || "0", 10) || 0,
-          fields: newVariantFields,
-        },
-      });
-      showToast("Variant added.", "success");
-      setAddingVariant(false);
-      setNewSku("");
-      setNewPrice("0");
-      setNewLowStock("0");
-      setNewInitialStock("0");
-      setNewOptions({});
-      setNewVariantFields({});
-    } catch (error) {
-      const mapped = mapCommerceApiErrors(error, "Could not add variant.", {
-        renderedFields: [
-          "sku",
-          "priceMinor",
-          "lowStockThreshold",
-          "initialStock",
-          "options",
-          "options.*",
-          "fields.*",
-        ],
-      });
-      if (mapped.isUnauthorized) return;
-      setAddError(mapped.formError);
-      setAddFieldErrors(mapped.fieldErrors);
     }
   }
 
@@ -229,6 +178,8 @@ function EditProductBody({
           description="Archived products and their variants are read-only."
         />
       ) : null}
+
+      {productFieldsUnavailable || variantFieldsUnavailable ? <CustomFieldsUnavailable /> : null}
 
       <form onSubmit={(e) => void handleSaveProduct(e)}>
         <Stack direction="vertical" gap="3">
@@ -276,83 +227,16 @@ function EditProductBody({
           ) : null}
         </Stack>
 
-        {addingVariant ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>New variant</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={(e) => void handleAddVariant(e)}>
-                <Stack direction="vertical" gap="3">
-                  {addError ? <Alert variant="danger" title="Could not add variant" description={addError} /> : null}
-                  {addFieldErrors.options ? (
-                    <Alert variant="danger" title="Options error" description={addFieldErrors.options} />
-                  ) : null}
-                  {product.optionNames.length > 0 ? (
-                    <Grid columns={{ base: 1, sm: 2 }} gap="3">
-                      {product.optionNames.map((optName) => (
-                        <Input
-                          key={optName}
-                          label={optName}
-                          required
-                          value={newOptions[optName] ?? ""}
-                          error={addFieldErrors[`options.${optName}`]}
-                          onChange={(e) =>
-                            setNewOptions((prev) => ({ ...prev, [optName]: e.target.value }))
-                          }
-                        />
-                      ))}
-                    </Grid>
-                  ) : null}
-                  <Grid columns={{ base: 1, sm: 2, lg: 4 }} gap="3">
-                    <Input
-                      label="SKU"
-                      required
-                      value={newSku}
-                      error={addFieldErrors.sku}
-                      onChange={(e) => setNewSku(e.target.value)}
-                    />
-                    <Input
-                      label={currency ? `Price (${currency})` : "Price"}
-                      required
-                      value={newPrice}
-                      error={addFieldErrors.priceMinor}
-                      onChange={(e) => setNewPrice(e.target.value)}
-                    />
-                    <Input
-                      label="Low-stock threshold"
-                      type="number"
-                      min={0}
-                      value={newLowStock}
-                      error={addFieldErrors.lowStockThreshold}
-                      onChange={(e) => setNewLowStock(e.target.value)}
-                    />
-                    <Input
-                      label="Opening stock"
-                      type="number"
-                      min={0}
-                      value={newInitialStock}
-                      error={addFieldErrors.initialStock}
-                      onChange={(e) => setNewInitialStock(e.target.value)}
-                    />
-                  </Grid>
-                  <CustomFieldsForm
-                    definitions={variantFields}
-                    values={newVariantFields}
-                    onChange={setNewVariantFields}
-                    errors={addFieldErrors}
-                    errorPrefix="fields"
-                  />
-                  <Stack direction="horizontal" justify="end">
-                    <Button type="submit" size="sm" variant="primary" loading={addVariant.isPending}>
-                      Add variant
-                    </Button>
-                  </Stack>
-                </Stack>
-              </form>
-            </CardContent>
-          </Card>
-        ) : null}
+        <AddVariantForm
+          open={addingVariant}
+          tenantId={tenantId}
+          officeId={officeId}
+          product={product}
+          currency={currency}
+          variantFields={variantFields}
+          variantFieldsUnavailable={variantFieldsUnavailable}
+          onAdded={() => setAddingVariant(false)}
+        />
 
         {product.variants.map((variant) => (
           <VariantEditorCard
@@ -363,6 +247,7 @@ function EditProductBody({
             optionNames={product.optionNames}
             currency={currency}
             variantFields={variantFields}
+            variantFieldsUnavailable={variantFieldsUnavailable}
             inventoryHref={inventoryHref}
             isProductArchived={isArchived}
             canUpdateVariant={canUpdateVariant}

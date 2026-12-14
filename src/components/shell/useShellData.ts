@@ -20,6 +20,7 @@ import {
   isPlatformAdminDenied,
   isPlatformAdminSnapshot,
   resolveAdminOutcome,
+  resolveHttpRoleName,
   resolveHttpShellSession,
   shouldFallbackToUniversalMe,
 } from "./http-shell-data";
@@ -130,9 +131,23 @@ function useHttpShellData(target: RouteTarget, route: ShellRoute): ShellData {
     );
   }, [sessionIdentity, sessionTenants, portalData, officesData]);
 
+  const resolvedIds =
+    routeOutcome.kind === "resolved" && routeOutcome.resolution.found
+      ? routeOutcome.resolution.ids
+      : null;
+  const roleName = resolveHttpRoleName({
+    target,
+    officeId: resolvedIds?.officeId,
+    offices: officesData,
+    membershipRoleName: tenantAccessContext.data?.membership?.roleName,
+  });
+
   const identity = useMemo<ShellIdentity | null>(
-    () => (sessionIdentity ? { name: sessionIdentity.name, email: sessionIdentity.email } : null),
-    [sessionIdentity]
+    () =>
+      sessionIdentity
+        ? { name: sessionIdentity.name, email: sessionIdentity.email, roleName }
+        : null,
+    [sessionIdentity, roleName]
   );
 
   let state: ShellState;

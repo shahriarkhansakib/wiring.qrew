@@ -177,6 +177,7 @@ describe("Commerce customers helpers", () => {
               tenantId: TENANT_ID,
               officeId: OFFICE_ID,
               customer: archivedCustomer,
+              customerFieldsUnavailable: false,
               customerFields: [],
               onClose: () => {},
             })
