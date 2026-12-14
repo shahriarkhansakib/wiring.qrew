@@ -13,7 +13,12 @@ import {
   useTenantAccessSnapshot,
 } from "@/api";
 import type { AccessScope, AccessSnapshotDto, PermissionKey } from "@/contracts";
-import { can as evaluateCan, type AccessCheckResult, type CanOptions } from "@/lib/access";
+import {
+  can as evaluateCan,
+  isAccessSnapshotExpired,
+  type AccessCheckResult,
+  type CanOptions,
+} from "@/lib/access";
 import {
   extractTenantSlugFromPathname,
   isPublicAuthPath,
@@ -88,7 +93,12 @@ export function bindRedirectOnUnauthorized(
       active?.kind === "tenant-member"
         ? active.tenantSlug
         : extractTenantAccessSnapshotSlug(path);
-    navigate(resolveSignInUrlForPath(currentPath, { tenantMemberSlug }));
+    navigate(
+      resolveSignInUrlForPath(currentPath, {
+        tenantMemberSlug,
+        reason: "session_expired",
+      })
+    );
   });
 }
 
@@ -131,27 +141,51 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
     { enabled: source.kind === "tenant-member" }
   );
 
-  let snapshot: AccessSnapshotDto | null = null;
-  let isLoading = false;
-  let isFetching = false;
-  let error: Error | null = null;
+  let rawSnapshot: AccessSnapshotDto | null = null;
+  let rawIsLoading = false;
+  let rawIsFetching = false;
+  let rawError: Error | null = null;
+  let rawDataUpdatedAt = 0;
 
   if (source.kind === "pending") {
-    isLoading = true;
-    isFetching = true;
+    rawIsLoading = true;
+    rawIsFetching = true;
   } else if (source.kind === "tenant-member") {
-    snapshot = tenantQuery.data ?? null;
-    isLoading = tenantQuery.isLoading;
-    isFetching = tenantQuery.isFetching;
-    error = tenantQuery.error instanceof Error ? tenantQuery.error : null;
+    rawSnapshot = tenantQuery.data ?? null;
+    rawIsLoading = tenantQuery.isLoading;
+    rawIsFetching = tenantQuery.isFetching;
+    rawError = tenantQuery.error instanceof Error ? tenantQuery.error : null;
+    rawDataUpdatedAt = tenantQuery.dataUpdatedAt;
   } else if (source.kind === "universal") {
-    snapshot = universalQuery.data ?? null;
-    isLoading = universalQuery.isLoading;
-    isFetching = universalQuery.isFetching;
-    error = universalQuery.error instanceof Error ? universalQuery.error : null;
+    rawSnapshot = universalQuery.data ?? null;
+    rawIsLoading = universalQuery.isLoading;
+    rawIsFetching = universalQuery.isFetching;
+    rawError = universalQuery.error instanceof Error ? universalQuery.error : null;
+    rawDataUpdatedAt = universalQuery.dataUpdatedAt;
   } else if (shouldProbeTenantContext && tenantAccessContext.error instanceof Error) {
-    error = tenantAccessContext.error;
+    rawError = tenantAccessContext.error;
   }
+
+  const snapshotExpired = rawSnapshot !== null && isAccessSnapshotExpired(rawSnapshot);
+  const isExpiredRefreshing = snapshotExpired && !rawError;
+  const snapshot = isExpiredRefreshing ? null : rawSnapshot;
+  const isLoading = rawIsLoading || isExpiredRefreshing;
+  const isFetching = rawIsFetching || isExpiredRefreshing;
+  const error = rawError;
+
+  const autoRefetchKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!snapshotExpired || rawError || rawIsFetching) return;
+    if (source.kind !== "universal" && source.kind !== "tenant-member") return;
+    const key = `${source.kind}:${source.kind === "tenant-member" ? source.tenantSlug : ""}:${rawDataUpdatedAt}`;
+    if (autoRefetchKeyRef.current === key) return;
+    autoRefetchKeyRef.current = key;
+    if (source.kind === "tenant-member") {
+      void tenantQuery.refetch();
+    } else {
+      void universalQuery.refetch();
+    }
+  }, [snapshotExpired, rawError, rawIsFetching, source, rawDataUpdatedAt, tenantQuery, universalQuery]);
 
   const signInTenantSlug = source.kind === "tenant-member" ? source.tenantSlug : null;
 
@@ -185,9 +219,16 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
   );
 
   const checkCan = useCallback(
-    (permission: PermissionKey, scope: AccessScope, options?: CanOptions) =>
-      evaluateCan(snapshot, permission, scope, Date.now(), options),
-    [snapshot]
+    (permission: PermissionKey, scope: AccessScope, options?: CanOptions): AccessCheckResult => {
+      if (snapshot && isAccessSnapshotExpired(snapshot) && !error) {
+        if (!isFetching) {
+          void refresh();
+        }
+        return { allowed: false, reason: "loading" };
+      }
+      return evaluateCan(snapshot, permission, scope, Date.now(), options);
+    },
+    [snapshot, error, isFetching, refresh]
   );
 
   const value = useMemo<AccessContextValue>(

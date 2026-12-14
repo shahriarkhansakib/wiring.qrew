@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   useCommerceCustomers,
   useCommerceProductDetails,
@@ -60,6 +60,7 @@ export function CreateCommerceOrderModal({
 
   // One Idempotency-Key per form opening; reused across retries of the same submit.
   const [idempotencyKey] = useState(() => uuidV7());
+  const submittingRef = useRef(false);
 
   const customersQuery = useCommerceCustomers(
     open ? tenantId : "",
@@ -135,7 +136,17 @@ export function CreateCommerceOrderModal({
   const stockErrorInfo = extractInsufficientStockMessages(createOrderMutation.error);
   const mappedOrderErrors = mapCommerceApiErrors(
     createOrderMutation.error,
-    "Could not create order."
+    "Could not create order.",
+    {
+      renderedFields: [
+        "customerId",
+        "discountMinor",
+        "deliveryFeeMinor",
+        "shippingAddress",
+        "note",
+        "items.*.quantity",
+      ],
+    }
   );
 
   function handleAddVariant(variant: (typeof availableVariants)[number]) {
@@ -169,6 +180,7 @@ export function CreateCommerceOrderModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (createOrderMutation.isPending || submittingRef.current) return;
     if (!selectedCustomerId) {
       setLocalError("Select or create a customer.");
       return;
@@ -191,6 +203,7 @@ export function CreateCommerceOrderModal({
     }
 
     setLocalError(null);
+    submittingRef.current = true;
     try {
       const created = await createOrderMutation.mutateAsync({
         idempotencyKey,
@@ -213,6 +226,8 @@ export function CreateCommerceOrderModal({
       onCreated(created);
     } catch {
       // surfaced via stockErrorInfo / mappedOrderErrors
+    } finally {
+      submittingRef.current = false;
     }
   }
 
@@ -242,13 +257,13 @@ export function CreateCommerceOrderModal({
         <Stack gap="4">
           {localError ? <Alert variant="danger" title={localError} /> : null}
 
-          {stockErrorInfo.isInsufficientStock ? (
+          {!mappedOrderErrors.isUnauthorized && stockErrorInfo.isInsufficientStock ? (
             <Alert
               variant="danger"
               title="Insufficient stock for one or more items"
               description={stockErrorInfo.messages.join(" · ")}
             />
-          ) : mappedOrderErrors.formError ? (
+          ) : !mappedOrderErrors.isUnauthorized && mappedOrderErrors.formError ? (
             <Alert variant="danger" title={mappedOrderErrors.formError} />
           ) : null}
 

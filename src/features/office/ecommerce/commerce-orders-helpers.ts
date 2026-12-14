@@ -157,7 +157,7 @@ export function extractInsufficientStockMessages(error: unknown): {
   const lineErrors: Record<number, string> = {};
   for (const detail of error.details) {
     messages.push(detail.message);
-    const match = /^items\.(\d+)\.quantity$/.exec(detail.field ?? "");
+    const match = /^(?:items|lines)\.(\d+)\.quantity$/.exec(detail.field ?? "");
     if (match) {
       const idx = Number.parseInt(match[1]!, 10);
       if (!Number.isNaN(idx)) {

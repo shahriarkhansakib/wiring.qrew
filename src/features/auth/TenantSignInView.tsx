@@ -18,9 +18,12 @@ import { AuthNavbar } from "./AuthNavbar";
 
 const subscribeNoop = () => () => {};
 
-function getTenantResetSuccess(): boolean {
-  if (typeof window === "undefined") return false;
-  return new URLSearchParams(window.location.search).get("reset") === "1";
+function getTenantSignInStatusNotice(): "reset" | "session_expired" | null {
+  if (typeof window === "undefined") return null;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("reset") === "1") return "reset";
+  if (params.get("reason") === "session_expired") return "session_expired";
+  return null;
 }
 
 export interface TenantSignInViewProps {
@@ -39,7 +42,11 @@ export function TenantSignInView({ tenantSlug }: TenantSignInViewProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [blurErrors, setBlurErrors] = useState<Record<string, string | undefined>>({});
-  const resetSuccess = useSyncExternalStore(subscribeNoop, getTenantResetSuccess, () => false);
+  const statusNotice = useSyncExternalStore(
+    subscribeNoop,
+    getTenantSignInStatusNotice,
+    () => null
+  );
   const isSubmitting = signInMutation.isPending || isRedirecting;
 
   useEffect(() => {
@@ -98,11 +105,15 @@ export function TenantSignInView({ tenantSlug }: TenantSignInViewProps) {
                 </p>
               </Stack>
 
-              {resetSuccess && !apiErrors.formError ? (
+              {statusNotice && !apiErrors.formError ? (
                 <Alert
-                  variant="success"
-                  title="Password updated"
-                  description="Your password has been updated. Sign in with your new password."
+                  variant={statusNotice === "session_expired" ? "warning" : "success"}
+                  title={statusNotice === "session_expired" ? "Session ended" : "Password updated"}
+                  description={
+                    statusNotice === "session_expired"
+                      ? "Your session ended, sign in again."
+                      : "Your password has been updated. Sign in with your new password."
+                  }
                 />
               ) : null}
 

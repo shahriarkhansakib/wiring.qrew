@@ -63,7 +63,18 @@ export function CreateCommerceProductModal({
   }
 
   function updateAxis(id: string, patch: Partial<OptionAxisDraft>) {
-    setAxes((prev) => prev.map((a) => (a.id === id ? { ...a, ...patch } : a)));
+    const nextAxes = axes.map((a) => (a.id === id ? { ...a, ...patch } : a));
+    setAxes(nextAxes);
+    const generated = generateVariantRows(name, nextAxes, variants);
+    setOptionNames(generated.optionNames);
+    setVariants(generated.rows);
+  }
+
+  function handleNameChange(nextName: string) {
+    setName(nextName);
+    const generated = generateVariantRows(nextName, axes, variants);
+    setOptionNames(generated.optionNames);
+    setVariants(generated.rows);
   }
 
   function removeAxis(id: string) {
@@ -138,7 +149,21 @@ export function CreateCommerceProductModal({
       showToast(`Created "${created.name}" with ${created.variants.length} variant(s).`, "success");
       onClose();
     } catch (error) {
-      const mapped = mapCommerceApiErrors(error, "Could not create product.");
+      const mapped = mapCommerceApiErrors(error, "Could not create product.", {
+        renderedFields: [
+          "name",
+          "optionNames",
+          "fields.*",
+          "variants.*.sku",
+          "variants.*.priceMinor",
+          "variants.*.lowStockThreshold",
+          "variants.*.initialStock",
+          "variants.*.options",
+          "variants.*.fields.*",
+        ],
+        variantSkus: variants.map((v) => v.sku.trim()),
+      });
+      if (mapped.isUnauthorized) return;
       setFormError(mapped.formError);
       setFieldErrors(mapped.fieldErrors);
     }
@@ -158,7 +183,7 @@ export function CreateCommerceProductModal({
             maxLength={200}
             value={name}
             error={fieldErrors.name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => handleNameChange(e.target.value)}
             placeholder="e.g. Classic Crewneck Tee"
           />
 
@@ -277,7 +302,9 @@ export function CreateCommerceProductModal({
                           required
                           value={row.sku}
                           error={fieldErrors[`variants.${index}.sku`]}
-                          onChange={(e) => updateVariantRow(index, { sku: e.target.value })}
+                          onChange={(e) =>
+                            updateVariantRow(index, { sku: e.target.value, skuEdited: true })
+                          }
                         />
                         <Input
                           label={currency ? `Price (${currency})` : "Price"}
@@ -331,7 +358,12 @@ export function CreateCommerceProductModal({
             >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" loading={createMutation.isPending}>
+            <Button
+              type="submit"
+              variant="primary"
+              loading={createMutation.isPending}
+              disabled={createMutation.isPending}
+            >
               Create product
             </Button>
           </Stack>

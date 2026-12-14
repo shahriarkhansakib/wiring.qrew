@@ -40,8 +40,11 @@ export function AdjustStockModal({
   if (!variant) return null;
 
   const displayedStock = refreshedStock ?? variant.stockOnHand;
-  const mapped = mapCommerceApiErrors(adjustMutation.error, "Could not adjust stock.");
-  const alertMessage = localError ?? insufficientStockError ?? mapped.formError;
+  const mapped = mapCommerceApiErrors(adjustMutation.error, "Could not adjust stock.", {
+    renderedFields: ["delta", "note"],
+  });
+  const alertMessage =
+    localError ?? insufficientStockError ?? (mapped.isUnauthorized ? null : mapped.formError);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

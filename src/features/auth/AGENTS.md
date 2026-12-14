@@ -29,7 +29,7 @@ Migrated to `@/api` hooks (`useDemoAuthPresets`, `useSignIn`, `useSignOut`, `use
 - `AuthNavbar.tsx` provides the shared auth topbar using `@/components/ui` `Button` and `Auth.module.css`.
 - `auth-helpers.ts` holds `extractAuthApiErrors`, schema-backed blur field validators, async `resolvePostSignInDestination` / `resolvePostInvitationAcceptDestination` (resolving universal office IDs via `listOffices` and tenant-member office IDs via `my-offices`), and switcher item mapping.
 - `src/lib/auth-redirect.ts` centralizes safe `?next=` validation, public auth path detection, sign-in URL resolution (`/sign-in` vs `/t/{slug}/sign-in`), Qrew `defaultRedirectPath` / invitation `signInPath` parsing, and safe session-home fallbacks.
-- `AccessProvider` wires `setOnUnauthorized` to redirect on `401` with `?next=` preserved; `RouteGuard` redirects unauthenticated users in `http` mode so no workspace route renders without a session.
+- `AccessProvider` wires `setOnUnauthorized` to redirect on `401` with `?next=` and `?reason=session_expired` preserved (displaying `"Your session ended, sign in again."` on `/sign-in` and `/t/[slug]/sign-in`), and triggers background refresh when an access snapshot's `expiresAt` has passed (exposing loading state until refresh succeeds or fails); `RouteGuard` redirects unauthenticated users in `http` mode so no workspace route renders without a session.
 
 ## Why
 Aligns universal and tenant-member authentication with Qrew's ADR-0007 identity split and Better Auth endpoints in `http` mode while preserving mock-mode demo presets for design work.

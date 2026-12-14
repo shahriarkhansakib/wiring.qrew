@@ -40,7 +40,7 @@ to qrew1: switching `NEXT_PUBLIC_API_MODE` from `mock` to `hybrid` (for vertical
 | [`query-client.ts`](query-client.ts) | `createQueryClient()`: `staleTime` 30 s, retry only network errors (once), no mutation retries |
 | [`query-keys.ts`](query-keys.ts) | Every query key, rooted at the resource path (`['platform', 'tenants', ...]`) |
 | [`endpoints/`](endpoints) | One function per endpoint, grouped as `api.platform.tenants.list()`, `api.platform.subscriptionPlans.create()` |
-| [`hooks/`](hooks) | Query and mutation hooks |
+| [`hooks/`](hooks) | Query and mutation hooks (`useAccessSnapshot` and `useTenantAccessSnapshot` schedule background refresh 30 s before `expiresAt`, refetch on window focus, and retry 5xx/network errors up to 2 times) |
 
 `ApiProvider` (`src/components/providers/ApiProvider.tsx`) mounts the query client. In mock
 mode it also invalidates every `['platform', ...]` query whenever DataStore changes, so writes

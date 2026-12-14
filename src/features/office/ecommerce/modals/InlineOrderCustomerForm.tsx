@@ -28,7 +28,8 @@ export function InlineOrderCustomerForm({
 
   const mappedErrors = mapCommerceApiErrors(
     createCustomerMutation.error,
-    "Could not create customer."
+    "Could not create customer.",
+    { renderedFields: ["name", "phone", "email"] }
   );
 
   async function handleSave() {

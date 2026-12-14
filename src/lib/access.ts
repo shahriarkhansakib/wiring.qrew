@@ -61,6 +61,18 @@ export function scopeCovers(grant: AccessScope, target: AccessScope): boolean {
 }
 
 /**
+ * Returns `true` when `snapshot.expiresAt` is missing/malformed or at/before `now`.
+ */
+export function isAccessSnapshotExpired(
+  snapshot: AccessSnapshotDto,
+  now: Date | number = Date.now()
+): boolean {
+  const nowMs = typeof now === "number" ? now : now.getTime();
+  const expiresMs = Date.parse(snapshot.expiresAt);
+  return Number.isNaN(expiresMs) || nowMs >= expiresMs;
+}
+
+/**
  * Pure fail-closed authorization check against a host-flattened `AccessSnapshotDto`.
  * Evaluates only explicit grants and the office's enabled modules; never infers role inheritance.
  */
@@ -75,9 +87,7 @@ export function can(
     return { allowed: false, reason: "loading" };
   }
 
-  const nowMs = typeof now === "number" ? now : now.getTime();
-  const expiresMs = Date.parse(snapshot.expiresAt);
-  if (Number.isNaN(expiresMs) || nowMs >= expiresMs) {
+  if (isAccessSnapshotExpired(snapshot, now)) {
     return { allowed: false, reason: "expired" };
   }
 
