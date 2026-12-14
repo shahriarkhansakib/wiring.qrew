@@ -27,7 +27,9 @@ import {
 } from "@/components/ui";
 import type { CatalogStatus, ProductDto } from "@/contracts";
 import { OfficeQueryErrorAlert } from "../office-ui-helpers";
+import { areFieldDefinitionsUnavailable } from "./commerce-field-definitions-helpers";
 import { mapCommerceApiErrors, summarizeProductDetail } from "./commerce-products-helpers";
+import { CustomFieldsUnavailable } from "./CustomFieldsUnavailable";
 import { EcommercePageSkeleton } from "./ecommerce-ui";
 import { CreateCommerceProductModal } from "./modals/CreateCommerceProductModal";
 import { EditCommerceProductModal } from "./modals/EditCommerceProductModal";
@@ -85,27 +87,21 @@ export function EcommerceProductsView({
 
   if (productsQuery.isPending) return <EcommercePageSkeleton />;
 
-  const firstError =
-    productsQuery.error ??
-    productFieldsQuery.error ??
-    variantFieldsQuery.error;
-  if (firstError) {
+  if (productsQuery.error) {
     return (
       <Stack gap="4">
         <PageHeader title="Products" />
         <OfficeQueryErrorAlert
-          error={firstError}
+          error={productsQuery.error}
           title="Could not load products"
-          onRetry={() => {
-            void productsQuery.refetch();
-            void productFieldsQuery.refetch();
-            void variantFieldsQuery.refetch();
-          }}
+          onRetry={() => void productsQuery.refetch()}
         />
       </Stack>
     );
   }
 
+  const productFieldsUnavailable = areFieldDefinitionsUnavailable(productFieldsQuery);
+  const variantFieldsUnavailable = areFieldDefinitionsUnavailable(variantFieldsQuery);
   const currency = settingsQuery.data?.currency ?? null;
   const meta = productsQuery.data?.meta ?? {
     page: 1,
@@ -238,6 +234,15 @@ export function EcommerceProductsView({
         />
       ) : null}
 
+      {productFieldsUnavailable || variantFieldsUnavailable ? (
+        <CustomFieldsUnavailable
+          onRetry={() => {
+            void productFieldsQuery.refetch();
+            void variantFieldsQuery.refetch();
+          }}
+        />
+      ) : null}
+
       <Toolbar>
         <Input
           placeholder="Search product name or SKU"
@@ -308,6 +313,8 @@ export function EcommerceProductsView({
         currency={currency}
         productFields={productFieldsQuery.data ?? []}
         variantFields={variantFieldsQuery.data ?? []}
+        productFieldsUnavailable={productFieldsUnavailable}
+        variantFieldsUnavailable={variantFieldsUnavailable}
         onClose={() => setCreateOpen(false)}
       />
 
@@ -322,6 +329,8 @@ export function EcommerceProductsView({
         currency={currency}
         productFields={productFieldsQuery.data ?? []}
         variantFields={variantFieldsQuery.data ?? []}
+        productFieldsUnavailable={productFieldsUnavailable}
+        variantFieldsUnavailable={variantFieldsUnavailable}
         onClose={() => setEditProductId(null)}
       />
 

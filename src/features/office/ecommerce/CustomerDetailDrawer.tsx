@@ -27,6 +27,7 @@ import {
 } from "./commerce-customers-helpers";
 import { formatIsoDate, formatIsoDateTime } from "./ecommerce-helpers";
 import { OrderStatusBadge } from "./ecommerce-ui";
+import { CustomFieldsUnavailable } from "./CustomFieldsUnavailable";
 import styles from "./ecommerce.module.css";
 
 interface CustomerDetailDrawerProps {
@@ -36,6 +37,7 @@ interface CustomerDetailDrawerProps {
   readonly customerId: string | null;
   readonly currency: string | null;
   readonly customerFields: readonly FieldDefinitionDto[];
+  readonly customerFieldsUnavailable: boolean;
   readonly onClose: () => void;
   readonly onEdit: (customer: CustomerDto) => void;
   readonly onArchive: (customer: CustomerDto) => void;
@@ -48,6 +50,7 @@ export function CustomerDetailDrawer({
   customerId,
   currency,
   customerFields,
+  customerFieldsUnavailable,
   onClose,
   onEdit,
   onArchive,
@@ -163,6 +166,8 @@ export function CustomerDetailDrawer({
             />
           </Grid>
 
+          {customerFieldsUnavailable ? <CustomFieldsUnavailable /> : null}
+
           <Section title="Contact & attributes" headingLevel="h3" variant="surface" gap="3">
             <DescriptionList
               columns={1}
@@ -183,6 +188,8 @@ export function CustomerDetailDrawer({
           <Section title="Recent orders" headingLevel="h3" variant="surface" gap="3">
             {ordersQuery.isLoading ? (
               <Skeleton height={72} />
+            ) : ordersQuery.isError ? (
+              <Alert variant="warning" title="Recent orders unavailable" />
             ) : recentOrders.length === 0 ? (
               <EmptyState
                 size="sm"

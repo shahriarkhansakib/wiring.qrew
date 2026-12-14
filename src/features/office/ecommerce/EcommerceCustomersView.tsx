@@ -25,12 +25,14 @@ import {
 } from "@/components/ui";
 import type { CatalogStatus, CustomerDto } from "@/contracts";
 import { OfficeQueryErrorAlert } from "../office-ui-helpers";
+import { areFieldDefinitionsUnavailable } from "./commerce-field-definitions-helpers";
 import {
   formatCustomerCustomFieldValue,
   getCustomerActionAccess,
 } from "./commerce-customers-helpers";
 import { mapCommerceApiErrors } from "./commerce-products-helpers";
 import { CustomerDetailDrawer } from "./CustomerDetailDrawer";
+import { CustomFieldsUnavailable } from "./CustomFieldsUnavailable";
 import { EcommercePageSkeleton } from "./ecommerce-ui";
 import { CustomerEditorModal } from "./modals/CustomerEditorModal";
 
@@ -84,23 +86,20 @@ export function EcommerceCustomersView({
 
   if (customersQuery.isPending) return <EcommercePageSkeleton />;
 
-  const firstError = customersQuery.error ?? fieldsQuery.error;
-  if (firstError) {
+  if (customersQuery.error) {
     return (
       <Stack gap="4">
         <PageHeader title="Customers" />
         <OfficeQueryErrorAlert
-          error={firstError}
+          error={customersQuery.error}
           title="Could not load customers"
-          onRetry={() => {
-            void customersQuery.refetch();
-            void fieldsQuery.refetch();
-          }}
+          onRetry={() => void customersQuery.refetch()}
         />
       </Stack>
     );
   }
 
+  const fieldsUnavailable = areFieldDefinitionsUnavailable(fieldsQuery);
   const customers = customersQuery.data?.items ?? [];
   const meta = customersQuery.data?.meta ?? {
     page: 1,
@@ -234,6 +233,10 @@ export function EcommerceCustomersView({
         />
       ) : null}
 
+      {fieldsUnavailable ? (
+        <CustomFieldsUnavailable onRetry={() => void fieldsQuery.refetch()} />
+      ) : null}
+
       <Toolbar>
         <Input
           placeholder="Search name, phone, or email"
@@ -303,6 +306,7 @@ export function EcommerceCustomersView({
         officeId={officeId}
         customer={editing}
         customerFields={customerFields}
+        customerFieldsUnavailable={fieldsUnavailable}
         onClose={() => {
           setEditorOpen(false);
           setEditing(null);
@@ -316,6 +320,7 @@ export function EcommerceCustomersView({
         customerId={detailCustomerId}
         currency={currency}
         customerFields={customerFields}
+        customerFieldsUnavailable={fieldsUnavailable}
         onClose={() => setDetailCustomerId(null)}
         onEdit={(customer) => {
           setEditing(customer);

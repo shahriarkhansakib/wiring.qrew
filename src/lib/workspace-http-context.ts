@@ -7,6 +7,8 @@ import type { WorkspaceRuntimeContext } from "./workspace-config";
 export interface ShellIdentity {
   name: string;
   email: string;
+  /** The role on this route's office or organization; absent on account and platform routes. */
+  roleName?: string;
 }
 
 export function getInitials(name: string, fallback = ""): string {
@@ -25,16 +27,14 @@ export function landingTitle(tenant: { name: string } | null, domain: string): s
   return domain ? `Go to ${name} Landing Page (${domain})` : `Go to ${name} Landing Page`;
 }
 
-/** Role label under the user's name in `http` mode, where the name comes from the session. */
+/**
+ * Fixed role labels for account and platform routes. Tenant and office roles come from the API
+ * (`ShellIdentity.roleName`); without one there is no label rather than a guessed one.
+ */
 export const HTTP_ROLE_LABELS: Partial<Record<WorkspaceId, string>> = {
   "qrew-account": "Qrew Account",
   platform: "Platform Admin",
   "super-admin": "Super Admin",
-  tenant: "Tenant Admin",
-  "tenant-super-admin": "Tenant Super Admin",
-  "office-admin": "Office Admin",
-  office: "Office Manager",
-  "office-config": "Office Config",
 };
 
 /** `http` mode: the session user, never a store record or a locally saved override. */
@@ -46,7 +46,7 @@ export function getHttpPanelUserInfo(
   const email = identity?.email ?? "";
   return {
     name,
-    role: HTTP_ROLE_LABELS[workspace] ?? "",
+    role: identity?.roleName ?? HTTP_ROLE_LABELS[workspace] ?? "",
     email,
     address: "",
     avatar: getInitials(name, email.charAt(0).toUpperCase()),
