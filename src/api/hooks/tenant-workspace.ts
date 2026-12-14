@@ -29,6 +29,15 @@ export function useTenantWorkspaceOffices(tenantId: string) {
   });
 }
 
+/** The offices the signed-in session can enter. Members without `office:list` use this one. */
+export function useMyOffices(tenantId: string) {
+  return useQuery({
+    queryKey: queryKeys.tenant.offices.mine(tenantId),
+    queryFn: ({ signal }) => api.tenant.workspace.listMyOffices(tenantId, signal),
+    enabled: Boolean(tenantId),
+  });
+}
+
 export function useCreateTenantWorkspaceOffice(tenantId: string) {
   const qc = useQueryClient();
   return useMutation({

@@ -1,0 +1,185 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { z } from "zod";
+import * as contracts from "@/contracts";
+import { apiFetch } from "../client";
+import { accountApi } from "../endpoints/account";
+import { authApi } from "../endpoints/auth";
+import { commerceCustomersApi } from "../endpoints/commerce-customers";
+import { commerceOrdersApi } from "../endpoints/commerce-orders";
+import { commerceProductsApi } from "../endpoints/commerce-products";
+import { commerceStockApi } from "../endpoints/commerce-stock";
+import { officeRolesApi } from "../endpoints/office-roles";
+import { officeSettingsApi } from "../endpoints/office-settings";
+import { permissionCatalogApi } from "../endpoints/permission-catalog";
+import { platformTenantsApi } from "../endpoints/platform-tenants";
+import { tenantRolesApi } from "../endpoints/tenant-roles";
+import { tenantWorkspaceApi } from "../endpoints/tenant-workspace";
+
+vi.mock("../client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../client")>()),
+  apiFetch: vi.fn().mockResolvedValue(undefined),
+}));
+
+/**
+ * The response schema Qrew declares for each route an allowed view calls, copied from Qrew's
+ * `apps/api/src/modules/*\/http/*routes.ts`. A schema from `qrew1/` is not enough: it has to be
+ * the one for that route (#179 parsed `my-offices` with another route's schema).
+ */
+type Expected =
+  | { one: string }
+  | { list: string }
+  /** Qrew declares the object inline in the route: the top-level keys. */
+  | { keys: string[] }
+  | "no body";
+
+const office = "/tenants/T/offices/O";
+const commerce = `${office}/commerce`;
+const deleted = { keys: ["deleted"] };
+const memberRoles = { keys: ["membershipId", "customRoles"] };
+const assignmentRoles = { keys: ["assignmentId", "customRoles"] };
+const body = {} as never;
+
+const ROUTES: readonly [api: object, fn: string, args: unknown[], route: string, Expected][] = [
+  [accountApi, "getMe", [], "GET /me", { one: "SessionResponseDtoSchema" }],
+  [accountApi, "getAccessSnapshot", [], "GET /me/access", { one: "AccessSnapshotDtoSchema" }],
+  [accountApi, "listTenants", [], "GET /tenants", { list: "TenantWithRoleDtoSchema" }],
+  [accountApi, "createTenant", [body], "POST /tenants", { one: "TenantWithRoleDtoSchema" }],
+  [accountApi, "getPortalSummary", ["S"], "GET /t/S", { one: "TenantPortalSummaryDtoSchema" }],
+  [accountApi, "listTenantAuditLogs", ["T"], "GET /tenants/T/audit-logs", { list: "AuditLogDtoSchema" }],
+
+  [authApi, "getAccessContext", [], "GET /access-context", { one: "AccessContextDtoSchema" }],
+  [authApi, "tenantSignIn", ["S", body], "POST /t/S/auth/login", { one: "TenantPortalAccessContextDtoSchema" }],
+  [authApi, "tenantSignOut", ["S"], "POST /t/S/auth/logout", "no body"],
+  [authApi, "getTenantAccessSnapshot", ["S"], "GET /t/S/me/access", { one: "AccessSnapshotDtoSchema" }],
+  [authApi, "getTenantAccessContext", ["S"], "GET /t/S/access-context", { one: "TenantPortalAccessContextDtoSchema" }],
+  [authApi, "previewInvitation", ["S", "token"], "GET /t/S/invitations/preview", { one: "InvitationPreviewDtoSchema" }],
+  [authApi, "acceptInvitation", ["S", body], "POST /t/S/invitations/accept", { one: "AcceptInvitationResponseDtoSchema" }],
+  [authApi, "tenantForgotPassword", ["S", body], "POST /t/S/auth/forgot-password", { keys: ["accepted", "message"] }],
+  [authApi, "tenantResetPassword", ["S", body], "POST /t/S/auth/reset-password", { keys: ["reset"] }],
+
+  [platformTenantsApi, "list", [undefined, "http"], "GET /platform/tenants", { list: "PlatformTenantSummaryDtoSchema" }],
+  [platformTenantsApi, "updateStatus", ["T", body], "PATCH /platform/tenants/T/status", { one: "TenantDtoSchema" }],
+
+  [tenantWorkspaceApi, "listOffices", ["T"], "GET /tenants/T/offices", { list: "OfficeDtoSchema" }],
+  [tenantWorkspaceApi, "listMyOffices", ["T"], "GET /tenants/T/my-offices", { list: "OfficeWithRoleDtoSchema" }],
+  [tenantWorkspaceApi, "createOffice", ["T", body], "POST /tenants/T/offices", { one: "OfficeDtoSchema" }],
+  [tenantWorkspaceApi, "updateOffice", ["T", "O", body], "PATCH /tenants/T/offices/O", { one: "OfficeDtoSchema" }],
+  [tenantWorkspaceApi, "listMembers", ["T"], "GET /tenants/T/members", { list: "TenantMemberDtoSchema" }],
+  [tenantWorkspaceApi, "listInvitations", ["T"], "GET /tenants/T/invitations", { list: "TenantInvitationDtoSchema" }],
+  [tenantWorkspaceApi, "createInvitation", ["T", body], "POST /tenants/T/invitations", { one: "TenantInvitationDtoSchema" }],
+  [tenantWorkspaceApi, "revokeInvitation", ["T", "I"], "DELETE /tenants/T/invitations/I", { keys: ["id", "status"] }],
+  [tenantWorkspaceApi, "updateMemberStatus", ["T", "M", body], "PATCH /tenants/T/members/M/status", { keys: ["id", "status"] }],
+  [tenantWorkspaceApi, "removeMember", ["T", "M"], "DELETE /tenants/T/members/M", { keys: ["id", "email", "deleted"] }],
+
+  [permissionCatalogApi, "list", [], "GET /permissions", { list: "PermissionCatalogItemDtoSchema" }],
+  [tenantRolesApi, "list", ["T"], "GET /tenants/T/roles", { list: "RoleDtoSchema" }],
+  [tenantRolesApi, "create", ["T", body], "POST /tenants/T/roles", { one: "RoleDtoSchema" }],
+  [tenantRolesApi, "update", ["T", "R", body], "PATCH /tenants/T/roles/R", { one: "RoleDtoSchema" }],
+  [tenantRolesApi, "delete", ["T", "R"], "DELETE /tenants/T/roles/R", deleted],
+  [tenantRolesApi, "updateMemberRole", ["T", "M", body], "PATCH /tenants/T/members/M/role", { keys: ["id", "roleId", "roleKey"] }],
+  [tenantRolesApi, "attachMemberCustomRole", ["T", "M", body], "POST /tenants/T/members/M/custom-roles", memberRoles],
+  [tenantRolesApi, "detachMemberCustomRole", ["T", "M", "R"], "DELETE /tenants/T/members/M/custom-roles/R", memberRoles],
+
+  [officeRolesApi, "list", ["T", "O"], `GET ${office}/roles`, { list: "RoleDtoSchema" }],
+  [officeRolesApi, "create", ["T", "O", body], `POST ${office}/roles`, { one: "RoleDtoSchema" }],
+  [officeRolesApi, "update", ["T", "O", "R", body], `PATCH ${office}/roles/R`, { one: "RoleDtoSchema" }],
+  [officeRolesApi, "delete", ["T", "O", "R"], `DELETE ${office}/roles/R`, deleted],
+  [officeRolesApi, "listMembers", ["T", "O"], `GET ${office}/members`, { list: "OfficeAssignmentDtoSchema" }],
+  [officeRolesApi, "assignMember", ["T", "O", body], `POST ${office}/members`, { one: "OfficeAssignmentDtoSchema" }],
+  [officeRolesApi, "updateAssignment", ["T", "O", "A", body], `PATCH ${office}/members/A`, { one: "OfficeAssignmentDtoSchema" }],
+  [officeRolesApi, "attachCustomRole", ["T", "O", "A", body], `POST ${office}/members/A/custom-roles`, assignmentRoles],
+  [officeRolesApi, "detachCustomRole", ["T", "O", "A", "R"], `DELETE ${office}/members/A/custom-roles/R`, assignmentRoles],
+
+  [officeSettingsApi, "getCommerce", ["T", "O"], `GET ${commerce}/settings`, { one: "CommerceOfficeSettingsDtoSchema" }],
+  [commerceProductsApi, "listFieldDefinitions", ["T", "O"], `GET ${office}/field-definitions`, { list: "FieldDefinitionDtoSchema" }],
+  [commerceProductsApi, "listProducts", ["T", "O"], `GET ${commerce}/products`, { one: "ProductListDtoSchema" }],
+  [commerceProductsApi, "getProduct", ["T", "O", "P"], `GET ${commerce}/products/P`, { one: "ProductDetailDtoSchema" }],
+  [commerceProductsApi, "createProduct", ["T", "O", body], `POST ${commerce}/products`, { one: "ProductDetailDtoSchema" }],
+  [commerceProductsApi, "updateProduct", ["T", "O", "P", body], `PATCH ${commerce}/products/P`, { one: "ProductDetailDtoSchema" }],
+  [commerceProductsApi, "archiveProduct", ["T", "O", "P"], `POST ${commerce}/products/P/archive`, { one: "ProductDetailDtoSchema" }],
+  [commerceProductsApi, "addVariant", ["T", "O", "P", body], `POST ${commerce}/products/P/variants`, { one: "ProductVariantDtoSchema" }],
+  [commerceProductsApi, "updateVariant", ["T", "O", "V", body], `PATCH ${commerce}/variants/V`, { one: "ProductVariantDtoSchema" }],
+  [commerceProductsApi, "archiveVariant", ["T", "O", "V"], `POST ${commerce}/variants/V/archive`, { one: "ProductVariantDtoSchema" }],
+  [commerceCustomersApi, "listCustomers", ["T", "O"], `GET ${commerce}/customers`, { one: "CustomerListDtoSchema" }],
+  [commerceCustomersApi, "getCustomer", ["T", "O", "C"], `GET ${commerce}/customers/C`, { one: "CustomerDetailDtoSchema" }],
+  [commerceCustomersApi, "createCustomer", ["T", "O", body], `POST ${commerce}/customers`, { one: "CustomerDetailDtoSchema" }],
+  [commerceCustomersApi, "updateCustomer", ["T", "O", "C", body], `PATCH ${commerce}/customers/C`, { one: "CustomerDetailDtoSchema" }],
+  [commerceCustomersApi, "archiveCustomer", ["T", "O", "C"], `POST ${commerce}/customers/C/archive`, { one: "CustomerDetailDtoSchema" }],
+  [commerceStockApi, "adjustStock", ["T", "O", "V", body], `POST ${commerce}/variants/V/stock/adjust`, { one: "StockMovementDtoSchema" }],
+  [commerceStockApi, "receiveStock", ["T", "O", "V", body], `POST ${commerce}/variants/V/stock/receive`, { one: "StockMovementDtoSchema" }],
+  [commerceStockApi, "listStockMovements", ["T", "O"], `GET ${commerce}/stock/movements`, { one: "StockMovementListDtoSchema" }],
+  [commerceStockApi, "listLowStock", ["T", "O"], `GET ${commerce}/stock/low`, { one: "LowStockListDtoSchema" }],
+  [commerceOrdersApi, "listOrders", ["T", "O"], `GET ${commerce}/orders`, { one: "OrderListDtoSchema" }],
+  [commerceOrdersApi, "getOrder", ["T", "O", "R"], `GET ${commerce}/orders/R`, { one: "OrderDetailDtoSchema" }],
+  [commerceOrdersApi, "createOrder", ["T", "O", body, "key"], `POST ${commerce}/orders`, { one: "OrderDetailDtoSchema" }],
+  [commerceOrdersApi, "updateOrderStatus", ["T", "O", "R", body], `POST ${commerce}/orders/R/status`, { one: "OrderDetailDtoSchema" }],
+  [commerceOrdersApi, "cancelOrder", ["T", "O", "R", body], `POST ${commerce}/orders/R/cancel`, { one: "OrderDetailDtoSchema" }],
+];
+
+/** Never called on `/api/v1` in `http` mode: mock-only, or Better Auth's `/api/auth/*`. */
+const NOT_IN_HTTP = new Map<object, string[]>([
+  [authApi, ["getDemoPresets", "signInEmail", "signOut", "resendVerificationEmail", "requestPasswordReset", "resetPassword", "updateUser", "changePassword"]],
+  [platformTenantsApi, ["create", "update", "archive", "delete", "listOffices", "createOffice"]],
+  [officeSettingsApi, ["get", "update"]],
+]);
+
+function assertSchema(actual: z.ZodType | null, expected: Expected): void {
+  if (expected === "no body") {
+    expect(actual).toBeNull();
+    return;
+  }
+  const named = contracts as unknown as Record<string, z.ZodType>;
+  if ("keys" in expected) {
+    const { shape } = actual as z.ZodObject;
+    expect(Object.keys(shape).sort()).toEqual([...expected.keys].sort());
+  } else if ("list" in expected) {
+    expect(named[expected.list]).toBeDefined();
+    expect((actual as z.ZodArray).element).toBe(named[expected.list]);
+  } else {
+    expect(named[expected.one]).toBeDefined();
+    expect(actual).toBe(named[expected.one]);
+  }
+}
+
+async function request(api: object, fn: string, args: unknown[]) {
+  const call = (api as Record<string, (...a: unknown[]) => unknown>)[fn];
+  await call(...args);
+  const [path, options] = vi.mocked(apiFetch).mock.calls[0] as unknown as [
+    string,
+    { method?: string; schema: z.ZodType | null },
+  ];
+  return { route: `${options.method ?? "GET"} ${path}`, schema: options.schema };
+}
+
+describe("allowed-view endpoints use Qrew's schema for their route", () => {
+  beforeEach(() => vi.mocked(apiFetch).mockClear());
+
+  describe("happy paths", () => {
+    it.each(ROUTES.map((row) => [row[3], row] as const))("%s", async (_route, row) => {
+      const [api, fn, args, route, expected] = row;
+      const sent = await request(api, fn, args);
+      expect(sent.route).toBe(route);
+      assertSchema(sent.schema, expected);
+    });
+  });
+
+  describe("edge cases", () => {
+    it("covers every endpoint of the listed modules, or says why not", () => {
+      const missing: string[] = [];
+      for (const api of new Set(ROUTES.map((row) => row[0]))) {
+        for (const fn of Object.keys(api)) {
+          const listed = ROUTES.some((row) => row[0] === api && row[1] === fn);
+          if (!listed && !NOT_IN_HTTP.get(api)?.includes(fn)) missing.push(fn);
+        }
+      }
+      expect(missing).toEqual([]);
+    });
+  });
+
+  describe("error cases", () => {
+    it("rejects a qrew1 schema that belongs to another route", async () => {
+      const sent = await request(tenantWorkspaceApi, "listMyOffices", ["T"]);
+      expect(() => assertSchema(sent.schema, { list: "OfficeAssignmentDtoSchema" })).toThrow();
+    });
+  });
+});

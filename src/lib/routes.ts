@@ -164,6 +164,8 @@ export const routes = {
   account: (view: string = "hub") => `/account/${encodeURIComponent(view)}`,
   tenantPortal: (slug: TenantSlug) => `/t/${encodeURIComponent(slug)}`,
   tenantSignIn: (slug: TenantSlug | string) => `/t/${encodeURIComponent(slug)}/sign-in`,
+  /** Sends a tenant session to a workspace it can open, or says it has none yet. */
+  tenantWorkspace: (slug: TenantSlug | string) => `/t/${encodeURIComponent(slug)}/workspace`,
   tenantForgotPassword: (slug: TenantSlug | string) =>
     `/t/${encodeURIComponent(slug)}/forgot-password`,
   tenantResetPassword: (slug: TenantSlug | string, token?: string) =>

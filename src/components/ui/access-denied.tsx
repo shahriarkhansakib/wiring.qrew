@@ -13,6 +13,8 @@ export interface AccessDeniedProps {
   reason?: Exclude<AccessCheckReason, "loading">;
   backHref?: string;
   backLabel?: string;
+  /** Replaces the single back link (tenant and office routes offer the session's workspaces). */
+  actions?: React.ReactNode;
   className?: string;
 }
 
@@ -48,6 +50,7 @@ export function AccessDenied({
   reason = "no-grant",
   backHref = routes.landing(),
   backLabel = "Go to the Qrew home page",
+  actions,
   className = "",
 }: AccessDeniedProps) {
   const copy = COPY[reason];
@@ -65,9 +68,11 @@ export function AccessDenied({
         action={
           <Stack gap="3" align="center">
             <Badge variant="danger">{copy.badge}</Badge>
-            <Link href={backHref} className="btn btn-primary btn-sm">
-              {backLabel}
-            </Link>
+            {actions ?? (
+              <Link href={backHref} className="btn btn-primary btn-sm">
+                {backLabel}
+              </Link>
+            )}
           </Stack>
         }
       />

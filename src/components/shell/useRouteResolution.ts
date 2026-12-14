@@ -1,19 +1,19 @@
 "use client";
 
-import { API_MODE, useTenantPortalSummary, useTenantWorkspaceOffices } from "@/api";
+import { API_MODE, useMyOffices, useTenantPortalSummary } from "@/api";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { resolveRoute, type RouteResolution, type RouteTarget } from "@/lib/route-resolver";
 import { resolveHttpRoute } from "./http-shell-data";
 
 /**
- * `http` mode: slugs resolve through `GET /t/{slug}` and the tenant's office list, never through
- * the browser's demo store. The shell and the route views call this with the same target, so
+ * `http` mode: slugs resolve through `GET /t/{slug}` and the session's own offices (`my-offices`,
+ * which staff may read; `GET /offices` needs `office:list`), never through the browser's demo store. The shell and the route views call this with the same target, so
  * TanStack Query serves both from one request.
  */
 export function useHttpRouteOutcome(target: RouteTarget) {
   const portal = useTenantPortalSummary(target.tenantSlug ?? "");
   const tenantId = portal.data?.id ?? "";
-  const offices = useTenantWorkspaceOffices(target.officeSlug !== undefined ? tenantId : "");
+  const offices = useMyOffices(target.officeSlug !== undefined ? tenantId : "");
   const outcome = resolveHttpRoute(target, {
     portal: target.tenantSlug !== undefined ? portal : undefined,
     offices: target.officeSlug !== undefined ? offices : undefined,

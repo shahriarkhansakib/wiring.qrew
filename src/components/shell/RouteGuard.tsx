@@ -16,6 +16,7 @@ import {
 import type { WorkspaceId } from "@/lib/types";
 import type { AccessSnapshotDto } from "@/contracts";
 import { RouteSuspenseFallback } from "./RouteSuspenseFallback";
+import { TenantAccessDenied } from "./TenantAccessDenied";
 
 export interface RouteGuardProps extends RoutePolicyScopeParams {
   workspace: WorkspaceId;
@@ -25,6 +26,14 @@ export interface RouteGuardProps extends RoutePolicyScopeParams {
   officeSlug?: string;
   children: React.ReactNode;
 }
+
+const TENANT_SCOPED_WORKSPACES: ReadonlySet<WorkspaceId> = new Set([
+  "tenant",
+  "tenant-super-admin",
+  "office",
+  "office-admin",
+  "office-config",
+]);
 
 export function checkRouteGuardAccess(
   snapshot: AccessSnapshotDto | null,
@@ -111,6 +120,15 @@ export function RouteGuard({
   if (!result.allowed) {
     if (result.reason === "loading") {
       return <RouteSuspenseFallback />;
+    }
+    if (API_MODE === "http" && tenantSlug && TENANT_SCOPED_WORKSPACES.has(workspace)) {
+      return (
+        <TenantAccessDenied
+          tenantSlug={tenantSlug}
+          officeSlug={officeSlug}
+          reason={result.reason}
+        />
+      );
     }
     return <AccessDenied reason={result.reason} />;
   }

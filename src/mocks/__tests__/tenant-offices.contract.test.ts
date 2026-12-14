@@ -1,9 +1,10 @@
+import { getMockDb } from "../db";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { api, isApiError } from "@/api";
 import {
   ApiErrorSchema,
-  OfficeAssignmentDtoSchema,
+  OfficeWithRoleDtoSchema,
   OfficeDtoSchema,
 } from "@/contracts";
 import { setMockControls } from "../inject";
@@ -64,7 +65,7 @@ describe("Tenant Offices MSW contract (Qrew)", () => {
       );
       expect(reactivated.status).toBe("active");
 
-      const myOffices = z.array(OfficeAssignmentDtoSchema).parse(
+      const myOffices = z.array(OfficeWithRoleDtoSchema).parse(
         await api.tenant.workspace.listMyOffices(tenantId)
       );
       expect(Array.isArray(myOffices)).toBe(true);
@@ -81,10 +82,28 @@ describe("Tenant Offices MSW contract (Qrew)", () => {
       );
       expect(offices).toEqual([]);
 
-      const myOffices = z.array(OfficeAssignmentDtoSchema).parse(
+      const myOffices = z.array(OfficeWithRoleDtoSchema).parse(
         await api.tenant.workspace.listMyOffices(tenantId)
       );
       expect(myOffices).toEqual([]);
+    });
+
+    it("gives a non-owner only the offices assigned to them", async () => {
+      const tenantId = firstTenantId();
+      const db = getMockDb();
+      const tenant = db.getTenantById(tenantId)!;
+      tenant.qrewAccountUserId = UNKNOWN_UUID_V7 as typeof tenant.qrewAccountUserId;
+      const userId = db.getCurrentUser().id;
+      const assigned = db
+        .getOfficesByTenant(tenantId)
+        .filter((office) => db.getOfficeStaff(office.id).some((s) => s.userId === userId))
+        .map((office) => office.id);
+
+      const mine = z.array(OfficeWithRoleDtoSchema).parse(
+        await api.tenant.workspace.listMyOffices(tenantId)
+      );
+      expect(mine.map((office) => office.id)).toEqual(assigned);
+      expect(mine.length).toBeLessThan(db.getOfficesByTenant(tenantId).length);
     });
 
     it("supports partial updates and maximum-length office names", async () => {

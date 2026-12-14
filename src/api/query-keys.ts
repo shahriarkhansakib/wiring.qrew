@@ -210,6 +210,7 @@ export const queryKeys = {
     offices: {
       all: (tenantId: string) => ["tenants", tenantId, "offices"] as const,
       list: (tenantId: string) => ["tenants", tenantId, "offices", "list"] as const,
+      mine: (tenantId: string) => ["tenants", tenantId, "offices", "mine"] as const,
     },
     members: {
       all: (tenantId: string) => ["tenants", tenantId, "members"] as const,

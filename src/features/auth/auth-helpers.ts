@@ -1,4 +1,4 @@
-import { api, isApiError } from "@/api";
+import { api, API_MODE, isApiError } from "@/api";
 import type { WorkspaceSwitcherItem } from "@/components/shell/WorkspaceSwitcherPills";
 import {
   AcceptTenantInvitationRequestSchema,
@@ -7,6 +7,7 @@ import {
   TenantMemberForgotPasswordRequestSchema,
   type DemoAuthPresetDto,
   type InvitationStatus,
+  type TenantPortalAccessContextDto,
 } from "@/contracts";
 import {
   parseDefaultRedirectPath,
@@ -15,8 +16,9 @@ import {
   sanitizeReturnPath,
   type RedirectFallbackOptions,
 } from "@/lib/auth-redirect";
+import { canOpenTenantOverview, officeHomePath, openableOffices } from "@/lib/member-landing";
 import { routes } from "@/lib/routes";
-import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
+import type { TenantSlug } from "@/lib/slugs";
 
 const INVALID_RESET_TOKEN_CODES = new Set([
   "INVALID_TOKEN",
@@ -173,44 +175,73 @@ export function validatePasswordConfirmation(
 export interface RedirectSlugLookup {
   listTenants: () => Promise<readonly { id: string; slug: string }[]>;
   getTenantBySlug: (tenantSlug: string) => Promise<{ id: string; slug: string }>;
-  listTenantOffices: (tenantId: string) => Promise<readonly { id: string; slug: string }[]>;
-  listMyOffices: (tenantId: string) => Promise<readonly { officeId: string; officeSlug: string }[]>;
+  listMyOffices: (
+    tenantId: string,
+  ) => Promise<
+    readonly { id: string; slug: string; status: string; permissions?: readonly string[] }[]
+  >;
+  /** `null` where there is no tenant session to restrict (mock mode). */
+  getTenantAccess: (
+    tenantSlug: string,
+  ) => Promise<Pick<TenantPortalAccessContextDto, "entryScope" | "membership"> | null>;
 }
 
 const defaultRedirectSlugLookup: RedirectSlugLookup = {
   listTenants: () => api.account.listTenants(),
   getTenantBySlug: (tenantSlug) => api.account.getPortalSummary(tenantSlug),
-  listTenantOffices: (tenantId) => api.tenant.workspace.listOffices(tenantId),
   listMyOffices: (tenantId) => api.tenant.workspace.listMyOffices(tenantId),
+  getTenantAccess: async (tenantSlug) =>
+    API_MODE === "http" ? api.auth.getTenantAccessContext(tenantSlug) : null,
 };
 
-async function resolveOfficeSlugDestination(
-  tenantSlug: string,
-  findOfficeSlug: () => Promise<string | undefined>,
+const TENANT_OVERVIEW_PATH_RE = /^\/tenant\/([^/?#]+)(?:\/overview)?\/?(?:[?#]|$)/;
+
+/**
+ * Keeps office-scoped members off the tenant overview: they go to their first office, or to the
+ * workspace page, which shows "No workspace assigned yet" or a retry.
+ */
+async function guardTenantOverview(
+  path: string,
+  isMemberFlow: boolean,
+  lookup: RedirectSlugLookup,
 ): Promise<string> {
-  const tenantHome = routes.tenant(tenantSlug as TenantSlug, "overview");
+  const match = TENANT_OVERVIEW_PATH_RE.exec(path);
+  if (!match) return path;
   try {
-    const officeSlug = await findOfficeSlug();
-    if (!officeSlug) return tenantHome;
-    return routes.office(tenantSlug as TenantSlug, officeSlug as OfficeSlug);
+    const tenantSlug = decodeURIComponent(match[1]);
+    const access = await lookup.getTenantAccess(tenantSlug);
+    if (!access || canOpenTenantOverview(access)) return path;
+    const tenant = await lookup.getTenantBySlug(tenantSlug);
+    const [office] = openableOffices(await lookup.listMyOffices(tenant.id));
+    if (office) return officeHomePath(tenantSlug, office);
+    return routes.tenantWorkspace(tenantSlug);
+  } catch {
+    // Unknown access: a member waits on the workspace page rather than seeing a 403.
+    return isMemberFlow ? routes.tenantWorkspace(match[1]) : path;
+  }
+}
+
+/** The office route for an id in `my-offices`, or the tenant overview (still to be guarded). */
+async function resolveOfficeDestination(
+  tenant: { id: string; slug: string },
+  officeId: string,
+  lookup: RedirectSlugLookup,
+): Promise<string> {
+  const tenantHome = routes.tenant(tenant.slug as TenantSlug, "overview");
+  try {
+    const offices = openableOffices(await lookup.listMyOffices(tenant.id));
+    const office = offices.find((o) => o.id === officeId);
+    return office ? officeHomePath(tenant.slug, office) : tenantHome;
   } catch {
     return tenantHome;
   }
 }
 
-/**
- * Resolves the post-sign-in destination: safe `?next=` wins, else maps `defaultRedirectPath`
- * and resolves any Qrew tenant/office IDs to wiring slugs via `@/api`.
- */
-export async function resolvePostSignInDestination(
-  nextParam: string | null | undefined,
+async function resolveDefaultDestination(
   defaultRedirectPath: string | null | undefined,
-  options?: RedirectFallbackOptions,
-  lookup: RedirectSlugLookup = defaultRedirectSlugLookup,
+  options: RedirectFallbackOptions | undefined,
+  lookup: RedirectSlugLookup,
 ): Promise<string> {
-  const safeNext = sanitizeReturnPath(nextParam);
-  if (safeNext) return safeNext;
-
   const parsed = parseDefaultRedirectPath(defaultRedirectPath, options);
   if (parsed.kind === "resolved") return parsed.path;
 
@@ -219,25 +250,35 @@ export async function resolvePostSignInDestination(
       const tenants = await lookup.listTenants();
       const tenant = tenants.find((t) => t.id === parsed.tenantId);
       if (!tenant) return resolveSessionHome(options);
-      return resolveOfficeSlugDestination(tenant.slug, async () => {
-        const offices = await lookup.listTenantOffices(tenant.id);
-        return offices.find((o) => o.id === parsed.officeId)?.slug;
-      });
+      return await resolveOfficeDestination(tenant, parsed.officeId, lookup);
     } catch {
       return resolveSessionHome(options);
     }
   }
 
-  const tenantHome = routes.tenant(parsed.tenantSlug as TenantSlug, "overview");
   try {
     const tenant = await lookup.getTenantBySlug(parsed.tenantSlug);
-    return resolveOfficeSlugDestination(tenant.slug, async () => {
-      const assignments = await lookup.listMyOffices(tenant.id);
-      return assignments.find((a) => a.officeId === parsed.officeId)?.officeSlug;
-    });
+    return await resolveOfficeDestination(tenant, parsed.officeId, lookup);
   } catch {
-    return tenantHome;
+    return routes.tenant(parsed.tenantSlug as TenantSlug, "overview");
   }
+}
+
+/**
+ * Resolves the post-sign-in destination: safe `?next=` wins, else maps `defaultRedirectPath`
+ * and resolves any Qrew tenant/office IDs to wiring slugs via `@/api`. Either way a member who
+ * cannot open the tenant overview is never sent there.
+ */
+export async function resolvePostSignInDestination(
+  nextParam: string | null | undefined,
+  defaultRedirectPath: string | null | undefined,
+  options?: RedirectFallbackOptions,
+  lookup: RedirectSlugLookup = defaultRedirectSlugLookup,
+): Promise<string> {
+  const destination =
+    sanitizeReturnPath(nextParam) ??
+    (await resolveDefaultDestination(defaultRedirectPath, options, lookup));
+  return guardTenantOverview(destination, Boolean(options?.tenantSlug), lookup);
 }
 
 /**

@@ -3,8 +3,8 @@ import {
   CreateOfficeRequestSchema,
   UpdateOfficeRequestSchema,
   UuidV7Schema,
-  type OfficeAssignmentDto,
   type OfficeDto,
+  type OfficeWithRoleDto,
 } from "@/contracts";
 import type { OfficeSlug } from "@/lib/slugs";
 import { getMockDb, notifyMockDbChanged } from "../db";
@@ -29,7 +29,8 @@ function parseUuidParam(rawValue: unknown, field: "tenantId" | "officeId", label
 
 /**
  * Tenant Offices (`GET/POST /tenants/{tenantId}/offices`, `PATCH /tenants/{tenantId}/offices/{officeId}`).
- * Matches Qrew `packages/contracts/src/tenancy.ts` (`OfficeDto`, `CreateOfficeRequest`, `UpdateOfficeRequest`).
+ * Matches Qrew `packages/contracts/src/tenancy.ts` (`OfficeDto`, `OfficeWithRoleDto` for `my-offices`,
+ * `CreateOfficeRequest`, `UpdateOfficeRequest`).
  */
 export const tenantOfficeHandlers = [
   http.get("*/api/v1/tenants/:tenantId/offices", ({ params }) => {
@@ -59,21 +60,37 @@ export const tenantOfficeHandlers = [
     }
 
     if (currentMockControls().empty) {
-      return HttpResponse.json([] satisfies OfficeAssignmentDto[]);
+      return HttpResponse.json([] satisfies OfficeWithRoleDto[]);
     }
 
+    // Like Qrew: the owner gets every office, anyone else only the offices they are assigned to.
     const currentUser = db.getCurrentUser();
-    const tenantOffices = db.getOfficesByTenant(tenant.id);
+    const isOwner = tenant.qrewAccountUserId === currentUser.id;
     const tenantMembers = db.data.tenantMembers.filter((m) => m.tenantId === tenant.id);
 
-    const body: OfficeAssignmentDto[] = [];
-    for (const office of tenantOffices) {
+    const body: OfficeWithRoleDto[] = [];
+    for (const office of db.getOfficesByTenant(tenant.id)) {
       const officeRoles = db.getOfficeRoles(office.id);
-      for (const staff of db.getOfficeStaff(office.id)) {
-        if (staff.userId === currentUser.id) {
-          body.push(buildOfficeAssignmentDto(db, office, staff, officeRoles, tenantMembers));
-        }
-      }
+      const staff = db.getOfficeStaff(office.id).find((s) => s.userId === currentUser.id);
+      const assignment = staff
+        ? buildOfficeAssignmentDto(db, office, staff, officeRoles, tenantMembers)
+        : null;
+      const hasAssignment = assignment?.status === "active";
+      if (!isOwner && !hasAssignment) continue;
+      body.push({
+        ...toOfficeDto(office),
+        tenantName: tenant.name,
+        tenantSlug: tenant.slug,
+        effectiveRoleKey: isOwner ? "tenant_owner" : (assignment?.roleKey ?? ""),
+        effectiveRoleName: isOwner ? "Tenant Owner" : (assignment?.roleName ?? ""),
+        officeRoleKey: assignment?.roleKey ?? null,
+        assignmentId: assignment?.id ?? null,
+        assignmentStatus: assignment?.status ?? null,
+        customRoles: assignment?.customRoles ?? [],
+        permissions: [
+          ...(officeRoles.find((r) => r.id === assignment?.roleId)?.permissions ?? []),
+        ],
+      });
     }
     return HttpResponse.json(body);
   }),

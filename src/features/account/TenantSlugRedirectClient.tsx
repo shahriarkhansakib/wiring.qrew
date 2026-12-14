@@ -3,7 +3,7 @@
 import React, { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { isApiError, useTenantPortalSummary } from "@/api";
+import { API_MODE, isApiError, useTenantAccessContext, useTenantPortalSummary } from "@/api";
 import {
   Alert,
   Button,
@@ -13,6 +13,7 @@ import {
   Skeleton,
   Stack,
 } from "@/components/ui";
+import { canOpenTenantOverview } from "@/lib/member-landing";
 import { routes } from "@/lib/routes";
 import { asTenantSlug, isUnauthorizedError } from "./account-helpers";
 import styles from "./AccountHub.module.css";
@@ -20,16 +21,25 @@ import styles from "./AccountHub.module.css";
 export function TenantSlugRedirectClient({ slug }: { slug: string }) {
   const router = useRouter();
   const summaryQuery = useTenantPortalSummary(slug);
+  // A signed-in member who cannot open the overview goes to their office. Signed out, the
+  // overview's own guard still sends the visitor to sign-in.
+  const access = useTenantAccessContext(slug, { enabled: API_MODE === "http" });
+  const accessPending = API_MODE === "http" && access.isPending;
+  const isOfficeMember = access.data !== undefined && !canOpenTenantOverview(access.data);
 
   useEffect(() => {
     if (isUnauthorizedError(summaryQuery.error)) {
       router.replace(routes.signIn());
       return;
     }
-    if (summaryQuery.data) {
-      router.replace(routes.tenant(asTenantSlug(summaryQuery.data.slug), "overview"));
+    if (summaryQuery.data && !accessPending) {
+      router.replace(
+        isOfficeMember
+          ? routes.tenantWorkspace(summaryQuery.data.slug)
+          : routes.tenant(asTenantSlug(summaryQuery.data.slug), "overview")
+      );
     }
-  }, [summaryQuery.data, summaryQuery.error, router]);
+  }, [summaryQuery.data, summaryQuery.error, accessPending, isOfficeMember, router]);
 
   if (summaryQuery.isPending) {
     return (

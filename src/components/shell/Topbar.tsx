@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { API_MODE, useSignOut, useTenantSignOut } from "@/api";
+import { useAccess } from "@/components/providers/AccessProvider";
 import { useQrewTheme } from "@/components/providers/QrewThemeProvider";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
@@ -94,6 +95,7 @@ export function Topbar({
 
   const signOutMutation = useSignOut();
   const tenantSignOutMutation = useTenantSignOut();
+  const { signInTenantSlug } = useAccess();
 
   const handleLogout = () => {
     setOpenMenu(null);
@@ -103,12 +105,16 @@ export function Topbar({
       confirmText: "Log Out",
       confirmClass: "btn-danger",
       onConfirm: () => {
-        const isTenantPortalSession =
-          typeof window !== "undefined" && window.location.pathname.startsWith("/t/");
+        // Members also work outside `/t/...`, where only the session says who they are.
+        const memberTenantSlug =
+          signInTenantSlug ??
+          (typeof window !== "undefined" && window.location.pathname.startsWith("/t/")
+            ? ctx.tenantSlug
+            : null);
         const finishLogout = () => {
           showToast("You have been logged out successfully.", "info");
-          if (isTenantPortalSession && ctx.tenantSlug) {
-            router.push(routes.tenantSignIn(ctx.tenantSlug));
+          if (memberTenantSlug) {
+            router.push(routes.tenantSignIn(memberTenantSlug));
           } else if (isTenantContextWorkspace(ctx.workspace)) {
             router.push(routes.tenantLanding(ctx.tenantSlug));
           } else {
@@ -116,8 +122,8 @@ export function Topbar({
           }
         };
 
-        if (isTenantPortalSession && ctx.tenantSlug) {
-          void tenantSignOutMutation.mutateAsync(ctx.tenantSlug).catch(() => {}).finally(finishLogout);
+        if (memberTenantSlug) {
+          void tenantSignOutMutation.mutateAsync(memberTenantSlug).catch(() => {}).finally(finishLogout);
         } else {
           void signOutMutation.mutateAsync().catch(() => {}).finally(finishLogout);
         }
