@@ -16,9 +16,9 @@ import {
   sanitizeReturnPath,
   type RedirectFallbackOptions,
 } from "@/lib/auth-redirect";
-import { canOpenTenantOverview, openableOffices } from "@/lib/member-landing";
+import { canOpenTenantOverview, officeHomePath, openableOffices } from "@/lib/member-landing";
 import { routes } from "@/lib/routes";
-import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
+import type { TenantSlug } from "@/lib/slugs";
 
 const INVALID_RESET_TOKEN_CODES = new Set([
   "INVALID_TOKEN",
@@ -177,7 +177,9 @@ export interface RedirectSlugLookup {
   getTenantBySlug: (tenantSlug: string) => Promise<{ id: string; slug: string }>;
   listMyOffices: (
     tenantId: string,
-  ) => Promise<readonly { id: string; slug: string; status: string }[]>;
+  ) => Promise<
+    readonly { id: string; slug: string; status: string; permissions?: readonly string[] }[]
+  >;
   /** `null` where there is no tenant session to restrict (mock mode). */
   getTenantAccess: (
     tenantSlug: string,
@@ -205,17 +207,17 @@ async function guardTenantOverview(
 ): Promise<string> {
   const match = TENANT_OVERVIEW_PATH_RE.exec(path);
   if (!match) return path;
-  const tenantSlug = decodeURIComponent(match[1]);
   try {
+    const tenantSlug = decodeURIComponent(match[1]);
     const access = await lookup.getTenantAccess(tenantSlug);
     if (!access || canOpenTenantOverview(access)) return path;
     const tenant = await lookup.getTenantBySlug(tenantSlug);
     const [office] = openableOffices(await lookup.listMyOffices(tenant.id));
-    if (office) return routes.office(tenantSlug as TenantSlug, office.slug as OfficeSlug);
+    if (office) return officeHomePath(tenantSlug, office);
     return routes.tenantWorkspace(tenantSlug);
   } catch {
     // Unknown access: a member waits on the workspace page rather than seeing a 403.
-    return isMemberFlow ? routes.tenantWorkspace(tenantSlug) : path;
+    return isMemberFlow ? routes.tenantWorkspace(match[1]) : path;
   }
 }
 
@@ -227,10 +229,9 @@ async function resolveOfficeDestination(
 ): Promise<string> {
   const tenantHome = routes.tenant(tenant.slug as TenantSlug, "overview");
   try {
-    const office = (await lookup.listMyOffices(tenant.id)).find((o) => o.id === officeId);
-    return office
-      ? routes.office(tenant.slug as TenantSlug, office.slug as OfficeSlug)
-      : tenantHome;
+    const offices = openableOffices(await lookup.listMyOffices(tenant.id));
+    const office = offices.find((o) => o.id === officeId);
+    return office ? officeHomePath(tenant.slug, office) : tenantHome;
   } catch {
     return tenantHome;
   }

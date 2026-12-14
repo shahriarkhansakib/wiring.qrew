@@ -13,6 +13,19 @@ export function tenantPortalSlug(pathname: string): string | null {
 }
 
 /**
+ * The tenant whose member session to end, or `null` for the universal account. Members also work
+ * outside `/t/...` (office routes), where only the session says who they are.
+ */
+export function signOutTenantSlug(
+  override: string | null | undefined,
+  pathname: string,
+  sessionTenantSlug: string | null,
+): string | null {
+  if (override !== undefined) return override;
+  return tenantPortalSlug(pathname) ?? sessionTenantSlug;
+}
+
+/**
  * Sign out without a confirmation dialog, for screens the user must always be able to leave
  * (`ShellError`, the admin denial page). The cache is cleared whether or not the request works.
  */
@@ -24,12 +37,8 @@ export function useShellSignOut(
   const router = useRouter();
   const signOut = useSignOut();
   const tenantSignOut = useTenantSignOut();
-  // Members also work outside `/t/...` (office routes), where only the session says who they are.
   const { signInTenantSlug } = useAccess();
-  const slug =
-    memberTenantSlug === undefined
-      ? (tenantPortalSlug(pathname) ?? signInTenantSlug)
-      : memberTenantSlug;
+  const slug = signOutTenantSlug(memberTenantSlug, pathname, signInTenantSlug);
 
   const run = useCallback(() => {
     const done = () => router.push(slug ? routes.tenantSignIn(slug) : routes.signIn());

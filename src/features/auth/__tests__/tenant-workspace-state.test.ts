@@ -15,7 +15,7 @@ const owner = {
   membership: { permissions: ["tenant:read"] },
 } as unknown as TenantPortalAccessContextDto;
 
-const main = { name: "Main Store", slug: "main", status: "active" as const };
+const main = { name: "Main Store", slug: "main", status: "active" as const, permissions: [] };
 const loaded = <T,>(data: T) => ({ data, error: null });
 const failed = (status: number) => ({
   data: undefined,

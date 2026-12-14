@@ -1,8 +1,8 @@
 import { isApiError } from "@/api";
 import type { OfficeWithRoleDto, TenantPortalAccessContextDto } from "@/contracts";
-import { canOpenTenantOverview, openableOffices } from "@/lib/member-landing";
+import { canOpenTenantOverview, officeHomePath, openableOffices } from "@/lib/member-landing";
 import { routes } from "@/lib/routes";
-import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
+import type { TenantSlug } from "@/lib/slugs";
 
 export type TenantWorkspaceState =
   | { kind: "loading" }
@@ -28,7 +28,7 @@ function errorState(error: unknown): TenantWorkspaceState {
 export function resolveTenantWorkspaceState(
   tenantSlug: string,
   access: Query<Pick<TenantPortalAccessContextDto, "entryScope" | "membership">>,
-  offices: Query<readonly Pick<OfficeWithRoleDto, "slug" | "status">[]>,
+  offices: Query<readonly Pick<OfficeWithRoleDto, "slug" | "status" | "permissions">[]>,
 ): TenantWorkspaceState {
   if (access.error) return errorState(access.error);
   if (!access.data) return { kind: "loading" };
@@ -39,8 +39,5 @@ export function resolveTenantWorkspaceState(
   if (!offices.data) return { kind: "loading" };
   const [office] = openableOffices(offices.data);
   if (!office) return { kind: "none" };
-  return {
-    kind: "redirect",
-    to: routes.office(tenantSlug as TenantSlug, office.slug as OfficeSlug),
-  };
+  return { kind: "redirect", to: officeHomePath(tenantSlug, office) };
 }

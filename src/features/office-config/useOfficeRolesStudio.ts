@@ -11,7 +11,7 @@ import {
   useOfficeRoles,
   usePermissionCatalog,
   useTenantMembers,
-  useTenantWorkspaceOffices,
+  useMyOffices,
   useUpdateOfficeAssignment,
   useUpdateOfficeRole,
 } from "@/api";
@@ -45,7 +45,7 @@ export function useOfficeRolesStudio(tenantId: string, officeId: string) {
   const rolesQuery = useOfficeRoles(tenantId, officeId);
   const membersQuery = useOfficeMembers(tenantId, officeId);
   const tenantMembersQuery = useTenantMembers(tenantId);
-  const tenantOfficesQuery = useTenantWorkspaceOffices(tenantId);
+  const tenantOfficesQuery = useMyOffices(tenantId);
   const catalogQuery = usePermissionCatalog();
 
   const updateRole = useUpdateOfficeRole(tenantId, officeId);

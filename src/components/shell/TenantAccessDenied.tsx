@@ -42,6 +42,11 @@ export function TenantAccessDenied({
               {link.label}
             </Link>
           ))}
+          {offices.error ? (
+            <Button variant="secondary" size="sm" onClick={() => void offices.refetch()}>
+              Try again
+            </Button>
+          ) : null}
           <Button variant="secondary" size="sm" onClick={signOut} disabled={pending}>
             Sign out
           </Button>

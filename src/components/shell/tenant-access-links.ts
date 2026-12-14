@@ -1,7 +1,7 @@
 import type { OfficeWithRoleDto, TenantPortalAccessContextDto } from "@/contracts";
-import { canOpenTenantOverview, openableOffices } from "@/lib/member-landing";
+import { canOpenTenantOverview, officeHomePath, openableOffices } from "@/lib/member-landing";
 import { routes } from "@/lib/routes";
-import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
+import type { TenantSlug } from "@/lib/slugs";
 
 export interface TenantAccessLink {
   href: string;
@@ -24,11 +24,11 @@ export function tenantAccessLinks({
     TenantPortalAccessContextDto,
     "entryScope" | "membership" | "canReturnToUniversalHub"
   >;
-  offices?: readonly Pick<OfficeWithRoleDto, "name" | "slug" | "status">[];
+  offices?: readonly Pick<OfficeWithRoleDto, "name" | "slug" | "status" | "permissions">[];
 }): TenantAccessLink[] {
   const slug = tenantSlug as TenantSlug;
   const links: TenantAccessLink[] = openableOffices(offices).map((office) => ({
-    href: routes.office(slug, office.slug as OfficeSlug),
+    href: officeHomePath(tenantSlug, office),
     label: office.slug === officeSlug ? `Back to ${office.name}` : `Open ${office.name}`,
   }));
   if (access && canOpenTenantOverview(access)) {
