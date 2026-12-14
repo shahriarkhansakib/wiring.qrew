@@ -55,6 +55,9 @@ function createLookupStub(overrides: Partial<RedirectSlugLookup> = {}): Redirect
     listTenantOffices: vi
       .fn()
       .mockResolvedValue([{ id: SAMPLE_OFFICE_ID, slug: "chittagong-store" }]),
+    listMyOffices: vi
+      .fn()
+      .mockResolvedValue([{ officeId: SAMPLE_OFFICE_ID, officeSlug: "chittagong-store" }]),
     ...overrides,
   };
 }
@@ -327,11 +330,53 @@ describe("Auth helpers & redirect rules", () => {
       expect(validatePasswordConfirmation("Password#1", "Password#2")).toBe("Passwords do not match.");
     });
 
+    it("resolves tenant-member office redirects via my-offices even when listOffices returns 403", async () => {
+      const officeView = defaultOfficeView();
+      const forbiddenListOffices = vi.fn().mockRejectedValue(
+        new ApiError({
+          status: 403,
+          code: "FORBIDDEN",
+          message: "Missing office:list",
+        }),
+      );
+      const lookup = createLookupStub({
+        listTenantOffices: forbiddenListOffices,
+      });
+
+      await expect(
+        resolvePostSignInDestination(
+          null,
+          `/t/sst/offices/${SAMPLE_OFFICE_ID}`,
+          { tenantSlug: "sst" },
+          lookup,
+        ),
+      ).resolves.toBe(`/office/sst/chittagong-store/${officeView}`);
+      expect(lookup.listMyOffices).toHaveBeenCalledWith(SAMPLE_TENANT_ID);
+      expect(forbiddenListOffices).not.toHaveBeenCalled();
+
+      await expect(
+        resolvePostInvitationAcceptDestination(`/t/sst/offices/${SAMPLE_OFFICE_ID}`, "sst", lookup),
+      ).resolves.toBe(`/office/sst/chittagong-store/${officeView}`);
+      expect(forbiddenListOffices).not.toHaveBeenCalled();
+
+      // Universal account still uses listTenantOffices and falls back to tenant overview on 403.
+      await expect(
+        resolvePostSignInDestination(
+          null,
+          `/dashboard/tenants/${SAMPLE_TENANT_ID}/offices/${SAMPLE_OFFICE_ID}`,
+          undefined,
+          lookup,
+        ),
+      ).resolves.toBe("/tenant/sst/overview");
+      expect(forbiddenListOffices).toHaveBeenCalledWith(SAMPLE_TENANT_ID);
+    });
+
     it("falls back to safe session home on unknown paths, unsafe next, or API lookup errors", async () => {
       const failingLookup = createLookupStub({
         listTenants: vi.fn().mockRejectedValue(new Error("network error")),
         getTenantBySlug: vi.fn().mockRejectedValue(new Error("not found")),
         listTenantOffices: vi.fn().mockRejectedValue(new Error("timeout")),
+        listMyOffices: vi.fn().mockRejectedValue(new Error("forbidden")),
       });
 
       expect(mapDefaultRedirectPath("/foo")).toBe("/account/hub");

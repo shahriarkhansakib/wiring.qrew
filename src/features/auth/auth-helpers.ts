@@ -125,26 +125,25 @@ export interface RedirectSlugLookup {
   listTenants: () => Promise<readonly { id: string; slug: string }[]>;
   getTenantBySlug: (tenantSlug: string) => Promise<{ id: string; slug: string }>;
   listTenantOffices: (tenantId: string) => Promise<readonly { id: string; slug: string }[]>;
+  listMyOffices: (tenantId: string) => Promise<readonly { officeId: string; officeSlug: string }[]>;
 }
 
 const defaultRedirectSlugLookup: RedirectSlugLookup = {
   listTenants: () => api.account.listTenants(),
   getTenantBySlug: (tenantSlug) => api.account.getPortalSummary(tenantSlug),
   listTenantOffices: (tenantId) => api.tenant.workspace.listOffices(tenantId),
+  listMyOffices: (tenantId) => api.tenant.workspace.listMyOffices(tenantId),
 };
 
-async function resolveOfficeDestinationByTenantId(
-  tenantId: string,
+async function resolveOfficeSlugDestination(
   tenantSlug: string,
-  officeId: string,
-  lookup: RedirectSlugLookup,
+  findOfficeSlug: () => Promise<string | undefined>,
 ): Promise<string> {
   const tenantHome = routes.tenant(tenantSlug as TenantSlug, "overview");
   try {
-    const offices = await lookup.listTenantOffices(tenantId);
-    const office = offices.find((o) => o.id === officeId);
-    if (!office) return tenantHome;
-    return routes.office(tenantSlug as TenantSlug, office.slug as OfficeSlug);
+    const officeSlug = await findOfficeSlug();
+    if (!officeSlug) return tenantHome;
+    return routes.office(tenantSlug as TenantSlug, officeSlug as OfficeSlug);
   } catch {
     return tenantHome;
   }
@@ -171,7 +170,10 @@ export async function resolvePostSignInDestination(
       const tenants = await lookup.listTenants();
       const tenant = tenants.find((t) => t.id === parsed.tenantId);
       if (!tenant) return resolveSessionHome(options);
-      return resolveOfficeDestinationByTenantId(tenant.id, tenant.slug, parsed.officeId, lookup);
+      return resolveOfficeSlugDestination(tenant.slug, async () => {
+        const offices = await lookup.listTenantOffices(tenant.id);
+        return offices.find((o) => o.id === parsed.officeId)?.slug;
+      });
     } catch {
       return resolveSessionHome(options);
     }
@@ -180,7 +182,10 @@ export async function resolvePostSignInDestination(
   const tenantHome = routes.tenant(parsed.tenantSlug as TenantSlug, "overview");
   try {
     const tenant = await lookup.getTenantBySlug(parsed.tenantSlug);
-    return resolveOfficeDestinationByTenantId(tenant.id, tenant.slug, parsed.officeId, lookup);
+    return resolveOfficeSlugDestination(tenant.slug, async () => {
+      const assignments = await lookup.listMyOffices(tenant.id);
+      return assignments.find((a) => a.officeId === parsed.officeId)?.officeSlug;
+    });
   } catch {
     return tenantHome;
   }

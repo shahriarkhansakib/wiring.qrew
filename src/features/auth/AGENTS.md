@@ -27,7 +27,7 @@ Migrated to `@/api` hooks (`useDemoAuthPresets`, `useSignIn`, `useSignOut`, `use
 ## How
 - `useCapturedResetToken.ts` reads the `?token=` once into state and strips it from the URL with `history.replaceState`; both reset-password pages also set `referrer: "no-referrer"` in their metadata so the token is never sent as a referrer.
 - `AuthNavbar.tsx` provides the shared auth topbar using `@/components/ui` `Button` and `Auth.module.css`.
-- `auth-helpers.ts` holds `extractAuthApiErrors`, schema-backed blur field validators, async `resolvePostSignInDestination` / `resolvePostInvitationAcceptDestination` (resolving tenant/office IDs to slugs via `@/api`), and switcher item mapping.
+- `auth-helpers.ts` holds `extractAuthApiErrors`, schema-backed blur field validators, async `resolvePostSignInDestination` / `resolvePostInvitationAcceptDestination` (resolving universal office IDs via `listOffices` and tenant-member office IDs via `my-offices`), and switcher item mapping.
 - `src/lib/auth-redirect.ts` centralizes safe `?next=` validation, public auth path detection, sign-in URL resolution (`/sign-in` vs `/t/{slug}/sign-in`), Qrew `defaultRedirectPath` / invitation `signInPath` parsing, and safe session-home fallbacks.
 - `AccessProvider` wires `setOnUnauthorized` to redirect on `401` with `?next=` preserved; `RouteGuard` redirects unauthenticated users in `http` mode so no workspace route renders without a session.
 

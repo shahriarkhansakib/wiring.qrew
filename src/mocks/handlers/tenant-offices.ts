@@ -3,6 +3,7 @@ import {
   CreateOfficeRequestSchema,
   UpdateOfficeRequestSchema,
   UuidV7Schema,
+  type OfficeAssignmentDto,
   type OfficeDto,
 } from "@/contracts";
 import type { OfficeSlug } from "@/lib/slugs";
@@ -10,6 +11,7 @@ import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
 import { toOfficeDto } from "../mappers";
+import { buildOfficeAssignmentDto } from "../office-role-mappers";
 import { parseJsonBody } from "../office-state";
 
 function parseUuidParam(rawValue: unknown, field: "tenantId" | "officeId", label: string) {
@@ -43,6 +45,36 @@ export const tenantOfficeHandlers = [
     const body: OfficeDto[] = currentMockControls().empty
       ? []
       : db.getOfficesByTenant(tenant.id).map(toOfficeDto);
+    return HttpResponse.json(body);
+  }),
+
+  http.get("*/api/v1/tenants/:tenantId/my-offices", ({ params }) => {
+    const parsedId = parseUuidParam(params.tenantId, "tenantId", "tenant id");
+    if (!parsedId.ok) return parsedId.response;
+
+    const db = getMockDb();
+    const tenant = db.getTenantById(parsedId.value);
+    if (!tenant) {
+      return errorResponse(404, "TENANT_NOT_FOUND", "Tenant not found");
+    }
+
+    if (currentMockControls().empty) {
+      return HttpResponse.json([] satisfies OfficeAssignmentDto[]);
+    }
+
+    const currentUser = db.getCurrentUser();
+    const tenantOffices = db.getOfficesByTenant(tenant.id);
+    const tenantMembers = db.data.tenantMembers.filter((m) => m.tenantId === tenant.id);
+
+    const body: OfficeAssignmentDto[] = [];
+    for (const office of tenantOffices) {
+      const officeRoles = db.getOfficeRoles(office.id);
+      for (const staff of db.getOfficeStaff(office.id)) {
+        if (staff.userId === currentUser.id) {
+          body.push(buildOfficeAssignmentDto(db, office, staff, officeRoles, tenantMembers));
+        }
+      }
+    }
     return HttpResponse.json(body);
   }),
 

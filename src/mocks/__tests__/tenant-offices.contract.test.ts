@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { api, isApiError } from "@/api";
-import { ApiErrorSchema, OfficeDtoSchema } from "@/contracts";
+import {
+  ApiErrorSchema,
+  OfficeAssignmentDtoSchema,
+  OfficeDtoSchema,
+} from "@/contracts";
 import { setMockControls } from "../inject";
 import { rawRequest, setupMockApi } from "./helpers";
 
@@ -59,6 +63,11 @@ describe("Tenant Offices MSW contract (Qrew)", () => {
         })
       );
       expect(reactivated.status).toBe("active");
+
+      const myOffices = z.array(OfficeAssignmentDtoSchema).parse(
+        await api.tenant.workspace.listMyOffices(tenantId)
+      );
+      expect(Array.isArray(myOffices)).toBe(true);
     });
   });
 
@@ -71,6 +80,11 @@ describe("Tenant Offices MSW contract (Qrew)", () => {
         await api.tenant.workspace.listOffices(tenantId)
       );
       expect(offices).toEqual([]);
+
+      const myOffices = z.array(OfficeAssignmentDtoSchema).parse(
+        await api.tenant.workspace.listMyOffices(tenantId)
+      );
+      expect(myOffices).toEqual([]);
     });
 
     it("supports partial updates and maximum-length office names", async () => {
@@ -99,6 +113,10 @@ describe("Tenant Offices MSW contract (Qrew)", () => {
       expect(badTenant.status).toBe(422);
       expect(ApiErrorSchema.parse(badTenant.body).error.code).toBe("VALIDATION_ERROR");
 
+      const badMyOfficesTenant = await rawRequest("/tenants/not-a-uuid/my-offices");
+      expect(badMyOfficesTenant.status).toBe(422);
+      expect(ApiErrorSchema.parse(badMyOfficesTenant.body).error.code).toBe("VALIDATION_ERROR");
+
       const tenantId = firstTenantId();
       const badCreate = await rawRequest(`/tenants/${tenantId}/offices`, {
         method: "POST",
@@ -112,6 +130,10 @@ describe("Tenant Offices MSW contract (Qrew)", () => {
       const missingTenant = await rawRequest(`/tenants/${UNKNOWN_UUID_V7}/offices`);
       expect(missingTenant.status).toBe(404);
       expect(ApiErrorSchema.parse(missingTenant.body).error.code).toBe("TENANT_NOT_FOUND");
+
+      const missingMyOfficesTenant = await rawRequest(`/tenants/${UNKNOWN_UUID_V7}/my-offices`);
+      expect(missingMyOfficesTenant.status).toBe(404);
+      expect(ApiErrorSchema.parse(missingMyOfficesTenant.body).error.code).toBe("TENANT_NOT_FOUND");
 
       const tenantId = firstTenantId();
       const missingOffice = await rawRequest(`/tenants/${tenantId}/offices/${UNKNOWN_UUID_V7}`, {
