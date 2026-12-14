@@ -1,4 +1,6 @@
+import { API_MODE, type ApiMode } from "@/api/config";
 import { DEFAULT_DATA, STORAGE_KEY } from "./seed-data";
+import { EMPTY_DATA } from "./store-defaults";
 import { upgradeLegacyOfficeRoles } from "./store/access/roles";
 import { cloneValue } from "./store/context";
 import type { PlatformStateData } from "./types";
@@ -26,7 +28,27 @@ export interface QrewRepository {
 }
 
 export class LocalStorageQrewRepository implements QrewRepository {
+  /**
+   * In `http` mode the store holds no demo data: it always starts empty, ignores and clears a
+   * seeded copy left in `localStorage` by an older visit, and never writes one back.
+   */
+  private readonly empty: boolean;
+
+  constructor(mode: ApiMode = API_MODE) {
+    this.empty = mode === "http";
+  }
+
+  private loadEmpty(): PlatformStateData {
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.removeItem(STORAGE_KEY);
+      } catch {}
+    }
+    return cloneValue(EMPTY_DATA);
+  }
+
   loadSync(): PlatformStateData {
+    if (this.empty) return this.loadEmpty();
     if (typeof window === "undefined") {
       return cloneValue(DEFAULT_DATA);
     }
@@ -107,7 +129,7 @@ export class LocalStorageQrewRepository implements QrewRepository {
   }
 
   saveSync(data: PlatformStateData): void {
-    if (typeof window === "undefined") return;
+    if (this.empty || typeof window === "undefined") return;
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     } catch (e) {
@@ -116,6 +138,7 @@ export class LocalStorageQrewRepository implements QrewRepository {
   }
 
   resetSync(): PlatformStateData {
+    if (this.empty) return this.loadEmpty();
     const fresh = cloneValue(DEFAULT_DATA);
     this.saveSync(fresh);
     return fresh;

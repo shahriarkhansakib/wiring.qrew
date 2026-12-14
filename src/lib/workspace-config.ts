@@ -1,9 +1,21 @@
 import { assetPath } from "@/lib/asset-path";
+import { API_MODE } from "@/api/config";
 import type { DataStore } from "./data-store";
 import { defaultOfficeView } from "./http-route-availability";
 import { getRoutePolicy, type RouteAccessPolicy } from "./route-policies";
 import { DEFAULT_CONTEXT_IDS, DEFAULT_CONTEXT_SLUGS, parseRouteFromPathname, routes } from "./routes";
-import { SEED_IDS } from "./seed-ids";
+import {
+  getDomainBadge,
+  getOfficeDomain,
+  getTenantDomain,
+} from "./workspace-domain";
+import {
+  buildStrictWorkspaceContext,
+  getHttpPanelUserInfo,
+  getInitials,
+  landingTitle,
+  type ShellIdentity,
+} from "./workspace-http-context";
 import type { OfficeSlug, TenantSlug } from "./slugs";
 import type {
   Department,
@@ -14,19 +26,7 @@ import type {
   WorkspaceId,
 } from "./types";
 
-export function getTenantDomain(store: DataStore, tenantId?: string | null): string {
-  const targetId = tenantId || DEFAULT_CONTEXT_IDS.tenantId;
-  const tenant = store.getTenantById(targetId) || store.getTenants()[0];
-  if (tenant && tenant.domain) return tenant.domain;
-  return "sst.com";
-}
-
-export function getOfficeDomain(office?: { id?: string; name?: string } | null): string {
-  const isMongla = Boolean(
-    office && (office.id === SEED_IDS.office.mongla || (office.name && office.name.toLowerCase().includes("mongla")))
-  );
-  return isMongla ? "sst.mgl.com" : "sst.ctg.com";
-}
+export { getDomainBadge, getOfficeDomain, getTenantDomain };
 
 const TENANT_WORKSPACES: WorkspaceId[] = [
   "tenant",
@@ -42,9 +42,13 @@ export function isTenantContextWorkspace(workspace: WorkspaceId): boolean {
   return TENANT_WORKSPACES.includes(workspace);
 }
 
+export { getInitials, type ShellIdentity };
+
 export interface WorkspaceRuntimeContext {
   store: DataStore;
   version?: number;
+  /** Set in `http` mode: names, emails and initials come from here, never from the store. */
+  identity?: ShellIdentity | null;
   workspace: WorkspaceId;
   view: string;
   tenantId: string;
@@ -68,8 +72,13 @@ export function buildWorkspaceContext(
     officeId?: string;
     deptId?: string;
     userId?: string;
-  }
+  },
+  options: { identity?: ShellIdentity | null; strict?: boolean } = {}
 ): WorkspaceRuntimeContext {
+  if (options.strict ?? API_MODE === "http") {
+    return buildStrictWorkspaceContext(store, workspace, view, ids, options.identity ?? null);
+  }
+
   let tenantId = ids.tenantId || DEFAULT_CONTEXT_IDS.tenantId;
   let officeId = ids.officeId || DEFAULT_CONTEXT_IDS.officeId;
   let deptId = ids.deptId || DEFAULT_CONTEXT_IDS.deptId;
@@ -135,6 +144,7 @@ export function getPanelUserInfo(
   overrides: Record<string, Partial<PanelUserInfo>> = {}
 ): PanelUserInfo {
   const { store, tenant, dept, userId } = ctx;
+  if (API_MODE === "http" || ctx.identity) return getHttpPanelUserInfo(workspace, ctx.identity);
   let defaultInfo: PanelUserInfo;
 
   if (workspace === "qrew-account") {
@@ -257,78 +267,6 @@ export function getPanelUserInfo(
   return override ? { ...defaultInfo, ...override } : defaultInfo;
 }
 
-export function getDomainBadge(
-  ctx: WorkspaceRuntimeContext,
-  options: { isProfile?: boolean; profileTab?: string } = {}
-): { text: string; dotColor: string } {
-  const { workspace, view, tenant, office } = ctx;
-  const tenantName = tenant?.name ? tenant.name.toLowerCase() : "sst";
-  const officeDomain = getOfficeDomain(office);
-
-  if (options.isProfile) {
-    const activeTab = options.profileTab || "profile";
-    let domainText = `app.qrew.com/admin/setting/${activeTab}`;
-    if (workspace === "qrew-account") {
-      domainText = `app.qrew.com/account/setting/${activeTab}`;
-    } else if (workspace === "super-admin") {
-      domainText = `app.qrew.com/super-admin/setting/${activeTab}`;
-    } else if (workspace === "tenant" || workspace === "tenant-super-admin") {
-      domainText = `app.${tenantName}.com/tenants/setting/${activeTab}`;
-    } else if (workspace === "office") {
-      domainText = `${officeDomain}/office/setting/${activeTab}`;
-    } else if (workspace === "office-admin") {
-      domainText = `${officeDomain}/office-admin/setting/${activeTab}`;
-    } else if (workspace === "office-config") {
-      domainText = `app.qrew.com/office-config/setting/${activeTab}`;
-    } else if (workspace === "docs") {
-      domainText = `app.qrew.com/docs/setting/${activeTab}`;
-    } else if (workspace === "department") {
-      domainText = `${officeDomain}/department/setting/${activeTab}`;
-    } else if (workspace === "member") {
-      domainText = `${officeDomain}/member/setting/${activeTab}`;
-    }
-    return { text: `url: ${domainText}`, dotColor: "var(--accent-default)" };
-  }
-
-  let badgePath = "app.qrew.com/admin";
-  if (workspace === "qrew-account") {
-    const subPath = view === "tenants" ? "/tenants" : "/hub";
-    badgePath = `app.qrew.com/account${subPath}`;
-  } else if (workspace === "platform") {
-    const subPath = view && view !== "overview" ? `/${view}` : "";
-    badgePath = `app.qrew.com/admin${subPath}`;
-  } else if (workspace === "super-admin") {
-    const subPath = view ? `/${view}` : "/overview";
-    badgePath = `app.qrew.com/super-admin${subPath}`;
-  } else if (workspace === "tenant") {
-    const subPath = view && view !== "overview" ? `/${view}` : "";
-    badgePath = `app.${tenantName}.com${subPath}`;
-  } else if (workspace === "tenant-super-admin") {
-    const subPath = view ? `/${view}` : "/overview";
-    badgePath = `app.${tenantName}.com/super-admin${subPath}`;
-  } else if (workspace === "office-config") {
-    const subPath = view ? `/${view}` : "";
-    badgePath = `app.qrew.com/office-config${subPath}`;
-  } else if (workspace === "docs") {
-    const subPath = view ? `/${view}` : "";
-    badgePath = `app.qrew.com/docs${subPath}`;
-  } else if (workspace === "office") {
-    const subPath = view && view !== "dashboard" && view !== "overview" ? `/${view}` : "";
-    badgePath = `${officeDomain}${subPath}`;
-  } else if (workspace === "office-admin") {
-    const subPath = view && view !== "overview" ? `/${view}` : "";
-    badgePath = `${officeDomain}/admin${subPath}`;
-  } else if (workspace === "department") {
-    const subPath = view && view !== "overview" ? `/${view}` : "";
-    badgePath = `${officeDomain}/department${subPath}`;
-  } else if (workspace === "member") {
-    const subPath = view && view !== "overview" ? `/${view}` : "";
-    badgePath = `${officeDomain}/member${subPath}`;
-  }
-
-  return { text: `url: ${badgePath}`, dotColor: "var(--accent-default)" };
-}
-
 export interface SidebarNavItem {
   label: string;
   href: string;
@@ -417,20 +355,19 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
   const tenantInitial = tenant ? tenant.name.charAt(0).toUpperCase() : "T";
 
   if (workspace === "qrew-account") {
-    const holder = store.getAccountHolderUser();
-    const holderName = holder?.name || "Rafiqul Islam";
-    const holderEmail = holder?.email || "rafiqul.islam@meridian.com";
-    const initials =
-      holderName
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((p) => p.charAt(0).toUpperCase())
-        .join("") || "RI";
-    const orgCount = store.getTenantsForAccount(holder?.id, holderEmail).length;
+    const isHttp = API_MODE === "http";
+    const holder = isHttp || ctx.identity ? null : store.getAccountHolderUser();
+    const holderName = ctx.identity?.name ?? (isHttp ? "" : holder?.name ?? "Rafiqul Islam");
+    const holderEmail =
+      ctx.identity?.email ?? (isHttp ? "" : holder?.email ?? "rafiqul.islam@meridian.com");
+    const initials = getInitials(holderName, isHttp || ctx.identity ? "" : "RI");
+    const orgCount =
+      isHttp || ctx.identity
+        ? store.getTenants().length
+        : store.getTenantsForAccount(holder?.id, holderEmail).length;
     return {
       brandHome: "platform",
-      brandHref: routes.landing(),
+      brandHref: API_MODE === "http" ? routes.account("hub") : routes.landing(),
       logoImg: assetPath("/assets/logo.png"),
       logoText: "Q",
       logoBg: "transparent",
@@ -471,7 +408,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
   if (workspace === "super-admin") {
     return {
       brandHome: "platform",
-      brandHref: routes.landing(),
+      brandHref: API_MODE === "http" ? routes.account("hub") : routes.landing(),
       logoImg: assetPath("/assets/logo.png"),
       logoText: "Q",
       logoBg: "transparent",
@@ -521,13 +458,14 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
   if (workspace === "tenant") {
     return {
       brandHome: "tenant",
-      brandHref: routes.tenantLanding(tenantSlug),
+      brandHref:
+        API_MODE === "http" ? routes.tenant(tenantSlug, "overview") : routes.tenantLanding(tenantSlug),
       logoImg: null,
       logoText: tenantInitial,
       logoBg: "var(--accent-default)",
       brandName: tenant ? tenant.name : "Tenant",
       brandBadge: "Tenant Workspace",
-      brandTitle: `Go to ${tenant ? tenant.name : "Tenant"} Landing Page (${tenantDomain})`,
+      brandTitle: landingTitle(tenant, tenantDomain),
       picker: null,
       items: [
         { label: "Overview", href: routes.tenant(tenantSlug, "overview"), icon: "overview", active: view === "overview" },
@@ -567,7 +505,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
       logoBg: "var(--accent-default)",
       brandName: tenant ? tenant.name : "Tenant",
       brandBadge: "Tenant Super Admin",
-      brandTitle: `Go to ${tenant ? tenant.name : "Tenant"} Landing Page (${tenantDomain})`,
+      brandTitle: landingTitle(tenant, tenantDomain),
       picker: null,
       items: [
         {
@@ -713,7 +651,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
 
     return {
       brandHome: "platform",
-      brandHref: routes.landing(),
+      brandHref: API_MODE === "http" ? routes.account("hub") : routes.landing(),
       logoImg: null,
       logoText: "⚙",
       logoBg: "var(--accent-default)",
@@ -772,9 +710,9 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
     const rawOfficeItems: Array<SidebarNavItem & { enabled: boolean }> = isEcommerceOffice
       ? [
           {
-            enabled: pages.dashboard.enabled,
+            enabled: pages.dashboard.enabled && API_MODE !== "http",
             label: pages.dashboard.sidebarLabel,
-            href: routes.office(tenantSlug, officeSlug, defaultOfficeView()),
+            href: routes.office(tenantSlug, officeSlug, "dashboard"),
             icon: "overview",
             active: view === "dashboard" || view === "overview",
           },
@@ -825,9 +763,9 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
         ]
       : [
           {
-            enabled: pages.dashboard.enabled,
+            enabled: pages.dashboard.enabled && API_MODE !== "http",
             label: pages.dashboard.sidebarLabel,
-            href: routes.office(tenantSlug, officeSlug, defaultOfficeView()),
+            href: routes.office(tenantSlug, officeSlug, "dashboard"),
             icon: "overview",
             active: view === "dashboard" || view === "overview",
           },
@@ -875,13 +813,16 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
 
     return {
       brandHome: "tenant",
-      brandHref: routes.tenantLanding(tenantSlug),
+      brandHref:
+        API_MODE === "http"
+          ? routes.office(tenantSlug, officeSlug, defaultOfficeView())
+          : routes.tenantLanding(tenantSlug),
       logoImg: null,
       logoText: tenant ? tenant.name.charAt(0).toUpperCase() : "S",
       logoBg: "var(--accent-default)",
-      brandName: tenant ? tenant.name : "SST",
-      brandBadge: office ? office.name : "Chittagong Store",
-      brandTitle: `Go to ${tenant ? tenant.name : "Tenant"} Landing Page (${tenantDomain})`,
+      brandName: tenant ? tenant.name : "Tenant",
+      brandBadge: office ? office.name : "Office",
+      brandTitle: landingTitle(tenant, tenantDomain),
       picker: {
         label: "",
         value: officeId,
@@ -904,16 +845,16 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
 
   if (workspace === "office-admin") {
     const officesInTenant = tenant ? store.getOfficesByTenant(tenant.id) : [];
-    const officeName = office ? office.name : "Chittagong Store";
+    const officeName = office ? office.name : "Office";
     return {
       brandHome: "tenant",
       brandHref: routes.tenantLanding(tenantSlug),
       logoImg: null,
       logoText: tenant ? tenant.name.charAt(0).toUpperCase() : "S",
       logoBg: "var(--accent-default)",
-      brandName: tenant ? tenant.name : "SST",
+      brandName: tenant ? tenant.name : "Tenant",
       brandBadge: `${officeName} Admin`,
-      brandTitle: `Go to ${tenant ? tenant.name : "Tenant"} Landing Page (${tenantDomain})`,
+      brandTitle: landingTitle(tenant, tenantDomain),
       picker: {
         label: "",
         value: officeId,
@@ -963,7 +904,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
       logoBg: "var(--accent-default)",
       brandName: activeDept.name,
       brandBadge: "Department Workspace",
-      brandTitle: `Go to ${tenant ? tenant.name : "Tenant"} Landing Page (${tenantDomain})`,
+      brandTitle: landingTitle(tenant, tenantDomain),
       picker: {
         label: `Departments (${office ? office.name : ""})`,
         value: activeDept.id,
@@ -1005,7 +946,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
       logoBg: "var(--accent-default)",
       brandName: memberUser.name,
       brandBadge: "Member Workspace",
-      brandTitle: `Go to ${tenant ? tenant.name : "Tenant"} Landing Page (${tenantDomain})`,
+      brandTitle: landingTitle(tenant, tenantDomain),
       picker: null,
       items: [
         {
@@ -1023,7 +964,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
   if (workspace === "docs") {
     return {
       brandHome: "platform",
-      brandHref: routes.landing(),
+      brandHref: API_MODE === "http" ? routes.account("hub") : routes.landing(),
       logoImg: assetPath("/assets/logo.png"),
       logoText: "Q",
       logoBg: "transparent",
@@ -1066,7 +1007,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
   // Default: Platform Admin
   return {
     brandHome: "platform",
-    brandHref: routes.landing(),
+    brandHref: API_MODE === "http" ? routes.platform("tenants") : routes.landing(),
     logoImg: assetPath("/assets/logo.png"),
     logoText: "Q",
     logoBg: "transparent",

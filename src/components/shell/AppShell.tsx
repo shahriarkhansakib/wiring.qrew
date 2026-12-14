@@ -12,12 +12,12 @@ import React, {
 } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useShellLayout } from "@/components/providers/ShellLayoutProvider";
-import { useQrewStore } from "@/components/providers/StoreProvider";
 import { parseRouteFromPathname, type ProfileRouteContext } from "@/lib/routes";
 import { RouteGuard } from "./RouteGuard";
 import { RouteNotFound } from "./RouteNotFound";
+import { ShellError } from "./ShellError";
 import { RouteSuspenseFallback } from "./RouteSuspenseFallback";
-import { useRouteResolution } from "./useRouteResolution";
+import { useShellData } from "./useShellData";
 import type { WorkspaceId } from "@/lib/types";
 import { buildWorkspaceContext, getSidebarConfig } from "@/lib/workspace-config";
 import { Sidebar } from "./Sidebar";
@@ -97,7 +97,6 @@ function ProfileQueryReader({
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/";
-  const { store, version } = useQrewStore();
   const { setShellFlags } = useShellLayout();
 
   const [mobileOpenedPath, setMobileOpenedPath] = useState<string | null>(null);
@@ -157,25 +156,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // The route boundary: slugs and ids from the URL become record ids. /profile has no
   // record in its path; its query and session ids are only context.
-  const resolution = useRouteResolution(parsed.isProfile ? {} : parsed);
+  const { store, version, identity, state } = useShellData(parsed.isProfile ? {} : parsed);
+  const resolution = state.status === "ready" ? state.resolution : null;
   const routeIds = resolution?.found ? resolution.ids : null;
   const routeResolved = routeIds !== null;
 
   const ctx = useMemo(
     () => ({
-      ...buildWorkspaceContext(store, parsed.workspace, parsed.view, {
-        tenantId: parsed.isProfile
-          ? parsed.tenantId ?? fallbackContext.tenantId
-          : routeIds?.tenantId,
-        officeId: parsed.isProfile
-          ? parsed.officeId ?? fallbackContext.officeId
-          : routeIds?.officeId,
-        deptId: parsed.deptId ?? (parsed.isProfile ? fallbackContext.deptId : undefined),
-        userId: parsed.userId ?? (parsed.isProfile ? fallbackContext.userId : undefined),
-      }),
+      ...buildWorkspaceContext(
+        store,
+        parsed.workspace,
+        parsed.view,
+        {
+          tenantId: parsed.isProfile
+            ? parsed.tenantId ?? fallbackContext.tenantId
+            : routeIds?.tenantId,
+          officeId: parsed.isProfile
+            ? parsed.officeId ?? fallbackContext.officeId
+            : routeIds?.officeId,
+          deptId: parsed.deptId ?? (parsed.isProfile ? fallbackContext.deptId : undefined),
+          userId: parsed.userId ?? (parsed.isProfile ? fallbackContext.userId : undefined),
+        },
+        { identity }
+      ),
       version,
     }),
-    [store, version, parsed, fallbackContext, routeIds?.tenantId, routeIds?.officeId]
+    [store, version, identity, parsed, fallbackContext, routeIds?.tenantId, routeIds?.officeId]
   );
 
   const sidebarConfig = useMemo(() => getSidebarConfig(ctx), [ctx]);
@@ -245,6 +251,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   // No shell around these: its sidebar would show some other organization.
+  if (state.status === "error") return <ShellError error={state.error} onRetry={state.retry} />;
   if (!resolution) return <RouteSuspenseFallback />;
   if (!resolution.found) return <RouteNotFound missing={resolution.missing} />;
 

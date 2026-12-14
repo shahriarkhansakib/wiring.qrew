@@ -1,0 +1,387 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/api/config", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/config")>()),
+  API_MODE: "http",
+}));
+
+import { ApiError } from "@/api/errors";
+import type { OfficeDto, TenantPortalSummaryDto, TenantWithRoleDto } from "@/contracts";
+import { DataStore } from "@/lib/data-store";
+import { LocalStorageQrewRepository, type QrewRepository } from "@/lib/repository";
+import { STORAGE_KEY } from "@/lib/seed-data";
+import { EMPTY_DATA, getDefaultStoreData } from "@/lib/store-defaults";
+import {
+  getDefaultAdminThemeConfig,
+  getDefaultPersonalThemeStore,
+  PLATFORM_SCOPE_ID,
+  resolveActiveTenantIdFromRoute,
+  resolveQrewThemeGovernance,
+} from "@/lib/theme-governance";
+import type { WorkspaceId } from "@/lib/types";
+import {
+  buildWorkspaceContext,
+  getPanelUserInfo,
+  getSidebarConfig,
+  type ShellIdentity,
+} from "@/lib/workspace-config";
+import { buildHttpShellData, resolveHttpRoute } from "../http-shell-data";
+
+const ME = {
+  id: "0190aaaa-0000-7000-8000-000000000001",
+  email: "owner@harbor-shop.example",
+  name: "Amina Chowdhury",
+  emailVerified: true,
+  mfaEnabled: false,
+};
+const IDENTITY: ShellIdentity = { name: ME.name, email: ME.email };
+
+const TENANT: TenantWithRoleDto = {
+  id: "0190aaaa-0000-7000-8000-0000000000a1",
+  name: "Harbor Shop",
+  slug: "harbor-shop",
+  status: "active",
+  createdAt: "2026-12-01T00:00:00.000Z",
+  roleKey: "owner",
+  membershipStatus: "active",
+};
+const PORTAL: TenantPortalSummaryDto = {
+  id: TENANT.id,
+  name: TENANT.name,
+  slug: TENANT.slug,
+  status: "active",
+};
+const OFFICE: OfficeDto = {
+  id: "0190aaaa-0000-7000-8000-0000000000b1",
+  tenantId: TENANT.id,
+  name: "Dockside",
+  slug: "dockside",
+  status: "active",
+  createdAt: "2026-12-01T00:00:00.000Z",
+};
+
+const SEED_STRINGS = [
+  "Rafiqul",
+  "Jack Rahman",
+  "Nusrat",
+  "meridian",
+  "sst.com",
+  "Chittagong",
+  "Mongla",
+  "rafiq@",
+  "jack@",
+];
+
+const ok = <T>(data: T) => ({ data, error: null, isPending: false });
+const pending = { data: undefined, error: null, isPending: true };
+const failed = (status: number) => ({
+  data: undefined,
+  error: new ApiError({ status, code: "X", message: "x" }),
+  isPending: false,
+});
+
+function httpStore(input: { tenants?: TenantWithRoleDto[]; portal?: boolean; offices?: OfficeDto[] }) {
+  return new DataStore(
+    { loadSync: () => EMPTY_DATA } as unknown as QrewRepository,
+    buildHttpShellData({
+      me: ME,
+      accountTenants: input.tenants ?? [TENANT],
+      portal: input.portal ? PORTAL : null,
+      offices: input.offices,
+    })
+  );
+}
+
+describe("resolveHttpRoute", () => {
+  describe("happy paths", () => {
+    it("resolves a tenant slug through the portal summary", () => {
+      const outcome = resolveHttpRoute({ tenantSlug: "harbor-shop" } as never, { portal: ok(PORTAL) });
+      expect(outcome).toEqual({
+        kind: "resolved",
+        resolution: { found: true, ids: { tenantId: TENANT.id } },
+      });
+    });
+
+    it("resolves an office slug inside the route's tenant through the office list", () => {
+      const outcome = resolveHttpRoute(
+        { tenantSlug: "harbor-shop", officeSlug: "dockside" } as never,
+        { portal: ok(PORTAL), offices: ok([OFFICE]) }
+      );
+      expect(outcome).toEqual({
+        kind: "resolved",
+        resolution: { found: true, ids: { tenantId: TENANT.id, officeId: OFFICE.id } },
+      });
+    });
+
+    it("resolves routes that name no record (account hub, profile)", () => {
+      expect(resolveHttpRoute({}, {})).toEqual({
+        kind: "resolved",
+        resolution: { found: true, ids: {} },
+      });
+    });
+  });
+
+  describe("edge cases", () => {
+    it("is loading while the portal summary or office list is pending", () => {
+      expect(resolveHttpRoute({ tenantSlug: "harbor-shop" } as never, { portal: pending })).toEqual({
+        kind: "loading",
+      });
+      expect(
+        resolveHttpRoute(
+          { tenantSlug: "harbor-shop", officeSlug: "dockside" } as never,
+          { portal: ok(PORTAL), offices: pending }
+        )
+      ).toEqual({ kind: "loading" });
+    });
+
+    it("never resolves an office that belongs to another tenant", () => {
+      const outcome = resolveHttpRoute(
+        { tenantSlug: "harbor-shop", officeSlug: "dockside" } as never,
+        { portal: ok(PORTAL), offices: ok([{ ...OFFICE, tenantId: "other-tenant" }]) }
+      );
+      expect(outcome).toEqual({
+        kind: "resolved",
+        resolution: { found: false, missing: "office" },
+      });
+    });
+
+    it("treats department and member routes as not found (no API yet)", () => {
+      expect(resolveHttpRoute({ deptId: "d1" }, {})).toEqual({
+        kind: "resolved",
+        resolution: { found: false, missing: "department" },
+      });
+      expect(resolveHttpRoute({ userId: "u1" }, {})).toEqual({
+        kind: "resolved",
+        resolution: { found: false, missing: "member" },
+      });
+    });
+  });
+
+  describe("error cases", () => {
+    it("reports an unknown slug as not found, never a seed tenant", () => {
+      expect(resolveHttpRoute({ tenantSlug: "sst" } as never, { portal: failed(404) })).toEqual({
+        kind: "resolved",
+        resolution: { found: false, missing: "tenant" },
+      });
+      expect(
+        resolveHttpRoute(
+          { tenantSlug: "harbor-shop", officeSlug: "nope" } as never,
+          { portal: ok(PORTAL), offices: ok([OFFICE]) }
+        )
+      ).toEqual({ kind: "resolved", resolution: { found: false, missing: "office" } });
+    });
+
+    it("sends a 401 to sign-in and surfaces any other failure as an error", () => {
+      expect(resolveHttpRoute({ tenantSlug: "x" } as never, { portal: failed(401) })).toEqual({
+        kind: "unauthenticated",
+      });
+      expect(resolveHttpRoute({ tenantSlug: "x" } as never, { portal: failed(500) }).kind).toBe(
+        "error"
+      );
+    });
+  });
+});
+
+describe("http mode shell has no demo data", () => {
+  const HTTP_WORKSPACES: WorkspaceId[] = [
+    "qrew-account",
+    "platform",
+    "tenant",
+    "office",
+    "office-config",
+  ];
+
+  function renderShell(workspace: WorkspaceId, store: DataStore) {
+    const ctx = buildWorkspaceContext(
+      store,
+      workspace,
+      "orders",
+      { tenantId: TENANT.id, officeId: OFFICE.id },
+      { identity: IDENTITY }
+    );
+    return {
+      ctx,
+      sidebar: getSidebarConfig(ctx),
+      user: getPanelUserInfo(workspace, ctx, { [workspace]: { name: "Persona Override" } }),
+    };
+  }
+
+  describe("happy paths", () => {
+    it("shows the session user in the sidebar card, footer and topbar menu", () => {
+      const { sidebar, user } = renderShell(
+        "qrew-account",
+        httpStore({ offices: [OFFICE] })
+      );
+      expect(user).toMatchObject({ name: ME.name, email: ME.email, avatar: "AC" });
+      expect(sidebar.identityCard?.name).toBe(ME.name);
+      expect(sidebar.userFooter).toMatchObject({ name: ME.name, initials: "AC" });
+    });
+
+    it("counts the account's organizations from the API list", () => {
+      const { sidebar } = renderShell("qrew-account", httpStore({ offices: [OFFICE] }));
+      const tenantsItem = sidebar.items.find((i) => i.href.includes("/tenants"));
+      expect(tenantsItem?.badge).toBe(1);
+    });
+
+    it("builds the tenant and office shell from API records, in e-commerce mode", () => {
+      const store = httpStore({ portal: true, offices: [OFFICE] });
+      const office = renderShell("office", store);
+      expect(office.sidebar.brandName).toBe("Harbor Shop");
+      expect(office.sidebar.brandBadge).toBe("Dockside");
+      expect(office.sidebar.picker?.options).toEqual([{ value: OFFICE.id, label: "Dockside" }]);
+      expect(store.getOfficeWorkspaceConfig(OFFICE.id).mode).toBe("ecommerce");
+    });
+
+    it("does not render a Dashboard item duplicating Orders in the http office sidebar", () => {
+      const store = httpStore({ portal: true, offices: [OFFICE] });
+      const { sidebar } = renderShell("office", store);
+      expect(sidebar.items.some((i) => i.label === "Dashboard")).toBe(false);
+      expect(sidebar.items.filter((i) => i.href.endsWith("/orders"))).toHaveLength(1);
+    });
+
+    it.each(HTTP_WORKSPACES)("renders no seed name, email or domain in %s", (workspace) => {
+      const store = httpStore({ portal: true, offices: [OFFICE] });
+      const { sidebar, user } = renderShell(workspace, store);
+      const rendered = JSON.stringify({ sidebar, user });
+      for (const seed of SEED_STRINGS) expect(rendered).not.toContain(seed);
+      expect(user.name).toBe(ME.name);
+    });
+  });
+
+  describe("edge cases", () => {
+    it("an account with zero organizations shows 0 and no demo tenant", () => {
+      const store = httpStore({ tenants: [] });
+      const { sidebar } = renderShell("qrew-account", store);
+      const tenantsItem = sidebar.items.find((i) => i.href.includes("/tenants"));
+      expect(tenantsItem?.badge).toBe(0);
+      expect(store.getTenants()).toEqual([]);
+      expect(JSON.stringify(sidebar)).not.toMatch(/Meridian|SST/i);
+    });
+
+    it("carries only the ids the route resolved, never seed ids", () => {
+      const store = httpStore({ tenants: [] });
+      const ctx = buildWorkspaceContext(store, "qrew-account", "hub", {}, { identity: IDENTITY });
+      expect(ctx).toMatchObject({
+        tenantId: "",
+        officeId: "",
+        deptId: "",
+        userId: "",
+        tenant: null,
+        office: null,
+      });
+    });
+
+    it("does not pick the first tenant or office when the route names none", () => {
+      const store = httpStore({ offices: [OFFICE] });
+      const ctx = buildWorkspaceContext(store, "qrew-account", "hub", {}, { identity: IDENTITY });
+      expect(ctx.tenantId).toBe("");
+      expect(ctx.officeId).toBe("");
+    });
+
+    it("strips unknown or stale seed ids from ctx in http mode", () => {
+      const store = httpStore({ tenants: [] });
+      const ctx = buildWorkspaceContext(
+        store,
+        "qrew-account",
+        "hub",
+        { tenantId: "seed-tenant-id", officeId: "seed-office-id", deptId: "seed-dept-id" },
+        { identity: IDENTITY }
+      );
+      expect(ctx.tenantId).toBe("");
+      expect(ctx.officeId).toBe("");
+      expect(ctx.deptId).toBe("");
+    });
+
+    it("theme governance falls back to Qrew platform defaults with an empty store", () => {
+      const emptyStore = new DataStore(
+        { loadSync: () => EMPTY_DATA } as unknown as QrewRepository,
+        EMPTY_DATA
+      );
+      const activeTenantId = resolveActiveTenantIdFromRoute(
+        "/account/hub",
+        "",
+        "qrew-account",
+        {},
+        emptyStore
+      );
+      expect(activeTenantId).toBeNull();
+      const gov = resolveQrewThemeGovernance({
+        pathname: "/account/hub",
+        sessionWorkspace: "qrew-account",
+        activeTenant: null,
+        adminConfig: getDefaultAdminThemeConfig(),
+        personalStore: getDefaultPersonalThemeStore(),
+      });
+      expect(gov.scopeId).toBe(PLATFORM_SCOPE_ID);
+      expect(gov.activeTenant).toBeNull();
+    });
+  });
+
+  describe("error cases", () => {
+    it("an unknown tenant id gives no tenant, not a seed tenant", () => {
+      const store = httpStore({});
+      const ctx = buildWorkspaceContext(
+        store,
+        "tenant",
+        "overview",
+        { tenantId: "does-not-exist" },
+        { identity: IDENTITY }
+      );
+      expect(ctx.tenant).toBeNull();
+    });
+  });
+});
+
+describe("http mode store starts empty", () => {
+  const storage = new Map<string, string>();
+
+  beforeEach(() => {
+    storage.clear();
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (k: string) => storage.get(k) ?? null,
+        setItem: (k: string, v: string) => void storage.set(k, v),
+        removeItem: (k: string) => void storage.delete(k),
+      },
+    });
+    return () => vi.unstubAllGlobals();
+  });
+
+  describe("happy paths", () => {
+    it("defaults to no records", () => {
+      expect(getDefaultStoreData("http")).toBe(EMPTY_DATA);
+      const store = new DataStore();
+      expect(store.getTenants()).toEqual([]);
+      expect(store.data.users).toEqual([]);
+    });
+  });
+
+  describe("edge cases", () => {
+    it("ignores and clears a seeded copy left in localStorage by an older visit", () => {
+      storage.set(
+        STORAGE_KEY,
+        JSON.stringify({
+          tenants: [{ id: "seed", name: "Seed Tenant" }],
+          offices: [],
+          users: [{ id: "u", name: "Rafiqul Islam" }],
+        })
+      );
+      const data = new LocalStorageQrewRepository().loadSync();
+      expect(data.tenants).toEqual([]);
+      expect(data.users).toEqual([]);
+      expect(storage.has(STORAGE_KEY)).toBe(false);
+    });
+
+    it("never writes the store back to localStorage", () => {
+      const repo = new LocalStorageQrewRepository();
+      repo.saveSync({ ...EMPTY_DATA, tenants: [{ id: "x" } as never] });
+      expect(storage.has(STORAGE_KEY)).toBe(false);
+    });
+  });
+
+  describe("error cases", () => {
+    it("reset keeps the store empty", () => {
+      expect(new LocalStorageQrewRepository().resetSync().tenants).toEqual([]);
+    });
+  });
+});

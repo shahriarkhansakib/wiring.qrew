@@ -1,6 +1,6 @@
 import type { OfficePageConfig, OfficePageId, OfficeWorkspaceConfig } from "./office-sections-config";
 import { LocalStorageQrewRepository, type QrewRepository } from "./repository";
-import { DEFAULT_DATA } from "./seed-data";
+import { getDefaultStoreData } from "./store-defaults";
 import type { OfficeSlug, TenantSlug } from "./slugs";
 import * as account from "./store/account";
 import * as audit from "./store/access/audit";
@@ -62,7 +62,7 @@ export class DataStore {
 
   constructor(repo: QrewRepository = new LocalStorageQrewRepository(), initialData?: PlatformStateData) {
     this.repo = repo;
-    this.data = initialData ? cloneValue(initialData) : cloneValue(DEFAULT_DATA);
+    this.data = initialData ? cloneValue(initialData) : cloneValue(getDefaultStoreData());
     const getData = () => this.data;
     this.ctx = {
       get data() {

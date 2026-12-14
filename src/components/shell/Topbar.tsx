@@ -37,7 +37,7 @@ export function Topbar({
 }) {
   const router = useRouter();
   const pathname = usePathname() || "/";
-  const { store, panelOverrides } = useQrewStore();
+  const { panelOverrides } = useQrewStore();
   const { theme, governance, togglePersonalMode } = useQrewTheme();
   const { confirmDialog, showToast } = useUiFeedback();
 
@@ -80,8 +80,11 @@ export function Topbar({
   }, []);
 
   const user = getPanelUserInfo(ctx.workspace, ctx, panelOverrides);
-  const domainBadge = getDomainBadge(ctx, { isProfile, profileTab });
-  const recentLogs = notificationsOpen ? store.getAuditLogs().slice(0, 5) : [];
+  // http mode has no demo chrome: no fake domain URL, no seed audit-log notifications, no
+  // link to the marketing mock.
+  const isHttp = API_MODE === "http";
+  const domainBadge = isHttp ? null : getDomainBadge(ctx, { isProfile, profileTab });
+  const recentLogs = !isHttp && notificationsOpen ? ctx.store.getAuditLogs().slice(0, 5) : [];
   const resolvedDark = theme.resolvedMode === "dark";
   const themeToggleLabel = resolvedDark ? "Switch to Light Mode" : "Switch to Dark Mode";
   const toggleTheme = () => {
@@ -173,6 +176,7 @@ export function Topbar({
           </Link>
         </div>
 
+        {isHttp ? null : (
         <Link
           href={routes.landing()}
           className={`${styles.topbarPlatformBtn}${isProfile ? ` ${styles.topbarPlatformBtnHidden}` : ""}`}
@@ -194,32 +198,24 @@ export function Topbar({
           </svg>
           <span>Qrew Landing</span>
         </Link>
+        )}
       </div>
 
       <div className={styles.topbarCenter} id="topbar-center">
-        <div className={styles.topbarDomainBadge}>
-          <span
-            className={styles.topbarDomainDot}
-            style={{ "--local-domain-dot-color": domainBadge.dotColor }}
-          />
-          <span id="topbar-domain-text">{domainBadge.text}</span>
-        </div>
+        {domainBadge ? (
+          <div className={styles.topbarDomainBadge}>
+            <span
+              className={styles.topbarDomainDot}
+              style={{ "--local-domain-dot-color": domainBadge.dotColor }}
+            />
+            <span id="topbar-domain-text">{domainBadge.text}</span>
+          </div>
+        ) : null}
       </div>
 
       <div className={styles.topbarRight}>
         <div className={styles.topbarActions}>
           {API_MODE === "mock" ? <TopbarMockControls /> : null}
-
-          {ctx.workspace === "qrew-account" && !isProfile ? (
-            <Link
-              href={routes.profile("security", "qrew-account")}
-              className={styles.topbarAccountSecurityBtn}
-              title="Account & Security Settings"
-            >
-              <QrewIcon name="key" size={14} />
-              <span>Account &amp; Security</span>
-            </Link>
-          ) : null}
 
           {governance.effectiveFeatures.allowModeSwitch ? (
             <Button
@@ -244,6 +240,8 @@ export function Topbar({
             </Button>
           ) : null}
 
+          {isHttp ? null : (
+            <>
           <Button
             ref={notificationsTriggerRef}
             variant="ghost"
@@ -271,6 +269,8 @@ export function Topbar({
             open={notificationsOpen}
             logs={recentLogs}
           />
+            </>
+          )}
         </div>
 
         <TopbarUserMenu
