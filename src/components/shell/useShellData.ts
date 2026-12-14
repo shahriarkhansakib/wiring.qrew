@@ -1,15 +1,25 @@
 "use client";
 
 import { useMemo } from "react";
-import { API_MODE, useAccountTenants, useMe, useTenantAccessContext } from "@/api";
+import {
+  API_MODE,
+  useAccessSnapshot,
+  useAccountTenants,
+  useMe,
+  useTenantAccessContext,
+} from "@/api";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { DataStore } from "@/lib/data-store";
 import { EMPTY_DATA } from "@/lib/store-defaults";
 import type { RouteResolution, RouteTarget } from "@/lib/route-resolver";
 import type { QrewRepository } from "@/lib/repository";
+import type { WorkspaceId } from "@/lib/types";
 import type { ShellIdentity } from "@/lib/workspace-config";
 import {
   buildHttpShellData,
+  isPlatformAdminDenied,
+  isPlatformAdminSnapshot,
+  resolveAdminOutcome,
   resolveHttpShellSession,
   shouldFallbackToUniversalMe,
 } from "./http-shell-data";
@@ -18,7 +28,17 @@ import { useHttpRouteOutcome, useRouteResolution } from "./useRouteResolution";
 export type ShellState =
   | { status: "loading" }
   | { status: "error"; error: unknown; retry: () => void }
+  /** A platform administrator on a customer-only route: send them on. */
+  | { status: "redirect"; to: string }
+  /** A platform administrator opened a tenant or office route. */
+  | { status: "admin-denied" }
   | { status: "ready"; resolution: RouteResolution };
+
+/** What the shell needs to know about the route beyond its slugs. */
+export interface ShellRoute {
+  workspace: WorkspaceId;
+  isProfile: boolean;
+}
 
 export interface ShellData {
   /** What the shell reads: the browser's demo store in mock mode, API records in http mode. */
@@ -58,16 +78,21 @@ function useMockShellData(target: RouteTarget): ShellData {
  * `http` mode: identity, organizations, offices and route slugs all come from `/api/v1`. The
  * browser's demo `DataStore` is never read.
  */
-function useHttpShellData(target: RouteTarget): ShellData {
+function useHttpShellData(target: RouteTarget, route: ShellRoute): ShellData {
   const tenantSlug = target.tenantSlug ?? "";
   const hasTenantSlug = target.tenantSlug !== undefined;
+  // Admin routes build the shell from `/me` alone: for a platform administrator `/tenants`
+  // answers 403, and an admin has no customer organizations to list anyway.
+  const skipAccountTenants =
+    !route.isProfile && (route.workspace === "platform" || route.workspace === "super-admin");
   const tenantAccessContext = useTenantAccessContext(tenantSlug, { enabled: hasTenantSlug });
   const needsUniversalMe = shouldFallbackToUniversalMe(
     hasTenantSlug,
     hasTenantSlug ? tenantAccessContext : undefined
   );
   const me = useMe({ enabled: needsUniversalMe });
-  const accountTenants = useAccountTenants({ enabled: !hasTenantSlug });
+  const accountTenants = useAccountTenants({ enabled: !hasTenantSlug && !skipAccountTenants });
+  const accessSnapshot = useAccessSnapshot();
   const { outcome: routeOutcome, portal, offices } = useHttpRouteOutcome(target);
 
   const session = resolveHttpShellSession({
@@ -75,6 +100,16 @@ function useHttpShellData(target: RouteTarget): ShellData {
     tenantAccessContext: hasTenantSlug ? tenantAccessContext : undefined,
     me,
     accountTenants: hasTenantSlug ? undefined : accountTenants,
+    skipAccountTenants,
+  });
+
+  const adminOutcome = resolveAdminOutcome({
+    platformAdmin:
+      isPlatformAdminSnapshot(accessSnapshot.data) ||
+      (session.kind === "ready" && session.platformAdmin === true) ||
+      (hasTenantSlug && isPlatformAdminDenied(tenantAccessContext.error)),
+    workspace: route.workspace,
+    hasTenantSlug,
   });
 
   const sessionIdentity = session.kind === "ready" ? session.identity : null;
@@ -101,7 +136,11 @@ function useHttpShellData(target: RouteTarget): ShellData {
   );
 
   let state: ShellState;
-  if (session.kind === "not-found") {
+  if (adminOutcome?.kind === "redirect") {
+    state = { status: "redirect", to: adminOutcome.to };
+  } else if (adminOutcome?.kind === "denied") {
+    state = { status: "admin-denied" };
+  } else if (session.kind === "not-found") {
     state = { status: "ready", resolution: { found: false, missing: "tenant" } };
   } else if (session.kind === "error") {
     state = {
@@ -112,7 +151,7 @@ function useHttpShellData(target: RouteTarget): ShellData {
           void tenantAccessContext.refetch();
         } else {
           void me.refetch();
-          if (!hasTenantSlug) void accountTenants.refetch();
+          if (!hasTenantSlug && !skipAccountTenants) void accountTenants.refetch();
         }
       },
     };
@@ -137,5 +176,5 @@ function useHttpShellData(target: RouteTarget): ShellData {
   return { store, version: 1, identity, state };
 }
 
-export const useShellData: (target: RouteTarget) => ShellData =
+export const useShellData: (target: RouteTarget, route: ShellRoute) => ShellData =
   API_MODE === "http" ? useHttpShellData : useMockShellData;

@@ -1,4 +1,5 @@
 import type {
+  AccessSnapshotDto,
   AuthenticatedUserDto,
   OfficeDto,
   SessionResponseDto,
@@ -10,8 +11,9 @@ import { ApiError } from "@/api/errors";
 import { resolveOfficeWorkspaceConfig } from "@/lib/office-sections-config";
 import { EMPTY_DATA } from "@/lib/store-defaults";
 import type { RouteResolution, RouteTarget } from "@/lib/route-resolver";
+import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
-import type { Office, PlatformStateData, Tenant } from "@/lib/types";
+import type { Office, PlatformStateData, Tenant, WorkspaceId } from "@/lib/types";
 
 /**
  * `http` mode builds the shell's records from the API, never from the browser's demo store:
@@ -142,7 +144,23 @@ export type HttpShellSessionOutcome =
       kind: "ready";
       identity: HttpShellIdentity;
       accountTenants: readonly TenantWithRoleDto[];
+      /** Set only when the API said this session is a platform administrator. */
+      platformAdmin?: true;
     };
+
+/** Qrew keeps admin and customer accounts apart (ADR-0007); this is its 403 for the mix. */
+export const PLATFORM_ADMIN_DENIED_CODE = "PLATFORM_ADMIN_CUSTOMER_ACCESS_DENIED";
+
+export function isPlatformAdminDenied(error: unknown): boolean {
+  return error instanceof ApiError && error.code === PLATFORM_ADMIN_DENIED_CODE;
+}
+
+/** A session with a platform-scope grant is a platform administrator (no Account Hub, no shops). */
+export function isPlatformAdminSnapshot(
+  snapshot: Pick<AccessSnapshotDto, "grants"> | null | undefined
+): boolean {
+  return snapshot?.grants.some((grant) => grant.scope.type === "platform") ?? false;
+}
 
 /**
  * On tenant/office routes, `GET /t/{slug}/access-context` is tried first so tenant-local members
@@ -160,13 +178,35 @@ export function shouldFallbackToUniversalMe(
   return !tenantAccessContext.data?.member && !tenantAccessContext.data?.user;
 }
 
+export type AdminShellOutcome = { kind: "redirect"; to: string } | { kind: "denied" };
+
+/**
+ * Platform administrators have no Account Hub and cannot open customer workspaces: from
+ * `/account/*` they go to `/platform/tenants`, and a tenant or office route explains the denial.
+ * `null` leaves the route alone (platform and super-admin routes, profile).
+ */
+export function resolveAdminOutcome(params: {
+  platformAdmin: boolean;
+  workspace: WorkspaceId;
+  hasTenantSlug: boolean;
+}): AdminShellOutcome | null {
+  if (!params.platformAdmin) return null;
+  if (params.workspace === "qrew-account") {
+    return { kind: "redirect", to: routes.platform("tenants") };
+  }
+  if (params.hasTenantSlug) return { kind: "denied" };
+  return null;
+}
+
 export function resolveHttpShellSession(params: {
   hasTenantSlug: boolean;
   tenantAccessContext?: HttpQueryState<TenantAccessContextDto>;
   me: HttpQueryState<SessionResponseDto>;
   accountTenants?: HttpQueryState<readonly TenantWithRoleDto[]>;
+  /** Skip the organization list (platform and super-admin routes). */
+  skipAccountTenants?: boolean;
 }): HttpShellSessionOutcome {
-  const { hasTenantSlug, tenantAccessContext, me, accountTenants } = params;
+  const { hasTenantSlug, tenantAccessContext, me, accountTenants, skipAccountTenants } = params;
 
   if (hasTenantSlug) {
     if (!tenantAccessContext || tenantAccessContext.isPending) {
@@ -204,9 +244,15 @@ export function resolveHttpShellSession(params: {
   if (!me.data?.user) return { kind: "loading" };
 
   if (!hasTenantSlug) {
+    const identity = { id: me.data.user.id, name: me.data.user.name, email: me.data.user.email };
+    // Platform and super-admin routes never read the customer organization list.
+    if (skipAccountTenants) return { kind: "ready", identity, accountTenants: [] };
     if (!accountTenants || accountTenants.isPending) return { kind: "loading" };
     if (accountTenants.error) {
       if (isStatus(accountTenants.error, 401)) return { kind: "unauthenticated" };
+      if (isPlatformAdminDenied(accountTenants.error)) {
+        return { kind: "ready", identity, accountTenants: [], platformAdmin: true };
+      }
       return { kind: "error", error: accountTenants.error, source: "universal" };
     }
     if (!accountTenants.data) return { kind: "loading" };

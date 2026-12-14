@@ -10,11 +10,12 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useShellLayout } from "@/components/providers/ShellLayoutProvider";
 import { parseRouteFromPathname, type ProfileRouteContext } from "@/lib/routes";
 import { RouteGuard } from "./RouteGuard";
 import { RouteNotFound } from "./RouteNotFound";
+import { AdminCustomerAccessDenied } from "./AdminCustomerAccessDenied";
 import { ShellError } from "./ShellError";
 import { RouteSuspenseFallback } from "./RouteSuspenseFallback";
 import { useShellData } from "./useShellData";
@@ -156,7 +157,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // The route boundary: slugs and ids from the URL become record ids. /profile has no
   // record in its path; its query and session ids are only context.
-  const { store, version, identity, state } = useShellData(parsed.isProfile ? {} : parsed);
+  const { store, version, identity, state } = useShellData(parsed.isProfile ? {} : parsed, {
+    workspace: parsed.workspace,
+    isProfile: parsed.isProfile,
+  });
+  const router = useRouter();
+  const redirectTo = state.status === "redirect" ? state.to : null;
+  useEffect(() => {
+    if (redirectTo) router.replace(redirectTo);
+  }, [redirectTo, router]);
   const resolution = state.status === "ready" ? state.resolution : null;
   const routeIds = resolution?.found ? resolution.ids : null;
   const routeResolved = routeIds !== null;
@@ -252,6 +261,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // No shell around these: its sidebar would show some other organization.
   if (state.status === "error") return <ShellError error={state.error} onRetry={state.retry} />;
+  if (state.status === "admin-denied") return <AdminCustomerAccessDenied />;
+  if (state.status === "redirect") return <RouteSuspenseFallback />;
   if (!resolution) return <RouteSuspenseFallback />;
   if (!resolution.found) return <RouteNotFound missing={resolution.missing} />;
 
