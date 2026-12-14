@@ -7,9 +7,10 @@ import {
   useEcommerceProducts,
   useEcommerceStockMovements,
   useOfficeConfig,
-  useOfficeSettings,
+  useCommerceOfficeSettings,
 } from "@/api";
 import {
+  Alert,
   Badge,
   Button,
   Card,
@@ -23,7 +24,7 @@ import {
   StatCard,
 } from "@/components/ui";
 import type { EcommerceOrderDto } from "@/contracts";
-import { formatMoney } from "@/lib/money";
+import { formatMoney, formatMoneyOrNeutral } from "@/lib/money";
 import { OfficeQueryErrorAlert } from "../office-ui-helpers";
 import {
   computeRevenueSummary,
@@ -42,7 +43,7 @@ export function EcommerceDashboardView({
   tenantId: string;
   officeId: string;
 }) {
-  const settingsQuery = useOfficeSettings(officeId);
+  const settingsQuery = useCommerceOfficeSettings(tenantId, officeId);
   const configQuery = useOfficeConfig(officeId);
   const productsQuery = useEcommerceProducts(officeId, { lifecycleStatus: "active", pageSize: 100 });
   const ordersQuery = useEcommerceOrders(officeId, { pageSize: 100 });
@@ -55,13 +56,11 @@ export function EcommerceDashboardView({
   const [selectedOrder, setSelectedOrder] = useState<EcommerceOrderDto | null>(null);
 
   const isPending =
-    settingsQuery.isPending ||
     productsQuery.isPending ||
     ordersQuery.isPending ||
     customersQuery.isPending;
 
   const firstError =
-    settingsQuery.error ??
     productsQuery.error ??
     ordersQuery.error ??
     customersQuery.error ??
@@ -76,7 +75,6 @@ export function EcommerceDashboardView({
           error={firstError}
           title="Could not load dashboard"
           onRetry={() => {
-            void settingsQuery.refetch();
             void productsQuery.refetch();
             void ordersQuery.refetch();
             void customersQuery.refetch();
@@ -87,9 +85,9 @@ export function EcommerceDashboardView({
     );
   }
 
-  const currency = settingsQuery.data?.currency ?? "USD";
   const products = productsQuery.data?.items ?? [];
   const orders = ordersQuery.data?.items ?? [];
+  const currency = settingsQuery.data?.currency ?? orders[0]?.currency ?? null;
   const totalCustomers = customersQuery.data?.meta.totalItems ?? 0;
   const movements = movementsQuery.data?.items ?? [];
   const productById = new Map(products.map((p) => [p.id, p]));
@@ -103,6 +101,19 @@ export function EcommerceDashboardView({
     <Stack gap="5">
       <PageHeader title="Dashboard" />
 
+      {settingsQuery.isError ? (
+        <Alert
+          variant="warning"
+          title="Office currency unavailable"
+          description="Could not load office currency settings. Revenue is shown using order currency or neutral formatting."
+          action={
+            <Button size="sm" variant="secondary" onClick={() => void settingsQuery.refetch()}>
+              Retry
+            </Button>
+          }
+        />
+      ) : null}
+
       <Grid columns={{ base: 2, lg: 4 }} gap="4">
         <StatCard label="Total products" value={String(products.length)} />
         <StatCard label="Total stock" value={String(totalStock)} />
@@ -115,7 +126,7 @@ export function EcommerceDashboardView({
           <CardHeader>
             <Stack direction="horizontal" justify="between" align="center">
               <CardTitle>Sales overview</CardTitle>
-              <strong>{formatMoney(totalRevenueMinor, currency)}</strong>
+              <strong>{formatMoneyOrNeutral(totalRevenueMinor, currency)}</strong>
             </Stack>
           </CardHeader>
           <CardContent>
@@ -126,7 +137,7 @@ export function EcommerceDashboardView({
                     <div
                       className={styles.barFill}
                       style={{ "--local-bar-height": `${bucket.pct}%` }}
-                      title={`${bucket.label}: ${formatMoney(bucket.totalMinor, currency)}`}
+                      title={`${bucket.label}: ${formatMoneyOrNeutral(bucket.totalMinor, currency)}`}
                     />
                     <span className={styles.metaText}>{bucket.label}</span>
                   </div>

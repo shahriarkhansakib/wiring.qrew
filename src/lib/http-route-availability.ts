@@ -40,3 +40,59 @@ export function isRouteAvailableInMode(
   if (isProfile || view === "profile") return true;
   return HTTP_ALLOWED_VIEWS[workspace]?.includes(view) ?? false;
 }
+
+export function defaultHttpWorkspaceView(workspace: WorkspaceId): string | null {
+  switch (workspace) {
+    case "qrew-account":
+      return "hub";
+    case "platform":
+      return "tenants";
+    case "tenant":
+      return "overview";
+    case "office":
+      return defaultOfficeView("http");
+    case "office-config":
+      return "roles";
+    default:
+      return null;
+  }
+}
+
+/**
+ * In `http` mode, a view that is not in `HTTP_ALLOWED_VIEWS` redirects to its workspace's default
+ * view instead of showing a 403 permission denial. Returns `null` when the view is allowed,
+ * outside `http` mode, or when the workspace has no http default route / required slugs.
+ */
+export function resolveHttpDisallowedViewRedirect(
+  workspace: WorkspaceId,
+  view: string,
+  params: { tenantSlug?: string; officeSlug?: string },
+  mode: ApiMode = API_MODE,
+  isProfile: boolean = false
+): string | null {
+  if (mode !== "http") return null;
+  if (isRouteAvailableInMode(workspace, view, mode, isProfile)) return null;
+  const targetView = defaultHttpWorkspaceView(workspace);
+  if (!targetView) return null;
+
+  switch (workspace) {
+    case "qrew-account":
+      return `/account/${targetView}`;
+    case "platform":
+      return `/platform/${targetView}`;
+    case "tenant":
+      return params.tenantSlug
+        ? `/tenant/${encodeURIComponent(params.tenantSlug)}/${targetView}`
+        : null;
+    case "office":
+      return params.tenantSlug && params.officeSlug
+        ? `/office/${encodeURIComponent(params.tenantSlug)}/${encodeURIComponent(params.officeSlug)}/${targetView}`
+        : null;
+    case "office-config":
+      return params.tenantSlug && params.officeSlug
+        ? `/office-config/${encodeURIComponent(params.tenantSlug)}/${encodeURIComponent(params.officeSlug)}/${targetView}`
+        : null;
+    default:
+      return null;
+  }
+}

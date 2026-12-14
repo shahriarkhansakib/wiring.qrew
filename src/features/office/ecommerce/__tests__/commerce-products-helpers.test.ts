@@ -82,6 +82,41 @@ describe("Commerce products helpers", () => {
       expect(result.rows).toHaveLength(1);
       expect(result.rows[0]?.options).toEqual({});
     });
+
+    it("summarizes product prices with currency when available or neutrally when null", async () => {
+      const { summarizeProductDetail } = await import("../commerce-products-helpers");
+      const detail = {
+        id: "0195a1b2-3c4d-7e8f-9a0b-000000000010",
+        tenantId: "0195a1b2-3c4d-7e8f-9a0b-000000000002",
+        officeId: "0195a1b2-3c4d-7e8f-9a0b-000000000003",
+        name: "Shirt",
+        status: "active" as const,
+        optionNames: [],
+        imageKeys: [],
+        fields: {},
+        archivedAt: null,
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+        variants: [
+          {
+            id: "0195a1b2-3c4d-7e8f-9a0b-000000000011",
+            productId: "0195a1b2-3c4d-7e8f-9a0b-000000000010",
+            sku: "SHIRT-1",
+            options: {},
+            priceMinor: 50000,
+            stockOnHand: 10,
+            lowStockThreshold: 2,
+            status: "active" as const,
+            fields: {},
+            archivedAt: null,
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: "2026-01-01T00:00:00.000Z",
+          },
+        ],
+      };
+      expect(summarizeProductDetail(detail, "BDT")?.priceRangeLabel).toBe("৳500");
+      expect(summarizeProductDetail(detail, null)?.priceRangeLabel).toBe("500");
+    });
   });
 
   describe("error cases", () => {

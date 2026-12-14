@@ -1,6 +1,6 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/commerce.ts
-// Commit: a7c0d30455a757347f330a4e2d4848971dc2ed89
+// Commit: cf144254de0f2ca1c6241ceb1c44fbd4d5944809
 // Whole file copied verbatim. The one change from the source: relative imports drop
 // the `.js` suffix (`./common.js` -> `./common`).
 import { z } from 'zod';
@@ -16,6 +16,12 @@ export const OfficeModuleDtoSchema = z.object({
   enabledBy: UuidV7Schema.nullable(),
 });
 export type OfficeModuleDto = z.infer<typeof OfficeModuleDtoSchema>;
+
+export const CommerceOfficeSettingsDtoSchema = z.object({
+  /** ISO 4217 code of the office's money. Set when the office is created, never changed. */
+  currency: z.string().regex(/^[A-Z]{3}$/),
+});
+export type CommerceOfficeSettingsDto = z.infer<typeof CommerceOfficeSettingsDtoSchema>;
 
 export const CustomFieldEntitySchema = z.enum(['product', 'variant', 'customer']);
 export type CustomFieldEntity = z.infer<typeof CustomFieldEntitySchema>;

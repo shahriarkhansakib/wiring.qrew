@@ -138,8 +138,7 @@ export function OfficeConfigOverviewView({
             <Link
               href={routes.office(
                 resolvedTenantSlug as TenantSlug,
-                resolvedOfficeSlug as OfficeSlug,
-                "dashboard"
+                resolvedOfficeSlug as OfficeSlug
               )}
               className="qrew-ui-btn qrew-ui-btn--secondary qrew-ui-btn--md"
             >

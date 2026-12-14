@@ -47,15 +47,14 @@ const ALL_WORKSPACE_SWITCHER_LINKS: readonly WorkspaceSwitcherItem[] = [
     indicatorClass: "office",
     href: routes.office(
       DEFAULT_CONTEXT_SLUGS.tenant,
-      SEED_SLUGS.office.chittagong,
-      "overview",
+      SEED_SLUGS.office.chittagong
     ),
     splitLinks: [
       {
         id: "office-mongla",
         label: "Office",
         title: "Mongla Office",
-        href: routes.office(DEFAULT_CONTEXT_SLUGS.tenant, SEED_SLUGS.office.mongla, "overview"),
+        href: routes.office(DEFAULT_CONTEXT_SLUGS.tenant, SEED_SLUGS.office.mongla),
       },
       {
         id: "office-ecommerce",
@@ -63,8 +62,7 @@ const ALL_WORKSPACE_SWITCHER_LINKS: readonly WorkspaceSwitcherItem[] = [
         title: "Chittagong Store",
         href: routes.office(
           DEFAULT_CONTEXT_SLUGS.tenant,
-          SEED_SLUGS.office.chittagong,
-          "overview",
+          SEED_SLUGS.office.chittagong
         ),
       },
     ],

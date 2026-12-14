@@ -5,11 +5,12 @@ import {
   useArchiveCommerceCustomer,
   useCommerceCustomers,
   useCommerceFieldDefinitions,
-  useOfficeSettings,
+  useCommerceOfficeSettings,
 } from "@/api";
 import { Can, useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
+  Alert,
   Badge,
   Button,
   ConfirmDialog,
@@ -60,7 +61,7 @@ export function EcommerceCustomersView({
   const [detailCustomerId, setDetailCustomerId] = useState<string | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<CustomerDto | null>(null);
 
-  const settingsQuery = useOfficeSettings(officeId);
+  const settingsQuery = useCommerceOfficeSettings(tenantId, officeId);
   const fieldsQuery = useCommerceFieldDefinitions(tenantId, officeId, "customer");
   const customersQuery = useCommerceCustomers(tenantId, officeId, {
     page,
@@ -107,7 +108,7 @@ export function EcommerceCustomersView({
     totalItems: customers.length,
     totalPages: 1,
   };
-  const currency = settingsQuery.data?.currency ?? "USD";
+  const currency = settingsQuery.data?.currency ?? null;
 
   async function handleConfirmArchive() {
     if (!archiveTarget) return;
@@ -216,6 +217,19 @@ export function EcommerceCustomersView({
           </Can>
         }
       />
+
+      {settingsQuery.isError ? (
+        <Alert
+          variant="warning"
+          title="Office currency unavailable"
+          description="Could not load office currency settings. Customer totals will use order currency or neutral formatting."
+          action={
+            <Button size="sm" variant="secondary" onClick={() => void settingsQuery.refetch()}>
+              Retry
+            </Button>
+          }
+        />
+      ) : null}
 
       <Toolbar>
         <Input

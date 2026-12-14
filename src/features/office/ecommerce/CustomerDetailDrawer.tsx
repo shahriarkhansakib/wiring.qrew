@@ -18,8 +18,8 @@ import {
   Stack,
   StatCard,
 } from "@/components/ui";
-import type { CurrencyCode, CustomerDto, FieldDefinitionDto } from "@/contracts";
-import { formatMoney } from "@/lib/money";
+import type { CustomerDto, FieldDefinitionDto } from "@/contracts";
+import { formatMoney, formatMoneyOrNeutral } from "@/lib/money";
 import {
   filterCustomerRecentOrders,
   formatCustomerCustomFieldValue,
@@ -34,7 +34,7 @@ interface CustomerDetailDrawerProps {
   readonly tenantId: string;
   readonly officeId: string;
   readonly customerId: string | null;
-  readonly currency: CurrencyCode;
+  readonly currency: string | null;
   readonly customerFields: readonly FieldDefinitionDto[];
   readonly onClose: () => void;
   readonly onEdit: (customer: CustomerDto) => void;
@@ -65,6 +65,7 @@ export function CustomerDetailDrawer({
       detail ? filterCustomerRecentOrders(ordersQuery.data?.items ?? [], detail.id, 5) : [],
     [detail, ordersQuery.data?.items]
   );
+  const effectiveCurrency = currency ?? recentOrders[0]?.currency ?? null;
 
   const activeDefinitions = useMemo(
     () =>
@@ -158,7 +159,7 @@ export function CustomerDetailDrawer({
             <StatCard label="Orders" value={detail.orderCount} />
             <StatCard
               label="Total spent"
-              value={formatMoney(detail.totalSpentMinor, currency)}
+              value={formatMoneyOrNeutral(detail.totalSpentMinor, effectiveCurrency)}
             />
           </Grid>
 

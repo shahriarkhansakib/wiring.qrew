@@ -3,6 +3,7 @@ import { CURRENCY_CODES, CurrencyCodeSchema } from "@/contracts";
 import {
   currencyExponent,
   formatMoney,
+  formatMoneyOrNeutral,
   formatStorePrice,
   majorNumberToMinor,
   minorToInputValue,
@@ -66,6 +67,12 @@ describe("money helpers", () => {
       expect([currencyExponent("JPY"), currencyExponent("BDT"), currencyExponent("BHD")]).toEqual([0, 2, 3]);
       expect(CURRENCY_CODES).toContain("BDT");
       for (const code of CURRENCY_CODES) expect(CurrencyCodeSchema.safeParse(code).success).toBe(true);
+    });
+
+    it("formats with currency when present and neutrally when currency is missing", () => {
+      expect(formatMoneyOrNeutral(125000, "BDT")).toBe("৳1,250");
+      expect(formatMoneyOrNeutral(125000, null)).toBe("1,250");
+      expect(formatMoneyOrNeutral(1255, undefined)).toBe("12.55");
     });
   });
 

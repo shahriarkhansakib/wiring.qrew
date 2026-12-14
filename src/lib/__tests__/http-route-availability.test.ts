@@ -3,6 +3,7 @@ import {
   defaultOfficeView,
   HTTP_ALLOWED_VIEWS,
   isRouteAvailableInMode,
+  resolveHttpDisallowedViewRedirect,
 } from "../http-route-availability";
 import { getRoutePolicy, ROUTE_POLICIES } from "../route-policies";
 import type { WorkspaceId } from "../types";
@@ -91,6 +92,50 @@ describe("http-route-availability", () => {
           expect(known, `${workspace}/${view} has no route policy`).toBe(true);
         }
       }
+    });
+
+    it("redirects disallowed http-mode views to their workspace default view", () => {
+      expect(
+        resolveHttpDisallowedViewRedirect(
+          "office",
+          "overview",
+          { tenantSlug: "test-shop", officeSlug: "main" },
+          "http"
+        )
+      ).toBe("/office/test-shop/main/orders");
+      expect(
+        resolveHttpDisallowedViewRedirect(
+          "office-config",
+          "overview",
+          { tenantSlug: "test-shop", officeSlug: "main" },
+          "http"
+        )
+      ).toBe("/office-config/test-shop/main/roles");
+      expect(
+        resolveHttpDisallowedViewRedirect("platform", "overview", {}, "http")
+      ).toBe("/platform/tenants");
+      expect(
+        resolveHttpDisallowedViewRedirect("tenant", "settings", { tenantSlug: "test-shop" }, "http")
+      ).toBe("/tenant/test-shop/overview");
+      expect(
+        resolveHttpDisallowedViewRedirect(
+          "office",
+          "orders",
+          { tenantSlug: "test-shop", officeSlug: "main" },
+          "http"
+        )
+      ).toBeNull();
+      expect(
+        resolveHttpDisallowedViewRedirect(
+          "office",
+          "overview",
+          { tenantSlug: "test-shop", officeSlug: "main" },
+          "mock"
+        )
+      ).toBeNull();
+      expect(
+        resolveHttpDisallowedViewRedirect("office", "overview", {}, "http")
+      ).toBeNull();
     });
   });
 

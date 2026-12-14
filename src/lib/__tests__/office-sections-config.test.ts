@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DataStore, type QrewRepository } from "../data-store";
-import { formatOfficeMoney, sanitizeFieldKey } from "../office-sections-config";
+import { formatOfficeMoney, resolveOfficeWorkspaceConfig, sanitizeFieldKey } from "../office-sections-config";
 import { DEFAULT_DATA } from "../seed-data";
 import type { PlatformStateData } from "../types";
 import { buildWorkspaceContext, getSidebarConfig } from "../workspace-config";
@@ -111,5 +111,18 @@ describe("Office Config <-> Office dynamic integration", () => {
     const afterFullReset = store.getOfficeWorkspaceConfig(SEED_IDS.office.mongla);
     expect(afterFullReset.mode).toBe("standard");
     expect(afterFullReset.currencySymbol).toBe("৳");
+  });
+
+  it("labels commerce customers as Customers for any office resolved in ecommerce mode", () => {
+    const ecomResolved = resolveOfficeWorkspaceConfig("0195a1b2-3c4d-7e8f-9a0b-000000000999", {
+      mode: "ecommerce",
+    });
+    expect(ecomResolved.pages.customers.sidebarLabel).toBe("Customers");
+
+    const standardResolved = resolveOfficeWorkspaceConfig(
+      "0195a1b2-3c4d-7e8f-9a0b-000000000999",
+      { mode: "standard" }
+    );
+    expect(standardResolved.pages.customers.sidebarLabel).toBe("Clients");
   });
 });

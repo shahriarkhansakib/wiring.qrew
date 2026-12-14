@@ -37,6 +37,8 @@ export const officeKeys = {
   settings: {
     all: (officeId: string) => ["offices", officeId, "settings"] as const,
     detail: (officeId: string) => ["offices", officeId, "settings", "detail"] as const,
+    commerce: (tenantId: string, officeId: string) =>
+      ["tenants", tenantId, "offices", officeId, "commerce", "settings"] as const,
   },
   roles: {
     all: (officeId: string) => ["offices", officeId, "roles"] as const,

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useUpdateCommerceVariant } from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Badge, Button, Card, CardContent, Grid, Input, Stack } from "@/components/ui";
-import type { CurrencyCode, FieldDefinitionDto, ProductVariantDto } from "@/contracts";
+import type { FieldDefinitionDto, ProductVariantDto } from "@/contracts";
 import { minorToInputValue, parseMajorInput } from "@/lib/money";
 import { mapCommerceApiErrors } from "../commerce-products-helpers";
 import { CustomFieldsForm } from "../CustomFieldsForm";
@@ -15,7 +15,7 @@ export interface VariantEditorCardProps {
   readonly officeId: string;
   readonly variant: ProductVariantDto;
   readonly optionNames: readonly string[];
-  readonly currency: CurrencyCode;
+  readonly currency: string | null;
   readonly variantFields: readonly FieldDefinitionDto[];
   readonly inventoryHref: string;
   readonly isProductArchived: boolean;
@@ -43,7 +43,7 @@ export function VariantEditorCard({
   const updateVariant = useUpdateCommerceVariant(tenantId, officeId);
 
   const [sku, setSku] = useState(variant.sku);
-  const [priceMajor, setPriceMajor] = useState(() => minorToInputValue(variant.priceMinor, currency));
+  const [priceMajor, setPriceMajor] = useState(() => minorToInputValue(variant.priceMinor, currency ?? ""));
   const [lowStock, setLowStock] = useState(String(variant.lowStockThreshold));
   const [fields, setFields] = useState<Record<string, unknown>>({ ...variant.fields });
   const [rowError, setRowError] = useState<string | null>(null);
@@ -58,7 +58,7 @@ export function VariantEditorCard({
   async function handleSaveVariant() {
     setRowError(null);
     setRowFieldErrors({});
-    const parsedPrice = parseMajorInput(priceMajor || "0", currency);
+    const parsedPrice = parseMajorInput(priceMajor || "0", currency ?? "");
     if (!parsedPrice.ok) {
       setRowFieldErrors({ priceMinor: parsedPrice.message });
       return;
@@ -116,7 +116,7 @@ export function VariantEditorCard({
               onChange={(e) => setSku(e.target.value)}
             />
             <Input
-              label={`Price (${currency})`}
+              label={currency ? `Price (${currency})` : "Price"}
               disabled={readOnly || !canSetPrice}
               value={priceMajor}
               error={rowFieldErrors.priceMinor}

@@ -24,7 +24,7 @@ import {
   Skeleton,
   Stack,
 } from "@/components/ui";
-import type { CurrencyCode, FieldDefinitionDto, ProductDetailDto, ProductVariantDto } from "@/contracts";
+import type { FieldDefinitionDto, ProductDetailDto, ProductVariantDto } from "@/contracts";
 import { parseMajorInput } from "@/lib/money";
 import { mapCommerceApiErrors } from "../commerce-products-helpers";
 import { CustomFieldsForm } from "../CustomFieldsForm";
@@ -37,7 +37,7 @@ interface EditCommerceProductModalProps {
   readonly tenantSlug: string;
   readonly officeSlug: string;
   readonly productId: string | null;
-  readonly currency: CurrencyCode;
+  readonly currency: string | null;
   readonly productFields: readonly FieldDefinitionDto[];
   readonly variantFields: readonly FieldDefinitionDto[];
   readonly onClose: () => void;
@@ -102,7 +102,7 @@ function EditProductBody({
   readonly tenantSlug: string;
   readonly officeSlug: string;
   readonly product: ProductDetailDto;
-  readonly currency: CurrencyCode;
+  readonly currency: string | null;
   readonly productFields: readonly FieldDefinitionDto[];
   readonly variantFields: readonly FieldDefinitionDto[];
 }) {
@@ -159,7 +159,7 @@ function EditProductBody({
     e.preventDefault();
     setAddError(null);
     setAddFieldErrors({});
-    const parsedPrice = parseMajorInput(newPrice || "0", currency);
+    const parsedPrice = parseMajorInput(newPrice || "0", currency ?? "");
     if (!parsedPrice.ok) {
       setAddFieldErrors({ priceMinor: parsedPrice.message });
       return;
@@ -296,7 +296,7 @@ function EditProductBody({
                       onChange={(e) => setNewSku(e.target.value)}
                     />
                     <Input
-                      label={`Price (${currency})`}
+                      label={currency ? `Price (${currency})` : "Price"}
                       required
                       value={newPrice}
                       error={addFieldErrors.priceMinor}

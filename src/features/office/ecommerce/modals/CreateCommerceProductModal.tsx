@@ -17,7 +17,7 @@ import {
   QrewIcon,
   Stack,
 } from "@/components/ui";
-import type { CurrencyCode, FieldDefinitionDto } from "@/contracts";
+import type { FieldDefinitionDto } from "@/contracts";
 import { parseMajorInput } from "@/lib/money";
 import {
   generateVariantRows,
@@ -31,7 +31,7 @@ interface CreateCommerceProductModalProps {
   readonly open: boolean;
   readonly tenantId: string;
   readonly officeId: string;
-  readonly currency: CurrencyCode;
+  readonly currency: string | null;
   readonly productFields: readonly FieldDefinitionDto[];
   readonly variantFields: readonly FieldDefinitionDto[];
   readonly onClose: () => void;
@@ -98,7 +98,7 @@ export function CreateCommerceProductModal({
     if (!name.trim()) nextFieldErrors.name = "Product name is required";
 
     const payloadVariants = variants.map((row, index) => {
-      const parsedPrice = parseMajorInput(row.priceMajor || "0", currency);
+      const parsedPrice = parseMajorInput(row.priceMajor || "0", currency ?? "");
       if (!parsedPrice.ok) {
         nextFieldErrors[`variants.${index}.priceMinor`] = parsedPrice.message;
       }
@@ -239,7 +239,7 @@ export function CreateCommerceProductModal({
           <Stack direction="vertical" gap="3">
             <Stack direction="horizontal" justify="between" align="center">
               <h4>Variants ({variants.length})</h4>
-              <Badge variant="neutral">Currency: {currency}</Badge>
+              {currency ? <Badge variant="neutral">Currency: {currency}</Badge> : null}
             </Stack>
 
             {variants.map((row, index) => {
@@ -280,7 +280,7 @@ export function CreateCommerceProductModal({
                           onChange={(e) => updateVariantRow(index, { sku: e.target.value })}
                         />
                         <Input
-                          label={`Price (${currency})`}
+                          label={currency ? `Price (${currency})` : "Price"}
                           type="text"
                           inputMode="decimal"
                           required

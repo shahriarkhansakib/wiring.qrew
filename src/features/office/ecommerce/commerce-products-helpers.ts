@@ -1,6 +1,6 @@
 import { isApiError } from "@/api";
-import type { CurrencyCode, ProductDetailDto } from "@/contracts";
-import { formatMoney } from "@/lib/money";
+import type { ProductDetailDto } from "@/contracts";
+import { formatMoneyOrNeutral } from "@/lib/money";
 
 export interface OptionAxisDraft {
   readonly id: string;
@@ -118,7 +118,7 @@ export interface ProductRowSummary {
 
 export function summarizeProductDetail(
   detail: ProductDetailDto | undefined,
-  currency: CurrencyCode
+  currency?: string | null
 ): ProductRowSummary | null {
   if (!detail) return null;
   const variants = detail.variants;
@@ -143,8 +143,8 @@ export function summarizeProductDetail(
     pool.length === 0
       ? "—"
       : minPrice === maxPrice
-        ? formatMoney(minPrice, currency)
-        : `${formatMoney(minPrice, currency)} – ${formatMoney(maxPrice, currency)}`;
+        ? formatMoneyOrNeutral(minPrice, currency)
+        : `${formatMoneyOrNeutral(minPrice, currency)} – ${formatMoneyOrNeutral(maxPrice, currency)}`;
 
   return {
     variantCount: variants.length,

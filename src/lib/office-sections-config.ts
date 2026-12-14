@@ -94,8 +94,12 @@ export const OFFICE_VIEW_TO_PAGE_ID: Record<string, OfficePageId> = {
   financials: "financials",
 };
 
-export function createDefaultOfficeWorkspaceConfig(officeId: string): OfficeWorkspaceConfig {
-  const isDefaultEcom = officeId === SEED_IDS.office.chittagong;
+export function createDefaultOfficeWorkspaceConfig(
+  officeId: string,
+  modeOverride?: OfficeOperatingMode
+): OfficeWorkspaceConfig {
+  const isDefaultEcom =
+    modeOverride !== undefined ? modeOverride === "ecommerce" : officeId === SEED_IDS.office.chittagong;
 
   return {
     mode: isDefaultEcom ? "ecommerce" : "standard",
@@ -522,7 +526,9 @@ export function resolveOfficeWorkspaceConfig(
   officeId: string,
   stored?: Partial<OfficeWorkspaceConfig> | null
 ): OfficeWorkspaceConfig {
-  const defaults = createDefaultOfficeWorkspaceConfig(officeId);
+  const modeOverride =
+    stored?.mode === "ecommerce" || stored?.mode === "standard" ? stored.mode : undefined;
+  const defaults = createDefaultOfficeWorkspaceConfig(officeId, modeOverride);
   if (!stored) return defaults;
 
   const mergedPages = { ...defaults.pages };

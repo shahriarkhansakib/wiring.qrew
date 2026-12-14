@@ -252,7 +252,7 @@ export function TenantOfficesView({
                       label: "Open Branch Hub",
                       icon: <QrewIcon name="building" />,
                       onSelect: () =>
-                        router.push(routes.office(brandedTenantSlug, officeSlug, "overview")),
+                        router.push(routes.office(brandedTenantSlug, officeSlug)),
                     },
                     {
                       id: "office-admin",
@@ -297,7 +297,7 @@ export function TenantOfficesView({
                         </div>
                         <div className={styles.titleWrap}>
                           <Link
-                            href={routes.office(brandedTenantSlug, officeSlug, "overview")}
+                            href={routes.office(brandedTenantSlug, officeSlug)}
                             className={styles.officeNameLink}
                             title="Open Branch Facility Workspace"
                           >
