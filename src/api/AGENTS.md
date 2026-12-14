@@ -33,6 +33,7 @@ to qrew1: switching `NEXT_PUBLIC_API_MODE` from `mock` to `hybrid` (for vertical
 | File | What |
 | :--- | :--- |
 | [`config.ts`](config.ts) | `API_MODE` (`mock` default, `hybrid`, `http`), `HTTP_PASSTHROUGH_PREFIXES` (`NEXT_PUBLIC_HTTP_PASSTHROUGH`), segment-bounded `matchesPassthroughPrefix()`, `buildBackendRewrites()` (`QREW_BACKEND_ORIGIN`), `buildAuthAliasRedirects()` (`/login` ? `/sign-in` always; `/` ? `/account/hub` in `http` mode, wired in `next.config.ts`), and base URL (`NEXT_PUBLIC_API_BASE_URL`, default `${basePath}/api/v1`) |
+| [`../proxy.ts`](../proxy.ts) | Next.js 16 Proxy (`matcher: ["/api/auth/:path*"]`): in `http` mode, sets `x-qrew-proxy-secret` from server-only `QREW_PROXY_SHARED_SECRET` (overwriting or stripping any browser-supplied value) while preserving `x-forwarded-for` so Qrew rate-limits auth per visitor (see Qrew `docs/deployment.md`, "Client IP and rate limits"); never logs the secret or exposes it to client bundles |
 | [`client.ts`](client.ts) | `apiFetch(path, { method, query, body, schema })`: the only `fetch` call; sends `credentials: "include"` and invokes registered `setOnUnauthorized` (`401`) and `setOnForbidden` (`403`) listeners |
 | [`errors.ts`](errors.ts) | `ApiError`, `isApiError`, client error codes |
 | [`mock-ready.ts`](mock-ready.ts) | `ensureMockReady()`: in `mock` and `hybrid` modes `apiFetch` awaits MSW before its first request (passing `HTTP_PASSTHROUGH_PREFIXES` in `hybrid`); skipped in `http` mode; pages without API calls never wait |
