@@ -82,6 +82,7 @@ CI enforces the design system on all new and changed UI code while ratcheting do
 - Migrated so far: Platform → All Tenants (`/platform/tenants`), Platform → Plans & Entitlements (`/platform/plans-entitlements`).
 - **ESLint enforces this in `src/features/**`:** `no-restricted-imports` blocks `@/lib/data-store`, `StoreProvider` and `@/lib/seed-data` (feature tests may import seed data), type imports included (types come from `@/lib/types`), and disable comments cannot bypass it. Unmigrated imports are baselined in `eslint-suppressions.json`; the only config exemptions are feature tests (seed data) and the temporary All Tenants bridge (`platform/legacy-tenant-actions.tsx`, `StoreProvider` only).
 - **Typecheck enforces the contracts:** `apiFetch` requires a `schema`, with `schema: null` only for responses with no body (204).
+- **HTTP-allowed screens rule:** A screen in `HTTP_ALLOWED_VIEWS` may only call endpoints whose request and response schemas come from `src/contracts/qrew1/`. Proposed contracts are for mock mode and for screens not yet allowed. Verify the route in the Qrew repo, not the mock.
 - **Contract and mock changes need the code owner's review** (`.github/CODEOWNERS`: `src/contracts/`, `src/mocks/`).
 
 ## How to work here

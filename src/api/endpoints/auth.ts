@@ -1,14 +1,16 @@
 import { z } from "zod";
 import {
+  AcceptInvitationResponseDtoSchema,
   AccessContextDtoSchema,
   AccessSnapshotDtoSchema,
   BetterAuthChangePasswordResponseSchema,
   BetterAuthSignInResponseSchema,
   BetterAuthUpdateUserResponseSchema,
   DemoAuthPresetListResponseSchema,
-  InvitationAcceptResponseDtoSchema,
   InvitationPreviewDtoSchema,
   TenantPortalAccessContextDtoSchema,
+  type AcceptInvitationResponseDto,
+  type AcceptTenantInvitationRequest,
   type AccessContextDto,
   type AccessSnapshotDto,
   type BetterAuthChangePasswordRequest,
@@ -17,13 +19,11 @@ import {
   type BetterAuthUpdateUserRequest,
   type BetterAuthUpdateUserResponse,
   type DemoAuthPresetListResponse,
-  type InvitationAcceptRequest,
-  type InvitationAcceptResponseDto,
   type InvitationPreviewDto,
   type ResendVerificationEmailRequest,
   type SignInRequest,
-  type TenantLoginRequest,
   type TenantMemberForgotPasswordRequest,
+  type TenantMemberLoginRequest,
   type TenantMemberResetPasswordRequest,
   type TenantPortalAccessContextDto,
 } from "@/contracts";
@@ -125,7 +125,10 @@ export const authApi = {
   },
 
   /** POST /api/v1/t/{tenantSlug}/auth/login — sign in as a tenant staff member. */
-  tenantSignIn(tenantSlug: string, body: TenantLoginRequest): Promise<TenantPortalAccessContextDto> {
+  tenantSignIn(
+    tenantSlug: string,
+    body: TenantMemberLoginRequest
+  ): Promise<TenantPortalAccessContextDto> {
     return apiFetch(`/t/${encodeURIComponent(tenantSlug)}/auth/login`, {
       method: "POST",
       body,
@@ -177,12 +180,12 @@ export const authApi = {
   /** POST /api/v1/t/{tenantSlug}/invitations/accept — accept staff invitation and set password. */
   acceptInvitation(
     tenantSlug: string,
-    body: InvitationAcceptRequest
-  ): Promise<InvitationAcceptResponseDto> {
+    body: AcceptTenantInvitationRequest
+  ): Promise<AcceptInvitationResponseDto> {
     return apiFetch(`/t/${encodeURIComponent(tenantSlug)}/invitations/accept`, {
       method: "POST",
       body,
-      schema: InvitationAcceptResponseDtoSchema,
+      schema: AcceptInvitationResponseDtoSchema,
     });
   },
 

@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/api";
-import { AUTH_ERROR_CODES, type DemoAuthPresetDto } from "@/contracts";
+import {
+  AcceptInvitationResponseDtoSchema,
+  AUTH_ERROR_CODES,
+  InvitationPreviewDtoSchema,
+  type DemoAuthPresetDto,
+} from "@/contracts";
 import {
   extractTenantSlugFromPathname,
   isPublicAuthPath,
@@ -12,6 +17,8 @@ import {
 import { defaultOfficeView } from "@/lib/http-route-availability";
 import {
   extractAuthApiErrors,
+  getInvitationPreviewErrorMessage,
+  getInvitationStatusNotice,
   resolvePostInvitationAcceptDestination,
   resolvePostSignInDestination,
   toDemoSwitcherItems,
@@ -427,6 +434,72 @@ describe("Auth helpers & redirect rules", () => {
       await expect(
         resolvePostInvitationAcceptDestination("/foo", "sst", failingLookup),
       ).resolves.toBe("/t/sst/sign-in");
+    });
+  });
+
+  describe("invitation preview and status handling", () => {
+    const basePreview = {
+      tenantId: SAMPLE_TENANT_ID,
+      tenantName: "SST Logistics",
+      tenantSlug: "sst",
+      email: "staff@qrew.demo",
+      roleName: "Operations Specialist",
+      officeName: "Chittagong Store",
+      expiresAt: "2026-12-31T00:00:00.000Z",
+    };
+
+    it("happy paths: parses Qrew invitation preview for each status and accept response", () => {
+      for (const status of ["pending", "accepted", "expired", "revoked"] as const) {
+        const parsed = InvitationPreviewDtoSchema.parse({ ...basePreview, status });
+        expect(parsed.status).toBe(status);
+      }
+      expect(getInvitationStatusNotice("pending")).toBeNull();
+
+      const acceptedResponse = AcceptInvitationResponseDtoSchema.parse({
+        invitationId: "0195a1b2-3c4d-7e8f-9a0b-000000000010",
+        tenantId: SAMPLE_TENANT_ID,
+        tenantName: "SST Logistics",
+        tenantSlug: "sst",
+        membershipId: "0195a1b2-3c4d-7e8f-9a0b-000000000011",
+        roleKey: "staff",
+        officeId: SAMPLE_OFFICE_ID,
+        officeAssignmentId: "0195a1b2-3c4d-7e8f-9a0b-000000000012",
+        accountType: "tenant_local",
+        defaultRedirectPath: `/t/sst/offices/${SAMPLE_OFFICE_ID}`,
+      });
+      expect(acceptedResponse.defaultRedirectPath).toContain(SAMPLE_OFFICE_ID);
+    });
+
+    it("edge cases: accepts officeName: null and returns clear notices for non-pending statuses", () => {
+      const parsed = InvitationPreviewDtoSchema.parse({
+        ...basePreview,
+        officeName: null,
+        status: "expired",
+      });
+      expect(parsed.officeName).toBeNull();
+
+      expect(getInvitationStatusNotice("accepted")?.variant).toBe("info");
+      expect(getInvitationStatusNotice("expired")?.variant).toBe("warning");
+      expect(getInvitationStatusNotice("revoked")?.variant).toBe("danger");
+    });
+
+    it("error cases: maps 404 to invalid-link message and rejects legacy valid-only shape", () => {
+      const notFound = new ApiError({
+        status: 404,
+        code: "INVITATION_INVALID",
+        message: "Not found",
+      });
+      expect(getInvitationPreviewErrorMessage(notFound)).toBe("This invitation link is not valid.");
+
+      const legacyResult = InvitationPreviewDtoSchema.safeParse({
+        valid: true,
+        tenantSlug: "sst",
+        tenantName: "SST Logistics",
+        email: "staff@qrew.demo",
+        roleName: "Staff",
+        expiresAt: "2026-12-31T00:00:00.000Z",
+      });
+      expect(legacyResult.success).toBe(false);
     });
   });
 });

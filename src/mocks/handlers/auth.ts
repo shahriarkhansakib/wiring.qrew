@@ -1,21 +1,21 @@
 import { HttpResponse, http } from "msw";
 import {
+  AcceptTenantInvitationRequestSchema,
   AUTH_ERROR_CODES,
   BetterAuthChangePasswordRequestSchema,
   BetterAuthUpdateUserRequestSchema,
-  InvitationAcceptRequestSchema,
   ResendVerificationEmailRequestSchema,
   SignInRequestSchema,
-  TenantLoginRequestSchema,
+  TenantMemberLoginRequestSchema,
+  type AcceptInvitationResponseDto,
   type AccessContextDto,
   type AccessSnapshotDto,
   type BetterAuthChangePasswordResponse,
   type BetterAuthSignInResponse,
   type BetterAuthUpdateUserResponse,
   type DemoAuthPresetListResponse,
-  type InvitationAcceptResponseDto,
   type InvitationPreviewDto,
-  type TenantPortalAccessContextDto,
+  type InvitationStatus,
 } from "@/contracts";
 import { routes } from "@/lib/routes";
 import { getMockDb, notifyMockDbChanged } from "../db";
@@ -24,9 +24,12 @@ import { errorResponse } from "../http";
 import { currentMockControls } from "../inject";
 import { buildAccessSnapshot } from "./access";
 import {
+  buildTenantPortalAccessContext,
   getAcceptedInvitesMap,
   getCredentialsMap,
+  MOCK_ACCEPTED_INVITATION_TOKEN,
   MOCK_EXPIRED_INVITATION_TOKEN,
+  MOCK_REVOKED_INVITATION_TOKEN,
   MOCK_VALID_INVITATION_TOKEN,
   readJsonBody,
   readMockMfaFlag,
@@ -34,46 +37,9 @@ import {
   UNVERIFIED_DEMO_EMAIL,
 } from "./auth-helpers";
 
-const MOCK_PORTAL_ROLE_ID = "01900000-0000-7000-8000-000000000101";
-
-function buildTenantPortalAccessContext(params: {
-  tenant: { id: string; name: string; slug: string; status: string; createdAt?: string };
-  user: { id: string; email: string; name: string };
-  defaultOfficeId: string | null;
-  defaultRedirectPath: string;
-  actorKind: TenantPortalAccessContextDto["actorKind"];
-}): TenantPortalAccessContextDto {
-  const { tenant, user, defaultOfficeId, defaultRedirectPath, actorKind } = params;
-  const isUniversal = actorKind === "universal_user";
-  return {
-    actorKind,
-    canReturnToUniversalHub: isUniversal,
-    tenant: {
-      id: tenant.id,
-      name: tenant.name,
-      slug: tenant.slug,
-      status: tenant.status.toLowerCase() === "suspended" ? "suspended" : "active",
-      createdAt: tenant.createdAt || new Date().toISOString(),
-      roleKey: "office_staff",
-      membershipStatus: "active",
-    },
-    membership: {
-      id: user.id,
-      userId: isUniversal ? user.id : null,
-      email: user.email,
-      name: user.name,
-      accountType: isUniversal ? "universal" : "tenant_local",
-      roleId: MOCK_PORTAL_ROLE_ID,
-      roleKey: "office_staff",
-      roleName: "Office Staff",
-      customRoles: [],
-      permissions: [],
-    },
-    entryScope: defaultOfficeId ? "office" : "tenant",
-    defaultOfficeId,
-    defaultRedirectPath,
-  };
-}
+const MOCK_INVITATION_ID = "01900000-0000-7000-8000-000000000201";
+const MOCK_MEMBERSHIP_ID = "01900000-0000-7000-8000-000000000202";
+const MOCK_ASSIGNMENT_ID = "01900000-0000-7000-8000-000000000203";
 
 export {
   getAcceptedInvitesMap,
@@ -211,14 +177,28 @@ export const authHandlers = [
   http.get("*/api/v1/access-context", () => {
     const db = getMockDb();
     const current = db.getCurrentUser();
+    const platformRoleKey =
+      current.platformRole === "super_admin" || current.platformRole === "platform_admin"
+        ? current.platformRole
+        : null;
+    const isAdmin = platformRoleKey !== null;
+    const mfaEnabled = readMockMfaFlag(current.email);
+    const defaultRedirectPath = resolveDefaultRedirectPath(current.email, current.platformRole);
     const response: AccessContextDto = {
-      defaultRedirectPath: resolveDefaultRedirectPath(current.email, current.platformRole),
+      principalType: isAdmin ? "admin" : "user",
+      platformRoleKey,
+      requirePlatformMfa: false,
+      mfaRequired: false,
+      entryScope: isAdmin ? "platform" : "tenant",
+      defaultTenantId: null,
+      defaultOfficeId: null,
+      defaultRedirectPath,
       user: {
         id: current.id,
         email: current.email,
         name: current.name,
         emailVerified: true,
-        mfaEnabled: readMockMfaFlag(current.email),
+        mfaEnabled,
       },
     };
     return HttpResponse.json(response);
@@ -232,7 +212,7 @@ export const authHandlers = [
       return errorResponse(404, "TENANT_NOT_FOUND", `Tenant "${tenantSlug}" was not found.`);
     }
 
-    const bodyResult = await readJsonBody(request, TenantLoginRequestSchema);
+    const bodyResult = await readJsonBody(request, TenantMemberLoginRequestSchema);
     if ("response" in bodyResult) return bodyResult.response;
 
     const cleanEmail = bodyResult.data.email.trim().toLowerCase();
@@ -335,10 +315,14 @@ export const authHandlers = [
     if (!token) {
       return errorResponse(422, "VALIDATION_ERROR", "Invitation token is required.");
     }
-    if (token === MOCK_EXPIRED_INVITATION_TOKEN) {
-      return errorResponse(410, AUTH_ERROR_CODES.invitationExpired, "This invitation has expired.");
-    }
-    if (token !== MOCK_VALID_INVITATION_TOKEN) {
+    const previewStatusByToken: Record<string, InvitationStatus> = {
+      [MOCK_VALID_INVITATION_TOKEN]: "pending",
+      [MOCK_ACCEPTED_INVITATION_TOKEN]: "accepted",
+      [MOCK_EXPIRED_INVITATION_TOKEN]: "expired",
+      [MOCK_REVOKED_INVITATION_TOKEN]: "revoked",
+    };
+    const status = previewStatusByToken[token];
+    if (!status) {
       return errorResponse(
         404,
         AUTH_ERROR_CODES.invitationInvalid,
@@ -348,14 +332,17 @@ export const authHandlers = [
 
     const offices = db.data.offices.filter((office) => office.tenantId === tenant.id);
     const preview: InvitationPreviewDto = {
-      valid: true,
-      tenantSlug: tenant.slug,
+      tenantId: tenant.id,
       tenantName: tenant.name,
+      tenantSlug: tenant.slug,
       email: "invited.staff@qrew.demo",
       roleName: "Operations Specialist",
       officeName: offices[0]?.name ?? null,
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-      invitedByName: "Tenant Admin",
+      status,
+      expiresAt:
+        status === "expired"
+          ? new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+          : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
     };
     return HttpResponse.json(preview);
   }),
@@ -368,7 +355,7 @@ export const authHandlers = [
       return errorResponse(404, "TENANT_NOT_FOUND", `Tenant "${tenantSlug}" was not found.`);
     }
 
-    const bodyResult = await readJsonBody(request, InvitationAcceptRequestSchema);
+    const bodyResult = await readJsonBody(request, AcceptTenantInvitationRequestSchema);
     if ("response" in bodyResult) return bodyResult.response;
 
     const { token, name, password } = bodyResult.data;
@@ -387,11 +374,19 @@ export const authHandlers = [
     getCredentialsMap(db).set(email, password);
     getAcceptedInvitesMap(db).set(email, { name, email });
 
-    const response: InvitationAcceptResponseDto = {
-      accepted: true,
+    const offices = db.data.offices.filter((office) => office.tenantId === tenant.id);
+    const firstOffice = offices[0] ?? null;
+    const response: AcceptInvitationResponseDto = {
+      invitationId: MOCK_INVITATION_ID,
+      tenantId: tenant.id,
+      tenantName: tenant.name,
       tenantSlug: tenant.slug,
-      email,
-      signInPath: `/t/${tenant.slug}/sign-in`,
+      membershipId: MOCK_MEMBERSHIP_ID,
+      roleKey: "staff",
+      officeId: firstOffice?.id ?? null,
+      officeAssignmentId: firstOffice ? MOCK_ASSIGNMENT_ID : null,
+      accountType: "tenant_local",
+      defaultRedirectPath: `/t/${tenant.slug}/sign-in`,
     };
     return HttpResponse.json(response);
   }),

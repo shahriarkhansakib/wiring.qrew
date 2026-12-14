@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { useCommerceOrderDetails, useCommerceOrders } from "@/api";
+import { useCommerceOfficeSettings, useCommerceOrderDetails, useCommerceOrders } from "@/api";
 import { Can } from "@/components/providers/AccessProvider";
 import {
   Badge,
@@ -57,6 +57,7 @@ export function EcommerceOrdersView({
 
   const dateBounds = useMemo(() => buildDateRangeBounds(fromDate, toDate), [fromDate, toDate]);
 
+  const settingsQuery = useCommerceOfficeSettings(tenantId, officeId);
   const ordersQuery = useCommerceOrders(tenantId, officeId, {
     page,
     pageSize: PAGE_SIZE,
@@ -66,6 +67,7 @@ export function EcommerceOrdersView({
   });
 
   const orders = useMemo(() => ordersQuery.data?.items ?? [], [ordersQuery.data?.items]);
+  const currency = settingsQuery.data?.currency ?? orders[0]?.currency ?? null;
   const orderIds = useMemo(() => orders.map((o) => o.id), [orders]);
   const detailMap = useCommerceOrderDetails(tenantId, officeId, orderIds);
 
@@ -278,7 +280,7 @@ export function EcommerceOrdersView({
         open={createOpen}
         tenantId={tenantId}
         officeId={officeId}
-        currency={orders[0]?.currency ?? "BDT"}
+        currency={currency}
         onClose={() => setCreateOpen(false)}
         onCreated={(created) => {
           setCreateOpen(false);

@@ -47,6 +47,8 @@ are visible.
 
 - A hand edit in `src/contracts/qrew1/` (anything but a re-copy from qrew1) is a **should-fix**;
   changes go in `src/contracts/proposed/` (see `src/contracts/AGENTS.md`, "Contract lifecycle").
+- A screen in `HTTP_ALLOWED_VIEWS` calling an endpoint whose request or response schema comes
+  from `src/contracts/proposed/` (or a route not verified in Qrew) is a **blocker**.
 
 ## Security and data
 

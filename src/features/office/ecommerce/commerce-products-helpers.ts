@@ -55,7 +55,7 @@ export function generateVariantRows(
     }))
     .filter((axis) => axis.name.length > 0 && axis.values.length > 0);
 
-  const baseSku = skuSegment(productName) || "PROD";
+  const baseSku = skuSegment(productName);
   const existingByKey = new Map(existingRows.map((row) => [row.key, row] as const));
 
   if (validAxes.length === 0) {
@@ -67,7 +67,7 @@ export function generateVariantRows(
         prev ?? {
           key,
           options: {},
-          sku: `${baseSku}-01`,
+          sku: baseSku ? `${baseSku}-01` : "",
           priceMajor: "0",
           lowStockThreshold: "0",
           initialStock: "0",
@@ -94,10 +94,15 @@ export function generateVariantRows(
     const prev = existingByKey.get(key);
     if (prev) return { ...prev, options };
     const suffix = optionNames.map((n) => skuSegment(options[n] ?? "")).filter(Boolean).join("-");
+    const generatedSku = baseSku
+      ? suffix
+        ? `${baseSku}-${suffix}`
+        : `${baseSku}-${String(index + 1).padStart(2, "0")}`
+      : suffix;
     return {
       key,
       options,
-      sku: suffix ? `${baseSku}-${suffix}` : `${baseSku}-${String(index + 1).padStart(2, "0")}`,
+      sku: generatedSku,
       priceMajor: "0",
       lowStockThreshold: "0",
       initialStock: "0",

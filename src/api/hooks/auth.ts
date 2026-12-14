@@ -2,15 +2,15 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
+  AcceptTenantInvitationRequest,
   AccessContextDto,
   BetterAuthChangePasswordRequest,
   BetterAuthSignInResponse,
   BetterAuthUpdateUserRequest,
-  InvitationAcceptRequest,
   ResendVerificationEmailRequest,
   SignInRequest,
-  TenantLoginRequest,
   TenantMemberForgotPasswordRequest,
+  TenantMemberLoginRequest,
   TenantMemberResetPasswordRequest,
 } from "@/contracts";
 import { API_MODE } from "../config";
@@ -137,7 +137,7 @@ export function useTenantAccessSnapshot(
 export function useTenantSignIn(tenantSlug: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: TenantLoginRequest) => api.auth.tenantSignIn(tenantSlug, body),
+    mutationFn: (body: TenantMemberLoginRequest) => api.auth.tenantSignIn(tenantSlug, body),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.account.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.auth.tenantAccessContext(tenantSlug) });
@@ -170,7 +170,7 @@ export function useInvitationPreview(tenantSlug: string, token: string) {
 /** Accepts a staff invitation via `POST /api/v1/t/{tenantSlug}/invitations/accept`. */
 export function useAcceptInvitation(tenantSlug: string) {
   return useMutation({
-    mutationFn: (body: InvitationAcceptRequest) => api.auth.acceptInvitation(tenantSlug, body),
+    mutationFn: (body: AcceptTenantInvitationRequest) => api.auth.acceptInvitation(tenantSlug, body),
   });
 }
 

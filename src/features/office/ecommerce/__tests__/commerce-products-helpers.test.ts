@@ -81,6 +81,10 @@ describe("Commerce products helpers", () => {
       expect(result.optionNames).toEqual([]);
       expect(result.rows).toHaveLength(1);
       expect(result.rows[0]?.options).toEqual({});
+      expect(result.rows[0]?.sku).toBe("MUG-01");
+
+      const emptyNameResult = generateVariantRows("", []);
+      expect(emptyNameResult.rows[0]?.sku).toBe("");
     });
 
     it("summarizes product prices with currency when available or neutrally when null", async () => {

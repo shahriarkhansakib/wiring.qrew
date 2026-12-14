@@ -21,6 +21,8 @@ import {
 import { routes } from "@/lib/routes";
 import {
   extractAuthApiErrors,
+  getInvitationPreviewErrorMessage,
+  getInvitationStatusNotice,
   resolvePostInvitationAcceptDestination,
   validateInvitationAcceptField,
 } from "./auth-helpers";
@@ -69,7 +71,7 @@ export function InvitationAcceptView({ tenantSlug }: InvitationAcceptViewProps) 
         password,
       });
       const destination = await resolvePostInvitationAcceptDestination(
-        result.signInPath,
+        result.defaultRedirectPath,
         tenantSlug,
       );
       showToast("Invitation accepted. You can now sign in.", "success");
@@ -120,117 +122,131 @@ export function InvitationAcceptView({ tenantSlug }: InvitationAcceptViewProps) 
                 <Alert
                   variant="danger"
                   title="Invitation unavailable"
-                  description={previewQuery.error.message}
+                  description={getInvitationPreviewErrorMessage(previewQuery.error)}
                 />
               ) : previewQuery.data ? (
-                <>
-                  <Stack direction="horizontal" gap="2" wrap>
-                    <Badge variant="accent">{previewQuery.data.tenantName}</Badge>
-                    <Badge variant="neutral">{previewQuery.data.roleName}</Badge>
-                    {previewQuery.data.officeName ? (
-                      <Badge variant="neutral">{previewQuery.data.officeName}</Badge>
-                    ) : null}
-                  </Stack>
-
-                  {apiErrors.formError ? (
-                    <Alert
-                      variant="danger"
-                      title="Could not accept invitation"
-                      description={apiErrors.formError}
-                    />
-                  ) : null}
-
-                  <form onSubmit={handleSubmit} noValidate>
-                    <Stack gap="4">
-                      <Input
-                        id="invite-email"
-                        name="email"
-                        type="email"
-                        label="Invited email"
-                        size="lg"
-                        value={previewQuery.data.email}
-                        disabled
+                (() => {
+                  const statusNotice = getInvitationStatusNotice(previewQuery.data.status);
+                  if (statusNotice) {
+                    return (
+                      <Alert
+                        variant={statusNotice.variant}
+                        title={statusNotice.title}
+                        description={statusNotice.description}
                       />
+                    );
+                  }
+                  return (
+                    <>
+                      <Stack direction="horizontal" gap="2" wrap>
+                        <Badge variant="accent">{previewQuery.data.tenantName}</Badge>
+                        <Badge variant="neutral">{previewQuery.data.roleName}</Badge>
+                        {previewQuery.data.officeName ? (
+                          <Badge variant="neutral">{previewQuery.data.officeName}</Badge>
+                        ) : null}
+                      </Stack>
 
-                      <Input
-                        id="invite-name"
-                        name="name"
-                        type="text"
-                        label="Full name"
-                        error={nameError}
-                        autoComplete="name"
-                        required
-                        enterKeyHint="next"
-                        size="lg"
-                        placeholder="Your full name"
-                        value={name}
-                        disabled={isSubmitting}
-                        onChange={(e) => {
-                          setName(e.target.value);
-                          setBlurErrors((prev) => ({ ...prev, name: undefined }));
-                          if (acceptMutation.error) acceptMutation.reset();
-                        }}
-                        onBlur={() =>
-                          setBlurErrors((prev) => ({
-                            ...prev,
-                            name: validateInvitationAcceptField("name", name),
-                          }))
-                        }
-                      />
+                      {apiErrors.formError ? (
+                        <Alert
+                          variant="danger"
+                          title="Could not accept invitation"
+                          description={apiErrors.formError}
+                        />
+                      ) : null}
 
-                      <Input
-                        id="invite-password"
-                        name="password"
-                        type={showPassword ? "text" : "password"}
-                        label="Create password"
-                        hint="At least 8 characters"
-                        error={passwordError}
-                        autoComplete="new-password"
-                        required
-                        enterKeyHint="done"
-                        size="lg"
-                        placeholder="Choose a strong password"
-                        value={password}
-                        disabled={isSubmitting}
-                        rightSlot={
+                      <form onSubmit={handleSubmit} noValidate>
+                        <Stack gap="4">
+                          <Input
+                            id="invite-email"
+                            name="email"
+                            type="email"
+                            label="Invited email"
+                            size="lg"
+                            value={previewQuery.data.email}
+                            disabled
+                          />
+
+                          <Input
+                            id="invite-name"
+                            name="name"
+                            type="text"
+                            label="Full name"
+                            error={nameError}
+                            autoComplete="name"
+                            required
+                            enterKeyHint="next"
+                            size="lg"
+                            placeholder="Your full name"
+                            value={name}
+                            disabled={isSubmitting}
+                            onChange={(e) => {
+                              setName(e.target.value);
+                              setBlurErrors((prev) => ({ ...prev, name: undefined }));
+                              if (acceptMutation.error) acceptMutation.reset();
+                            }}
+                            onBlur={() =>
+                              setBlurErrors((prev) => ({
+                                ...prev,
+                                name: validateInvitationAcceptField("name", name),
+                              }))
+                            }
+                          />
+
+                          <Input
+                            id="invite-password"
+                            name="password"
+                            type={showPassword ? "text" : "password"}
+                            label="Create password"
+                            hint="At least 8 characters"
+                            error={passwordError}
+                            autoComplete="new-password"
+                            required
+                            enterKeyHint="done"
+                            size="lg"
+                            placeholder="Choose a strong password"
+                            value={password}
+                            disabled={isSubmitting}
+                            rightSlot={
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                iconOnly
+                                aria-label={showPassword ? "Hide password" : "Show password"}
+                                aria-pressed={showPassword}
+                                title={showPassword ? "Hide password" : "Show password"}
+                                onClick={() => setShowPassword((prev) => !prev)}
+                              >
+                                <QrewIcon name={showPassword ? "eyeOff" : "eye"} size={14} />
+                              </Button>
+                            }
+                            onChange={(e) => {
+                              setPassword(e.target.value);
+                              setBlurErrors((prev) => ({ ...prev, password: undefined }));
+                              if (acceptMutation.error) acceptMutation.reset();
+                            }}
+                            onBlur={() =>
+                              setBlurErrors((prev) => ({
+                                ...prev,
+                                password: validateInvitationAcceptField("password", password),
+                              }))
+                            }
+                          />
+
                           <Button
-                            variant="ghost"
-                            size="sm"
-                            iconOnly
-                            aria-label={showPassword ? "Hide password" : "Show password"}
-                            aria-pressed={showPassword}
-                            title={showPassword ? "Hide password" : "Show password"}
-                            onClick={() => setShowPassword((prev) => !prev)}
+                            type="submit"
+                            variant="primary"
+                            size="lg"
+                            className={styles.submitBtn}
+                            loading={isSubmitting}
+                            rightIcon={<QrewIcon name="arrowRight" size={15} />}
                           >
-                            <QrewIcon name={showPassword ? "eyeOff" : "eye"} size={14} />
+                            Accept Invitation
                           </Button>
-                        }
-                        onChange={(e) => {
-                          setPassword(e.target.value);
-                          setBlurErrors((prev) => ({ ...prev, password: undefined }));
-                          if (acceptMutation.error) acceptMutation.reset();
-                        }}
-                        onBlur={() =>
-                          setBlurErrors((prev) => ({
-                            ...prev,
-                            password: validateInvitationAcceptField("password", password),
-                          }))
-                        }
-                      />
-
-                      <Button
-                        type="submit"
-                        variant="primary"
-                        size="lg"
-                        className={styles.submitBtn}
-                        loading={isSubmitting}
-                        rightIcon={<QrewIcon name="arrowRight" size={15} />}
-                      >
-                        Accept Invitation
-                      </Button>
-                    </Stack>
-                  </form>
-                </>
+                        </Stack>
+                      </form>
+                    </>
+                  );
+                })()
               ) : null}
 
               <p className={styles.footerSwitch}>
