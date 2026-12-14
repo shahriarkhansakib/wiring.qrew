@@ -37,8 +37,10 @@ export function TenantSignInView({ tenantSlug }: TenantSignInViewProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [isRedirecting, setIsRedirecting] = useState(false);
   const [blurErrors, setBlurErrors] = useState<Record<string, string | undefined>>({});
   const resetSuccess = useSyncExternalStore(subscribeNoop, getTenantResetSuccess, () => false);
+  const isSubmitting = signInMutation.isPending || isRedirecting;
 
   useEffect(() => {
     setShellFlags({ workspace: "landing", isLandingMode: true, isProfileMode: false });
@@ -50,6 +52,7 @@ export function TenantSignInView({ tenantSlug }: TenantSignInViewProps) {
 
   const submitCredentials = async () => {
     setBlurErrors({});
+    setIsRedirecting(true);
     try {
       const session = await signInMutation.mutateAsync({
         email: email.trim(),
@@ -59,11 +62,17 @@ export function TenantSignInView({ tenantSlug }: TenantSignInViewProps) {
         typeof window !== "undefined"
           ? new URLSearchParams(window.location.search).get("next")
           : null;
-      const destination = resolvePostSignInDestination(nextParam, session.defaultRedirectPath);
+      const destination = await resolvePostSignInDestination(
+        nextParam,
+        session.defaultRedirectPath,
+        { tenantSlug },
+      );
       showToast(`Signed in as ${session.member.name}.`, "success");
       router.push(destination);
     } catch {
       // Mutation error is surfaced inline via Alert / Input error props.
+    } finally {
+      setIsRedirecting(false);
     }
   };
 
@@ -108,7 +117,7 @@ export function TenantSignInView({ tenantSlug }: TenantSignInViewProps) {
                         variant="secondary"
                         size="sm"
                         onClick={() => void submitCredentials()}
-                        loading={signInMutation.isPending}
+                        loading={isSubmitting}
                       >
                         Retry
                       </Button>
@@ -133,7 +142,7 @@ export function TenantSignInView({ tenantSlug }: TenantSignInViewProps) {
                     size="lg"
                     placeholder="staff@company.com"
                     value={email}
-                    disabled={signInMutation.isPending}
+                    disabled={isSubmitting}
                     onChange={(e) => {
                       setEmail(e.target.value);
                       setBlurErrors((prev) => ({ ...prev, email: undefined }));
@@ -159,7 +168,7 @@ export function TenantSignInView({ tenantSlug }: TenantSignInViewProps) {
                     size="lg"
                     placeholder="Enter your password"
                     value={password}
-                    disabled={signInMutation.isPending}
+                    disabled={isSubmitting}
                     rightSlot={
                       <Button
                         variant="ghost"
@@ -191,7 +200,7 @@ export function TenantSignInView({ tenantSlug }: TenantSignInViewProps) {
                     variant="primary"
                     size="lg"
                     className={styles.submitBtn}
-                    loading={signInMutation.isPending}
+                    loading={isSubmitting}
                     rightIcon={<QrewIcon name="arrowRight" size={15} />}
                   >
                     Sign In

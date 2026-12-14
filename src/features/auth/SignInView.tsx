@@ -58,9 +58,11 @@ export function SignInView() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [isRedirecting, setIsRedirecting] = useState(false);
   const [selectedDemoId, setSelectedDemoId] = useState<string | null>(null);
   const [blurErrors, setBlurErrors] = useState<Record<string, string | undefined>>({});
   const statusNotice = useSyncExternalStore(subscribeNoop, getSignInStatusNotice, () => null);
+  const isSubmitting = signInMutation.isPending || isRedirecting;
 
   useEffect(() => {
     setShellFlags({ workspace: "landing", isLandingMode: true, isProfileMode: false });
@@ -90,6 +92,7 @@ export function SignInView() {
 
   const submitCredentials = async () => {
     setBlurErrors({});
+    setIsRedirecting(true);
     try {
       const { auth, accessContext } = await signInMutation.mutateAsync({
         email: email.trim(),
@@ -99,7 +102,7 @@ export function SignInView() {
         typeof window !== "undefined"
           ? new URLSearchParams(window.location.search).get("next")
           : null;
-      const destination = resolvePostSignInDestination(
+      const destination = await resolvePostSignInDestination(
         nextParam,
         accessContext.defaultRedirectPath,
       );
@@ -107,6 +110,8 @@ export function SignInView() {
       router.push(destination);
     } catch {
       // Mutation error is surfaced inline via Alert / Input error props.
+    } finally {
+      setIsRedirecting(false);
     }
   };
 
@@ -275,7 +280,7 @@ export function SignInView() {
                         variant="secondary"
                         size="sm"
                         onClick={() => void submitCredentials()}
-                        loading={signInMutation.isPending}
+                        loading={isSubmitting}
                       >
                         Retry
                       </Button>
@@ -300,7 +305,7 @@ export function SignInView() {
                     size="lg"
                     placeholder={API_MODE === "http" ? "name@company.com" : "rafiqul.islam@meridian.com"}
                     value={email}
-                    disabled={signInMutation.isPending}
+                    disabled={isSubmitting}
                     onChange={(e) => {
                       setEmail(e.target.value);
                       setBlurErrors((prev) => ({ ...prev, email: undefined }));
@@ -326,7 +331,7 @@ export function SignInView() {
                     size="lg"
                     placeholder="Enter your password"
                     value={password}
-                    disabled={signInMutation.isPending}
+                    disabled={isSubmitting}
                     rightSlot={
                       <Button
                         variant="ghost"
@@ -358,7 +363,7 @@ export function SignInView() {
                     variant="primary"
                     size="lg"
                     className={styles.submitBtn}
-                    loading={signInMutation.isPending}
+                    loading={isSubmitting}
                     rightIcon={<QrewIcon name="arrowRight" size={15} />}
                   >
                     Sign In

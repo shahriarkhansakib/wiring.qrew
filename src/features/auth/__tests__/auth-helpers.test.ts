@@ -1,20 +1,24 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/api";
 import { AUTH_ERROR_CODES, type DemoAuthPresetDto } from "@/contracts";
 import {
   isPublicAuthPath,
   mapDefaultRedirectPath,
+  parseDefaultRedirectPath,
   resolveSignInUrlForPath,
   sanitizeReturnPath,
 } from "@/lib/auth-redirect";
+import { defaultOfficeView } from "@/lib/http-route-availability";
 import {
   extractAuthApiErrors,
+  resolvePostInvitationAcceptDestination,
   resolvePostSignInDestination,
   toDemoSwitcherItems,
   validateEmailField,
   validateInvitationAcceptField,
   validatePasswordConfirmation,
   validateSignInField,
+  type RedirectSlugLookup,
 } from "../auth-helpers";
 
 const SAMPLE_PRESETS: DemoAuthPresetDto[] = [
@@ -40,6 +44,20 @@ const SAMPLE_PRESETS: DemoAuthPresetDto[] = [
     redirectPath: "/platform/overview",
   },
 ];
+
+const SAMPLE_TENANT_ID = "01960a10-0000-7000-8000-000000000001";
+const SAMPLE_OFFICE_ID = "01960a20-0000-7000-8000-000000000002";
+
+function createLookupStub(overrides: Partial<RedirectSlugLookup> = {}): RedirectSlugLookup {
+  return {
+    listTenants: vi.fn().mockResolvedValue([{ id: SAMPLE_TENANT_ID, slug: "sst" }]),
+    getTenantBySlug: vi.fn().mockResolvedValue({ id: SAMPLE_TENANT_ID, slug: "sst" }),
+    listTenantOffices: vi
+      .fn()
+      .mockResolvedValue([{ id: SAMPLE_OFFICE_ID, slug: "chittagong-store" }]),
+    ...overrides,
+  };
+}
 
 describe("Auth helpers & redirect rules", () => {
   describe("happy paths", () => {
@@ -82,12 +100,54 @@ describe("Auth helpers & redirect rules", () => {
       expect(items[1].icon).toBeUndefined();
     });
 
-    it("resolves post-sign-in destinations and sign-in URLs with return path", () => {
-      expect(resolvePostSignInDestination("/office/sst/chittagong-store/files", "/account/hub")).toBe(
-        "/office/sst/chittagong-store/files",
-      );
-      expect(resolvePostSignInDestination(null, "/account")).toBe("/account/hub");
-      expect(mapDefaultRedirectPath("/platform")).toBe("/platform/overview");
+    it("resolves post-sign-in destinations and sign-in URLs with return path", async () => {
+      const lookup = createLookupStub();
+      const officeView = defaultOfficeView();
+
+      await expect(
+        resolvePostSignInDestination("/office/sst/chittagong-store/files", "/account/hub", undefined, lookup),
+      ).resolves.toBe("/office/sst/chittagong-store/files");
+      expect(lookup.listTenants).not.toHaveBeenCalled();
+
+      // Qrew landing table rows
+      await expect(
+        resolvePostSignInDestination(null, "/admin", undefined, lookup),
+      ).resolves.toBe("/platform/tenants");
+      await expect(
+        resolvePostSignInDestination(null, "/dashboard", undefined, lookup),
+      ).resolves.toBe("/account/hub");
+      await expect(
+        resolvePostSignInDestination(
+          null,
+          `/dashboard/tenants/${SAMPLE_TENANT_ID}/offices/${SAMPLE_OFFICE_ID}`,
+          undefined,
+          lookup,
+        ),
+      ).resolves.toBe(`/office/sst/chittagong-store/${officeView}`);
+      await expect(
+        resolvePostSignInDestination(null, "/t/sst/dashboard", undefined, lookup),
+      ).resolves.toBe("/tenant/sst/overview");
+      await expect(
+        resolvePostSignInDestination(null, `/t/sst/offices/${SAMPLE_OFFICE_ID}`, undefined, lookup),
+      ).resolves.toBe(`/office/sst/chittagong-store/${officeView}`);
+
+      // Invitation accept paths
+      await expect(
+        resolvePostInvitationAcceptDestination("/t/sst/login", "sst", lookup),
+      ).resolves.toBe("/t/sst/sign-in");
+      await expect(
+        resolvePostInvitationAcceptDestination("/t/sst/sign-in", "sst", lookup),
+      ).resolves.toBe("/t/sst/sign-in");
+      await expect(
+        resolvePostInvitationAcceptDestination(`/t/sst/offices/${SAMPLE_OFFICE_ID}`, "sst", lookup),
+      ).resolves.toBe(`/office/sst/chittagong-store/${officeView}`);
+
+      // Existing wiring routes & synchronous mapper
+      await expect(
+        resolvePostSignInDestination(null, "/account", undefined, lookup),
+      ).resolves.toBe("/account/hub");
+      expect(mapDefaultRedirectPath("/platform")).toBe("/platform/tenants");
+      expect(mapDefaultRedirectPath("/platform/overview")).toBe("/platform/overview");
       expect(resolveSignInUrlForPath("/office/sst/chittagong-store/orders?tab=open")).toBe(
         "/sign-in?next=%2Foffice%2Fsst%2Fchittagong-store%2Forders%3Ftab%3Dopen",
       );
@@ -129,6 +189,48 @@ describe("Auth helpers & redirect rules", () => {
       expect(isPublicAuthPath("/t/sst/reset-password")).toBe(true);
       expect(isPublicAuthPath("/t/sst/invitations/accept")).toBe(true);
       expect(isPublicAuthPath("/office/sst/chittagong-store/files")).toBe(false);
+    });
+
+    it("falls back to tenant overview or session home when office or tenant id is missing", async () => {
+      const lookup = createLookupStub();
+      const missingOfficeId = "01960a20-0000-7000-8000-000000009999";
+      const missingTenantId = "01960a10-0000-7000-8000-000000009999";
+
+      await expect(
+        resolvePostSignInDestination(
+          null,
+          `/dashboard/tenants/${SAMPLE_TENANT_ID}/offices/${missingOfficeId}`,
+          undefined,
+          lookup,
+        ),
+      ).resolves.toBe("/tenant/sst/overview");
+
+      await expect(
+        resolvePostSignInDestination(
+          null,
+          `/t/sst/offices/${missingOfficeId}`,
+          { tenantSlug: "sst" },
+          lookup,
+        ),
+      ).resolves.toBe("/tenant/sst/overview");
+
+      await expect(
+        resolvePostSignInDestination(
+          null,
+          `/dashboard/tenants/${missingTenantId}/offices/${SAMPLE_OFFICE_ID}`,
+          { sessionHome: "/platform/tenants" },
+          lookup,
+        ),
+      ).resolves.toBe("/platform/tenants");
+
+      expect(parseDefaultRedirectPath("/admin/")).toEqual({
+        kind: "resolved",
+        path: "/platform/tenants",
+      });
+      expect(parseDefaultRedirectPath("/t/sst/dashboard/")).toEqual({
+        kind: "resolved",
+        path: "/tenant/sst/overview",
+      });
     });
   });
 
@@ -223,6 +325,49 @@ describe("Auth helpers & redirect rules", () => {
       expect(validateEmailField("bad-email")).toBeTruthy();
       expect(validatePasswordConfirmation("Password#1", "")).toBeTruthy();
       expect(validatePasswordConfirmation("Password#1", "Password#2")).toBe("Passwords do not match.");
+    });
+
+    it("falls back to safe session home on unknown paths, unsafe next, or API lookup errors", async () => {
+      const failingLookup = createLookupStub({
+        listTenants: vi.fn().mockRejectedValue(new Error("network error")),
+        getTenantBySlug: vi.fn().mockRejectedValue(new Error("not found")),
+        listTenantOffices: vi.fn().mockRejectedValue(new Error("timeout")),
+      });
+
+      expect(mapDefaultRedirectPath("/foo")).toBe("/account/hub");
+      expect(mapDefaultRedirectPath("/foo", { sessionHome: "/platform/tenants" })).toBe(
+        "/platform/tenants",
+      );
+      expect(mapDefaultRedirectPath("/foo", { tenantSlug: "sst" })).toBe("/tenant/sst/overview");
+
+      await expect(
+        resolvePostSignInDestination("//evil.com", "/admin", undefined, failingLookup),
+      ).resolves.toBe("/platform/tenants");
+      await expect(
+        resolvePostSignInDestination("https://evil.example/phish", "/dashboard", undefined, failingLookup),
+      ).resolves.toBe("/account/hub");
+      await expect(
+        resolvePostSignInDestination(
+          null,
+          `/dashboard/tenants/${SAMPLE_TENANT_ID}/offices/${SAMPLE_OFFICE_ID}`,
+          undefined,
+          failingLookup,
+        ),
+      ).resolves.toBe("/account/hub");
+      await expect(
+        resolvePostSignInDestination(
+          null,
+          `/t/sst/offices/${SAMPLE_OFFICE_ID}`,
+          { tenantSlug: "sst" },
+          failingLookup,
+        ),
+      ).resolves.toBe("/tenant/sst/overview");
+      await expect(
+        resolvePostInvitationAcceptDestination("//evil.com", "sst", failingLookup),
+      ).resolves.toBe("/t/sst/sign-in");
+      await expect(
+        resolvePostInvitationAcceptDestination("/foo", "sst", failingLookup),
+      ).resolves.toBe("/t/sst/sign-in");
     });
   });
 });
