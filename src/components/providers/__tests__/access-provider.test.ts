@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, api, queryKeys, setOnForbidden, setOnUnauthorized } from "@/api";
-import { type AccessSnapshotDto } from "@/contracts";
+import { TenantPortalAccessContextDtoSchema, type AccessSnapshotDto, type TenantPortalAccessContextDto } from "@/contracts";
 import { SEED_IDS } from "@/lib/seed-ids";
 import { server } from "@/mocks/node";
 import { setupMockApi, TEST_API_BASE_URL } from "@/mocks/__tests__/helpers";
@@ -61,6 +61,40 @@ function createValidSnapshot(): AccessSnapshotDto {
     issuedAt: new Date(now).toISOString(),
     expiresAt: new Date(now + 15 * 60 * 1000).toISOString(),
   };
+}
+
+function createPortalAccessContext(
+  actorKind: TenantPortalAccessContextDto["actorKind"]
+): TenantPortalAccessContextDto {
+  const isUniversal = actorKind === "universal_user";
+  return TenantPortalAccessContextDtoSchema.parse({
+    actorKind,
+    canReturnToUniversalHub: isUniversal,
+    tenant: {
+      id: SEED_IDS.tenant.sst,
+      name: "SST",
+      slug: "sst",
+      status: "active",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      roleKey: isUniversal ? "owner" : "office_staff",
+      membershipStatus: "active",
+    },
+    membership: {
+      id: SEED_IDS.user.nusrat,
+      userId: isUniversal ? SEED_IDS.user.rafiq : null,
+      email: isUniversal ? "rafiq@qrew.io" : "nusrat@sst.com",
+      name: isUniversal ? "Rafiqul Islam" : "Nusrat Jahan",
+      accountType: isUniversal ? "universal" : "tenant_local",
+      roleId: "01900000-0000-7000-8000-000000000101",
+      roleKey: isUniversal ? "owner" : "office_staff",
+      roleName: isUniversal ? "Owner" : "Office Staff",
+      customRoles: [],
+      permissions: ["office.commerce.order.read"],
+    },
+    entryScope: "office",
+    defaultOfficeId: SEED_IDS.office.chittagong,
+    defaultRedirectPath: "/office/sst/chittagong-store/orders",
+  });
 }
 
 function Probe() {
@@ -149,14 +183,21 @@ describe("AccessProvider", () => {
         tenantAccessContext: {
           isPending: false,
           error: null,
-          data: {
-            authenticated: true,
-            tenantSlug: "sst",
-            member: { id: SEED_IDS.user.nusrat, email: "nusrat@sst.com", name: "Nusrat" },
-          },
+          data: createPortalAccessContext("tenant_member"),
         },
       });
       expect(source).toEqual({ kind: "tenant-member", tenantSlug: "sst" });
+
+      const universalFromContext = resolveAccessSnapshotSource({
+        apiMode: "http",
+        pathname: "/office/sst/chittagong-store/orders",
+        tenantAccessContext: {
+          isPending: false,
+          error: null,
+          data: createPortalAccessContext("universal_user"),
+        },
+      });
+      expect(universalFromContext).toEqual({ kind: "universal" });
 
       const universalSource = resolveAccessSnapshotSource({
         apiMode: "http",

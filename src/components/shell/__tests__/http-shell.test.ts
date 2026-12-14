@@ -6,12 +6,13 @@ vi.mock("@/api/config", async (importOriginal) => ({
 }));
 
 import { ApiError } from "@/api/errors";
-import type {
-  OfficeDto,
-  SessionResponseDto,
-  TenantAccessContextDto,
-  TenantPortalSummaryDto,
-  TenantWithRoleDto,
+import {
+  TenantPortalAccessContextDtoSchema,
+  type OfficeDto,
+  type SessionResponseDto,
+  type TenantPortalAccessContextDto,
+  type TenantPortalSummaryDto,
+  type TenantWithRoleDto,
 } from "@/contracts";
 import { DataStore } from "@/lib/data-store";
 import { LocalStorageQrewRepository, type QrewRepository } from "@/lib/repository";
@@ -398,17 +399,63 @@ describe("http mode store starts empty", () => {
 });
 
 describe("tenant-member session resolution", () => {
-  const MEMBER_CTX: TenantAccessContextDto = {
-    authenticated: true,
-    tenantSlug: TENANT.slug,
-    defaultRedirectPath: `/office/${TENANT.slug}/${OFFICE.slug}/orders`,
-    member: {
-      id: "0190aaaa-0000-7000-8000-0000000000m1",
+  const MEMBER_CTX: TenantPortalAccessContextDto = TenantPortalAccessContextDtoSchema.parse({
+    actorKind: "tenant_member",
+    canReturnToUniversalHub: false,
+    tenant: {
+      id: TENANT.id,
+      name: TENANT.name,
+      slug: TENANT.slug,
+      status: "active",
+      createdAt: TENANT.createdAt,
+      roleKey: "office_manager",
+      membershipStatus: "active",
+    },
+    membership: {
+      id: "0190aaaa-0000-7000-8000-0000000000a1",
+      userId: null,
       email: "staff@harbor-shop.example",
       name: "Tariq Mahmud",
+      accountType: "tenant_local",
+      roleId: "01900000-0000-7000-8000-000000000101",
       roleKey: "office_manager",
+      roleName: "Office Manager",
+      customRoles: [],
+      permissions: ["office.commerce.order.read"],
     },
-  };
+    entryScope: "office",
+    defaultOfficeId: OFFICE.id,
+    defaultRedirectPath: `/office/${TENANT.slug}/${OFFICE.slug}/orders`,
+  });
+
+  const UNIVERSAL_CTX: TenantPortalAccessContextDto = TenantPortalAccessContextDtoSchema.parse({
+    actorKind: "universal_user",
+    canReturnToUniversalHub: true,
+    tenant: {
+      id: TENANT.id,
+      name: TENANT.name,
+      slug: TENANT.slug,
+      status: "active",
+      createdAt: TENANT.createdAt,
+      roleKey: "owner",
+      membershipStatus: "active",
+    },
+    membership: {
+      id: "0190aaaa-0000-7000-8000-0000000000a2",
+      userId: ME.id,
+      email: ME.email,
+      name: ME.name,
+      accountType: "universal",
+      roleId: "01900000-0000-7000-8000-000000000102",
+      roleKey: "owner",
+      roleName: "Owner",
+      customRoles: [],
+      permissions: ["tenant:read"],
+    },
+    entryScope: "tenant",
+    defaultOfficeId: OFFICE.id,
+    defaultRedirectPath: `/tenant/${TENANT.slug}/overview`,
+  });
 
   describe("happy paths", () => {
     it("resolves tenant-local member identity from /t/{slug}/access-context without calling /me", () => {
@@ -424,9 +471,9 @@ describe("tenant-member session resolution", () => {
       expect(session).toEqual({
         kind: "ready",
         identity: {
-          id: MEMBER_CTX.member!.id,
-          name: MEMBER_CTX.member!.name,
-          email: MEMBER_CTX.member!.email,
+          id: MEMBER_CTX.membership.id,
+          name: MEMBER_CTX.membership.name,
+          email: MEMBER_CTX.membership.email,
         },
         accountTenants: [],
       });
@@ -473,8 +520,8 @@ describe("tenant-member session resolution", () => {
   });
 
   describe("edge cases", () => {
-    it("resolves when /t/{slug}/access-context returns { user } without { member }", () => {
-      const tenantCtx = ok<TenantAccessContextDto>({ user: ME });
+    it("resolves when /t/{slug}/access-context returns a universal_user membership", () => {
+      const tenantCtx = ok(UNIVERSAL_CTX);
       expect(shouldFallbackToUniversalMe(true, tenantCtx)).toBe(false);
       expect(
         resolveHttpShellSession({

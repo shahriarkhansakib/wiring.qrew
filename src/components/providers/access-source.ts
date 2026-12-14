@@ -1,5 +1,5 @@
 import { isApiError, type ApiMode } from "@/api";
-import type { TenantAccessContextDto } from "@/contracts";
+import type { TenantPortalAccessContextDto } from "@/contracts";
 import { extractTenantSlugFromPathname, isPublicAuthPath } from "@/lib/auth-redirect";
 
 export type AccessSnapshotSource =
@@ -9,7 +9,7 @@ export type AccessSnapshotSource =
   | { kind: "none" };
 
 export interface TenantAccessContextProbeState {
-  data: TenantAccessContextDto | undefined;
+  data: TenantPortalAccessContextDto | undefined;
   error: unknown;
   isPending: boolean;
 }
@@ -62,7 +62,7 @@ export function resolveAccessSnapshotSource(params: {
     return { kind: "none" };
   }
 
-  if (tenantAccessContext.data?.member) {
+  if (tenantAccessContext.data?.actorKind === "tenant_member") {
     return { kind: "tenant-member", tenantSlug };
   }
 

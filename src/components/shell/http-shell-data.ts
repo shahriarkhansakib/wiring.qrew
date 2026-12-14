@@ -3,7 +3,7 @@ import type {
   AuthenticatedUserDto,
   OfficeDto,
   SessionResponseDto,
-  TenantAccessContextDto,
+  TenantPortalAccessContextDto,
   TenantPortalSummaryDto,
   TenantWithRoleDto,
 } from "@/contracts";
@@ -170,12 +170,12 @@ export function isPlatformAdminSnapshot(
  */
 export function shouldFallbackToUniversalMe(
   hasTenantSlug: boolean,
-  tenantAccessContext?: HttpQueryState<TenantAccessContextDto>
+  tenantAccessContext?: HttpQueryState<TenantPortalAccessContextDto>
 ): boolean {
   if (!hasTenantSlug) return true;
   if (!tenantAccessContext || tenantAccessContext.isPending) return false;
   if (tenantAccessContext.error) return isStatus(tenantAccessContext.error, 401);
-  return !tenantAccessContext.data?.member && !tenantAccessContext.data?.user;
+  return !tenantAccessContext.data?.membership;
 }
 
 export type AdminShellOutcome = { kind: "redirect"; to: string } | { kind: "denied" };
@@ -200,7 +200,7 @@ export function resolveAdminOutcome(params: {
 
 export function resolveHttpShellSession(params: {
   hasTenantSlug: boolean;
-  tenantAccessContext?: HttpQueryState<TenantAccessContextDto>;
+  tenantAccessContext?: HttpQueryState<TenantPortalAccessContextDto>;
   me: HttpQueryState<SessionResponseDto>;
   accountTenants?: HttpQueryState<readonly TenantWithRoleDto[]>;
   /** Skip the organization list (platform and super-admin routes). */
@@ -213,19 +213,15 @@ export function resolveHttpShellSession(params: {
       return { kind: "loading" };
     }
     if (!tenantAccessContext.error) {
-      const member = tenantAccessContext.data?.member;
-      if (member) {
+      const membership = tenantAccessContext.data?.membership;
+      if (membership) {
         return {
           kind: "ready",
-          identity: { id: member.id, name: member.name, email: member.email },
-          accountTenants: [],
-        };
-      }
-      const ctxUser = tenantAccessContext.data?.user;
-      if (ctxUser) {
-        return {
-          kind: "ready",
-          identity: { id: ctxUser.id, name: ctxUser.name, email: ctxUser.email },
+          identity: {
+            id: membership.userId ?? membership.id,
+            name: membership.name,
+            email: membership.email,
+          },
           accountTenants: [],
         };
       }
