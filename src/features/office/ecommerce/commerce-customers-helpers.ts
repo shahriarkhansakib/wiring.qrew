@@ -1,7 +1,6 @@
 import type {
   CatalogStatus,
   CreateCustomerRequest,
-  EcommerceOrderDto,
   FieldDefinitionDto,
   UpdateCustomerRequest,
 } from "@/contracts";
@@ -49,18 +48,6 @@ export function formatCustomerCustomFieldValue(
     return items.length > 0 ? items.join(", ") : "—";
   }
   return String(value);
-}
-
-export function filterCustomerRecentOrders(
-  orders: readonly EcommerceOrderDto[],
-  customerId: string,
-  limit = 5
-): EcommerceOrderDto[] {
-  return orders
-    .filter((order) => order.customerId === customerId)
-    .slice()
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice(0, limit);
 }
 
 export interface CustomerActionAccess {

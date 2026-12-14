@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { useCommerceCustomer, useEcommerceOrders } from "@/api";
+import { useCommerceCustomer, useCommerceOrders } from "@/api";
 import { useCan } from "@/components/providers/AccessProvider";
 import {
   Alert,
@@ -21,12 +21,15 @@ import {
 import type { CustomerDto, FieldDefinitionDto } from "@/contracts";
 import { formatMoney, formatMoneyOrNeutral } from "@/lib/money";
 import {
-  filterCustomerRecentOrders,
   formatCustomerCustomFieldValue,
   getCustomerActionAccess,
 } from "./commerce-customers-helpers";
+import {
+  formatOrderNumber,
+  ORDER_STATUS_BADGE_VARIANT,
+  ORDER_STATUS_LABELS,
+} from "./commerce-orders-helpers";
 import { formatIsoDate, formatIsoDateTime } from "./ecommerce-helpers";
-import { OrderStatusBadge } from "./ecommerce-ui";
 import { CustomFieldsUnavailable } from "./CustomFieldsUnavailable";
 import styles from "./ecommerce.module.css";
 
@@ -60,14 +63,15 @@ export function CustomerDetailDrawer({
   const canArchivePerm = useCan("office.crm.contact.archive", officeScope).allowed;
 
   const detailQuery = useCommerceCustomer(tenantId, officeId, open ? customerId : null);
-  const ordersQuery = useEcommerceOrders(open && customerId ? officeId : "", { pageSize: 50 });
+  const ordersQuery = useCommerceOrders(
+    tenantId,
+    officeId,
+    { customerId: customerId ?? undefined, pageSize: 5 },
+    { enabled: open && Boolean(customerId) }
+  );
 
   const detail = detailQuery.data;
-  const recentOrders = useMemo(
-    () =>
-      detail ? filterCustomerRecentOrders(ordersQuery.data?.items ?? [], detail.id, 5) : [],
-    [detail, ordersQuery.data?.items]
-  );
+  const recentOrders = ordersQuery.data?.items ?? [];
   const effectiveCurrency = currency ?? recentOrders[0]?.currency ?? null;
 
   const activeDefinitions = useMemo(
@@ -209,14 +213,15 @@ export function CustomerDetailDrawer({
                         wrap
                       >
                         <Stack direction="vertical" gap="0-5">
-                          <span className={styles.mono}>{order.orderCode}</span>
+                          <span className={styles.mono}>{formatOrderNumber(order.number)}</span>
                           <span className={styles.metaText}>
-                            {formatIsoDate(order.createdAt)} · {order.items.length}{" "}
-                            {order.items.length === 1 ? "item" : "items"}
+                            {formatIsoDate(order.createdAt)}
                           </span>
                         </Stack>
                         <Stack direction="horizontal" align="center" gap="2">
-                          <OrderStatusBadge status={order.status} />
+                          <Badge variant={ORDER_STATUS_BADGE_VARIANT[order.status]}>
+                            {ORDER_STATUS_LABELS[order.status]}
+                          </Badge>
                           <strong>{formatMoney(order.totalMinor, order.currency)}</strong>
                         </Stack>
                       </Stack>
