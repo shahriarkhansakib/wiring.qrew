@@ -92,7 +92,10 @@ export function CommerceOrderDetailDrawer({
         "success"
       );
     } catch (error) {
-      const mapped = mapCommerceApiErrors(error, "Could not update order status.");
+      const mapped = mapCommerceApiErrors(error, "Could not update order status.", {
+        renderedFields: [],
+      });
+      if (mapped.isUnauthorized) return;
       setActionError(mapped.formError ?? "Could not update order status.");
       void detailQuery.refetch();
     }
@@ -116,8 +119,11 @@ export function CommerceOrderDetailDrawer({
       setCancelMode(false);
       setCancelReason("");
     } catch (error) {
-      const mapped = mapCommerceApiErrors(error, "Could not cancel order.");
-      setActionError(mapped.formError ?? mapped.fieldErrors.reason ?? "Could not cancel order.");
+      const mapped = mapCommerceApiErrors(error, "Could not cancel order.", {
+        renderedFields: [],
+      });
+      if (mapped.isUnauthorized) return;
+      setActionError(mapped.formError ?? "Could not cancel order.");
       void detailQuery.refetch();
     }
   }

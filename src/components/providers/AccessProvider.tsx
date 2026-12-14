@@ -1,6 +1,14 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
@@ -13,7 +21,13 @@ import {
   useTenantAccessSnapshot,
 } from "@/api";
 import type { AccessScope, AccessSnapshotDto, PermissionKey } from "@/contracts";
-import { can as evaluateCan, type AccessCheckResult, type CanOptions } from "@/lib/access";
+import {
+  can as evaluateCan,
+  getAccessSnapshotRemainingMs,
+  getAccessSnapshotTtlMs,
+  type AccessCheckResult,
+  type CanOptions,
+} from "@/lib/access";
 import {
   extractTenantSlugFromPathname,
   isPublicAuthPath,
@@ -88,7 +102,12 @@ export function bindRedirectOnUnauthorized(
       active?.kind === "tenant-member"
         ? active.tenantSlug
         : extractTenantAccessSnapshotSlug(path);
-    navigate(resolveSignInUrlForPath(currentPath, { tenantMemberSlug }));
+    navigate(
+      resolveSignInUrlForPath(currentPath, {
+        tenantMemberSlug,
+        reason: "session_expired",
+      })
+    );
   });
 }
 
@@ -131,27 +150,103 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
     { enabled: source.kind === "tenant-member" }
   );
 
-  let snapshot: AccessSnapshotDto | null = null;
-  let isLoading = false;
-  let isFetching = false;
-  let error: Error | null = null;
+  let rawSnapshot: AccessSnapshotDto | null = null;
+  let rawIsLoading = false;
+  let rawIsFetching = false;
+  let rawError: Error | null = null;
+  let rawDataUpdatedAt = 0;
 
   if (source.kind === "pending") {
-    isLoading = true;
-    isFetching = true;
+    rawIsLoading = true;
+    rawIsFetching = true;
   } else if (source.kind === "tenant-member") {
-    snapshot = tenantQuery.data ?? null;
-    isLoading = tenantQuery.isLoading;
-    isFetching = tenantQuery.isFetching;
-    error = tenantQuery.error instanceof Error ? tenantQuery.error : null;
+    rawSnapshot = tenantQuery.data ?? null;
+    rawIsLoading = tenantQuery.isLoading;
+    rawIsFetching = tenantQuery.isFetching;
+    rawError = tenantQuery.error instanceof Error ? tenantQuery.error : null;
+    rawDataUpdatedAt = tenantQuery.dataUpdatedAt;
   } else if (source.kind === "universal") {
-    snapshot = universalQuery.data ?? null;
-    isLoading = universalQuery.isLoading;
-    isFetching = universalQuery.isFetching;
-    error = universalQuery.error instanceof Error ? universalQuery.error : null;
+    rawSnapshot = universalQuery.data ?? null;
+    rawIsLoading = universalQuery.isLoading;
+    rawIsFetching = universalQuery.isFetching;
+    rawError = universalQuery.error instanceof Error ? universalQuery.error : null;
+    rawDataUpdatedAt = universalQuery.dataUpdatedAt;
   } else if (shouldProbeTenantContext && tenantAccessContext.error instanceof Error) {
-    error = tenantAccessContext.error;
+    rawError = tenantAccessContext.error;
   }
+
+  const [expiredForUpdatedAt, setExpiredForUpdatedAt] = useState<number | null>(null);
+
+  const ttlMs = rawSnapshot ? getAccessSnapshotTtlMs(rawSnapshot) : null;
+  const hasInvalidLifetime = rawSnapshot !== null && (ttlMs === null || ttlMs <= 0);
+  const snapshotExpired =
+    rawSnapshot !== null &&
+    (hasInvalidLifetime || (rawDataUpdatedAt > 0 && expiredForUpdatedAt === rawDataUpdatedAt));
+  const isExpiredRefreshing = snapshotExpired && !rawError;
+
+  const normalizedSnapshot = useMemo<AccessSnapshotDto | null>(() => {
+    if (!rawSnapshot) return null;
+    if (ttlMs === null || ttlMs <= 0 || rawDataUpdatedAt <= 0) return rawSnapshot;
+    const isMarkedExpired = expiredForUpdatedAt === rawDataUpdatedAt;
+    return {
+      ...rawSnapshot,
+      issuedAt: new Date(rawDataUpdatedAt).toISOString(),
+      expiresAt: new Date(isMarkedExpired ? rawDataUpdatedAt : rawDataUpdatedAt + ttlMs).toISOString(),
+    };
+  }, [rawSnapshot, ttlMs, rawDataUpdatedAt, expiredForUpdatedAt]);
+
+  const snapshot = isExpiredRefreshing ? null : normalizedSnapshot;
+  const isLoading = rawIsLoading || isExpiredRefreshing;
+  const isFetching = rawIsFetching || isExpiredRefreshing;
+  const error = rawError;
+
+  useEffect(() => {
+    if (!rawSnapshot || rawDataUpdatedAt <= 0) return;
+
+    const scheduleCheck = () => {
+      const remainingMs = getAccessSnapshotRemainingMs(rawSnapshot, rawDataUpdatedAt, Date.now());
+      const delayMs = Math.min(Math.max(0, remainingMs), 24 * 60 * 60 * 1000);
+      return window.setTimeout(() => {
+        if (getAccessSnapshotRemainingMs(rawSnapshot, rawDataUpdatedAt, Date.now()) <= 0) {
+          setExpiredForUpdatedAt(rawDataUpdatedAt);
+        }
+      }, delayMs);
+    };
+
+    let timerId = scheduleCheck();
+
+    const handleVisibilityOrFocus = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      if (getAccessSnapshotRemainingMs(rawSnapshot, rawDataUpdatedAt, Date.now()) <= 0) {
+        setExpiredForUpdatedAt(rawDataUpdatedAt);
+      } else {
+        window.clearTimeout(timerId);
+        timerId = scheduleCheck();
+      }
+    };
+
+    window.addEventListener("focus", handleVisibilityOrFocus);
+    document.addEventListener("visibilitychange", handleVisibilityOrFocus);
+    return () => {
+      window.clearTimeout(timerId);
+      window.removeEventListener("focus", handleVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
+    };
+  }, [rawSnapshot, rawDataUpdatedAt]);
+
+  const autoRefetchKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!snapshotExpired || rawError || rawIsFetching) return;
+    if (source.kind !== "universal" && source.kind !== "tenant-member") return;
+    const key = `${source.kind}:${source.kind === "tenant-member" ? source.tenantSlug : ""}:${rawDataUpdatedAt}`;
+    if (autoRefetchKeyRef.current === key) return;
+    autoRefetchKeyRef.current = key;
+    if (source.kind === "tenant-member") {
+      void tenantQuery.refetch();
+    } else {
+      void universalQuery.refetch();
+    }
+  }, [snapshotExpired, rawError, rawIsFetching, source, rawDataUpdatedAt, tenantQuery, universalQuery]);
 
   const signInTenantSlug = source.kind === "tenant-member" ? source.tenantSlug : null;
 
@@ -185,9 +280,16 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
   );
 
   const checkCan = useCallback(
-    (permission: PermissionKey, scope: AccessScope, options?: CanOptions) =>
-      evaluateCan(snapshot, permission, scope, Date.now(), options),
-    [snapshot]
+    (permission: PermissionKey, scope: AccessScope, options?: CanOptions): AccessCheckResult => {
+      if (snapshotExpired && error) {
+        return { allowed: false, reason: "expired" };
+      }
+      if (!snapshot) {
+        return { allowed: false, reason: "loading" };
+      }
+      return evaluateCan(snapshot, permission, scope, Date.parse(snapshot.issuedAt), options);
+    },
+    [snapshot, snapshotExpired, error]
   );
 
   const value = useMemo<AccessContextValue>(

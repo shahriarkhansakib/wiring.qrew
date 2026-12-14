@@ -11,6 +11,10 @@ export { api } from "./endpoints";
 export { ApiError, isApiError, CLIENT_ERROR_CODES, type ApiErrorDetail } from "./errors";
 export { queryKeys, officeKeys } from "./query-keys";
 export {
+  computeAccessSnapshotRefetchInterval,
+  shouldRetryAccessSnapshot,
+} from "./hooks/access-snapshot-options";
+export {
   useAccessSnapshot,
   useAccountTenants,
   useCreateAccountTenant,

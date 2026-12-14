@@ -16,6 +16,7 @@ import type {
 import { API_MODE } from "../config";
 import { api } from "../endpoints";
 import { queryKeys } from "../query-keys";
+import { ACCESS_SNAPSHOT_QUERY_OPTIONS } from "./access-snapshot-options";
 
 export interface UniversalSignInResult {
   auth: BetterAuthSignInResponse;
@@ -130,6 +131,7 @@ export function useTenantAccessSnapshot(
     queryKey: queryKeys.auth.tenantAccess(trimmed),
     queryFn: ({ signal }) => api.auth.getTenantAccessSnapshot(trimmed, signal),
     enabled: trimmed.length > 0 && (options?.enabled ?? true),
+    ...ACCESS_SNAPSHOT_QUERY_OPTIONS,
   });
 }
 

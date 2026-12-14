@@ -31,8 +31,10 @@ export function ReceiveStockModal({
 
   if (!variant) return null;
 
-  const mapped = mapCommerceApiErrors(receiveMutation.error, "Could not receive stock.");
-  const alertMessage = localError ?? mapped.formError;
+  const mapped = mapCommerceApiErrors(receiveMutation.error, "Could not receive stock.", {
+    renderedFields: ["quantity", "note"],
+  });
+  const alertMessage = localError ?? (mapped.isUnauthorized ? null : mapped.formError);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

@@ -76,15 +76,43 @@ describe("Commerce products helpers", () => {
   });
 
   describe("edge cases", () => {
-    it("produces a single default variant when no options are configured", () => {
-      const result = generateVariantRows("Mug", []);
-      expect(result.optionNames).toEqual([]);
-      expect(result.rows).toHaveLength(1);
-      expect(result.rows[0]?.options).toEqual({});
-      expect(result.rows[0]?.sku).toBe("MUG-01");
+    it("produces a single default variant when no options are configured and regenerates unedited SKUs", () => {
+      const initial = generateVariantRows("", []);
+      expect(initial.optionNames).toEqual([]);
+      expect(initial.rows).toHaveLength(1);
+      expect(initial.rows[0]?.sku).toBe("PROD-01");
 
-      const emptyNameResult = generateVariantRows("", []);
-      expect(emptyNameResult.rows[0]?.sku).toBe("");
+      const named = generateVariantRows("Test T-Shirt", [], initial.rows);
+      expect(named.rows[0]?.sku).toBe("TEST-T-SHIRT-01");
+      expect(named.rows[0]?.options).toEqual({});
+
+      const withOptions = generateVariantRows(
+        "Test T-Shirt",
+        [
+          { id: "1", name: "Size", valuesText: "S, M" },
+          { id: "2", name: "Color", valuesText: "Black" },
+        ],
+        named.rows
+      );
+      expect(withOptions.rows.map((r) => r.sku)).toEqual([
+        "TEST-T-SHIRT-S-BLACK",
+        "TEST-T-SHIRT-M-BLACK",
+      ]);
+    });
+
+    it("preserves user-edited SKUs across product name and option changes", () => {
+      const initial = generateVariantRows("Test T-Shirt", [
+        { id: "1", name: "Size", valuesText: "S, M" },
+      ]);
+      const editedRows = initial.rows.map((row, idx) =>
+        idx === 0 ? { ...row, sku: "CUSTOM-S-99", skuEdited: true } : row
+      );
+      const renamed = generateVariantRows(
+        "Updated Hoodie",
+        [{ id: "1", name: "Size", valuesText: "S, M" }],
+        editedRows
+      );
+      expect(renamed.rows.map((r) => r.sku)).toEqual(["CUSTOM-S-99", "UPDATED-HOODIE-M"]);
     });
 
     it("summarizes product prices with currency when available or neutrally when null", async () => {
@@ -124,16 +152,21 @@ describe("Commerce products helpers", () => {
   });
 
   describe("error cases", () => {
-    it("maps 409 duplicate SKU and 422 custom-field errors onto exact field paths", () => {
+    it("maps 409 duplicate SKU and 422 custom-field errors onto exact rendered field paths", () => {
       const dupErr = new ApiError({
         status: 409,
         code: "DUPLICATE_SKU",
         message: "Duplicate SKU",
         details: [{ field: "variants.1.sku", message: "SKU already exists" }],
       });
-      expect(mapCommerceApiErrors(dupErr, "Fallback")).toEqual({
+      expect(
+        mapCommerceApiErrors(dupErr, "Fallback", {
+          renderedFields: ["variants.*.sku", "fields.*"],
+        })
+      ).toEqual({
         formError: null,
         fieldErrors: { "variants.1.sku": "SKU already exists" },
+        isUnauthorized: false,
       });
 
       const customFieldErr = new ApiError({
@@ -142,9 +175,85 @@ describe("Commerce products helpers", () => {
         message: "Invalid field",
         details: [{ field: "fields.brand", message: "Brand is required" }],
       });
-      expect(mapCommerceApiErrors(customFieldErr, "Fallback")).toEqual({
+      expect(
+        mapCommerceApiErrors(customFieldErr, "Fallback", {
+          renderedFields: ["variants.*.sku", "fields.*"],
+        })
+      ).toEqual({
         formError: null,
         fieldErrors: { "fields.brand": "Brand is required" },
+        isUnauthorized: false,
+      });
+    });
+
+    it("keeps server message when any detail targets an unrendered field, matches SKU_TAKEN by SKU, and suppresses 401", () => {
+      expect(mapCommerceApiErrors(null, "Fallback")).toEqual({
+        formError: null,
+        fieldErrors: {},
+        isUnauthorized: false,
+      });
+
+      const unrenderedErr = new ApiError({
+        status: 422,
+        code: "VALIDATION_ERROR",
+        message: "Validation failed",
+        details: [
+          { field: "customerId", message: "Customer is required" },
+          { field: "lines.0.quantity", message: "Only 2 of TEE-S left" },
+        ],
+      });
+      expect(
+        mapCommerceApiErrors(unrenderedErr, "Could not create order.", {
+          renderedFields: ["customerId", "items.*.quantity"],
+        })
+      ).toEqual({
+        formError: "Validation failed: Only 2 of TEE-S left",
+        fieldErrors: { customerId: "Customer is required" },
+        isUnauthorized: false,
+      });
+
+      const skuTakenErr = new ApiError({
+        status: 409,
+        code: "SKU_TAKEN",
+        message: 'SKU "TEE-M" is already in use',
+        details: [{ field: "sku", message: "Duplicate SKU" }],
+      });
+      expect(
+        mapCommerceApiErrors(skuTakenErr, "Could not create product.", {
+          renderedFields: ["variants.*.sku"],
+          variantSkus: ["TEE-S", "TEE-M"],
+        })
+      ).toEqual({
+        formError: null,
+        fieldErrors: { "variants.1.sku": 'SKU "TEE-M" is already in use.' },
+        isUnauthorized: false,
+      });
+
+      const stockErr = new ApiError({
+        status: 409,
+        code: "INSUFFICIENT_STOCK",
+        message: "Insufficient stock",
+        details: [{ field: "lines.0.quantity", message: "Only 1 of TEE-S left" }],
+      });
+      expect(
+        mapCommerceApiErrors(stockErr, "Could not create order.", {
+          renderedFields: ["customerId"],
+        })
+      ).toEqual({
+        formError: "Not enough stock available for one or more items.: Only 1 of TEE-S left",
+        fieldErrors: {},
+        isUnauthorized: false,
+      });
+
+      const unauthorizedErr = new ApiError({
+        status: 401,
+        code: "UNAUTHORIZED",
+        message: "Session expired",
+      });
+      expect(mapCommerceApiErrors(unauthorizedErr, "Fallback")).toEqual({
+        formError: null,
+        fieldErrors: {},
+        isUnauthorized: true,
       });
     });
 

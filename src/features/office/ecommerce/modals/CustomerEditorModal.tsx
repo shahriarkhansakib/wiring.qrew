@@ -88,7 +88,10 @@ export function CustomerEditorModal({
         onClose();
         return;
       }
-      const mapped = mapCommerceApiErrors(error, "Could not save customer.");
+      const mapped = mapCommerceApiErrors(error, "Could not save customer.", {
+        renderedFields: ["name", "phone", "email", "fields.*"],
+      });
+      if (mapped.isUnauthorized) return;
       setFormError(mapped.formError);
       setFieldErrors(mapped.fieldErrors);
     }

@@ -38,11 +38,12 @@ import { AuthNavbar } from "./AuthNavbar";
 
 const subscribeNoop = () => () => {};
 
-function getSignInStatusNotice(): "reset" | "verified" | null {
+function getSignInStatusNotice(): "reset" | "verified" | "session_expired" | null {
   if (typeof window === "undefined") return null;
   const params = new URLSearchParams(window.location.search);
   if (params.get("reset") === "1") return "reset";
   if (params.get("verified") === "1") return "verified";
+  if (params.get("reason") === "session_expired") return "session_expired";
   return null;
 }
 
@@ -238,14 +239,20 @@ export function SignInView() {
 
               {statusNotice && !apiErrors.formError ? (
                 <Alert
-                  variant="success"
+                  variant={statusNotice === "session_expired" ? "warning" : "success"}
                   title={
-                    statusNotice === "reset" ? "Password updated" : "Email verified"
+                    statusNotice === "session_expired"
+                      ? "Session ended"
+                      : statusNotice === "reset"
+                        ? "Password updated"
+                        : "Email verified"
                   }
                   description={
-                    statusNotice === "reset"
-                      ? "Your password has been updated. Sign in with your new password."
-                      : "Your email address is verified. Sign in to continue."
+                    statusNotice === "session_expired"
+                      ? "Your session ended, sign in again."
+                      : statusNotice === "reset"
+                        ? "Your password has been updated. Sign in with your new password."
+                        : "Your email address is verified. Sign in to continue."
                   }
                 />
               ) : null}

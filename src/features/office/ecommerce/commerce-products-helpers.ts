@@ -1,4 +1,4 @@
-import { isApiError } from "@/api";
+import { isApiError, type ApiError } from "@/api";
 import type { ProductDetailDto } from "@/contracts";
 import { formatMoneyOrNeutral } from "@/lib/money";
 
@@ -12,6 +12,7 @@ export interface VariantDraftRow {
   readonly key: string;
   readonly options: Record<string, string>;
   readonly sku: string;
+  readonly skuEdited?: boolean;
   readonly priceMajor: string;
   readonly lowStockThreshold: string;
   readonly initialStock: string;
@@ -32,16 +33,20 @@ export function parseOptionValues(valuesText: string): string[] {
   return result;
 }
 
-function skuSegment(value: string): string {
+function skuSegment(value: string, maxLen: number = 24): string {
   return value
+    .trim()
     .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, "")
-    .slice(0, 6);
+    .replace(/[^A-Z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, maxLen)
+    .replace(/-+$/g, "");
 }
 
 /**
  * Generates Cartesian-product variant rows from option axes (e.g. 2 options x 3 values -> 6 rows).
  * When no options are defined, produces a single default variant row with `{}` options.
+ * Regenerates SKUs from product name + options unless `skuEdited` is true on a matching row.
  */
 export function generateVariantRows(
   productName: string,
@@ -55,24 +60,31 @@ export function generateVariantRows(
     }))
     .filter((axis) => axis.name.length > 0 && axis.values.length > 0);
 
-  const baseSku = skuSegment(productName);
+  const baseSku = skuSegment(productName, 24) || "PROD";
   const existingByKey = new Map(existingRows.map((row) => [row.key, row] as const));
 
   if (validAxes.length === 0) {
     const key = "default";
     const prev = existingByKey.get(key);
+    const autoSku = `${baseSku}-01`;
     return {
       optionNames: [],
       rows: [
-        prev ?? {
-          key,
-          options: {},
-          sku: baseSku ? `${baseSku}-01` : "",
-          priceMajor: "0",
-          lowStockThreshold: "0",
-          initialStock: "0",
-          fields: {},
-        },
+        prev
+          ? {
+              ...prev,
+              sku: prev.skuEdited ? prev.sku : autoSku,
+            }
+          : {
+              key,
+              options: {},
+              sku: autoSku,
+              skuEdited: false,
+              priceMajor: "0",
+              lowStockThreshold: "0",
+              initialStock: "0",
+              fields: {},
+            },
       ],
     };
   }
@@ -92,17 +104,20 @@ export function generateVariantRows(
   const rows: VariantDraftRow[] = combos.map((options, index) => {
     const key = optionNames.map((n) => `${n}=${options[n]}`).join("|");
     const prev = existingByKey.get(key);
-    if (prev) return { ...prev, options };
-    const suffix = optionNames.map((n) => skuSegment(options[n] ?? "")).filter(Boolean).join("-");
-    const generatedSku = baseSku
-      ? suffix
-        ? `${baseSku}-${suffix}`
-        : `${baseSku}-${String(index + 1).padStart(2, "0")}`
-      : suffix;
+    const suffix = optionNames.map((n) => skuSegment(options[n] ?? "", 12)).filter(Boolean).join("-");
+    const autoSku = suffix ? `${baseSku}-${suffix}` : `${baseSku}-${String(index + 1).padStart(2, "0")}`;
+    if (prev) {
+      return {
+        ...prev,
+        options,
+        sku: prev.skuEdited ? prev.sku : autoSku,
+      };
+    }
     return {
       key,
       options,
-      sku: generatedSku,
+      sku: autoSku,
+      skuEdited: false,
       priceMajor: "0",
       lowStockThreshold: "0",
       initialStock: "0",
@@ -160,24 +175,186 @@ export function summarizeProductDetail(
   };
 }
 
-export function mapCommerceApiErrors(
-  error: unknown,
-  fallback: string
-): { readonly formError: string | null; readonly fieldErrors: Record<string, string> } {
-  if (!isApiError(error)) {
-    return {
-      formError: error instanceof Error ? error.message : fallback,
-      fieldErrors: {},
-    };
+export type RenderedFieldMatcher = readonly string[] | ((field: string) => boolean);
+
+export interface MapCommerceApiErrorsOptions {
+  readonly renderedFields?: RenderedFieldMatcher;
+  readonly variantSkus?: readonly string[];
+}
+
+export interface MappedCommerceApiErrors {
+  readonly formError: string | null;
+  readonly fieldErrors: Record<string, string>;
+  readonly isUnauthorized: boolean;
+}
+
+function matchesRenderedField(field: string, matcher?: RenderedFieldMatcher): boolean {
+  if (!matcher) return false;
+  if (typeof matcher === "function") return matcher(field);
+  for (const pattern of matcher) {
+    if (pattern === field) return true;
+    if (!pattern.includes("*")) continue;
+    const escaped = pattern
+      .split(".")
+      .map((seg, idx, arr) => {
+        if (seg === "*") {
+          return idx === arr.length - 1 ? ".+" : "[^.]+";
+        }
+        return seg.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      })
+      .join("\\.");
+    if (new RegExp(`^${escaped}$`).test(field)) return true;
   }
-  const fieldErrors: Record<string, string> = {};
-  for (const detail of error.details) {
-    if (detail.field && !fieldErrors[detail.field]) {
-      fieldErrors[detail.field] = detail.message;
+  return false;
+}
+
+function findSkuMatchInMessage(
+  message: string,
+  variantSkus?: readonly string[]
+): { readonly sku: string; readonly index: number } | null {
+  if (!message || !variantSkus || variantSkus.length === 0) return null;
+  const lowerMsg = message.toLowerCase();
+  const candidates = variantSkus
+    .map((sku, index) => ({ sku: sku.trim(), index }))
+    .filter((item) => item.sku.length > 0)
+    .sort((a, b) => b.sku.length - a.sku.length);
+  for (const candidate of candidates) {
+    if (lowerMsg.includes(candidate.sku.toLowerCase())) {
+      return candidate;
     }
   }
+  return null;
+}
+
+function extractSkuFromText(text: string): string | null {
+  const quoted = /["']([A-Za-z0-9][A-Za-z0-9._-]*)["']/.exec(text);
+  return quoted?.[1] ?? null;
+}
+
+function formatSkuTakenText(sku: string | null, rawMessage: string): string {
+  const trimmed = rawMessage.trim();
+  if (sku && !trimmed.toLowerCase().includes(sku.toLowerCase())) {
+    return `SKU "${sku}" is already in use.`;
+  }
+  if (/^(duplicate\s+sku|sku\s+taken)$/i.test(trimmed)) {
+    return sku ? `SKU "${sku}" is already in use.` : "That SKU is already in use.";
+  }
+  return trimmed || (sku ? `SKU "${sku}" is already in use.` : "That SKU is already in use.");
+}
+
+function formatKnownDetailMessage(code: string, message: string, skuHint: string | null): string {
+  if (code === "SKU_TAKEN" || code === "DUPLICATE_SKU") {
+    return formatSkuTakenText(skuHint ?? extractSkuFromText(message), message);
+  }
+  if (code === "INSUFFICIENT_STOCK") {
+    if (/^insufficient\s+stock\.?$/i.test(message.trim())) {
+      return "Not enough stock available for this item.";
+    }
+  }
+  return message;
+}
+
+function formatKnownTopLevelMessage(error: ApiError, variantSkus?: readonly string[]): string {
+  if (error.code === "SKU_TAKEN" || error.code === "DUPLICATE_SKU") {
+    const matched = findSkuMatchInMessage(error.message, variantSkus);
+    const sku = matched?.sku ?? extractSkuFromText(error.message);
+    return formatSkuTakenText(sku, error.message);
+  }
+  if (error.code === "INSUFFICIENT_STOCK" && /^insufficient\s+stock\.?$/i.test(error.message.trim())) {
+    return "Not enough stock available for one or more items.";
+  }
+  return error.message;
+}
+
+export function mapCommerceApiErrors(
+  error: unknown,
+  fallback: string,
+  options?: MapCommerceApiErrorsOptions
+): MappedCommerceApiErrors {
+  if (error === null || error === undefined) {
+    return { formError: null, fieldErrors: {}, isUnauthorized: false };
+  }
+  if (!isApiError(error)) {
+    return {
+      formError: error instanceof Error && error.message ? error.message : fallback,
+      fieldErrors: {},
+      isUnauthorized: false,
+    };
+  }
+  if (error.status === 401) {
+    return { formError: null, fieldErrors: {}, isUnauthorized: true };
+  }
+
+  const isSkuConflict = error.code === "SKU_TAKEN" || error.code === "DUPLICATE_SKU";
+  const fieldErrors: Record<string, string> = {};
+  const unplacedMessages: string[] = [];
+  let placedCount = 0;
+
+  for (const detail of error.details) {
+    let targetField = detail.field;
+    const skuMatch = isSkuConflict
+      ? findSkuMatchInMessage(detail.message, options?.variantSkus) ??
+        findSkuMatchInMessage(error.message, options?.variantSkus)
+      : null;
+
+    if (
+      isSkuConflict &&
+      (!targetField || !matchesRenderedField(targetField, options?.renderedFields)) &&
+      skuMatch
+    ) {
+      const candidateField = `variants.${skuMatch.index}.sku`;
+      if (matchesRenderedField(candidateField, options?.renderedFields)) {
+        targetField = candidateField;
+      }
+    }
+
+    const detailMessage = formatKnownDetailMessage(
+      error.code,
+      detail.message,
+      skuMatch?.sku ?? null
+    );
+
+    if (targetField && matchesRenderedField(targetField, options?.renderedFields)) {
+      if (!fieldErrors[targetField]) {
+        fieldErrors[targetField] = detailMessage;
+      }
+      placedCount += 1;
+    } else if (detailMessage) {
+      unplacedMessages.push(detailMessage);
+    }
+  }
+
+  if (error.details.length === 0 && isSkuConflict && options?.variantSkus) {
+    const skuMatch = findSkuMatchInMessage(error.message, options.variantSkus);
+    if (skuMatch) {
+      const candidateField = `variants.${skuMatch.index}.sku`;
+      if (matchesRenderedField(candidateField, options.renderedFields)) {
+        fieldErrors[candidateField] = formatSkuTakenText(skuMatch.sku, error.message);
+        placedCount = 1;
+      }
+    }
+  }
+
+  const allDetailsPlaced =
+    (error.details.length > 0 && unplacedMessages.length === 0) ||
+    (error.details.length === 0 && placedCount > 0);
+
+  if (allDetailsPlaced) {
+    return { formError: null, fieldErrors, isUnauthorized: false };
+  }
+
+  const baseMessage = formatKnownTopLevelMessage(error, options?.variantSkus) || fallback;
+  const uniqueUnplaced: string[] = [];
+  const baseLower = baseMessage.toLowerCase();
+  for (const msg of unplacedMessages) {
+    if (!baseLower.includes(msg.toLowerCase()) && !uniqueUnplaced.includes(msg)) {
+      uniqueUnplaced.push(msg);
+    }
+  }
+
   return {
-    formError: Object.keys(fieldErrors).length > 0 ? null : error.message,
+    formError: uniqueUnplaced.length > 0 ? `${baseMessage}: ${uniqueUnplaced.join(" · ")}` : baseMessage,
     fieldErrors,
+    isUnauthorized: false,
   };
 }

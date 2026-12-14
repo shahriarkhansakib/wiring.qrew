@@ -324,7 +324,7 @@ export function evaluateRoutePolicy(
   policy: RouteAccessPolicy | null,
   snapshot: AccessSnapshotDto | null | undefined,
   params: RoutePolicyScopeParams,
-  now: Date | number = Date.now()
+  now?: Date | number
 ): AccessCheckResult {
   if (!snapshot) {
     return { allowed: false, reason: "loading" };
@@ -334,8 +334,10 @@ export function evaluateRoutePolicy(
     return { allowed: false, reason: "no-grant" };
   }
 
+  const effectiveNow = now ?? Date.now();
+
   if (policy.kind === "authenticated") {
-    const nowMs = typeof now === "number" ? now : now.getTime();
+    const nowMs = typeof effectiveNow === "number" ? effectiveNow : effectiveNow.getTime();
     const expiresMs = Date.parse(snapshot.expiresAt);
     if (Number.isNaN(expiresMs) || nowMs >= expiresMs) {
       return { allowed: false, reason: "expired" };
@@ -351,7 +353,7 @@ export function evaluateRoutePolicy(
   const requiredModule = policy.requiredModule?.(params);
   const options = requiredModule ? { requiredModule } : undefined;
   const results = policy.permissions.map((permission) =>
-    can(snapshot, permission, targetScope, now, options)
+    can(snapshot, permission, targetScope, effectiveNow, options)
   );
 
   if (policy.match === "any") {

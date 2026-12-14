@@ -84,7 +84,7 @@ export function isPublicAuthPath(pathname: string): boolean {
  */
 export function resolveSignInUrlForPath(
   currentPath: string,
-  options?: { tenantMemberSlug?: string | null }
+  options?: { tenantMemberSlug?: string | null; reason?: "session_expired" }
 ): string {
   const pathname = currentPath.split(/[?#]/, 1)[0] ?? "";
   const tenantMatch = TENANT_PORTAL_PREFIX_RE.exec(pathname);
@@ -96,8 +96,14 @@ export function resolveSignInUrlForPath(
       : routes.signIn();
 
   const safeNext = sanitizeReturnPath(currentPath);
-  if (!safeNext || safeNext === "/") return baseSignIn;
-  return `${baseSignIn}?next=${encodeURIComponent(safeNext)}`;
+  const queryParts: string[] = [];
+  if (safeNext && safeNext !== "/") {
+    queryParts.push(`next=${encodeURIComponent(safeNext)}`);
+  }
+  if (options?.reason) {
+    queryParts.push(`reason=${encodeURIComponent(options.reason)}`);
+  }
+  return queryParts.length > 0 ? `${baseSignIn}?${queryParts.join("&")}` : baseSignIn;
 }
 
 /**
