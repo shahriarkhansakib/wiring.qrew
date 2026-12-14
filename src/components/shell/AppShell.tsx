@@ -275,6 +275,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       isProfile={parsed.isProfile}
       tenantId={routeIds?.tenantId ?? ctx.tenantId}
       officeId={guardOfficeId}
+      tenantSlug={parsed.tenantSlug ?? ctx.tenantSlug}
+      officeSlug={parsed.officeSlug ?? ctx.officeSlug}
       officeMode={guardOfficeId ? store.getOfficeWorkspaceConfig(guardOfficeId).mode : undefined}
       deptId={parsed.deptId ?? ctx.deptId}
       userId={parsed.userId ?? ctx.userId}

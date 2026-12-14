@@ -64,7 +64,11 @@ export {
   useUpdateOfficeClient,
   useUpdateOfficeStaff,
 } from "./hooks/office-records";
-export { useOfficeSettings, useUpdateOfficeSettings } from "./hooks/office-settings";
+export {
+  useCommerceOfficeSettings,
+  useOfficeSettings,
+  useUpdateOfficeSettings,
+} from "./hooks/office-settings";
 export {
   useAssignOfficeMember,
   useAttachOfficeCustomRole,

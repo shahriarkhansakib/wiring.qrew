@@ -721,7 +721,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
             label: pages.customers.sidebarLabel,
             href: routes.office(tenantSlug, officeSlug, "clients"),
             icon: "users",
-            active: view === "clients",
+            active: view === "clients" || view === "customers",
             dividerBefore: true,
           },
           {
@@ -774,7 +774,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
             label: pages.customers.sidebarLabel,
             href: routes.office(tenantSlug, officeSlug, "clients"),
             icon: "users",
-            active: view === "clients",
+            active: view === "clients" || view === "customers",
             dividerBefore: true,
           },
           {

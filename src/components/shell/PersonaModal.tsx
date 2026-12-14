@@ -62,7 +62,7 @@ export const DEMO_PERSONAS: DemoPersona[] = [
     avatarVariant: "office",
     description: "Chittagong Store, departments, and on-site staff deployment.",
     buttonLabel: "Enter as Office Admin",
-    href: routes.office(SEED_SLUGS.tenant.sst, SEED_SLUGS.office.chittagong, "overview"),
+    href: routes.office(SEED_SLUGS.tenant.sst, SEED_SLUGS.office.chittagong),
   },
   {
     userId: SEED_IDS.user.nusrat,

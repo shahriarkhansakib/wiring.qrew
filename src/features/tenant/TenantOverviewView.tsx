@@ -176,8 +176,7 @@ export function TenantOverviewView({
                         <Link
                           href={routes.office(
                             brandedTenantSlug,
-                            o.slug as OfficeSlug,
-                            "overview"
+                            o.slug as OfficeSlug
                           )}
                           className={styles.officeLink}
                         >

@@ -3,6 +3,7 @@ import type { AccessSnapshotDto } from "@/contracts";
 import { SEED_IDS } from "@/lib/seed-ids";
 import { isDemoPersonasEnabled } from "../PersonaModal";
 import { checkRouteGuardAccess, shouldRedirectUnauthenticated } from "../RouteGuard";
+import { resolveHttpDisallowedViewRedirect } from "@/lib/http-route-availability";
 
 function futureIso(offsetMs: number = 15 * 60 * 1000): string {
   return new Date(Date.now() + offsetMs).toISOString();
@@ -139,6 +140,32 @@ describe("RouteGuard & persona gating", () => {
       expect(shouldRedirectUnauthenticated("http", false, makeSnapshot(), "/office/sst/chittagong-store/files")).toBe(false);
       expect(shouldRedirectUnauthenticated("http", false, null, "/sign-in")).toBe(false);
       expect(shouldRedirectUnauthenticated("mock", false, null, "/office/sst/chittagong-store/files")).toBe(false);
+    });
+
+    it("keeps 403 permission denial on allowed http views while redirecting disallowed views", () => {
+      const snapshot = makeSnapshot();
+      expect(
+        resolveHttpDisallowedViewRedirect(
+          "office",
+          "overview",
+          { tenantSlug: "test-shop", officeSlug: "main" },
+          "http"
+        )
+      ).toBe("/office/test-shop/main/orders");
+      expect(
+        resolveHttpDisallowedViewRedirect(
+          "office",
+          "orders",
+          { tenantSlug: "test-shop", officeSlug: "main" },
+          "http"
+        )
+      ).toBeNull();
+      expect(
+        checkRouteGuardAccess(snapshot, "office", "orders", {
+          tenantId: SEED_IDS.tenant.sst,
+          officeId: SEED_IDS.office.chittagong,
+        })
+      ).toEqual({ allowed: false, reason: "no-grant" });
     });
   });
 });

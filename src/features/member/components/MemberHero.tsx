@@ -57,7 +57,7 @@ export function MemberHero({ workspace }: { workspace: MemberWorkspaceDto }) {
                   </Link>
                   <span aria-hidden="true">/</span>
                   <Link
-                    href={routes.office(tenantSlug, officeSlug, "overview")}
+                    href={routes.office(tenantSlug, officeSlug)}
                     className={styles.breadcrumbLink}
                   >
                     {office.name}

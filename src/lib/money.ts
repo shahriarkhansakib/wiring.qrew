@@ -103,6 +103,27 @@ export function formatMoney(minor: number, currency: string, locale = "en-US"): 
   }
 }
 
+/**
+ * Formats minor units in `currency` when known, or as a neutral decimal number (2 decimals when
+ * fractional, 0 when whole) when currency settings are unavailable — avoiding a wrong `$` symbol.
+ */
+export function formatMoneyOrNeutral(
+  minor: number,
+  currency?: string | null,
+  locale = "en-US"
+): string {
+  const trimmed = currency?.trim();
+  if (trimmed) {
+    return formatMoney(minor, trimmed, locale);
+  }
+  const major = minorToMajorString(minor, "");
+  const hasFraction = !/\.0+$/.test(major);
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: hasFraction ? DEFAULT_EXPONENT : 0,
+    maximumFractionDigits: DEFAULT_EXPONENT,
+  }).format(major as unknown as number);
+}
+
 /** `BDT` → `Bangladeshi Taka`; the code itself when the runtime has no name. */
 export function currencyName(currency: string, locale = "en"): string {
   try {

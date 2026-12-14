@@ -7,6 +7,7 @@ import { useAccess } from "@/components/providers/AccessProvider";
 import { AccessDenied } from "@/components/ui";
 import type { AccessCheckResult } from "@/lib/access";
 import { isPublicAuthPath, resolveSignInUrlForPath } from "@/lib/auth-redirect";
+import { resolveHttpDisallowedViewRedirect } from "@/lib/http-route-availability";
 import {
   evaluateRoutePolicy,
   getRoutePolicy,
@@ -20,6 +21,8 @@ export interface RouteGuardProps extends RoutePolicyScopeParams {
   workspace: WorkspaceId;
   view: string;
   isProfile?: boolean;
+  tenantSlug?: string;
+  officeSlug?: string;
   children: React.ReactNode;
 }
 
@@ -56,6 +59,8 @@ export function RouteGuard({
   isProfile = false,
   tenantId,
   officeId,
+  tenantSlug,
+  officeSlug,
   deptId,
   userId,
   officeMode,
@@ -72,14 +77,26 @@ export function RouteGuard({
     snapshot,
     currentPath
   );
+  const httpFallbackRedirect =
+    !needsSignInRedirect && !(isLoading && !snapshot)
+      ? resolveHttpDisallowedViewRedirect(
+          workspace,
+          view,
+          { tenantSlug, officeSlug },
+          API_MODE,
+          isProfile
+        )
+      : null;
 
   useEffect(() => {
     if (needsSignInRedirect) {
       router.replace(resolveSignInUrlForPath(currentPath, { tenantMemberSlug: signInTenantSlug }));
+    } else if (httpFallbackRedirect) {
+      router.replace(httpFallbackRedirect);
     }
-  }, [needsSignInRedirect, currentPath, router, signInTenantSlug]);
+  }, [needsSignInRedirect, httpFallbackRedirect, currentPath, router, signInTenantSlug]);
 
-  if ((isLoading && !snapshot) || needsSignInRedirect) {
+  if ((isLoading && !snapshot) || needsSignInRedirect || httpFallbackRedirect) {
     return <RouteSuspenseFallback />;
   }
 

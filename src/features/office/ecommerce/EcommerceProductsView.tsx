@@ -7,11 +7,12 @@ import {
   useCommerceFieldDefinitions,
   useCommerceProductDetails,
   useCommerceProducts,
-  useOfficeSettings,
+  useCommerceOfficeSettings,
 } from "@/api";
 import { useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
+  Alert,
   Badge,
   Button,
   ConfirmDialog,
@@ -67,7 +68,7 @@ export function EcommerceProductsView({
   const [editProductId, setEditProductId] = useState<string | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<ProductDto | null>(null);
 
-  const settingsQuery = useOfficeSettings(officeId);
+  const settingsQuery = useCommerceOfficeSettings(tenantId, officeId);
   const productFieldsQuery = useCommerceFieldDefinitions(tenantId, officeId, "product");
   const variantFieldsQuery = useCommerceFieldDefinitions(tenantId, officeId, "variant");
   const productsQuery = useCommerceProducts(tenantId, officeId, {
@@ -82,10 +83,9 @@ export function EcommerceProductsView({
   const productIds = useMemo(() => items.map((p) => p.id), [items]);
   const detailsById = useCommerceProductDetails(tenantId, officeId, productIds);
 
-  if (settingsQuery.isPending || productsQuery.isPending) return <EcommercePageSkeleton />;
+  if (productsQuery.isPending) return <EcommercePageSkeleton />;
 
   const firstError =
-    settingsQuery.error ??
     productsQuery.error ??
     productFieldsQuery.error ??
     variantFieldsQuery.error;
@@ -97,7 +97,6 @@ export function EcommerceProductsView({
           error={firstError}
           title="Could not load products"
           onRetry={() => {
-            void settingsQuery.refetch();
             void productsQuery.refetch();
             void productFieldsQuery.refetch();
             void variantFieldsQuery.refetch();
@@ -107,7 +106,7 @@ export function EcommerceProductsView({
     );
   }
 
-  const currency = settingsQuery.data?.currency ?? "USD";
+  const currency = settingsQuery.data?.currency ?? null;
   const meta = productsQuery.data?.meta ?? {
     page: 1,
     pageSize: PAGE_SIZE,
@@ -222,6 +221,19 @@ export function EcommerceProductsView({
           ) : undefined
         }
       />
+
+      {settingsQuery.isError ? (
+        <Alert
+          variant="warning"
+          title="Office currency unavailable"
+          description="Could not load office currency settings. Prices are shown without a currency symbol."
+          action={
+            <Button size="sm" variant="secondary" onClick={() => void settingsQuery.refetch()}>
+              Retry
+            </Button>
+          }
+        />
+      ) : null}
 
       <Toolbar>
         <Input
