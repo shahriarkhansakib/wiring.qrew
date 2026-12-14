@@ -14430,7 +14430,7 @@
     "/api/v1/tenants/{tenantId}/my-offices": {
       "get": {
         "operationId": "listMyTenantOffices",
-        "summary": "List the authenticated member's office assignments within a tenant",
+        "summary": "List the offices the signed-in user or member can enter within a tenant",
         "tags": [
           "tenant-workspace",
           "qrew1"
@@ -14466,21 +14466,41 @@
                         "type": "string",
                         "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
                       },
-                      "officeId": {
-                        "type": "string",
-                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-                      },
-                      "officeName": {
+                      "name": {
                         "type": "string"
                       },
-                      "officeSlug": {
+                      "slug": {
                         "type": "string"
                       },
-                      "membershipId": {
+                      "status": {
                         "type": "string",
-                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                        "enum": [
+                          "active",
+                          "archived"
+                        ]
                       },
-                      "userId": {
+                      "createdAt": {
+                        "type": "string"
+                      },
+                      "tenantName": {
+                        "type": "string"
+                      },
+                      "tenantSlug": {
+                        "type": "string"
+                      },
+                      "effectiveRoleKey": {
+                        "type": "string"
+                      },
+                      "effectiveRoleName": {
+                        "type": "string"
+                      },
+                      "officeRoleKey": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "assignmentId": {
                         "anyOf": [
                           {
                             "type": "string",
@@ -14491,23 +14511,19 @@
                           }
                         ]
                       },
-                      "userName": {
-                        "type": "string"
-                      },
-                      "userEmail": {
-                        "type": "string",
-                        "format": "email",
-                        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
-                      },
-                      "roleId": {
-                        "type": "string",
-                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-                      },
-                      "roleKey": {
-                        "type": "string"
-                      },
-                      "roleName": {
-                        "type": "string"
+                      "assignmentStatus": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "active",
+                              "revoked"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       },
                       "customRoles": {
                         "default": [],
@@ -14554,33 +14570,29 @@
                           "additionalProperties": false
                         }
                       },
-                      "status": {
-                        "type": "string",
-                        "enum": [
-                          "active",
-                          "revoked"
-                        ]
-                      },
-                      "createdAt": {
-                        "type": "string"
+                      "permissions": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
                       }
                     },
                     "required": [
                       "id",
                       "tenantId",
-                      "officeId",
-                      "officeName",
-                      "officeSlug",
-                      "membershipId",
-                      "userId",
-                      "userName",
-                      "userEmail",
-                      "roleId",
-                      "roleKey",
-                      "roleName",
-                      "customRoles",
+                      "name",
+                      "slug",
                       "status",
-                      "createdAt"
+                      "createdAt",
+                      "tenantName",
+                      "tenantSlug",
+                      "effectiveRoleKey",
+                      "effectiveRoleName",
+                      "officeRoleKey",
+                      "assignmentId",
+                      "assignmentStatus",
+                      "customRoles",
+                      "permissions"
                     ],
                     "additionalProperties": false
                   }

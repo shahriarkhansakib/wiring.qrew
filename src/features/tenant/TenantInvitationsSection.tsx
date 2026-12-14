@@ -4,16 +4,24 @@ import React from "react";
 import { isApiError } from "@/api";
 import {
   Alert,
+  Badge,
+  type BadgeVariant,
   Button,
   EmptyState,
   RoleBadge,
   Section,
   Skeleton,
-  StatusBadge,
 } from "@/components/ui";
 import type { TenantInvitationDto } from "@/contracts";
 import { formatIsoDate, formatLifecycleLabel } from "./tenant-workspace-utils";
 import styles from "./TenantMembersView.module.css";
+
+const INVITATION_STATUS_VARIANT: Record<TenantInvitationDto["status"], BadgeVariant> = {
+  accepted: "success",
+  pending: "neutral",
+  expired: "danger",
+  revoked: "danger",
+};
 
 export function TenantInvitationsSection({
   invitations,
@@ -72,7 +80,9 @@ export function TenantInvitationsSection({
                       : "—"}
                   </td>
                   <td>
-                    <StatusBadge status={formatLifecycleLabel(inv.status)} />
+                    <Badge variant={INVITATION_STATUS_VARIANT[inv.status]} dot>
+                      {formatLifecycleLabel(inv.status)}
+                    </Badge>
                   </td>
                   <td>{formatIsoDate(inv.expiresAt)}</td>
                   <td>

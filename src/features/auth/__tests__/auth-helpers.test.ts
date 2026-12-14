@@ -1,3 +1,4 @@
+import type { TenantPortalAccessContextDto } from "@/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/api";
 import {
@@ -60,15 +61,22 @@ function createLookupStub(overrides: Partial<RedirectSlugLookup> = {}): Redirect
   return {
     listTenants: vi.fn().mockResolvedValue([{ id: SAMPLE_TENANT_ID, slug: "sst" }]),
     getTenantBySlug: vi.fn().mockResolvedValue({ id: SAMPLE_TENANT_ID, slug: "sst" }),
-    listTenantOffices: vi
-      .fn()
-      .mockResolvedValue([{ id: SAMPLE_OFFICE_ID, slug: "chittagong-store" }]),
-    listMyOffices: vi
-      .fn()
-      .mockResolvedValue([{ officeId: SAMPLE_OFFICE_ID, officeSlug: "chittagong-store" }]),
+    listMyOffices: vi.fn().mockResolvedValue([
+      { id: SAMPLE_OFFICE_ID, slug: "chittagong-store", status: "active" },
+    ]),
+    getTenantAccess: vi.fn().mockResolvedValue(null),
     ...overrides,
   };
 }
+
+const officeMember = {
+  entryScope: "office",
+  membership: { permissions: [] },
+} as unknown as TenantPortalAccessContextDto;
+const owner = {
+  entryScope: "tenant",
+  membership: { permissions: ["tenant:read", "office:list"] },
+} as unknown as TenantPortalAccessContextDto;
 
 describe("Auth helpers & redirect rules", () => {
   describe("happy paths", () => {
@@ -359,52 +367,74 @@ describe("Auth helpers & redirect rules", () => {
       expect(validatePasswordConfirmation("Password#1", "Password#2")).toBe("Passwords do not match.");
     });
 
-    it("resolves tenant-member office redirects via my-offices even when listOffices returns 403", async () => {
-      const officeView = defaultOfficeView();
-      const forbiddenListOffices = vi.fn().mockRejectedValue(
-        new ApiError({
-          status: 403,
-          code: "FORBIDDEN",
-          message: "Missing office:list",
-        }),
-      );
+    it("sends an office member to their office, from the invitation, sign-in and ?next=", async () => {
+      const home = `/office/sst/chittagong-store/${defaultOfficeView()}`;
       const lookup = createLookupStub({
-        listTenantOffices: forbiddenListOffices,
+        getTenantAccess: vi.fn().mockResolvedValue(officeMember),
       });
+      const options = { tenantSlug: "sst" };
 
       await expect(
-        resolvePostSignInDestination(
-          null,
-          `/t/sst/offices/${SAMPLE_OFFICE_ID}`,
-          { tenantSlug: "sst" },
-          lookup,
-        ),
-      ).resolves.toBe(`/office/sst/chittagong-store/${officeView}`);
-      expect(lookup.listMyOffices).toHaveBeenCalledWith(SAMPLE_TENANT_ID);
-      expect(forbiddenListOffices).not.toHaveBeenCalled();
-
+        resolvePostSignInDestination(null, `/t/sst/offices/${SAMPLE_OFFICE_ID}`, options, lookup),
+      ).resolves.toBe(home);
       await expect(
         resolvePostInvitationAcceptDestination(`/t/sst/offices/${SAMPLE_OFFICE_ID}`, "sst", lookup),
-      ).resolves.toBe(`/office/sst/chittagong-store/${officeView}`);
-      expect(forbiddenListOffices).not.toHaveBeenCalled();
-
-      // Universal account still uses listTenantOffices and falls back to tenant overview on 403.
+      ).resolves.toBe(home);
       await expect(
-        resolvePostSignInDestination(
-          null,
-          `/dashboard/tenants/${SAMPLE_TENANT_ID}/offices/${SAMPLE_OFFICE_ID}`,
-          undefined,
-          lookup,
-        ),
+        resolvePostSignInDestination(null, "/t/sst/dashboard", options, lookup),
+      ).resolves.toBe(home);
+      await expect(
+        resolvePostSignInDestination("/tenant/sst/overview", null, options, lookup),
+      ).resolves.toBe(home);
+      expect(lookup.listMyOffices).toHaveBeenCalledWith(SAMPLE_TENANT_ID);
+    });
+
+    it("picks the first active office when a member has two", async () => {
+      const lookup = createLookupStub({
+        getTenantAccess: vi.fn().mockResolvedValue(officeMember),
+        listMyOffices: vi.fn().mockResolvedValue([
+          { id: "a", slug: "closed", status: "archived" },
+          { id: "b", slug: "main", status: "active" },
+          { id: "c", slug: "annex", status: "active" },
+        ]),
+      });
+      await expect(
+        resolvePostSignInDestination(null, "/t/sst/dashboard", { tenantSlug: "sst" }, lookup),
+      ).resolves.toBe(`/office/sst/main/${defaultOfficeView()}`);
+    });
+
+    it("keeps the owner on the tenant overview", async () => {
+      const lookup = createLookupStub({ getTenantAccess: vi.fn().mockResolvedValue(owner) });
+      await expect(
+        resolvePostSignInDestination(null, "/t/sst/dashboard", { tenantSlug: "sst" }, lookup),
       ).resolves.toBe("/tenant/sst/overview");
-      expect(forbiddenListOffices).toHaveBeenCalledWith(SAMPLE_TENANT_ID);
+      expect(lookup.listMyOffices).not.toHaveBeenCalled();
+    });
+
+    it("sends a member with no office, or a failing my-offices, to the workspace page", async () => {
+      for (const listMyOffices of [
+        vi.fn().mockResolvedValue([]),
+        vi.fn().mockRejectedValue(new ApiError({ status: 500, code: "X", message: "down" })),
+      ]) {
+        const lookup = createLookupStub({
+          getTenantAccess: vi.fn().mockResolvedValue(officeMember),
+          listMyOffices,
+        });
+        await expect(
+          resolvePostSignInDestination(
+            null,
+            `/t/sst/offices/${SAMPLE_OFFICE_ID}`,
+            { tenantSlug: "sst" },
+            lookup,
+          ),
+        ).resolves.toBe("/t/sst/workspace");
+      }
     });
 
     it("falls back to safe session home on unknown paths, unsafe next, or API lookup errors", async () => {
       const failingLookup = createLookupStub({
         listTenants: vi.fn().mockRejectedValue(new Error("network error")),
         getTenantBySlug: vi.fn().mockRejectedValue(new Error("not found")),
-        listTenantOffices: vi.fn().mockRejectedValue(new Error("timeout")),
         listMyOffices: vi.fn().mockRejectedValue(new Error("forbidden")),
       });
 

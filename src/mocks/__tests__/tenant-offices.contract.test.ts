@@ -3,7 +3,7 @@ import { z } from "zod";
 import { api, isApiError } from "@/api";
 import {
   ApiErrorSchema,
-  OfficeAssignmentDtoSchema,
+  OfficeWithRoleDtoSchema,
   OfficeDtoSchema,
 } from "@/contracts";
 import { setMockControls } from "../inject";
@@ -64,7 +64,7 @@ describe("Tenant Offices MSW contract (Qrew)", () => {
       );
       expect(reactivated.status).toBe("active");
 
-      const myOffices = z.array(OfficeAssignmentDtoSchema).parse(
+      const myOffices = z.array(OfficeWithRoleDtoSchema).parse(
         await api.tenant.workspace.listMyOffices(tenantId)
       );
       expect(Array.isArray(myOffices)).toBe(true);
@@ -81,7 +81,7 @@ describe("Tenant Offices MSW contract (Qrew)", () => {
       );
       expect(offices).toEqual([]);
 
-      const myOffices = z.array(OfficeAssignmentDtoSchema).parse(
+      const myOffices = z.array(OfficeWithRoleDtoSchema).parse(
         await api.tenant.workspace.listMyOffices(tenantId)
       );
       expect(myOffices).toEqual([]);

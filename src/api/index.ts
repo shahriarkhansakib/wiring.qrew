@@ -258,6 +258,7 @@ export {
   useRevokeTenantInvitation,
   useTenantInvitations,
   useTenantMembers,
+  useMyOffices,
   useTenantWorkspaceOffices,
   useUpdateTenantMemberStatus,
   useUpdateTenantWorkspaceOffice,
