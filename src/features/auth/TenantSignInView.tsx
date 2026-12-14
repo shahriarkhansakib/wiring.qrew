@@ -60,7 +60,7 @@ export function TenantSignInView({ tenantSlug }: TenantSignInViewProps) {
           ? new URLSearchParams(window.location.search).get("next")
           : null;
       const destination = resolvePostSignInDestination(nextParam, session.defaultRedirectPath);
-      showToast(`Signed in as ${session.member.name}.`, "success");
+      showToast(`Signed in as ${session.membership.name}.`, "success");
       router.push(destination);
     } catch {
       // Mutation error is surfaced inline via Alert / Input error props.

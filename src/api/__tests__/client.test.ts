@@ -120,6 +120,7 @@ describe("apiFetch", () => {
         status: 401,
         code: "UNAUTHORIZED",
       });
+      expect(listener.mock.calls[0]?.[1]).toEqual({ path: "/test/ping" });
 
       unsubscribe();
       await expect(apiFetch("/test/ping", { schema: PingSchema })).rejects.toMatchObject({

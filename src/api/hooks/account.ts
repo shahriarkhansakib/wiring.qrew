@@ -15,10 +15,11 @@ export function useMe(options?: { enabled?: boolean }) {
 }
 
 /** Flattened authorization grants and tenant entitlements for the current session (`GET /api/v1/me/access`). */
-export function useAccessSnapshot() {
+export function useAccessSnapshot(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.account.access(),
     queryFn: ({ signal }) => api.account.getAccessSnapshot(signal),
+    enabled: options?.enabled ?? true,
   });
 }
 

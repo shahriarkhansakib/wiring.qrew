@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ApiError } from "@/api";
 import { AUTH_ERROR_CODES, type DemoAuthPresetDto } from "@/contracts";
 import {
+  extractTenantSlugFromPathname,
   isPublicAuthPath,
   mapDefaultRedirectPath,
   resolveSignInUrlForPath,
@@ -91,9 +92,22 @@ describe("Auth helpers & redirect rules", () => {
       expect(resolveSignInUrlForPath("/office/sst/chittagong-store/orders?tab=open")).toBe(
         "/sign-in?next=%2Foffice%2Fsst%2Fchittagong-store%2Forders%3Ftab%3Dopen",
       );
+      expect(
+        resolveSignInUrlForPath("/office/sst/chittagong-store/orders?tab=open", {
+          tenantMemberSlug: "sst",
+        }),
+      ).toBe("/t/sst/sign-in?next=%2Foffice%2Fsst%2Fchittagong-store%2Forders%3Ftab%3Dopen");
       expect(resolveSignInUrlForPath("/t/sst/workspace")).toBe(
         "/t/sst/sign-in?next=%2Ft%2Fsst%2Fworkspace",
       );
+      expect(extractTenantSlugFromPathname("/t/sst")).toBe("sst");
+      expect(extractTenantSlugFromPathname("/tenant/sst/overview")).toBe("sst");
+      expect(extractTenantSlugFromPathname("/tenant-super-admin/sst/overview")).toBe("sst");
+      expect(extractTenantSlugFromPathname("/office/sst/chittagong-store/orders")).toBe("sst");
+      expect(extractTenantSlugFromPathname("/office-admin/sst/chittagong-store/overview")).toBe("sst");
+      expect(extractTenantSlugFromPathname("/office-config/sst/chittagong-store/roles")).toBe("sst");
+      expect(extractTenantSlugFromPathname("/platform/tenants")).toBeNull();
+      expect(extractTenantSlugFromPathname("/tenant-landing/sst")).toBeNull();
     });
   });
 

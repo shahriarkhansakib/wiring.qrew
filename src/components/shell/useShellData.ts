@@ -3,11 +3,11 @@
 import { useMemo } from "react";
 import {
   API_MODE,
-  useAccessSnapshot,
   useAccountTenants,
   useMe,
   useTenantAccessContext,
 } from "@/api";
+import { useAccess } from "@/components/providers/AccessProvider";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { DataStore } from "@/lib/data-store";
 import { EMPTY_DATA } from "@/lib/store-defaults";
@@ -92,7 +92,7 @@ function useHttpShellData(target: RouteTarget, route: ShellRoute): ShellData {
   );
   const me = useMe({ enabled: needsUniversalMe });
   const accountTenants = useAccountTenants({ enabled: !hasTenantSlug && !skipAccountTenants });
-  const accessSnapshot = useAccessSnapshot();
+  const { snapshot: accessSnapshot } = useAccess();
   const { outcome: routeOutcome, portal, offices } = useHttpRouteOutcome(target);
 
   const session = resolveHttpShellSession({
@@ -105,7 +105,7 @@ function useHttpShellData(target: RouteTarget, route: ShellRoute): ShellData {
 
   const adminOutcome = resolveAdminOutcome({
     platformAdmin:
-      isPlatformAdminSnapshot(accessSnapshot.data) ||
+      isPlatformAdminSnapshot(accessSnapshot) ||
       (session.kind === "ready" && session.platformAdmin === true) ||
       (hasTenantSlug && isPlatformAdminDenied(tenantAccessContext.error)),
     workspace: route.workspace,

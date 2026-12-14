@@ -1,18 +1,39 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { queryKeys, setOnForbidden, setOnUnauthorized, useAccessSnapshot } from "@/api";
+import {
+  API_MODE,
+  queryKeys,
+  setOnForbidden,
+  setOnUnauthorized,
+  useAccessSnapshot,
+  useTenantAccessContext,
+  useTenantAccessSnapshot,
+} from "@/api";
 import type { AccessScope, AccessSnapshotDto, PermissionKey } from "@/contracts";
 import { can as evaluateCan, type AccessCheckResult, type CanOptions } from "@/lib/access";
-import { isPublicAuthPath, resolveSignInUrlForPath } from "@/lib/auth-redirect";
+import {
+  extractTenantSlugFromPathname,
+  isPublicAuthPath,
+  resolveSignInUrlForPath,
+} from "@/lib/auth-redirect";
+import {
+  extractTenantAccessSnapshotSlug,
+  isAccessSnapshotPath,
+  resolveAccessSnapshotSource,
+  shouldIgnoreUnauthorizedForSource,
+  type AccessSnapshotSource,
+} from "./access-source";
 
 export interface AccessContextValue {
   snapshot: AccessSnapshotDto | null;
   isLoading: boolean;
   isFetching: boolean;
   error: Error | null;
+  /** Tenant slug for member sign-in redirect when a tenant-member session is active. */
+  signInTenantSlug: string | null;
   can: (permission: PermissionKey, scope: AccessScope, options?: CanOptions) => AccessCheckResult;
   refresh: () => Promise<void>;
 }
@@ -22,6 +43,7 @@ const FAIL_CLOSED_CONTEXT: AccessContextValue = {
   isLoading: true,
   isFetching: false,
   error: null,
+  signInTenantSlug: null,
   can: () => ({ allowed: false, reason: "loading" }),
   refresh: async () => {},
 };
@@ -29,46 +51,126 @@ const FAIL_CLOSED_CONTEXT: AccessContextValue = {
 const AccessContext = createContext<AccessContextValue>(FAIL_CLOSED_CONTEXT);
 
 /**
- * Subscribes to `apiFetch` 403 responses and invalidates the access snapshot query,
- * skipping `/me/access` itself to prevent an infinite refetch loop.
+ * Subscribes to `apiFetch` 403 responses and invalidates the active access snapshot query,
+ * skipping `/me/access` and `/t/{slug}/me/access` themselves to prevent an infinite refetch loop.
  */
-export function bindAccessRefreshOnForbidden(queryClient: QueryClient): () => void {
+export function bindAccessRefreshOnForbidden(
+  queryClient: QueryClient,
+  getActiveSource?: () => AccessSnapshotSource
+): () => void {
   return setOnForbidden((_error, { path }) => {
-    if (path === "/me/access") return;
-    void queryClient.invalidateQueries({ queryKey: queryKeys.account.access() });
+    if (isAccessSnapshotPath(path)) return;
+    const active = getActiveSource?.();
+    const queryKey =
+      active?.kind === "tenant-member"
+        ? queryKeys.auth.tenantAccess(active.tenantSlug)
+        : queryKeys.account.access();
+    void queryClient.invalidateQueries({ queryKey });
   });
 }
 
 /**
  * Subscribes to `apiFetch` / `authFetch` 401 responses and redirects to the right
- * sign-in page with `?next=` preserved, skipping public/auth routes to avoid loops.
+ * sign-in page with `?next=` preserved, skipping public/auth routes and 401s from
+ * a snapshot endpoint that does not apply to the active session.
  */
 export function bindRedirectOnUnauthorized(
   getCurrentPath: () => string,
-  navigate: (url: string) => void
+  navigate: (url: string) => void,
+  getActiveSource?: () => AccessSnapshotSource
 ): () => void {
-  return setOnUnauthorized(() => {
+  return setOnUnauthorized((_error, { path }) => {
     const currentPath = getCurrentPath();
     if (!currentPath || isPublicAuthPath(currentPath)) return;
-    navigate(resolveSignInUrlForPath(currentPath));
+    const active = getActiveSource?.();
+    if (active && shouldIgnoreUnauthorizedForSource(path, active)) return;
+    const tenantMemberSlug =
+      active?.kind === "tenant-member"
+        ? active.tenantSlug
+        : extractTenantAccessSnapshotSlug(path);
+    navigate(resolveSignInUrlForPath(currentPath, { tenantMemberSlug }));
   });
 }
 
 /**
- * Fetches and caches `GET /api/v1/me/access`, provides fail-closed `can()` evaluation,
- * refreshes on `403 FORBIDDEN`, and redirects to sign-in on `401 UNAUTHORIZED`.
+ * Fetches and caches the active session's access snapshot (`/me/access` for universal accounts,
+ * `/t/{slug}/me/access` for tenant-local members), provides fail-closed `can()` evaluation,
+ * refreshes on `403 FORBIDDEN`, and redirects to the matching sign-in on `401 UNAUTHORIZED`.
  */
 export function AccessProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname() || "/";
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { data, isLoading, isFetching, error } = useAccessSnapshot();
-  const snapshot = data ?? null;
+
+  const routeTenantSlug = extractTenantSlugFromPathname(pathname);
+  const shouldProbeTenantContext =
+    API_MODE === "http" && routeTenantSlug !== null && !isPublicAuthPath(pathname);
+
+  const tenantAccessContext = useTenantAccessContext(routeTenantSlug ?? "", {
+    enabled: shouldProbeTenantContext,
+  });
+
+  const source = useMemo(
+    () =>
+      resolveAccessSnapshotSource({
+        apiMode: API_MODE,
+        pathname,
+        tenantAccessContext,
+      }),
+    [pathname, tenantAccessContext]
+  );
+
+  const activeSourceRef = useRef<AccessSnapshotSource>(source);
+  useEffect(() => {
+    activeSourceRef.current = source;
+  }, [source]);
+
+  const universalQuery = useAccessSnapshot({ enabled: source.kind === "universal" });
+  const tenantQuery = useTenantAccessSnapshot(
+    source.kind === "tenant-member" ? source.tenantSlug : "",
+    { enabled: source.kind === "tenant-member" }
+  );
+
+  let snapshot: AccessSnapshotDto | null = null;
+  let isLoading = false;
+  let isFetching = false;
+  let error: Error | null = null;
+
+  if (source.kind === "pending") {
+    isLoading = true;
+    isFetching = true;
+  } else if (source.kind === "tenant-member") {
+    snapshot = tenantQuery.data ?? null;
+    isLoading = tenantQuery.isLoading;
+    isFetching = tenantQuery.isFetching;
+    error = tenantQuery.error instanceof Error ? tenantQuery.error : null;
+  } else if (source.kind === "universal") {
+    snapshot = universalQuery.data ?? null;
+    isLoading = universalQuery.isLoading;
+    isFetching = universalQuery.isFetching;
+    error = universalQuery.error instanceof Error ? universalQuery.error : null;
+  } else if (shouldProbeTenantContext && tenantAccessContext.error instanceof Error) {
+    error = tenantAccessContext.error;
+  }
+
+  const signInTenantSlug = source.kind === "tenant-member" ? source.tenantSlug : null;
 
   const refresh = useCallback(async () => {
-    await queryClient.invalidateQueries({ queryKey: queryKeys.account.access() });
-  }, [queryClient]);
+    if (source.kind === "tenant-member") {
+      await queryClient.invalidateQueries({
+        queryKey: queryKeys.auth.tenantAccess(source.tenantSlug),
+      });
+      return;
+    }
+    if (source.kind === "universal") {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.account.access() });
+    }
+  }, [queryClient, source]);
 
-  useEffect(() => bindAccessRefreshOnForbidden(queryClient), [queryClient]);
+  useEffect(
+    () => bindAccessRefreshOnForbidden(queryClient, () => activeSourceRef.current),
+    [queryClient]
+  );
   useEffect(
     () =>
       bindRedirectOnUnauthorized(
@@ -76,7 +178,8 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
           typeof window !== "undefined"
             ? `${window.location.pathname}${window.location.search}`
             : "",
-        (url) => router.replace(url)
+        (url) => router.replace(url),
+        () => activeSourceRef.current
       ),
     [router]
   );
@@ -92,11 +195,12 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
       snapshot,
       isLoading,
       isFetching,
-      error: error instanceof Error ? error : null,
+      error,
+      signInTenantSlug,
       can: checkCan,
       refresh,
     }),
-    [snapshot, isLoading, isFetching, error, checkCan, refresh]
+    [snapshot, isLoading, isFetching, error, signInTenantSlug, checkCan, refresh]
   );
 
   return <AccessContext.Provider value={value}>{children}</AccessContext.Provider>;

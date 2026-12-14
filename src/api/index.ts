@@ -30,6 +30,7 @@ export {
   useSignIn,
   useSignOut,
   useTenantAccessContext,
+  useTenantAccessSnapshot,
   useTenantForgotPassword,
   useTenantResetPassword,
   useTenantSignIn,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { api, ApiError } from "@/api";
-import { TenantLoginResponseDtoSchema } from "@/contracts";
+import { TenantPortalAccessContextDtoSchema } from "@/contracts";
 import {
   MOCK_EXPIRED_RESET_TOKEN,
   MOCK_RESET_OWNER_EMAIL,
@@ -49,14 +49,14 @@ describe("Auth password recovery contracts (Better Auth & tenant member reset)",
       });
       expect(reset.reset).toBe(true);
 
-      const login = TenantLoginResponseDtoSchema.parse(
+      const login = TenantPortalAccessContextDtoSchema.parse(
         await api.auth.tenantSignIn("sst", {
           email: MOCK_RESET_STAFF_EMAIL,
           password: "StaffResetPassword#2026",
         }),
       );
-      expect(login.authenticated).toBe(true);
-      expect(login.member.email).toBe(MOCK_RESET_STAFF_EMAIL);
+      expect(login.actorKind).toBe("tenant_member");
+      expect(login.membership.email).toBe(MOCK_RESET_STAFF_EMAIL);
     });
   });
 

@@ -8,7 +8,7 @@ export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 export type QueryValue = string | number | boolean | null | undefined;
 
-export type UnauthorizedHandler = (error: ApiError) => void;
+export type UnauthorizedHandler = (error: ApiError, context: { path: string }) => void;
 export type ForbiddenHandler = (error: ApiError, context: { path: string }) => void;
 
 let unauthorizedHandler: UnauthorizedHandler | null = null;
@@ -34,9 +34,9 @@ export function setOnForbidden(handler: ForbiddenHandler | null): () => void {
   };
 }
 
-function notifyUnauthorized(error: ApiError): void {
+function notifyUnauthorized(error: ApiError, path: string): void {
   try {
-    unauthorizedHandler?.(error);
+    unauthorizedHandler?.(error, { path });
   } catch {
     // Ignore listener errors so the rejected ApiError always surfaces to callers.
   }
@@ -174,7 +174,7 @@ async function performFetch<TSchema extends z.ZodType | null>(
       cause,
     });
     if (response.status === 401) {
-      if (!request.skipUnauthorizedRedirect) notifyUnauthorized(error);
+      if (!request.skipUnauthorizedRedirect) notifyUnauthorized(error, path);
     } else if (response.status === 403) {
       notifyForbidden(error, path);
     }
@@ -184,7 +184,7 @@ async function performFetch<TSchema extends z.ZodType | null>(
   if (!response.ok) {
     const error = parseErrorPayload(response.status, payload, allowFlatError);
     if (response.status === 401) {
-      if (!request.skipUnauthorizedRedirect) notifyUnauthorized(error);
+      if (!request.skipUnauthorizedRedirect) notifyUnauthorized(error, path);
     } else if (response.status === 403) {
       notifyForbidden(error, path);
     }
