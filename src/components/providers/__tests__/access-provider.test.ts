@@ -3,8 +3,18 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, api, queryKeys, setOnForbidden, setOnUnauthorized } from "@/api";
+import {
+  ApiError,
+  CLIENT_ERROR_CODES,
+  api,
+  computeAccessSnapshotRefetchInterval,
+  queryKeys,
+  setOnForbidden,
+  setOnUnauthorized,
+  shouldRetryAccessSnapshot,
+} from "@/api";
 import { TenantPortalAccessContextDtoSchema, type AccessSnapshotDto, type TenantPortalAccessContextDto } from "@/contracts";
+import { getAccessSnapshotRemainingMs } from "@/lib/access";
 import { SEED_IDS } from "@/lib/seed-ids";
 import { server } from "@/mocks/node";
 import { setupMockApi, TEST_API_BASE_URL } from "@/mocks/__tests__/helpers";
@@ -31,6 +41,7 @@ vi.mock("next/navigation", () => ({
 setupMockApi();
 
 afterEach(() => {
+  vi.useRealTimers();
   mockPathname = "/platform/tenants";
   setOnForbidden(null);
   setOnUnauthorized(null);
@@ -230,9 +241,129 @@ describe("AccessProvider", () => {
       expect(queryClient.getQueryState(queryKeys.auth.tenantAccess("sst"))?.isInvalidated).toBe(true);
       unbind();
     });
+    it("schedules snapshot refetch from server lifetime (expiresAt - issuedAt) and clamps to min/max bounds", () => {
+      const now = Date.parse("2026-12-14T10:00:00.000Z");
+      const fiveMinSnapshot: AccessSnapshotDto = {
+        ...createValidSnapshot(),
+        issuedAt: new Date(now).toISOString(),
+        expiresAt: new Date(now + 5 * 60_000).toISOString(),
+      };
+      expect(computeAccessSnapshotRefetchInterval(fiveMinSnapshot, undefined, now, now)).toBe(
+        270_000
+      );
+
+      const nearExpirySnapshot: AccessSnapshotDto = {
+        ...createValidSnapshot(),
+        issuedAt: new Date(now).toISOString(),
+        expiresAt: new Date(now + 10_000).toISOString(),
+      };
+      expect(computeAccessSnapshotRefetchInterval(nearExpirySnapshot, undefined, now, now)).toBe(
+        30_000
+      );
+
+      const farFutureSnapshot: AccessSnapshotDto = {
+        ...createValidSnapshot(),
+        issuedAt: new Date(now).toISOString(),
+        expiresAt: "2099-01-01T00:00:00.000Z",
+      };
+      expect(computeAccessSnapshotRefetchInterval(farFutureSnapshot, undefined, now, now)).toBe(
+        60 * 60 * 1000
+      );
+      expect(computeAccessSnapshotRefetchInterval(undefined, undefined, now, now)).toBe(false);
+    });
   });
 
   describe("edge cases", () => {
+    it("allows access and schedules 4m30s refresh when client clock is 10 minutes ahead of server", () => {
+      vi.useFakeTimers();
+      const serverNow = Date.parse("2026-12-14T10:00:00.000Z");
+      const clientNow = serverNow + 10 * 60_000;
+      vi.setSystemTime(clientNow);
+
+      const serverSnapshot: AccessSnapshotDto = {
+        ...createValidSnapshot(),
+        issuedAt: new Date(serverNow).toISOString(),
+        expiresAt: new Date(serverNow + 5 * 60_000).toISOString(),
+      };
+
+      expect(getAccessSnapshotRemainingMs(serverSnapshot, clientNow, clientNow)).toBe(300_000);
+      expect(getAccessSnapshotRemainingMs(serverSnapshot, clientNow, clientNow + 5 * 60_000)).toBe(
+        0
+      );
+      expect(
+        computeAccessSnapshotRefetchInterval(serverSnapshot, undefined, clientNow, clientNow)
+      ).toBe(270_000);
+
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      queryClient.setQueryData(queryKeys.account.access(), serverSnapshot, {
+        updatedAt: clientNow,
+      });
+
+      const html = renderToStaticMarkup(
+        React.createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          React.createElement(
+            AccessProvider,
+            null,
+            React.createElement(Probe),
+            React.createElement(
+              Can,
+              {
+                permission: "tenant:read",
+                scope: { type: "tenant", tenantId: SEED_IDS.tenant.sst },
+                fallback: React.createElement("span", null, "blocked"),
+              },
+              React.createElement("span", null, "visible")
+            )
+          )
+        )
+      );
+
+      expect(html).toContain("loading=false;allowed=true;reason=none");
+      expect(html).toContain("visible");
+      expect(html).not.toContain("blocked");
+    });
+
+    it("shows loading state (never expired denial) when cached snapshot has zero/invalid lifetime", () => {
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      const expiredSnapshot: AccessSnapshotDto = {
+        ...createValidSnapshot(),
+        issuedAt: "2026-01-01T00:05:00.000Z",
+        expiresAt: "2026-01-01T00:05:00.000Z",
+      };
+      queryClient.setQueryData(queryKeys.account.access(), expiredSnapshot);
+
+      const html = renderToStaticMarkup(
+        React.createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          React.createElement(
+            AccessProvider,
+            null,
+            React.createElement(Probe),
+            React.createElement(
+              Can,
+              {
+                permission: "tenant:read",
+                scope: { type: "tenant", tenantId: SEED_IDS.tenant.sst },
+                fallback: React.createElement("span", null, "blocked"),
+              },
+              React.createElement("span", null, "visible")
+            )
+          )
+        )
+      );
+
+      expect(html).toContain("loading=true;allowed=false;reason=loading");
+      expect(html).not.toContain("reason=expired");
+      expect(html).toContain("blocked");
+      expect(html).not.toContain("visible");
+    });
     it("separates query keys per tenant slug, keeps mock mode universal, and returns none on 404", () => {
       expect(queryKeys.auth.tenantAccess("sst")).not.toEqual(queryKeys.auth.tenantAccess("apex"));
       expect(queryKeys.auth.tenantAccess("sst")).not.toEqual(queryKeys.account.access());
@@ -339,11 +470,13 @@ describe("AccessProvider", () => {
       );
 
       await expect(api.platform.tenants.list()).rejects.toMatchObject({ status: 401 });
-      expect(navigated).toEqual(["/sign-in?next=%2Foffice%2Fsst%2Fchittagong-store%2Forders"]);
+      expect(navigated).toEqual([
+        "/sign-in?next=%2Foffice%2Fsst%2Fchittagong-store%2Forders&reason=session_expired",
+      ]);
 
       currentPath = "/t/sst/workspace";
       await expect(api.platform.tenants.list()).rejects.toMatchObject({ status: 401 });
-      expect(navigated[1]).toBe("/t/sst/sign-in?next=%2Ft%2Fsst%2Fworkspace");
+      expect(navigated[1]).toBe("/t/sst/sign-in?next=%2Ft%2Fsst%2Fworkspace&reason=session_expired");
 
       currentPath = "/sign-in";
       await expect(api.platform.tenants.list()).rejects.toMatchObject({ status: 401 });
@@ -421,7 +554,7 @@ describe("AccessProvider", () => {
       // Member session expired: /t/sst/me/access 401 redirects to /t/sst/sign-in?next=...
       await expect(api.auth.getTenantAccessSnapshot("sst")).rejects.toMatchObject({ status: 401 });
       expect(navigated).toEqual([
-        "/t/sst/sign-in?next=%2Foffice%2Fsst%2Fchittagong-store%2Forders",
+        "/t/sst/sign-in?next=%2Foffice%2Fsst%2Fchittagong-store%2Forders&reason=session_expired",
       ]);
 
       // Universal session active: /t/sst/me/access 401 must not redirect.
@@ -430,6 +563,57 @@ describe("AccessProvider", () => {
       expect(navigated).toHaveLength(1);
 
       unbind();
+    });
+
+    it("retries snapshot 5xx/network errors up to 2 times, stops polling on 401/403, and denies only after refetch fails", () => {
+      const serverErr = new ApiError({ status: 503, code: "UNAVAILABLE", message: "Down" });
+      const netErr = new ApiError({
+        status: 0,
+        code: CLIENT_ERROR_CODES.network,
+        message: "Network",
+      });
+      const authErr = new ApiError({ status: 401, code: "UNAUTHORIZED", message: "Expired" });
+      const forbiddenErr = new ApiError({ status: 403, code: "FORBIDDEN", message: "Denied" });
+
+      expect(shouldRetryAccessSnapshot(0, serverErr)).toBe(true);
+      expect(shouldRetryAccessSnapshot(1, netErr)).toBe(true);
+      expect(shouldRetryAccessSnapshot(2, serverErr)).toBe(false);
+      expect(shouldRetryAccessSnapshot(0, authErr)).toBe(false);
+      expect(shouldRetryAccessSnapshot(0, forbiddenErr)).toBe(false);
+
+      const snapshot = createValidSnapshot();
+      const nowMs = Date.now();
+      expect(computeAccessSnapshotRefetchInterval(snapshot, authErr, nowMs, nowMs)).toBe(false);
+      expect(computeAccessSnapshotRefetchInterval(snapshot, forbiddenErr, nowMs, nowMs)).toBe(false);
+      expect(computeAccessSnapshotRefetchInterval(snapshot, serverErr, nowMs, nowMs)).toBeTypeOf(
+        "number"
+      );
+
+      // Once an expired snapshot's refetch fails with 5xx (query has error), AccessProvider exposes error + expired denial.
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      const expiredSnapshot: AccessSnapshotDto = {
+        ...snapshot,
+        issuedAt: "2026-01-01T00:05:00.000Z",
+        expiresAt: "2026-01-01T00:05:00.000Z",
+      };
+      queryClient.setQueryData(queryKeys.account.access(), expiredSnapshot);
+      const query = queryClient.getQueryCache().find({ queryKey: queryKeys.account.access() });
+      query?.setState({
+        status: "error",
+        error: serverErr,
+        fetchStatus: "idle",
+      });
+
+      const failedHtml = renderToStaticMarkup(
+        React.createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          React.createElement(AccessProvider, null, React.createElement(Probe))
+        )
+      );
+      expect(failedHtml).toContain("loading=false;allowed=false;reason=expired");
     });
   });
 });

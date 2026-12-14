@@ -163,6 +163,14 @@ describe("Auth helpers & redirect rules", () => {
       expect(resolveSignInUrlForPath("/t/sst/workspace")).toBe(
         "/t/sst/sign-in?next=%2Ft%2Fsst%2Fworkspace",
       );
+      expect(
+        resolveSignInUrlForPath("/office/sst/chittagong-store/orders", {
+          reason: "session_expired",
+        }),
+      ).toBe("/sign-in?next=%2Foffice%2Fsst%2Fchittagong-store%2Forders&reason=session_expired");
+      expect(resolveSignInUrlForPath("/", { reason: "session_expired" })).toBe(
+        "/sign-in?reason=session_expired",
+      );
       expect(extractTenantSlugFromPathname("/t/sst")).toBe("sst");
       expect(extractTenantSlugFromPathname("/tenant/sst/overview")).toBe("sst");
       expect(extractTenantSlugFromPathname("/tenant-super-admin/sst/overview")).toBe("sst");

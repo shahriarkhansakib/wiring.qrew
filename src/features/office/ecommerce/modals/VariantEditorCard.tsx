@@ -75,7 +75,10 @@ export function VariantEditorCard({
       });
       showToast(`Saved variant ${sku.trim()}.`, "success");
     } catch (error) {
-      const mapped = mapCommerceApiErrors(error, "Could not update variant.");
+      const mapped = mapCommerceApiErrors(error, "Could not update variant.", {
+        renderedFields: ["sku", "priceMinor", "lowStockThreshold", "fields.*"],
+      });
+      if (mapped.isUnauthorized) return;
       setRowError(mapped.formError);
       setRowFieldErrors(mapped.fieldErrors);
     }

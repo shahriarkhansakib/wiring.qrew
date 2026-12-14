@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AuditLogQuery, CreateTenantRequest } from "@/contracts";
 import { api } from "../endpoints";
 import { queryKeys } from "../query-keys";
+import { ACCESS_SNAPSHOT_QUERY_OPTIONS } from "./access-snapshot-options";
 
 /** Current authenticated universal user for Account Hub (`GET /api/v1/me`). */
 export function useMe(options?: { enabled?: boolean }) {
@@ -20,6 +21,7 @@ export function useAccessSnapshot(options?: { enabled?: boolean }) {
     queryKey: queryKeys.account.access(),
     queryFn: ({ signal }) => api.account.getAccessSnapshot(signal),
     enabled: options?.enabled ?? true,
+    ...ACCESS_SNAPSHOT_QUERY_OPTIONS,
   });
 }
 

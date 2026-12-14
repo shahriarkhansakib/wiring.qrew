@@ -108,11 +108,16 @@ describe("Commerce customers helpers", () => {
         message: "Phone taken",
         details: [{ field: "phone", message: "An active customer of this office already has that phone number" }],
       });
-      expect(mapCommerceApiErrors(phoneConflict, "Fallback")).toEqual({
+      expect(
+        mapCommerceApiErrors(phoneConflict, "Fallback", {
+          renderedFields: ["phone", "fields.*"],
+        })
+      ).toEqual({
         formError: null,
         fieldErrors: {
           phone: "An active customer of this office already has that phone number",
         },
+        isUnauthorized: false,
       });
 
       const customFieldErr = new ApiError({
@@ -121,9 +126,14 @@ describe("Commerce customers helpers", () => {
         message: "Invalid field",
         details: [{ field: "fields.district", message: "District is required" }],
       });
-      expect(mapCommerceApiErrors(customFieldErr, "Fallback")).toEqual({
+      expect(
+        mapCommerceApiErrors(customFieldErr, "Fallback", {
+          renderedFields: ["phone", "fields.*"],
+        })
+      ).toEqual({
         formError: null,
         fieldErrors: { "fields.district": "District is required" },
+        isUnauthorized: false,
       });
     });
 

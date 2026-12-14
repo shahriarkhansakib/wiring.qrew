@@ -149,7 +149,10 @@ function EditProductBody({
       });
       showToast("Product updated.", "success");
     } catch (error) {
-      const mapped = mapCommerceApiErrors(error, "Could not update product.");
+      const mapped = mapCommerceApiErrors(error, "Could not update product.", {
+        renderedFields: ["name", "fields.*"],
+      });
+      if (mapped.isUnauthorized) return;
       setProdError(mapped.formError);
       setProdFieldErrors(mapped.fieldErrors);
     }
@@ -185,7 +188,18 @@ function EditProductBody({
       setNewOptions({});
       setNewVariantFields({});
     } catch (error) {
-      const mapped = mapCommerceApiErrors(error, "Could not add variant.");
+      const mapped = mapCommerceApiErrors(error, "Could not add variant.", {
+        renderedFields: [
+          "sku",
+          "priceMinor",
+          "lowStockThreshold",
+          "initialStock",
+          "options",
+          "options.*",
+          "fields.*",
+        ],
+      });
+      if (mapped.isUnauthorized) return;
       setAddError(mapped.formError);
       setAddFieldErrors(mapped.fieldErrors);
     }
@@ -198,7 +212,10 @@ function EditProductBody({
       showToast(`Variant ${archiveTarget.sku} archived.`, "success");
       setArchiveTarget(null);
     } catch (error) {
-      const mapped = mapCommerceApiErrors(error, "Could not archive variant.");
+      const mapped = mapCommerceApiErrors(error, "Could not archive variant.", {
+        renderedFields: [],
+      });
+      if (mapped.isUnauthorized) return;
       showToast(mapped.formError ?? "Could not archive variant.", "danger");
     }
   }
@@ -307,6 +324,7 @@ function EditProductBody({
                       type="number"
                       min={0}
                       value={newLowStock}
+                      error={addFieldErrors.lowStockThreshold}
                       onChange={(e) => setNewLowStock(e.target.value)}
                     />
                     <Input
@@ -314,6 +332,7 @@ function EditProductBody({
                       type="number"
                       min={0}
                       value={newInitialStock}
+                      error={addFieldErrors.initialStock}
                       onChange={(e) => setNewInitialStock(e.target.value)}
                     />
                   </Grid>

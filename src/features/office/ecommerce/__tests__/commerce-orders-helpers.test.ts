@@ -136,12 +136,13 @@ describe("commerce-orders-helpers", () => {
         message: "Not enough stock",
         details: [
           { field: "items.1.quantity", message: "Only 2 of JKT-L left", code: "insufficient_stock" },
+          { field: "lines.0.quantity", message: "Only 1 of TEE-S left", code: "insufficient_stock" },
         ],
       });
       expect(extractInsufficientStockMessages(stockErr)).toEqual({
         isInsufficientStock: true,
-        messages: ["Only 2 of JKT-L left"],
-        lineErrors: { 1: "Only 2 of JKT-L left" },
+        messages: ["Only 2 of JKT-L left", "Only 1 of TEE-S left"],
+        lineErrors: { 0: "Only 1 of TEE-S left", 1: "Only 2 of JKT-L left" },
       });
 
       const otherErr = new ApiError({

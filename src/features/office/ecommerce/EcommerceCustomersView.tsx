@@ -117,7 +117,10 @@ export function EcommerceCustomersView({
       showToast(`${archiveTarget.name} archived.`, "success");
       setArchiveTarget(null);
     } catch (error) {
-      const mapped = mapCommerceApiErrors(error, "Could not archive customer.");
+      const mapped = mapCommerceApiErrors(error, "Could not archive customer.", {
+        renderedFields: [],
+      });
+      if (mapped.isUnauthorized) return;
       showToast(mapped.formError ?? "Could not archive customer.", "danger");
     }
   }
