@@ -40,35 +40,37 @@ export function TenantWorkspaceView({ tenantSlug }: { tenantSlug: string }) {
 
   const failed = state.kind === "error";
   return (
-    <main className={styles.main}>
-      <EmptyState
-        variant="card"
-        icon={failed ? "alert" : "building2"}
-        title={failed ? "Could not load your workspace" : "No workspace assigned yet"}
-        description={
-          failed
-            ? state.message
-            : "Your account is active, but no office has been assigned to you. Ask your administrator to assign one, then sign in again."
-        }
-        action={
-          <Stack direction="horizontal" gap="2" wrap>
-            {failed ? (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => {
-                  void (access.error ? access.refetch() : offices.refetch());
-                }}
-              >
-                Try again
+    <div className={styles.page}>
+      <main className={styles.main}>
+        <EmptyState
+          variant="card"
+          icon={failed ? "alert" : "building2"}
+          title={failed ? "Could not load your workspace" : "No workspace assigned yet"}
+          description={
+            failed
+              ? state.message
+              : "Your account is active, but no office has been assigned to you. Ask your administrator to assign one, then sign in again."
+          }
+          action={
+            <Stack direction="horizontal" gap="2" wrap>
+              {failed ? (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    void (access.error ? access.refetch() : offices.refetch());
+                  }}
+                >
+                  Try again
+                </Button>
+              ) : null}
+              <Button variant="secondary" size="sm" onClick={signOut} disabled={pending}>
+                Sign out
               </Button>
-            ) : null}
-            <Button variant="secondary" size="sm" onClick={signOut} disabled={pending}>
-              Sign out
-            </Button>
-          </Stack>
-        }
-      />
-    </main>
+            </Stack>
+          }
+        />
+      </main>
+    </div>
   );
 }
