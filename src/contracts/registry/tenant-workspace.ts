@@ -3,7 +3,6 @@ import {
   CreateInvitationRequestSchema,
   CreateOfficeRequestSchema,
   MembershipStatusSchema,
-  OfficeAssignmentDtoSchema,
   OfficeWithRoleDtoSchema,
   OfficeDtoSchema,
   TenantInvitationDtoSchema,

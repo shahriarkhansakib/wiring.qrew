@@ -4,7 +4,6 @@ import type { TenantSlug } from "./slugs";
 const SIGN_IN_PATH_RE =
   /^\/(?:sign-in|sign-up|forgot-password|reset-password)(?:\/|$)|^\/t\/[^/]+\/(?:sign-in|forgot-password|reset-password|invitations\/accept)(?:\/|$)/;
 // URL parsers drop tabs and newlines, which turns `/<tab>/host` into `//host`.
-// eslint-disable-next-line no-control-regex
 const CONTROL_CHARS_RE = /[\u0000-\u001f\u007f]/;
 const TENANT_PORTAL_PREFIX_RE = /^\/t\/([^/?#]+)/;
 const INVITATION_SIGN_IN_PATH_RE = /^\/t\/([^/?#]+)\/(?:sign-in|login)\/?$/;
