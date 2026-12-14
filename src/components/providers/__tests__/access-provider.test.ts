@@ -14,6 +14,7 @@ import {
   shouldRetryAccessSnapshot,
 } from "@/api";
 import { TenantPortalAccessContextDtoSchema, type AccessSnapshotDto, type TenantPortalAccessContextDto } from "@/contracts";
+import { getAccessSnapshotRemainingMs } from "@/lib/access";
 import { SEED_IDS } from "@/lib/seed-ids";
 import { server } from "@/mocks/node";
 import { setupMockApi, TEST_API_BASE_URL } from "@/mocks/__tests__/helpers";
@@ -40,6 +41,7 @@ vi.mock("next/navigation", () => ({
 setupMockApi();
 
 afterEach(() => {
+  vi.useRealTimers();
   mockPathname = "/platform/tenants";
   setOnForbidden(null);
   setOnUnauthorized(null);
@@ -239,40 +241,99 @@ describe("AccessProvider", () => {
       expect(queryClient.getQueryState(queryKeys.auth.tenantAccess("sst"))?.isInvalidated).toBe(true);
       unbind();
     });
-    it("schedules snapshot refetch before expiresAt and clamps to min/max bounds", () => {
+    it("schedules snapshot refetch from server lifetime (expiresAt - issuedAt) and clamps to min/max bounds", () => {
       const now = Date.parse("2026-12-14T10:00:00.000Z");
       const fiveMinSnapshot: AccessSnapshotDto = {
         ...createValidSnapshot(),
         issuedAt: new Date(now).toISOString(),
         expiresAt: new Date(now + 5 * 60_000).toISOString(),
       };
-      expect(computeAccessSnapshotRefetchInterval(fiveMinSnapshot, undefined, now)).toBe(270_000);
+      expect(computeAccessSnapshotRefetchInterval(fiveMinSnapshot, undefined, now, now)).toBe(
+        270_000
+      );
 
       const nearExpirySnapshot: AccessSnapshotDto = {
         ...createValidSnapshot(),
+        issuedAt: new Date(now).toISOString(),
         expiresAt: new Date(now + 10_000).toISOString(),
       };
-      expect(computeAccessSnapshotRefetchInterval(nearExpirySnapshot, undefined, now)).toBe(30_000);
+      expect(computeAccessSnapshotRefetchInterval(nearExpirySnapshot, undefined, now, now)).toBe(
+        30_000
+      );
 
       const farFutureSnapshot: AccessSnapshotDto = {
         ...createValidSnapshot(),
+        issuedAt: new Date(now).toISOString(),
         expiresAt: "2099-01-01T00:00:00.000Z",
       };
-      expect(computeAccessSnapshotRefetchInterval(farFutureSnapshot, undefined, now)).toBe(
+      expect(computeAccessSnapshotRefetchInterval(farFutureSnapshot, undefined, now, now)).toBe(
         60 * 60 * 1000
       );
-      expect(computeAccessSnapshotRefetchInterval(undefined, undefined, now)).toBe(false);
+      expect(computeAccessSnapshotRefetchInterval(undefined, undefined, now, now)).toBe(false);
     });
   });
 
   describe("edge cases", () => {
-    it("shows loading state (never expired denial) when cached snapshot expiresAt is already past on load", () => {
+    it("allows access and schedules 4m30s refresh when client clock is 10 minutes ahead of server", () => {
+      vi.useFakeTimers();
+      const serverNow = Date.parse("2026-12-14T10:00:00.000Z");
+      const clientNow = serverNow + 10 * 60_000;
+      vi.setSystemTime(clientNow);
+
+      const serverSnapshot: AccessSnapshotDto = {
+        ...createValidSnapshot(),
+        issuedAt: new Date(serverNow).toISOString(),
+        expiresAt: new Date(serverNow + 5 * 60_000).toISOString(),
+      };
+
+      expect(getAccessSnapshotRemainingMs(serverSnapshot, clientNow, clientNow)).toBe(300_000);
+      expect(getAccessSnapshotRemainingMs(serverSnapshot, clientNow, clientNow + 5 * 60_000)).toBe(
+        0
+      );
+      expect(
+        computeAccessSnapshotRefetchInterval(serverSnapshot, undefined, clientNow, clientNow)
+      ).toBe(270_000);
+
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      queryClient.setQueryData(queryKeys.account.access(), serverSnapshot, {
+        updatedAt: clientNow,
+      });
+
+      const html = renderToStaticMarkup(
+        React.createElement(
+          QueryClientProvider,
+          { client: queryClient },
+          React.createElement(
+            AccessProvider,
+            null,
+            React.createElement(Probe),
+            React.createElement(
+              Can,
+              {
+                permission: "tenant:read",
+                scope: { type: "tenant", tenantId: SEED_IDS.tenant.sst },
+                fallback: React.createElement("span", null, "blocked"),
+              },
+              React.createElement("span", null, "visible")
+            )
+          )
+        )
+      );
+
+      expect(html).toContain("loading=false;allowed=true;reason=none");
+      expect(html).toContain("visible");
+      expect(html).not.toContain("blocked");
+    });
+
+    it("shows loading state (never expired denial) when cached snapshot has zero/invalid lifetime", () => {
       const queryClient = new QueryClient({
         defaultOptions: { queries: { retry: false } },
       });
       const expiredSnapshot: AccessSnapshotDto = {
         ...createValidSnapshot(),
-        issuedAt: "2026-01-01T00:00:00.000Z",
+        issuedAt: "2026-01-01T00:05:00.000Z",
         expiresAt: "2026-01-01T00:05:00.000Z",
       };
       queryClient.setQueryData(queryKeys.account.access(), expiredSnapshot);
@@ -521,9 +582,12 @@ describe("AccessProvider", () => {
       expect(shouldRetryAccessSnapshot(0, forbiddenErr)).toBe(false);
 
       const snapshot = createValidSnapshot();
-      expect(computeAccessSnapshotRefetchInterval(snapshot, authErr)).toBe(false);
-      expect(computeAccessSnapshotRefetchInterval(snapshot, forbiddenErr)).toBe(false);
-      expect(computeAccessSnapshotRefetchInterval(snapshot, serverErr)).toBeTypeOf("number");
+      const nowMs = Date.now();
+      expect(computeAccessSnapshotRefetchInterval(snapshot, authErr, nowMs, nowMs)).toBe(false);
+      expect(computeAccessSnapshotRefetchInterval(snapshot, forbiddenErr, nowMs, nowMs)).toBe(false);
+      expect(computeAccessSnapshotRefetchInterval(snapshot, serverErr, nowMs, nowMs)).toBeTypeOf(
+        "number"
+      );
 
       // Once an expired snapshot's refetch fails with 5xx (query has error), AccessProvider exposes error + expired denial.
       const queryClient = new QueryClient({
@@ -531,7 +595,7 @@ describe("AccessProvider", () => {
       });
       const expiredSnapshot: AccessSnapshotDto = {
         ...snapshot,
-        issuedAt: "2026-01-01T00:00:00.000Z",
+        issuedAt: "2026-01-01T00:05:00.000Z",
         expiresAt: "2026-01-01T00:05:00.000Z",
       };
       queryClient.setQueryData(queryKeys.account.access(), expiredSnapshot);

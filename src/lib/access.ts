@@ -61,13 +61,39 @@ export function scopeCovers(grant: AccessScope, target: AccessScope): boolean {
 }
 
 /**
+ * Returns the server-issued lifetime (`expiresAt - issuedAt`) in ms, or `null` when malformed.
+ */
+export function getAccessSnapshotTtlMs(snapshot: AccessSnapshotDto): number | null {
+  const issuedMs = Date.parse(snapshot.issuedAt);
+  const expiresMs = Date.parse(snapshot.expiresAt);
+  if (Number.isNaN(issuedMs) || Number.isNaN(expiresMs)) return null;
+  return expiresMs - issuedMs;
+}
+
+/**
+ * Returns remaining lifetime in ms using the server's TTL (`expiresAt - issuedAt`) measured
+ * from `receivedAtMs` (client `dataUpdatedAt`), immune to client-vs-server clock skew.
+ */
+export function getAccessSnapshotRemainingMs(
+  snapshot: AccessSnapshotDto,
+  receivedAtMs: number,
+  nowMs: number
+): number {
+  const ttlMs = getAccessSnapshotTtlMs(snapshot);
+  if (ttlMs === null || ttlMs <= 0) return 0;
+  if (receivedAtMs <= 0) return ttlMs;
+  return Math.max(0, receivedAtMs + ttlMs - nowMs);
+}
+
+/**
  * Returns `true` when `snapshot.expiresAt` is missing/malformed or at/before `now`.
  */
 export function isAccessSnapshotExpired(
   snapshot: AccessSnapshotDto,
-  now: Date | number = Date.now()
+  now?: Date | number
 ): boolean {
-  const nowMs = typeof now === "number" ? now : now.getTime();
+  const resolvedNow = now ?? Date.now();
+  const nowMs = typeof resolvedNow === "number" ? resolvedNow : resolvedNow.getTime();
   const expiresMs = Date.parse(snapshot.expiresAt);
   return Number.isNaN(expiresMs) || nowMs >= expiresMs;
 }
@@ -80,14 +106,14 @@ export function can(
   snapshot: AccessSnapshotDto | null | undefined,
   permission: PermissionKey,
   scope: AccessScope,
-  now: Date | number = Date.now(),
+  now?: Date | number,
   options?: CanOptions
 ): AccessCheckResult {
   if (!snapshot) {
     return { allowed: false, reason: "loading" };
   }
 
-  if (isAccessSnapshotExpired(snapshot, now)) {
+  if (isAccessSnapshotExpired(snapshot, now ?? Date.now())) {
     return { allowed: false, reason: "expired" };
   }
 
