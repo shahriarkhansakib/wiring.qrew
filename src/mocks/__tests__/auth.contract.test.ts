@@ -183,5 +183,18 @@ describe("Auth contracts (Better Auth, access-context, tenant auth, invitations)
       });
       expect(changed.user?.name).toBe("Rafiqul Updated");
     });
+
+    it("loads GET /api/v1/t/:tenantSlug/access-context for a valid slug and returns 404 for unknown", async () => {
+      const ctx = await api.auth.getTenantAccessContext("sst");
+      expect(ctx.authenticated).toBe(true);
+      expect(ctx.tenantSlug).toBe("sst");
+      expect(ctx.member?.email).toBeTruthy();
+
+      const missing = await api.auth
+        .getTenantAccessContext("no-such-tenant")
+        .catch((e: unknown) => e);
+      expect(missing).toBeInstanceOf(ApiError);
+      expect((missing as ApiError).status).toBe(404);
+    });
   });
 });

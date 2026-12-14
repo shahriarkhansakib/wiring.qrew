@@ -65,6 +65,29 @@ export const AccessContextDtoSchema = z.object({
 
 export type AccessContextDto = z.infer<typeof AccessContextDtoSchema>;
 
+/** Member identity returned by `GET /api/v1/t/{tenantSlug}/access-context`. */
+export const TenantAccessContextMemberSchema = z.object({
+  id: z.string().min(1),
+  email: z.string().email(),
+  name: z.string().min(1),
+  roleName: z.string().optional(),
+  roleKey: z.string().optional(),
+});
+
+export type TenantAccessContextMember = z.infer<typeof TenantAccessContextMemberSchema>;
+
+/** `GET /api/v1/t/{tenantSlug}/access-context` response for tenant-scoped sessions. */
+export const TenantAccessContextDtoSchema = z.object({
+  authenticated: z.literal(true).optional(),
+  tenantSlug: z.string().min(1).optional(),
+  defaultRedirectPath: z.string().min(1).optional(),
+  member: TenantAccessContextMemberSchema.optional(),
+  user: AuthenticatedUserDtoSchema.optional(),
+  mfaRequired: z.boolean().optional(),
+});
+
+export type TenantAccessContextDto = z.infer<typeof TenantAccessContextDtoSchema>;
+
 /** Path params for `/api/v1/t/{tenantSlug}/...` auth endpoints. */
 export const TenantAuthSlugParamsSchema = z.object({
   tenantSlug: z.string().min(1),

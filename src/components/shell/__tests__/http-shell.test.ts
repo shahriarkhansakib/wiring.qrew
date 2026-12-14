@@ -6,7 +6,13 @@ vi.mock("@/api/config", async (importOriginal) => ({
 }));
 
 import { ApiError } from "@/api/errors";
-import type { OfficeDto, TenantPortalSummaryDto, TenantWithRoleDto } from "@/contracts";
+import type {
+  OfficeDto,
+  SessionResponseDto,
+  TenantAccessContextDto,
+  TenantPortalSummaryDto,
+  TenantWithRoleDto,
+} from "@/contracts";
 import { DataStore } from "@/lib/data-store";
 import { LocalStorageQrewRepository, type QrewRepository } from "@/lib/repository";
 import { STORAGE_KEY } from "@/lib/seed-data";
@@ -25,7 +31,12 @@ import {
   getSidebarConfig,
   type ShellIdentity,
 } from "@/lib/workspace-config";
-import { buildHttpShellData, resolveHttpRoute } from "../http-shell-data";
+import {
+  buildHttpShellData,
+  resolveHttpRoute,
+  resolveHttpShellSession,
+  shouldFallbackToUniversalMe,
+} from "../http-shell-data";
 
 const ME = {
   id: "0190aaaa-0000-7000-8000-000000000001",
@@ -382,6 +393,147 @@ describe("http mode store starts empty", () => {
   describe("error cases", () => {
     it("reset keeps the store empty", () => {
       expect(new LocalStorageQrewRepository().resetSync().tenants).toEqual([]);
+    });
+  });
+});
+
+describe("tenant-member session resolution", () => {
+  const MEMBER_CTX: TenantAccessContextDto = {
+    authenticated: true,
+    tenantSlug: TENANT.slug,
+    defaultRedirectPath: `/office/${TENANT.slug}/${OFFICE.slug}/orders`,
+    member: {
+      id: "0190aaaa-0000-7000-8000-0000000000m1",
+      email: "staff@harbor-shop.example",
+      name: "Tariq Mahmud",
+      roleKey: "office_manager",
+    },
+  };
+
+  describe("happy paths", () => {
+    it("resolves tenant-local member identity from /t/{slug}/access-context without calling /me", () => {
+      const tenantCtx = ok(MEMBER_CTX);
+      expect(shouldFallbackToUniversalMe(true, tenantCtx)).toBe(false);
+
+      // Even if /me were 401 for a member session, it is never needed or consulted.
+      const session = resolveHttpShellSession({
+        hasTenantSlug: true,
+        tenantAccessContext: tenantCtx,
+        me: failed(401),
+      });
+      expect(session).toEqual({
+        kind: "ready",
+        identity: {
+          id: MEMBER_CTX.member!.id,
+          name: MEMBER_CTX.member!.name,
+          email: MEMBER_CTX.member!.email,
+        },
+        accountTenants: [],
+      });
+
+      if (session.kind !== "ready") throw new Error("expected ready");
+      const store = new DataStore(
+        { loadSync: () => EMPTY_DATA } as unknown as QrewRepository,
+        buildHttpShellData({
+          me: session.identity,
+          accountTenants: session.accountTenants,
+          portal: PORTAL,
+          offices: [OFFICE],
+        })
+      );
+      const ctx = buildWorkspaceContext(
+        store,
+        "office",
+        "orders",
+        { tenantId: TENANT.id, officeId: OFFICE.id },
+        { identity: { name: session.identity.name, email: session.identity.email } }
+      );
+      const sidebar = getSidebarConfig(ctx);
+      const user = getPanelUserInfo("office", ctx);
+      expect(user).toMatchObject({ name: "Tariq Mahmud", email: "staff@harbor-shop.example", avatar: "TM" });
+      expect(sidebar.brandName).toBe("Harbor Shop");
+      expect(sidebar.brandBadge).toBe("Dockside");
+    });
+
+    it("falls back to /me for a universal owner on a tenant route when /t/{slug}/access-context returns 401", () => {
+      const tenantCtx = failed(401);
+      expect(shouldFallbackToUniversalMe(true, tenantCtx)).toBe(true);
+
+      const session = resolveHttpShellSession({
+        hasTenantSlug: true,
+        tenantAccessContext: tenantCtx,
+        me: ok<SessionResponseDto>({ authenticated: true, user: ME }),
+      });
+      expect(session).toEqual({
+        kind: "ready",
+        identity: { id: ME.id, name: ME.name, email: ME.email },
+        accountTenants: [],
+      });
+    });
+  });
+
+  describe("edge cases", () => {
+    it("resolves when /t/{slug}/access-context returns { user } without { member }", () => {
+      const tenantCtx = ok<TenantAccessContextDto>({ user: ME });
+      expect(shouldFallbackToUniversalMe(true, tenantCtx)).toBe(false);
+      expect(
+        resolveHttpShellSession({
+          hasTenantSlug: true,
+          tenantAccessContext: tenantCtx,
+          me: pending,
+        })
+      ).toEqual({
+        kind: "ready",
+        identity: { id: ME.id, name: ME.name, email: ME.email },
+        accountTenants: [],
+      });
+    });
+
+    it("stays loading while /t/{slug}/access-context is pending and does not call /me", () => {
+      expect(shouldFallbackToUniversalMe(true, pending)).toBe(false);
+      expect(
+        resolveHttpShellSession({
+          hasTenantSlug: true,
+          tenantAccessContext: pending,
+          me: pending,
+        })
+      ).toEqual({ kind: "loading" });
+    });
+
+    it("returns not-found on 404 from /t/{slug}/access-context without falling back to /me", () => {
+      const tenantCtx = failed(404);
+      expect(shouldFallbackToUniversalMe(true, tenantCtx)).toBe(false);
+      expect(
+        resolveHttpShellSession({
+          hasTenantSlug: true,
+          tenantAccessContext: tenantCtx,
+          me: failed(401),
+        })
+      ).toEqual({ kind: "not-found" });
+    });
+  });
+
+  describe("error cases", () => {
+    it("returns unauthenticated when both /t/{slug}/access-context and /me fail with 401", () => {
+      expect(
+        resolveHttpShellSession({
+          hasTenantSlug: true,
+          tenantAccessContext: failed(401),
+          me: failed(401),
+        })
+      ).toEqual({ kind: "unauthenticated" });
+    });
+
+    it("surfaces a 500 from /t/{slug}/access-context as a tenant error with no /me or demo fallback", () => {
+      const tenantCtx = failed(500);
+      expect(shouldFallbackToUniversalMe(true, tenantCtx)).toBe(false);
+      expect(
+        resolveHttpShellSession({
+          hasTenantSlug: true,
+          tenantAccessContext: tenantCtx,
+          me: ok<SessionResponseDto>({ authenticated: true, user: ME }),
+        })
+      ).toMatchObject({ kind: "error", source: "tenant" });
     });
   });
 });

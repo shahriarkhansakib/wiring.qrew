@@ -105,6 +105,20 @@ export function useBetterAuthChangePassword() {
   });
 }
 
+/** Loads tenant-scoped session identity & context (`GET /api/v1/t/{tenantSlug}/access-context`). */
+export function useTenantAccessContext(
+  tenantSlug: string,
+  options?: { enabled?: boolean }
+) {
+  const trimmed = tenantSlug.trim();
+  return useQuery({
+    queryKey: queryKeys.auth.tenantAccessContext(trimmed),
+    queryFn: ({ signal }) => api.auth.getTenantAccessContext(trimmed, signal),
+    enabled: trimmed.length > 0 && (options?.enabled ?? true),
+    retry: false,
+  });
+}
+
 /** Signs in a tenant staff member via `POST /api/v1/t/{tenantSlug}/auth/login`. */
 export function useTenantSignIn(tenantSlug: string) {
   const queryClient = useQueryClient();

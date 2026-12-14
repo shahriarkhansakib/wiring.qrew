@@ -1,15 +1,18 @@
 "use client";
 
 import { useMemo } from "react";
-import { API_MODE, useAccountTenants, useMe } from "@/api";
-import { ApiError } from "@/api/errors";
+import { API_MODE, useAccountTenants, useMe, useTenantAccessContext } from "@/api";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { DataStore } from "@/lib/data-store";
 import { EMPTY_DATA } from "@/lib/store-defaults";
 import type { RouteResolution, RouteTarget } from "@/lib/route-resolver";
 import type { QrewRepository } from "@/lib/repository";
 import type { ShellIdentity } from "@/lib/workspace-config";
-import { buildHttpShellData } from "./http-shell-data";
+import {
+  buildHttpShellData,
+  resolveHttpShellSession,
+  shouldFallbackToUniversalMe,
+} from "./http-shell-data";
 import { useHttpRouteOutcome, useRouteResolution } from "./useRouteResolution";
 
 export type ShellState =
@@ -56,54 +59,67 @@ function useMockShellData(target: RouteTarget): ShellData {
  * browser's demo `DataStore` is never read.
  */
 function useHttpShellData(target: RouteTarget): ShellData {
-  const me = useMe();
-  const accountTenants = useAccountTenants();
+  const tenantSlug = target.tenantSlug ?? "";
+  const hasTenantSlug = target.tenantSlug !== undefined;
+  const tenantAccessContext = useTenantAccessContext(tenantSlug, { enabled: hasTenantSlug });
+  const needsUniversalMe = shouldFallbackToUniversalMe(
+    hasTenantSlug,
+    hasTenantSlug ? tenantAccessContext : undefined
+  );
+  const me = useMe({ enabled: needsUniversalMe });
+  const accountTenants = useAccountTenants({ enabled: !hasTenantSlug });
   const { outcome: routeOutcome, portal, offices } = useHttpRouteOutcome(target);
 
-  const meData = me.data?.user;
-  const tenantsData = accountTenants.data;
+  const session = resolveHttpShellSession({
+    hasTenantSlug,
+    tenantAccessContext: hasTenantSlug ? tenantAccessContext : undefined,
+    me,
+    accountTenants: hasTenantSlug ? undefined : accountTenants,
+  });
+
+  const sessionIdentity = session.kind === "ready" ? session.identity : null;
+  const sessionTenants = session.kind === "ready" ? session.accountTenants : null;
   const portalData = portal.data;
   const officesData = offices.data;
 
   const store = useMemo(() => {
-    if (!meData || !tenantsData) return getEmptyShellStore();
+    if (!sessionIdentity || !sessionTenants) return getEmptyShellStore();
     return new DataStore(
       memoryRepo,
       buildHttpShellData({
-        me: meData,
-        accountTenants: tenantsData,
+        me: sessionIdentity,
+        accountTenants: sessionTenants,
         portal: portalData,
         offices: officesData,
       })
     );
-  }, [meData, tenantsData, portalData, officesData]);
+  }, [sessionIdentity, sessionTenants, portalData, officesData]);
 
   const identity = useMemo<ShellIdentity | null>(
-    () => (meData ? { name: meData.name, email: meData.email } : null),
-    [meData]
+    () => (sessionIdentity ? { name: sessionIdentity.name, email: sessionIdentity.email } : null),
+    [sessionIdentity]
   );
 
-  const sessionError = me.error ?? accountTenants.error;
-
   let state: ShellState;
-  if (sessionError) {
-    if (sessionError instanceof ApiError && sessionError.status === 401) {
-      // apiFetch already redirects to sign-in on 401.
-      state = { status: "loading" };
-    } else {
-      state = {
-        status: "error",
-        error: sessionError,
-        retry: () => {
+  if (session.kind === "not-found") {
+    state = { status: "ready", resolution: { found: false, missing: "tenant" } };
+  } else if (session.kind === "error") {
+    state = {
+      status: "error",
+      error: session.error,
+      retry: () => {
+        if (session.source === "tenant") {
+          void tenantAccessContext.refetch();
+        } else {
           void me.refetch();
-          void accountTenants.refetch();
-        },
-      };
-    }
-  } else if (!meData || !tenantsData || routeOutcome.kind === "loading") {
-    state = { status: "loading" };
-  } else if (routeOutcome.kind === "unauthenticated") {
+          if (!hasTenantSlug) void accountTenants.refetch();
+        }
+      },
+    };
+  } else if (session.kind === "unauthenticated" || routeOutcome.kind === "unauthenticated") {
     // apiFetch already redirects to sign-in on 401.
+    state = { status: "loading" };
+  } else if (session.kind === "loading" || routeOutcome.kind === "loading") {
     state = { status: "loading" };
   } else if (routeOutcome.kind === "error") {
     state = {

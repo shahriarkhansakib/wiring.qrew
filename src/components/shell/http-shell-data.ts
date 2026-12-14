@@ -1,6 +1,8 @@
 import type {
   AuthenticatedUserDto,
   OfficeDto,
+  SessionResponseDto,
+  TenantAccessContextDto,
   TenantPortalSummaryDto,
   TenantWithRoleDto,
 } from "@/contracts";
@@ -18,7 +20,7 @@ import type { Office, PlatformStateData, Tenant } from "@/lib/types";
  * sidebar and pickers keep one code path for both modes.
  */
 export interface HttpShellInput {
-  me: AuthenticatedUserDto;
+  me: Pick<AuthenticatedUserDto, "id" | "name" | "email">;
   accountTenants: readonly TenantWithRoleDto[];
   portal?: TenantPortalSummaryDto | null;
   offices?: readonly OfficeDto[];
@@ -127,6 +129,99 @@ export type HttpRouteOutcome =
 
 function isStatus(error: unknown, status: number): boolean {
   return error instanceof ApiError && error.status === status;
+}
+
+export type HttpShellIdentity = Pick<AuthenticatedUserDto, "id" | "name" | "email">;
+
+export type HttpShellSessionOutcome =
+  | { kind: "loading" }
+  | { kind: "unauthenticated" }
+  | { kind: "not-found" }
+  | { kind: "error"; error: unknown; source: "tenant" | "universal" }
+  | {
+      kind: "ready";
+      identity: HttpShellIdentity;
+      accountTenants: readonly TenantWithRoleDto[];
+    };
+
+/**
+ * On tenant/office routes, `GET /t/{slug}/access-context` is tried first so tenant-local members
+ * (`qrew_member_session`) resolve without ever calling `/me` or `/tenants` (which return 401 for
+ * member sessions and would redirect to universal sign-in). Only fall back to `/me` when there is
+ * no tenant slug or when `/t/{slug}/access-context` returned 401 / no identity.
+ */
+export function shouldFallbackToUniversalMe(
+  hasTenantSlug: boolean,
+  tenantAccessContext?: HttpQueryState<TenantAccessContextDto>
+): boolean {
+  if (!hasTenantSlug) return true;
+  if (!tenantAccessContext || tenantAccessContext.isPending) return false;
+  if (tenantAccessContext.error) return isStatus(tenantAccessContext.error, 401);
+  return !tenantAccessContext.data?.member && !tenantAccessContext.data?.user;
+}
+
+export function resolveHttpShellSession(params: {
+  hasTenantSlug: boolean;
+  tenantAccessContext?: HttpQueryState<TenantAccessContextDto>;
+  me: HttpQueryState<SessionResponseDto>;
+  accountTenants?: HttpQueryState<readonly TenantWithRoleDto[]>;
+}): HttpShellSessionOutcome {
+  const { hasTenantSlug, tenantAccessContext, me, accountTenants } = params;
+
+  if (hasTenantSlug) {
+    if (!tenantAccessContext || tenantAccessContext.isPending) {
+      return { kind: "loading" };
+    }
+    if (!tenantAccessContext.error) {
+      const member = tenantAccessContext.data?.member;
+      if (member) {
+        return {
+          kind: "ready",
+          identity: { id: member.id, name: member.name, email: member.email },
+          accountTenants: [],
+        };
+      }
+      const ctxUser = tenantAccessContext.data?.user;
+      if (ctxUser) {
+        return {
+          kind: "ready",
+          identity: { id: ctxUser.id, name: ctxUser.name, email: ctxUser.email },
+          accountTenants: [],
+        };
+      }
+    } else if (isStatus(tenantAccessContext.error, 404)) {
+      return { kind: "not-found" };
+    } else if (!isStatus(tenantAccessContext.error, 401)) {
+      return { kind: "error", error: tenantAccessContext.error, source: "tenant" };
+    }
+  }
+
+  if (me.isPending) return { kind: "loading" };
+  if (me.error) {
+    if (isStatus(me.error, 401)) return { kind: "unauthenticated" };
+    return { kind: "error", error: me.error, source: "universal" };
+  }
+  if (!me.data?.user) return { kind: "loading" };
+
+  if (!hasTenantSlug) {
+    if (!accountTenants || accountTenants.isPending) return { kind: "loading" };
+    if (accountTenants.error) {
+      if (isStatus(accountTenants.error, 401)) return { kind: "unauthenticated" };
+      return { kind: "error", error: accountTenants.error, source: "universal" };
+    }
+    if (!accountTenants.data) return { kind: "loading" };
+    return {
+      kind: "ready",
+      identity: { id: me.data.user.id, name: me.data.user.name, email: me.data.user.email },
+      accountTenants: accountTenants.data,
+    };
+  }
+
+  return {
+    kind: "ready",
+    identity: { id: me.data.user.id, name: me.data.user.name, email: me.data.user.email },
+    accountTenants: [],
+  };
 }
 
 /**
