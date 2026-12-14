@@ -11900,9 +11900,9 @@
         "summary": "Get tenant-scoped session identity and context for a tenant or office route",
         "tags": [
           "auth",
-          "proposed"
+          "qrew1"
         ],
-        "x-qrew-source": "proposed",
+        "x-qrew-source": "qrew1",
         "x-qrew-permission": "authenticated tenant member session",
         "parameters": [
           {
@@ -11921,7 +11921,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TenantAccessContextDto"
+                  "$ref": "#/components/schemas/TenantPortalAccessContextDto"
                 }
               }
             }
@@ -12046,9 +12046,9 @@
         "summary": "Sign in as a tenant staff member",
         "tags": [
           "auth",
-          "proposed"
+          "qrew1"
         ],
-        "x-qrew-source": "proposed",
+        "x-qrew-source": "qrew1",
         "x-qrew-permission": "public",
         "parameters": [
           {
@@ -12077,7 +12077,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TenantLoginResponseDto"
+                  "$ref": "#/components/schemas/TenantPortalAccessContextDto"
                 }
               }
             }
@@ -41837,88 +41837,6 @@
         ],
         "additionalProperties": false
       },
-      "TenantAccessContextDto": {
-        "type": "object",
-        "properties": {
-          "authenticated": {
-            "type": "boolean",
-            "const": true
-          },
-          "tenantSlug": {
-            "type": "string",
-            "minLength": 1
-          },
-          "defaultRedirectPath": {
-            "type": "string",
-            "minLength": 1
-          },
-          "member": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "minLength": 1
-              },
-              "email": {
-                "type": "string",
-                "format": "email",
-                "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
-              },
-              "name": {
-                "type": "string",
-                "minLength": 1
-              },
-              "roleName": {
-                "type": "string"
-              },
-              "roleKey": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "email",
-              "name"
-            ],
-            "additionalProperties": false
-          },
-          "user": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-              },
-              "email": {
-                "type": "string",
-                "format": "email",
-                "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
-              },
-              "name": {
-                "type": "string"
-              },
-              "emailVerified": {
-                "type": "boolean"
-              },
-              "mfaEnabled": {
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "id",
-              "email",
-              "name",
-              "emailVerified",
-              "mfaEnabled"
-            ],
-            "additionalProperties": false
-          },
-          "mfaRequired": {
-            "type": "boolean"
-          }
-        },
-        "additionalProperties": false
-      },
       "TenantAuditLogListResponse": {
         "type": "array",
         "items": {
@@ -42287,57 +42205,6 @@
         ],
         "additionalProperties": false
       },
-      "TenantLoginResponseDto": {
-        "type": "object",
-        "properties": {
-          "authenticated": {
-            "type": "boolean",
-            "const": true
-          },
-          "tenantSlug": {
-            "type": "string",
-            "minLength": 1
-          },
-          "member": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "minLength": 1
-              },
-              "email": {
-                "type": "string",
-                "format": "email",
-                "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
-              },
-              "name": {
-                "type": "string",
-                "minLength": 1
-              },
-              "roleName": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "email",
-              "name"
-            ],
-            "additionalProperties": false
-          },
-          "defaultRedirectPath": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "required": [
-          "authenticated",
-          "tenantSlug",
-          "member",
-          "defaultRedirectPath"
-        ],
-        "additionalProperties": false
-      },
       "TenantMemberForgotPasswordRequestInput": {
         "type": "object",
         "properties": {
@@ -42369,6 +42236,207 @@
           "token",
           "password"
         ]
+      },
+      "TenantPortalAccessContextDto": {
+        "type": "object",
+        "properties": {
+          "actorKind": {
+            "type": "string",
+            "enum": [
+              "universal_user",
+              "tenant_member"
+            ]
+          },
+          "canReturnToUniversalHub": {
+            "type": "boolean"
+          },
+          "tenant": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "name": {
+                "type": "string"
+              },
+              "slug": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "suspended"
+                ]
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "roleKey": {
+                "type": "string"
+              },
+              "membershipStatus": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "suspended",
+                  "revoked"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "slug",
+              "status",
+              "createdAt",
+              "roleKey",
+              "membershipStatus"
+            ],
+            "additionalProperties": false
+          },
+          "membership": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "userId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "email": {
+                "type": "string",
+                "format": "email",
+                "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+              },
+              "name": {
+                "type": "string"
+              },
+              "accountType": {
+                "type": "string",
+                "enum": [
+                  "universal",
+                  "tenant_local"
+                ]
+              },
+              "roleId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "roleKey": {
+                "type": "string"
+              },
+              "roleName": {
+                "type": "string"
+              },
+              "customRoles": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "scopeType": {
+                      "type": "string",
+                      "enum": [
+                        "tenant",
+                        "office"
+                      ]
+                    },
+                    "officeId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "key",
+                    "name",
+                    "scopeType",
+                    "officeId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "permissions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "userId",
+              "email",
+              "name",
+              "accountType",
+              "roleId",
+              "roleKey",
+              "roleName",
+              "customRoles",
+              "permissions"
+            ],
+            "additionalProperties": false
+          },
+          "entryScope": {
+            "type": "string",
+            "enum": [
+              "tenant",
+              "office"
+            ]
+          },
+          "defaultOfficeId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "defaultRedirectPath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "actorKind",
+          "canReturnToUniversalHub",
+          "tenant",
+          "membership",
+          "entryScope",
+          "defaultOfficeId",
+          "defaultRedirectPath"
+        ],
+        "additionalProperties": false
       },
       "TenantPortalSummaryDto": {
         "type": "object",

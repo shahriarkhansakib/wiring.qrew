@@ -8,8 +8,7 @@ import {
   DemoAuthPresetListResponseSchema,
   InvitationAcceptResponseDtoSchema,
   InvitationPreviewDtoSchema,
-  TenantAccessContextDtoSchema,
-  TenantLoginResponseDtoSchema,
+  TenantPortalAccessContextDtoSchema,
   type AccessContextDto,
   type AccessSnapshotDto,
   type BetterAuthChangePasswordRequest,
@@ -23,11 +22,10 @@ import {
   type InvitationPreviewDto,
   type ResendVerificationEmailRequest,
   type SignInRequest,
-  type TenantAccessContextDto,
   type TenantLoginRequest,
-  type TenantLoginResponseDto,
   type TenantMemberForgotPasswordRequest,
   type TenantMemberResetPasswordRequest,
+  type TenantPortalAccessContextDto,
 } from "@/contracts";
 import { apiFetch, authFetch } from "../client";
 
@@ -127,11 +125,11 @@ export const authApi = {
   },
 
   /** POST /api/v1/t/{tenantSlug}/auth/login — sign in as a tenant staff member. */
-  tenantSignIn(tenantSlug: string, body: TenantLoginRequest): Promise<TenantLoginResponseDto> {
+  tenantSignIn(tenantSlug: string, body: TenantLoginRequest): Promise<TenantPortalAccessContextDto> {
     return apiFetch(`/t/${encodeURIComponent(tenantSlug)}/auth/login`, {
       method: "POST",
       body,
-      schema: TenantLoginResponseDtoSchema,
+      schema: TenantPortalAccessContextDtoSchema,
     });
   },
 
@@ -155,9 +153,9 @@ export const authApi = {
   getTenantAccessContext(
     tenantSlug: string,
     signal?: AbortSignal
-  ): Promise<TenantAccessContextDto> {
+  ): Promise<TenantPortalAccessContextDto> {
     return apiFetch(`/t/${encodeURIComponent(tenantSlug)}/access-context`, {
-      schema: TenantAccessContextDtoSchema,
+      schema: TenantPortalAccessContextDtoSchema,
       signal,
       skipUnauthorizedRedirect: true,
     });

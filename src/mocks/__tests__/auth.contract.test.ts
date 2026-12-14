@@ -8,7 +8,7 @@ import {
   DemoAuthPresetListResponseSchema,
   InvitationAcceptResponseDtoSchema,
   InvitationPreviewDtoSchema,
-  TenantLoginResponseDtoSchema,
+  TenantPortalAccessContextDtoSchema,
 } from "@/contracts";
 import {
   MOCK_EXPIRED_INVITATION_TOKEN,
@@ -64,14 +64,14 @@ describe("Auth contracts (Better Auth, access-context, tenant auth, invitations)
       expect(accepted.accepted).toBe(true);
       expect(accepted.signInPath).toBe("/t/sst/sign-in");
 
-      const login = TenantLoginResponseDtoSchema.parse(
+      const login = TenantPortalAccessContextDtoSchema.parse(
         await api.auth.tenantSignIn("sst", {
           email: accepted.email,
           password: "StaffPassword#2026",
         }),
       );
-      expect(login.authenticated).toBe(true);
-      expect(login.member.name).toBe("Farhana Akter");
+      expect(login.actorKind).toBe("tenant_member");
+      expect(login.membership.name).toBe("Farhana Akter");
       expect(login.defaultRedirectPath).toContain("/office/sst/");
 
       const access = AccessSnapshotDtoSchema.parse(await api.auth.getTenantAccessSnapshot("sst"));
@@ -185,10 +185,12 @@ describe("Auth contracts (Better Auth, access-context, tenant auth, invitations)
     });
 
     it("loads GET /api/v1/t/:tenantSlug/access-context for a valid slug and returns 404 for unknown", async () => {
-      const ctx = await api.auth.getTenantAccessContext("sst");
-      expect(ctx.authenticated).toBe(true);
-      expect(ctx.tenantSlug).toBe("sst");
-      expect(ctx.member?.email).toBeTruthy();
+      const ctx = TenantPortalAccessContextDtoSchema.parse(
+        await api.auth.getTenantAccessContext("sst"),
+      );
+      expect(ctx.actorKind).toBe("tenant_member");
+      expect(ctx.tenant.slug).toBe("sst");
+      expect(ctx.membership.email).toBeTruthy();
 
       const missing = await api.auth
         .getTenantAccessContext("no-such-tenant")

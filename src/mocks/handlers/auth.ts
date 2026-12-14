@@ -15,8 +15,7 @@ import {
   type DemoAuthPresetListResponse,
   type InvitationAcceptResponseDto,
   type InvitationPreviewDto,
-  type TenantAccessContextDto,
-  type TenantLoginResponseDto,
+  type TenantPortalAccessContextDto,
 } from "@/contracts";
 import { routes } from "@/lib/routes";
 import { getMockDb, notifyMockDbChanged } from "../db";
@@ -34,6 +33,47 @@ import {
   resolveDefaultRedirectPath,
   UNVERIFIED_DEMO_EMAIL,
 } from "./auth-helpers";
+
+const MOCK_PORTAL_ROLE_ID = "01900000-0000-7000-8000-000000000101";
+
+function buildTenantPortalAccessContext(params: {
+  tenant: { id: string; name: string; slug: string; status: string; createdAt?: string };
+  user: { id: string; email: string; name: string };
+  defaultOfficeId: string | null;
+  defaultRedirectPath: string;
+  actorKind: TenantPortalAccessContextDto["actorKind"];
+}): TenantPortalAccessContextDto {
+  const { tenant, user, defaultOfficeId, defaultRedirectPath, actorKind } = params;
+  const isUniversal = actorKind === "universal_user";
+  return {
+    actorKind,
+    canReturnToUniversalHub: isUniversal,
+    tenant: {
+      id: tenant.id,
+      name: tenant.name,
+      slug: tenant.slug,
+      status: tenant.status.toLowerCase() === "suspended" ? "suspended" : "active",
+      createdAt: tenant.createdAt || new Date().toISOString(),
+      roleKey: "office_staff",
+      membershipStatus: "active",
+    },
+    membership: {
+      id: user.id,
+      userId: isUniversal ? user.id : null,
+      email: user.email,
+      name: user.name,
+      accountType: isUniversal ? "universal" : "tenant_local",
+      roleId: MOCK_PORTAL_ROLE_ID,
+      roleKey: "office_staff",
+      roleName: "Office Staff",
+      customRoles: [],
+      permissions: [],
+    },
+    entryScope: defaultOfficeId ? "office" : "tenant",
+    defaultOfficeId,
+    defaultRedirectPath,
+  };
+}
 
 export {
   getAcceptedInvitesMap,
@@ -223,22 +263,20 @@ export const authHandlers = [
     notifyMockDbChanged();
 
     const offices = db.data.offices.filter((office) => office.tenantId === tenant.id);
-    const defaultOffice = offices[0];
+    const defaultOffice = offices[0] ?? null;
     const defaultRedirectPath = defaultOffice
       ? routes.office(tenant.slug, defaultOffice.slug, "overview")
       : routes.tenant(tenant.slug, "overview");
 
-    const response: TenantLoginResponseDto = {
-      authenticated: true,
-      tenantSlug: tenant.slug,
-      member: {
-        id: signedIn.id,
-        email: signedIn.email,
-        name: signedIn.name,
-      },
-      defaultRedirectPath,
-    };
-    return HttpResponse.json(response);
+    return HttpResponse.json(
+      buildTenantPortalAccessContext({
+        tenant,
+        user: signedIn,
+        defaultOfficeId: defaultOffice?.id ?? null,
+        defaultRedirectPath,
+        actorKind: "tenant_member",
+      }),
+    );
   }),
 
   http.post("*/api/v1/t/:tenantSlug/auth/logout", ({ params }) => {
@@ -269,20 +307,19 @@ export const authHandlers = [
     }
     const current = db.getCurrentUser();
     const offices = db.data.offices.filter((office) => office.tenantId === tenant.id);
-    const defaultOffice = offices[0];
-    const response: TenantAccessContextDto = {
-      authenticated: true,
-      tenantSlug: tenant.slug,
-      defaultRedirectPath: defaultOffice
-        ? routes.office(tenant.slug, defaultOffice.slug, "overview")
-        : routes.tenant(tenant.slug, "overview"),
-      member: {
-        id: current.id,
-        email: current.email,
-        name: current.name,
-      },
-    };
-    return HttpResponse.json(response);
+    const defaultOffice = offices[0] ?? null;
+    const defaultRedirectPath = defaultOffice
+      ? routes.office(tenant.slug, defaultOffice.slug, "overview")
+      : routes.tenant(tenant.slug, "overview");
+    return HttpResponse.json(
+      buildTenantPortalAccessContext({
+        tenant,
+        user: current,
+        defaultOfficeId: defaultOffice?.id ?? null,
+        defaultRedirectPath,
+        actorKind: "tenant_member",
+      }),
+    );
   }),
 
   http.get("*/api/v1/t/:tenantSlug/invitations/preview", ({ params, request }) => {

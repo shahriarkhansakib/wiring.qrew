@@ -1,6 +1,6 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/tenancy.ts
-// Commit: 697a1f991c8cc03e7b334bba5240e4ade7bb296f
+// Commit: 9291d7a030e844e6d5a9195fce8e9449878f1949
 // Subset: only the exports listed below, each copied verbatim. The one change from the
 // source: relative imports drop the `.js` suffix (`./common.js` -> `./common`).
 //   - SlugSchema
@@ -29,6 +29,7 @@
 //   - UpdateOfficeAssignmentRequestSchema / UpdateOfficeAssignmentRequest
 //   - TenantMemberForgotPasswordRequestSchema / TenantMemberForgotPasswordRequest
 //   - TenantMemberResetPasswordRequestSchema / TenantMemberResetPasswordRequest
+//   - TenantPortalAccessContextDtoSchema / TenantPortalAccessContextDto
 import { z } from 'zod';
 import { UuidV7Schema } from './common';
 
@@ -282,3 +283,26 @@ export const TenantMemberResetPasswordRequestSchema = z.object({
 export type TenantMemberResetPasswordRequest = z.infer<
   typeof TenantMemberResetPasswordRequestSchema
 >;
+
+export const TenantPortalAccessContextDtoSchema = z.object({
+  actorKind: z.enum(['universal_user', 'tenant_member']),
+  canReturnToUniversalHub: z.boolean(),
+  tenant: TenantWithRoleDtoSchema,
+  membership: z.object({
+    id: UuidV7Schema,
+    userId: UuidV7Schema.nullable(),
+    email: z.string().email(),
+    name: z.string(),
+    accountType: TenantAccountTypeSchema,
+    roleId: UuidV7Schema,
+    roleKey: z.string(),
+    roleName: z.string(),
+    customRoles: z.array(AttachedRoleDtoSchema).default([]),
+    permissions: z.array(z.string()),
+  }),
+  entryScope: z.enum(['tenant', 'office']),
+  defaultOfficeId: UuidV7Schema.nullable(),
+  defaultRedirectPath: z.string(),
+});
+
+export type TenantPortalAccessContextDto = z.infer<typeof TenantPortalAccessContextDtoSchema>;

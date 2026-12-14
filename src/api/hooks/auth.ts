@@ -46,6 +46,7 @@ export function useSignIn() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.account.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.platform.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.auth.all });
     },
   });
 }
@@ -119,6 +120,19 @@ export function useTenantAccessContext(
   });
 }
 
+/** Flattened authorization grants and entitlements for a tenant staff member (`GET /api/v1/t/{tenantSlug}/me/access`). */
+export function useTenantAccessSnapshot(
+  tenantSlug: string,
+  options?: { enabled?: boolean }
+) {
+  const trimmed = tenantSlug.trim();
+  return useQuery({
+    queryKey: queryKeys.auth.tenantAccess(trimmed),
+    queryFn: ({ signal }) => api.auth.getTenantAccessSnapshot(trimmed, signal),
+    enabled: trimmed.length > 0 && (options?.enabled ?? true),
+  });
+}
+
 /** Signs in a tenant staff member via `POST /api/v1/t/{tenantSlug}/auth/login`. */
 export function useTenantSignIn(tenantSlug: string) {
   const queryClient = useQueryClient();
@@ -126,6 +140,7 @@ export function useTenantSignIn(tenantSlug: string) {
     mutationFn: (body: TenantLoginRequest) => api.auth.tenantSignIn(tenantSlug, body),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.account.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.auth.tenantAccessContext(tenantSlug) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.auth.tenantAccess(tenantSlug) });
     },
   });
