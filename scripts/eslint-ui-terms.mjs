@@ -1,7 +1,11 @@
 /**
- * ESLint rule `qrew-terms/no-legacy-terms`: fails when new hard-coded `"shop"` or `"store"`
- * UI copy appears in `src/features/` or `src/components/`. Product/commerce phrases on the
- * allowlist (such as `"storefront"` or `"store pickup"`) and technical keys/paths are exempt.
+ * ESLint rules for UI vocabulary in `src/features/` and `src/components/`:
+ * - `qrew-terms/no-legacy-terms`: fails on new hard-coded `"shop"` or `"store"` UI copy.
+ *   Product/commerce phrases on the allowlist (such as `"storefront"` or `"store pickup"`) and
+ *   technical keys/paths are exempt.
+ * - `qrew-terms/no-hardcoded-domain-terms`: fails on hard-coded `tenant(s)`, `office(s)` and
+ *   `member(s)` UI copy. Use `useTerms()` / `terms` from `@/lib/terms` so the words can be renamed
+ *   (#194). Phrases that are not our terms (such as `"Microsoft Office"`) are allowlisted.
  */
 
 export const LEGACY_TERM_ALLOWLIST = [
@@ -27,6 +31,26 @@ const ALLOWLIST_PATTERN = new RegExp(
 );
 
 const LEGACY_WORD_PATTERN = /\b(?:shops?|stores?)\b/gi;
+
+/** Phrases where tenant/office/member is not our domain term. */
+export const DOMAIN_TERM_ALLOWLIST = [
+  "microsoft office",
+  "office 365",
+  "office365",
+  "microsoft 365",
+  "ms office",
+  "office hours",
+  "office suite",
+];
+
+const DOMAIN_ALLOWLIST_PATTERN = new RegExp(
+  DOMAIN_TERM_ALLOWLIST.map((phrase) =>
+    phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+"),
+  ).join("|"),
+  "gi",
+);
+
+const DOMAIN_WORD_PATTERN = /\b(?:tenants?|offices?|members?)\b/gi;
 
 const TECHNICAL_JSX_ATTRS = new Set([
   "className",
@@ -67,6 +91,24 @@ export function findLegacyTerms(text) {
   return Array.from(stripped.matchAll(LEGACY_WORD_PATTERN), (m) => m[0]);
 }
 
+/**
+ * Returns all whole-word `tenant(s)` / `office(s)` / `member(s)` (any case) left in `text` after
+ * allowlist stripping. Technical tokens are skipped: URLs, paths, `--css-vars`, dotted or
+ * kebab/snake keys without whitespace, and a lone lowercase word (a type or key, not a label).
+ */
+export function findDomainTerms(text) {
+  if (typeof text !== "string" || text.trim().length === 0) return [];
+  const trimmed = text.trim();
+  if (
+    /^(?:\.{0,2}\/|@\/|https?:\/\/|--)/.test(trimmed) ||
+    (!/\s/.test(text) && (/[-_./:]/.test(trimmed) || /^[a-z]+$/.test(trimmed)))
+  ) {
+    return [];
+  }
+  const stripped = text.replace(DOMAIN_ALLOWLIST_PATTERN, (m) => " ".repeat(m.length));
+  return Array.from(stripped.matchAll(DOMAIN_WORD_PATTERN), (m) => m[0]);
+}
+
 function isTechnicalContext(node) {
   let curr = node;
   while (curr && curr.parent) {
@@ -97,6 +139,9 @@ function isTechnicalContext(node) {
       return true;
     }
     if (parent.type === "Property" && parent.key === curr && !parent.computed) {
+      return true;
+    }
+    if (parent.type === "MemberExpression" && parent.property === curr) {
       return true;
     }
     if (parent.type === "JSXAttribute") {
@@ -155,6 +200,44 @@ export const rule = {
   },
 };
 
-export const plugin = { rules: { "no-legacy-terms": rule } };
+export const domainTermsRule = {
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: {
+      hardcodedDomainTerm:
+        'Avoid hard-coded UI term "{{term}}". Use `useTerms()` (or `terms` in non-React modules) from `@/lib/terms` for tenant, office and member words.',
+    },
+  },
+  create(context) {
+    function inspect(node, text) {
+      if (isTechnicalContext(node)) return;
+      const matches = findDomainTerms(text);
+      if (matches.length === 0) return;
+      context.report({
+        node,
+        messageId: "hardcodedDomainTerm",
+        data: { term: matches[0] },
+      });
+    }
+
+    return {
+      JSXText(node) {
+        inspect(node, node.value);
+      },
+      Literal(node) {
+        if (typeof node.value !== "string") return;
+        inspect(node, node.value);
+      },
+      TemplateElement(node) {
+        inspect(node, node.value.cooked ?? node.value.raw);
+      },
+    };
+  },
+};
+
+export const plugin = {
+  rules: { "no-legacy-terms": rule, "no-hardcoded-domain-terms": domainTermsRule },
+};
 
 export default plugin;

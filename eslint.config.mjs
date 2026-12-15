@@ -67,6 +67,7 @@ const FETCH_MESSAGE =
 const UNDISABLEABLE_EVERYWHERE = [
   "qrew/import-boundaries",
   "qrew-terms/no-legacy-terms",
+  "qrew-terms/no-hardcoded-domain-terms",
   "no-restricted-globals",
   "no-restricted-properties",
   "@eslint-community/eslint-comments/*",
@@ -147,6 +148,20 @@ const eslintConfig = defineConfig([
     plugins: { "qrew-terms": qrewTerms },
     rules: {
       "qrew-terms/no-legacy-terms": "error",
+    },
+  },
+  {
+    // Tenant/office/member words come from `@/lib/terms`; the component gallery's sample data is exempt.
+    files: ["src/features/**/*.{ts,tsx}", "src/components/**/*.{ts,tsx}"],
+    ignores: [
+      "src/features/ui-components/**",
+      "src/**/__tests__/**",
+      "src/**/*.test.{ts,tsx}",
+      "src/**/*.spec.{ts,tsx}",
+    ],
+    plugins: { "qrew-terms": qrewTerms },
+    rules: {
+      "qrew-terms/no-hardcoded-domain-terms": "error",
     },
   },
   {
