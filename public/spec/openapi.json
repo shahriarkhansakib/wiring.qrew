@@ -17254,9 +17254,9 @@
             }
           },
           "409": {
-            "description": "Conflict (RECORD_ARCHIVED)",
+            "description": "Conflict (IMAGE_LIMIT_REACHED)",
             "x-qrew-error-codes": [
-              "RECORD_ARCHIVED"
+              "IMAGE_LIMIT_REACHED"
             ],
             "content": {
               "application/json": {

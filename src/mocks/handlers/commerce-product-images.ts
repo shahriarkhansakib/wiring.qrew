@@ -272,6 +272,9 @@ function findObject(request: Request) {
   const key = decodeURIComponent(new URL(request.url).pathname.slice(`/${MOCK_STORAGE_SEGMENT}/`.length));
   const [, tenantId, , officeId] = key.split("/");
   if (!tenantId || !officeId) return null;
+  // Never create commerce state for ids that are not an office of that tenant.
+  const known = getMockDb().getOfficesByTenant(tenantId).some((office) => office.id === officeId);
+  if (!known) return null;
   const state = getCommerceOfficeState(getMockDb(), tenantId, officeId);
   const object = state.imageObjects.get(key);
   return object ? { object } : null;

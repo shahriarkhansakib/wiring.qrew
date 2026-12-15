@@ -29,6 +29,10 @@ function rememberUnavailable(qc: QueryClient, tenantId: string, officeId: string
   }
 }
 
+function clearUnavailable(qc: QueryClient, tenantId: string, officeId: string) {
+  qc.setQueryData(queryKeys.commerce.imagesUnavailable(tenantId, officeId), false);
+}
+
 function setImages(
   qc: QueryClient,
   tenantId: string,
@@ -36,6 +40,8 @@ function setImages(
   productId: string,
   next: (images: ProductImageDto[]) => ProductImageDto[]
 ) {
+  // An image call worked, so storage is configured after all.
+  clearUnavailable(qc, tenantId, officeId);
   qc.setQueryData<ProductDetailDto>(
     queryKeys.commerce.productDetail(tenantId, officeId, productId),
     (product) => (product ? { ...product, images: next(product.images) } : product)

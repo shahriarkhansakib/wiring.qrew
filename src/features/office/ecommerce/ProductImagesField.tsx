@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   useCommerceImagesUnavailable,
   useDeleteCommerceProductImage,
@@ -78,7 +78,12 @@ export function ProductImagesField({
     { value: "", label: "Whole product" },
     ...variants.map((variant) => ({ value: variant.id, label: variantLabel(variant) })),
   ];
-  const busy = reorder.isPending || update.isPending || remove.isPending;
+  // Alt text saves on blur, so a click on Move or Remove must not be disabled by that save.
+  const busy = reorder.isPending || remove.isPending;
+  const fieldsBusy = busy || update.isPending;
+  const [altResets, setAltResets] = useState(0);
+  const chain = useRef<Promise<void>>(Promise.resolve());
+  const waiting = useRef(0);
 
   function patchItem(key: string, change: Partial<UploadItem>) {
     setQueue((items) => items.map((item) => (item.key === key ? { ...item, ...change } : item)));
@@ -103,8 +108,7 @@ export function ProductImagesField({
 
   async function startUploads(files: readonly File[]) {
     if (!editable || files.length === 0) return;
-    const pending = queue.filter((item) => item.status !== "failed").length;
-    const plan = planUploads(files, images.length + pending);
+    const plan = planUploads(files, images.length + waiting.current);
     setNotices(plan.rejected);
     setActionError(null);
     const items = plan.accepted.map((file) => ({
@@ -114,9 +118,15 @@ export function ProductImagesField({
     }));
     if (items.length === 0) return;
     setQueue((existing) => [...existing, ...items]);
-    for (const item of items) {
-      await runUpload(item);
-    }
+    waiting.current += items.length;
+    // One upload at a time, also across batches.
+    chain.current = chain.current.then(async () => {
+      for (const item of items) {
+        await runUpload(item);
+        waiting.current -= 1;
+      }
+    });
+    await chain.current;
   }
 
   async function saveOrder(ids: string[]) {
@@ -145,6 +155,7 @@ export function ProductImagesField({
     try {
       await update.mutateAsync({ productId: product.id, imageId: image.id, body });
     } catch (error) {
+      setAltResets((count) => count + 1);
       setActionError(imageErrorMessage(error, "Could not update the image."));
     }
   }
@@ -214,8 +225,8 @@ export function ProductImagesField({
         </label>
       ) : null}
 
-      {notices.map((notice) => (
-        <Alert key={notice} variant="warning" title={notice} />
+      {notices.map((notice, index) => (
+        <Alert key={`${index}-${notice}`} variant="warning" title={notice} />
       ))}
       {actionError ? <Alert variant="danger" title={actionError} /> : null}
 
@@ -269,17 +280,17 @@ export function ProductImagesField({
               draggable={editable && !busy}
               onDragStart={() => setDragIndex(index)}
               onDragEnd={() => setDragIndex(null)}
-              onDragOver={(event) => {
-                if (dragIndex !== null) event.preventDefault();
-              }}
+              onDragOver={(event) => event.preventDefault()}
               onDrop={(event) => {
-                if (dragIndex === null) return;
+                // A file dropped on a tile must not make the browser open it.
                 event.preventDefault();
+                if (dragIndex === null) return;
                 moveImage(dragIndex, index);
                 setDragIndex(null);
               }}
             >
               <div className={styles.frame}>
+                {/* Storage URLs are external and unknown to next/image. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   className={styles.image}
@@ -294,12 +305,13 @@ export function ProductImagesField({
               {editable ? (
                 <>
                   <Input
+                    key={`${image.alt ?? ""}-${altResets}`}
                     size="sm"
                     aria-label={`Alt text for image ${index + 1}`}
                     placeholder="Alt text"
                     maxLength={200}
                     defaultValue={image.alt ?? ""}
-                    disabled={busy}
+                    disabled={fieldsBusy}
                     onBlur={(event) => {
                       const next = event.target.value.trim();
                       if (next !== (image.alt ?? "")) {
@@ -312,7 +324,7 @@ export function ProductImagesField({
                     aria-label={`Variant for image ${index + 1}`}
                     value={image.variantId ?? ""}
                     options={variantOptions}
-                    disabled={busy}
+                    disabled={fieldsBusy}
                     onChange={(event) =>
                       void changeImage(image, { variantId: event.target.value || null })
                     }

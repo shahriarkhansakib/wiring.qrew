@@ -176,7 +176,12 @@ export const COMMERCE_PRODUCTS_ENDPOINTS: readonly EndpointDefinition[] = [
     params: ProductParamsSchema,
     body: CreateImageUploadRequestSchema,
     response: { status: 200, schema: ImageUploadDtoSchema },
-    errors: [...COMMON_ERRORS, ...IMAGE_ERRORS, err(404, ["VARIANT_NOT_FOUND"])],
+    errors: [
+      ...COMMON_ERRORS,
+      ...IMAGE_ERRORS,
+      err(404, ["VARIANT_NOT_FOUND"]),
+      err(409, ["IMAGE_LIMIT_REACHED"]),
+    ],
   },
   {
     method: "post",
