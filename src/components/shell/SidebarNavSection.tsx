@@ -6,6 +6,7 @@ import { QrewIcon, Tooltip } from "@/components/ui";
 import type { AccessCheckReason } from "@/lib/access";
 import type { SidebarConfig, SidebarFooterAction, SidebarNavItem } from "@/lib/workspace-config";
 import styles from "./Sidebar.module.css";
+import { terms } from "@/lib/terms";
 
 type TooltipHandler = (
   e: React.MouseEvent<HTMLElement> | React.FocusEvent<HTMLElement>,
@@ -22,7 +23,7 @@ export interface AuthorizedSidebarFooterAction extends SidebarFooterAction {
 
 function getDisabledTooltip(reason: Exclude<AccessCheckReason, "loading" | "no-grant">): string {
   return reason === "not-entitled"
-    ? "Not enabled for this office"
+    ? `Not enabled for this ${terms.office}`
     : "Session expired — refresh to restore access";
 }
 

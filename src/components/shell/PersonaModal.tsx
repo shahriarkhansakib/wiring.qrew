@@ -39,7 +39,7 @@ export const DEMO_PERSONAS: DemoPersona[] = [
     roleLabel: "Platform Owner",
     badgeVariant: "accent",
     avatarVariant: "platform",
-    description: "Global infrastructure, tenants CRUD, platform audit visibility.",
+    description: `Global infrastructure, ${terms.tenants} CRUD, platform audit visibility.`,
     buttonLabel: "Enter as Platform Owner",
     href: routes.platform("overview"),
   },
