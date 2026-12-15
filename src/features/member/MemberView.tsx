@@ -25,7 +25,7 @@ import { MemberSidebarSections } from "./components/MemberSidebarSections";
 import { extractMemberActionError, getNextTaskStatus } from "./lib/member-helpers";
 import styles from "./Member.module.css";
 import { CreateMemberTaskModal } from "./MemberModals";
-import { useTerms } from "@/lib/terms";
+import { useTerms, withArticle } from "@/lib/terms";
 
 function MemberWorkspaceSkeleton() {
   const terms = useTerms();
@@ -137,7 +137,7 @@ export function MemberView({ userId }: { userId: string }) {
         <EmptyState
           icon="users"
           title={`No ${terms.office} assignment`}
-          description={`${workspace.member.name} is not assigned to an ${terms.office}, so there is no schedule or task list.`}
+          description={`${workspace.member.name} is not assigned to ${withArticle(terms.office)}, so there is no schedule or task list.`}
         />
       </Stack>
     );

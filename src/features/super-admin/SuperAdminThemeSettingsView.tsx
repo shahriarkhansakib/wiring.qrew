@@ -17,7 +17,7 @@ import styles from "./SuperAdminThemeSettingsView.module.css";
 import { ThemeFeatureAccessSection } from "./ThemeFeatureAccessSection";
 import { ThemePackageControls } from "./ThemePackageControls";
 import { ThemePresetBundleSection } from "./ThemePresetBundleSection";
-import { useTerms } from "@/lib/terms";
+import { useTerms, withArticle } from "@/lib/terms";
 
 export function SuperAdminThemeSettingsView() {
   const terms = useTerms();
@@ -104,7 +104,7 @@ export function SuperAdminThemeSettingsView() {
         <EmptyState
           icon={<QrewIcon name="palette" />}
           title={`No customer ${terms.tenants} found`}
-          description={`Create a ${terms.tenant} first to configure its deliverable theme package.`}
+          description={`Create ${withArticle(terms.tenant)} first to configure its deliverable theme package.`}
         />
       ) : packageQuery.isPending ? (
         <Stack gap="4">

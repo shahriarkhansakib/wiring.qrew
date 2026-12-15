@@ -5,7 +5,7 @@ import { useCreateAccountTenant } from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, Input, Modal, QrewIcon, Stack } from "@/components/ui";
 import { slugify } from "@/lib/slugs";
-import { useTerms } from "@/lib/terms";
+import { useTerms, withArticle } from "@/lib/terms";
 import { extractAccountApiErrors } from "./account-helpers";
 import styles from "./AccountHub.module.css";
 
@@ -81,7 +81,7 @@ function TenantCreateFormFields({
     <form id={formId} onSubmit={form.handleSubmit} noValidate>
       <Stack gap="3">
         <p className={styles.helperCopy}>
-          Creating a {t.tenant} sets up an isolated workspace at{" "}
+          Creating {withArticle(t.tenant)} sets up an isolated workspace at{" "}
           <code className={styles.inlineCode}>/t/&lt;slug&gt;</code> with you as the
           platform-level Qrew Account holder and automatic first {t.Tenant} Admin.
         </p>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useShellLayout } from "@/components/providers/ShellLayoutProvider";
 import { Alert, Button, Card, CardContent, QrewIcon, Stack } from "@/components/ui";
 import { routes } from "@/lib/routes";
-import { useTerms } from "@/lib/terms";
+import { useTerms, withArticle } from "@/lib/terms";
 import styles from "./Auth.module.css";
 import { AuthNavbar } from "./AuthNavbar";
 
@@ -34,7 +34,7 @@ export function SignUpView() {
                 <h1 className={styles.title}>Qrew accounts are provisioned by invitation</h1>
                 <p className={styles.subtitle}>
                   Self-service registration is not enabled. {t.Tenant} owner accounts are
-                  provisioned during onboarding, and staff {t.members} join via a {t.tenant} invitation
+                  provisioned during onboarding, and staff {t.members} join via {withArticle(t.tenant)} invitation
                   link.
                 </p>
               </Stack>

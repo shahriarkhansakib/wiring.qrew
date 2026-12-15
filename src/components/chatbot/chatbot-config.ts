@@ -1,6 +1,6 @@
 import type { ParsedAppRoute } from "@/lib/routes";
 import { SEED_IDS } from "@/lib/seed-ids";
-import { terms } from "@/lib/terms";
+import { terms, withArticle } from "@/lib/terms";
 
 const BUSINESSES_QUESTION = `Which ${terms.tenants} can use Qrew?`;
 
@@ -144,7 +144,7 @@ const EXACT_RESPONSES: Record<string, string> = {
   "How do I manage platform users?":
     "Use the Platform Access area to review platform users and role assignments. Changes should remain within authorized platform administration.",
   "How can I check tenant information?":
-    `Open a ${terms.tenant} from the ${terms.Tenants} directory to review its profile, ${terms.offices}, ${terms.members}, and operational status.`,
+    `Open ${withArticle(terms.tenant)} from the ${terms.Tenants} directory to review its profile, ${terms.offices}, ${terms.members}, and operational status.`,
   "How do I manage platform access?":
     "Use Platform Access and the permission catalog to review authorized roles and governance assignments.",
   "Explain tenant provisioning":
