@@ -267,6 +267,8 @@ export const commerceOrderHandlers = [
       totalMinor,
       currency: DEFAULT_ORDER_CURRENCY,
       createdBy: null,
+      source: "admin",
+      storefrontChannelId: null,
       createdAt: now,
       updatedAt: now,
       cancelledAt: null,

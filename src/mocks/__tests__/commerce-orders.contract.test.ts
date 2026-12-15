@@ -89,6 +89,8 @@ describe("Commerce Orders MSW contract", () => {
       );
 
       expect(created.status).toBe("pending");
+      expect(created.source).toBe("admin");
+      expect(created.storefrontChannelId).toBeNull();
       expect(created.subtotalMinor).toBe(1500 * 2 + 1800);
       expect(created.totalMinor).toBe(4800 - 300 + 120);
       expect(created.items).toHaveLength(2);
@@ -143,6 +145,23 @@ describe("Commerce Orders MSW contract", () => {
         await api.commerce.getOrder(tenantId, officeId, created.id)
       );
       expect(fetched.status).toBe("delivered");
+      expect(fetched.source).toBe("admin");
+      expect(fetched.storefrontChannelId).toBeNull();
+
+      // Seeded orders include both admin and web (with storefrontChannelId) sources
+      const allOrders = OrderListDtoSchema.parse(await api.commerce.listOrders(tenantId, officeId));
+      const webOrders = allOrders.items.filter((o) => o.source === "web");
+      const adminOrders = allOrders.items.filter((o) => o.source === "admin");
+      expect(webOrders.length).toBeGreaterThan(0);
+      expect(webOrders.every((o) => o.storefrontChannelId !== null)).toBe(true);
+      expect(adminOrders.length).toBeGreaterThan(0);
+      expect(adminOrders.every((o) => o.storefrontChannelId === null)).toBe(true);
+
+      const webDetail = OrderDetailDtoSchema.parse(
+        await api.commerce.getOrder(tenantId, officeId, webOrders[0]!.id)
+      );
+      expect(webDetail.source).toBe("web");
+      expect(webDetail.storefrontChannelId).toBe(webOrders[0]!.storefrontChannelId);
 
       const customerAfter = CustomerDetailDtoSchema.parse(
         await api.commerce.getCustomer(tenantId, officeId, customer.id)

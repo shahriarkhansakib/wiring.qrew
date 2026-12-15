@@ -21,6 +21,7 @@ import { OfficeQueryErrorAlert } from "../office-ui-helpers";
 import {
   buildDateRangeBounds,
   formatOrderNumber,
+  getOrderSourceBadge,
   ORDER_STATUS_BADGE_VARIANT,
   ORDER_STATUS_LABELS,
   ORDER_STATUS_LIST,
@@ -97,11 +98,17 @@ export function EcommerceOrdersView({
     {
       key: "number",
       header: "Order",
-      render: (order) => (
-        <Button variant="ghost" size="sm" onClick={() => setDetailOrderId(order.id)}>
-          <span className={styles.mono}>{formatOrderNumber(order.number)}</span>
-        </Button>
-      ),
+      render: (order) => {
+        const sourceBadge = getOrderSourceBadge(order);
+        return (
+          <Stack direction="horizontal" gap="2" align="center" wrap>
+            <Button variant="ghost" size="sm" onClick={() => setDetailOrderId(order.id)}>
+              <span className={styles.mono}>{formatOrderNumber(order.number)}</span>
+            </Button>
+            {sourceBadge ? <Badge variant={sourceBadge.variant}>{sourceBadge.label}</Badge> : null}
+          </Stack>
+        );
+      },
     },
     {
       key: "customer",
