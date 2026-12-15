@@ -166,6 +166,7 @@ describe("qrew-terms/no-hardcoded-domain-terms eslint rule", () => {
       expect(findDomainTerms("officer, membership, tenancy and microsoft office")).toEqual([]);
       expect(findDomainTerms("")).toEqual([]);
       expect(findDomainTerms("tenant")).toEqual([]);
+      expect(findDomainTerms("OFFICE")).toEqual([]);
       expect(findDomainTerms("Tenant")).toEqual(["Tenant"]);
       expect(findDomainTerms("office-config")).toEqual([]);
     });

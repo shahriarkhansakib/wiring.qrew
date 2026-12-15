@@ -93,21 +93,38 @@ export function findLegacyTerms(text) {
 }
 
 /**
- * Returns all whole-word `tenant(s)` / `office(s)` / `member(s)` (any case) left in `text` after
- * allowlist stripping. Technical tokens are skipped: URLs, paths, `--css-vars`, dotted or
- * kebab/snake keys without whitespace, and a lone lowercase word (a type or key, not a label).
+ * Returns `{ word, index }` for every whole-word `tenant(s)` / `office(s)` / `member(s)` (any case)
+ * left in `text` after allowlist stripping. Technical tokens are skipped: URLs, paths, `--css-vars`,
+ * dotted / underscored / slashed / multi-hyphen keys (`office.workspace.read`, `member-toggle-task`)
+ * and a lone lowercase or ALL-CAPS word (a type, key or formula token, not a label).
  */
-export function findDomainTerms(text) {
+export function matchDomainTerms(text) {
   if (typeof text !== "string" || text.trim().length === 0) return [];
   const trimmed = text.trim();
   if (
     /^(?:\.{0,2}\/|@\/|https?:\/\/|--)/.test(trimmed) ||
-    (!/\s/.test(text) && (/[-_./:]/.test(trimmed) || /^[a-z]+$/.test(trimmed)))
+    (!/\s/.test(text) && (/[-_./:]/.test(trimmed) || /^(?:[a-z]+|[A-Z][A-Z0-9]*)$/.test(trimmed)))
   ) {
     return [];
   }
-  const stripped = text.replace(DOMAIN_ALLOWLIST_PATTERN, (m) => " ".repeat(m.length));
-  return Array.from(stripped.matchAll(DOMAIN_WORD_PATTERN), (m) => m[0]);
+  const stripped = text.replace(DOMAIN_ALLOWLIST_PATTERN, (m) => "\u0000".repeat(m.length));
+  const found = [];
+  for (const m of stripped.matchAll(DOMAIN_WORD_PATTERN)) {
+    let start = m.index;
+    while (start > 0 && !/\s/.test(stripped[start - 1])) start -= 1;
+    let end = m.index + m[0].length;
+    while (end < stripped.length && !/\s/.test(stripped[end])) end += 1;
+    const token = stripped.slice(start, end);
+    const technical =
+      /[_/]/.test(token) || /[\w$}]\.[a-z$]/i.test(token) || (token.match(/-/g) ?? []).length >= 2;
+    if (!technical) found.push({ word: m[0], index: m.index });
+  }
+  return found;
+}
+
+/** Returns the whole-word domain terms in `text` (see `matchDomainTerms`). */
+export function findDomainTerms(text) {
+  return matchDomainTerms(text).map((m) => m.word);
 }
 
 function isTechnicalContext(node) {
