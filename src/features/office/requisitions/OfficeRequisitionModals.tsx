@@ -5,6 +5,7 @@ import { Alert, Button, Input, Modal, Select, Textarea } from "@/components/ui";
 import type { CurrencyCode, OfficeFileDto, OfficeRequisitionDto } from "@/contracts";
 import { OfficeQueryErrorAlert, extractApiErrors } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
+import { useTerms } from "@/lib/terms";
 
 interface CreateRequisitionModalProps {
   open: boolean;
@@ -47,6 +48,7 @@ export function CreateRequisitionModal({
   createError,
   isPending,
 }: CreateRequisitionModalProps) {
+  const terms = useTerms();
   const createErr = extractApiErrors(createError);
 
   return (
@@ -74,7 +76,7 @@ export function CreateRequisitionModal({
       <form id="create-requisition-form" className={styles.formGrid} onSubmit={onSubmit}>
         {isSettingsError ? (
           <OfficeQueryErrorAlert
-            title="Failed to load office settings"
+            title={`Failed to load ${terms.office} settings`}
             error={settingsError}
             onRetry={onRetrySettings}
           />

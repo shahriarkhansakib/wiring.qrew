@@ -31,8 +31,10 @@ import {
   extractApiErrors,
 } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
+import { useTerms } from "@/lib/terms";
 
 export function OfficeClientsView({ officeId }: { officeId: string }) {
+  const terms = useTerms();
   const [lifecycleStatus, setLifecycleStatus] = useState<OfficeRecordLifecycleStatus>("active");
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
@@ -178,7 +180,7 @@ export function OfficeClientsView({ officeId }: { officeId: string }) {
       <div className={styles.header}>
         <div className={styles.titleGroup}>
           <h1 className={styles.title}>Clients</h1>
-          <p className={styles.subtitle}>Manage office clients and soft-archive inactive records.</p>
+          <p className={styles.subtitle}>Manage {terms.office} clients and soft-archive inactive records.</p>
         </div>
         <Button
           variant="primary"
@@ -204,7 +206,7 @@ export function OfficeClientsView({ officeId }: { officeId: string }) {
 
       {configQuery.isError ? (
         <OfficeQueryErrorAlert
-          title="Failed to load office field configuration"
+          title={`Failed to load ${terms.office} field configuration`}
           error={configQuery.error}
           onRetry={() => configQuery.refetch()}
         />
@@ -212,7 +214,7 @@ export function OfficeClientsView({ officeId }: { officeId: string }) {
         <OfficeQueryErrorAlert error={clientsQuery.error} onRetry={() => clientsQuery.refetch()} />
       ) : (
         <DataTable
-          ariaLabel="Office clients"
+          ariaLabel={`${terms.Office} clients`}
           enableToolbar
           searchQuery={search}
           onSearchChange={setSearch}
@@ -223,7 +225,7 @@ export function OfficeClientsView({ officeId }: { officeId: string }) {
           rowKey={(row) => row.id}
           isLoading={clientsQuery.isPending || configQuery.isPending}
           emptyTitle={`No ${lifecycleStatus} clients`}
-          emptyDescription="Create a client to link it to office files."
+          emptyDescription={`Create a client to link it to ${terms.office} files.`}
         />
       )}
 

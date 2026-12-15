@@ -13,8 +13,10 @@ import type { OfficeWalletDto, OfficeWalletTransactionDto } from "@/contracts";
 import { formatMoney } from "@/lib/money";
 import { OfficeQueryErrorAlert } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
+import { useTerms } from "@/lib/terms";
 
 export function OfficeWalletsView({ officeId }: { officeId: string }) {
+  const terms = useTerms();
   const [selectedWallet, setSelectedWallet] = useState<OfficeWalletDto | null>(null);
   const settingsQuery = useOfficeSettings(officeId);
   const walletsQuery = useOfficeWallets(officeId);
@@ -166,7 +168,7 @@ export function OfficeWalletsView({ officeId }: { officeId: string }) {
         <OfficeQueryErrorAlert error={walletsQuery.error} onRetry={() => walletsQuery.refetch()} />
       ) : (
         <DataTable
-          ariaLabel="Office wallets"
+          ariaLabel={`${terms.Office} wallets`}
           enableToolbar
           searchPlaceholder="Search staff wallets..."
           columns={walletColumns}
@@ -174,7 +176,7 @@ export function OfficeWalletsView({ officeId }: { officeId: string }) {
           rowKey={(row) => row.id}
           isLoading={walletsQuery.isPending}
           emptyTitle="No staff wallets"
-          emptyDescription="Staff wallets are provisioned automatically for office members."
+          emptyDescription={`Staff wallets are provisioned automatically for ${terms.office} ${terms.members}.`}
         />
       )}
 

@@ -35,6 +35,7 @@ import { CustomerDetailDrawer } from "./CustomerDetailDrawer";
 import { CustomFieldsUnavailable } from "./CustomFieldsUnavailable";
 import { EcommercePageSkeleton } from "./ecommerce-ui";
 import { CustomerEditorModal } from "./modals/CustomerEditorModal";
+import { useTerms } from "@/lib/terms";
 
 const PAGE_SIZE = 20;
 
@@ -45,6 +46,7 @@ export function EcommerceCustomersView({
   readonly tenantId: string;
   readonly officeId: string;
 }) {
+  const terms = useTerms();
   const { showToast } = useUiFeedback();
   const officeScope = useMemo(
     () => ({ type: "office" as const, tenantId, officeId }),
@@ -203,7 +205,7 @@ export function EcommerceCustomersView({
     <Stack gap="4">
       <PageHeader
         title="Customers"
-        description="Manage office customer profiles, contact numbers, and custom attributes."
+        description={`Manage ${terms.office} customer profiles, contact numbers, and custom attributes.`}
         actions={
           <Can permission="office.crm.contact.create" scope={officeScope}>
             <Button
@@ -223,8 +225,8 @@ export function EcommerceCustomersView({
       {settingsQuery.isError ? (
         <Alert
           variant="warning"
-          title="Office currency unavailable"
-          description="Could not load office currency settings. Customer totals will use order currency or neutral formatting."
+          title={`${terms.Office} currency unavailable`}
+          description={`Could not load ${terms.office} currency settings. Customer totals will use order currency or neutral formatting.`}
           action={
             <Button size="sm" variant="secondary" onClick={() => void settingsQuery.refetch()}>
               Retry

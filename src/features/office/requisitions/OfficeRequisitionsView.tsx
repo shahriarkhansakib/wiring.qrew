@@ -28,6 +28,7 @@ import {
 } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
 import { CreateRequisitionModal, RejectRequisitionModal } from "./OfficeRequisitionModals";
+import { useTerms } from "@/lib/terms";
 
 const STATUS_BADGE: Record<RequisitionStatus, BadgeVariant> = {
   pending: "warning",
@@ -43,6 +44,7 @@ export function OfficeRequisitionsView({
   officeId: string;
   currentActorUserId?: string;
 }) {
+  const terms = useTerms();
   const [statusFilter, setStatusFilter] = useState<"all" | RequisitionStatus>("all");
   const [createOpen, setCreateOpen] = useState(false);
   const [rejectTarget, setRejectTarget] = useState<OfficeRequisitionDto | null>(null);
@@ -290,7 +292,7 @@ export function OfficeRequisitionsView({
 
       {settingsQuery.isError ? (
         <OfficeQueryErrorAlert
-          title="Failed to load office settings"
+          title={`Failed to load ${terms.office} settings`}
           error={settingsQuery.error}
           onRetry={() => settingsQuery.refetch()}
         />
@@ -316,7 +318,7 @@ export function OfficeRequisitionsView({
         <OfficeQueryErrorAlert error={reqQuery.error} onRetry={() => reqQuery.refetch()} />
       ) : (
         <DataTable
-          ariaLabel="Office requisitions"
+          ariaLabel={`${terms.Office} requisitions`}
           enableToolbar
           searchPlaceholder="Search requisitions..."
           columns={columns}

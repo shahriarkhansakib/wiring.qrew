@@ -35,6 +35,7 @@ import {
 import { EcommercePageSkeleton, OrderStatusBadge, ProductThumb } from "./ecommerce-ui";
 import { OrderDetailsModal } from "./modals/OrderModals";
 import styles from "./ecommerce.module.css";
+import { useTerms } from "@/lib/terms";
 
 export function EcommerceDashboardView({
   tenantId,
@@ -43,6 +44,7 @@ export function EcommerceDashboardView({
   tenantId: string;
   officeId: string;
 }) {
+  const terms = useTerms();
   const settingsQuery = useCommerceOfficeSettings(tenantId, officeId);
   const configQuery = useOfficeConfig(officeId);
   const productsQuery = useEcommerceProducts(officeId, { lifecycleStatus: "active", pageSize: 100 });
@@ -104,8 +106,8 @@ export function EcommerceDashboardView({
       {settingsQuery.isError ? (
         <Alert
           variant="warning"
-          title="Office currency unavailable"
-          description="Could not load office currency settings. Revenue is shown using order currency or neutral formatting."
+          title={`${terms.Office} currency unavailable`}
+          description={`Could not load ${terms.office} currency settings. Revenue is shown using order currency or neutral formatting.`}
           action={
             <Button size="sm" variant="secondary" onClick={() => void settingsQuery.refetch()}>
               Retry
