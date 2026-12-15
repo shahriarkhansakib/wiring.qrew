@@ -57,9 +57,19 @@ export function EditCommerceProductModal({
   onClose,
 }: EditCommerceProductModalProps) {
   const detailQuery = useCommerceProduct(tenantId, officeId, open ? productId : null);
+  const { showToast } = useUiFeedback();
+  const [uploading, setUploading] = useState(false);
+
+  function handleClose() {
+    if (uploading) {
+      showToast("Images are still uploading. Wait for them to finish before closing.", "warning");
+      return;
+    }
+    onClose();
+  }
 
   return (
-    <Modal open={open} onClose={onClose} title="Edit product & variants" size="xl">
+    <Modal open={open} onClose={handleClose} title="Edit product & variants" size="xl">
       {detailQuery.isPending ? (
         <Stack direction="vertical" gap="3">
           <Skeleton height="40px" />
@@ -84,6 +94,7 @@ export function EditCommerceProductModal({
           variantFields={variantFields}
           productFieldsUnavailable={productFieldsUnavailable}
           variantFieldsUnavailable={variantFieldsUnavailable}
+          onUploadingChange={setUploading}
         />
       )}
     </Modal>
@@ -101,7 +112,9 @@ function EditProductBody({
   variantFields,
   productFieldsUnavailable,
   variantFieldsUnavailable,
+  onUploadingChange,
 }: {
+  readonly onUploadingChange: (uploading: boolean) => void;
   readonly tenantId: string;
   readonly officeId: string;
   readonly tenantSlug: string;
@@ -217,6 +230,7 @@ function EditProductBody({
         officeId={officeId}
         product={product}
         canEdit={canUpdateProduct}
+        onUploadingChange={onUploadingChange}
       />
 
       <Stack direction="vertical" gap="3">

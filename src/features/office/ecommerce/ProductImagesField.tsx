@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   useCommerceImagesUnavailable,
   useDeleteCommerceProductImage,
@@ -22,6 +22,7 @@ import {
   sortedImages,
   variantLabel,
 } from "./commerce-product-images-helpers";
+import { createUploadQueue, type UploadQueue } from "./commerce-upload-queue";
 import styles from "./ProductImagesField.module.css";
 
 interface UploadItem {
@@ -51,11 +52,14 @@ export function ProductImagesField({
   officeId,
   product,
   canEdit,
+  onUploadingChange,
 }: {
   readonly tenantId: string;
   readonly officeId: string;
   readonly product: ProductDetailDto;
   readonly canEdit: boolean;
+  /** Reports whether uploads are queued or running, so the editor can keep itself open. */
+  readonly onUploadingChange?: (uploading: boolean) => void;
 }) {
   const { showToast } = useUiFeedback();
   const unavailable = useCommerceImagesUnavailable(tenantId, officeId);
@@ -81,8 +85,16 @@ export function ProductImagesField({
   // Alt text saves on blur: that save must not disable the controls the user is moving to.
   const busy = reorder.isPending || remove.isPending;
   const [altResets, setAltResets] = useState<Record<string, number>>({});
-  const chain = useRef<Promise<void>>(Promise.resolve());
-  const waiting = useRef(0);
+  const [uploads] = useState<UploadQueue<UploadItem>>(() =>
+    createUploadQueue<UploadItem>(async () => {})
+  );
+  const uploading = queue.some((item) => item.status !== "failed");
+
+  // The editor refuses to close while a file is on its way.
+  useEffect(() => {
+    onUploadingChange?.(uploading);
+    return () => onUploadingChange?.(false);
+  }, [uploading, onUploadingChange]);
 
   function patchItem(key: string, change: Partial<UploadItem>) {
     setQueue((items) => items.map((item) => (item.key === key ? { ...item, ...change } : item)));
@@ -105,9 +117,13 @@ export function ProductImagesField({
     }
   }
 
+  useEffect(() => {
+    uploads.setRunner(runUpload);
+  });
+
   async function startUploads(files: readonly File[]) {
     if (!editable || files.length === 0) return;
-    const plan = planUploads(files, images.length + waiting.current);
+    const plan = planUploads(files, images.length + uploads.pending());
     setNotices(plan.rejected);
     setActionError(null);
     const items = plan.accepted.map((file) => ({
@@ -117,24 +133,12 @@ export function ProductImagesField({
     }));
     if (items.length === 0) return;
     setQueue((existing) => [...existing, ...items]);
-    await enqueue(items);
-  }
-
-  /** One upload at a time, also across batches and retries. */
-  function enqueue(items: readonly UploadItem[]): Promise<void> {
-    waiting.current += items.length;
-    chain.current = chain.current.then(async () => {
-      for (const item of items) {
-        await runUpload(item);
-        waiting.current -= 1;
-      }
-    });
-    return chain.current;
+    await uploads.enqueue(items);
   }
 
   function retry(item: UploadItem) {
     patchItem(item.key, { status: "queued", error: undefined });
-    void enqueue([{ ...item, status: "queued" }]);
+    void uploads.enqueue([{ ...item, status: "queued" }]);
   }
 
   async function saveOrder(ids: string[]) {
