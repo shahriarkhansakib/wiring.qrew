@@ -141,7 +141,7 @@ export function PlansEntitlementsView() {
     confirmDialog({
       title: "Reset Plan Catalog to Defaults?",
       message:
-        "This will restore Starter, Standard, Professional, and Enterprise pricing and quotas to factory defaults and remove any custom tiers (enrolled tenants will safely fall back to Enterprise).",
+        `This will restore Starter, Standard, Professional, and Enterprise pricing and quotas to factory defaults and remove any custom tiers (enrolled ${t.tenants} will safely fall back to Enterprise).`,
       confirmText: "Reset Defaults",
       confirmClass: "btn-danger",
       icon: "refresh",
@@ -208,7 +208,7 @@ export function PlansEntitlementsView() {
             </div>
           </div>
           <div className={styles.kpiCard}>
-            <div className={styles.kpiLabel}>Enrolled Tenants</div>
+            <div className={styles.kpiLabel}>Enrolled {t.Tenants}</div>
             <div className={styles.kpiValue}>{formatCount(stats.activeSubscribers)}</div>
             <div className={styles.kpiSub}>Active organizations across tiers</div>
           </div>
@@ -220,7 +220,7 @@ export function PlansEntitlementsView() {
           <div className={styles.kpiCard}>
             <div className={styles.kpiLabel}>Provisioned Capacity</div>
             <div className={styles.kpiValue}>{formatCount(stats.totalSeats)} seats</div>
-            <div className={styles.kpiSub}>{formatCount(stats.totalBranches)} office slots</div>
+            <div className={styles.kpiSub}>{formatCount(stats.totalBranches)} {t.office} slots</div>
           </div>
         </div>
       </div>
@@ -269,7 +269,7 @@ export function PlansEntitlementsView() {
               items={[
                 { id: "tiers", label: "Subscription Tiers", badge: plans.length },
                 { id: "matrix", label: "Capability Matrix" },
-                { id: "tenants", label: "Enrolled Tenants", badge: stats.activeSubscribers },
+                { id: "tenants", label: `Enrolled ${t.Tenants}`, badge: stats.activeSubscribers },
               ]}
             />
 

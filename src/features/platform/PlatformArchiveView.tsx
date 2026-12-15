@@ -19,8 +19,10 @@ import type { PlatformTenantListItemDto } from "@/contracts";
 import { routes } from "@/lib/routes";
 import styles from "./PlatformArchiveView.module.css";
 import { DeleteTenantModal } from "./TenantInfoAndDeleteModals";
+import { useTerms, formatTermCount } from "@/lib/terms";
 
 export function PlatformArchiveView() {
+  const terms = useTerms();
   const { showToast } = useUiFeedback();
   const tenantsQuery = useTenants();
   const archiveMutation = useArchiveTenant();
@@ -72,7 +74,7 @@ export function PlatformArchiveView() {
         <div className="page-actions">
           <Link href={routes.platform("tenants")} className={styles.linkButton}>
             <Button variant="primary" leftIcon={<QrewIcon name="tenants" />}>
-              Active Tenants
+              Active {terms.Tenants}
             </Button>
           </Link>
         </div>
@@ -113,8 +115,8 @@ export function PlatformArchiveView() {
             isApiError(tenantsQuery.error) && tenantsQuery.error.isForbidden ? (
               <Alert
                 variant="warning"
-                title="You don't have access to archived tenants"
-                description="Viewing them needs the platform:tenants:read permission."
+                title={`You don't have access to archived ${terms.tenants}`}
+                description={`Viewing them needs the platform:${terms.tenants}:read permission.`}
               />
             ) : (
               <Alert
@@ -142,12 +144,12 @@ export function PlatformArchiveView() {
               description={
                 term
                   ? "Try searching by organization name, slug, ID, or owner email."
-                  : "Suspended tenant organizations will be listed here. You can reactivate them or permanently delete them."
+                  : `Suspended ${terms.tenant} organizations will be listed here. You can reactivate them or permanently delete them.`
               }
               action={
                 <Link href={routes.platform("tenants")} className={styles.linkButton}>
                   <Button variant="primary" size="sm" leftIcon={<QrewIcon name="tenants" />}>
-                    Go to Active Tenants
+                    Go to Active {terms.Tenants}
                   </Button>
                 </Link>
               }
@@ -175,11 +177,11 @@ export function PlatformArchiveView() {
                         </span>
                         <span>•</span>
                         <span>
-                          {t.officeCount} office{t.officeCount === 1 ? "" : "s"}
+                          {formatTermCount(t.officeCount, "office")}
                         </span>
                         <span>•</span>
                         <span>
-                          {t.memberCount} member{t.memberCount === 1 ? "" : "s"}
+                          {formatTermCount(t.memberCount, "member")}
                         </span>
                       </div>
                     </div>
@@ -216,7 +218,7 @@ export function PlatformArchiveView() {
         title="Restore Organization"
         description={
           restoreTarget
-            ? `Reactivate organization "${restoreTarget.name}"? This will restore active operational access for this tenant and its facilities.`
+            ? `Reactivate organization "${restoreTarget.name}"? This will restore active operational access for this ${terms.tenant} and its facilities.`
             : ""
         }
         confirmLabel="Restore to Active"

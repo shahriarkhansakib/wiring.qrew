@@ -1,6 +1,7 @@
 import { isApiError, type ApiError } from "@/api";
 import type { PlanEntitlementDto, SubscriptionPlanDto } from "@/contracts";
 import { formatMoney } from "@/lib/money";
+import { terms } from "@/lib/terms";
 
 export const DEFAULT_PLAN_CURRENCY = "USD";
 
@@ -80,7 +81,7 @@ export function getBaselineEntitlements(plans: readonly SubscriptionPlanDto[]): 
     { name: "Multi-Currency & Real-Time FX Conversion", included: true },
     { name: "Custom RBAC Role Matrix Builder", included: true },
     { name: "REST API & Webhooks Access", included: false },
-    { name: "Custom Domain & Tenant White-labeling", included: false },
+    { name: `Custom Domain & ${terms.Tenant} White-labeling`, included: false },
     { name: "Dedicated Account Manager & 99.99% SLA", included: false },
   ];
 }
@@ -104,8 +105,8 @@ export interface MatrixRowSpec {
 export function buildMatrixRows(plans: readonly SubscriptionPlanDto[]): MatrixRowSpec[] {
   const coreRows: MatrixRowSpec[] = [
     {
-      category: "Offices & Locations",
-      name: "Max Regional Offices / Ports",
+      category: `${terms.Offices} & Locations`,
+      name: `Max Regional ${terms.Offices} / Ports`,
       getter: (p) => (p.quotas.offices >= 999 ? "Unlimited" : p.quotas.offices),
     },
     {
@@ -161,7 +162,7 @@ export function buildMatrixRows(plans: readonly SubscriptionPlanDto[]): MatrixRo
     {
       category: "Branding & SLA",
       name: "Custom Domain & White-labeling",
-      entitlement: "Custom Domain & Tenant White-labeling",
+      entitlement: `Custom Domain & ${terms.Tenant} White-labeling`,
     },
     {
       category: "Support & SLA",

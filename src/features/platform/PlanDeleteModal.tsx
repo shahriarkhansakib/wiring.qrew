@@ -8,6 +8,7 @@ import { SUBSCRIPTION_PLAN_ERROR_CODES, type SubscriptionPlanDto } from "@/contr
 import { formatMoney } from "@/lib/money";
 import { PLAN_PAGE } from "./plans-query";
 import styles from "./PlanModals.module.css";
+import { useTerms, getTerm } from "@/lib/terms";
 
 export function DeletePlanModalContent({
   plan,
@@ -16,6 +17,7 @@ export function DeletePlanModalContent({
   readonly plan: SubscriptionPlanDto;
   readonly onCancel: () => void;
 }) {
+  const terms = useTerms();
   const plansQuery = useSubscriptionPlans(PLAN_PAGE);
   const deletePlan = useDeletePlan();
   const { showToast, closeModal } = useUiFeedback();
@@ -46,7 +48,7 @@ export function DeletePlanModalContent({
           closeModal();
           showToast(
             needsReassign && fallbackPlan
-              ? `Removed "${plan.name}" and moved its tenants to ${fallbackPlan.name}`
+              ? `Removed "${plan.name}" and moved its ${terms.tenants} to ${fallbackPlan.name}`
               : `Removed custom tier "${plan.name}"`,
             "success"
           );
@@ -96,7 +98,7 @@ export function DeletePlanModalContent({
           {inUseMessage ? (
             <Alert
               variant="warning"
-              title="Tenants still use this tier"
+              title={`${terms.Tenants} still use this tier`}
               description={`${inUseMessage}. Choose where they move, then remove it again.`}
             />
           ) : null}
@@ -105,11 +107,11 @@ export function DeletePlanModalContent({
             <div className={styles.deleteReassignBox}>
               <div className={styles.deleteReassignTitle}>
                 {enrolledCount > 0
-                  ? `${enrolledCount} ${enrolledCount === 1 ? "tenant is" : "tenants are"} currently assigned to this tier`
-                  : "Tenants are currently assigned to this tier"}
+                  ? `${enrolledCount} ${enrolledCount === 1 ? `${terms.tenant} is` : `${terms.tenants} are`} currently assigned to this tier`
+                  : `${terms.Tenants} are currently assigned to this tier`}
               </div>
               <Select
-                label={`Reassign affected tenant${enrolledCount === 1 ? "" : "s"} to`}
+                label={`Reassign affected ${getTerm("tenant", { count: enrolledCount })} to`}
                 value={fallbackId}
                 onChange={(event) => setFallbackChoice(event.target.value)}
                 options={remainingPlans.map((p) => ({

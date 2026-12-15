@@ -6,6 +6,7 @@ import type { SubscriptionPlanDto } from "@/contracts";
 import { formatMoney } from "@/lib/money";
 import { formatCount } from "./plans-helpers";
 import styles from "./PlansEntitlementsView.module.css";
+import { useTerms, getTerm } from "@/lib/terms";
 
 interface PlanCardsGridProps {
   readonly plans: readonly SubscriptionPlanDto[];
@@ -22,6 +23,7 @@ export function PlanCardsGrid({
   onViewPlanTenants,
   onDeletePlan,
 }: PlanCardsGridProps) {
+  const terms = useTerms();
   return (
     <div className={styles.tierGrid}>
       {plans.map((plan) => {
@@ -83,7 +85,7 @@ export function PlanCardsGrid({
 
               <div className={styles.quotaGrid}>
                 <div className={styles.quotaBox}>
-                  <div className={styles.quotaLabel}>Offices</div>
+                  <div className={styles.quotaLabel}>{terms.Offices}</div>
                   <div className={styles.quotaVal}>
                     {plan.quotas.offices >= 999 ? "Unlimited" : formatCount(plan.quotas.offices)}
                   </div>
@@ -149,7 +151,7 @@ export function PlanCardsGrid({
                 className={styles.cardSecondaryBtn}
               >
                 <span>
-                  View {tenantsCount} Enrolled Tenant{tenantsCount === 1 ? "" : "s"} &rarr;
+                  View {tenantsCount} Enrolled {getTerm("tenant", { count: tenantsCount, capitalize: true })} &rarr;
                 </span>
               </Button>
               {plan.isCustom ? (

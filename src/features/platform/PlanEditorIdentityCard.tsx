@@ -153,7 +153,7 @@ export function PlanEditorIdentityCard({
       <div className={`${styles.quotasGrid}${isCustomTier ? ` ${styles.quotasGridWithSla}` : ""}`}>
         <Input
           id={fieldId("offices")}
-          label="Offices (999=∞)"
+          label={`${t.Offices} (999=∞)`}
           type="number"
           min={1}
           required
