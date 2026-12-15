@@ -52,19 +52,20 @@ export function QueryErrorAlert({
   retrying: boolean;
 }) {
   const terms = useTerms();
+  const resourceLabel = resource === "tenants" ? terms.tenants : terms.offices;
   if (isApiError(error) && error.isForbidden) {
     return (
       <Alert
         variant="warning"
-        title={`You don't have access to ${resource}`}
-        description={`Viewing them needs the platform:${terms.tenants}:read permission. Ask a platform owner to grant it.`}
+        title={`You don't have access to ${resourceLabel}`}
+        description="Viewing them needs the platform:tenants:read permission. Ask a platform owner to grant it."
       />
     );
   }
   return (
     <Alert
       variant="danger"
-      title={`Couldn't load ${resource}`}
+      title={`Couldn't load ${resourceLabel}`}
       description={error.message}
       action={
         <Button variant="secondary" size="sm" onClick={onRetry} loading={retrying}>

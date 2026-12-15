@@ -95,8 +95,8 @@ export function TenantRoleDisplayTab({
           value={effectiveDraft.scopeType}
           disabled={!isCreating}
           options={[
-            { value: "tenant", label: "Tenant-wide" },
-            { value: "office", label: "Office-scoped" },
+            { value: "tenant", label: `${terms.Tenant}-wide` },
+            { value: "office", label: `${terms.Office}-scoped` },
           ]}
           onChange={(e) => {
             const scopeType = e.target.value as RoleScope;

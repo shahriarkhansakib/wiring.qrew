@@ -81,7 +81,7 @@ export function getBaselineEntitlements(plans: readonly SubscriptionPlanDto[]): 
     { name: "Multi-Currency & Real-Time FX Conversion", included: true },
     { name: "Custom RBAC Role Matrix Builder", included: true },
     { name: "REST API & Webhooks Access", included: false },
-    { name: `Custom Domain & ${terms.Tenant} White-labeling`, included: false },
+    { name: "Custom Domain & Tenant White-labeling", included: false },
     { name: "Dedicated Account Manager & 99.99% SLA", included: false },
   ];
 }
@@ -162,7 +162,7 @@ export function buildMatrixRows(plans: readonly SubscriptionPlanDto[]): MatrixRo
     {
       category: "Branding & SLA",
       name: "Custom Domain & White-labeling",
-      entitlement: `Custom Domain & ${terms.Tenant} White-labeling`,
+      entitlement: "Custom Domain & Tenant White-labeling",
     },
     {
       category: "Support & SLA",

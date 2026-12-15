@@ -167,8 +167,16 @@ describe("qrew-terms/no-hardcoded-domain-terms eslint rule", () => {
       expect(findDomainTerms("")).toEqual([]);
       expect(findDomainTerms("tenant")).toEqual([]);
       expect(findDomainTerms("OFFICE")).toEqual([]);
+      expect(findDomainTerms("needs the platform:tenants:read permission")).toEqual([]);
+      expect(findDomainTerms("needs the office.workspace.read permission")).toEqual([]);
+      expect(findDomainTerms("Note: tenant access")).toEqual(["tenant"]);
+      expect(findDomainTerms("Members:")).toEqual(["Members"]);
+      expect(findDomainTerms("Offices.")).toEqual(["Offices"]);
+      expect(findDomainTerms("Office-scoped")).toEqual(["Office"]);
+      expect(findDomainTerms("Custom Domain & Tenant White-labeling")).toEqual([]);
       expect(findDomainTerms("Tenant")).toEqual(["Tenant"]);
       expect(findDomainTerms("office-config")).toEqual([]);
+      expect(findDomainTerms("member-toggle-task")).toEqual([]);
     });
 
     it("ignores test files and the component gallery", async () => {

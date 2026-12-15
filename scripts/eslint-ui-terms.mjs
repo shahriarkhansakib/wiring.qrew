@@ -42,6 +42,7 @@ export const DOMAIN_TERM_ALLOWLIST = [
   "office hours",
   "office suite",
   "multi-tenant",
+  "tenant white-labeling",
 ];
 
 const DOMAIN_ALLOWLIST_PATTERN = new RegExp(
@@ -95,7 +96,7 @@ export function findLegacyTerms(text) {
 /**
  * Returns `{ word, index }` for every whole-word `tenant(s)` / `office(s)` / `member(s)` (any case)
  * left in `text` after allowlist stripping. Technical tokens are skipped: URLs, paths, `--css-vars`,
- * dotted / underscored / slashed / multi-hyphen keys (`office.workspace.read`, `member-toggle-task`)
+ * dotted / colon / underscored / slashed / multi-hyphen keys (`office.workspace.read`, `platform:tenants:read`, `member-toggle-task`)
  * and a lone lowercase or ALL-CAPS word (a type, key or formula token, not a label).
  */
 export function matchDomainTerms(text) {
@@ -103,7 +104,10 @@ export function matchDomainTerms(text) {
   const trimmed = text.trim();
   if (
     /^(?:\.{0,2}\/|@\/|https?:\/\/|--)/.test(trimmed) ||
-    (!/\s/.test(text) && (/[-_./:]/.test(trimmed) || /^(?:[a-z]+|[A-Z][A-Z0-9]*)$/.test(trimmed)))
+    (!/\s/.test(text) &&
+      (/[\w][./][\w]|_|[\w]:[\w]/.test(trimmed) ||
+        /^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(trimmed) ||
+        /^(?:[a-z]+|[A-Z][A-Z0-9]*)$/.test(trimmed)))
   ) {
     return [];
   }
@@ -116,7 +120,7 @@ export function matchDomainTerms(text) {
     while (end < stripped.length && !/\s/.test(stripped[end])) end += 1;
     const token = stripped.slice(start, end);
     const technical =
-      /[_/]/.test(token) || /[\w$}]\.[a-z$]/i.test(token) || (token.match(/-/g) ?? []).length >= 2;
+      /[_/]/.test(token) || /[\w$}][.:][a-z$]/i.test(token) || (token.match(/-/g) ?? []).length >= 2;
     if (!technical) found.push({ word: m[0], index: m.index });
   }
   return found;
