@@ -18,11 +18,11 @@ function catalogKeys(...scopes: PermissionScopeType[]): string[] {
 /** Self-service keys every member holds in their own department or member scope. */
 const MEMBER_KEYS = catalogKeys("office").filter((key) => key.startsWith("office.workspace."));
 
-const PLATFORM_ALL_KEYS = catalogKeys("platform", "shared");
+const OFFICE_ONLY_KEYS = catalogKeys("office", "shared").filter((key) => !MEMBER_KEYS.includes(key));
+const PLATFORM_ALL_KEYS = [...new Set([...catalogKeys("platform", "shared"), ...OFFICE_ONLY_KEYS])];
 const PLATFORM_ADMIN_KEYS = PLATFORM_ALL_KEYS.filter(
   (key) => key !== "platform:admins:manage" && key !== "tenant.delete"
 );
-const OFFICE_ONLY_KEYS = catalogKeys("office", "shared").filter((key) => !MEMBER_KEYS.includes(key));
 const TENANT_ADMIN_KEYS = [...new Set([...catalogKeys("tenant"), ...OFFICE_ONLY_KEYS])];
 
 const TENANT_MANAGER_KEYS = [
