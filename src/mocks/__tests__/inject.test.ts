@@ -15,7 +15,7 @@ describe("mock controls (src/mocks/inject.ts)", () => {
     it("reads delay, error, path, times and empty from the page query string", () => {
       expect(
         parseMockControls(
-          "?mock_delay=1500&mock_error=403&mock_error_path=offices&mock_error_times=2&mock_empty=1"
+          "?mock_delay=1500&mock_error=403&mock_error_path=offices&mock_error_times=2&mock_empty=1&mock_images=off"
         )
       ).toEqual({
         delayMs: 1500,
@@ -23,6 +23,7 @@ describe("mock controls (src/mocks/inject.ts)", () => {
         errorPath: "offices",
         errorTimes: 2,
         empty: true,
+        imagesOff: true,
       });
     });
 
@@ -36,6 +37,11 @@ describe("mock controls (src/mocks/inject.ts)", () => {
   describe("edge cases", () => {
     it("has no controls for an empty query string", () => {
       expect(parseMockControls("")).toEqual(NO_MOCK_CONTROLS);
+    });
+
+    it("keeps product images on unless mock_images=off", () => {
+      expect(parseMockControls("?mock_images=on").imagesOff).toBe(false);
+      expect(parseMockControls("?mock_images=off").imagesOff).toBe(true);
     });
 
     it("caps the delay at 60 seconds", () => {

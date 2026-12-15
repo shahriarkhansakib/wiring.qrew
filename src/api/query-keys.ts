@@ -148,6 +148,9 @@ export const queryKeys = {
       ["commerce", tenantId, officeId, "products", "list", query] as const,
     productDetail: (tenantId: string, officeId: string, productId: string) =>
       ["commerce", tenantId, officeId, "products", "detail", productId] as const,
+    /** Outside `all`, so refreshing commerce data never forgets that image storage is off. */
+    imagesUnavailable: (tenantId: string, officeId: string) =>
+      ["commerce-images-unavailable", tenantId, officeId] as const,
     customers: (tenantId: string, officeId: string, query: Partial<ListCustomersQuery> = {}) =>
       ["commerce", tenantId, officeId, "customers", "list", query] as const,
     customerDetail: (tenantId: string, officeId: string, customerId: string) =>

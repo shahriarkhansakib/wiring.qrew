@@ -4,6 +4,7 @@ import { authHandlers } from "./auth";
 import { authRecoveryHandlers } from "./auth-recovery";
 import { commerceCustomerHandlers } from "./commerce-customers";
 import { commerceOrderHandlers } from "./commerce-orders";
+import { commerceProductImageHandlers } from "./commerce-product-images";
 import { commerceProductHandlers } from "./commerce-products";
 import { commerceStockHandlers } from "./commerce-stock";
 import { controlHandlers } from "./controls";
@@ -54,6 +55,7 @@ export const handlers = [
   ...officeInvoiceTemplateHandlers,
   ...officeEcommerceHandlers,
   ...commerceProductHandlers,
+  ...commerceProductImageHandlers,
   ...commerceCustomerHandlers,
   ...commerceStockHandlers,
   ...commerceOrderHandlers,

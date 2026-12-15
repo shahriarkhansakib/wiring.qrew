@@ -234,7 +234,11 @@ export function authFetch<TSchema extends z.ZodType | null>(
   return performFetch(getAuthBaseUrl(), path, request, true);
 }
 
-/** Uploads binary bytes directly to a presigned URL (keeps all `fetch` calls inside client.ts). */
+/**
+ * Uploads binary bytes directly to a presigned URL (keeps all `fetch` calls inside client.ts).
+ * The one narrow cross-origin exception: only `Content-Type` is sent and credentials are
+ * omitted, so cookies and auth headers never reach the storage host.
+ */
 export async function apiUploadPresigned(
   uploadUrl: string,
   body: Blob | ArrayBuffer,
@@ -242,11 +246,14 @@ export async function apiUploadPresigned(
 ): Promise<void> {
   await ensureMockReady();
 
+  const contentType = Object.entries(headers).find(([name]) => name.toLowerCase() === "content-type");
+
   let response: Response;
   try {
     response = await fetch(uploadUrl, {
       method: "PUT",
-      headers,
+      headers: contentType ? { "Content-Type": contentType[1] } : {},
+      credentials: "omit",
       body,
     });
   } catch (cause) {

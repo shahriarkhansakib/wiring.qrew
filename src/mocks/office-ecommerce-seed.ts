@@ -2,7 +2,7 @@ import type {
   CurrencyCode,
   EcommerceProductDto,
   EcommerceSupplierDto,
-  ProductImageDto,
+  ProductMediaDto,
 } from "@/contracts";
 import { assetPath } from "@/lib/asset-path";
 import type { DataStore } from "@/lib/data-store";
@@ -14,7 +14,7 @@ function makeSeedImage(
   officeId: string,
   fileName: string,
   createdAt: string
-): ProductImageDto {
+): ProductMediaDto {
   return {
     id,
     fileName,

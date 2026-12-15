@@ -1,7 +1,7 @@
 import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { apiFetch, setOnForbidden, setOnUnauthorized } from "../client";
+import { apiFetch, apiUploadPresigned, setOnForbidden, setOnUnauthorized } from "../client";
 import { ApiError, CLIENT_ERROR_CODES } from "../errors";
 import { shouldRetry } from "../query-client";
 import { server } from "@/mocks/node";
@@ -347,6 +347,42 @@ describe("apiFetch", () => {
         status: 0,
         code: CLIENT_ERROR_CODES.network,
       });
+    });
+  });
+});
+
+describe("apiUploadPresigned", () => {
+  describe("happy paths", () => {
+    it("PUTs the file with only Content-Type and without credentials", async () => {
+      let seen: { headers: Headers; method: string } | null = null;
+      server.use(
+        http.put("http://storage.test/bucket/key.jpg", ({ request }) => {
+          seen = { headers: request.headers, method: request.method };
+          return new HttpResponse(null, { status: 200 });
+        })
+      );
+      const spy = vi.spyOn(globalThis, "fetch");
+      await apiUploadPresigned("http://storage.test/bucket/key.jpg", new Blob(["x"]), {
+        "content-type": "image/jpeg",
+        Authorization: "Bearer secret",
+        "X-Other": "1",
+      });
+      expect(seen!.method).toBe("PUT");
+      expect(seen!.headers.get("content-type")).toBe("image/jpeg");
+      expect(seen!.headers.get("authorization")).toBeNull();
+      expect(seen!.headers.get("x-other")).toBeNull();
+      expect(spy.mock.calls[0]![1]).toMatchObject({ credentials: "omit" });
+    });
+  });
+
+  describe("error cases", () => {
+    it("turns a plain 403 from storage into an ApiError with the status", async () => {
+      server.use(
+        http.put("http://storage.test/bucket/key.jpg", () => new HttpResponse("Forbidden", { status: 403 }))
+      );
+      await expect(
+        apiUploadPresigned("http://storage.test/bucket/key.jpg", new Blob(["x"]))
+      ).rejects.toMatchObject({ status: 403 });
     });
   });
 });

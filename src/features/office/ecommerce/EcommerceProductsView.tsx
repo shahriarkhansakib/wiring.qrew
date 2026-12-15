@@ -31,6 +31,8 @@ import { areFieldDefinitionsUnavailable } from "./commerce-field-definitions-hel
 import { mapCommerceApiErrors, summarizeProductDetail } from "./commerce-products-helpers";
 import { CustomFieldsUnavailable } from "./CustomFieldsUnavailable";
 import { EcommercePageSkeleton } from "./ecommerce-ui";
+import { firstImageUrl } from "./commerce-product-images-helpers";
+import { CommerceProductThumb } from "./CommerceProductThumb";
 import { CreateCommerceProductModal } from "./modals/CreateCommerceProductModal";
 import { EditCommerceProductModal } from "./modals/EditCommerceProductModal";
 
@@ -131,9 +133,12 @@ export function EcommerceProductsView({
       key: "name",
       header: "Product",
       render: (p) => (
-        <Button variant="ghost" size="sm" onClick={() => setEditProductId(p.id)}>
-          {p.name}
-        </Button>
+        <Stack direction="horizontal" gap="2" align="center">
+          <CommerceProductThumb url={firstImageUrl(p)} />
+          <Button variant="ghost" size="sm" onClick={() => setEditProductId(p.id)}>
+            {p.name}
+          </Button>
+        </Stack>
       ),
     },
     {
@@ -316,6 +321,10 @@ export function EcommerceProductsView({
         productFieldsUnavailable={productFieldsUnavailable}
         variantFieldsUnavailable={variantFieldsUnavailable}
         onClose={() => setCreateOpen(false)}
+        onCreated={(productId) => {
+          setCreateOpen(false);
+          setEditProductId(productId);
+        }}
       />
 
       <EditCommerceProductModal

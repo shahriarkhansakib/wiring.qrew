@@ -34,6 +34,7 @@ import {
 import { mapCommerceApiErrors } from "./commerce-products-helpers";
 import { formatIsoDateTime } from "./ecommerce-helpers";
 import { formatVariantOptions } from "./commerce-stock-helpers";
+import { OrderItemThumb } from "./OrderItemThumb";
 import styles from "./ecommerce.module.css";
 
 const TIMELINE_STEPS: readonly OrderStatus[] = ["pending", "confirmed", "shipped", "delivered"];
@@ -261,15 +262,22 @@ export function CommerceOrderDetailDrawer({
                 const optionLabel = formatVariantOptions(item.options);
                 return (
                   <div key={item.id} className={styles.orderPickerRow}>
-                    <Stack gap="1">
-                      <strong>{item.productName}</strong>
-                      <span className={styles.metaText}>
-                        <span className={styles.mono}>{item.sku}</span>
-                        {optionLabel !== "—" ? ` · ${optionLabel}` : ""}
-                      </span>
-                      <span className={styles.metaText}>
-                        {item.quantity} × {formatMoney(item.unitPriceMinor, detail.currency)}
-                      </span>
+                    <Stack direction="horizontal" gap="2" align="center">
+                      <OrderItemThumb
+                        tenantId={tenantId}
+                        officeId={officeId}
+                        productName={item.productName}
+                      />
+                      <Stack gap="1">
+                        <strong>{item.productName}</strong>
+                        <span className={styles.metaText}>
+                          <span className={styles.mono}>{item.sku}</span>
+                          {optionLabel !== "—" ? ` · ${optionLabel}` : ""}
+                        </span>
+                        <span className={styles.metaText}>
+                          {item.quantity} × {formatMoney(item.unitPriceMinor, detail.currency)}
+                        </span>
+                      </Stack>
                     </Stack>
                     <strong>{formatMoney(item.lineTotalMinor, detail.currency)}</strong>
                   </div>

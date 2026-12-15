@@ -25,6 +25,7 @@ const PRODUCT_SUMMARY: ProductDto = {
   name: "Classic Tee",
   optionNames: ["Size", "Color"],
   imageKeys: [],
+  images: [],
   fields: {},
   status: "active",
   archivedAt: null,

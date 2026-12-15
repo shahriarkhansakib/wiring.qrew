@@ -6,7 +6,7 @@ export type ContractSource = "qrew1" | "proposed";
 
 export type SuccessStatusCode = 200 | 201 | 204;
 
-export type ErrorStatusCode = 400 | 401 | 403 | 404 | 409 | 422 | 500;
+export type ErrorStatusCode = 400 | 401 | 403 | 404 | 409 | 422 | 500 | 503;
 
 export interface EndpointResponseDef {
   status: SuccessStatusCode;

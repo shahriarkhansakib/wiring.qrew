@@ -44,13 +44,13 @@ const NonDataUrlSchema = z
   });
 
 /** Stored product image metadata reusing OfficeFileAttachmentSchema plus object key and public URL. */
-export const ProductImageDtoSchema = OfficeFileAttachmentSchema.extend({
+export const ProductMediaDtoSchema = OfficeFileAttachmentSchema.extend({
   mimeType: ProductImageMimeTypeSchema,
   sizeBytes: z.int().min(1).max(MAX_PRODUCT_IMAGE_BYTES),
   objectKey: z.string().trim().min(1).max(255),
   url: NonDataUrlSchema,
 });
-export type ProductImageDto = z.infer<typeof ProductImageDtoSchema>;
+export type ProductMediaDto = z.infer<typeof ProductMediaDtoSchema>;
 
 export const PresignProductImageRequestSchema = z
   .object({
@@ -90,7 +90,7 @@ export const EcommerceProductDtoSchema = z.object({
   minimum: z.int().min(0),
   category: z.string().trim().min(1).max(80),
   description: z.string().trim().min(1).max(2000),
-  image: ProductImageDtoSchema.nullable(),
+  image: ProductMediaDtoSchema.nullable(),
   lifecycleStatus: OfficeRecordLifecycleStatusSchema,
   fields: OfficeConfiguredFieldsSchema,
   createdAt: IsoDateTimeSchema,

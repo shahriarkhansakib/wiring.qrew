@@ -23,6 +23,7 @@ import { renderedErrorTargets } from "../commerce-field-definitions-helpers";
 import { mapCommerceApiErrors } from "../commerce-products-helpers";
 import { CustomFieldsForm } from "../CustomFieldsForm";
 import { CustomFieldsUnavailable } from "../CustomFieldsUnavailable";
+import { ProductImagesField } from "../ProductImagesField";
 import { AddVariantForm } from "./AddVariantForm";
 import { VariantEditorCard } from "./VariantEditorCard";
 
@@ -210,6 +211,13 @@ function EditProductBody({
           ) : null}
         </Stack>
       </form>
+
+      <ProductImagesField
+        tenantId={tenantId}
+        officeId={officeId}
+        product={product}
+        canEdit={canUpdateProduct}
+      />
 
       <Stack direction="vertical" gap="3">
         <Stack direction="horizontal" justify="between" align="center" wrap gap="2">

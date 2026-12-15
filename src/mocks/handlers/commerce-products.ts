@@ -15,6 +15,7 @@ import {
   allOfficeSkus, findVariantInState, getCommerceOfficeState, optionComboKey,
   stripProductVariants, validateCreateProductVariants, validateCustomFieldValues, validateVariantOptions,
 } from "../commerce-products-state";
+import { presentProduct } from "../commerce-images-state";
 import { recordOpeningStockMovements } from "../commerce-stock-state";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
@@ -127,7 +128,7 @@ export const commerceProductHandlers = [
     const product = state.products.find((p) => p.id === idRes.id);
     if (!product) return errorResponse(404, "PRODUCT_NOT_FOUND", "Product not found");
 
-    return HttpResponse.json(product);
+    return HttpResponse.json(presentProduct(product));
   }),
 
   http.post(PRODUCTS_PATH, async ({ params, request }) => {
@@ -166,6 +167,7 @@ export const commerceProductHandlers = [
       name,
       optionNames: [...optionNames],
       imageKeys: [],
+      images: [],
       fields: { ...fields },
       status: "active",
       archivedAt: null,
@@ -181,7 +183,7 @@ export const commerceProductHandlers = [
     state.products.unshift(created);
     recordOpeningStockMovements(state.stockMovements, created.variants);
     notifyMockDbChanged();
-    return HttpResponse.json(created, { status: 201 });
+    return HttpResponse.json(presentProduct(created), { status: 201 });
   }),
 
   http.patch(PRODUCT_PATH, async ({ params, request }) => {
@@ -225,7 +227,7 @@ export const commerceProductHandlers = [
     }
     product.updatedAt = new Date().toISOString();
     notifyMockDbChanged();
-    return HttpResponse.json(product);
+    return HttpResponse.json(presentProduct(product));
   }),
 
   http.post(PRODUCT_ARCHIVE_PATH, ({ params }) => {
@@ -251,7 +253,7 @@ export const commerceProductHandlers = [
     }
 
     notifyMockDbChanged();
-    return HttpResponse.json(product);
+    return HttpResponse.json(presentProduct(product));
   }),
 
   http.post(PRODUCT_VARIANTS_PATH, async ({ params, request }) => {
