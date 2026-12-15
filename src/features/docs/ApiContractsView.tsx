@@ -8,6 +8,7 @@ import { Alert, Badge, PageHeader, Stack } from "@/components/ui";
 import type { OpenApiLoadResult } from "@/lib/docs-assets";
 import { useTheme } from "@/theme";
 import styles from "./ApiContractsView.module.css";
+import { useTerms } from "@/lib/terms";
 
 const ScalarApiReference = dynamic(
   () => import("@scalar/api-reference-react").then((mod) => mod.ApiReferenceReact),
@@ -22,6 +23,7 @@ const ScalarApiReference = dynamic(
 type MockWorkerStatus = "starting" | "ready" | "error";
 
 export function ApiContractsView({ result }: { result: OpenApiLoadResult }) {
+  const terms = useTerms();
   const { resolvedMode } = useTheme();
   const [mockStatus, setMockStatus] = useState<MockWorkerStatus>("starting");
 
@@ -44,7 +46,7 @@ export function ApiContractsView({ result }: { result: OpenApiLoadResult }) {
       <PageHeader
         title="API Contracts"
         badge={<Badge variant="accent">OpenAPI 3.1</Badge>}
-        description="Interactive /api/v1 specification generated from Zod 4 contracts in src/contracts/, including read-only QrewFlow & Office Config specs. Live Try-It-Out requests run against MSW."
+        description={`Interactive /api/v1 specification generated from Zod 4 contracts in src/contracts/, including read-only QrewFlow & ${terms.Office} Config specs. Live Try-It-Out requests run against MSW.`}
       />
 
       {!result.ok ? (
