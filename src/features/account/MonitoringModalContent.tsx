@@ -25,6 +25,7 @@ import {
   isUnauthorizedError,
 } from "./account-helpers";
 import styles from "./AccountHub.module.css";
+import { useTerms } from "@/lib/terms";
 
 interface MonitoringModalContentProps {
   tenantId: string;
@@ -39,6 +40,7 @@ export function MonitoringModalContent({
   open = true,
   onClose,
 }: MonitoringModalContentProps) {
+  const terms = useTerms();
   const router = useRouter();
   const tenantsQuery = useAccountTenants();
   const logsQuery = useTenantAuditLogs(open ? tenantId : "", { limit: 4 });
@@ -63,7 +65,7 @@ export function MonitoringModalContent({
         onClick={onClose}
       >
         <QrewIcon name="activity" size={14} />
-        <span>Tenant Super Admin</span>
+        <span>{terms.Tenant} Super Admin</span>
       </Link>
       <Link
         href={routes.tenantPortal(asTenantSlug(tenant.slug))}
