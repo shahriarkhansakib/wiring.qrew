@@ -27,21 +27,37 @@ Read the body and **every comment**: later comments may approve, amend or narrow
 - The issue has no **Acceptance criteria** section, or the section is empty. Ask the owner to add
   them and stop.
 
-## 3. Branch from an up-to-date `main`
+## 3. Branch from the latest `origin/main`
 
 ```sh
-git switch main
-git pull --ff-only
-git switch -c <type>/<n>-<slug>      # e.g. feat/14-office-invoice-list, fix/22-tenant-id-alias
+git fetch origin
+git switch -c <type>/<n>-<slug> origin/main   # e.g. feat/14-office-invoice-list, fix/22-tenant-id-alias
 ```
 
 `<type>` is a conventional commit type (`feat`, `fix`, `chore`, `docs`, `refactor`, `test`).
-`<slug>` is two to four lowercase words from the issue title, joined with `-`.
+`<slug>` is two to four lowercase words from the issue title, joined with `-`. Branch from
+`origin/main`, never from a local `main`: it works the same in a plain clone and in a worktree
+(where `main` is usually checked out elsewhere), and it never touches `main`.
 
-To **resume an existing open issue branch**, switch to it (`git switch <branch>`), merge the latest
-`main` (`git merge main`), and if `eslint-suppressions.json` or `stylelint-baseline.json` conflicts,
+If you are already on a clean branch named for this issue (the owner created the worktree with it),
+keep it. To **resume an existing open issue branch**, switch to it, `git fetch origin` and
+`git merge origin/main`; if `eslint-suppressions.json` or `stylelint-baseline.json` conflicts,
 regenerate them with `pnpm lint:prune` / `pnpm lint:css:baseline` instead of resolving by hand.
 Never reuse a branch from an already-merged PR.
+
+### Working in a worktree
+
+Several issues usually run at once, each in its own worktree that the owner creates
+(`git worktree add ../wiring-<n> -b <branch> origin/main`). In a worktree:
+
+- Stay inside this folder. Never edit, switch, move or remove another worktree (`git worktree
+  remove` / `move` are blocked); the owner removes worktrees after the merge.
+- `.env*` files are not copied into a new worktree, and you never read them: if the task needs one,
+  ask the owner to copy it.
+- Another worktree may be using port 3000: start `pnpm dev` and `pnpm test:smoke` on a free port
+  (`-p 3001` and up) when 3000 is taken.
+- `git stash` is shared by every worktree: never pop or drop a stash that is not this issue's.
+- Run `pnpm install` once if `node_modules` is missing.
 
 ## 4. Plan, post it, continue
 

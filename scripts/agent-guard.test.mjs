@@ -102,6 +102,34 @@ describe('happy paths', () => {
     });
   });
 
+  describe('worktrees', () => {
+    it.each([
+      'git worktree list',
+      'git worktree add ../wiring-12 -b feat/12-x origin/main',
+      'git worktree prune --dry-run',
+    ])('allows %s', (command) => {
+      expect(bash(command)).toEqual({ allowed: true });
+    });
+
+    it.each([
+      'git worktree remove ../wiring-12',
+      'git worktree remove --force ../wiring-12',
+      'git worktree remove -f -f ../wiring-12',
+      'git worktree move ../wiring-12 ../elsewhere',
+      'git -C ../other worktree remove .',
+      'git status && git worktree remove ../wiring-12',
+      'bash -c "git worktree remove ../wiring-12"',
+    ])('blocks %s', (command) => {
+      const result = bash(command);
+      expect(result.allowed).toBe(false);
+      expect(result.reason).toContain('worktree');
+    });
+
+    it('blocks a worktree subcommand only known at run time', () => {
+      expect(bash('git worktree "$ACTION" ../wiring-12').allowed).toBe(false);
+    });
+  });
+
   describe('commands that discard local work (first seen in wiring.alias #1)', () => {
     it.each([
       'git restore --staged .',
