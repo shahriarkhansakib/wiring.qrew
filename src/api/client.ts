@@ -234,6 +234,30 @@ export function authFetch<TSchema extends z.ZodType | null>(
   return performFetch(getAuthBaseUrl(), path, request, true);
 }
 
+/** The URL comes from an API response: accept https, or http only for a local or test host. */
+function assertSafeUploadUrl(uploadUrl: string): void {
+  let url: URL | null = null;
+  try {
+    url = new URL(uploadUrl);
+  } catch {
+    url = null;
+  }
+  const local =
+    url !== null &&
+    (url.hostname === "localhost" ||
+      url.hostname === "127.0.0.1" ||
+      url.hostname === "[::1]" ||
+      url.hostname.endsWith(".localhost") ||
+      url.hostname.endsWith(".test"));
+  if (url === null || !(url.protocol === "https:" || (url.protocol === "http:" && local))) {
+    throw new ApiError({
+      status: 0,
+      code: CLIENT_ERROR_CODES.invalidResponse,
+      message: "The upload address is not valid.",
+    });
+  }
+}
+
 /**
  * Uploads binary bytes directly to a presigned URL (keeps all `fetch` calls inside client.ts).
  * The one narrow cross-origin exception: only `Content-Type` is sent and credentials are
@@ -245,6 +269,7 @@ export async function apiUploadPresigned(
   headers: Record<string, string> = {}
 ): Promise<void> {
   await ensureMockReady();
+  assertSafeUploadUrl(uploadUrl);
 
   const contentType = Object.entries(headers).find(([name]) => name.toLowerCase() === "content-type");
 

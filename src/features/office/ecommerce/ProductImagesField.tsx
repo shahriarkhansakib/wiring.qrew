@@ -78,10 +78,9 @@ export function ProductImagesField({
     { value: "", label: "Whole product" },
     ...variants.map((variant) => ({ value: variant.id, label: variantLabel(variant) })),
   ];
-  // Alt text saves on blur, so a click on Move or Remove must not be disabled by that save.
+  // Alt text saves on blur: that save must not disable the controls the user is moving to.
   const busy = reorder.isPending || remove.isPending;
-  const fieldsBusy = busy || update.isPending;
-  const [altResets, setAltResets] = useState(0);
+  const [altResets, setAltResets] = useState<Record<string, number>>({});
   const chain = useRef<Promise<void>>(Promise.resolve());
   const waiting = useRef(0);
 
@@ -118,15 +117,24 @@ export function ProductImagesField({
     }));
     if (items.length === 0) return;
     setQueue((existing) => [...existing, ...items]);
+    await enqueue(items);
+  }
+
+  /** One upload at a time, also across batches and retries. */
+  function enqueue(items: readonly UploadItem[]): Promise<void> {
     waiting.current += items.length;
-    // One upload at a time, also across batches.
     chain.current = chain.current.then(async () => {
       for (const item of items) {
         await runUpload(item);
         waiting.current -= 1;
       }
     });
-    await chain.current;
+    return chain.current;
+  }
+
+  function retry(item: UploadItem) {
+    patchItem(item.key, { status: "queued", error: undefined });
+    void enqueue([{ ...item, status: "queued" }]);
   }
 
   async function saveOrder(ids: string[]) {
@@ -155,7 +163,7 @@ export function ProductImagesField({
     try {
       await update.mutateAsync({ productId: product.id, imageId: image.id, body });
     } catch (error) {
-      setAltResets((count) => count + 1);
+      setAltResets((resets) => ({ ...resets, [image.id]: (resets[image.id] ?? 0) + 1 }));
       setActionError(imageErrorMessage(error, "Could not update the image."));
     }
   }
@@ -248,7 +256,7 @@ export function ProductImagesField({
                       size="sm"
                       variant="secondary"
                       leftIcon={<QrewIcon name="refresh" size={14} />}
-                      onClick={() => void runUpload(item)}
+                      onClick={() => retry(item)}
                     >
                       Retry
                     </Button>
@@ -305,13 +313,13 @@ export function ProductImagesField({
               {editable ? (
                 <>
                   <Input
-                    key={`${image.alt ?? ""}-${altResets}`}
+                    key={`${image.alt ?? ""}-${altResets[image.id] ?? 0}`}
                     size="sm"
                     aria-label={`Alt text for image ${index + 1}`}
                     placeholder="Alt text"
                     maxLength={200}
                     defaultValue={image.alt ?? ""}
-                    disabled={fieldsBusy}
+                    disabled={busy}
                     onBlur={(event) => {
                       const next = event.target.value.trim();
                       if (next !== (image.alt ?? "")) {
@@ -324,7 +332,7 @@ export function ProductImagesField({
                     aria-label={`Variant for image ${index + 1}`}
                     value={image.variantId ?? ""}
                     options={variantOptions}
-                    disabled={fieldsBusy}
+                    disabled={busy}
                     onChange={(event) =>
                       void changeImage(image, { variantId: event.target.value || null })
                     }

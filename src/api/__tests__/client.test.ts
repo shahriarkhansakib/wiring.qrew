@@ -376,6 +376,16 @@ describe("apiUploadPresigned", () => {
   });
 
   describe("error cases", () => {
+    it("refuses an upload URL that is not https or a local host, without sending the file", async () => {
+      const spy = vi.spyOn(globalThis, "fetch");
+      for (const url of ["ftp://storage.example/key", "http://storage.example/key", "not a url", "javascript:alert(1)"]) {
+        await expect(apiUploadPresigned(url, new Blob(["x"]))).rejects.toMatchObject({
+          code: CLIENT_ERROR_CODES.invalidResponse,
+        });
+      }
+      expect(spy).not.toHaveBeenCalled();
+    });
+
     it("turns a plain 403 from storage into an ApiError with the status", async () => {
       server.use(
         http.put("http://storage.test/bucket/key.jpg", () => new HttpResponse("Forbidden", { status: 403 }))
