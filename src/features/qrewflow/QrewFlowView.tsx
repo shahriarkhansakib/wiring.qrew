@@ -24,12 +24,14 @@ import WorkflowPreviewModal from "@/features/qrewflow/components/WorkflowPreview
 import { WorkflowsTableView } from "@/features/qrewflow/components/WorkflowsTableView";
 import { useQrewFlowWorkspace } from "@/features/qrewflow/lib/useQrewFlowWorkspace";
 import styles from "./QrewFlowView.module.css";
+import { useTerms } from "@/lib/terms";
 
 interface QrewFlowViewProps {
   officeId?: string;
 }
 
 export function QrewFlowView({ officeId }: QrewFlowViewProps) {
+  const terms = useTerms();
   const {
     view, setView, theme, workspace, activeWorkflow, nodes, edges,
     canUndo, canRedo, restoreCanvasHistory, notice, setNotice,
@@ -185,7 +187,7 @@ export function QrewFlowView({ officeId }: QrewFlowViewProps) {
           workflows={workspace.workflows}
           folders={folders}
           isLoading={workflowsQuery.isPending}
-          errorMessage={workflowsQuery.error ? "Could not load office workflows." : null}
+          errorMessage={workflowsQuery.error ? `Could not load ${terms.office} workflows.` : null}
           onRetry={() => void workflowsQuery.refetch()}
           onOpenWorkflow={openWorkflow}
           onRenameWorkflow={renameWorkflow}
