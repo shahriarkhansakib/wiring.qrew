@@ -1,6 +1,7 @@
 import { defaultOfficeView } from "./http-route-availability";
 import { SEED_IDS } from "./seed-ids";
 import type { OfficeSlug, TenantSlug } from "./slugs";
+import { terms } from "./terms";
 import type { WorkspaceId } from "./types";
 
 /** The demo context used when a screen is opened without one. */
@@ -62,7 +63,7 @@ export const WORKSPACE_BLANK_TITLES: Record<string, Record<string, string>> = {
     setting: "Setting",
     settings: "Setting",
     "domain-config": "Domain Config",
-    "company-profile": "Company Profile",
+    "company-profile": `${terms.Tenant} Profile`,
   },
   "office-config": {
     overview: "Overview",

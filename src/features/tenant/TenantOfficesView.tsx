@@ -29,6 +29,7 @@ import {
 import type { OfficeDto } from "@/contracts";
 import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
+import { formatTermCount, useTerms } from "@/lib/terms";
 import { CreateOfficeModalContent, EditOfficeModalContent } from "./TenantWorkspaceModals";
 import { TenantNotFoundCard } from "./TenantNotFoundCard";
 import { formatIsoDate, formatLifecycleLabel } from "./tenant-workspace-utils";
@@ -42,6 +43,7 @@ export function TenantOfficesView({
   tenantSlug: string;
 }) {
   const router = useRouter();
+  const t = useTerms();
   const tenantScope = useMemo(() => ({ type: "tenant" as const, tenantId }), [tenantId]);
   const canCreateOffice = useCan("office.create", tenantScope).allowed;
   const canUpdateOffice = useCan("office.update", tenantScope).allowed;
@@ -68,7 +70,7 @@ export function TenantOfficesView({
   if (officesQuery.isLoading || portalQuery.isLoading) {
     return (
       <Stack direction="vertical" gap="5">
-        <PageHeader title="Branch & Facility Offices" />
+        <PageHeader title={`Facility ${t.Offices}`} />
         <Skeleton height="56px" />
         <Skeleton height="92px" />
         <Skeleton height="92px" />
@@ -84,14 +86,14 @@ export function TenantOfficesView({
     const isForbidden = isApiError(queryError) && queryError.status === 403;
     return (
       <Stack direction="vertical" gap="5">
-        <PageHeader title="Branch & Facility Offices" />
+        <PageHeader title={`Facility ${t.Offices}`} />
         <Alert
           variant="danger"
-          title={isForbidden ? "Access denied" : "Unable to load offices"}
+          title={isForbidden ? "Access denied" : `Unable to load ${t.offices}`}
           description={
             isApiError(queryError)
               ? queryError.message
-              : "An unexpected error occurred while loading branch offices."
+              : `An unexpected error occurred while loading ${t.offices}.`
           }
           action={
             isForbidden ? undefined : (
@@ -175,7 +177,7 @@ export function TenantOfficesView({
   return (
     <Stack direction="vertical" gap="5">
       <PageHeader
-        title="Branch & Facility Offices"
+        title={`Facility ${t.Offices}`}
         actions={
           canCreateOffice ? (
             <Button
@@ -184,7 +186,7 @@ export function TenantOfficesView({
               leftIcon={<QrewIcon name="plus" />}
               onClick={handleOpenCreate}
             >
-              Create Office
+              Create {t.Office}
             </Button>
           ) : undefined
         }
@@ -199,7 +201,7 @@ export function TenantOfficesView({
                 <Input
                   id="tree-search-input"
                   leftIcon={<QrewIcon name="search" />}
-                  placeholder="Search offices, slugs, or IDs..."
+                  placeholder={`Search ${t.offices}, slugs, or IDs...`}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
@@ -207,7 +209,7 @@ export function TenantOfficesView({
             }
             end={
               <Badge id="offices-count-badge" variant="neutral">
-                {offices.length} Office{offices.length === 1 ? "" : "s"}
+                {formatTermCount(offices.length, "office", { capitalize: true, dictionary: t })}
               </Badge>
             }
           />
@@ -215,11 +217,11 @@ export function TenantOfficesView({
           <div id="tree-root-list">
             {filteredOffices.length === 0 ? (
               <EmptyState
-                title={filter ? "No matching offices" : "No offices created yet"}
+                title={filter ? `No matching ${t.offices}` : `No ${t.offices} created yet`}
                 description={
                   filter
-                    ? `No offices match "${filter}"`
-                    : "No offices created yet under this organization."
+                    ? `No ${t.offices} match "${filter}"`
+                    : `No ${t.offices} created yet under this organization.`
                 }
                 action={
                   canCreateOffice ? (
@@ -229,7 +231,7 @@ export function TenantOfficesView({
                       leftIcon={<QrewIcon name="plus" />}
                       onClick={handleOpenCreate}
                     >
-                      Create Office
+                      Create {t.Office}
                     </Button>
                   ) : undefined
                 }
@@ -237,7 +239,7 @@ export function TenantOfficesView({
             ) : (
               <Stack direction="vertical" gap="2-5">
                 <div className={styles.listHeader}>
-                  <div>Office</div>
+                  <div>{t.Office}</div>
                   <div>Slug</div>
                   <div>Created</div>
                   <div>Status</div>
@@ -249,14 +251,14 @@ export function TenantOfficesView({
                   const menuItems = [
                     {
                       id: "open-hub",
-                      label: "Open Branch Hub",
+                      label: `Open ${t.Office} Hub`,
                       icon: <QrewIcon name="building" />,
                       onSelect: () =>
                         router.push(routes.office(brandedTenantSlug, officeSlug)),
                     },
                     {
                       id: "office-admin",
-                      label: "Office Admin",
+                      label: `${t.Office} Admin`,
                       icon: <QrewIcon name="shield" />,
                       onSelect: () => handleSwitchToOfficeAdmin(officeSlug),
                     },
@@ -271,7 +273,7 @@ export function TenantOfficesView({
                       ? [
                           {
                             id: "edit",
-                            label: "Edit Office Details",
+                            label: `Edit ${t.Office} Details`,
                             icon: <QrewIcon name="edit" />,
                             onSelect: () => handleOpenEdit(off),
                           },
@@ -281,7 +283,10 @@ export function TenantOfficesView({
                       ? [
                           {
                             id: "toggle-status",
-                            label: off.status === "active" ? "Archive Office" : "Activate Office",
+                            label:
+                              off.status === "active"
+                                ? `Archive ${t.Office}`
+                                : `Activate ${t.Office}`,
                             icon: <QrewIcon name="power" />,
                             onSelect: () => handleToggleStatus(off),
                           },
@@ -299,11 +304,11 @@ export function TenantOfficesView({
                           <Link
                             href={routes.office(brandedTenantSlug, officeSlug)}
                             className={styles.officeNameLink}
-                            title="Open Branch Facility Workspace"
+                            title={`Open ${t.Office} Facility Workspace`}
                           >
                             {off.name}
                           </Link>
-                          <span className={styles.idBadge} title="Branch Office Identifier">
+                          <span className={styles.idBadge} title={`${t.Office} Identifier`}>
                             {off.id}
                           </span>
                         </div>

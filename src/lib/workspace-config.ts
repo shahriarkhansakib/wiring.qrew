@@ -4,6 +4,7 @@ import type { DataStore } from "./data-store";
 import { defaultOfficeView } from "./http-route-availability";
 import { getRoutePolicy, type RouteAccessPolicy } from "./route-policies";
 import { DEFAULT_CONTEXT_IDS, DEFAULT_CONTEXT_SLUGS, parseRouteFromPathname, routes } from "./routes";
+import { terms } from "./terms";
 import {
   getDomainBadge,
   getOfficeDomain,
@@ -388,7 +389,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           active: view !== "tenants",
         },
         {
-          label: "My Tenants",
+          label: `My ${terms.Tenants}`,
           href: routes.account("tenants"),
           icon: "tenants",
           active: view === "tenants",
@@ -463,31 +464,31 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
       logoImg: null,
       logoText: tenantInitial,
       logoBg: "var(--accent-default)",
-      brandName: tenant ? tenant.name : "Tenant",
-      brandBadge: "Tenant Workspace",
+      brandName: tenant ? tenant.name : terms.Tenant,
+      brandBadge: `${terms.Tenant} Workspace`,
       brandTitle: landingTitle(tenant, tenantDomain),
       picker: null,
       items: [
         { label: "Overview", href: routes.tenant(tenantSlug, "overview"), icon: "overview", active: view === "overview" },
         {
-          label: "Offices",
+          label: terms.Offices,
           href: routes.tenant(tenantSlug, "offices"),
           icon: "offices",
           active: view === "offices",
           dividerBefore: true,
         },
         {
-          label: "Members",
+          label: terms.Members,
           href: routes.tenant(tenantSlug, "members"),
           icon: "users",
           active: view === "members",
           dividerBefore: true,
         },
-        { label: "Tenant Roles", href: routes.tenant(tenantSlug, "roles"), icon: "roles", active: view === "roles" },
+        { label: `${terms.Tenant} Roles`, href: routes.tenant(tenantSlug, "roles"), icon: "roles", active: view === "roles" },
       ],
       footerAction: {
-        label: "Tenant Super Admin →",
-        tooltip: "Tenant Super Admin",
+        label: `${terms.Tenant} Super Admin →`,
+        tooltip: `${terms.Tenant} Super Admin`,
         icon: "shield",
         href: routes.tenantSuperAdmin(tenantSlug, "overview"),
         confirmKind: "tenant-super-admin",
@@ -503,8 +504,8 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
       logoImg: null,
       logoText: tenantInitial,
       logoBg: "var(--accent-default)",
-      brandName: tenant ? tenant.name : "Tenant",
-      brandBadge: "Tenant Super Admin",
+      brandName: tenant ? tenant.name : terms.Tenant,
+      brandBadge: `${terms.Tenant} Super Admin`,
       brandTitle: landingTitle(tenant, tenantDomain),
       picker: null,
       items: [
@@ -535,7 +536,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           dividerBefore: true,
         },
         {
-          label: "Company Profile",
+          label: `${terms.Tenant} Profile`,
           href: routes.tenantSuperAdmin(tenantSlug, "company-profile"),
           icon: "building",
           active: view === "company-profile",
@@ -549,8 +550,8 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
         },
       ],
       footerAction: {
-        label: "← Tenant Workspace",
-        tooltip: "Tenant Workspace",
+        label: `← ${terms.Tenant} Workspace`,
+        tooltip: `${terms.Tenant} Workspace`,
         icon: "chevronLeft",
         href: routes.tenant(tenantSlug, "overview"),
       },
@@ -655,7 +656,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
       logoImg: null,
       logoText: "⚙",
       logoBg: "var(--accent-default)",
-      brandName: office ? office.name : "Office Config",
+      brandName: office ? office.name : `${terms.Office} Config`,
       brandBadge: "Configuration Centre",
       brandTitle: "Go to Platform Landing Page (qrew.com)",
       picker: {
@@ -820,21 +821,21 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
       logoImg: null,
       logoText: tenant ? tenant.name.charAt(0).toUpperCase() : "S",
       logoBg: "var(--accent-default)",
-      brandName: tenant ? tenant.name : "Tenant",
-      brandBadge: office ? office.name : "Office",
+      brandName: tenant ? tenant.name : terms.Tenant,
+      brandBadge: office ? office.name : terms.Office,
       brandTitle: landingTitle(tenant, tenantDomain),
       picker: {
         label: "",
         value: officeId,
         options: officesInTenant.map((o) => ({ value: o.id, label: o.name })),
-        emptyLabel: "No offices created",
+        emptyLabel: `No ${terms.offices} created`,
       },
       items: visibleItems,
       footerAction: isEcommerceOffice
         ? null
         : {
-            label: "Office Admin Panel →",
-            tooltip: "Office Admin",
+            label: `${terms.Office} Admin Panel →`,
+            tooltip: `${terms.Office} Admin`,
             icon: "settings",
             href: routes.officeAdmin(tenantSlug, officeSlug, "overview"),
             confirmKind: "office-admin",
@@ -845,21 +846,21 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
 
   if (workspace === "office-admin") {
     const officesInTenant = tenant ? store.getOfficesByTenant(tenant.id) : [];
-    const officeName = office ? office.name : "Office";
+    const officeName = office ? office.name : terms.Office;
     return {
       brandHome: "tenant",
       brandHref: routes.tenantLanding(tenantSlug),
       logoImg: null,
       logoText: tenant ? tenant.name.charAt(0).toUpperCase() : "S",
       logoBg: "var(--accent-default)",
-      brandName: tenant ? tenant.name : "Tenant",
+      brandName: tenant ? tenant.name : terms.Tenant,
       brandBadge: `${officeName} Admin`,
       brandTitle: landingTitle(tenant, tenantDomain),
       picker: {
         label: "",
         value: officeId,
         options: officesInTenant.map((o) => ({ value: o.id, label: o.name })),
-        emptyLabel: "No offices created",
+        emptyLabel: `No ${terms.offices} created`,
       },
       items: [
         {
@@ -884,8 +885,8 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
         },
       ],
       footerAction: {
-        label: "← Office Workspace",
-        tooltip: "Office Workspace",
+        label: `← ${terms.Office} Workspace`,
+        tooltip: `${terms.Office} Workspace`,
         icon: "chevronLeft",
         href: routes.office(tenantSlug, officeSlug, defaultOfficeView()),
       },
@@ -945,7 +946,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
       logoText: memberUser.name ? memberUser.name.charAt(0).toUpperCase() : "M",
       logoBg: "var(--accent-default)",
       brandName: memberUser.name,
-      brandBadge: "Member Workspace",
+      brandBadge: `${terms.Member} Workspace`,
       brandTitle: landingTitle(tenant, tenantDomain),
       picker: null,
       items: [
@@ -1018,7 +1019,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
     items: [
       { label: "Overview", href: routes.platform("overview"), icon: "overview", active: view === "overview" },
       {
-        label: "All Tenants",
+        label: `All ${terms.Tenants}`,
         href: routes.platform("tenants"),
         icon: "tenants",
         active: view === "tenants",

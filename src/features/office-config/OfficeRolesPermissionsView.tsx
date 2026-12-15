@@ -22,6 +22,7 @@ import { OfficeRolePermissionsPanel } from "./OfficeRolePermissionsPanel";
 import styles from "./OfficeRolesPermissionsView.module.css";
 import { OfficeRoleStaffPanel } from "./OfficeRoleStaffPanel";
 import { useOfficeRolesStudio, type OfficeRoleTab } from "./useOfficeRolesStudio";
+import { useTerms } from "@/lib/terms";
 
 export function OfficeRolesPermissionsView({
   officeId,
@@ -30,6 +31,7 @@ export function OfficeRolesPermissionsView({
   readonly officeId: string;
   readonly tenantId?: string | null;
 }) {
+  const t = useTerms();
   const resolvedTenantId = tenantId ?? "";
   const { openModal, closeModal } = useUiFeedback();
   const studio = useOfficeRolesStudio(resolvedTenantId, officeId);
@@ -38,8 +40,8 @@ export function OfficeRolesPermissionsView({
     return (
       <Stack direction="vertical" gap="6">
         <PageHeader
-          title="Office Roles & Permissions"
-          description="Configure role-based access control and staff role assignments for this office."
+          title={`${t.Office} Roles & Permissions`}
+          description={`Configure role-based access control and staff role assignments for this ${t.office}.`}
         />
         <div className={styles.split}>
           <Skeleton height="320px" />
@@ -56,8 +58,8 @@ export function OfficeRolesPermissionsView({
     return (
       <Stack direction="vertical" gap="6">
         <PageHeader
-          title="Office Roles & Permissions"
-          description="Configure role-based access control and staff role assignments for this office."
+          title={`${t.Office} Roles & Permissions`}
+          description={`Configure role-based access control and staff role assignments for this ${t.office}.`}
         />
         <Alert
           variant="danger"
@@ -137,8 +139,8 @@ export function OfficeRolesPermissionsView({
       >
         {studio.roles.length === 0 ? (
           <EmptyState
-            title="No office roles found"
-            description="Create a custom office role to define permissions for this branch."
+            title={`No ${t.office} roles found`}
+            description={`Create a custom ${t.office} role to define permissions for this ${t.office}.`}
             action={
               studio.canCreate ? (
                 <Button type="button" variant="primary" onClick={openCreateModal}>

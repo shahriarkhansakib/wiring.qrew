@@ -20,6 +20,7 @@ import {
 } from "@/components/ui";
 import type { TenantWithRoleDto } from "@/contracts";
 import { routes } from "@/lib/routes";
+import { useTerms } from "@/lib/terms";
 import {
   computeAccountSummary,
   filterAccountTenants,
@@ -39,6 +40,7 @@ function subscribeNoop() {
 
 export function AccountHubView({ view = "hub" }: { view?: string }) {
   const router = useRouter();
+  const t = useTerms();
   const meQuery = useMe();
   const tenantsQuery = useAccountTenants();
 
@@ -119,7 +121,7 @@ export function AccountHubView({ view = "hub" }: { view?: string }) {
   return (
     <Stack gap="5" className={styles.page}>
       <PageHeader
-        title={isTenantsView ? "My Tenants" : "Qrew Account Hub"}
+        title={isTenantsView ? `My ${t.Tenants}` : "Qrew Account Hub"}
         description={identityDescription ?? undefined}
       />
 
@@ -179,11 +181,11 @@ export function AccountHubView({ view = "hub" }: { view?: string }) {
               <StatCard
                 label="ORGANIZATIONS"
                 value={totalCount}
-                hint="Tenants accessible from your universal ID"
+                hint={`${t.Tenants} accessible from your universal ID`}
                 icon={<QrewIcon name="building2" size={16} />}
               />
               <StatCard
-                label="QREW ACCOUNT TENANTS"
+                label={`QREW ACCOUNT ${t.Tenants.toUpperCase()}`}
                 value={totalCount}
                 hint="Organizations where you hold Qrew Account access"
                 icon={<QrewIcon name="shield" size={16} />}
@@ -191,7 +193,7 @@ export function AccountHubView({ view = "hub" }: { view?: string }) {
               <StatCard
                 label="ACTIVE SUB-PLATFORMS"
                 value={activeCount}
-                hint="Isolated tenant portals on /t/slug"
+                hint={`Isolated ${t.tenant} portals on /t/slug`}
                 icon={<QrewIcon name="globe" size={16} />}
               />
             </Grid>

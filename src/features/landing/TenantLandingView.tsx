@@ -8,11 +8,13 @@ import { Button, QrewIcon } from "@/components/ui";
 import type { TenantLandingDto } from "@/contracts";
 import { routes } from "@/lib/routes";
 import type { TenantSlug } from "@/lib/slugs";
+import { formatTermCount, useTerms } from "@/lib/terms";
 import styles from "./Landing.module.css";
 
 export function TenantLandingView({ landing }: { landing: TenantLandingDto }) {
   const { setShellFlags } = useShellLayout();
   const { theme, governance, togglePersonalMode } = useQrewTheme();
+  const t = useTerms();
 
   useEffect(() => {
     setShellFlags({ workspace: "tenant-landing", isLandingMode: true, isProfileMode: false });
@@ -54,15 +56,15 @@ export function TenantLandingView({ landing }: { landing: TenantLandingDto }) {
           </div>
 
           <div className={styles.navbarRight}>
-            <div className="workspace-tabs" role="tablist" aria-label="Tenant Navigation">
+            <div className="workspace-tabs" role="tablist" aria-label={`${t.Tenant} Navigation`}>
               <Link
                 href={landing.links.adminPanelHref}
                 className="workspace-tab"
                 role="tab"
-                title="Open Tenant Admin Panel"
+                title={`Open ${t.Tenant} Admin Panel`}
               >
                 <span className="ws-tab-indicator tenant" aria-hidden="true" />
-                <span className="ws-tab-text">Tenant Admin Panel</span>
+                <span className="ws-tab-text">{t.Tenant} Admin Panel</span>
               </Link>
             </div>
 
@@ -103,11 +105,11 @@ export function TenantLandingView({ landing }: { landing: TenantLandingDto }) {
 
           <div className={styles.ctaGroup}>
             <Link href={landing.links.adminPanelHref} className={styles.ctaPrimaryLink}>
-              <span>Open Tenant Admin Panel</span>
+              <span>Open {t.Tenant} Admin Panel</span>
               <QrewIcon name="arrowRight" />
             </Link>
             <Link href={landing.links.officesHref} className={styles.ctaSecondaryLink}>
-              <span>Manage Offices Directory</span>
+              <span>Manage {t.Offices} Directory</span>
             </Link>
             <Link href={landing.links.staffWorkspaceHref} className={styles.ctaSecondaryLink}>
               <span>Staff Workspace</span>
@@ -117,13 +119,13 @@ export function TenantLandingView({ landing }: { landing: TenantLandingDto }) {
           <div className={styles.ribbon}>
             <div className={styles.ribbonItem}>
               <div className={styles.ribbonValue}>
-                {landing.officeCount} {landing.officeCount === 1 ? "Branch" : "Branches"}
+                {formatTermCount(landing.officeCount, "office", { capitalize: true, dictionary: t })}
               </div>
-              <div className={styles.ribbonLabel}>Physical Office Facilities</div>
+              <div className={styles.ribbonLabel}>Physical {t.Office} Facilities</div>
             </div>
             <div className={styles.ribbonItem}>
               <div className={styles.ribbonValue}>
-                {landing.memberCount} {landing.memberCount === 1 ? "Member" : "Members"}
+                {formatTermCount(landing.memberCount, "member", { capitalize: true, dictionary: t })}
               </div>
               <div className={styles.ribbonLabel}>Verified Personnel Pool</div>
             </div>
@@ -133,7 +135,7 @@ export function TenantLandingView({ landing }: { landing: TenantLandingDto }) {
             </div>
             <div className={styles.ribbonItem}>
               <div className={styles.ribbonValue}>Tier-3 Scoping</div>
-              <div className={styles.ribbonLabel}>Strict Multi-Tenant Isolation</div>
+              <div className={styles.ribbonLabel}>Strict Multi-{t.Tenant} Isolation</div>
             </div>
           </div>
         </div>

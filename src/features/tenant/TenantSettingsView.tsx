@@ -17,6 +17,7 @@ import {
 } from "@/components/ui";
 import type { TenantSettingsDto } from "@/contracts";
 import { formatMoney } from "@/lib/money";
+import { formatTermCount, useTerms } from "@/lib/terms";
 import styles from "./TenantSettingsView.module.css";
 
 interface TenantSettingsFormsProps {
@@ -45,6 +46,7 @@ function mapFieldErrors(error: unknown): {
 
 function TenantSettingsForms({ tenantId, settings }: TenantSettingsFormsProps) {
   const { showToast } = useUiFeedback();
+  const t = useTerms();
   const updateSettings = useUpdateTenantSettings(tenantId);
 
   const [companyName, setCompanyName] = useState(settings.name);
@@ -62,7 +64,7 @@ function TenantSettingsForms({ tenantId, settings }: TenantSettingsFormsProps) {
     setFieldErrors({});
     try {
       await updateSettings.mutateAsync({ name: clean });
-      showToast("Company name updated successfully", "success");
+      showToast(`${t.Tenant} name updated successfully`, "success");
     } catch (error) {
       setFieldErrors(mapFieldErrors(error));
     }
@@ -84,8 +86,8 @@ function TenantSettingsForms({ tenantId, settings }: TenantSettingsFormsProps) {
   const planBillingText = `Annual (${formatMoney(settings.plan.annualPriceMinor, settings.plan.currency)}/mo)`;
   const planOfficesText =
     settings.plan.officesLimit >= 999
-      ? "Unlimited Branches"
-      : `Up to ${settings.plan.officesLimit} Branches`;
+      ? `Unlimited ${t.Offices}`
+      : `Up to ${formatTermCount(settings.plan.officesLimit, "office", { capitalize: true, dictionary: t })}`;
 
   return (
     <Stack direction="vertical" gap="6">
@@ -100,12 +102,12 @@ function TenantSettingsForms({ tenantId, settings }: TenantSettingsFormsProps) {
             <Alert variant="danger" title="Update failed" description={fieldErrors.form} />
           ) : null}
 
-          <Section title="Company Profile">
+          <Section title={`${t.Tenant} Profile`}>
             <form id="tenant-company-form" onSubmit={(e) => void handleCompanySubmit(e)}>
               <Stack direction="vertical" gap="4">
                 <Input
                   id="tenant-name-input"
-                  label="Company Name"
+                  label={`${t.Tenant} Name`}
                   type="text"
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
@@ -130,7 +132,7 @@ function TenantSettingsForms({ tenantId, settings }: TenantSettingsFormsProps) {
                 />
                 <div className={styles.actionsRow}>
                   <Button type="submit" variant="primary" loading={updateSettings.isPending}>
-                    Save Company Changes
+                    Save {t.Tenant} Changes
                   </Button>
                 </div>
               </Stack>

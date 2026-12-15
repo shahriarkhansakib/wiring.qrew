@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Input, Select } from "@/components/ui";
+import { useTerms } from "@/lib/terms";
 import type { FieldErrors, PlanFormField } from "./plans-helpers";
 import styles from "./PlanModals.module.css";
 
@@ -70,6 +71,7 @@ export function PlanEditorIdentityCard({
   onAuditRetentionChange,
   onSupportSlaChange,
 }: PlanEditorIdentityCardProps) {
+  const t = useTerms();
   return (
     <div className={styles.card}>
       <div className={`${styles.identityGrid}${canEditName ? ` ${styles.identityGridWithName}` : ""}`}>
@@ -103,7 +105,7 @@ export function PlanEditorIdentityCard({
           value={tagline}
           error={fieldErrors.tagline}
           onChange={(e) => onTaglineChange(e.target.value)}
-          placeholder="Designed for growing branch operations"
+          placeholder={`Designed for growing ${t.office} operations`}
         />
       </div>
 

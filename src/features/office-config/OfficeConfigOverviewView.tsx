@@ -202,7 +202,7 @@ export function OfficeConfigOverviewView({
           variant="surface"
           headingLevel="h2"
           title="Facility Specifications"
-          description="Branch metadata persisted in office configuration."
+          description="Metadata persisted in office configuration."
         >
           <Grid columns={{ base: 1, sm: 2 }} gap="3">
             <Input
