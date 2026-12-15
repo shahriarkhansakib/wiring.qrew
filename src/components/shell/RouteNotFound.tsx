@@ -2,9 +2,12 @@
 
 import React from "react";
 import Link from "next/link";
+import { useAccess } from "@/components/providers/AccessProvider";
+import { Button } from "@/components/ui";
 import { EmptyState } from "@/components/ui/Badges";
 import type { RouteEntity } from "@/lib/route-resolver";
 import { routes } from "@/lib/routes";
+import { useShellSignOut } from "./useShellSignOut";
 import styles from "./RouteNotFound.module.css";
 
 const COPY: Record<RouteEntity, { title: string; description: string }> = {
@@ -27,17 +30,37 @@ const COPY: Record<RouteEntity, { title: string; description: string }> = {
   },
 };
 
+/** A tenant member cannot use the Qrew home page: their workspace and Sign out instead. */
+function MemberExit({ tenantSlug }: { tenantSlug: string }) {
+  const { signOut, pending } = useShellSignOut(tenantSlug);
+  return (
+    <div className={styles.actions}>
+      <Link href={routes.tenantWorkspace(tenantSlug)} className="btn btn-primary btn-sm">
+        Go to my workspace
+      </Link>
+      <Button variant="secondary" size="sm" onClick={signOut} disabled={pending}>
+        Sign out
+      </Button>
+    </div>
+  );
+}
+
 /** Shown for an unknown slug or id. It never shows another record instead, and never redirects. */
 export function RouteNotFound({ missing }: { missing: RouteEntity }) {
+  const { signInTenantSlug } = useAccess();
   return (
     <main className={styles.routeNotFound}>
       <EmptyState
         title={COPY[missing].title}
         description={COPY[missing].description}
         action={
-          <Link href={routes.landing()} className="btn btn-primary btn-sm">
-            Go to the Qrew home page
-          </Link>
+          signInTenantSlug ? (
+            <MemberExit tenantSlug={signInTenantSlug} />
+          ) : (
+            <Link href={routes.landing()} className="btn btn-primary btn-sm">
+              Go to the Qrew home page
+            </Link>
+          )
         }
       />
     </main>
