@@ -6,6 +6,7 @@ import {
   getTerm,
   terms,
   useTerms,
+  withArticle,
   type TermKey,
 } from "../terms";
 
@@ -63,6 +64,13 @@ describe("terms dictionary and helpers", () => {
   });
 
   describe("edge cases", () => {
+    it("picks a or an by the first letter of the term", () => {
+      expect(withArticle(terms.office)).toBe("an office");
+      expect(withArticle(terms.tenant)).toBe("a tenant");
+      expect(withArticle("Office")).toBe("an Office");
+      expect(withArticle("branch")).toBe("a branch");
+    });
+
     it("auto-pluralizes sibilant and consonant-y singular overrides and respects explicit plurals", () => {
       const sibilant = buildTerms({ office: "branch" });
       expect(sibilant.offices).toBe("branches");
