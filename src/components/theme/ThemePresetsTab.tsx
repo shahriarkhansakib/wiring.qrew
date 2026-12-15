@@ -5,6 +5,7 @@ import { Button } from "@/components/ui";
 import { generateModeTokens, type ColorModePreference, type ResolvedMode, type ThemePreset } from "@/theme";
 import { makeEditableClone } from "./theme-customizer-helpers";
 import styles from "./ThemeCustomizer.module.css";
+import { useTerms } from "@/lib/terms";
 
 const MODE_CHOICES = [
   { value: "auto", label: "System", sub: "Follows OS light/dark" },
@@ -57,6 +58,7 @@ export function ThemePresetsTab({
   onDeletePreset: (preset: ThemePreset) => void;
   onDisablePersonalRules: () => void;
 }) {
+  const terms = useTerms();
   return (
     <div className={styles.section}>
       {!isSuperAdmin ? (
@@ -101,8 +103,8 @@ export function ThemePresetsTab({
             {isSuperAdmin
               ? "Craft custom presets for this package or select which bundled preset is the default."
               : canSwitchPreset
-                ? "Select a preset from your tenant's Theme Package to apply only for your own view."
-                : "Preset switching is currently locked by tenant customization permissions."}
+                ? `Select a preset from your ${terms.tenant}'s Theme Package to apply only for your own view.`
+                : `Preset switching is currently locked by ${terms.tenant} customization permissions.`}
           </p>
         </div>
         {canUseSeedBuilder ? (
