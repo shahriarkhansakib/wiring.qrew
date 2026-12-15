@@ -1,13 +1,20 @@
 import { z } from "zod";
 import {
+  ConfirmImageRequestSchema,
+  CreateImageUploadRequestSchema,
   CreateProductRequestSchema,
   CreateVariantRequestSchema,
   FieldDefinitionDtoSchema,
+  ImageUploadDtoSchema,
   ListFieldDefinitionsQuerySchema,
   ListProductsQuerySchema,
   ProductDetailDtoSchema,
+  ProductImageDtoSchema,
+  ProductImageListDtoSchema,
   ProductListDtoSchema,
   ProductVariantDtoSchema,
+  ReorderImagesRequestSchema,
+  UpdateImageRequestSchema,
   UpdateProductRequestSchema,
   UpdateVariantRequestSchema,
   UuidV7Schema,
@@ -16,7 +23,15 @@ import { err, type EndpointDefinition } from "./types";
 
 const OfficeParamsSchema = z.object({ tenantId: UuidV7Schema, officeId: UuidV7Schema }).strict();
 const ProductParamsSchema = OfficeParamsSchema.extend({ productId: UuidV7Schema }).strict();
+const ImageParamsSchema = ProductParamsSchema.extend({ imageId: UuidV7Schema }).strict();
 const VariantParamsSchema = OfficeParamsSchema.extend({ variantId: UuidV7Schema }).strict();
+
+const IMAGE_PATH = "/api/v1/tenants/{tenantId}/offices/{officeId}/commerce/products/{productId}/images";
+const IMAGE_ERRORS = [
+  err(404, ["PRODUCT_NOT_FOUND"]),
+  err(409, ["RECORD_ARCHIVED"]),
+  err(503, ["IMAGES_NOT_CONFIGURED"], "Object storage (R2) is not configured"),
+];
 
 const COMMON_ERRORS = [
   err(401, ["UNAUTHORIZED"]),
@@ -147,5 +162,87 @@ export const COMMERCE_PRODUCTS_ENDPOINTS: readonly EndpointDefinition[] = [
     params: VariantParamsSchema,
     response: { status: 200, schema: ProductVariantDtoSchema },
     errors: [...COMMON_ERRORS, err(404, ["VARIANT_NOT_FOUND"])],
+  },
+  {
+    method: "post",
+    path: `${IMAGE_PATH}/upload-url`,
+    operationId: "requestCommerceProductImageUpload",
+    domain: "office-ecommerce",
+    source: "qrew1",
+    summary: "Get a presigned URL to upload one image straight to object storage",
+    description:
+      "The browser then PUTs the file to `uploadUrl` with the same Content-Type (valid 5 minutes, jpeg/png/webp, at most 5 MB). Never send cookies or auth headers to that URL.",
+    permission: "office.commerce.product.update",
+    params: ProductParamsSchema,
+    body: CreateImageUploadRequestSchema,
+    response: { status: 200, schema: ImageUploadDtoSchema },
+    errors: [
+      ...COMMON_ERRORS,
+      ...IMAGE_ERRORS,
+      err(404, ["VARIANT_NOT_FOUND"]),
+      err(409, ["IMAGE_LIMIT_REACHED"]),
+    ],
+  },
+  {
+    method: "post",
+    path: IMAGE_PATH,
+    operationId: "confirmCommerceProductImage",
+    domain: "office-ecommerce",
+    source: "qrew1",
+    summary: "Add an uploaded image to the product",
+    permission: "office.commerce.product.update",
+    params: ProductParamsSchema,
+    body: ConfirmImageRequestSchema,
+    response: { status: 201, schema: ProductImageDtoSchema },
+    errors: [
+      ...COMMON_ERRORS,
+      ...IMAGE_ERRORS,
+      err(404, ["VARIANT_NOT_FOUND"]),
+      err(409, ["IMAGE_ALREADY_ADDED", "IMAGE_LIMIT_REACHED"]),
+      err(422, ["IMAGE_KEY_INVALID", "IMAGE_NOT_UPLOADED", "IMAGE_MISMATCH"]),
+    ],
+  },
+  {
+    method: "patch",
+    path: `${IMAGE_PATH}/order`,
+    operationId: "reorderCommerceProductImages",
+    domain: "office-ecommerce",
+    source: "qrew1",
+    summary: "Set the order of the product images",
+    description: "`imageIds` must list every image of the product exactly once.",
+    permission: "office.commerce.product.update",
+    params: ProductParamsSchema,
+    body: ReorderImagesRequestSchema,
+    response: { status: 200, schema: ProductImageListDtoSchema },
+    errors: [...COMMON_ERRORS, ...IMAGE_ERRORS, err(422, ["IMAGE_ORDER_INVALID"])],
+  },
+  {
+    method: "patch",
+    path: `${IMAGE_PATH}/{imageId}`,
+    operationId: "updateCommerceProductImage",
+    domain: "office-ecommerce",
+    source: "qrew1",
+    summary: "Change the alt text or variant of an image",
+    permission: "office.commerce.product.update",
+    params: ImageParamsSchema,
+    body: UpdateImageRequestSchema,
+    response: { status: 200, schema: ProductImageDtoSchema },
+    errors: [
+      ...COMMON_ERRORS,
+      ...IMAGE_ERRORS,
+      err(404, ["IMAGE_NOT_FOUND", "VARIANT_NOT_FOUND"]),
+    ],
+  },
+  {
+    method: "delete",
+    path: `${IMAGE_PATH}/{imageId}`,
+    operationId: "deleteCommerceProductImage",
+    domain: "office-ecommerce",
+    source: "qrew1",
+    summary: "Delete an image and its file",
+    permission: "office.commerce.product.update",
+    params: ImageParamsSchema,
+    response: { status: 204, schema: null },
+    errors: [...COMMON_ERRORS, ...IMAGE_ERRORS, err(404, ["IMAGE_NOT_FOUND"])],
   },
 ];

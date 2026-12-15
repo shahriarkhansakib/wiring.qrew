@@ -85,6 +85,15 @@ export {
   useUpdateOfficeRole,
 } from "./hooks/office-roles";
 export {
+  IMAGES_NOT_CONFIGURED_CODE,
+  useCommerceImagesUnavailable,
+  useDeleteCommerceProductImage,
+  useReorderCommerceProductImages,
+  useUpdateCommerceProductImage,
+  useUploadCommerceProductImage,
+  type ImageUploadStep,
+} from "./hooks/commerce-product-images";
+export {
   useAddCommerceVariant,
   useArchiveCommerceProduct,
   useArchiveCommerceVariant,

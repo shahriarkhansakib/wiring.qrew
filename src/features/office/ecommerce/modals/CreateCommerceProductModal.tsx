@@ -39,6 +39,8 @@ interface CreateCommerceProductModalProps {
   readonly productFieldsUnavailable: boolean;
   readonly variantFieldsUnavailable: boolean;
   readonly onClose: () => void;
+  /** Called with the new product id; the parent opens the editor, where images are added. */
+  readonly onCreated?: (productId: string) => void;
 }
 
 export function CreateCommerceProductModal({
@@ -51,6 +53,7 @@ export function CreateCommerceProductModal({
   productFieldsUnavailable,
   variantFieldsUnavailable,
   onClose,
+  onCreated,
 }: CreateCommerceProductModalProps) {
   const { showToast } = useUiFeedback();
   const createMutation = useCreateCommerceProduct(tenantId, officeId);
@@ -153,7 +156,8 @@ export function CreateCommerceProductModal({
         variants: payloadVariants,
       });
       showToast(`Created "${created.name}" with ${created.variants.length} variant(s).`, "success");
-      onClose();
+      if (onCreated) onCreated(created.id);
+      else onClose();
     } catch (error) {
       const mapped = mapCommerceApiErrors(error, "Could not create product.", {
         renderedFields: [
@@ -356,6 +360,12 @@ export function CreateCommerceProductModal({
               );
             })}
           </Stack>
+
+          <Alert
+            variant="info"
+            title="Images come next"
+            description="Images need a saved product. After you create it, the editor opens so you can add them."
+          />
 
           <Stack direction="horizontal" justify="end" gap="2">
             <Button

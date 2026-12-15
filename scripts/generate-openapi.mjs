@@ -28,6 +28,7 @@ const STATUS_DESCRIPTIONS = {
   409: "Conflict",
   422: "Unprocessable Entity",
   500: "Internal Server Error",
+  503: "Service Unavailable",
 };
 
 let tsHooksRegistered = false;

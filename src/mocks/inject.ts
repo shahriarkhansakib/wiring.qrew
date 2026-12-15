@@ -9,6 +9,8 @@
  *   ?mock_error_times=1       fail only the first N matching requests, then answer normally
  *                             (shows that Retry recovers)
  *   ?mock_empty=1             list endpoints return no items
+ *   ?mock_images=off          product image storage is not configured: image routes answer
+ *                             503 IMAGES_NOT_CONFIGURED and product images are empty
  *
  * Client-side navigation drops the query string, which switches injection off again.
  */
@@ -19,6 +21,7 @@ export interface MockControls {
   errorPath: string | null;
   errorTimes: number | null;
   empty: boolean;
+  imagesOff: boolean;
 }
 
 export const INJECTABLE_ERROR_STATUSES = [400, 401, 403, 404, 409, 422, 500, 503] as const;
@@ -31,6 +34,7 @@ export const NO_MOCK_CONTROLS: MockControls = {
   errorPath: null,
   errorTimes: null,
   empty: false,
+  imagesOff: false,
 };
 
 function parsePositiveInt(value: string | null): number | null {
@@ -57,6 +61,7 @@ export function parseMockControls(search: string): MockControls {
     errorPath: path ? path : null,
     errorTimes: times !== null && times > 0 ? times : null,
     empty: empty === "1" || empty === "true",
+    imagesOff: params.get("mock_images") === "off",
   };
 }
 

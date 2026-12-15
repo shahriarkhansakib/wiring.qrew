@@ -2,6 +2,7 @@ import { accountApi } from "./account";
 import { authApi } from "./auth";
 import { commerceCustomersApi } from "./commerce-customers";
 import { commerceOrdersApi } from "./commerce-orders";
+import { commerceProductImagesApi } from "./commerce-product-images";
 import { commerceProductsApi } from "./commerce-products";
 import { commerceStockApi } from "./commerce-stock";
 import { landingApi } from "./landing";
@@ -32,6 +33,7 @@ export const api = {
   account: accountApi,
   commerce: {
     ...commerceProductsApi,
+    ...commerceProductImagesApi,
     ...commerceCustomersApi,
     ...commerceStockApi,
     ...commerceOrdersApi,

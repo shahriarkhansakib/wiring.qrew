@@ -15,6 +15,7 @@ import {
   seedCustomerFieldDefinitions,
 } from "./commerce-customers-state";
 import { seedCommerceOrders, type OrderIdempotencyEntry } from "./commerce-orders-state";
+import { presentImages, type MockImageObject } from "./commerce-images-state";
 import { seedCommerceStockMovements } from "./commerce-stock-state";
 
 export interface CommerceOfficeState {
@@ -25,6 +26,7 @@ export interface CommerceOfficeState {
   orders: OrderDetailDto[];
   nextOrderNumber: number;
   orderIdempotencyKeys: Map<string, OrderIdempotencyEntry>;
+  imageObjects: Map<string, MockImageObject>;
 }
 
 const STATE_BY_DB = new WeakMap<DataStore, Map<string, CommerceOfficeState>>();
@@ -94,6 +96,7 @@ function seedOfficeCommerceState(
       name: "Classic Crewneck Tee",
       optionNames: ["Size", "Color"],
       imageKeys: [],
+      images: [],
       fields: { brand: "Qrew Basics", material: "Cotton" },
       status: "active",
       archivedAt: null,
@@ -151,6 +154,7 @@ function seedOfficeCommerceState(
       name: "Ceramic Travel Mug",
       optionNames: [],
       imageKeys: [],
+      images: [],
       fields: { brand: "Qrew Studio" },
       status: "active",
       archivedAt: null,
@@ -178,7 +182,7 @@ function seedOfficeCommerceState(
   const customers = seedCommerceCustomers(db, tenantId, officeId);
   const stockMovements = seedCommerceStockMovements(products, now);
   const { orders, nextOrderNumber } = seedCommerceOrders(tenantId, officeId, products, customers, now);
-  return { fieldDefinitions, products, customers, stockMovements, orders, nextOrderNumber, orderIdempotencyKeys: new Map() };
+  return { fieldDefinitions, products, customers, stockMovements, orders, nextOrderNumber, orderIdempotencyKeys: new Map(), imageObjects: new Map() };
 }
 
 export function getCommerceOfficeState(
@@ -208,6 +212,7 @@ export function stripProductVariants(detail: ProductDetailDto): ProductDto {
     name: detail.name,
     optionNames: detail.optionNames,
     imageKeys: detail.imageKeys,
+    images: presentImages(detail),
     fields: detail.fields,
     status: detail.status,
     archivedAt: detail.archivedAt,

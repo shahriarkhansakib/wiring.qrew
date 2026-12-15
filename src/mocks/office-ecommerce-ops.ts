@@ -8,7 +8,7 @@ import {
   type EcommerceOrderDto,
   type EcommerceProductDto,
   type OfficeConfiguredFields,
-  type ProductImageDto,
+  type ProductMediaDto,
   type UpdateEcommerceProductRequest,
 } from "@/contracts";
 import type { DataStore } from "@/lib/data-store";
@@ -55,7 +55,7 @@ export function validateEcommerceFields(
 function resolveUploadedImage(
   state: OfficeMockState,
   imageObjectKey: string | null | undefined
-): { ok: true; image: ProductImageDto | null | undefined } | { ok: false; response: Response } {
+): { ok: true; image: ProductMediaDto | null | undefined } | { ok: false; response: Response } {
   if (imageObjectKey === undefined) return { ok: true, image: undefined };
   if (imageObjectKey === null) return { ok: true, image: null };
   for (const entry of state.ecommerce.media.values()) {
