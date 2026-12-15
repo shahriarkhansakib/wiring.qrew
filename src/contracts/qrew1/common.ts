@@ -1,6 +1,6 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
-// Source: shahriarkhansakib/qrew1 packages/contracts/src/common.ts
-// Commit: ad5229128717f59f8e0faf47c1138816d75e251e (whole file, verbatim)
+// Source: shahriarkhansakib/Qrew packages/contracts/src/common.ts
+// Commit: ad3640d6c94681d2b0ce04253c4abf899c1dae35 (whole file, verbatim)
 import { z } from 'zod';
 
 export const UuidSchema = z.string().uuid();
@@ -36,6 +36,14 @@ export const HealthResponseSchema = z.object({
 });
 
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
+
+/** Liveness: the process answers. Never touches the database. */
+export const LivenessResponseSchema = z.object({
+  status: z.literal('ok'),
+  timestamp: z.string(),
+});
+
+export type LivenessResponse = z.infer<typeof LivenessResponseSchema>;
 
 export const PaginationQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
