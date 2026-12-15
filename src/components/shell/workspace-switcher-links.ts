@@ -1,5 +1,6 @@
 import { API_MODE, isDocsEnabled, type ApiMode } from "@/api/config";
 import { DEFAULT_CONTEXT_SLUGS, routes, SEED_SLUGS } from "@/lib/routes";
+import { terms } from "@/lib/terms";
 import type { IconName } from "@/lib/types";
 
 export interface WorkspaceSwitcherItem {
@@ -35,15 +36,15 @@ const ALL_WORKSPACE_SWITCHER_LINKS: readonly WorkspaceSwitcherItem[] = [
   },
   {
     id: "tenant",
-    label: "Tenant",
-    title: "Tenant Admin Panel",
+    label: terms.Tenant,
+    title: `${terms.Tenant} Admin Panel`,
     indicatorClass: "tenant",
     href: routes.tenant(DEFAULT_CONTEXT_SLUGS.tenant, "overview"),
   },
   {
     id: "office",
-    label: "Office/E-commerce",
-    title: "Office / E-commerce",
+    label: `${terms.Office}/E-commerce`,
+    title: `${terms.Office} / E-commerce`,
     indicatorClass: "office",
     href: routes.office(
       DEFAULT_CONTEXT_SLUGS.tenant,
@@ -52,14 +53,14 @@ const ALL_WORKSPACE_SWITCHER_LINKS: readonly WorkspaceSwitcherItem[] = [
     splitLinks: [
       {
         id: "office-mongla",
-        label: "Office",
-        title: "Mongla Office",
+        label: terms.Office,
+        title: `Mongla ${terms.Office}`,
         href: routes.office(DEFAULT_CONTEXT_SLUGS.tenant, SEED_SLUGS.office.mongla),
       },
       {
         id: "office-ecommerce",
         label: "E-commerce",
-        title: "Chittagong Store",
+        title: `Chittagong ${terms.Office} (E-commerce)`,
         href: routes.office(
           DEFAULT_CONTEXT_SLUGS.tenant,
           SEED_SLUGS.office.chittagong
@@ -69,8 +70,8 @@ const ALL_WORKSPACE_SWITCHER_LINKS: readonly WorkspaceSwitcherItem[] = [
   },
   {
     id: "office-config",
-    label: "Office Config",
-    title: "Office Configuration Centre",
+    label: `${terms.Office} Config`,
+    title: `${terms.Office} Configuration Centre`,
     indicatorClass: "config",
     href: routes.officeConfig(
       DEFAULT_CONTEXT_SLUGS.tenant,

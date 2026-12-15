@@ -86,7 +86,7 @@ export function BackupCodesModal({
         <p className={styles.modalCopy}>
           {showEnabledBanner
             ? "Save these emergency recovery codes in a safe place. If you ever lose access to your phone or authenticator app, each code can be used once to sign in:"
-            : "Each code below can be used once if you lose access to your authenticator app. Store them safely:"}
+            : "Each code below can be used once if you lose access to your authenticator app. Save them safely:"}
         </p>
 
         {shouldFetch && codesQuery.isPending ? (

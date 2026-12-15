@@ -1,6 +1,7 @@
 import React from "react";
 import { EmptyState, PageHeader, Stack } from "@/components/ui";
 import { QrewIcon } from "@/components/ui/Icons";
+import { terms } from "@/lib/terms";
 
 export interface DepartmentViewProps {
   deptId?: string;
@@ -17,13 +18,13 @@ export function DepartmentView(props: DepartmentViewProps) {
     <Stack gap="6">
       <PageHeader
         title="Department Workspace"
-        description="Departments are an optional workspace for offices that organize staff into teams."
+        description={`Departments are an optional workspace for ${terms.offices} that organize staff into teams.`}
       />
       <EmptyState
         variant="card"
         icon={<QrewIcon name="department" />}
-        title="Departments are optional and not set up for this office"
-        description="This office does not use department-level rosters or queues yet. Use the Office and Member workspaces to manage daily operations."
+        title={`Departments are optional and not set up for this ${terms.office}`}
+        description={`This ${terms.office} does not use department-level rosters or queues yet. Use the ${terms.Office} and ${terms.Member} workspaces to manage daily operations.`}
       />
     </Stack>
   );

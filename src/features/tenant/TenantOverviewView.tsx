@@ -24,6 +24,7 @@ import {
 } from "@/components/ui";
 import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
+import { formatTermCount, useTerms } from "@/lib/terms";
 import { TenantNotFoundCard } from "./TenantNotFoundCard";
 import { formatIsoDate, formatLifecycleLabel } from "./tenant-workspace-utils";
 import styles from "./TenantOverviewView.module.css";
@@ -35,6 +36,7 @@ export function TenantOverviewView({
   tenantId: string;
   tenantSlug: string;
 }) {
+  const t = useTerms();
   const portalQuery = useTenantPortalSummary(tenantSlug);
   const officesQuery = useTenantWorkspaceOffices(tenantId);
   const membersQuery = useTenantMembers(tenantId);
@@ -115,27 +117,27 @@ export function TenantOverviewView({
           items={[
             {
               id: "tenant-id",
-              label: "Tenant ID",
+              label: `${t.Tenant} ID`,
               value: <span className={styles.idBadge}>{tenant.id}</span>,
             },
             { id: "tenant-slug", label: "Portal Slug", value: `/t/${tenant.slug}` },
-            { id: "office-count", label: "Total Offices", value: offices.length },
-            { id: "member-count", label: "Total Members", value: members.length },
+            { id: "office-count", label: `Total ${t.Offices}`, value: offices.length },
+            { id: "member-count", label: `Total ${t.Members}`, value: members.length },
           ]}
         />
       </Section>
 
       <Grid columns={{ base: 1, md: 3 }} gap="4">
         <StatCard
-          label="Branch Offices"
+          label={t.Offices}
           value={offices.length}
           hint={`${activeOffices} active location${activeOffices === 1 ? "" : "s"}`}
           icon={<QrewIcon name="offices" />}
         />
         <StatCard
-          label="Organization Members"
+          label={`Organization ${t.Members}`}
           value={members.length}
-          hint={`${activeMembers} active member${activeMembers === 1 ? "" : "s"}`}
+          hint={`${formatTermCount(activeMembers, "member", { dictionary: t }).replace(/^(\d+)\s+/, "$1 active ")}`}
           icon={<QrewIcon name="users" />}
         />
         <StatCard
@@ -151,19 +153,19 @@ export function TenantOverviewView({
       </Grid>
 
       <Grid columns={{ base: 1, lg: 2 }} gap="5">
-        <Section variant="surface" title="Branch Offices">
+        <Section variant="surface" title={t.Offices}>
           {offices.length === 0 ? (
             <EmptyState
               size="sm"
-              title="No branch offices yet"
-              description="Create a branch office in the Offices tab to assign staff and manage operations."
+              title={`No ${t.offices} yet`}
+              description={`Create a new ${t.office} in the ${t.Offices} tab to assign staff and manage operations.`}
             />
           ) : (
             <div className={styles.tableWrap}>
               <table className={styles.table}>
                 <thead>
                   <tr>
-                    <th scope="col">Office Name</th>
+                    <th scope="col">{t.Office} Name</th>
                     <th scope="col">Slug</th>
                     <th scope="col">Created</th>
                     <th scope="col">Status</th>

@@ -8,6 +8,7 @@ import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Badge, Button, type BadgeVariant } from "@/components/ui";
 import { routes, SEED_SLUGS } from "@/lib/routes";
 import { SEED_IDS } from "@/lib/seed-ids";
+import { terms } from "@/lib/terms";
 import styles from "./PersonaModal.module.css";
 
 export function isDemoPersonasEnabled(mode: ApiMode = API_MODE): boolean {
@@ -46,33 +47,33 @@ export const DEMO_PERSONAS: DemoPersona[] = [
     userId: SEED_IDS.user.rafiq,
     name: "Rafiqul Islam",
     initial: "R",
-    roleLabel: "Tenant Admin",
+    roleLabel: `${terms.Tenant} Admin`,
     badgeVariant: "warning",
     avatarVariant: "tenant",
-    description: "SST organization, branch offices CRUD, member pool.",
-    buttonLabel: "Enter as Tenant Admin",
+    description: `SST ${terms.tenant}, ${terms.offices} CRUD, ${terms.member} pool.`,
+    buttonLabel: `Enter as ${terms.Tenant} Admin`,
     href: routes.tenant(SEED_SLUGS.tenant.sst, "overview"),
   },
   {
     userId: SEED_IDS.user.jack,
     name: "Jack Rahman",
     initial: "J",
-    roleLabel: "Office Supervisor",
+    roleLabel: `${terms.Office} Supervisor`,
     badgeVariant: "info",
     avatarVariant: "office",
-    description: "Chittagong Store, departments, and on-site staff deployment.",
-    buttonLabel: "Enter as Office Admin",
+    description: `Chittagong ${terms.office}, departments, and on-site staff deployment.`,
+    buttonLabel: `Enter as ${terms.Office} Admin`,
     href: routes.office(SEED_SLUGS.tenant.sst, SEED_SLUGS.office.chittagong),
   },
   {
     userId: SEED_IDS.user.nusrat,
     name: "Nusrat Jahan",
     initial: "N",
-    roleLabel: "Office Staff",
+    roleLabel: `${terms.Office} Staff`,
     badgeVariant: "neutral",
     avatarVariant: "member",
-    description: "Chittagong Port member, daily operational duties & personal tasks.",
-    buttonLabel: "Enter as Member",
+    description: `Chittagong Port ${terms.member}, daily operational duties & personal tasks.`,
+    buttonLabel: `Enter as ${terms.Member}`,
     href: routes.member(SEED_IDS.user.nusrat, "overview"),
   },
 ];

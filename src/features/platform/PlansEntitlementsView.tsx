@@ -6,6 +6,7 @@ import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, EmptyState, Skeleton, Stack, Tabs } from "@/components/ui";
 import { QrewIcon } from "@/components/ui/Icons";
 import type { SubscriptionPlanDto } from "@/contracts";
+import { useTerms } from "@/lib/terms";
 import { PlanCardsGrid } from "./PlanCardsGrid";
 import { PlanEntitlementMatrix } from "./PlanEntitlementMatrix";
 import { DeletePlanModalContent, PlanEditorModalContent } from "./PlanModals";
@@ -68,6 +69,7 @@ export function PlansQueryError({
 
 export function PlansEntitlementsView() {
   const { openModal, closeModal, confirmDialog, showToast } = useUiFeedback();
+  const t = useTerms();
   const plansQuery = useSubscriptionPlans(PLAN_PAGE);
   const resetPlans = useResetPlans();
 
@@ -174,8 +176,8 @@ export function PlansEntitlementsView() {
             </div>
             <h1 className={styles.heroTitle}>Plans &amp; Entitlements</h1>
             <p className={styles.heroSubtitle}>
-              Configure subscription pricing tiers, branch &amp; staff quotas, and feature
-              entitlements across all platform tenants.
+              Configure subscription pricing tiers, {t.office} &amp; staff quotas, and feature
+              entitlements across all platform {t.tenants}.
             </p>
           </div>
           <div className={styles.heroActions}>

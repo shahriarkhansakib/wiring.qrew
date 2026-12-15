@@ -1,5 +1,8 @@
 import type { ParsedAppRoute } from "@/lib/routes";
 import { SEED_IDS } from "@/lib/seed-ids";
+import { terms } from "@/lib/terms";
+
+const BUSINESSES_QUESTION = `Which ${terms.tenants} can use Qrew?`;
 
 export interface ChatbotConfig {
   id: string;
@@ -17,7 +20,7 @@ export const CHATBOT_CONFIGS: Record<string, ChatbotConfig> = {
     prompts: [
       "What is Qrew?",
       "What features does Qrew offer?",
-      "Which businesses can use Qrew?",
+      BUSINESSES_QUESTION,
       "How does Qrew work?",
     ],
   },
@@ -89,7 +92,7 @@ export const CHATBOT_CONFIGS: Record<string, ChatbotConfig> = {
   },
   "office-ecommerce": {
     id: "office-ecommerce",
-    name: "Store Assistant",
+    name: `${terms.Office} Commerce Assistant`,
     welcome:
       "I can help with orders, stock levels, customer reviews, and fulfillment statuses.",
     prompts: [
@@ -132,8 +135,8 @@ const EXACT_RESPONSES: Record<string, string> = {
     "Qrew is a multi-tenant operations platform organized across platform, tenant, office, department, and member levels.",
   "What features does Qrew offer?":
     "Qrew includes workspace navigation, tenant and office management, role controls, configuration tools, records, and operational views.",
-  "Which businesses can use Qrew?":
-    "Qrew can support organizations that need coordinated operations across multiple offices, teams, or tenant entities.",
+  [BUSINESSES_QUESTION]:
+    `Qrew can support organizations that need coordinated operations across multiple ${terms.offices}, teams, or ${terms.tenant} entities.`,
   "How does Qrew work?":
     "Each user works within a defined workspace context. Platform, tenant, office, and configuration areas keep navigation and responsibilities separated.",
   "How do I manage tenants?":

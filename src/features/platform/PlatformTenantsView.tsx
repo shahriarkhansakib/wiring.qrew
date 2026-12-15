@@ -19,6 +19,7 @@ import { QrewIcon } from "@/components/ui/Icons";
 import { Alert, Button, ConfirmDialog, Input, Select, Skeleton } from "@/components/ui";
 import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
+import { useTerms } from "@/lib/terms";
 import { CreateOfficeModal, CreateTenantModal, EditTenantModal } from "./TenantFormModals";
 import { OwnerProfileModal } from "./TenantInfoAndDeleteModals";
 import { QueryErrorAlert, TenantListSkeleton } from "./PlatformTenantListStates";
@@ -66,6 +67,7 @@ function matchesOffice(office: PlatformTenantOfficeDto, filter: string): boolean
 export function PlatformTenantsView() {
   const router = useRouter();
   const { showToast } = useUiFeedback();
+  const uiTerms = useTerms();
   const isHttpMode = API_MODE === "http";
   const canManageTenants = useCan("platform:tenants:manage", { type: "platform" }).allowed;
   const tenantsQuery = useTenants();
@@ -285,14 +287,14 @@ export function PlatformTenantsView() {
         <div className="tree-office-item" key={off.id}>
           <div className="tree-col-identity">
             <span className="tree-branch-connector" aria-hidden="true" />
-            <div className="tree-office-icon-wrap" aria-hidden="true" title="Facility Branch">
+            <div className="tree-office-icon-wrap" aria-hidden="true" title={`Facility ${uiTerms.Office}`}>
               <QrewIcon name="building2" />
             </div>
             <div className="tree-title-group">
-              <span className="tree-entity-name tree-office-text" title="Branch Facility">
+              <span className="tree-entity-name tree-office-text" title={`${uiTerms.Office} Facility`}>
                 {off.name}
               </span>
-              <span className="tree-id-badge" title={`Branch Office Identifier: ${off.id}`}>
+              <span className="tree-id-badge" title={`${uiTerms.Office} Identifier: ${off.id}`}>
                 {off.id}
               </span>
             </div>

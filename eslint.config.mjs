@@ -3,6 +3,7 @@ import eslintComments from "@eslint-community/eslint-plugin-eslint-comments";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import qrew from "./scripts/eslint-import-boundaries.mjs";
+import qrewTerms from "./scripts/eslint-ui-terms.mjs";
 
 const STYLE_PROP_MESSAGE =
   'Avoid inline `style` props; use a CSS class with design tokens instead. (Only dynamic values may be set, as `style={{ "--local-name": value }}`.)';
@@ -65,6 +66,7 @@ const FETCH_MESSAGE =
 // Disable comments cannot bypass these, anywhere in src/.
 const UNDISABLEABLE_EVERYWHERE = [
   "qrew/import-boundaries",
+  "qrew-terms/no-legacy-terms",
   "no-restricted-globals",
   "no-restricted-properties",
   "@eslint-community/eslint-comments/*",
@@ -136,6 +138,15 @@ const eslintConfig = defineConfig([
     plugins: { qrew },
     rules: {
       "qrew/import-boundaries": "error",
+    },
+  },
+  {
+    // UI terminology guard: fail on new hard-coded "shop" or "store" copy in features/components.
+    files: ["src/features/**/*.{ts,tsx}", "src/components/**/*.{ts,tsx}"],
+    ignores: ["src/**/__tests__/**", "src/**/*.test.{ts,tsx}", "src/**/*.spec.{ts,tsx}"],
+    plugins: { "qrew-terms": qrewTerms },
+    rules: {
+      "qrew-terms/no-legacy-terms": "error",
     },
   },
   {

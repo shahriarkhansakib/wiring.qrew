@@ -9,6 +9,7 @@ import {
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, Input, Stack } from "@/components/ui";
 import type { OfficeDto } from "@/contracts";
+import { useTerms } from "@/lib/terms";
 import { extractFieldErrors } from "./tenant-workspace-utils";
 
 function slugifyOfficeName(name: string): string {
@@ -28,6 +29,7 @@ export function CreateOfficeModalContent({
   onCancel: () => void;
 }) {
   const { showToast, closeModal } = useUiFeedback();
+  const t = useTerms();
   const createOfficeMutation = useCreateTenantWorkspaceOffice(tenantId);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
@@ -61,7 +63,7 @@ export function CreateOfficeModalContent({
         ...(currency.trim() ? { currency: currency.trim().toUpperCase() } : {}),
       });
       closeModal();
-      showToast(`Office "${created.name}" created.`, "success");
+      showToast(`${t.Office} "${created.name}" created.`, "success");
     } catch (err) {
       if (isApiError(err) && err.status === 404) {
         closeModal();
@@ -71,7 +73,7 @@ export function CreateOfficeModalContent({
       const mapped = extractFieldErrors(
         err,
         ["name", "slug", "currency"],
-        "Failed to create office."
+        `Failed to create ${t.office}.`
       );
       setFieldErrors(mapped.fieldErrors);
       setFormError(mapped.formError);
@@ -84,12 +86,12 @@ export function CreateOfficeModalContent({
         <form id="tenant-create-office-form" onSubmit={(e) => void handleCreate(e)}>
           <Stack gap="4">
             {formError ? (
-              <Alert variant="danger" title="Could not create office" description={formError} />
+              <Alert variant="danger" title={`Could not create ${t.office}`} description={formError} />
             ) : null}
             <Input
-              label="Office / Branch Name"
+              label={`${t.Office} Name`}
               required
-              placeholder="e.g. Downtown Regional Office"
+              placeholder={`e.g. Downtown Regional ${t.Office}`}
               value={name}
               onChange={(e) => {
                 const nextName = e.target.value;
@@ -155,6 +157,7 @@ export function EditOfficeModalContent({
   onCancel: () => void;
 }) {
   const { showToast, closeModal } = useUiFeedback();
+  const t = useTerms();
   const updateOffice = useUpdateTenantWorkspaceOffice(tenantId);
 
   const [name, setName] = useState(office.name);
@@ -189,14 +192,14 @@ export function EditOfficeModalContent({
         },
       });
       closeModal();
-      showToast(`Office "${cleanName}" updated.`, "success");
+      showToast(`${t.Office} "${cleanName}" updated.`, "success");
     } catch (err) {
       if (isApiError(err) && err.status === 404) {
         closeModal();
         showToast(err.message, "danger");
         return;
       }
-      const mapped = extractFieldErrors(err, ["name", "slug"], "Failed to update office.");
+      const mapped = extractFieldErrors(err, ["name", "slug"], `Failed to update ${t.office}.`);
       setFieldErrors(mapped.fieldErrors);
       setFormError(mapped.formError);
     }
@@ -211,7 +214,7 @@ export function EditOfficeModalContent({
               <Alert variant="danger" title="Update failed" description={formError} />
             ) : null}
             <Input
-              label="Office Name"
+              label={`${t.Office} Name`}
               required
               value={name}
               onChange={(e) => {
@@ -221,7 +224,7 @@ export function EditOfficeModalContent({
               error={fieldErrors.name}
             />
             <Input
-              label="Office Slug"
+              label={`${t.Office} Slug`}
               required
               value={slug}
               onChange={(e) => {

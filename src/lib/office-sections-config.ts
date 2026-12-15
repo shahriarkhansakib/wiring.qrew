@@ -1,4 +1,5 @@
 import { SEED_IDS } from "./seed-ids";
+import { terms } from "./terms";
 export type OfficeOperatingMode = "ecommerce" | "standard";
 
 export type OfficePageId =
@@ -111,7 +112,7 @@ export function createDefaultOfficeWorkspaceConfig(
         enabled: true,
         sidebarLabel: "Dashboard",
         title: "Dashboard",
-        description: isDefaultEcom ? "E-commerce snapshot" : "Branch operational overview",
+        description: isDefaultEcom ? "E-commerce snapshot" : `${terms.Office} operational overview`,
         singularName: "Metric",
         pluralName: "Metrics",
         defaultRangeDays: 30,
@@ -139,7 +140,7 @@ export function createDefaultOfficeWorkspaceConfig(
         title: isDefaultEcom ? "Customers" : "Clients",
         description: isDefaultEcom
           ? "Manage customer contacts and view order history."
-          : "Manage client organizations and branch contacts.",
+          : `Manage client organizations and ${terms.office} contacts.`,
         singularName: isDefaultEcom ? "Customer" : "Client",
         pluralName: isDefaultEcom ? "Customers" : "Clients",
         widgets: [
@@ -435,7 +436,7 @@ export function createDefaultOfficeWorkspaceConfig(
         enabled: true,
         sidebarLabel: "Staffs",
         title: "Staffs",
-        description: "Manage branch staff assignments, roles, and operational access.",
+        description: `Manage ${terms.office} staff assignments, roles, and operational access.`,
         singularName: "Staff Member",
         pluralName: "Staffs",
         widgets: [
@@ -467,7 +468,7 @@ export function createDefaultOfficeWorkspaceConfig(
         enabled: true,
         sidebarLabel: "Files",
         title: "Files",
-        description: "Manage branch operational files, shipments, and service dossiers.",
+        description: `Manage ${terms.office} operational files, shipments, and service dossiers.`,
         singularName: "File",
         pluralName: "Files",
         widgets: [
@@ -495,7 +496,7 @@ export function createDefaultOfficeWorkspaceConfig(
         enabled: true,
         sidebarLabel: "Financials",
         title: "Financials",
-        description: "Track branch expenses, billing statements, and cost centers.",
+        description: `Track ${terms.office} expenses, billing statements, and cost centers.`,
         singularName: "Financial Record",
         pluralName: "Financial Records",
         widgets: [

@@ -8,6 +8,7 @@ import { useShellLayout } from "@/components/providers/ShellLayoutProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, Card, CardContent, Input, QrewIcon, Stack } from "@/components/ui";
 import { routes } from "@/lib/routes";
+import { useTerms } from "@/lib/terms";
 import {
   extractAuthApiErrors,
   resolvePostSignInDestination,
@@ -34,6 +35,7 @@ export function TenantSignInView({ tenantSlug }: TenantSignInViewProps) {
   const router = useRouter();
   const { setShellFlags } = useShellLayout();
   const { showToast } = useUiFeedback();
+  const t = useTerms();
 
   const signInMutation = useTenantSignIn(tenantSlug);
 
@@ -224,7 +226,7 @@ export function TenantSignInView({ tenantSlug }: TenantSignInViewProps) {
                   Forgot password?
                 </Link>
                 {" · "}
-                Shop owner or platform admin?{" "}
+                {t.Tenant} owner or platform admin?{" "}
                 <Link href={routes.signIn()} className={styles.authLink}>
                   Sign in with your Qrew account
                 </Link>
