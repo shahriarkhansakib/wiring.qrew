@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Button, QrewIcon, Select } from "@/components/ui";
+import { useTerms } from "@/lib/terms";
 import type { SidebarConfig, WorkspaceRuntimeContext } from "@/lib/workspace-config";
 import styles from "./SidebarPanels.module.css";
 
@@ -26,6 +27,7 @@ export function SidebarContextPicker({
   onShowTooltip,
   onClearTooltip,
 }: SidebarContextPickerProps) {
+  const t = useTerms();
   const activeOption =
     picker?.options.find((opt) => opt.value === picker?.value)?.label ||
     picker?.emptyLabel ||
@@ -55,7 +57,7 @@ export function SidebarContextPicker({
               size="sm"
               className={styles.sidebarContextSelect}
               id="sidebar-context-select"
-              aria-label="Switch organization or branch"
+              aria-label={`Switch ${t.tenant} or ${t.office}`}
               tabIndex={isCollapsedRail ? -1 : 0}
               value={picker.value}
               onChange={onChange}

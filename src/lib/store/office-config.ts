@@ -5,6 +5,7 @@ import {
   type OfficePageId,
   type OfficeWorkspaceConfig,
 } from "../office-sections-config";
+import { terms } from "../terms";
 import type {
   InvoiceTemplate,
   OfficeConfig,
@@ -21,10 +22,10 @@ export function getOfficeConfig(ctx: StoreContext, officeId: string, _version?: 
     return { ...ctx.data.officeConfigs[officeId] };
   }
   const office = ctx.getOfficeById(officeId);
-  const officeName = office ? office.name : "Branch";
+  const officeName = office ? office.name : terms.Office;
   return {
     code: officeName.slice(0, 3).toUpperCase() + "-01",
-    tier: "Standard Branch Facility",
+    tier: `Standard ${terms.Office}`,
     floorArea: "5,000 sq ft",
     maxOccupancy: 50,
     operatingHours: "09:00 - 18:00 (Standard Shift)",

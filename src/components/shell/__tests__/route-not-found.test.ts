@@ -87,7 +87,7 @@ describe("RouteNotFound", () => {
       const deptHtml = renderToStaticMarkup(React.createElement(RouteNotFound, { missing: "department" }));
       const memberHtml = renderToStaticMarkup(React.createElement(RouteNotFound, { missing: "member" }));
 
-      expect(tenantHtml).toContain("Organization not found");
+      expect(tenantHtml).toContain("Tenant not found");
       expect(tenantHtml).toContain('href="/t/harbor%20shop/workspace"');
       expect(deptHtml).toContain("Department not found");
       expect(memberHtml).toContain("Member not found");

@@ -8,6 +8,7 @@ import type {
   OfficeWorkspaceConfigDto,
 } from "@/contracts";
 import { sanitizeFieldKey, type OfficeFieldType } from "@/lib/office-sections-config";
+import { terms } from "@/lib/terms";
 
 export const ECOMMERCE_PAGE_LINKS: ReadonlyArray<{
   pageId: OfficeConfigurablePageId;
@@ -67,8 +68,8 @@ export const ACTION_META: Readonly<Record<string, { label: string; hint: string 
     label: "Show Panel Quick Links",
     hint: "Show View All / Inventory / View history buttons.",
   },
-  editRole: { label: "Allow Role & Status Edit", hint: "Allow changing staff roles in Office." },
-  remove: { label: "Allow Staff Removal", hint: "Allow removing staff from this office." },
+  editRole: { label: "Allow Role & Status Edit", hint: `Allow changing staff roles in ${terms.Office}.` },
+  remove: { label: "Allow Staff Removal", hint: `Allow removing staff from this ${terms.office}.` },
 };
 
 export const LIST_META: Readonly<
@@ -110,8 +111,8 @@ export const LIST_META: Readonly<
     itemPlaceholder: "e.g. On Hold",
   },
   roles: {
-    title: "Office Staff Roles",
-    hint: "Role choices available when assigning or editing branch staff.",
+    title: `${terms.Office} Staff Roles`,
+    hint: `Role choices available when assigning or editing ${terms.office} staff.`,
     itemPlaceholder: "e.g. Shift Coordinator",
   },
 };

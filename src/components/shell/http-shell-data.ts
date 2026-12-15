@@ -156,7 +156,7 @@ export function isPlatformAdminDenied(error: unknown): boolean {
   return error instanceof ApiError && error.code === PLATFORM_ADMIN_DENIED_CODE;
 }
 
-/** A session with a platform-scope grant is a platform administrator (no Account Hub, no shops). */
+/** A session with a platform-scope grant is a platform administrator (no Account Hub, no tenants). */
 export function isPlatformAdminSnapshot(
   snapshot: Pick<AccessSnapshotDto, "grants"> | null | undefined
 ): boolean {

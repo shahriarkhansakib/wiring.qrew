@@ -12,6 +12,7 @@ import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, Input, Modal, Select, Stack } from "@/components/ui";
 import type { PlatformTenantListItemDto, TenantLifecycleStatus } from "@/contracts";
 import { formatMoney } from "@/lib/money";
+import { terms } from "@/lib/terms";
 import styles from "./PlatformModals.module.css";
 
 const LIFECYCLE_OPTIONS: Array<{ value: TenantLifecycleStatus; label: string }> = [
@@ -309,7 +310,7 @@ export function CreateOfficeModal({
         <Stack gap="4">
           {formError ? <Alert variant="danger" title="Could not create office" description={formError} /> : null}
           <Input
-            label="Office / Branch Name"
+            label={`${terms.Office} Name`}
             required
             placeholder="e.g. Downtown Regional Office"
             value={name}

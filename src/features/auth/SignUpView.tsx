@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useShellLayout } from "@/components/providers/ShellLayoutProvider";
 import { Alert, Button, Card, CardContent, QrewIcon, Stack } from "@/components/ui";
 import { routes } from "@/lib/routes";
+import { useTerms } from "@/lib/terms";
 import styles from "./Auth.module.css";
 import { AuthNavbar } from "./AuthNavbar";
 
@@ -14,6 +15,7 @@ import { AuthNavbar } from "./AuthNavbar";
  */
 export function SignUpView() {
   const { setShellFlags } = useShellLayout();
+  const t = useTerms();
 
   useEffect(() => {
     setShellFlags({ workspace: "landing", isLandingMode: true, isProfileMode: false });
@@ -31,8 +33,9 @@ export function SignUpView() {
                 <span className={styles.eyebrow}>SALES-LED ONBOARDING</span>
                 <h1 className={styles.title}>Qrew accounts are provisioned by invitation</h1>
                 <p className={styles.subtitle}>
-                  Self-service registration is not enabled. Shop owner accounts are provisioned
-                  during onboarding, and staff members join via a tenant invitation link.
+                  Self-service registration is not enabled. {t.Tenant} owner accounts are
+                  provisioned during onboarding, and staff members join via a {t.tenant} invitation
+                  link.
                 </p>
               </Stack>
 

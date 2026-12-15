@@ -112,7 +112,7 @@ describe("Landing views", () => {
       );
       expect(html).toContain("SST Logistics Operations Portal");
       expect(html).toContain("url: sst.com");
-      expect(html).toContain("2 Branches");
+      expect(html).toContain("2 Offices");
       expect(html).toContain("14 Members");
       expect(html).toContain('href="/tenant/sst/overview"');
     });
@@ -141,7 +141,7 @@ describe("Landing views", () => {
           },
         })
       );
-      expect(singularHtml).toContain("1 Branch");
+      expect(singularHtml).toContain("1 Office");
       expect(singularHtml).toContain("1 Member");
       expect(singularHtml).not.toContain("landing-theme-toggle");
     });
@@ -185,7 +185,7 @@ describe("Landing views", () => {
       const html = renderWithProviders(
         React.createElement(TenantLandingRouteView, { tenantSlug: "unknown-org" })
       );
-      expect(html).toContain("Organization not found");
+      expect(html).toContain("Tenant not found");
     });
 
     it("renders inline danger alert with Retry on server error", () => {

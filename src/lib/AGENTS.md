@@ -31,6 +31,7 @@ Supporting non-domain modules:
 - [`store/context.ts`](store/context.ts): `StoreContext` (`data`, `save`, `addAuditLog`, `clone`, and facade callbacks) and `cloneValue`.
 - [`repository.ts`](repository.ts): `QrewRepository`, `LocalStorageQrewRepository`, `OBSOLETE_STORAGE_KEYS`.
 - [`seed/ui-showcase.ts`](seed/ui-showcase.ts): `INITIAL_EXPENSES`, `DETAILS_MODAL_DATA`.
+- [`terms.ts`](terms.ts): typed UI terminology dictionary (`DEFAULT_TERMS`, `terms`, `useTerms()`, `getTerm()`, `formatTermCount()`) for standardizing tenant/office/member display copy.
 - [`types/shared.ts`](types/shared.ts): shared primitives (`WorkspaceId`, `ThemeMode`, `DensityMode`, role string types, `PanelUserInfo`, `ExpenseRecord`, `DetailsModalEntry`, `IconName`).
 
 ## Rules
