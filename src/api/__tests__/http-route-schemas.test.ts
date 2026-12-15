@@ -118,7 +118,7 @@ const ROUTES: readonly [api: object, fn: string, args: unknown[], route: string,
 
 /** Never called on `/api/v1` in `http` mode: mock-only, or Better Auth's `/api/auth/*`. */
 const NOT_IN_HTTP = new Map<object, string[]>([
-  [authApi, ["getDemoPresets", "signInEmail", "signOut", "resendVerificationEmail", "requestPasswordReset", "resetPassword", "updateUser", "changePassword"]],
+  [authApi, ["getDemoPresets", "signInEmail", "signOut", "resendVerificationEmail", "requestPasswordReset", "resetPassword", "updateUser", "changePassword", "enableTwoFactor", "verifyTwoFactorTotp", "verifyTwoFactorBackupCode", "disableTwoFactor"]],
   [platformTenantsApi, ["create", "update", "archive", "delete", "listOffices", "createOffice"]],
   [officeSettingsApi, ["get", "update"]],
 ]);

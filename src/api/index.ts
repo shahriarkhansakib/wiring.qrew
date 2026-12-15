@@ -25,7 +25,10 @@ export {
 export {
   useAcceptInvitation,
   useBetterAuthChangePassword,
+  useBetterAuthDisableTwoFactor,
+  useBetterAuthEnableTwoFactor,
   useBetterAuthUpdateUser,
+  useBetterAuthVerifyTwoFactorEnrollment,
   useDemoAuthPresets,
   useInvitationPreview,
   useRequestPasswordReset,
@@ -39,7 +42,10 @@ export {
   useTenantResetPassword,
   useTenantSignIn,
   useTenantSignOut,
+  useVerifySignInTwoFactor,
   type UniversalSignInResult,
+  type VerifySignInTwoFactorInput,
+  type VerifySignInTwoFactorResult,
 } from "./hooks/auth";
 export {
   useAdvanceOfficeFileStage,

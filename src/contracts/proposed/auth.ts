@@ -17,6 +17,12 @@ export const AUTH_ERROR_CODES = {
   platformMfaRequired: "PLATFORM_MFA_REQUIRED",
   invitationInvalid: "INVITATION_INVALID",
   invitationExpired: "INVITATION_EXPIRED",
+  invalidTwoFactorCode: "INVALID_TWO_FACTOR_AUTHENTICATION",
+  invalidCode: "INVALID_CODE",
+  invalidBackupCode: "INVALID_BACKUP_CODE",
+  tooManyAttempts: "TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE",
+  accountTemporarilyLocked: "ACCOUNT_TEMPORARILY_LOCKED",
+  invalidPassword: "INVALID_PASSWORD",
 } as const;
 
 export const SignInRequestSchema = z
@@ -31,8 +37,8 @@ export const SignInRequestSchema = z
 
 export type SignInRequest = z.infer<typeof SignInRequestSchema>;
 
-/** Better Auth `POST /api/auth/sign-in/email` response (strips extra Better Auth fields). */
-export const BetterAuthSignInResponseSchema = z.object({
+/** Better Auth `POST /api/auth/sign-in/email` success response (strips extra Better Auth fields). */
+export const BetterAuthSignInSuccessResponseSchema = z.object({
   user: z.object({
     id: z.string().min(1),
     email: z.string().email(),
@@ -43,7 +49,115 @@ export const BetterAuthSignInResponseSchema = z.object({
   redirect: z.boolean().optional(),
 });
 
+export type BetterAuthSignInSuccessResponse = z.infer<typeof BetterAuthSignInSuccessResponseSchema>;
+
+/** Better Auth `POST /api/auth/sign-in/email` two-factor challenge response (no session yet). */
+export const BetterAuthTwoFactorRedirectResponseSchema = z.object({
+  twoFactorRedirect: z.literal(true),
+});
+
+export type BetterAuthTwoFactorRedirectResponse = z.infer<
+  typeof BetterAuthTwoFactorRedirectResponseSchema
+>;
+
+/** Better Auth `POST /api/auth/sign-in/email` response (session or 2FA challenge). */
+export const BetterAuthSignInResponseSchema = z.union([
+  BetterAuthTwoFactorRedirectResponseSchema,
+  BetterAuthSignInSuccessResponseSchema,
+]);
+
 export type BetterAuthSignInResponse = z.infer<typeof BetterAuthSignInResponseSchema>;
+
+/** Better Auth `POST /api/auth/two-factor/enable` request body. */
+export const BetterAuthTwoFactorEnableRequestSchema = z
+  .object({
+    password: z.string().min(1, "Password is required.").max(AUTH_PASSWORD_MAX_LENGTH),
+  })
+  .strict();
+
+export type BetterAuthTwoFactorEnableRequest = z.infer<
+  typeof BetterAuthTwoFactorEnableRequestSchema
+>;
+
+/** Better Auth `POST /api/auth/two-factor/enable` response body. */
+export const BetterAuthTwoFactorEnableResponseSchema = z.object({
+  totpURI: z.string().min(1),
+  backupCodes: z.array(z.string().min(1)),
+});
+
+export type BetterAuthTwoFactorEnableResponse = z.infer<
+  typeof BetterAuthTwoFactorEnableResponseSchema
+>;
+
+/** Better Auth `POST /api/auth/two-factor/verify-totp` request body. */
+export const BetterAuthTwoFactorVerifyTotpRequestSchema = z
+  .object({
+    code: z
+      .string()
+      .transform((value) => value.replace(/\s+/g, ""))
+      .pipe(
+        z
+          .string()
+          .regex(/^\d{6}$/, "Please enter the 6-digit verification code from your authenticator app."),
+      ),
+    trustDevice: z.boolean().optional(),
+  })
+  .strict();
+
+export type BetterAuthTwoFactorVerifyTotpRequest = z.infer<
+  typeof BetterAuthTwoFactorVerifyTotpRequestSchema
+>;
+
+/** Better Auth `POST /api/auth/two-factor/verify-backup-code` request body. */
+export const BetterAuthTwoFactorVerifyBackupCodeRequestSchema = z
+  .object({
+    code: z.string().trim().min(1, "Enter a backup recovery code.").max(64),
+    trustDevice: z.boolean().optional(),
+  })
+  .strict();
+
+export type BetterAuthTwoFactorVerifyBackupCodeRequest = z.infer<
+  typeof BetterAuthTwoFactorVerifyBackupCodeRequestSchema
+>;
+
+/** Better Auth `POST /api/auth/two-factor/verify-totp` & `verify-backup-code` response body. */
+export const BetterAuthTwoFactorVerifyResponseSchema = z.object({
+  token: z.string().nullable().optional(),
+  user: z
+    .object({
+      id: z.string().min(1),
+      email: z.string().email(),
+      name: z.string().min(1),
+      emailVerified: z.boolean().optional(),
+    })
+    .optional(),
+  session: z.unknown().optional(),
+  status: z.boolean().optional(),
+});
+
+export type BetterAuthTwoFactorVerifyResponse = z.infer<
+  typeof BetterAuthTwoFactorVerifyResponseSchema
+>;
+
+/** Better Auth `POST /api/auth/two-factor/disable` request body. */
+export const BetterAuthTwoFactorDisableRequestSchema = z
+  .object({
+    password: z.string().min(1, "Password is required.").max(AUTH_PASSWORD_MAX_LENGTH),
+  })
+  .strict();
+
+export type BetterAuthTwoFactorDisableRequest = z.infer<
+  typeof BetterAuthTwoFactorDisableRequestSchema
+>;
+
+/** Better Auth `POST /api/auth/two-factor/disable` response body. */
+export const BetterAuthTwoFactorDisableResponseSchema = z.object({
+  status: z.boolean().optional(),
+});
+
+export type BetterAuthTwoFactorDisableResponse = z.infer<
+  typeof BetterAuthTwoFactorDisableResponseSchema
+>;
 
 /** `POST /api/auth/send-verification-email` request body. */
 export const ResendVerificationEmailRequestSchema = z

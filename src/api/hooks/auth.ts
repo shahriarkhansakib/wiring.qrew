@@ -5,7 +5,12 @@ import type {
   AcceptTenantInvitationRequest,
   AccessContextDto,
   BetterAuthChangePasswordRequest,
-  BetterAuthSignInResponse,
+  BetterAuthSignInSuccessResponse,
+  BetterAuthTwoFactorDisableRequest,
+  BetterAuthTwoFactorEnableRequest,
+  BetterAuthTwoFactorVerifyBackupCodeRequest,
+  BetterAuthTwoFactorVerifyResponse,
+  BetterAuthTwoFactorVerifyTotpRequest,
   BetterAuthUpdateUserRequest,
   ResendVerificationEmailRequest,
   SignInRequest,
@@ -18,10 +23,22 @@ import { api } from "../endpoints";
 import { queryKeys } from "../query-keys";
 import { ACCESS_SNAPSHOT_QUERY_OPTIONS } from "./access-snapshot-options";
 
-export interface UniversalSignInResult {
-  auth: BetterAuthSignInResponse;
+export type UniversalSignInResult =
+  | { twoFactorRequired: true }
+  | {
+      twoFactorRequired: false;
+      auth: BetterAuthSignInSuccessResponse;
+      accessContext: AccessContextDto;
+    };
+
+export interface VerifySignInTwoFactorResult {
+  auth: BetterAuthTwoFactorVerifyResponse;
   accessContext: AccessContextDto;
 }
+
+export type VerifySignInTwoFactorInput =
+  | { mode: "totp"; code: BetterAuthTwoFactorVerifyTotpRequest["code"] }
+  | { mode: "backup"; code: BetterAuthTwoFactorVerifyBackupCodeRequest["code"] };
 
 /** Fetches fictional demo presets in mock mode only (`GET /api/v1/auth/demo-presets`). */
 export function useDemoAuthPresets() {
@@ -41,10 +58,72 @@ export function useSignIn() {
   return useMutation({
     mutationFn: async (body: SignInRequest): Promise<UniversalSignInResult> => {
       const auth = await api.auth.signInEmail(body);
+      if ("twoFactorRedirect" in auth) {
+        return { twoFactorRequired: true };
+      }
+      const accessContext = await api.auth.getAccessContext();
+      return { twoFactorRequired: false, auth, accessContext };
+    },
+    onSuccess: (result) => {
+      if (result.twoFactorRequired) return;
+      void queryClient.invalidateQueries({ queryKey: queryKeys.account.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.platform.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.auth.all });
+    },
+  });
+}
+
+/**
+ * Completes a Better Auth 2FA sign-in challenge via TOTP or backup code and then loads
+ * `GET /api/v1/access-context` for post-sign-in routing.
+ */
+export function useVerifySignInTwoFactor() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: VerifySignInTwoFactorInput): Promise<VerifySignInTwoFactorResult> => {
+      const auth =
+        input.mode === "backup"
+          ? await api.auth.verifyTwoFactorBackupCode({ code: input.code })
+          : await api.auth.verifyTwoFactorTotp({ code: input.code });
       const accessContext = await api.auth.getAccessContext();
       return { auth, accessContext };
     },
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.account.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.platform.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.auth.all });
+    },
+  });
+}
+
+/** Starts Better Auth TOTP 2FA enrollment (`POST /api/auth/two-factor/enable`). */
+export function useBetterAuthEnableTwoFactor() {
+  return useMutation({
+    mutationFn: (body: BetterAuthTwoFactorEnableRequest) => api.auth.enableTwoFactor(body),
+  });
+}
+
+/** Confirms Better Auth TOTP 2FA enrollment (`POST /api/auth/two-factor/verify-totp`). */
+export function useBetterAuthVerifyTwoFactorEnrollment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: BetterAuthTwoFactorVerifyTotpRequest) => api.auth.verifyTwoFactorTotp(body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.account.me() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.account.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.platform.all });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.auth.all });
+    },
+  });
+}
+
+/** Disables Better Auth TOTP 2FA (`POST /api/auth/two-factor/disable`). */
+export function useBetterAuthDisableTwoFactor() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: BetterAuthTwoFactorDisableRequest) => api.auth.disableTwoFactor(body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.account.me() });
       void queryClient.invalidateQueries({ queryKey: queryKeys.account.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.platform.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.auth.all });

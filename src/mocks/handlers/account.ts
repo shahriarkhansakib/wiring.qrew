@@ -13,6 +13,7 @@ import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
 import { toAuditLogDto, toTenantPortalSummary, toTenantWithRoleDto } from "../mappers";
+import { getTwoFactorState } from "./auth-helpers";
 
 function readMockMfaFlag(email: string): boolean {
   if (typeof window === "undefined") return false;
@@ -61,7 +62,7 @@ export const accountHandlers = [
         email: holder.email,
         name: holder.name,
         emailVerified: true,
-        mfaEnabled: readMockMfaFlag(holder.email),
+        mfaEnabled: getTwoFactorState(db, holder.email).enabled || readMockMfaFlag(holder.email),
       },
     };
     return HttpResponse.json(body);

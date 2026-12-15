@@ -33,6 +33,9 @@ describe("Auth password recovery contracts (Better Auth & tenant member reset)",
         email: MOCK_RESET_OWNER_EMAIL,
         password: "OwnerResetPassword#2026",
       });
+      if ("twoFactorRedirect" in auth) {
+        throw new Error("Expected direct sign-in without 2FA redirect.");
+      }
       expect(auth.user.email).toBe(MOCK_RESET_OWNER_EMAIL);
     });
 
@@ -97,6 +100,9 @@ describe("Auth password recovery contracts (Better Auth & tenant member reset)",
         email: MOCK_RESET_OWNER_EMAIL,
         password: "OwnerResetWhileSignedIn#2026",
       });
+      if ("twoFactorRedirect" in ownerAuth) {
+        throw new Error("Expected direct sign-in without 2FA redirect.");
+      }
       expect(ownerAuth.user.email).toBe(MOCK_RESET_OWNER_EMAIL);
     });
   });

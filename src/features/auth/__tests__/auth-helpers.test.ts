@@ -18,6 +18,7 @@ import {
 import { defaultOfficeView } from "@/lib/http-route-availability";
 import {
   extractAuthApiErrors,
+  extractTwoFactorApiErrors,
   getInvitationPreviewErrorMessage,
   getInvitationStatusNotice,
   resolvePostInvitationAcceptDestination,
@@ -27,6 +28,7 @@ import {
   validateInvitationAcceptField,
   validatePasswordConfirmation,
   validateSignInField,
+  validateTwoFactorCode,
   type RedirectSlugLookup,
 } from "../auth-helpers";
 
@@ -538,6 +540,51 @@ describe("Auth helpers & redirect rules", () => {
         expiresAt: "2026-12-31T00:00:00.000Z",
       });
       expect(legacyResult.success).toBe(false);
+    });
+  });
+
+  describe("two-factor verification helpers", () => {
+    it("happy paths: validates 6-digit TOTP (ignoring spaces) and backup recovery codes", () => {
+      expect(validateTwoFactorCode("totp", "123 456")).toBeUndefined();
+      expect(validateTwoFactorCode("backup", "ABCD-1234")).toBeUndefined();
+    });
+
+    it("edge cases: rejects malformed TOTP or blank backup codes", () => {
+      expect(validateTwoFactorCode("totp", "12345")).toContain("6-digit");
+      expect(validateTwoFactorCode("backup", "   ")).toContain("backup");
+    });
+
+    it("error cases: maps wrong code, exhausted challenge, and 15-min lockout clearly", () => {
+      const wrongTotp = extractTwoFactorApiErrors(
+        new ApiError({ status: 401, code: AUTH_ERROR_CODES.invalidTwoFactorCode, message: "Invalid" }),
+        "totp",
+      );
+      expect(wrongTotp.fieldError).toContain("Invalid 6-digit");
+      expect(wrongTotp.isLockedOut).toBe(false);
+
+      const wrongBackup = extractTwoFactorApiErrors(
+        new ApiError({ status: 400, code: AUTH_ERROR_CODES.invalidBackupCode, message: "Invalid" }),
+        "backup",
+      );
+      expect(wrongBackup.fieldError).toContain("already-used backup code");
+
+      const exhausted = extractTwoFactorApiErrors(
+        new ApiError({ status: 400, code: AUTH_ERROR_CODES.tooManyAttempts, message: "Too many" }),
+        "totp",
+      );
+      expect(exhausted.isChallengeExpired).toBe(true);
+      expect(exhausted.formError).toContain("sign in again");
+
+      const locked = extractTwoFactorApiErrors(
+        new ApiError({
+          status: 429,
+          code: AUTH_ERROR_CODES.accountTemporarilyLocked,
+          message: "Locked",
+        }),
+        "totp",
+      );
+      expect(locked.isLockedOut).toBe(true);
+      expect(locked.formError).toContain("15 minutes");
     });
   });
 });

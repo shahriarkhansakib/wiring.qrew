@@ -5,6 +5,9 @@ import {
   AccessSnapshotDtoSchema,
   BetterAuthChangePasswordResponseSchema,
   BetterAuthSignInResponseSchema,
+  BetterAuthTwoFactorDisableResponseSchema,
+  BetterAuthTwoFactorEnableResponseSchema,
+  BetterAuthTwoFactorVerifyResponseSchema,
   BetterAuthUpdateUserResponseSchema,
   DemoAuthPresetListResponseSchema,
   InvitationPreviewDtoSchema,
@@ -16,6 +19,13 @@ import {
   type BetterAuthChangePasswordRequest,
   type BetterAuthChangePasswordResponse,
   type BetterAuthSignInResponse,
+  type BetterAuthTwoFactorDisableRequest,
+  type BetterAuthTwoFactorDisableResponse,
+  type BetterAuthTwoFactorEnableRequest,
+  type BetterAuthTwoFactorEnableResponse,
+  type BetterAuthTwoFactorVerifyBackupCodeRequest,
+  type BetterAuthTwoFactorVerifyResponse,
+  type BetterAuthTwoFactorVerifyTotpRequest,
   type BetterAuthUpdateUserRequest,
   type BetterAuthUpdateUserResponse,
   type DemoAuthPresetListResponse,
@@ -121,6 +131,54 @@ export const authApi = {
       method: "POST",
       body,
       schema: BetterAuthChangePasswordResponseSchema,
+    });
+  },
+
+  /** POST /api/auth/two-factor/enable — start TOTP 2FA enrollment via Better Auth. */
+  enableTwoFactor(
+    body: BetterAuthTwoFactorEnableRequest,
+  ): Promise<BetterAuthTwoFactorEnableResponse> {
+    return authFetch("/two-factor/enable", {
+      method: "POST",
+      body,
+      schema: BetterAuthTwoFactorEnableResponseSchema,
+      skipUnauthorizedRedirect: true,
+    });
+  },
+
+  /** POST /api/auth/two-factor/verify-totp — verify a 6-digit TOTP code (enrollment or sign-in). */
+  verifyTwoFactorTotp(
+    body: BetterAuthTwoFactorVerifyTotpRequest,
+  ): Promise<BetterAuthTwoFactorVerifyResponse> {
+    return authFetch("/two-factor/verify-totp", {
+      method: "POST",
+      body,
+      schema: BetterAuthTwoFactorVerifyResponseSchema,
+      skipUnauthorizedRedirect: true,
+    });
+  },
+
+  /** POST /api/auth/two-factor/verify-backup-code — verify a single-use backup code during sign-in. */
+  verifyTwoFactorBackupCode(
+    body: BetterAuthTwoFactorVerifyBackupCodeRequest,
+  ): Promise<BetterAuthTwoFactorVerifyResponse> {
+    return authFetch("/two-factor/verify-backup-code", {
+      method: "POST",
+      body,
+      schema: BetterAuthTwoFactorVerifyResponseSchema,
+      skipUnauthorizedRedirect: true,
+    });
+  },
+
+  /** POST /api/auth/two-factor/disable — disable TOTP 2FA via Better Auth. */
+  disableTwoFactor(
+    body: BetterAuthTwoFactorDisableRequest,
+  ): Promise<BetterAuthTwoFactorDisableResponse> {
+    return authFetch("/two-factor/disable", {
+      method: "POST",
+      body,
+      schema: BetterAuthTwoFactorDisableResponseSchema,
+      skipUnauthorizedRedirect: true,
     });
   },
 

@@ -1,10 +1,11 @@
 import { isApiError } from "@/api";
-import type {
-  PersonalAppearanceOverrideDto,
-  ProfileContextQuery,
-  ProfileWorkspace,
-  ThemeColorMode,
-  UpdateProfileAppearanceRequest,
+import {
+  AUTH_ERROR_CODES,
+  type PersonalAppearanceOverrideDto,
+  type ProfileContextQuery,
+  type ProfileWorkspace,
+  type ThemeColorMode,
+  type UpdateProfileAppearanceRequest,
 } from "@/contracts";
 import type { ProfileRouteContext } from "@/lib/routes";
 import type { PersonalThemeOverride } from "@/lib/theme-governance";
@@ -197,6 +198,42 @@ export function validatePasswordFields(input: {
 
 export function normalizeTwoFactorCode(raw: string): string {
   return raw.replace(/\s+/g, "");
+}
+
+/** Extracts the Base32 `secret` query parameter from an `otpauth://` TOTP URI. */
+export function extractTotpSecret(totpURI: string): string | null {
+  try {
+    const parsed = new URL(totpURI);
+    const secret = parsed.searchParams.get("secret")?.trim();
+    return secret ? secret : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Maps Better Auth 2FA enrollment/disable errors to clear inline messages. */
+export function formatTwoFactorEnrollmentError(error: unknown, fallback: string): string {
+  if (!error) return fallback;
+  if (isApiError(error)) {
+    if (error.status === 429 || error.code === AUTH_ERROR_CODES.accountTemporarilyLocked) {
+      return "Too many failed attempts. Your account is temporarily locked for 15 minutes.";
+    }
+    if (error.code === AUTH_ERROR_CODES.tooManyAttempts) {
+      return "Too many invalid attempts. Close this dialog and start two-factor setup again.";
+    }
+    if (error.code === AUTH_ERROR_CODES.invalidPassword) {
+      return "Current password is incorrect.";
+    }
+    if (
+      error.code === AUTH_ERROR_CODES.invalidTwoFactorCode ||
+      error.code === AUTH_ERROR_CODES.invalidCode ||
+      error.status === 401
+    ) {
+      return error.message || "Invalid 6-digit verification code. Check your authenticator app and try again.";
+    }
+    return error.message || fallback;
+  }
+  return error instanceof Error ? error.message : fallback;
 }
 
 export function isSwatchSelected(currentBg: string, swatch: AvatarSwatchOption): boolean {
