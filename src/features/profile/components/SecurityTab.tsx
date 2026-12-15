@@ -3,8 +3,8 @@
 import React, { useState } from "react";
 import {
   API_MODE,
-  useBetterAuthChangePassword,
-  useChangePassword,
+  useBetterAuthDisableTwoFactor,
+  useBetterAuthEnableTwoFactor,
   useDisableTwoFactor,
   useEnrollTwoFactor,
 } from "@/api";
@@ -14,16 +14,21 @@ import {
   Badge,
   Button,
   ConfirmDialog,
-  Input,
   QrewIcon,
   Separator,
   Stack,
 } from "@/components/ui";
 import type { ProfileContextQuery, ProfileDto, TwoFactorEnrollResponse } from "@/contracts";
-import { extractProfileApiErrors, validatePasswordFields } from "../profile-helpers";
+import {
+  extractProfileApiErrors,
+  extractTotpSecret,
+  formatTwoFactorEnrollmentError,
+} from "../profile-helpers";
 import shellStyles from "../ProfileView.module.css";
+import { ChangePasswordForm } from "./ChangePasswordForm";
 import styles from "./SecurityTab.module.css";
 import { BackupCodesModal, TwoFactorSetupModal } from "./TwoFactorModals";
+import { TwoFactorPasswordModal } from "./TwoFactorPasswordModal";
 
 export function SecurityTab({
   profile,
@@ -34,19 +39,16 @@ export function SecurityTab({
 }) {
   const { showToast } = useUiFeedback();
   const isHttpMode = API_MODE === "http";
-  const changePasswordMutation = useChangePassword(apiContext);
-  const betterAuthChangePasswordMutation = useBetterAuthChangePassword();
   const enrollMutation = useEnrollTwoFactor(apiContext);
   const disableMutation = useDisableTwoFactor(apiContext);
-
-  const [currentPwd, setCurrentPwd] = useState("");
-  const [newPwd, setNewPwd] = useState("");
-  const [confirmPwd, setConfirmPwd] = useState("");
-  const [pwdFieldErrors, setPwdFieldErrors] = useState<Record<string, string>>({});
-  const [pwdFormError, setPwdFormError] = useState<string | null>(null);
+  const betterAuthEnableMutation = useBetterAuthEnableTwoFactor();
+  const betterAuthDisableMutation = useBetterAuthDisableTwoFactor();
 
   const [twoFaError, setTwoFaError] = useState<string | null>(null);
+  const [passwordModalMode, setPasswordModalMode] = useState<"enable" | "disable" | null>(null);
+  const [passwordModalError, setPasswordModalError] = useState<string | null>(null);
   const [enrollment, setEnrollment] = useState<TwoFactorEnrollResponse | null>(null);
+  const [pendingHttpBackupCodes, setPendingHttpBackupCodes] = useState<string[]>([]);
   const [setupOpen, setSetupOpen] = useState(false);
   const [backupCodesOpen, setBackupCodesOpen] = useState(false);
   const [backupBanner, setBackupBanner] = useState(false);
@@ -55,47 +57,13 @@ export function SecurityTab({
 
   const is2FA = profile.twoFactorEnabled;
 
-  const handlePasswordSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const clientErrors = validatePasswordFields({
-      currentPassword: currentPwd,
-      newPassword: newPwd,
-      confirmPassword: confirmPwd,
-    });
-    if (Object.keys(clientErrors).length > 0) {
-      setPwdFieldErrors(clientErrors);
-      setPwdFormError(null);
-      return;
-    }
-
-    setPwdFieldErrors({});
-    setPwdFormError(null);
-    try {
-      if (isHttpMode) {
-        await betterAuthChangePasswordMutation.mutateAsync({
-          currentPassword: currentPwd,
-          newPassword: newPwd,
-        });
-      } else {
-        await changePasswordMutation.mutateAsync({
-          currentPassword: currentPwd,
-          newPassword: newPwd,
-          confirmPassword: confirmPwd,
-        });
-      }
-      setCurrentPwd("");
-      setNewPwd("");
-      setConfirmPwd("");
-      showToast("Password updated successfully!", "success");
-    } catch (err) {
-      const parsed = extractProfileApiErrors(err, "Could not update password.");
-      setPwdFieldErrors(parsed.fieldErrors);
-      setPwdFormError(parsed.formError);
-    }
-  };
-
   const handleStartSetup2FA = async () => {
     setTwoFaError(null);
+    if (isHttpMode) {
+      setPasswordModalError(null);
+      setPasswordModalMode("enable");
+      return;
+    }
     try {
       const nextEnrollment = await enrollMutation.mutateAsync();
       setEnrollment(nextEnrollment);
@@ -122,6 +90,43 @@ export function SecurityTab({
     }
   };
 
+  const handleHttpPasswordConfirm = async (password: string) => {
+    setPasswordModalError(null);
+    try {
+      if (passwordModalMode === "enable") {
+        const res = await betterAuthEnableMutation.mutateAsync({ password });
+        const manualKey = extractTotpSecret(res.totpURI) ?? res.totpURI;
+        setPendingHttpBackupCodes(res.backupCodes);
+        setEnrollment({
+          enrollmentId: "01900000-0000-7000-8000-000000000000",
+          otpauthUri: res.totpURI,
+          manualKey,
+          expiresAt: "",
+        });
+        setPasswordModalMode(null);
+        setSetupOpen(true);
+        return;
+      }
+      if (passwordModalMode === "disable") {
+        await betterAuthDisableMutation.mutateAsync({ password });
+        setPasswordModalMode(null);
+        setConfirmedBackupCodes(null);
+        setPendingHttpBackupCodes([]);
+        showToast("Two-Factor Authentication has been disabled.", "info");
+      }
+    } catch (err) {
+      setPasswordModalError(
+        formatTwoFactorEnrollmentError(
+          err,
+          passwordModalMode === "enable"
+            ? "Could not start two-factor setup."
+            : "Could not disable two-factor authentication.",
+        ),
+      );
+      throw err;
+    }
+  };
+
   return (
     <>
       <div className={shellStyles.cardHeader}>
@@ -129,95 +134,11 @@ export function SecurityTab({
       </div>
 
       <div className={shellStyles.cardBody}>
-        <div>
-          <h3 className={styles.securityHeading}>Change Password</h3>
-          <p className={styles.securitySubtext}>
-            Ensure your account uses a secure password with at least 8 characters.
-          </p>
+        <ChangePasswordForm isHttpMode={isHttpMode} apiContext={apiContext} />
 
-          <form
-            id="security-password-form"
-            className={styles.passwordForm}
-            onSubmit={(e) => void handlePasswordSubmit(e)}
-            noValidate
-          >
-            {pwdFormError ? (
-              <Alert
-                variant="danger"
-                title="Could not update password"
-                description={pwdFormError}
-              />
-            ) : null}
+        <Separator />
 
-            <div className={styles.currentPasswordField}>
-              <Input
-                label="Current Password"
-                type="password"
-                id="sec-current-pwd"
-                placeholder="••••••••••••"
-                value={currentPwd}
-                error={pwdFieldErrors.currentPassword}
-                disabled={changePasswordMutation.isPending || betterAuthChangePasswordMutation.isPending}
-                required
-                onChange={(e) => {
-                  setCurrentPwd(e.target.value);
-                  setPwdFieldErrors((prev) => ({ ...prev, currentPassword: "" }));
-                  setPwdFormError(null);
-                }}
-              />
-            </div>
-
-            <div className={styles.formGrid}>
-              <Input
-                label="New Password"
-                type="password"
-                id="sec-new-pwd"
-                placeholder="Enter new password"
-                value={newPwd}
-                error={pwdFieldErrors.newPassword}
-                disabled={changePasswordMutation.isPending || betterAuthChangePasswordMutation.isPending}
-                required
-                onChange={(e) => {
-                  setNewPwd(e.target.value);
-                  setPwdFieldErrors((prev) => ({ ...prev, newPassword: "" }));
-                  setPwdFormError(null);
-                }}
-              />
-              <Input
-                label="Confirm New Password"
-                type="password"
-                id="sec-confirm-pwd"
-                placeholder="Confirm new password"
-                value={confirmPwd}
-                error={pwdFieldErrors.confirmPassword}
-                disabled={changePasswordMutation.isPending || betterAuthChangePasswordMutation.isPending}
-                required
-                onChange={(e) => {
-                  setConfirmPwd(e.target.value);
-                  setPwdFieldErrors((prev) => ({ ...prev, confirmPassword: "" }));
-                  setFormErrorClear(setPwdFormError);
-                }}
-              />
-            </div>
-
-            <div>
-              <Button
-                type="submit"
-                variant="primary"
-                id="btn-update-password"
-                loading={changePasswordMutation.isPending || betterAuthChangePasswordMutation.isPending}
-              >
-                Update Password
-              </Button>
-            </div>
-          </form>
-        </div>
-
-        {!isHttpMode ? (
-          <>
-            <Separator />
-
-            <div id="security-2fa-section">
+        <div id="security-2fa-section">
           <Stack gap="3">
             {twoFaError ? (
               <Alert variant="danger" title="Two-factor update failed" description={twoFaError} />
@@ -244,8 +165,15 @@ export function SecurityTab({
                     variant="danger-soft"
                     size="sm"
                     id="btn-disable-2fa"
-                    loading={disableMutation.isPending}
-                    onClick={() => setDisableConfirmOpen(true)}
+                    loading={disableMutation.isPending || betterAuthDisableMutation.isPending}
+                    onClick={() => {
+                      if (isHttpMode) {
+                        setPasswordModalError(null);
+                        setPasswordModalMode("disable");
+                      } else {
+                        setDisableConfirmOpen(true);
+                      }
+                    }}
                   >
                     Disable 2FA
                   </Button>
@@ -253,7 +181,7 @@ export function SecurityTab({
                   <Button
                     variant="primary"
                     id="btn-setup-2fa"
-                    loading={enrollMutation.isPending}
+                    loading={enrollMutation.isPending || betterAuthEnableMutation.isPending}
                     leftIcon={<QrewIcon name="shield" />}
                     onClick={() => void handleStartSetup2FA()}
                   >
@@ -286,18 +214,20 @@ export function SecurityTab({
                 <div>
                   {is2FA ? (
                     <div className={styles.twoFaActiveActions}>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        id="btn-view-backup-codes"
-                        onClick={() => {
-                          setConfirmedBackupCodes(null);
-                          setBackupBanner(false);
-                          setBackupCodesOpen(true);
-                        }}
-                      >
-                        Backup Codes
-                      </Button>
+                      {!isHttpMode ? (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          id="btn-view-backup-codes"
+                          onClick={() => {
+                            setConfirmedBackupCodes(null);
+                            setBackupBanner(false);
+                            setBackupCodesOpen(true);
+                          }}
+                        >
+                          Backup Codes
+                        </Button>
+                      ) : null}
                       <span className={styles.twoFaActiveIndicator}>
                         <QrewIcon name="check" />
                         <span>Active</span>
@@ -311,18 +241,40 @@ export function SecurityTab({
             </div>
           </Stack>
         </div>
-          </>
-        ) : null}
       </div>
+
+      <TwoFactorPasswordModal
+        open={passwordModalMode !== null}
+        title={
+          passwordModalMode === "disable"
+            ? "Disable Two-Factor Authentication"
+            : "Confirm Your Password"
+        }
+        description={
+          passwordModalMode === "disable"
+            ? "Enter your current password to disable two-factor authentication on your account."
+            : "Enter your current password to generate a two-factor authenticator setup key."
+        }
+        confirmLabel={passwordModalMode === "disable" ? "Disable 2FA" : "Continue"}
+        confirmVariant={passwordModalMode === "disable" ? "danger" : "primary"}
+        loading={betterAuthEnableMutation.isPending || betterAuthDisableMutation.isPending}
+        error={passwordModalError}
+        onClearError={() => setPasswordModalError(null)}
+        onClose={() => setPasswordModalMode(null)}
+        onConfirm={handleHttpPasswordConfirm}
+      />
 
       <TwoFactorSetupModal
         open={setupOpen}
         enrollment={enrollment}
         apiContext={apiContext}
+        isHttpMode={isHttpMode}
+        pendingBackupCodes={pendingHttpBackupCodes}
         onClose={() => setSetupOpen(false)}
         onConfirmed={(codes) => {
           setSetupOpen(false);
           setEnrollment(null);
+          setPendingHttpBackupCodes([]);
           setConfirmedBackupCodes(codes);
           setBackupBanner(true);
           setBackupCodesOpen(true);
@@ -353,8 +305,4 @@ export function SecurityTab({
       />
     </>
   );
-}
-
-function setFormErrorClear(setter: React.Dispatch<React.SetStateAction<string | null>>) {
-  setter(null);
 }

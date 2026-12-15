@@ -5,13 +5,11 @@ import {
   BetterAuthChangePasswordRequestSchema,
   BetterAuthUpdateUserRequestSchema,
   ResendVerificationEmailRequestSchema,
-  SignInRequestSchema,
   TenantMemberLoginRequestSchema,
   type AcceptInvitationResponseDto,
   type AccessContextDto,
   type AccessSnapshotDto,
   type BetterAuthChangePasswordResponse,
-  type BetterAuthSignInResponse,
   type BetterAuthUpdateUserResponse,
   type DemoAuthPresetListResponse,
   type InvitationPreviewDto,
@@ -27,6 +25,7 @@ import {
   buildTenantPortalAccessContext,
   getAcceptedInvitesMap,
   getCredentialsMap,
+  getTwoFactorState,
   MOCK_ACCEPTED_INVITATION_TOKEN,
   MOCK_EXPIRED_INVITATION_TOKEN,
   MOCK_REVOKED_INVITATION_TOKEN,
@@ -36,6 +35,13 @@ import {
   resolveDefaultRedirectPath,
   UNVERIFIED_DEMO_EMAIL,
 } from "./auth-helpers";
+import {
+  handleBetterAuthDisableTwoFactor,
+  handleBetterAuthEnableTwoFactor,
+  handleBetterAuthSignInEmail,
+  handleBetterAuthVerifyBackupCode,
+  handleBetterAuthVerifyTotp,
+} from "./auth-two-factor-helpers";
 
 const MOCK_INVITATION_ID = "01900000-0000-7000-8000-000000000201";
 const MOCK_MEMBERSHIP_ID = "01900000-0000-7000-8000-000000000202";
@@ -66,56 +72,23 @@ export const authHandlers = [
     return HttpResponse.json(body);
   }),
 
-  http.post("*/api/auth/sign-in/email", async ({ request }) => {
-    const bodyResult = await readJsonBody(request, SignInRequestSchema);
-    if ("response" in bodyResult) return bodyResult.response;
+  http.post("*/api/auth/sign-in/email", ({ request }) => handleBetterAuthSignInEmail(request)),
 
-    const cleanEmail = bodyResult.data.email.trim().toLowerCase();
-    const { password } = bodyResult.data;
+  http.post("*/api/auth/two-factor/enable", ({ request }) =>
+    handleBetterAuthEnableTwoFactor(request),
+  ),
 
-    if (cleanEmail === UNVERIFIED_DEMO_EMAIL) {
-      return HttpResponse.json(
-        {
-          code: AUTH_ERROR_CODES.emailNotVerified,
-          message: "Please verify your email address before signing in.",
-        },
-        { status: 403 },
-      );
-    }
+  http.post("*/api/auth/two-factor/verify-totp", ({ request }) =>
+    handleBetterAuthVerifyTotp(request),
+  ),
 
-    const db = getMockDb();
-    const credentials = getCredentialsMap(db);
-    if (credentials.get(cleanEmail) !== password) {
-      return HttpResponse.json(
-        {
-          code: AUTH_ERROR_CODES.invalidCredentials,
-          message: "Invalid email or password",
-        },
-        { status: 401 },
-      );
-    }
+  http.post("*/api/auth/two-factor/verify-backup-code", ({ request }) =>
+    handleBetterAuthVerifyBackupCode(request),
+  ),
 
-    const matchedDemo = MOCK_DEMO_AUTH_ACCOUNTS.find(
-      (account) => account.email.toLowerCase() === cleanEmail,
-    );
-    const signedIn = db.signInDemoUser({
-      email: cleanEmail,
-      fallbackName: matchedDemo?.name,
-      fallbackRole: matchedDemo?.platformRole ?? "Platform User",
-    });
-    notifyMockDbChanged();
-
-    const response: BetterAuthSignInResponse = {
-      user: {
-        id: signedIn.id,
-        email: signedIn.email,
-        name: signedIn.name,
-        emailVerified: true,
-      },
-      redirect: false,
-    };
-    return HttpResponse.json(response);
-  }),
+  http.post("*/api/auth/two-factor/disable", ({ request }) =>
+    handleBetterAuthDisableTwoFactor(request),
+  ),
 
   http.post("*/api/auth/sign-out", () => {
     return new HttpResponse(null, { status: 204 });
@@ -182,7 +155,7 @@ export const authHandlers = [
         ? current.platformRole
         : null;
     const isAdmin = platformRoleKey !== null;
-    const mfaEnabled = readMockMfaFlag(current.email);
+    const mfaEnabled = getTwoFactorState(db, current.email).enabled || readMockMfaFlag(current.email);
     const defaultRedirectPath = resolveDefaultRedirectPath(current.email, current.platformRole);
     const response: AccessContextDto = {
       principalType: isAdmin ? "admin" : "user",

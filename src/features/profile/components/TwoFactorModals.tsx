@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import {
   isApiError,
+  useBetterAuthVerifyTwoFactorEnrollment,
   useConfirmTwoFactor,
   useTwoFactorBackupCodes,
 } from "@/api";
@@ -16,7 +17,11 @@ import {
   Stack,
 } from "@/components/ui";
 import type { ProfileContextQuery, TwoFactorEnrollResponse } from "@/contracts";
-import { extractProfileApiErrors, normalizeTwoFactorCode } from "../profile-helpers";
+import {
+  extractProfileApiErrors,
+  formatTwoFactorEnrollmentError,
+  normalizeTwoFactorCode,
+} from "../profile-helpers";
 import styles from "./SecurityTab.module.css";
 
 export function BackupCodesModal({
@@ -125,26 +130,40 @@ export function TwoFactorSetupModal({
   open,
   enrollment,
   apiContext,
+  isHttpMode = false,
+  pendingBackupCodes = [],
   onClose,
   onConfirmed,
 }: {
   open: boolean;
   enrollment: TwoFactorEnrollResponse | null;
   apiContext: ProfileContextQuery;
+  isHttpMode?: boolean;
+  pendingBackupCodes?: readonly string[];
   onClose: () => void;
   onConfirmed: (backupCodes: string[]) => void;
 }) {
   const confirmMutation = useConfirmTwoFactor(apiContext);
+  const betterAuthVerifyMutation = useBetterAuthVerifyTwoFactorEnrollment();
   const [code, setCode] = useState("");
   const [copiedSecret, setCopiedSecret] = useState(false);
+  const [copiedUri, setCopiedUri] = useState(false);
   const [fieldError, setFieldError] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+  const isSubmitting = confirmMutation.isPending || betterAuthVerifyMutation.isPending;
 
   const handleCopySecret = () => {
     if (!enrollment) return;
     void navigator.clipboard?.writeText(enrollment.manualKey.replace(/\s+/g, ""));
     setCopiedSecret(true);
     window.setTimeout(() => setCopiedSecret(false), 1500);
+  };
+
+  const handleCopyUri = () => {
+    if (!enrollment) return;
+    void navigator.clipboard?.writeText(enrollment.otpauthUri);
+    setCopiedUri(true);
+    window.setTimeout(() => setCopiedUri(false), 1500);
   };
 
   const handleVerify = async (e: React.FormEvent) => {
@@ -161,13 +180,23 @@ export function TwoFactorSetupModal({
     setFieldError("");
     setFormError(null);
     try {
-      const result = await confirmMutation.mutateAsync({ code: clean });
-      setCode("");
-      onConfirmed(result.backupCodes);
+      if (isHttpMode) {
+        await betterAuthVerifyMutation.mutateAsync({ code: clean });
+        setCode("");
+        onConfirmed([...pendingBackupCodes]);
+      } else {
+        const result = await confirmMutation.mutateAsync({ code: clean });
+        setCode("");
+        onConfirmed(result.backupCodes);
+      }
     } catch (err) {
-      const parsed = extractProfileApiErrors(err, "Could not verify 2FA code.");
-      setFieldError(parsed.fieldErrors.code ?? "");
-      setFormError(parsed.formError);
+      if (isHttpMode) {
+        setFormError(formatTwoFactorEnrollmentError(err, "Could not verify 2FA code."));
+      } else {
+        const parsed = extractProfileApiErrors(err, "Could not verify 2FA code.");
+        setFieldError(parsed.fieldErrors.code ?? "");
+        setFormError(parsed.formError);
+      }
     }
   };
 
@@ -175,14 +204,14 @@ export function TwoFactorSetupModal({
     <Modal
       open={open && Boolean(enrollment)}
       onClose={onClose}
-      closeDisabled={confirmMutation.isPending}
+      closeDisabled={isSubmitting}
       title="Set Up Two-Factor Authentication"
       size="md"
       footer={
         <div className={styles.modalFooterActions}>
           <Button
             variant="secondary"
-            disabled={confirmMutation.isPending}
+            disabled={isSubmitting}
             onClick={onClose}
           >
             Cancel
@@ -191,7 +220,7 @@ export function TwoFactorSetupModal({
             type="submit"
             form="twofa-verify-form"
             variant="primary"
-            loading={confirmMutation.isPending}
+            loading={isSubmitting}
           >
             Verify &amp; Activate 2FA
           </Button>
@@ -207,73 +236,94 @@ export function TwoFactorSetupModal({
           <div className={styles.stepCard}>
             <div className={styles.stepHeader}>
               <span className={styles.stepNum}>1</span>
-              <span className={styles.stepTitle}>Scan QR code with Authenticator app</span>
+              <span className={styles.stepTitle}>
+                {isHttpMode
+                  ? "Add setup key to your Authenticator app"
+                  : "Scan QR code with Authenticator app"}
+              </span>
             </div>
             <p className={styles.modalCopy}>
-              Use Google Authenticator, 1Password, Microsoft Authenticator or Authy on your mobile
-              phone to scan this QR code:
+              {isHttpMode
+                ? "Add this setup key or TOTP URI in Google Authenticator, 1Password, Microsoft Authenticator, or Authy:"
+                : "Use Google Authenticator, 1Password, Microsoft Authenticator or Authy on your mobile phone to scan this QR code:"}
             </p>
 
-            <div className={styles.qrContainer}>
-              <svg
-                width="140"
-                height="140"
-                viewBox="0 0 140 140"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-label="2FA QR Code"
-              >
-                <rect width="140" height="140" rx="8" className={styles.qrSurface} />
-                <rect x="14" y="14" width="35" height="35" rx="3" className={styles.qrModule} />
-                <rect x="21" y="21" width="21" height="21" rx="2" className={styles.qrSurface} />
-                <rect x="26" y="26" width="11" height="11" rx="1" className={styles.qrAccent} />
-                <rect x="91" y="14" width="35" height="35" rx="3" className={styles.qrModule} />
-                <rect x="98" y="21" width="21" height="21" rx="2" className={styles.qrSurface} />
-                <rect x="103" y="26" width="11" height="11" rx="1" className={styles.qrAccent} />
-                <rect x="14" y="91" width="35" height="35" rx="3" className={styles.qrModule} />
-                <rect x="21" y="98" width="21" height="21" rx="2" className={styles.qrSurface} />
-                <rect x="26" y="103" width="11" height="11" rx="1" className={styles.qrAccent} />
-                <rect x="56" y="18" width="7" height="7" className={styles.qrModule} />
-                <rect x="68" y="18" width="7" height="7" className={styles.qrModule} />
-                <rect x="56" y="32" width="7" height="7" className={styles.qrModule} />
-                <rect x="75" y="32" width="7" height="7" className={styles.qrModule} />
-                <rect x="62" y="44" width="7" height="7" className={styles.qrModule} />
-                <rect x="75" y="44" width="7" height="7" className={styles.qrModule} />
-                <rect x="18" y="56" width="7" height="7" className={styles.qrModule} />
-                <rect x="32" y="56" width="7" height="7" className={styles.qrModule} />
-                <rect x="44" y="56" width="7" height="7" className={styles.qrModule} />
-                <rect x="56" y="56" width="14" height="14" rx="2" className={styles.qrAccent} />
-                <rect x="77" y="56" width="7" height="7" className={styles.qrModule} />
-                <rect x="91" y="56" width="7" height="7" className={styles.qrModule} />
-                <rect x="105" y="56" width="7" height="7" className={styles.qrModule} />
-                <rect x="115" y="56" width="7" height="7" className={styles.qrModule} />
-                <rect x="18" y="68" width="7" height="7" className={styles.qrModule} />
-                <rect x="37" y="68" width="7" height="7" className={styles.qrModule} />
-                <rect x="75" y="68" width="7" height="7" className={styles.qrModule} />
-                <rect x="98" y="68" width="7" height="7" className={styles.qrModule} />
-                <rect x="115" y="68" width="7" height="7" className={styles.qrModule} />
-                <rect x="56" y="80" width="7" height="7" className={styles.qrModule} />
-                <rect x="68" y="80" width="7" height="7" className={styles.qrModule} />
-                <rect x="85" y="80" width="7" height="7" className={styles.qrModule} />
-                <rect x="105" y="80" width="7" height="7" className={styles.qrModule} />
-                <rect x="56" y="94" width="7" height="7" className={styles.qrModule} />
-                <rect x="75" y="94" width="7" height="7" className={styles.qrModule} />
-                <rect x="91" y="94" width="7" height="7" className={styles.qrModule} />
-                <rect x="112" y="94" width="7" height="7" className={styles.qrModule} />
-                <rect x="62" y="108" width="7" height="7" className={styles.qrModule} />
-                <rect x="80" y="108" width="7" height="7" className={styles.qrModule} />
-                <rect x="98" y="108" width="7" height="7" className={styles.qrModule} />
-                <rect x="115" y="108" width="7" height="7" className={styles.qrModule} />
-              </svg>
-            </div>
+            {!isHttpMode ? (
+              <div className={styles.qrContainer}>
+                <svg
+                  width="140"
+                  height="140"
+                  viewBox="0 0 140 140"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-label="2FA QR Code"
+                >
+                  <rect width="140" height="140" rx="8" className={styles.qrSurface} />
+                  <rect x="14" y="14" width="35" height="35" rx="3" className={styles.qrModule} />
+                  <rect x="21" y="21" width="21" height="21" rx="2" className={styles.qrSurface} />
+                  <rect x="26" y="26" width="11" height="11" rx="1" className={styles.qrAccent} />
+                  <rect x="91" y="14" width="35" height="35" rx="3" className={styles.qrModule} />
+                  <rect x="98" y="21" width="21" height="21" rx="2" className={styles.qrSurface} />
+                  <rect x="103" y="26" width="11" height="11" rx="1" className={styles.qrAccent} />
+                  <rect x="14" y="91" width="35" height="35" rx="3" className={styles.qrModule} />
+                  <rect x="21" y="98" width="21" height="21" rx="2" className={styles.qrSurface} />
+                  <rect x="26" y="103" width="11" height="11" rx="1" className={styles.qrAccent} />
+                  <rect x="56" y="18" width="7" height="7" className={styles.qrModule} />
+                  <rect x="68" y="18" width="7" height="7" className={styles.qrModule} />
+                  <rect x="56" y="32" width="7" height="7" className={styles.qrModule} />
+                  <rect x="75" y="32" width="7" height="7" className={styles.qrModule} />
+                  <rect x="62" y="44" width="7" height="7" className={styles.qrModule} />
+                  <rect x="75" y="44" width="7" height="7" className={styles.qrModule} />
+                  <rect x="18" y="56" width="7" height="7" className={styles.qrModule} />
+                  <rect x="32" y="56" width="7" height="7" className={styles.qrModule} />
+                  <rect x="44" y="56" width="7" height="7" className={styles.qrModule} />
+                  <rect x="56" y="56" width="14" height="14" rx="2" className={styles.qrAccent} />
+                  <rect x="77" y="56" width="7" height="7" className={styles.qrModule} />
+                  <rect x="91" y="56" width="7" height="7" className={styles.qrModule} />
+                  <rect x="105" y="56" width="7" height="7" className={styles.qrModule} />
+                  <rect x="115" y="56" width="7" height="7" className={styles.qrModule} />
+                  <rect x="18" y="68" width="7" height="7" className={styles.qrModule} />
+                  <rect x="37" y="68" width="7" height="7" className={styles.qrModule} />
+                  <rect x="75" y="68" width="7" height="7" className={styles.qrModule} />
+                  <rect x="98" y="68" width="7" height="7" className={styles.qrModule} />
+                  <rect x="115" y="68" width="7" height="7" className={styles.qrModule} />
+                  <rect x="56" y="80" width="7" height="7" className={styles.qrModule} />
+                  <rect x="68" y="80" width="7" height="7" className={styles.qrModule} />
+                  <rect x="85" y="80" width="7" height="7" className={styles.qrModule} />
+                  <rect x="105" y="80" width="7" height="7" className={styles.qrModule} />
+                  <rect x="56" y="94" width="7" height="7" className={styles.qrModule} />
+                  <rect x="75" y="94" width="7" height="7" className={styles.qrModule} />
+                  <rect x="91" y="94" width="7" height="7" className={styles.qrModule} />
+                  <rect x="112" y="94" width="7" height="7" className={styles.qrModule} />
+                  <rect x="62" y="108" width="7" height="7" className={styles.qrModule} />
+                  <rect x="80" y="108" width="7" height="7" className={styles.qrModule} />
+                  <rect x="98" y="108" width="7" height="7" className={styles.qrModule} />
+                  <rect x="115" y="108" width="7" height="7" className={styles.qrModule} />
+                </svg>
+              </div>
+            ) : null}
 
-            <div className={styles.secretPrompt}>Or manually enter the setup key:</div>
+            <div className={styles.secretPrompt}>
+              {isHttpMode ? "Manual setup key:" : "Or manually enter the setup key:"}
+            </div>
             <div className={styles.secretBox}>
-              <span>{enrollment?.manualKey ?? ""}</span>
+              <span className={styles.secretValue}>{enrollment?.manualKey ?? ""}</span>
               <Button size="sm" variant="secondary" onClick={handleCopySecret}>
                 {copiedSecret ? "Copied!" : "Copy"}
               </Button>
             </div>
+
+            {isHttpMode && enrollment?.otpauthUri ? (
+              <>
+                <div className={styles.secretPrompt}>Or copy the TOTP URI:</div>
+                <div className={styles.secretBox}>
+                  <span className={styles.secretValue}>{enrollment.otpauthUri}</span>
+                  <Button size="sm" variant="secondary" onClick={handleCopyUri}>
+                    {copiedUri ? "Copied!" : "Copy URI"}
+                  </Button>
+                </div>
+              </>
+            ) : null}
           </div>
 
           <div className={styles.stepCard}>
@@ -292,7 +342,7 @@ export function TwoFactorSetupModal({
               autoComplete="one-time-code"
               value={code}
               error={fieldError}
-              disabled={confirmMutation.isPending}
+              disabled={isSubmitting}
               onChange={(e) => {
                 setCode(e.target.value);
                 setFieldError("");

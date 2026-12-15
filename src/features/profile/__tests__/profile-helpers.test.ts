@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/api";
+import { AUTH_ERROR_CODES } from "@/contracts";
 import { SEED_IDS } from "@/lib/seed-ids";
 import { getDefaultPersonalThemeOverride } from "@/lib/theme-governance";
 import {
@@ -7,6 +8,8 @@ import {
   buildAppearanceSyncPayload,
   buildProfileApiContext,
   extractProfileApiErrors,
+  extractTotpSecret,
+  formatTwoFactorEnrollmentError,
   isSwatchSelected,
   normalizeTwoFactorCode,
   parseSessionContextJson,
@@ -131,6 +134,31 @@ describe("profile-helpers", () => {
         fieldErrors: {},
         formError: "Email already registered",
       });
+    });
+
+    it("extracts TOTP secret from otpauth URI and maps Better Auth 2FA enrollment errors", () => {
+      expect(
+        extractTotpSecret("otpauth://totp/Qrew:admin@qrew.io?secret=JBSWY3DPEHPK3PXP&issuer=Qrew"),
+      ).toBe("JBSWY3DPEHPK3PXP");
+      expect(extractTotpSecret("otpauth://totp/Qrew:admin@qrew.io?issuer=Qrew")).toBeNull();
+      expect(extractTotpSecret("not-a-uri")).toBeNull();
+
+      expect(
+        formatTwoFactorEnrollmentError(
+          new ApiError({ status: 400, code: AUTH_ERROR_CODES.invalidPassword, message: "Bad" }),
+          "Fallback",
+        ),
+      ).toBe("Current password is incorrect.");
+      expect(
+        formatTwoFactorEnrollmentError(
+          new ApiError({
+            status: 429,
+            code: AUTH_ERROR_CODES.accountTemporarilyLocked,
+            message: "Locked",
+          }),
+          "Fallback",
+        ),
+      ).toContain("15 minutes");
     });
   });
 });

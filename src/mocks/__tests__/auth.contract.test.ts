@@ -40,6 +40,9 @@ describe("Auth contracts (Better Auth, access-context, tenant auth, invitations)
         email: accountDemo.email,
         password: accountDemo.password,
       });
+      if ("twoFactorRedirect" in auth) {
+        throw new Error("Expected direct sign-in without 2FA redirect.");
+      }
       expect(auth.user.email).toBe(accountDemo.email);
       expect(getStore().getCurrentUser().email).toBe(accountDemo.email);
 
@@ -81,6 +84,44 @@ describe("Auth contracts (Better Auth, access-context, tenant auth, invitations)
 
       await expect(api.auth.tenantSignOut("sst")).resolves.toBeUndefined();
     });
+
+    it("enrolls Better Auth 2FA, triggers twoFactorRedirect on sign-in, verifies TOTP, and disables with password", async () => {
+      const presets = await api.auth.getDemoPresets();
+      const platformDemo = presets.find((p) => p.id === "platform")!;
+
+      const firstSignIn = await api.auth.signInEmail({
+        email: platformDemo.email,
+        password: platformDemo.password,
+      });
+      expect("twoFactorRedirect" in firstSignIn).toBe(false);
+
+      const enrolled = await api.auth.enableTwoFactor({ password: platformDemo.password });
+      expect(enrolled.totpURI).toContain("otpauth://totp/");
+      expect(enrolled.backupCodes.length).toBeGreaterThan(0);
+
+      const confirmed = await api.auth.verifyTwoFactorTotp({ code: "123456" });
+      expect(confirmed.status).toBe(true);
+
+      await api.auth.signOut();
+
+      const challenge = await api.auth.signInEmail({
+        email: platformDemo.email,
+        password: platformDemo.password,
+      });
+      expect(challenge).toEqual({ twoFactorRedirect: true });
+
+      const verified = await api.auth.verifyTwoFactorTotp({ code: "654321" });
+      expect(verified.user?.email).toBe(platformDemo.email);
+
+      const disabled = await api.auth.disableTwoFactor({ password: platformDemo.password });
+      expect(disabled.status).toBe(true);
+
+      const directAfterDisable = await api.auth.signInEmail({
+        email: platformDemo.email,
+        password: platformDemo.password,
+      });
+      expect("twoFactorRedirect" in directAfterDisable).toBe(false);
+    });
   });
 
   describe("edge cases", () => {
@@ -97,6 +138,9 @@ describe("Auth contracts (Better Auth, access-context, tenant auth, invitations)
         email: `  ${tenantDemo.email.toUpperCase()}  `,
         password: tenantDemo.password,
       });
+      if ("twoFactorRedirect" in auth) {
+        throw new Error("Expected direct sign-in without 2FA redirect.");
+      }
       expect(auth.user.email).toBe(tenantDemo.email);
     });
 
@@ -107,6 +151,42 @@ describe("Auth contracts (Better Auth, access-context, tenant auth, invitations)
           callbackURL: "/sign-in",
         }),
       ).resolves.toBeUndefined();
+    });
+
+    it("allows single-use backup code sign-in, rejects reuse, and leaves non-2FA owners unaffected", async () => {
+      const presets = await api.auth.getDemoPresets();
+      const platformDemo = presets.find((p) => p.id === "platform")!;
+      const ownerDemo = presets.find((p) => p.id === "qrew-account")!;
+
+      await api.auth.signInEmail({ email: platformDemo.email, password: platformDemo.password });
+      const { backupCodes } = await api.auth.enableTwoFactor({ password: platformDemo.password });
+      await api.auth.verifyTwoFactorTotp({ code: "123456" });
+
+      // Owner without 2FA still signs in directly
+      const ownerSignIn = await api.auth.signInEmail({
+        email: ownerDemo.email,
+        password: ownerDemo.password,
+      });
+      expect("twoFactorRedirect" in ownerSignIn).toBe(false);
+
+      // Platform admin gets twoFactorRedirect and signs in with one backup code
+      const challenge = await api.auth.signInEmail({
+        email: platformDemo.email,
+        password: platformDemo.password,
+      });
+      expect(challenge).toEqual({ twoFactorRedirect: true });
+
+      const usedCode = backupCodes[0]!;
+      const backupRes = await api.auth.verifyTwoFactorBackupCode({ code: usedCode });
+      expect(backupRes.user?.email).toBe(platformDemo.email);
+
+      // Reusing the same backup code on next sign-in is rejected
+      await api.auth.signInEmail({ email: platformDemo.email, password: platformDemo.password });
+      const reuseErr = await api.auth
+        .verifyTwoFactorBackupCode({ code: usedCode })
+        .catch((e: unknown) => e);
+      expect(reuseErr).toBeInstanceOf(ApiError);
+      expect((reuseErr as ApiError).code).toBe(AUTH_ERROR_CODES.invalidBackupCode);
     });
   });
 
@@ -207,6 +287,53 @@ describe("Auth contracts (Better Auth, access-context, tenant auth, invitations)
         .catch((e: unknown) => e);
       expect(missing).toBeInstanceOf(ApiError);
       expect((missing as ApiError).status).toBe(404);
+    });
+
+    it("enforces password check, wrong code, challenge exhaustion (400), and 15-min lockout (429)", async () => {
+      const presets = await api.auth.getDemoPresets();
+      const platformDemo = presets.find((p) => p.id === "platform")!;
+
+      await api.auth.signInEmail({ email: platformDemo.email, password: platformDemo.password });
+
+      const wrongEnablePwd = await api.auth
+        .enableTwoFactor({ password: "WrongPassword" })
+        .catch((e: unknown) => e);
+      expect(wrongEnablePwd).toBeInstanceOf(ApiError);
+      expect((wrongEnablePwd as ApiError).code).toBe(AUTH_ERROR_CODES.invalidPassword);
+
+      await api.auth.enableTwoFactor({ password: platformDemo.password });
+      await api.auth.verifyTwoFactorTotp({ code: "123456" });
+
+      const wrongDisablePwd = await api.auth
+        .disableTwoFactor({ password: "WrongPassword" })
+        .catch((e: unknown) => e);
+      expect(wrongDisablePwd).toBeInstanceOf(ApiError);
+      expect((wrongDisablePwd as ApiError).code).toBe(AUTH_ERROR_CODES.invalidPassword);
+
+      // Challenge 1: 5 wrong codes -> 401, 6th -> 400 TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE
+      await api.auth.signInEmail({ email: platformDemo.email, password: platformDemo.password });
+      for (let i = 0; i < 5; i += 1) {
+        const err = await api.auth.verifyTwoFactorTotp({ code: "000000" }).catch((e: unknown) => e);
+        expect((err as ApiError).status).toBe(401);
+        expect((err as ApiError).code).toBe(AUTH_ERROR_CODES.invalidTwoFactorCode);
+      }
+      const exhaustedErr = await api.auth
+        .verifyTwoFactorTotp({ code: "000000" })
+        .catch((e: unknown) => e);
+      expect((exhaustedErr as ApiError).status).toBe(400);
+      expect((exhaustedErr as ApiError).code).toBe(AUTH_ERROR_CODES.tooManyAttempts);
+
+      // Challenge 2: 4 more failures reach 10 total -> next attempt returns 429 ACCOUNT_TEMPORARILY_LOCKED
+      await api.auth.signInEmail({ email: platformDemo.email, password: platformDemo.password });
+      for (let i = 0; i < 4; i += 1) {
+        await api.auth.verifyTwoFactorTotp({ code: "000000" }).catch(() => {});
+      }
+      const lockedErr = await api.auth
+        .verifyTwoFactorTotp({ code: "123456" })
+        .catch((e: unknown) => e);
+      expect(lockedErr).toBeInstanceOf(ApiError);
+      expect((lockedErr as ApiError).status).toBe(429);
+      expect((lockedErr as ApiError).code).toBe(AUTH_ERROR_CODES.accountTemporarilyLocked);
     });
   });
 });

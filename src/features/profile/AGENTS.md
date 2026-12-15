@@ -1,7 +1,7 @@
 # Profile (`src/features/profile/`)
 
 ## Data
-Migrated to `@/api` hooks. In `API_MODE === "http"`, `ProfileView` loads identity from `useMe()`, hides the proposed `Appearance` tab and proposed profile/2FA fields, and updates name/password through Better Auth (`useBetterAuthUpdateUser` -> `POST /api/auth/update-user`, `useBetterAuthChangePassword` -> `POST /api/auth/change-password`). In `mock` mode, it uses `useProfile`, `useUpdateProfile`, `useResetProfile`, `useChangePassword`, `useEnrollTwoFactor`, `useConfirmTwoFactor`, `useTwoFactorBackupCodes`, `useDisableTwoFactor`, `useProfileAppearance`, `useUpdateProfileAppearance`, `useResetProfileAppearance` and MSW mock handlers (`src/mocks/handlers/profile.ts`). No `useQrewStore`, `data-store`, or `seed-data` imports.
+Migrated to `@/api` hooks. In `API_MODE === "http"`, `ProfileView` loads identity from `useMe()`, hides the proposed `Appearance` tab and proposed profile fields, updates name/password through Better Auth (`useBetterAuthUpdateUser` -> `POST /api/auth/update-user`, `useBetterAuthChangePassword` -> `POST /api/auth/change-password`), and manages TOTP 2FA through Better Auth (`useBetterAuthEnableTwoFactor` -> `POST /api/auth/two-factor/enable`, `useBetterAuthVerifyTwoFactorEnrollment` -> `POST /api/auth/two-factor/verify-totp`, `useBetterAuthDisableTwoFactor` -> `POST /api/auth/two-factor/disable`, displaying backup codes once upon enrollment). In `mock` mode, it uses `useProfile`, `useUpdateProfile`, `useResetProfile`, `useChangePassword`, `useEnrollTwoFactor`, `useConfirmTwoFactor`, `useTwoFactorBackupCodes`, `useDisableTwoFactor`, `useProfileAppearance`, `useUpdateProfileAppearance`, `useResetProfileAppearance` and MSW mock handlers (`src/mocks/handlers/profile.ts`). No `useQrewStore`, `data-store`, or `seed-data` imports.
 
 - **Contract file:** [`src/contracts/proposed/profile.ts`](../../contracts/proposed/profile.ts) (`@upstream pending`, Issue #81) + [`src/contracts/proposed/theme-packages.ts`](../../contracts/proposed/theme-packages.ts).
 - **Endpoints & Rules:**
@@ -29,7 +29,7 @@ Migrated to `@/api` hooks. In `API_MODE === "http"`, `ProfileView` loads identit
 
 ## How
 - [`ProfileView.tsx`](ProfileView.tsx) renders the `PageHeader`, sidebar tab navigation, and loading/empty/error/forbidden states, delegating each tab to [`components/ProfileTabForm.tsx`](components/ProfileTabForm.tsx) (with [`components/AvatarPickerPopover.tsx`](components/AvatarPickerPopover.tsx)), [`components/AppearanceTab.tsx`](components/AppearanceTab.tsx), and [`components/SecurityTab.tsx`](components/SecurityTab.tsx).
-- [`components/TwoFactorModals.tsx`](components/TwoFactorModals.tsx) hosts `TwoFactorSetupModal` and `BackupCodesModal` using `@/components/ui` `Modal`, `Input`, `Button`, `Alert`, and `Skeleton`.
+- [`components/TwoFactorModals.tsx`](components/TwoFactorModals.tsx) hosts `TwoFactorSetupModal` and `BackupCodesModal` (with [`components/TwoFactorPasswordModal.tsx`](components/TwoFactorPasswordModal.tsx) for `http`-mode password confirmation) using `@/components/ui` `Modal`, `Input`, `Button`, `Alert`, and `Skeleton`.
 - [`profile-helpers.ts`](profile-helpers.ts) holds context resolution, client validation, API error mapping, avatar swatches, and appearance sync payload helpers.
 - Screen styles live in [`ProfileView.module.css`](ProfileView.module.css) and [`components/SecurityTab.module.css`](components/SecurityTab.module.css) using Tier 2 semantic and scale tokens.
 

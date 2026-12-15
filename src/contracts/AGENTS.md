@@ -122,6 +122,11 @@ Account Hub rules:
 | `GET /api/v1/auth/demo-presets` (mock only) | 200 `DemoAuthPresetDto[]` | 403, 500 (via `mock_error`) | public in mock mode only |
 | `POST /api/v1/auth/sign-in` (proposed) | 200 `AuthSessionResponseDto` | 400 (non-JSON), 401 `INVALID_CREDENTIALS`, 403, 422 `VALIDATION_ERROR` | public |
 | `POST /api/v1/auth/sign-up` (proposed) | **201** `AuthSessionResponseDto` | 400 (non-JSON), 403, 409 `EMAIL_ALREADY_REGISTERED` (`details[].field = "email"`), 422 `VALIDATION_ERROR` | public |
+| `POST /api/auth/sign-in/email` (Better Auth) | 200 `BetterAuthSignInSuccessResponse` or `{ twoFactorRedirect: true }` | 401 `INVALID_CREDENTIALS`, 403 `EMAIL_NOT_VERIFIED` | public |
+| `POST /api/auth/two-factor/enable` (Better Auth) | 200 `{ totpURI, backupCodes }` | 400/401 `INVALID_PASSWORD` | authenticated universal session |
+| `POST /api/auth/two-factor/verify-totp` (Better Auth) | 200 `BetterAuthTwoFactorVerifyResponse` | 401 `INVALID_TWO_FACTOR_AUTHENTICATION`, 400 `TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE`, 429 `ACCOUNT_TEMPORARILY_LOCKED` (10 failures → 15 min) | authenticated or pending 2FA challenge |
+| `POST /api/auth/two-factor/verify-backup-code` (Better Auth) | 200 `BetterAuthTwoFactorVerifyResponse` (single-use) | 400/401 `INVALID_BACKUP_CODE`, 429 `ACCOUNT_TEMPORARILY_LOCKED` | pending 2FA challenge |
+| `POST /api/auth/two-factor/disable` (Better Auth) | 200 `{ status }` | 400/401 `INVALID_PASSWORD` | authenticated universal session |
 
 Auth rules:
 - **Sign-in verification:** Requires trimmed `email` and non-empty `password` (1–128 chars → `422` if blank/invalid); verifies password against mock seed demo accounts or accounts registered via sign-up, returning `401 INVALID_CREDENTIALS` (`"Invalid email or password"`) on unknown email or password mismatch.

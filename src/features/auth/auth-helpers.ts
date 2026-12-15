@@ -9,6 +9,12 @@ import {
   type InvitationStatus,
   type TenantPortalAccessContextDto,
 } from "@/contracts";
+export {
+  extractTwoFactorApiErrors,
+  validateTwoFactorCode,
+  type ExtractedTwoFactorErrors,
+  type TwoFactorVerifyMode,
+} from "./two-factor-helpers";
 import {
   parseDefaultRedirectPath,
   parseInvitationSignInPath,
