@@ -41,6 +41,7 @@ export const DOMAIN_TERM_ALLOWLIST = [
   "ms office",
   "office hours",
   "office suite",
+  "multi-tenant",
 ];
 
 const DOMAIN_ALLOWLIST_PATTERN = new RegExp(
