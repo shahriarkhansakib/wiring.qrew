@@ -95,10 +95,10 @@ CI enforces the design system on all new and changed UI code while ratcheting do
 ## Git
 Trunk-based: `main` is the only long-lived branch. Every change flows **issue → branch → plan on the issue → draft PR into `main` → CI `verify` → squash merge**.
 
-- Branch from an up-to-date `main` (`git switch main && git pull --ff-only`) as `<type>/<issue>-<slug>`, for example `feat/14-office-invoice-list` or `fix/22-tenant-id-alias`.
+- Branch from the latest `origin/main` (`git fetch origin && git switch -c <type>/<issue>-<slug> origin/main`), for example `feat/14-office-invoice-list` or `fix/22-tenant-id-alias`. This works in a plain clone and in a worktree. Several issues run in parallel, each in its own worktree that the owner creates and removes (`task` skill, "Working in a worktree").
 - Conventional commits: `<type>(<scope>): <what>` (`feat(office-config): add field rename warning`). Types: `feat`, `fix`, `chore`, `docs`, `refactor`, `test`. Commit freely on the branch; the PR is squash-merged into one commit titled with the PR title.
 - Push the branch and open a **draft** PR into `main` with `Closes #<n>`, filling in the PR template. The description says **what changed and why**, and how to test it (with the Vercel preview URL).
-- `main` requires the branch to be up to date: bring in new `main` commits by merging `main` into your branch (or the **Update branch** button on the PR). Never rebase a pushed branch.
+- `main` requires the branch to be up to date: bring in new `main` commits with `git fetch origin && git merge origin/main` (or the **Update branch** button on the PR). Never rebase a pushed branch.
 - When a git hook fails, stop, fix the cause or ask; never skip it.
 - **No AI attribution.** Never add `Co-Authored-By` trailers for an AI, "Generated with …" lines, or similar stamps to commits, PR titles or PR descriptions.
 
@@ -106,7 +106,7 @@ Trunk-based: `main` is the only long-lived branch. Every change flows **issue �
 People merge, following the team's agreed rules; GitHub requires no approval, except the code owner's review for the paths in `.github/CODEOWNERS`. **Agents never merge.**
 
 ### Hard rules (agents)
-Never merge a PR (including through `gh api`), never approve one, never mark a PR ready for review, never push to `main`, never force-push (including `+refspec`), never rebase, never `git reset --hard`, never discard someone's local work (`git restore .`, `git checkout -- .` or `-f`, `git clean -fd`, `git stash drop` or `clear`, `git switch --discard-changes` or `-f`, `git branch -D` / `-f` / `-M` / `-C`), never delete remote branches, never skip hooks (`--no-verify`, `-n`), never read `.env*` files other than `.env.example`, and never tick **"I can explain every line"** in a PR (it is the human reviewer's statement).
+Never merge a PR (including through `gh api`), never approve one, never mark a PR ready for review, never push to `main`, never force-push (including `+refspec`), never rebase, never `git reset --hard`, never discard someone's local work (`git restore .`, `git checkout -- .` or `-f`, `git clean -fd`, `git stash drop` or `clear`, `git switch --discard-changes` or `-f`, `git branch -D` / `-f` / `-M` / `-C`), never remove or move a worktree (`git worktree remove` / `move`), never delete remote branches, never skip hooks (`--no-verify`, `-n`), never read `.env*` files other than `.env.example`, and never tick **"I can explain every line"** in a PR (it is the human reviewer's statement).
 
 Claude Code backs the Git and `.env` rules with `permissions.deny` in `.claude/settings.json` and the `scripts/agent-guard.mjs` `PreToolUse` hook; the same file turns off AI attribution. They are a best-effort speed bump: a git alias, a script or a command written another way can get around them. The real enforcement is GitHub's `protect-main` ruleset: PR required, code owner review for the paths in `.github/CODEOWNERS`, CI `verify` and Vercel must pass, branch up to date, squash only, linear history, no force push, no deletion.
 
