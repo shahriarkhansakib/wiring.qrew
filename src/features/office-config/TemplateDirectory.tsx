@@ -27,6 +27,7 @@ import {
 import type { InvoiceTemplate } from "@/lib/types";
 import { CreateTemplateModalContent } from "./TemplateCreateModal";
 import styles from "./TemplateDirectory.module.css";
+import { useTerms } from "@/lib/terms";
 
 const PAGE_DESC =
   "Build and manage reusable invoice structures, variable tokens, and formulas.";
@@ -38,6 +39,7 @@ interface TemplateDirectoryProps {
 }
 
 export function TemplateDirectory({ officeId, onOpenStudio }: TemplateDirectoryProps) {
+  const terms = useTerms();
   const { showToast, openModal, closeModal, confirmDialog } = useUiFeedback();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<"active" | "archived">("active");
@@ -122,7 +124,7 @@ export function TemplateDirectory({ officeId, onOpenStudio }: TemplateDirectoryP
   const handleSetDefault = (tpl: InvoiceTemplate) =>
     void runAction(async () => {
       await setDefaultTemplate.mutateAsync(tpl.id);
-      showToast(`"${tpl.name}" is now the office default template.`, "success");
+      showToast(`"${tpl.name}" is now the ${terms.office} default template.`, "success");
     }, "Unable to set default template.");
 
   const handleDuplicate = (tpl: InvoiceTemplate) =>

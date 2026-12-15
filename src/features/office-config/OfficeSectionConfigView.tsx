@@ -24,6 +24,7 @@ import { OfficeSectionListsEditor } from "./OfficeSectionListsEditor";
 import { OfficeSectionWidgetsActions } from "./OfficeSectionWidgetsActions";
 import { OFFICE_TARGET_VIEW } from "./office-section-config-meta";
 import { useOfficeSectionConfig } from "./useOfficeSectionConfig";
+import { useTerms } from "@/lib/terms";
 
 interface OfficeSectionConfigViewProps {
   officeId: string;
@@ -49,6 +50,7 @@ export function OfficeSectionConfigView({
   tenantSlug,
   officeSlug,
 }: OfficeSectionConfigViewProps) {
+  const terms = useTerms();
   const vm = useOfficeSectionConfig(officeId, pageId);
 
   const guardNode = OfficeConfigQueryBoundary({
@@ -72,7 +74,7 @@ export function OfficeSectionConfigView({
       <PageHeader
         breadcrumbs={[
           {
-            label: "Office Config",
+            label: `${terms.Office} Config`,
             href: routes.officeConfig(
               resolvedTenantSlug as TenantSlug,
               resolvedOfficeSlug as OfficeSlug,
@@ -144,7 +146,7 @@ export function OfficeSectionConfigView({
               )}
               className="qrew-ui-btn qrew-ui-btn--secondary qrew-ui-btn--md"
             >
-              Open {publishedPage.sidebarLabel} in Office <QrewIcon name="arrowRight" />
+              Open {publishedPage.sidebarLabel} in {terms.Office} <QrewIcon name="arrowRight" />
             </Link>
           </Stack>
         }
@@ -166,13 +168,13 @@ export function OfficeSectionConfigView({
         variant="surface"
         headingLevel="h2"
         title="Page Title, Labels & Visibility"
-        description="Rename how this page appears in the Office sidebar, page heading, buttons, and empty states."
+        description={`Rename how this page appears in the ${terms.Office} sidebar, page heading, buttons, and empty states.`}
         actions={
           <div className={styles.switchBox}>
             <Switch
               checked={draftPage.enabled}
-              label={draftPage.enabled ? "Enabled in Office" : "Hidden in Office"}
-              ariaLabel={`Enable ${draftPage.sidebarLabel} in Office`}
+              label={draftPage.enabled ? `Enabled in ${terms.Office}` : `Hidden in ${terms.Office}`}
+              ariaLabel={`Enable ${draftPage.sidebarLabel} in ${terms.Office}`}
               onCheckedChange={(enabled) => vm.updatePage({ enabled })}
             />
           </div>
@@ -190,7 +192,7 @@ export function OfficeSectionConfigView({
             />
             <Input
               id="oc-page-title"
-              label="Office Page Title (H1)"
+              label={`${terms.Office} Page Title (H1)`}
               value={draftPage.title}
               placeholder="e.g. Clients"
               error={vm.fieldErrors["page.title"]}

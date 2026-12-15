@@ -9,6 +9,7 @@ import {
   type OfficeCatalogCategory,
 } from "./office-roles-helpers";
 import styles from "./OfficeRolesPermissionsView.module.css";
+import { useTerms } from "@/lib/terms";
 
 interface OfficeRolePermissionsPanelProps {
   readonly searchQuery: string;
@@ -39,6 +40,7 @@ export function OfficeRolePermissionsPanel({
   onTogglePermission,
   onToggleGroup,
 }: OfficeRolePermissionsPanelProps) {
+  const terms = useTerms();
   return (
     <Stack direction="vertical" gap="4">
       {permissionsError ? (
@@ -50,7 +52,7 @@ export function OfficeRolePermissionsPanel({
           <Input
             type="text"
             size="md"
-            aria-label="Search office permissions"
+            aria-label={`Search ${terms.office} permissions`}
             value={searchQuery}
             onChange={(e) => onSearchQueryChange(e.target.value)}
             placeholder="Search permissions by key or description"

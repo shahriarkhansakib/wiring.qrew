@@ -5,6 +5,7 @@ import { Badge, Button, EmptyState, QrewIcon, Select, Stack } from "@/components
 import type { OfficeAssignmentDto, RoleDto, TenantMemberDto } from "@/contracts";
 import { roleColorFromKey } from "./office-roles-helpers";
 import styles from "./OfficeRolesPermissionsView.module.css";
+import { useTerms } from "@/lib/terms";
 
 interface OfficeRoleStaffPanelProps {
   readonly officeName: string;
@@ -45,6 +46,7 @@ export function OfficeRoleStaffPanel({
   onAttachCustomRole,
   onDetachCustomRole,
 }: OfficeRoleStaffPanelProps) {
+  const terms = useTerms();
   const [attachAssignmentId, setAttachAssignmentId] = useState("");
   const isCustomRole = !activeRole.isSystem;
 
@@ -68,7 +70,7 @@ export function OfficeRoleStaffPanel({
         <div className={styles.assignRow}>
           <div className={styles.assignSelectWrap}>
             <Select
-              label="Assign Parent Tenant Member"
+              label={`Assign Parent ${terms.Tenant} ${terms.Member}`}
               value={selectedCandidateId}
               disabled={eligibleTenantMembers.length === 0 || isMutating}
               options={
@@ -76,7 +78,7 @@ export function OfficeRoleStaffPanel({
                   ? [
                       {
                         value: "",
-                        label: "All eligible parent tenant members already assigned in this office",
+                        label: `All eligible parent ${terms.tenant} ${terms.members} already assigned in this ${terms.office}`,
                       },
                     ]
                   : eligibleTenantMembers.map((tm) => ({
@@ -109,7 +111,7 @@ export function OfficeRoleStaffPanel({
               disabled={attachableAssignments.length === 0 || isMutating}
               options={
                 attachableAssignments.length === 0
-                  ? [{ value: "", label: "All assigned office staff already hold this role" }]
+                  ? [{ value: "", label: `All assigned ${terms.office} staff already hold this role` }]
                   : attachableAssignments.map((a) => ({
                       value: a.id,
                       label: `${a.userName} (${a.roleName})`,
@@ -134,8 +136,8 @@ export function OfficeRoleStaffPanel({
       {roleAssignments.length === 0 ? (
         <EmptyState
           size="sm"
-          title={`No members assigned to ${activeRole.name}`}
-          description={`No staff members in ${officeName} currently hold this role.`}
+          title={`No ${terms.members} assigned to ${activeRole.name}`}
+          description={`No staff ${terms.members} in ${officeName} currently hold this role.`}
         />
       ) : (
         <div className={styles.staffList}>
