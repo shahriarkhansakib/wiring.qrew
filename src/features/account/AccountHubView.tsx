@@ -39,7 +39,6 @@ function subscribeNoop() {
 }
 
 export function AccountHubView({ view = "hub" }: { view?: string }) {
-  const terms = useTerms();
   const router = useRouter();
   const t = useTerms();
   const meQuery = useMe();
@@ -223,7 +222,7 @@ export function AccountHubView({ view = "hub" }: { view?: string }) {
                     <span className={styles.panelIcon} aria-hidden="true">
                       <QrewIcon name="plus" size={16} />
                     </span>
-                    <CardTitle>Create {terms.tenant}</CardTitle>
+                    <CardTitle>Create {t.tenant}</CardTitle>
                   </div>
                 </CardHeader>
                 <CardContent>

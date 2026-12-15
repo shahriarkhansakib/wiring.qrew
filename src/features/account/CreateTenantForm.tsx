@@ -141,7 +141,6 @@ export function CreateTenantModal({
   open: boolean;
   onClose: () => void;
 }) {
-  const terms = useTerms();
   const t = useTerms();
   const form = useTenantCreateForm(() => onClose());
 
@@ -165,7 +164,7 @@ export function CreateTenantModal({
             loading={form.isPending}
             leftIcon={<QrewIcon name="plus" size={14} />}
           >
-            Create {terms.tenant}
+            Create {t.tenant}
           </Button>
         </>
       }
