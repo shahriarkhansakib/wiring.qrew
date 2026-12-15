@@ -8,6 +8,7 @@ import { Badge } from "./badge";
 import { EmptyState } from "./empty-state";
 import { Stack } from "./stack";
 import styles from "./access-denied.module.css";
+import { terms } from "@/lib/terms";
 
 export interface AccessDeniedProps {
   reason?: Exclude<AccessCheckReason, "loading">;
@@ -30,9 +31,9 @@ const COPY: Record<
   },
   "not-entitled": {
     badge: "403 · Module Required",
-    title: "This feature is not enabled for this office",
+    title: `This feature is not enabled for this ${terms.office}`,
     description:
-      "This office does not have the module this page needs. Contact your tenant owner or platform support to enable it.",
+      `This ${terms.office} does not have the module this page needs. Contact your ${terms.tenant} owner or platform support to enable it.`,
   },
   expired: {
     badge: "403 · Session Expired",
