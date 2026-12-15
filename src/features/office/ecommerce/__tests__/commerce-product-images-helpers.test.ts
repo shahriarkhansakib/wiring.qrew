@@ -71,6 +71,16 @@ describe("commerce product image helpers", () => {
       expect(plan.rejected).toEqual(["2.jpg: a product can have at most 20 images."]);
     });
 
+    it("shows the placeholder when more than one loaded product has the order line's name", () => {
+      const products = [
+        { name: "Tee", images: [image("a", 0)] },
+        { name: "Tee", images: [image("b", 0)] },
+        { name: "Mug", images: [image("c", 0)] },
+      ];
+      expect(imageUrlForProductName(products, "Tee")).toBeNull();
+      expect(imageUrlForProductName(products, "Mug")).toBe("https://img/c");
+    });
+
     it("labels a variant without options by its SKU", () => {
       expect(variantLabel({ sku: "MUG-1", options: {} })).toBe("MUG-1");
     });

@@ -67,14 +67,15 @@ export function firstImageUrl(product: Pick<ProductDto, "images">): string | nul
 
 /**
  * The thumbnail for an order line. Order items carry no product id, so the line's product name is
- * matched against the products that are loaded; no match shows the placeholder.
+ * matched against the loaded products. Only an unambiguous match counts: with no product or more
+ * than one product of that name, the placeholder shows rather than a guess.
  */
 export function imageUrlForProductName(
   products: readonly Pick<ProductDto, "name" | "images">[],
   productName: string
 ): string | null {
-  const match = products.find((product) => product.name === productName);
-  return match ? firstImageUrl(match) : null;
+  const matches = products.filter((product) => product.name === productName);
+  return matches.length === 1 ? firstImageUrl(matches[0]!) : null;
 }
 
 export function variantLabel(variant: Pick<ProductVariantDto, "sku" | "options">): string {

@@ -350,7 +350,7 @@ Image rules:
 - **Limits:** jpeg, png, webp, at most 5 MB, at most 20 images per product (`409 IMAGE_LIMIT_REACHED`, also when asking for an upload URL).
 - **Order and variants:** a new image goes last (`position` max + 1). An image belongs to the whole product (`variantId: null`) or to one active variant of that product. `ProductDto.images` is ordered by `position`.
 - **Not configured:** without object storage every image route answers `503 IMAGES_NOT_CONFIGURED` and product DTOs return `images: []`; the UI then hides the upload area with a short note.
-- **Order lines:** `OrderItemDto` carries no product id or image, so the order thumbnail matches the product by name (placeholder otherwise). Ask Qrew for an `imageUrl` on order items.
+- **Order lines:** `OrderItemDto` carries no product id or image, so the order thumbnail matches the product by name, only when exactly one loaded product has that name (placeholder otherwise). Ask Qrew for an `imageUrl` on order items.
 
 ### Rules for every endpoint
 

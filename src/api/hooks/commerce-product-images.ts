@@ -29,6 +29,24 @@ function rememberUnavailable(qc: QueryClient, tenantId: string, officeId: string
   }
 }
 
+/** Codes that mean the cached images are out of date with the server. */
+const STALE_IMAGE_CODES = ["IMAGE_ORDER_INVALID", "IMAGE_NOT_FOUND"];
+
+/** On a stale-image error, refetch the product detail and the products list. */
+export function invalidateStaleImages(
+  qc: QueryClient,
+  tenantId: string,
+  officeId: string,
+  productId: string,
+  error: unknown
+): void {
+  if (!(error instanceof ApiError) || !STALE_IMAGE_CODES.includes(error.code)) return;
+  void qc.invalidateQueries({
+    queryKey: queryKeys.commerce.productDetail(tenantId, officeId, productId),
+  });
+  void qc.invalidateQueries({ queryKey: queryKeys.commerce.products(tenantId, officeId).slice(0, 5) });
+}
+
 function clearUnavailable(qc: QueryClient, tenantId: string, officeId: string) {
   qc.setQueryData(queryKeys.commerce.imagesUnavailable(tenantId, officeId), false);
 }
@@ -92,7 +110,10 @@ export function useReorderCommerceProductImages(tenantId: string, officeId: stri
     mutationFn: ({ productId, imageIds }: { productId: string; imageIds: string[] }) =>
       api.commerce.reorderImages(tenantId, officeId, productId, { imageIds }),
     onSuccess: ({ items }, { productId }) => setImages(qc, tenantId, officeId, productId, () => items),
-    onError: (error) => rememberUnavailable(qc, tenantId, officeId, error),
+    onError: (error, { productId }) => {
+      rememberUnavailable(qc, tenantId, officeId, error);
+      invalidateStaleImages(qc, tenantId, officeId, productId, error);
+    },
   });
 }
 
@@ -112,7 +133,10 @@ export function useUpdateCommerceProductImage(tenantId: string, officeId: string
       setImages(qc, tenantId, officeId, productId, (images) =>
         images.map((existing) => (existing.id === image.id ? image : existing))
       ),
-    onError: (error) => rememberUnavailable(qc, tenantId, officeId, error),
+    onError: (error, { productId }) => {
+      rememberUnavailable(qc, tenantId, officeId, error);
+      invalidateStaleImages(qc, tenantId, officeId, productId, error);
+    },
   });
 }
 
@@ -125,6 +149,9 @@ export function useDeleteCommerceProductImage(tenantId: string, officeId: string
       setImages(qc, tenantId, officeId, productId, (images) =>
         images.filter((image) => image.id !== imageId)
       ),
-    onError: (error) => rememberUnavailable(qc, tenantId, officeId, error),
+    onError: (error, { productId }) => {
+      rememberUnavailable(qc, tenantId, officeId, error);
+      invalidateStaleImages(qc, tenantId, officeId, productId, error);
+    },
   });
 }
