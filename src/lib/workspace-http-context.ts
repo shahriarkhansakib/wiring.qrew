@@ -1,4 +1,5 @@
 import type { DataStore } from "./data-store";
+import { terms } from "./terms";
 import type { OfficeSlug, TenantSlug } from "./slugs";
 import type { PanelUserInfo, WorkspaceId } from "./types";
 import type { WorkspaceRuntimeContext } from "./workspace-config";
@@ -23,7 +24,7 @@ export function getInitials(name: string, fallback = ""): string {
 }
 
 export function landingTitle(tenant: { name: string } | null, domain: string): string {
-  const name = tenant ? tenant.name : "Tenant";
+  const name = tenant ? tenant.name : terms.Tenant;
   return domain ? `Go to ${name} Landing Page (${domain})` : `Go to ${name} Landing Page`;
 }
 

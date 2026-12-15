@@ -189,7 +189,7 @@ export function getPanelUserInfo(
     const ownerEmail = tenant?.ownerEmail || "rafiq@sst.com";
     defaultInfo = {
       name: ownerName,
-      role: workspace === "tenant-super-admin" ? "Tenant Super Admin" : "Tenant Admin",
+      role: workspace === "tenant-super-admin" ? `${terms.Tenant} Super Admin` : `${terms.Tenant} Admin`,
       email: ownerEmail,
       address: tenant?.address || "Port Access Road, Agrabad C/A, Chittagong",
       avatar: ownerName.charAt(0).toUpperCase(),
@@ -198,7 +198,7 @@ export function getPanelUserInfo(
   } else if (workspace === "office-admin") {
     defaultInfo = {
       name: "Jack Rahman",
-      role: "Office Admin",
+      role: `${terms.Office} Admin`,
       email: "jack@sst.com",
       address: "Port Access Road, Chittagong",
       avatar: "J",
@@ -207,7 +207,7 @@ export function getPanelUserInfo(
   } else if (workspace === "office") {
     defaultInfo = {
       name: "Jack Rahman",
-      role: "Office Manager",
+      role: `${terms.Office} Manager`,
       email: "jack@sst.com",
       address: "Port Access Road, Chittagong",
       avatar: "J",
@@ -216,7 +216,7 @@ export function getPanelUserInfo(
   } else if (workspace === "office-config") {
     defaultInfo = {
       name: "Jack Rahman",
-      role: "Office Admin",
+      role: `${terms.Office} Admin`,
       email: "jack@sst.com",
       address: "Port Access Road, Chittagong",
       avatar: "J",
@@ -247,7 +247,7 @@ export function getPanelUserInfo(
     const memEmail = member?.email || "nusrat@sst.com";
     defaultInfo = {
       name: memName,
-      role: "Office Staff",
+      role: `${terms.Office} Staff`,
       email: memEmail,
       address: "Port Access Road, Chittagong",
       avatar: memName.charAt(0).toUpperCase(),
@@ -379,7 +379,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
       identityCard: {
         eyebrow: "PLATFORM IDENTITY",
         name: holderName,
-        description: "Create organizations here, then open each dedicated tenant sub-platform.",
+        description: `Create organizations here, then open each dedicated ${terms.tenant} sub-platform.`,
       },
       items: [
         {
