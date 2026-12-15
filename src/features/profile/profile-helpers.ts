@@ -11,6 +11,7 @@ import type { ProfileRouteContext } from "@/lib/routes";
 import type { PersonalThemeOverride } from "@/lib/theme-governance";
 import type { WorkspaceId } from "@/lib/types";
 import type { ColorModePreference } from "@/theme";
+import { terms } from "@/lib/terms";
 
 export interface AvatarSwatchOption {
   id: string;
@@ -35,25 +36,25 @@ export const AVATAR_SWATCHES: readonly AvatarSwatchOption[] = [
   {
     id: "purple",
     color: "var(--brand-purple)",
-    title: "Muted Violet (Tenant)",
+    title: `Muted Violet (${terms.Tenant})`,
     legacyMatches: ["var(--brand-purple)"],
   },
   {
     id: "success",
     color: "var(--status-success-text)",
-    title: "Sage Green (Office)",
+    title: `Sage Green (${terms.Office})`,
     legacyMatches: ["var(--status-success-text)"],
   },
   {
     id: "orange",
     color: "var(--brand-orange)",
-    title: "Muted Amber (Office Admin)",
+    title: `Muted Amber (${terms.Office} Admin)`,
     legacyMatches: ["var(--brand-orange)"],
   },
   {
     id: "danger",
     color: "var(--status-danger-text)",
-    title: "Dusty Rose (Office Config)",
+    title: `Dusty Rose (${terms.Office} Config)`,
     legacyMatches: ["var(--status-danger-text)"],
   },
   {

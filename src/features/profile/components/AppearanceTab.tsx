@@ -14,8 +14,10 @@ import { Alert, Button, EmptyState, QrewIcon, Skeleton, Stack } from "@/componen
 import type { ProfileContextQuery } from "@/contracts";
 import { buildAppearanceSyncPayload, extractProfileApiErrors } from "../profile-helpers";
 import styles from "../ProfileView.module.css";
+import { useTerms } from "@/lib/terms";
 
 export function AppearanceTab({ apiContext }: { apiContext: ProfileContextQuery }) {
+  const terms = useTerms();
   const { governance, personalGlobalMode, personalOverride, resetPersonalOverrides } =
     useQrewTheme();
   const { showToast } = useUiFeedback();
@@ -79,7 +81,7 @@ export function AppearanceTab({ apiContext }: { apiContext: ProfileContextQuery 
           <h2 className={styles.cardTitle}>Personal Appearance</h2>
           <p className={styles.cardSubtitle}>
             Customize or override the theme only for yourself. Unchanged settings inherit your
-            tenant and platform defaults.
+            {terms.tenant} and platform defaults.
           </p>
         </div>
         {hasPersonalOverride && appearanceQuery.data ? (
@@ -148,7 +150,7 @@ export function AppearanceTab({ apiContext }: { apiContext: ProfileContextQuery 
                 variant={mutationForbidden ? "warning" : "danger"}
                 title={
                   mutationForbidden
-                    ? "Restricted by tenant Theme Package"
+                    ? `Restricted by ${terms.tenant} Theme Package`
                     : "Could not save appearance preference"
                 }
                 description={mutationError}
