@@ -1,9 +1,10 @@
 # Office Config workspace (`src/features/office-config/`)
 
 ## What
-`/office-config/[tenantSlug]/[officeSlug]/[view]`: `OfficeConfigRouteView` picks overview, section config, invoice templates, roles and permissions, or QrewFlow.
+`/office-config/[tenantSlug]/[officeSlug]/[view]`: `OfficeConfigRouteView` picks overview, section config, custom fields (`fields` / `custom-fields`), invoice templates, roles and permissions, or QrewFlow.
 
 ## How
+- **Custom Fields (`/office-config/[tenantSlug]/[officeSlug]/fields`):** Split into `OfficeCustomFieldsView.tsx`, `OfficeCustomFieldModal.tsx`, `office-custom-fields-helpers.ts`, and `OfficeCustomFieldsView.module.css`, tested in `__tests__/office-custom-fields.test.tsx`.
 - **Overview & Section Config** are split into `OfficeConfigOverviewView.tsx`, `useOfficeConfigOverview.ts`, `OfficeConfigPagesDirectory.tsx`, `OfficeSectionConfigView.tsx`, `useOfficeSectionConfig.ts`, `OfficeSectionWidgetsActions.tsx`, `OfficeSectionFieldsEditor.tsx`, `OfficeSectionListsEditor.tsx`, `OfficeSectionModals.tsx`, `OfficeConfigStateGuard.tsx`, `office-section-config-meta.ts` (pure helpers, tested in `__tests__/office-section-config.test.ts`), and `OfficeConfigShared.module.css`.
 - **Office Roles & Permissions** is split into `OfficeRolesPermissionsView.tsx`, `useOfficeRolesStudio.ts`, `OfficeRoleListRail.tsx`, `OfficeRolePermissionsPanel.tsx`, `OfficeRoleStaffPanel.tsx`, `OfficeRoleModals.tsx`, `office-roles-helpers.ts`, and `OfficeRolesPermissionsView.module.css`.
 - **Invoice Templates (`/office-config/[tenantSlug]/[officeSlug]/invoice-templates`):** Split into `InvoiceTemplatesView.tsx`, `useInvoiceTemplateStudio.tsx`, `invoice-studio-helpers.ts`, `InvoiceStudioHeader.tsx`, `InvoiceStudioSections.tsx`, `InvoiceStudioRow.tsx`, `TemplateDirectory.tsx`, `FileDetailsGrid.tsx`, `FileDetailsGridCell.tsx`, `FileDetailsGridToolbar.tsx`, `useFileDetailsGridDrag.ts`, `TokenPoolSidebar.tsx`, `TokenPoolTokensTab.tsx`, `TokenPoolCatalogTab.tsx`, `TemplateCreateModal.tsx`, `TemplateStructureModals.tsx`, `TemplateHeaderFieldModal.tsx`, `TemplateFormulaModals.tsx`, `TemplatePreviewModal.tsx`, plus CSS Modules (`InvoiceTemplates.module.css`, `TemplateDirectory.module.css`, `FileDetailsGrid.module.css`, `TokenPoolSidebar.module.css`, `StudioModals.module.css`).
@@ -56,3 +57,13 @@ Where an office's sections, fields, documents and roles are set up.
     - **Issued invoice delete guard:** Deleting a template referenced by an issued invoice returns `409 OFFICE_INVOICE_TEMPLATE_IN_USE`.
     - **Who may edit:** `office.finance.invoice_template.read` / `office.finance.invoice_template.create` / `update` / `delete` (not enforced yet in mock mode, #3).
 - **Other views:** QrewFlow (#105) remains on the old store.
+- **Custom Fields (`/office-config/[tenantSlug]/[officeSlug]/fields`):** Wired to Qrew's nested endpoints via `src/api` hooks (`useCommerceFieldDefinitions`, `useCreateFieldDefinition`, `useUpdateFieldDefinition`, `useRetireFieldDefinition`) backed by `src/contracts/qrew1/commerce.ts`.
+  - **Endpoints:**
+    - `GET /api/v1/tenants/{tenantId}/offices/{officeId}/field-definitions` (`?entity=product|variant|customer`) → `FieldDefinitionDto[]` (active definitions sorted by `sortOrder`).
+    - `POST /api/v1/tenants/{tenantId}/offices/{officeId}/field-definitions` → `201 FieldDefinitionDto` (`409 DUPLICATE_KEY` on active key collision; retired keys may be re-added).
+    - `PATCH /api/v1/tenants/{tenantId}/offices/{officeId}/field-definitions/{fieldId}` → `200 FieldDefinitionDto` (`entity`, `key`, `type` immutable; `409 FIELD_DEFINITION_RETIRED` on retired fields).
+    - `POST /api/v1/tenants/{tenantId}/offices/{officeId}/field-definitions/{fieldId}/retire` → `200 FieldDefinitionDto` (soft-retires from active forms while preserving existing record values read-only).
+  - **Rules:**
+    - `select` and `multiselect` require at least one option; other types reject non-empty `options` (`422 VALIDATION_ERROR`).
+    - Screen and actions are gated with `useCan()` / `<Can>` on `office.custom_field.read`, `office.custom_field.create`, `office.custom_field.update`, and `office.custom_field.retire`.
+    - Live form preview renders active definitions via `CustomFieldsForm`.

@@ -2,7 +2,6 @@ import { HttpResponse, http } from "msw";
 import {
   CreateProductRequestSchema,
   CreateVariantRequestSchema,
-  ListFieldDefinitionsQuerySchema,
   ListProductsQuerySchema,
   UpdateProductRequestSchema,
   UpdateVariantRequestSchema,
@@ -24,7 +23,6 @@ import { resolveTenantAndOffice } from "../office-role-mappers";
 import { parseJsonBody } from "../office-state";
 
 const OFFICE_BASE = "*/api/v1/tenants/:tenantId/offices/:officeId";
-const FIELDS_PATH = `${OFFICE_BASE}/field-definitions`;
 const PRODUCTS_PATH = `${OFFICE_BASE}/commerce/products`;
 const PRODUCT_PATH = `${OFFICE_BASE}/commerce/products/:productId`;
 const PRODUCT_ARCHIVE_PATH = `${OFFICE_BASE}/commerce/products/:productId/archive`;
@@ -45,33 +43,6 @@ function parseId(raw: unknown, field: "productId" | "variantId", label: string) 
 }
 
 export const commerceProductHandlers = [
-  http.get(FIELDS_PATH, ({ params, request }) => {
-    const db = getMockDb();
-    const resolved = resolveTenantAndOffice(db, params);
-    if ("response" in resolved) return resolved.response;
-
-    const url = new URL(request.url);
-    const parsedQuery = ListFieldDefinitionsQuerySchema.safeParse({
-      entity: url.searchParams.get("entity") ?? undefined,
-    });
-    if (!parsedQuery.success) return validationErrorResponse(parsedQuery.error);
-
-    if (currentMockControls().empty) {
-      return HttpResponse.json([]);
-    }
-
-    const state = getCommerceOfficeState(db, resolved.tenantId, resolved.officeRecord.id);
-    const items = state.fieldDefinitions
-      .filter(
-        (d) =>
-          d.retiredAt === null &&
-          (!parsedQuery.data.entity || d.entity === parsedQuery.data.entity)
-      )
-      .sort((a, b) => a.sortOrder - b.sortOrder);
-
-    return HttpResponse.json(items);
-  }),
-
   http.get(PRODUCTS_PATH, ({ params, request }) => {
     const db = getMockDb();
     const resolved = resolveTenantAndOffice(db, params);

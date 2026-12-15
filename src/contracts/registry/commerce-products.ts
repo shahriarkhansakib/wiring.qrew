@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   ConfirmImageRequestSchema,
+  CreateFieldDefinitionRequestSchema,
   CreateImageUploadRequestSchema,
   CreateProductRequestSchema,
   CreateVariantRequestSchema,
@@ -14,6 +15,7 @@ import {
   ProductListDtoSchema,
   ProductVariantDtoSchema,
   ReorderImagesRequestSchema,
+  UpdateFieldDefinitionRequestSchema,
   UpdateImageRequestSchema,
   UpdateProductRequestSchema,
   UpdateVariantRequestSchema,
@@ -22,6 +24,7 @@ import {
 import { err, type EndpointDefinition } from "./types";
 
 const OfficeParamsSchema = z.object({ tenantId: UuidV7Schema, officeId: UuidV7Schema }).strict();
+const FieldDefinitionParamsSchema = OfficeParamsSchema.extend({ fieldId: UuidV7Schema }).strict();
 const ProductParamsSchema = OfficeParamsSchema.extend({ productId: UuidV7Schema }).strict();
 const ImageParamsSchema = ProductParamsSchema.extend({ imageId: UuidV7Schema }).strict();
 const VariantParamsSchema = OfficeParamsSchema.extend({ variantId: UuidV7Schema }).strict();
@@ -53,6 +56,52 @@ export const COMMERCE_PRODUCTS_ENDPOINTS: readonly EndpointDefinition[] = [
     query: ListFieldDefinitionsQuerySchema,
     response: { status: 200, schema: z.array(FieldDefinitionDtoSchema) },
     errors: COMMON_ERRORS,
+  },
+  {
+    method: "post",
+    path: "/api/v1/tenants/{tenantId}/offices/{officeId}/field-definitions",
+    operationId: "createOfficeFieldDefinition",
+    domain: "office-ecommerce",
+    source: "qrew1",
+    summary: "Create a custom field definition for an entity in this office",
+    permission: "office.custom_field.create",
+    params: OfficeParamsSchema,
+    body: CreateFieldDefinitionRequestSchema,
+    response: { status: 201, schema: FieldDefinitionDtoSchema },
+    errors: [...COMMON_ERRORS, err(409, ["DUPLICATE_KEY"])],
+  },
+  {
+    method: "patch",
+    path: "/api/v1/tenants/{tenantId}/offices/{officeId}/field-definitions/{fieldId}",
+    operationId: "updateOfficeFieldDefinition",
+    domain: "office-ecommerce",
+    source: "qrew1",
+    summary: "Update a custom field definition's label, required flag, options, or sort order",
+    permission: "office.custom_field.update",
+    params: FieldDefinitionParamsSchema,
+    body: UpdateFieldDefinitionRequestSchema,
+    response: { status: 200, schema: FieldDefinitionDtoSchema },
+    errors: [
+      ...COMMON_ERRORS,
+      err(404, ["FIELD_DEFINITION_NOT_FOUND"]),
+      err(409, ["FIELD_DEFINITION_RETIRED"]),
+    ],
+  },
+  {
+    method: "post",
+    path: "/api/v1/tenants/{tenantId}/offices/{officeId}/field-definitions/{fieldId}/retire",
+    operationId: "retireOfficeFieldDefinition",
+    domain: "office-ecommerce",
+    source: "qrew1",
+    summary: "Retire a custom field definition from future data entry",
+    permission: "office.custom_field.retire",
+    params: FieldDefinitionParamsSchema,
+    response: { status: 200, schema: FieldDefinitionDtoSchema },
+    errors: [
+      ...COMMON_ERRORS,
+      err(404, ["FIELD_DEFINITION_NOT_FOUND"]),
+      err(409, ["FIELD_DEFINITION_RETIRED"]),
+    ],
   },
   {
     method: "get",
