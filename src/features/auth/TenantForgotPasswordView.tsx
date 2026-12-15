@@ -9,9 +9,10 @@ import { routes } from "@/lib/routes";
 import { extractAuthApiErrors, validateEmailField } from "./auth-helpers";
 import styles from "./Auth.module.css";
 import { AuthNavbar } from "./AuthNavbar";
+import { terms } from "@/lib/terms";
 
 const DEFAULT_NEUTRAL_MESSAGE =
-  "If an eligible member account exists in this workspace, a password reset link has been sent.";
+  `If an eligible ${terms.member} account exists in this workspace, a password reset link has been sent.`;
 
 export interface TenantForgotPasswordViewProps {
   tenantSlug: string;

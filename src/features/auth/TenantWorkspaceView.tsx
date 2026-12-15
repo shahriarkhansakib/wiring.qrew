@@ -10,8 +10,10 @@ import { Button, EmptyState, Stack } from "@/components/ui";
 import { routes } from "@/lib/routes";
 import { resolveTenantWorkspaceState } from "./tenant-workspace-state";
 import styles from "./Auth.module.css";
+import { useTerms } from "@/lib/terms";
 
 export function TenantWorkspaceView({ tenantSlug }: { tenantSlug: string }) {
+  const terms = useTerms();
   const router = useRouter();
   const { setShellFlags } = useShellLayout();
   const access = useTenantAccessContext(tenantSlug);
@@ -49,7 +51,7 @@ export function TenantWorkspaceView({ tenantSlug }: { tenantSlug: string }) {
           description={
             failed
               ? state.message
-              : "Your account is active, but no office has been assigned to you. Ask your administrator to assign one, then sign in again."
+              : `Your account is active, but no ${terms.office} has been assigned to you. Ask your administrator to assign one, then sign in again.`
           }
           action={
             <Stack direction="horizontal" gap="2" wrap>

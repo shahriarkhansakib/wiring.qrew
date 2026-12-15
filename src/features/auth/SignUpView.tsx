@@ -34,7 +34,7 @@ export function SignUpView() {
                 <h1 className={styles.title}>Qrew accounts are provisioned by invitation</h1>
                 <p className={styles.subtitle}>
                   Self-service registration is not enabled. {t.Tenant} owner accounts are
-                  provisioned during onboarding, and staff members join via a {t.tenant} invitation
+                  provisioned during onboarding, and staff {t.members} join via a {t.tenant} invitation
                   link.
                 </p>
               </Stack>

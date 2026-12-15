@@ -25,6 +25,7 @@ import {
 import { canOpenTenantOverview, officeHomePath, openableOffices } from "@/lib/member-landing";
 import { routes } from "@/lib/routes";
 import type { TenantSlug } from "@/lib/slugs";
+import { terms } from "@/lib/terms";
 
 const INVALID_RESET_TOKEN_CODES = new Set([
   "INVALID_TOKEN",
@@ -142,14 +143,14 @@ export function getInvitationStatusNotice(
         variant: "warning",
         title: "Invitation expired",
         description:
-          "This invitation link has expired. Ask your tenant administrator to send a new invitation.",
+          `This invitation link has expired. Ask your ${terms.tenant} administrator to send a new invitation.`,
       };
     case "revoked":
       return {
         variant: "danger",
         title: "Invitation revoked",
         description:
-          "This invitation has been revoked by your tenant administrator and can no longer be used.",
+          `This invitation has been revoked by your ${terms.tenant} administrator and can no longer be used.`,
       };
   }
 }
