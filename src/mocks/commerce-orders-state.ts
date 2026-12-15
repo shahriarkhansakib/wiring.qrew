@@ -53,6 +53,8 @@ export function stripOrderItems(detail: OrderDetailDto): OrderDto {
     totalMinor: detail.totalMinor,
     currency: detail.currency,
     createdBy: detail.createdBy,
+    source: detail.source,
+    storefrontChannelId: detail.storefrontChannelId,
     createdAt: detail.createdAt,
     updatedAt: detail.updatedAt,
     cancelledAt: detail.cancelledAt,
@@ -143,15 +145,43 @@ export function seedCommerceOrders(
   const item2 = buildSnapshotItem(mug, 0, 1);
   const item3 = buildSnapshotItem(tee, 1, 3);
   const item4 = buildSnapshotItem(tee, 2, 1);
-  if (!item1 || !item2 || !item3 || !item4) {
+  const item5 = buildSnapshotItem(mug, 0, 2);
+  if (!item1 || !item2 || !item3 || !item4 || !item5) {
     return { orders: [], nextOrderNumber: 1001 };
   }
 
   const sub1 = item1.lineTotalMinor + item2.lineTotalMinor;
   const sub2 = item3.lineTotalMinor;
   const sub3 = item4.lineTotalMinor + item2.lineTotalMinor;
+  const sub4 = item5.lineTotalMinor;
+  const storefrontChannelId = uuidV7();
 
   const orders: OrderDetailDto[] = [
+    {
+      id: uuidV7(),
+      tenantId,
+      officeId,
+      number: 1004,
+      customerId: secondCustomer.id,
+      customerName: secondCustomer.name,
+      customerPhone: secondCustomer.phone,
+      shippingAddress: "Level 4, Nasirabad Housing Society, Chattogram",
+      note: "Online storefront checkout",
+      status: "pending",
+      subtotalMinor: sub4,
+      discountMinor: 0,
+      deliveryFeeMinor: 100,
+      totalMinor: sub4 + 100,
+      currency: DEFAULT_ORDER_CURRENCY,
+      createdBy: null,
+      source: "web",
+      storefrontChannelId,
+      createdAt: "2026-03-05T11:20:00.000Z",
+      updatedAt: "2026-03-05T11:20:00.000Z",
+      cancelledAt: null,
+      cancelReason: null,
+      items: [item5],
+    },
     {
       id: uuidV7(),
       tenantId,
@@ -169,6 +199,8 @@ export function seedCommerceOrders(
       totalMinor: sub3 + 120,
       currency: DEFAULT_ORDER_CURRENCY,
       createdBy: null,
+      source: "admin",
+      storefrontChannelId: null,
       createdAt: "2026-03-04T09:30:00.000Z",
       updatedAt: "2026-03-04T09:30:00.000Z",
       cancelledAt: null,
@@ -192,6 +224,8 @@ export function seedCommerceOrders(
       totalMinor: sub2 - 500 + 150,
       currency: DEFAULT_ORDER_CURRENCY,
       createdBy: null,
+      source: "web",
+      storefrontChannelId,
       createdAt: "2026-03-03T14:15:00.000Z",
       updatedAt: "2026-03-03T15:00:00.000Z",
       cancelledAt: null,
@@ -215,6 +249,8 @@ export function seedCommerceOrders(
       totalMinor: sub1 - 250 + 100,
       currency: DEFAULT_ORDER_CURRENCY,
       createdBy: null,
+      source: "admin",
+      storefrontChannelId: null,
       createdAt: now,
       updatedAt: "2026-03-02T11:00:00.000Z",
       cancelledAt: null,
@@ -223,7 +259,7 @@ export function seedCommerceOrders(
     },
   ];
 
-  return { orders, nextOrderNumber: 1004 };
+  return { orders, nextOrderNumber: 1005 };
 }
 
 export function orderPageMeta(page: number, pageSize: number, totalItems: number) {

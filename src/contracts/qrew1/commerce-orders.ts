@@ -1,6 +1,6 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/commerce-orders.ts
-// Commit: aaec013fdaf36aa3da39922e455ef9bbc13ed04d
+// Commit: ad3640d6c94681d2b0ce04253c4abf899c1dae35
 // Whole file copied verbatim. The one change from the source: relative imports drop
 // the `.js` suffix (`./commerce-products.js` -> `./commerce-products`, `./common.js` -> `./common`).
 import { z } from 'zod';
@@ -15,6 +15,10 @@ export const OrderStatusSchema = z.enum([
   'cancelled',
 ]);
 export type OrderStatus = z.infer<typeof OrderStatusSchema>;
+
+/** Where an order came from: staff in Qrew, or the shop's website. */
+export const OrderSourceSchema = z.enum(['admin', 'web']);
+export type OrderSource = z.infer<typeof OrderSourceSchema>;
 
 /** The `Idempotency-Key` header: 1 to 255 visible ASCII characters. */
 export const IdempotencyKeySchema = z
@@ -98,6 +102,9 @@ export const OrderDtoSchema = z.object({
   totalMinor: z.number().int(),
   currency: z.string(),
   createdBy: UuidV7Schema.nullable(),
+  source: OrderSourceSchema,
+  /** Set on `web` orders. */
+  storefrontChannelId: UuidV7Schema.nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
   cancelledAt: z.string().nullable(),

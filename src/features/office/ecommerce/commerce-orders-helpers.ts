@@ -1,6 +1,6 @@
 import { isApiError } from "@/api";
 import type { BadgeVariant } from "@/components/ui";
-import type { OrderStatus } from "@/contracts";
+import type { OrderDto, OrderStatus } from "@/contracts";
 
 export const ORDER_STATUS_LIST: readonly OrderStatus[] = [
   "pending",
@@ -44,6 +44,30 @@ const NEXT_ACTION_LABEL: Readonly<Record<OrderStatus, string | null>> = {
 
 export function formatOrderNumber(number: number): string {
   return `#${number}`;
+}
+
+export interface OrderSourceBadge {
+  readonly label: string;
+  readonly variant: BadgeVariant;
+}
+
+/** Returns a compact badge descriptor for storefront (`web`) orders, or `null` for staff (`admin`) orders. */
+export function getOrderSourceBadge(
+  order: Pick<OrderDto, "source" | "storefrontChannelId">
+): OrderSourceBadge | null {
+  if (order.source === "web") {
+    return { label: "Web", variant: "info" };
+  }
+  return null;
+}
+
+/** Human-readable order source label for the detail drawer. */
+export function getOrderSourceLabel(
+  order: Pick<OrderDto, "source" | "storefrontChannelId">
+): string {
+  if (order.source === "web") return "Website";
+  if (order.source === "admin") return "Staff";
+  return "Unknown";
 }
 
 export function getNextOrderStatus(status: OrderStatus): OrderStatus | null {
