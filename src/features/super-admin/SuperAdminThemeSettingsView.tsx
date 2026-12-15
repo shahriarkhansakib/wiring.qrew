@@ -17,8 +17,10 @@ import styles from "./SuperAdminThemeSettingsView.module.css";
 import { ThemeFeatureAccessSection } from "./ThemeFeatureAccessSection";
 import { ThemePackageControls } from "./ThemePackageControls";
 import { ThemePresetBundleSection } from "./ThemePresetBundleSection";
+import { useTerms } from "@/lib/terms";
 
 export function SuperAdminThemeSettingsView() {
+  const terms = useTerms();
   const { showToast } = useUiFeedback();
   const tenantsQuery = useTenants();
   const [selectedTenantId, setSelectedTenantId] = useState("");
@@ -39,7 +41,7 @@ export function SuperAdminThemeSettingsView() {
     setMutationError(null);
     try {
       await updateMutation.mutateAsync(body);
-      showToast(`${activeTenant?.name ?? "Tenant"}: Theme package saved.`, "success");
+      showToast(`${activeTenant?.name ?? terms.Tenant}: Theme package saved.`, "success");
     } catch (err) {
       setMutationError(isApiError(err) ? err.message : "Failed to save theme package.");
     }
@@ -49,7 +51,7 @@ export function SuperAdminThemeSettingsView() {
     setMutationError(null);
     try {
       await resetMutation.mutateAsync();
-      showToast(`${activeTenant?.name ?? "Tenant"}: Theme package reset to defaults.`, "info");
+      showToast(`${activeTenant?.name ?? terms.Tenant}: Theme package reset to defaults.`, "info");
     } catch (err) {
       setMutationError(isApiError(err) ? err.message : "Failed to reset theme package.");
     }
@@ -60,7 +62,7 @@ export function SuperAdminThemeSettingsView() {
       <div className={styles.header}>
         <h1 className={styles.title}>Theme Settings</h1>
         <p className={styles.subtitle}>
-          Configure customer tenant deliverable packages, presets, and Profile Appearance
+          Configure customer {terms.tenant} deliverable packages, presets, and Profile Appearance
           permissions (live Qrew workspaces always keep their own colors).
         </p>
       </div>
@@ -78,13 +80,13 @@ export function SuperAdminThemeSettingsView() {
         isApiError(tenantsQuery.error) && tenantsQuery.error.isForbidden ? (
           <Alert
             variant="warning"
-            title="You don't have access to tenants"
-            description="Configuring tenant theme packages needs platform access."
+            title={`You don't have access to ${terms.tenants}`}
+            description={`Configuring ${terms.tenant} theme packages needs platform access.`}
           />
         ) : (
           <Alert
             variant="danger"
-            title="Couldn't load tenants"
+            title={`Couldn't load ${terms.tenants}`}
             description={tenantsQuery.error.message}
             action={
               <Button
@@ -101,8 +103,8 @@ export function SuperAdminThemeSettingsView() {
       ) : !activeTenant ? (
         <EmptyState
           icon={<QrewIcon name="palette" />}
-          title="No customer tenants found"
-          description="Create a tenant first to configure its deliverable theme package."
+          title={`No customer ${terms.tenants} found`}
+          description={`Create a ${terms.tenant} first to configure its deliverable theme package.`}
         />
       ) : packageQuery.isPending ? (
         <Stack gap="4">

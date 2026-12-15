@@ -9,6 +9,7 @@ import type {
 } from "@/contracts";
 import { THEME_FEATURE_OPTIONS, getPlanDefaultThemeFeatures } from "@/lib/theme-governance";
 import styles from "./SuperAdminThemeSettingsView.module.css";
+import { useTerms } from "@/lib/terms";
 
 export function ThemeFeatureAccessSection({
   planKey,
@@ -21,6 +22,7 @@ export function ThemeFeatureAccessSection({
   saving: boolean;
   onSave: (body: UpdateTenantThemePackageRequest) => Promise<void>;
 }) {
+  const terms = useTerms();
   const [accessMode, setAccessMode] = useState<"plan-default" | "custom">(pkg.featureAccessMode);
   const [grantType, setGrantType] = useState<"permanent" | "temporary">(pkg.grantType);
   const [grantExpiresAt, setGrantExpiresAt] = useState(pkg.grantExpiresAt ?? "");
@@ -65,7 +67,7 @@ export function ThemeFeatureAccessSection({
             <Alert
               variant="warning"
               title="Temporary override expired"
-              description="This tenant's temporary feature grant has expired and has fallen back to its plan defaults."
+              description={`This ${terms.tenant}'s temporary feature grant has expired and has fallen back to its plan defaults.`}
             />
           ) : null}
 
@@ -76,7 +78,7 @@ export function ThemeFeatureAccessSection({
               onChange={(e) => setAccessMode(e.target.value as "plan-default" | "custom")}
               options={[
                 { value: "plan-default", label: `Use Plan Default (${planKey || "Enterprise"})` },
-                { value: "custom", label: "Custom Tenant Override" },
+                { value: "custom", label: `Custom ${terms.Tenant} Override` },
               ]}
             />
             {accessMode === "custom" ? (

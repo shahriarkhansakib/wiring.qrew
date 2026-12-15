@@ -4,6 +4,7 @@ import type {
   PlatformSettingsDto,
   UpdatePlatformSettingsRequest,
 } from "@/contracts";
+import { terms } from "@/lib/terms";
 
 export type PlatformSettingKey = LockedPlatformSettingKey | EditablePlatformSettingKey;
 
@@ -141,7 +142,7 @@ export const PLATFORM_SETTINGS_SECTIONS: readonly PlatformSettingsSectionMeta[] 
       },
       {
         key: "tenantSubdomainFormat",
-        label: "Tenant subdomain format",
+        label: `${terms.Tenant} subdomain format`,
         hint: "Naming convention enforced",
         locked: true,
         formatValue: (s) => s.tenantSubdomainFormat,
@@ -226,7 +227,7 @@ export const PLATFORM_SETTINGS_SECTIONS: readonly PlatformSettingsSectionMeta[] 
       },
       {
         key: "tenantArchiveRetention",
-        label: "Tenant archive retention",
+        label: `${terms.Tenant} archive retention`,
         hint: "Post-deletion data window",
         locked: false,
         inputType: "text",
