@@ -81,6 +81,14 @@ describe("commerce product image helpers", () => {
       expect(imageUrlForProductName(products, "Mug")).toBe("https://img/c");
     });
 
+    it("returns null when exactly two loaded products are both named Tee", () => {
+      const products = [
+        { name: "Tee", images: [image("a", 0)] },
+        { name: "Tee", images: [image("b", 0)] },
+      ];
+      expect(imageUrlForProductName(products, "Tee")).toBeNull();
+    });
+
     it("labels a variant without options by its SKU", () => {
       expect(variantLabel({ sku: "MUG-1", options: {} })).toBe("MUG-1");
     });
