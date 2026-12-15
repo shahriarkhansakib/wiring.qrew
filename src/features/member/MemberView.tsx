@@ -25,11 +25,13 @@ import { MemberSidebarSections } from "./components/MemberSidebarSections";
 import { extractMemberActionError, getNextTaskStatus } from "./lib/member-helpers";
 import styles from "./Member.module.css";
 import { CreateMemberTaskModal } from "./MemberModals";
+import { useTerms } from "@/lib/terms";
 
 function MemberWorkspaceSkeleton() {
+  const terms = useTerms();
   return (
     <Stack gap="5" className={styles.page} role="status" aria-live="polite" aria-busy="true">
-      <span className="sr-only">Loading member workspace…</span>
+      <span className="sr-only">Loading {terms.member} workspace…</span>
       <Card>
         <CardContent>
           <div className={styles.heroRow}>
@@ -69,6 +71,7 @@ function MemberWorkspaceSkeleton() {
 
 /** Daily Member operational workspace backed by `@/api` hooks and MSW contracts. */
 export function MemberView({ userId }: { userId: string }) {
+  const terms = useTerms();
   const { showToast } = useUiFeedback();
   const [createOpen, setCreateOpen] = useState(false);
   const [createModalKey, setCreateModalKey] = useState(0);
@@ -96,7 +99,7 @@ export function MemberView({ userId }: { userId: string }) {
         <Stack gap="4" className={styles.page}>
           <Alert
             variant="warning"
-            title="You don't have access to this member workspace"
+            title={`You don't have access to this ${terms.member} workspace`}
             description="Viewing this workspace requires the office.workspace.read permission."
           />
         </Stack>
@@ -106,7 +109,7 @@ export function MemberView({ userId }: { userId: string }) {
       <Stack gap="4" className={styles.page}>
         <Alert
           variant="danger"
-          title={workspaceError.isNotFound ? "Member not found" : "Couldn't load member workspace"}
+          title={workspaceError.isNotFound ? `${terms.Member} not found` : `Couldn't load ${terms.member} workspace`}
           description={workspaceError.message}
           action={
             <Button
@@ -133,8 +136,8 @@ export function MemberView({ userId }: { userId: string }) {
       <Stack gap="4" className={styles.page}>
         <EmptyState
           icon="users"
-          title="No office assignment"
-          description={`${workspace.member.name} is not assigned to an office, so there is no schedule or task list.`}
+          title={`No ${terms.office} assignment`}
+          description={`${workspace.member.name} is not assigned to an ${terms.office}, so there is no schedule or task list.`}
         />
       </Stack>
     );

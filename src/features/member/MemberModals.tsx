@@ -13,6 +13,7 @@ import {
 } from "@/contracts";
 import { extractMemberTaskFormErrors, type MemberTaskFormFieldErrors } from "./lib/member-helpers";
 import styles from "./Member.module.css";
+import { useTerms } from "@/lib/terms";
 
 const FORM_ID = "create-my-task-form";
 
@@ -35,6 +36,7 @@ export function CreateMemberTaskModal({
   onClose,
   onMissingContext,
 }: CreateMemberTaskModalProps) {
+  const terms = useTerms();
   const { showToast } = useUiFeedback();
   const createMutation = useCreateMemberTask(userId);
 
@@ -93,7 +95,7 @@ export function CreateMemberTaskModal({
     } catch (err) {
       const parsed = extractMemberTaskFormErrors(err);
       if (parsed.isNotFound) {
-        showToast(parsed.formError ?? "Member or department no longer exists.", "danger");
+        showToast(parsed.formError ?? `${terms.Member} or department no longer exists.`, "danger");
         onMissingContext();
         onClose();
       }
