@@ -35,6 +35,7 @@ import { TenantInvitationsSection } from "./TenantInvitationsSection";
 import { TenantNotFoundCard } from "./TenantNotFoundCard";
 import { formatIsoDate, formatLifecycleLabel } from "./tenant-workspace-utils";
 import styles from "./TenantMembersView.module.css";
+import { useTerms } from "@/lib/terms";
 
 export function TenantMembersView({
   tenantId,
@@ -43,6 +44,7 @@ export function TenantMembersView({
   tenantId: string;
   tenantSlug: string;
 }) {
+  const terms = useTerms();
   const tenantScope = useMemo(() => ({ type: "tenant" as const, tenantId }), [tenantId]);
   const canInvite = useCan("tenant.member.invite", tenantScope).allowed;
   const canRevokeInvite = useCan("tenant.member.revoke_invite", tenantScope).allowed;
@@ -63,7 +65,7 @@ export function TenantMembersView({
   if (membersQuery.isLoading || portalQuery.isLoading) {
     return (
       <Stack direction="vertical" gap="5">
-        <PageHeader title="Tenant Members" />
+        <PageHeader title={`${terms.Tenant} ${terms.Members}`} />
         <Skeleton height="280px" />
       </Stack>
     );
@@ -77,14 +79,14 @@ export function TenantMembersView({
     const isForbidden = isApiError(queryError) && queryError.status === 403;
     return (
       <Stack direction="vertical" gap="5">
-        <PageHeader title="Tenant Members" />
+        <PageHeader title={`${terms.Tenant} ${terms.Members}`} />
         <Alert
           variant="danger"
-          title={isForbidden ? "Access denied" : "Unable to load tenant members"}
+          title={isForbidden ? "Access denied" : `Unable to load ${terms.tenant} ${terms.members}`}
           description={
             isApiError(queryError)
               ? queryError.message
-              : "An unexpected error occurred while loading tenant members."
+              : `An unexpected error occurred while loading ${terms.tenant} ${terms.members}.`
           }
           action={
             isForbidden ? undefined : (
@@ -112,7 +114,7 @@ export function TenantMembersView({
 
   const handleOpenInvite = () => {
     openModal({
-      title: `Invite Member to ${tenant.name}`,
+      title: `Invite ${terms.Member} to ${tenant.name}`,
       content: (
         <InviteTenantMemberModalContent
           tenantId={tenant.id}
@@ -125,7 +127,7 @@ export function TenantMembersView({
 
   const handleOpenChangeRole = (member: TenantMemberDto) => {
     openModal({
-      title: `Change Tenant Role: ${member.name}`,
+      title: `Change ${terms.Tenant} Role: ${member.name}`,
       content: (
         <ChangeTenantRoleModalContent
           tenantId={tenant.id}
@@ -138,7 +140,7 @@ export function TenantMembersView({
 
   const handleOpenOfficeAssignments = (member: TenantMemberDto) => {
     openModal({
-      title: `Office Roles: ${member.name}`,
+      title: `${terms.Office} Roles: ${member.name}`,
       content: (
         <ManageOfficeAssignmentsModalContent
           tenantId={tenant.id}
@@ -153,7 +155,7 @@ export function TenantMembersView({
     const nextStatus = member.status === "active" ? "suspended" : "active";
     const actionLabel = nextStatus === "suspended" ? "Suspend" : "Reactivate";
     confirmDialog({
-      title: `${actionLabel} Member`,
+      title: `${actionLabel} ${terms.Member}`,
       message: `${actionLabel} "${member.name}" (${member.email})?`,
       confirmText: actionLabel,
       confirmClass: nextStatus === "suspended" ? "btn-danger" : "btn-primary",
@@ -163,9 +165,9 @@ export function TenantMembersView({
             membershipId: member.id,
             body: { status: nextStatus },
           });
-          showToast(`Member "${member.name}" marked as ${nextStatus}.`, "success");
+          showToast(`${terms.Member} "${member.name}" marked as ${nextStatus}.`, "success");
         } catch (err) {
-          showToast(isApiError(err) ? err.message : "Failed to update member status.", "danger");
+          showToast(isApiError(err) ? err.message : `Failed to update ${terms.member} status.`, "danger");
         }
       },
     });
@@ -173,16 +175,16 @@ export function TenantMembersView({
 
   const handleRemoveMember = (member: TenantMemberDto) => {
     confirmDialog({
-      title: "Remove Tenant Member",
-      message: `Permanently remove "${member.name}" from this tenant? They will also be removed from all offices in this tenant.`,
-      confirmText: "Remove Member",
+      title: `Remove ${terms.Tenant} ${terms.Member}`,
+      message: `Permanently remove "${member.name}" from this ${terms.tenant}? They will also be removed from all ${terms.offices} in this ${terms.tenant}.`,
+      confirmText: `Remove ${terms.Member}`,
       confirmClass: "btn-danger",
       onConfirm: async () => {
         try {
           await removeMember.mutateAsync(member.id);
-          showToast(`Removed "${member.name}" from tenant.`, "success");
+          showToast(`Removed "${member.name}" from ${terms.tenant}.`, "success");
         } catch (err) {
-          showToast(isApiError(err) ? err.message : "Failed to remove member.", "danger");
+          showToast(isApiError(err) ? err.message : `Failed to remove ${terms.member}.`, "danger");
         }
       },
     });
@@ -208,7 +210,7 @@ export function TenantMembersView({
   return (
     <Stack direction="vertical" gap="5">
       <PageHeader
-        title="Tenant Members"
+        title={`${terms.Tenant} ${terms.Members}`}
         actions={
           canInvite ? (
             <Button
@@ -217,7 +219,7 @@ export function TenantMembersView({
               leftIcon={<QrewIcon name="plus" />}
               onClick={handleOpenInvite}
             >
-              Invite Member
+              Invite {terms.Member}
             </Button>
           ) : undefined
         }
@@ -226,8 +228,8 @@ export function TenantMembersView({
       <Section variant="surface">
         {members.length === 0 ? (
           <EmptyState
-            title="No members in this tenant"
-            description="Invite staff members to this organization to assign roles and office access."
+            title={`No ${terms.members} in this ${terms.tenant}`}
+            description={`Invite staff ${terms.members} to this organization to assign roles and ${terms.office} access.`}
             action={
               canInvite ? (
                 <Button
@@ -236,7 +238,7 @@ export function TenantMembersView({
                   leftIcon={<QrewIcon name="plus" />}
                   onClick={handleOpenInvite}
                 >
-                  Invite Member
+                  Invite {terms.Member}
                 </Button>
               ) : undefined
             }
@@ -246,10 +248,10 @@ export function TenantMembersView({
             <table className={styles.table}>
               <thead>
                 <tr>
-                  <th scope="col">Member</th>
+                  <th scope="col">{terms.Member}</th>
                   <th scope="col">Email</th>
-                  <th scope="col">Tenant Role</th>
-                  <th scope="col">Office Roles</th>
+                  <th scope="col">{terms.Tenant} Role</th>
+                  <th scope="col">{terms.Office} Roles</th>
                   <th scope="col">Status</th>
                   <th scope="col">Joined</th>
                   <th scope="col">Actions</th>
@@ -264,7 +266,7 @@ export function TenantMembersView({
                         <Stack direction="vertical" gap="0-5">
                           <strong>{m.name}</strong>
                           <Badge variant={m.accountType === "universal" ? "info" : "neutral"}>
-                            {m.accountType === "universal" ? "Universal" : "Tenant Staff"}
+                            {m.accountType === "universal" ? "Universal" : `${terms.Tenant} Staff`}
                           </Badge>
                         </Stack>
                       </td>
@@ -305,7 +307,7 @@ export function TenantMembersView({
                             size="sm"
                             onClick={() => handleOpenOfficeAssignments(m)}
                           >
-                            Offices
+                            {terms.Offices}
                           </Button>
                           {canRemove ? (
                             <>
@@ -320,7 +322,7 @@ export function TenantMembersView({
                                 variant="danger-soft"
                                 size="sm"
                                 iconOnly
-                                title="Remove Member"
+                                title={`Remove ${terms.Member}`}
                                 aria-label={`Remove ${m.name}`}
                                 onClick={() => handleRemoveMember(m)}
                               >

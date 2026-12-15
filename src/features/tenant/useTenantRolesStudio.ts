@@ -33,10 +33,12 @@ import {
   type RoleScope,
   type TenantRoleFieldErrors,
 } from "./role-studio-utils";
+import { useTerms } from "@/lib/terms";
 
 export { mapTenantRoleMutationError, type TenantRoleFieldErrors };
 
 export function useTenantRolesStudio(tenantId: string) {
+  const terms = useTerms();
   const { confirmDialog, showToast } = useUiFeedback();
   const tenantScope = useMemo(() => ({ type: "tenant" as const, tenantId }), [tenantId]);
   const canCreate = useCan("tenant.role.create", tenantScope).allowed;
@@ -329,9 +331,9 @@ export function useTenantRolesStudio(tenantId: string) {
     clearErrors();
     try {
       await updateMemberBaseRole.mutateAsync({ membershipId, body: { roleId } });
-      showToast("Updated member role.", "success");
+      showToast(`Updated ${terms.member} role.`, "success");
     } catch (error) {
-      const mapped = mapTenantRoleMutationError(error, "Unable to update member role.");
+      const mapped = mapTenantRoleMutationError(error, `Unable to update ${terms.member} role.`);
       setFormError(mapped.formError);
     }
   }
@@ -340,7 +342,7 @@ export function useTenantRolesStudio(tenantId: string) {
     clearErrors();
     try {
       await attachCustomRole.mutateAsync({ membershipId, body: { roleId } });
-      showToast("Attached custom role to member.", "success");
+      showToast(`Attached custom role to ${terms.member}.`, "success");
     } catch (error) {
       const mapped = mapTenantRoleMutationError(error, "Unable to attach custom role.");
       setFormError(mapped.formError);
@@ -351,7 +353,7 @@ export function useTenantRolesStudio(tenantId: string) {
     clearErrors();
     try {
       await detachCustomRole.mutateAsync({ membershipId, roleId });
-      showToast("Detached custom role from member.", "success");
+      showToast(`Detached custom role from ${terms.member}.`, "success");
     } catch (error) {
       const mapped = mapTenantRoleMutationError(error, "Unable to detach custom role.");
       setFormError(mapped.formError);

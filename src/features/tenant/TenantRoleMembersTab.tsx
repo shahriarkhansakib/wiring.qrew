@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { Badge, Button, EmptyState, QrewIcon, Select, Stack } from "@/components/ui";
 import type { RoleDto, TenantMemberDto } from "@/contracts";
 import styles from "./TenantRolesView.module.css";
+import { useTerms, withArticle } from "@/lib/terms";
 
 interface TenantRoleMembersTabProps {
   readonly selectedRole: RoleDto;
@@ -26,6 +27,7 @@ export function TenantRoleMembersTab({
   onAttachCustomRole,
   onDetachCustomRole,
 }: TenantRoleMembersTabProps) {
+  const terms = useTerms();
   const [selectedMembershipId, setSelectedMembershipId] = useState("");
   const isCustomTenantRole = !selectedRole.isSystem && selectedRole.scopeType === "tenant";
 
@@ -58,8 +60,8 @@ export function TenantRoleMembersTab({
     return (
       <EmptyState
         size="sm"
-        title="Office-scoped role"
-        description="Assign office-scoped roles from Office Config -> Roles & Permissions."
+        title={`${terms.Office}-scoped role`}
+        description={`Assign ${terms.office}-scoped roles from ${terms.Office} Config -> Roles & Permissions.`}
       />
     );
   }
@@ -70,12 +72,12 @@ export function TenantRoleMembersTab({
         <div className={styles.permsToolbar}>
           <div className={styles.permsSearch}>
             <Select
-              label="Attach custom role to member"
+              label={`Attach custom role to ${terms.member}`}
               value={resolvedMembershipId}
               disabled={attachableMembers.length === 0 || isSubmitting}
               options={
                 attachableMembers.length === 0
-                  ? [{ value: "", label: "All tenant members already hold this role" }]
+                  ? [{ value: "", label: `All ${terms.tenant} ${terms.members} already hold this role` }]
                   : attachableMembers.map((m) => ({
                       value: m.id,
                       label: `${m.name} (${m.roleName})`,
@@ -101,8 +103,8 @@ export function TenantRoleMembersTab({
       {roleMembers.length === 0 ? (
         <EmptyState
           size="sm"
-          title={`No members hold ${selectedRole.name}`}
-          description="Assign this role as a member's base role or attach it as an additional custom role."
+          title={`No ${terms.members} hold ${selectedRole.name}`}
+          description={`Assign this role as ${withArticle(terms.member)}'s base role or attach it as an additional custom role.`}
         />
       ) : (
         <ul className={styles.permList}>

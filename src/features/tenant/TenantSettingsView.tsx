@@ -158,7 +158,7 @@ function TenantSettingsForms({ tenantId, settings }: TenantSettingsFormsProps) {
                     <Badge variant="success">SSL Active</Badge>
                   </div>
                   <p className={styles.helperText}>
-                    Tenant landing and workspace traffic will resolve to this domain.
+                    {t.Tenant} landing and workspace traffic will resolve to this domain.
                   </p>
                 </div>
                 <div className={styles.actionsRow}>
@@ -181,7 +181,7 @@ function TenantSettingsForms({ tenantId, settings }: TenantSettingsFormsProps) {
                 { label: "Plan Name", value: settings.plan.name },
                 { label: "Billing Frequency", value: planBillingText },
                 { label: "Provisioned On", value: settings.createdAt },
-                { label: "Offices Entitlement", value: planOfficesText },
+                { label: `${t.Offices} Entitlement`, value: planOfficesText },
               ]}
             />
             <div className={styles.entitlementsWrap}>
@@ -200,6 +200,7 @@ function TenantSettingsForms({ tenantId, settings }: TenantSettingsFormsProps) {
 }
 
 export function TenantSettingsView({ tenantId }: { readonly tenantId: string }) {
+  const terms = useTerms();
   const { data, isLoading, isError, error, refetch } = useTenantSettings(tenantId);
 
   if (isLoading) {
@@ -230,7 +231,7 @@ export function TenantSettingsView({ tenantId }: { readonly tenantId: string }) 
         />
         <Alert
           variant="danger"
-          title={isForbidden ? "Access denied" : "Unable to load tenant settings"}
+          title={isForbidden ? "Access denied" : `Unable to load ${terms.tenant} settings`}
           description={
             isApiError(error)
               ? error.message
@@ -251,7 +252,7 @@ export function TenantSettingsView({ tenantId }: { readonly tenantId: string }) 
   if (!data) {
     return (
       <EmptyState
-        title="Tenant settings unavailable"
+        title={`${terms.Tenant} settings unavailable`}
         description="No settings record was found for this organization."
       />
     );

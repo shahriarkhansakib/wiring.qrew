@@ -13,6 +13,7 @@ import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, Input, Select, Skeleton, Stack } from "@/components/ui";
 import type { TenantMemberDto } from "@/contracts";
 import { extractFieldErrors } from "./tenant-workspace-utils";
+import { useTerms, withArticle } from "@/lib/terms";
 
 export function InviteTenantMemberModalContent({
   tenantId,
@@ -23,6 +24,7 @@ export function InviteTenantMemberModalContent({
   tenantName: string;
   onCancel: () => void;
 }) {
+  const terms = useTerms();
   const { showToast, closeModal } = useUiFeedback();
   const rolesQuery = useTenantRoles(tenantId);
   const officesQuery = useTenantWorkspaceOffices(tenantId);
@@ -58,7 +60,7 @@ export function InviteTenantMemberModalContent({
       return;
     }
     if (!effectiveRoleId) {
-      setFieldErrors({ roleId: "Select a tenant role." });
+      setFieldErrors({ roleId: `Select ${withArticle(terms.tenant)} role.` });
       return;
     }
 
@@ -119,7 +121,7 @@ export function InviteTenantMemberModalContent({
             />
 
             <Select
-              label="Tenant Role"
+              label={`${terms.Tenant} Role`}
               required
               value={effectiveRoleId}
               onChange={(e) => {
@@ -131,7 +133,7 @@ export function InviteTenantMemberModalContent({
             />
 
             <Select
-              label="Assign to Office (optional)"
+              label={`Assign to ${terms.Office} (optional)`}
               value={officeId}
               onChange={(e) => {
                 setOfficeId(e.target.value);
@@ -147,7 +149,7 @@ export function InviteTenantMemberModalContent({
 
             {officeId ? (
               <Select
-                label="Office Role"
+                label={`${terms.Office} Role`}
                 value={effectiveOfficeRoleId}
                 disabled={officeRolesQuery.isLoading || officeRoles.length === 0}
                 onChange={(e) => {
@@ -156,7 +158,7 @@ export function InviteTenantMemberModalContent({
                 }}
                 options={
                   officeRoles.length === 0
-                    ? [{ value: "", label: "Loading office roles..." }]
+                    ? [{ value: "", label: `Loading ${terms.office} roles...` }]
                     : officeRoles.map((r) => ({ value: r.id, label: r.name }))
                 }
                 error={fieldErrors.officeRoleId}
@@ -191,6 +193,7 @@ export function ChangeTenantRoleModalContent({
   member: TenantMemberDto;
   onCancel: () => void;
 }) {
+  const terms = useTerms();
   const { showToast, closeModal } = useUiFeedback();
   const rolesQuery = useTenantRoles(tenantId);
   const updateRole = useUpdateTenantMembershipRole(tenantId);
@@ -213,7 +216,7 @@ export function ChangeTenantRoleModalContent({
       closeModal();
       showToast(`Updated role for ${member.name}.`, "success");
     } catch (err) {
-      setFormError(isApiError(err) ? err.message : "Failed to update member role.");
+      setFormError(isApiError(err) ? err.message : `Failed to update ${terms.member} role.`);
     }
   };
 
@@ -225,12 +228,12 @@ export function ChangeTenantRoleModalContent({
             {formError ? (
               <Alert variant="danger" title="Role update failed" description={formError} />
             ) : null}
-            <Input label="Member" value={`${member.name} (${member.email})`} readOnly disabled />
+            <Input label={terms.Member} value={`${member.name} (${member.email})`} readOnly disabled />
             {rolesQuery.isLoading ? (
               <Skeleton height="44px" />
             ) : (
               <Select
-                label="Tenant Role"
+                label={`${terms.Tenant} Role`}
                 value={roleId}
                 onChange={(e) => setRoleId(e.target.value)}
                 options={tenantRoles.map((r) => ({ value: r.id, label: r.name }))}

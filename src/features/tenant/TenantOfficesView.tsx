@@ -122,14 +122,14 @@ export function TenantOfficesView({
 
   const handleOpenCreate = () => {
     openModal({
-      title: `Create Office for ${tenant.name}`,
+      title: `Create ${t.Office} for ${tenant.name}`,
       content: <CreateOfficeModalContent tenantId={tenantId} onCancel={closeModal} />,
     });
   };
 
   const handleOpenEdit = (office: OfficeDto) => {
     openModal({
-      title: `Edit Office: ${office.name}`,
+      title: `Edit ${t.Office}: ${office.name}`,
       content: <EditOfficeModalContent tenantId={tenantId} office={office} onCancel={closeModal} />,
     });
   };
@@ -138,11 +138,11 @@ export function TenantOfficesView({
     const nextStatus = office.status === "active" ? "archived" : "active";
     const nextLabel = nextStatus === "active" ? "Activate" : "Archive";
     confirmDialog({
-      title: `${nextLabel} Office`,
+      title: `${nextLabel} ${t.Office}`,
       message:
         nextStatus === "archived"
-          ? `Archive office "${office.name}"? Archived offices can be reactivated later.`
-          : `Reactivate office "${office.name}"?`,
+          ? `Archive ${t.office} "${office.name}"? Archived ${t.offices} can be reactivated later.`
+          : `Reactivate ${t.office} "${office.name}"?`,
       confirmText: nextLabel,
       confirmClass: nextStatus === "active" ? "btn-primary" : "btn-danger",
       onConfirm: async () => {
@@ -151,7 +151,7 @@ export function TenantOfficesView({
             officeId: office.id,
             body: { status: nextStatus },
           });
-          showToast(`Office marked as ${formatLifecycleLabel(nextStatus)}.`, "success");
+          showToast(`${t.Office} marked as ${formatLifecycleLabel(nextStatus)}.`, "success");
         } catch (err) {
           showToast(isApiError(err) ? err.message : "Status update failed", "danger");
         }
@@ -161,8 +161,8 @@ export function TenantOfficesView({
 
   const handleSwitchToOfficeAdmin = (officeSlug: OfficeSlug) => {
     confirmDialog({
-      title: "Switch to Office Admin",
-      message: "Are you sure you want to switch to Office Admin?",
+      title: `Switch to ${t.Office} Admin`,
+      message: `Are you sure you want to switch to ${t.Office} Admin?`,
       confirmText: "Continue",
       confirmClass: "btn-primary",
       icon: "settings",
@@ -332,7 +332,7 @@ export function TenantOfficesView({
                             variant="ghost"
                             size="sm"
                             iconOnly
-                            title="Edit Office Details"
+                            title={`Edit ${t.Office} Details`}
                             aria-label={`Edit ${off.name}`}
                             onClick={() => handleOpenEdit(off)}
                           >
@@ -347,7 +347,7 @@ export function TenantOfficesView({
                               variant="ghost"
                               size="sm"
                               iconOnly
-                              title="More Office Actions"
+                              title={`More ${t.Office} Actions`}
                               aria-label={`More actions for ${off.name}`}
                             >
                               <QrewIcon name="moreHorizontal" />
