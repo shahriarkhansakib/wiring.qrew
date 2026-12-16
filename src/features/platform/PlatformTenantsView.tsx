@@ -280,7 +280,7 @@ export function PlatformTenantsView() {
       const configHref = routes.officeConfig(
         t.slug as TenantSlug,
         off.slug as OfficeSlug,
-        isHttpMode ? "roles" : "overview"
+        isHttpMode ? "fields" : "overview"
       );
       return (
         <div className="tree-office-item" key={off.id}>

@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { isApiError, useArchiveTenant, useTenants } from "@/api";
+import { API_MODE, isApiError, useArchiveTenant, useTenants } from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
   Alert,
@@ -23,6 +23,7 @@ import { useTerms, formatTermCount } from "@/lib/terms";
 
 export function PlatformArchiveView() {
   const terms = useTerms();
+  const isHttpMode = API_MODE === "http";
   const { showToast } = useUiFeedback();
   const tenantsQuery = useTenants();
   const archiveMutation = useArchiveTenant();
@@ -169,7 +170,9 @@ export function PlatformArchiveView() {
                         <span className={styles.cardName}>{t.name}</span>
                         <Badge variant="mono">{t.slug}</Badge>
                         <Badge variant="danger">Suspended</Badge>
-                        <Badge variant="neutral">Plan: {t.planKey || "Enterprise"}</Badge>
+                        <Badge variant="neutral">
+                          Plan: {isHttpMode ? "—" : t.planKey || "Enterprise"}
+                        </Badge>
                       </div>
                       <div className={styles.cardMetaRow}>
                         <span className={styles.cardMetaOwner}>

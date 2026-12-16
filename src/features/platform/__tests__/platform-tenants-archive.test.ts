@@ -130,14 +130,54 @@ describe("PlatformTenantsView and PlatformArchiveView", () => {
 
       vi.resetModules();
       vi.stubEnv("NEXT_PUBLIC_API_MODE", "http");
-      const { OwnerProfileModal: HttpOwnerProfileModal } = await import(
-        "../TenantInfoAndDeleteModals"
+      const [
+        { QueryClientProvider: FreshQueryClientProvider },
+        { createQueryClient: freshCreateQueryClient, queryKeys: freshQueryKeys },
+        { UiFeedbackProvider: FreshUiFeedbackProvider },
+        { OwnerProfileModal: HttpOwnerProfileModal },
+        { PlatformArchiveView: HttpPlatformArchiveView },
+        { PlatformTenantsView: HttpPlatformTenantsView },
+      ] = await Promise.all([
+        import("@tanstack/react-query"),
+        import("@/api"),
+        import("@/components/providers/UiFeedbackProvider"),
+        import("../TenantInfoAndDeleteModals"),
+        import("../PlatformArchiveView"),
+        import("../PlatformTenantsView"),
+      ]);
+
+      const httpClient = freshCreateQueryClient();
+      httpClient.setQueryData(freshQueryKeys.platform.tenants.list(), {
+        items: [{ ...SAMPLE_TENANT, status: "suspended", lifecycleStatus: "suspended" }],
+        meta: { page: 1, pageSize: 100, totalItems: 1, totalPages: 1 },
+      });
+      httpClient.setQueryData(
+        freshQueryKeys.platform.tenants.offices(SEED_IDS.tenant.sst),
+        SAMPLE_PAGINATED_OFFICES
       );
-      const httpHtml = renderWithProviders(
+
+      const renderFresh = (element: React.ReactElement) =>
+        renderToStaticMarkup(
+          React.createElement(
+            FreshQueryClientProvider,
+            { client: httpClient },
+            React.createElement(FreshUiFeedbackProvider, null, element)
+          )
+        );
+
+      const httpHtml = renderFresh(
         React.createElement(HttpOwnerProfileModal, { tenant: SAMPLE_TENANT, onClose: vi.fn() })
       );
       expect(httpHtml).not.toContain(">enterprise<");
       expect(httpHtml).toContain("—");
+
+      const archiveHtml = renderFresh(React.createElement(HttpPlatformArchiveView));
+      expect(archiveHtml).toContain("Plan: —");
+      expect(archiveHtml).not.toContain("Plan: enterprise");
+
+      const tenantsHtml = renderFresh(React.createElement(HttpPlatformTenantsView));
+      expect(tenantsHtml).toContain("/office-config/sst/chittagong-port-hub/fields");
+      expect(tenantsHtml).not.toContain("/office-config/sst/chittagong-port-hub/roles");
     });
   });
 
