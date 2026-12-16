@@ -58,7 +58,8 @@ const ROUTES: readonly [api: object, fn: string, args: unknown[], route: string,
   [authApi, "tenantForgotPassword", ["S", body], "POST /t/S/auth/forgot-password", { keys: ["accepted", "message"] }],
   [authApi, "tenantResetPassword", ["S", body], "POST /t/S/auth/reset-password", { keys: ["reset"] }],
 
-  [platformTenantsApi, "list", [undefined, "http"], "GET /platform/tenants", { list: "PlatformTenantSummaryDtoSchema" }],
+  [platformTenantsApi, "list", [], "GET /platform/tenants", { one: "PaginatedPlatformTenantsResponseSchema" }],
+  [platformTenantsApi, "listOffices", ["T"], "GET /platform/tenants/T/offices", { one: "PaginatedPlatformTenantOfficesResponseSchema" }],
   [platformTenantsApi, "updateStatus", ["T", body], "PATCH /platform/tenants/T/status", { one: "TenantDtoSchema" }],
 
   [tenantWorkspaceApi, "listOffices", ["T"], "GET /tenants/T/offices", { list: "OfficeDtoSchema" }],
@@ -126,7 +127,7 @@ const ROUTES: readonly [api: object, fn: string, args: unknown[], route: string,
 /** Never called on `/api/v1` in `http` mode: mock-only, or Better Auth's `/api/auth/*`. */
 const NOT_IN_HTTP = new Map<object, string[]>([
   [authApi, ["getDemoPresets", "signInEmail", "signOut", "resendVerificationEmail", "requestPasswordReset", "resetPassword", "updateUser", "changePassword", "enableTwoFactor", "verifyTwoFactorTotp", "verifyTwoFactorBackupCode", "disableTwoFactor"]],
-  [platformTenantsApi, ["create", "update", "archive", "delete", "listOffices", "createOffice"]],
+  [platformTenantsApi, ["create", "update", "archive", "delete", "createOffice"]],
   [officeSettingsApi, ["get", "update"]],
 ]);
 

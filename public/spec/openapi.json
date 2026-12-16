@@ -8893,21 +8893,58 @@
     "/api/v1/platform/tenants": {
       "get": {
         "operationId": "listPlatformTenants",
-        "summary": "List all tenants on the platform",
-        "description": "Returns a bare array of PlatformTenantListItemDto (extends qrew1 PlatformTenantSummaryDto).",
+        "summary": "List tenants on the platform (paginated)",
+        "description": "Returns { items: PlatformTenantListItemDto[], meta } using PaginationQuerySchema.",
         "tags": [
           "platform-tenants",
-          "proposed"
+          "qrew1"
         ],
-        "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:tenants:read (not enforced yet, #3)",
+        "x-qrew-source": "qrew1",
+        "x-qrew-permission": "platform:tenants:read",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlatformTenantListResponse"
+                  "$ref": "#/components/schemas/PaginatedPlatformTenantsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (UNAUTHORIZED)",
+            "x-qrew-error-codes": [
+              "UNAUTHORIZED"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -8916,6 +8953,19 @@
             "description": "Forbidden (FORBIDDEN)",
             "x-qrew-error-codes": [
               "FORBIDDEN"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (VALIDATION_ERROR)",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
             ],
             "content": {
               "application/json": {
@@ -9308,13 +9358,13 @@
     "/api/v1/platform/tenants/{tenantId}/offices": {
       "get": {
         "operationId": "listPlatformTenantOffices",
-        "summary": "List offices belonging to a tenant",
+        "summary": "List offices belonging to a tenant (paginated)",
         "tags": [
           "platform-tenants",
-          "proposed"
+          "qrew1"
         ],
-        "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:tenants:read (not enforced yet, #3)",
+        "x-qrew-source": "qrew1",
+        "x-qrew-permission": "platform:tenants:read",
         "parameters": [
           {
             "name": "tenantId",
@@ -9324,6 +9374,28 @@
               "type": "string",
               "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
             }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
           }
         ],
         "responses": {
@@ -9332,7 +9404,20 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlatformTenantOfficeListResponse"
+                  "$ref": "#/components/schemas/PaginatedPlatformTenantOfficesResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (UNAUTHORIZED)",
+            "x-qrew-error-codes": [
+              "UNAUTHORIZED"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -36093,6 +36178,218 @@
         ],
         "additionalProperties": false
       },
+      "PaginatedPlatformTenantOfficesResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                },
+                "tenantId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "archived"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "location": {
+                  "type": "string"
+                },
+                "staffCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "lifecycleStatus": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "suspended",
+                    "archived"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "tenantId",
+                "name",
+                "slug",
+                "status",
+                "createdAt",
+                "location",
+                "staffCount",
+                "lifecycleStatus"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "totalItems": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "totalPages": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "totalItems",
+              "totalPages"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "items",
+          "meta"
+        ],
+        "additionalProperties": false
+      },
+      "PaginatedPlatformTenantsResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "suspended"
+                  ]
+                },
+                "memberCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "officeCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "ownerName": {
+                  "type": "string"
+                },
+                "planKey": {
+                  "type": "string"
+                },
+                "lifecycleStatus": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "trial",
+                    "expired",
+                    "pending",
+                    "suspended",
+                    "cancelled"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "slug",
+                "status",
+                "memberCount",
+                "officeCount",
+                "createdAt",
+                "ownerName",
+                "planKey",
+                "lifecycleStatus"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "totalItems": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "totalPages": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "page",
+              "pageSize",
+              "totalItems",
+              "totalPages"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "items",
+          "meta"
+        ],
+        "additionalProperties": false
+      },
       "PlatformLandingDto": {
         "type": "object",
         "properties": {
@@ -36434,9 +36731,6 @@
           "ownerName": {
             "type": "string"
           },
-          "ownerEmail": {
-            "type": "string"
-          },
           "planKey": {
             "type": "string"
           },
@@ -36459,77 +36753,12 @@
           "status",
           "memberCount",
           "officeCount",
-          "createdAt"
+          "createdAt",
+          "ownerName",
+          "planKey",
+          "lifecycleStatus"
         ],
         "additionalProperties": false
-      },
-      "PlatformTenantListResponse": {
-        "type": "array",
-        "items": {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string",
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-            },
-            "name": {
-              "type": "string"
-            },
-            "slug": {
-              "type": "string"
-            },
-            "status": {
-              "type": "string",
-              "enum": [
-                "active",
-                "suspended"
-              ]
-            },
-            "memberCount": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            },
-            "officeCount": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            },
-            "createdAt": {
-              "type": "string"
-            },
-            "ownerName": {
-              "type": "string"
-            },
-            "ownerEmail": {
-              "type": "string"
-            },
-            "planKey": {
-              "type": "string"
-            },
-            "lifecycleStatus": {
-              "type": "string",
-              "enum": [
-                "active",
-                "trial",
-                "expired",
-                "pending",
-                "suspended",
-                "cancelled"
-              ]
-            }
-          },
-          "required": [
-            "id",
-            "name",
-            "slug",
-            "status",
-            "memberCount",
-            "officeCount",
-            "createdAt"
-          ],
-          "additionalProperties": false
-        }
       },
       "PlatformTenantOfficeDto": {
         "type": "object",
@@ -36587,66 +36816,6 @@
           "lifecycleStatus"
         ],
         "additionalProperties": false
-      },
-      "PlatformTenantOfficeListResponse": {
-        "type": "array",
-        "items": {
-          "type": "object",
-          "properties": {
-            "id": {
-              "type": "string",
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-            },
-            "tenantId": {
-              "type": "string",
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-            },
-            "name": {
-              "type": "string"
-            },
-            "slug": {
-              "type": "string"
-            },
-            "status": {
-              "type": "string",
-              "enum": [
-                "active",
-                "archived"
-              ]
-            },
-            "createdAt": {
-              "type": "string"
-            },
-            "location": {
-              "type": "string"
-            },
-            "staffCount": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            },
-            "lifecycleStatus": {
-              "type": "string",
-              "enum": [
-                "active",
-                "suspended",
-                "archived"
-              ]
-            }
-          },
-          "required": [
-            "id",
-            "tenantId",
-            "name",
-            "slug",
-            "status",
-            "createdAt",
-            "location",
-            "staffCount",
-            "lifecycleStatus"
-          ],
-          "additionalProperties": false
-        }
       },
       "PlatformUserDto": {
         "type": "object",
@@ -43770,9 +43939,6 @@
                 "ownerName": {
                   "type": "string"
                 },
-                "ownerEmail": {
-                  "type": "string"
-                },
                 "planKey": {
                   "type": "string"
                 },
@@ -43795,7 +43961,10 @@
                 "status",
                 "memberCount",
                 "officeCount",
-                "createdAt"
+                "createdAt",
+                "ownerName",
+                "planKey",
+                "lifecycleStatus"
               ],
               "additionalProperties": false
             }

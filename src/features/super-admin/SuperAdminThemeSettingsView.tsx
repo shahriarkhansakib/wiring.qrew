@@ -26,7 +26,7 @@ export function SuperAdminThemeSettingsView() {
   const [selectedTenantId, setSelectedTenantId] = useState("");
   const [mutationError, setMutationError] = useState<string | null>(null);
 
-  const tenants = useMemo(() => tenantsQuery.data ?? [], [tenantsQuery.data]);
+  const tenants = useMemo(() => tenantsQuery.data?.items ?? [], [tenantsQuery.data]);
   const activeTenant = useMemo(
     () => tenants.find((t) => t.id === selectedTenantId) ?? tenants[0] ?? null,
     [tenants, selectedTenantId]

@@ -58,11 +58,7 @@ const NON_HTTP_V1_SYMBOLS = new Set([
   "BetterAuthTwoFactorDisableRequest",
   "BetterAuthTwoFactorDisableResponseSchema",
   "BetterAuthTwoFactorDisableResponse",
-  // Mock-only `platformTenantsApi` create/update/archive/delete/offices (hidden in `http` mode)
-  "PlatformTenantListItemDtoSchema",
-  "PlatformTenantListItemDto",
-  "PlatformTenantListResponseSchema",
-  "PlatformTenantListResponse",
+  // Mock-only `platformTenantsApi` create/update/archive/delete/createOffice (hidden in `http` mode)
   "CreatePlatformTenantRequestSchema",
   "CreatePlatformTenantRequest",
   "UpdatePlatformTenantRequestSchema",
@@ -71,10 +67,6 @@ const NON_HTTP_V1_SYMBOLS = new Set([
   "ArchivePlatformTenantRequest",
   "DeletePlatformTenantResponseSchema",
   "DeletePlatformTenantResponse",
-  "PlatformTenantOfficeDtoSchema",
-  "PlatformTenantOfficeDto",
-  "PlatformTenantOfficeListResponseSchema",
-  "PlatformTenantOfficeListResponse",
   "CreatePlatformTenantOfficeRequestSchema",
   "CreatePlatformTenantOfficeRequest",
   // Mock-only `officeSettingsApi.get` / `.update` (`http` mode calls `.getCommerce` only)

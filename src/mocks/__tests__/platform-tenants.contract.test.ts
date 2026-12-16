@@ -3,15 +3,15 @@ import { describe, expect, it } from "vitest";
 import { api, ApiError } from "@/api";
 import {
   ApiErrorSchema,
+  PaginatedPlatformTenantOfficesResponseSchema,
+  PaginatedPlatformTenantsResponseSchema,
   PlatformTenantListItemDtoSchema,
-  PlatformTenantListResponseSchema,
-  PlatformTenantOfficeListResponseSchema,
   PlatformTenantSummaryDtoSchema,
 } from "@/contracts";
+import { SEED_IDS } from "@/lib/seed-ids";
 import { setMockControls } from "../inject";
 import { server } from "../node";
-import { rawRequest, TEST_API_BASE_URL, setupMockApi } from "./helpers";
-import { SEED_IDS } from "@/lib/seed-ids";
+import { rawRequest, setupMockApi, TEST_API_BASE_URL } from "./helpers";
 
 const getStore = setupMockApi();
 
@@ -20,22 +20,47 @@ const UNKNOWN_UUID = "0190a7f2-3c4d-7e5f-8a6b-1c2d3e4f5a6b";
 
 describe("GET /api/v1/platform/tenants", () => {
   describe("happy paths", () => {
-    it("returns a bare array that parses with the contract", async () => {
+    it("returns a paginated { items, meta } response that parses with the contract", async () => {
       const { status, body } = await rawRequest("/platform/tenants");
       expect(status).toBe(200);
-      const parsed = PlatformTenantListResponseSchema.parse(body);
-      expect(parsed).toHaveLength(getStore().getTenants().length);
+      const parsed = PaginatedPlatformTenantsResponseSchema.parse(body);
+      const total = getStore().getTenants().length;
+      expect(parsed.items).toHaveLength(total);
+      expect(parsed.meta).toEqual({
+        page: 1,
+        pageSize: 25,
+        totalItems: total,
+        totalPages: total === 0 ? 0 : 1,
+      });
+    });
+
+    it("supports explicit page and pageSize query parameters", async () => {
+      const all = await api.platform.tenants.list();
+      expect(all.items.length).toBeGreaterThanOrEqual(2);
+      const pageOne = await api.platform.tenants.list({ page: 1, pageSize: 1 });
+      const pageTwo = await api.platform.tenants.list({ page: 2, pageSize: 1 });
+      expect(pageOne.items).toHaveLength(1);
+      expect(pageTwo.items).toHaveLength(1);
+      expect(pageOne.items[0].id).toBe(all.items[0].id);
+      expect(pageTwo.items[0].id).toBe(all.items[1].id);
+      expect(pageTwo.meta).toEqual({
+        page: 2,
+        pageSize: 1,
+        totalItems: all.items.length,
+        totalPages: all.items.length,
+      });
     });
 
     it("keeps every item valid against qrew1's unedited PlatformTenantSummaryDto", async () => {
       const { body } = await rawRequest("/platform/tenants");
-      for (const item of body as unknown[]) {
+      const parsed = PaginatedPlatformTenantsResponseSchema.parse(body);
+      for (const item of parsed.items) {
         expect(PlatformTenantSummaryDtoSchema.safeParse(item).success).toBe(true);
       }
     });
 
     it("maps a seed tenant field for field", async () => {
-      const tenants = await api.platform.tenants.list();
+      const { items: tenants } = await api.platform.tenants.list();
       const sst = tenants.find((t) => t.id === SST_UUID);
       const source = getStore().getTenants().find((t) => t.id === SEED_IDS.tenant.sst);
       expect(source).toBeDefined();
@@ -48,19 +73,17 @@ describe("GET /api/v1/platform/tenants", () => {
         officeCount: source?.officeCount,
         createdAt: `${source?.createdAt}T00:00:00.000Z`,
         ownerName: source?.ownerName,
-        ownerEmail: source?.ownerEmail,
         planKey: "Enterprise",
         lifecycleStatus: "active",
       });
     });
 
-    it("keeps the proposed list item a strict superset of qrew1's summary", () => {
+    it("keeps the qrew1 list item a strict superset of PlatformTenantSummaryDto without ownerEmail", () => {
       const summaryKeys = Object.keys(PlatformTenantSummaryDtoSchema.shape);
       const itemKeys = Object.keys(PlatformTenantListItemDtoSchema.shape);
       expect(itemKeys).toEqual(expect.arrayContaining(summaryKeys));
       expect(itemKeys.filter((k) => !summaryKeys.includes(k)).sort()).toEqual([
         "lifecycleStatus",
-        "ownerEmail",
         "ownerName",
         "planKey",
       ]);
@@ -68,7 +91,7 @@ describe("GET /api/v1/platform/tenants", () => {
 
     it("reports a suspended tenant as status suspended", async () => {
       getStore().updateTenant(SEED_IDS.tenant.apex, { status: "Suspended" });
-      const tenants = await api.platform.tenants.list();
+      const { items: tenants } = await api.platform.tenants.list();
       const apex = tenants.find((t) => t.id === SEED_IDS.tenant.apex);
       expect(apex?.status).toBe("suspended");
       expect(apex?.lifecycleStatus).toBe("suspended");
@@ -76,23 +99,40 @@ describe("GET /api/v1/platform/tenants", () => {
   });
 
   describe("edge cases", () => {
-    it("returns [] when there are no tenants", async () => {
+    it("returns empty items and zero totals when there are no tenants", async () => {
       getStore().data.tenants = [];
       const { status, body } = await rawRequest("/platform/tenants");
       expect(status).toBe(200);
-      expect(PlatformTenantListResponseSchema.parse(body)).toEqual([]);
+      expect(PaginatedPlatformTenantsResponseSchema.parse(body)).toEqual({
+        items: [],
+        meta: { page: 1, pageSize: 25, totalItems: 0, totalPages: 0 },
+      });
     });
 
-    it("returns [] with ?mock_empty=1", async () => {
+    it("returns empty items with ?mock_empty=1", async () => {
       setMockControls({ empty: true });
-      expect(await api.platform.tenants.list()).toEqual([]);
+      const res = await api.platform.tenants.list();
+      expect(res.items).toEqual([]);
+      expect(res.meta.totalItems).toBe(0);
+    });
+
+    it("returns empty items for an out-of-range page while keeping totalItems", async () => {
+      const total = getStore().getTenants().length;
+      const res = await api.platform.tenants.list({ page: 99, pageSize: 10 });
+      expect(res.items).toEqual([]);
+      expect(res.meta).toEqual({
+        page: 99,
+        pageSize: 10,
+        totalItems: total,
+        totalPages: Math.ceil(total / 10),
+      });
     });
 
     it("keeps qrew1 status active for trial, expired, pending and cancelled tenants", async () => {
       const statuses = ["Trial", "Expired", "Pending", "Cancelled"];
       const ids = getStore().getTenants().slice(0, statuses.length).map((t) => t.id);
       ids.forEach((id, i) => getStore().updateTenant(id, { status: statuses[i] }));
-      const tenants = await api.platform.tenants.list();
+      const { items: tenants } = await api.platform.tenants.list();
       ids.forEach((id, i) => {
         const item = tenants.find((t) => t.id === id);
         expect(item?.status).toBe("active");
@@ -103,7 +143,7 @@ describe("GET /api/v1/platform/tenants", () => {
     it("round-trips a long Bangla tenant name, which gets the fallback slug", async () => {
       const name = `মেঘনা লজিস্টিক্স ${"অ".repeat(200)}`;
       const created = getStore().createTenant({ name, ownerName: "Mina", ownerEmail: "m@example.com" });
-      const tenants = await api.platform.tenants.list();
+      const { items: tenants } = await api.platform.tenants.list();
       const item = tenants.find((t) => t.id === created.id);
       expect(item?.name).toBe(name);
       expect(item?.slug).toBe("tenant");
@@ -142,35 +182,58 @@ describe("GET /api/v1/platform/tenants", () => {
       expect(error.requestId).toMatch(/^req_/);
     });
 
-    it("turns a malformed response into ApiError INVALID_RESPONSE instead of crashing", async () => {
+    it("answers 422 VALIDATION_ERROR for invalid pagination parameters", async () => {
+      const { status, body } = await rawRequest("/platform/tenants?page=0&pageSize=101");
+      expect(status).toBe(422);
+      const envelope = ApiErrorSchema.parse(body);
+      expect(envelope.error.code).toBe("VALIDATION_ERROR");
+      expect(envelope.error.details?.map((d) => d.field)).toEqual(
+        expect.arrayContaining(["page", "pageSize"])
+      );
+    });
+
+    it("turns a bare-array or malformed response into ApiError INVALID_RESPONSE instead of crashing", async () => {
       server.use(
         http.get(`${TEST_API_BASE_URL}/platform/tenants`, () =>
           HttpResponse.json([{ id: "ten_sst", name: 42 }])
         )
       );
-      const error = (await api.platform.tenants.list().catch((e: unknown) => e)) as ApiError;
-      expect(error).toBeInstanceOf(ApiError);
-      expect(error.code).toBe("INVALID_RESPONSE");
-      expect(error.details.map((d) => d.field)).toEqual(
-        expect.arrayContaining(["0.id", "0.name"])
+      const bareError = (await api.platform.tenants.list().catch((e: unknown) => e)) as ApiError;
+      expect(bareError).toBeInstanceOf(ApiError);
+      expect(bareError.code).toBe("INVALID_RESPONSE");
+
+      server.use(
+        http.get(`${TEST_API_BASE_URL}/platform/tenants`, () =>
+          HttpResponse.json({
+            items: [{ id: "ten_sst", name: 42 }],
+            meta: { page: 1, pageSize: 25, totalItems: 1, totalPages: 1 },
+          })
+        )
+      );
+      const itemError = (await api.platform.tenants.list().catch((e: unknown) => e)) as ApiError;
+      expect(itemError).toBeInstanceOf(ApiError);
+      expect(itemError.code).toBe("INVALID_RESPONSE");
+      expect(itemError.details.map((d) => d.field)).toEqual(
+        expect.arrayContaining(["items.0.id", "items.0.name"])
       );
     });
   });
 });
 
-describe("GET /api/v1/platform/tenants/{tenantId}/offices (proposed)", () => {
+describe("GET /api/v1/platform/tenants/{tenantId}/offices", () => {
   describe("happy paths", () => {
-    it("returns the tenant's offices, parsing with the contract", async () => {
+    it("returns the tenant's paginated offices, parsing with the contract", async () => {
       const { status, body } = await rawRequest(`/platform/tenants/${SST_UUID}/offices`);
       expect(status).toBe(200);
-      const offices = PlatformTenantOfficeListResponseSchema.parse(body);
+      const parsed = PaginatedPlatformTenantOfficesResponseSchema.parse(body);
       const source = getStore().getOfficesByTenant(SEED_IDS.tenant.sst);
-      expect(offices.map((o) => o.name)).toEqual(source.map((o) => o.name));
-      expect(offices.every((o) => o.tenantId === SST_UUID)).toBe(true);
+      expect(parsed.items.map((o) => o.name)).toEqual(source.map((o) => o.name));
+      expect(parsed.items.every((o) => o.tenantId === SST_UUID)).toBe(true);
+      expect(parsed.meta.totalItems).toBe(source.length);
     });
 
     it("carries location and staff count for each office", async () => {
-      const offices = await api.platform.tenants.listOffices(SST_UUID);
+      const { items: offices } = await api.platform.tenants.listOffices(SST_UUID);
       const source = getStore().getOfficesByTenant(SEED_IDS.tenant.sst)[0];
       expect(offices[0]).toMatchObject({
         id: source.id,
@@ -179,12 +242,30 @@ describe("GET /api/v1/platform/tenants/{tenantId}/offices (proposed)", () => {
         status: "active",
       });
     });
+
+    it("paginates offices when page and pageSize are given", async () => {
+      const all = await api.platform.tenants.listOffices(SST_UUID);
+      expect(all.items.length).toBeGreaterThanOrEqual(2);
+      const pageOne = await api.platform.tenants.listOffices(SST_UUID, { page: 1, pageSize: 1 });
+      const pageTwo = await api.platform.tenants.listOffices(SST_UUID, { page: 2, pageSize: 1 });
+      expect(pageOne.items).toHaveLength(1);
+      expect(pageTwo.items).toHaveLength(1);
+      expect(pageOne.items[0].id).not.toBe(pageTwo.items[0].id);
+      expect(pageTwo.meta).toEqual({
+        page: 2,
+        pageSize: 1,
+        totalItems: all.items.length,
+        totalPages: all.items.length,
+      });
+    });
   });
 
   describe("edge cases", () => {
-    it("returns [] for a tenant without offices", async () => {
+    it("returns empty items for a tenant without offices", async () => {
       getStore().data.offices = getStore().data.offices.filter((o) => o.tenantId !== SEED_IDS.tenant.sst);
-      expect(await api.platform.tenants.listOffices(SST_UUID)).toEqual([]);
+      const res = await api.platform.tenants.listOffices(SST_UUID);
+      expect(res.items).toEqual([]);
+      expect(res.meta).toMatchObject({ totalItems: 0, totalPages: 0 });
     });
 
     it.each([
@@ -196,7 +277,7 @@ describe("GET /api/v1/platform/tenants/{tenantId}/offices (proposed)", () => {
       async (storeStatus, status, lifecycleStatus) => {
         const first = getStore().data.offices.find((o) => o.tenantId === SEED_IDS.tenant.sst);
         if (first) first.status = storeStatus;
-        const offices = await api.platform.tenants.listOffices(SST_UUID);
+        const { items: offices } = await api.platform.tenants.listOffices(SST_UUID);
         expect(offices.find((o) => o.id === first?.id)).toMatchObject({
           status,
           lifecycleStatus,
@@ -226,9 +307,30 @@ describe("GET /api/v1/platform/tenants/{tenantId}/offices (proposed)", () => {
       expect(envelope.error.details?.map((d) => d.field)).toEqual(["tenantId"]);
     });
 
+    it("answers 422 VALIDATION_ERROR for invalid pagination on offices", async () => {
+      const { status, body } = await rawRequest(`/platform/tenants/${SST_UUID}/offices?page=0`);
+      expect(status).toBe(422);
+      const envelope = ApiErrorSchema.parse(body);
+      expect(envelope.error.code).toBe("VALIDATION_ERROR");
+      expect(envelope.error.details?.map((d) => d.field)).toEqual(["page"]);
+    });
+
+    it("turns a malformed offices response into ApiError INVALID_RESPONSE", async () => {
+      server.use(
+        http.get(`${TEST_API_BASE_URL}/platform/tenants/${SST_UUID}/offices`, () =>
+          HttpResponse.json([])
+        )
+      );
+      const error = (await api.platform.tenants.listOffices(SST_UUID).catch((e: unknown) => e)) as ApiError;
+      expect(error).toBeInstanceOf(ApiError);
+      expect(error.code).toBe("INVALID_RESPONSE");
+    });
+
     it("fails only the offices request with mock_error_path=offices", async () => {
       setMockControls({ errorStatus: 500, errorPath: "offices" });
-      await expect(api.platform.tenants.list()).resolves.toBeInstanceOf(Array);
+      await expect(api.platform.tenants.list()).resolves.toMatchObject({
+        items: expect.any(Array),
+      });
       await expect(api.platform.tenants.listOffices(SST_UUID)).rejects.toMatchObject({
         status: 500,
       });
