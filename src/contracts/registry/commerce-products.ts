@@ -9,6 +9,8 @@ import {
   ImageUploadDtoSchema,
   ListFieldDefinitionsQuerySchema,
   ListProductsQuerySchema,
+  OfficeModuleDtoSchema,
+  OfficeModuleKeySchema,
   ProductDetailDtoSchema,
   ProductImageDtoSchema,
   ProductImageListDtoSchema,
@@ -24,6 +26,7 @@ import {
 import { err, type EndpointDefinition } from "./types";
 
 const OfficeParamsSchema = z.object({ tenantId: UuidV7Schema, officeId: UuidV7Schema }).strict();
+const ModuleParamsSchema = OfficeParamsSchema.extend({ moduleKey: OfficeModuleKeySchema }).strict();
 const FieldDefinitionParamsSchema = OfficeParamsSchema.extend({ fieldId: UuidV7Schema }).strict();
 const ProductParamsSchema = OfficeParamsSchema.extend({ productId: UuidV7Schema }).strict();
 const ImageParamsSchema = ProductParamsSchema.extend({ imageId: UuidV7Schema }).strict();
@@ -44,6 +47,42 @@ const COMMON_ERRORS = [
 ];
 
 export const COMMERCE_PRODUCTS_ENDPOINTS: readonly EndpointDefinition[] = [
+  {
+    method: "get",
+    path: "/api/v1/tenants/{tenantId}/offices/{officeId}/modules",
+    operationId: "listOfficeModules",
+    domain: "office-ecommerce",
+    source: "qrew1",
+    summary: "List enabled modules of an office",
+    permission: "office.module.read",
+    params: OfficeParamsSchema,
+    response: { status: 200, schema: z.array(OfficeModuleDtoSchema) },
+    errors: COMMON_ERRORS,
+  },
+  {
+    method: "put",
+    path: "/api/v1/tenants/{tenantId}/offices/{officeId}/modules/{moduleKey}",
+    operationId: "enableOfficeModule",
+    domain: "office-ecommerce",
+    source: "qrew1",
+    summary: "Enable a module for an office",
+    permission: "office.module.enable",
+    params: ModuleParamsSchema,
+    response: { status: 200, schema: OfficeModuleDtoSchema },
+    errors: [...COMMON_ERRORS, err(404, ["MODULE_NOT_FOUND"])],
+  },
+  {
+    method: "delete",
+    path: "/api/v1/tenants/{tenantId}/offices/{officeId}/modules/{moduleKey}",
+    operationId: "disableOfficeModule",
+    domain: "office-ecommerce",
+    source: "qrew1",
+    summary: "Disable a module for an office",
+    permission: "office.module.disable",
+    params: ModuleParamsSchema,
+    response: { status: 204, schema: null },
+    errors: [...COMMON_ERRORS, err(404, ["MODULE_NOT_FOUND"])],
+  },
   {
     method: "get",
     path: "/api/v1/tenants/{tenantId}/offices/{officeId}/field-definitions",

@@ -696,6 +696,12 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           icon: "list",
           active: view === "fields" || view === "custom-fields",
         },
+        {
+          label: "Modules",
+          href: routes.officeConfig(tenantSlug, officeSlug, "modules"),
+          icon: "layers",
+          active: view === "modules",
+        },
         ...mirroredOfficeConfigItems,
       ],
       footerAction: {

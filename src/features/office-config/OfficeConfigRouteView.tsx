@@ -9,6 +9,7 @@ import { getWorkspacePageTitle } from "@/lib/routes";
 import { InvoiceTemplatesView } from "./InvoiceTemplatesView";
 import { OfficeConfigOverviewView } from "./OfficeConfigOverviewView";
 import { OfficeCustomFieldsView } from "./OfficeCustomFieldsView";
+import { OfficeModulesView } from "./OfficeModulesView";
 import { OfficeRolesPermissionsView } from "./OfficeRolesPermissionsView";
 import { OfficeSectionConfigView } from "./OfficeSectionConfigView";
 
@@ -49,6 +50,9 @@ export function OfficeConfigRouteView({
   }
   if (view === "fields" || view === "custom-fields") {
     return <OfficeCustomFieldsView key={officeId} officeId={officeId} tenantId={tenantId} />;
+  }
+  if (view === "modules") {
+    return <OfficeModulesView key={officeId} officeId={officeId} tenantId={tenantId} />;
   }
 
   const mappedPageId = OFFICE_CONFIG_VIEW_TO_PAGE_ID[view];

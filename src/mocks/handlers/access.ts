@@ -7,6 +7,7 @@ import type {
 } from "@/contracts";
 import type { DataStore } from "@/lib/data-store";
 import { getMockDb } from "../db";
+import { getEnabledOfficeModuleKeys } from "../office-modules-state";
 import { MOCK_PERMISSIONS, PERMISSION_CATALOG_VERSION } from "../permission-catalog-data";
 
 const SNAPSHOT_TTL_MS = 15 * 60 * 1000;
@@ -19,7 +20,9 @@ function catalogKeys(...scopes: PermissionScopeType[]): string[] {
 const MEMBER_KEYS = catalogKeys("office").filter((key) => key.startsWith("office.workspace."));
 
 const OFFICE_ONLY_KEYS = catalogKeys("office", "shared").filter((key) => !MEMBER_KEYS.includes(key));
-const PLATFORM_ALL_KEYS = [...new Set([...catalogKeys("platform", "shared"), ...OFFICE_ONLY_KEYS])];
+const PLATFORM_ALL_KEYS = [
+  ...new Set([...catalogKeys("platform", "tenant", "shared"), ...OFFICE_ONLY_KEYS]),
+];
 const PLATFORM_ADMIN_KEYS = PLATFORM_ALL_KEYS.filter(
   (key) => key !== "platform:admins:manage" && key !== "tenant.delete"
 );
@@ -257,10 +260,14 @@ export function buildAccessSnapshot(db: DataStore): AccessSnapshotDto {
       });
     }
 
-    // Every seeded office has the `commerce` module (Qrew#12).
+    // Read enabled modules per office from mock state (defaults to `["commerce"]`).
     const entitlements: AccessEntitlement[] = db.data.offices
       .filter((office) => tenantIds.has(office.tenantId))
-      .map((office) => ({ tenantId: office.tenantId, officeId: office.id, modules: ["commerce"] }));
+      .map((office) => ({
+        tenantId: office.tenantId,
+        officeId: office.id,
+        modules: getEnabledOfficeModuleKeys(db, office.tenantId, office.id),
+      }));
 
     const now = new Date();
     const snapshot: AccessSnapshotDto = {

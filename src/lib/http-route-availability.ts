@@ -18,7 +18,7 @@ export const HTTP_ALLOWED_VIEWS: Readonly<Partial<Record<WorkspaceId, readonly s
   // `dashboard` and `overview` are deliberately absent: they have no Qrew endpoint, so
   // `defaultOfficeView()` sends http mode to `orders` instead.
   office: ["products", "inventory", "orders", "customers", "clients"],
-  "office-config": ["roles", "roles-permissions", "fields", "custom-fields"],
+  "office-config": ["roles", "roles-permissions", "fields", "custom-fields", "modules"],
 };
 
 /**
