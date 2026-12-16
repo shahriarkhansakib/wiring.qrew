@@ -3,6 +3,7 @@ import { accountHandlers } from "./account";
 import { authHandlers } from "./auth";
 import { authRecoveryHandlers } from "./auth-recovery";
 import { commerceCustomerHandlers } from "./commerce-customers";
+import { commerceFieldDefinitionHandlers } from "./commerce-field-definitions";
 import { commerceOrderHandlers } from "./commerce-orders";
 import { commerceProductImageHandlers } from "./commerce-product-images";
 import { commerceProductHandlers } from "./commerce-products";
@@ -54,6 +55,7 @@ export const handlers = [
   ...officeConfigHandlers,
   ...officeInvoiceTemplateHandlers,
   ...officeEcommerceHandlers,
+  ...commerceFieldDefinitionHandlers,
   ...commerceProductHandlers,
   ...commerceProductImageHandlers,
   ...commerceCustomerHandlers,

@@ -28,6 +28,7 @@ import { OfficeQueryErrorAlert } from "../office-ui-helpers";
 import {
   formatOrderNumber,
   getOrderActionAccess,
+  getOrderSourceLabel,
   ORDER_STATUS_BADGE_VARIANT,
   ORDER_STATUS_LABELS,
 } from "./commerce-orders-helpers";
@@ -312,6 +313,7 @@ export function CommerceOrderDetailDrawer({
           <Section title="Customer & shipping">
             <DescriptionList
               items={[
+                { label: "Source", value: getOrderSourceLabel(detail) },
                 { label: "Customer", value: detail.customerName },
                 { label: "Phone", value: detail.customerPhone ?? "—" },
                 { label: "Shipping address", value: detail.shippingAddress ?? "—" },

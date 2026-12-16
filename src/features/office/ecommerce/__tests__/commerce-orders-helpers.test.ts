@@ -1,5 +1,11 @@
+import React from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/api";
+import { queryKeys } from "@/api/query-keys";
+import { UiFeedbackProvider } from "@/components/providers/UiFeedbackProvider";
+import type { OrderDetailDto, OrderDto, OrderSource } from "@/contracts";
 import {
   buildDateRangeBounds,
   computeOrderEstimate,
@@ -8,9 +14,64 @@ import {
   getNextOrderActionLabel,
   getNextOrderStatus,
   getOrderActionAccess,
+  getOrderSourceBadge,
+  getOrderSourceLabel,
   mergeOrderDraftLines,
   type OrderDraftLine,
 } from "../commerce-orders-helpers";
+import { CommerceOrderDetailDrawer } from "../CommerceOrderDetailDrawer";
+import { EcommerceOrdersView } from "../EcommerceOrdersView";
+
+const TENANT_ID = "0195a1b2-3c4d-7e8f-9a0b-000000000002";
+const OFFICE_ID = "0195a1b2-3c4d-7e8f-9a0b-000000000003";
+const CUSTOMER_ID = "0195a1b2-3c4d-7e8f-9a0b-000000000004";
+const CHANNEL_ID = "0195a1b2-3c4d-7e8f-9a0b-000000000009";
+
+function makeOrder(overrides: Partial<OrderDto> = {}): OrderDto {
+  return {
+    id: "0195a1b2-3c4d-7e8f-9a0b-000000000010",
+    tenantId: TENANT_ID,
+    officeId: OFFICE_ID,
+    number: 1001,
+    customerId: CUSTOMER_ID,
+    customerName: "Nadia Rahman",
+    customerPhone: "+8801712345678",
+    shippingAddress: "House 14, Dhanmondi",
+    note: null,
+    status: "pending",
+    subtotalMinor: 2500,
+    discountMinor: 0,
+    deliveryFeeMinor: 100,
+    totalMinor: 2600,
+    currency: "BDT",
+    createdBy: null,
+    source: "admin",
+    storefrontChannelId: null,
+    createdAt: "2026-03-04T09:30:00.000Z",
+    updatedAt: "2026-03-04T09:30:00.000Z",
+    cancelledAt: null,
+    cancelReason: null,
+    ...overrides,
+  };
+}
+
+function makeOrderDetail(overrides: Partial<OrderDetailDto> = {}): OrderDetailDto {
+  return {
+    ...makeOrder(overrides),
+    items: [],
+    ...overrides,
+  };
+}
+
+function renderWithQueryClient(qc: QueryClient, node: React.ReactElement): string {
+  return renderToStaticMarkup(
+    React.createElement(
+      QueryClientProvider,
+      { client: qc },
+      React.createElement(UiFeedbackProvider, null, node)
+    )
+  );
+}
 
 function makeLine(overrides: Partial<OrderDraftLine> = {}): OrderDraftLine {
   return {
@@ -74,9 +135,99 @@ describe("commerce-orders-helpers", () => {
         to: "2026-03-05T23:59:59.999Z",
       });
     });
+
+    it("resolves source badge and label for admin and web orders", () => {
+      const adminOrder = makeOrder({ source: "admin", storefrontChannelId: null });
+      const webOrder = makeOrder({ source: "web", storefrontChannelId: CHANNEL_ID });
+
+      expect(getOrderSourceBadge(adminOrder)).toBeNull();
+      expect(getOrderSourceLabel(adminOrder)).toBe("Staff");
+
+      expect(getOrderSourceBadge(webOrder)).toEqual({ label: "Web", variant: "info" });
+      expect(getOrderSourceLabel(webOrder)).toBe("Website");
+    });
+
+    it("shows the Web badge on web orders in the list and Website/Staff source in the drawer", () => {
+      const webOrder = makeOrder({
+        id: "0195a1b2-3c4d-7e8f-9a0b-000000000011",
+        number: 1004,
+        source: "web",
+        storefrontChannelId: CHANNEL_ID,
+      });
+      const adminOrder = makeOrder({
+        id: "0195a1b2-3c4d-7e8f-9a0b-000000000012",
+        number: 1003,
+        source: "admin",
+        storefrontChannelId: null,
+      });
+
+      const listQc = new QueryClient({ defaultOptions: { queries: { retryOnMount: false } } });
+      listQc.setQueryData(
+        queryKeys.commerce.orders(TENANT_ID, OFFICE_ID, { page: 1, pageSize: 20 }),
+        {
+          items: [webOrder, adminOrder],
+          meta: { page: 1, pageSize: 20, totalItems: 2, totalPages: 1 },
+        }
+      );
+      const listHtml = renderWithQueryClient(
+        listQc,
+        React.createElement(EcommerceOrdersView, { tenantId: TENANT_ID, officeId: OFFICE_ID })
+      );
+      expect(listHtml).toContain("#1004");
+      expect(listHtml).toContain("#1003");
+      expect(listHtml.match(/qrew-ui-badge--info[^>]*>Web<\/span>/g)).toHaveLength(1);
+
+      const webDrawerQc = new QueryClient({ defaultOptions: { queries: { retryOnMount: false } } });
+      webDrawerQc.setQueryData(
+        queryKeys.commerce.orderDetail(TENANT_ID, OFFICE_ID, webOrder.id),
+        makeOrderDetail(webOrder)
+      );
+      const webDrawerHtml = renderWithQueryClient(
+        webDrawerQc,
+        React.createElement(CommerceOrderDetailDrawer, {
+          open: true,
+          tenantId: TENANT_ID,
+          officeId: OFFICE_ID,
+          orderId: webOrder.id,
+          onClose: () => {},
+        })
+      );
+      expect(webDrawerHtml).toContain("Source");
+      expect(webDrawerHtml).toContain("Website");
+      expect(webDrawerHtml).not.toContain("Staff");
+
+      const adminDrawerQc = new QueryClient({ defaultOptions: { queries: { retryOnMount: false } } });
+      adminDrawerQc.setQueryData(
+        queryKeys.commerce.orderDetail(TENANT_ID, OFFICE_ID, adminOrder.id),
+        makeOrderDetail(adminOrder)
+      );
+      const adminDrawerHtml = renderWithQueryClient(
+        adminDrawerQc,
+        React.createElement(CommerceOrderDetailDrawer, {
+          open: true,
+          tenantId: TENANT_ID,
+          officeId: OFFICE_ID,
+          orderId: adminOrder.id,
+          onClose: () => {},
+        })
+      );
+      expect(adminDrawerHtml).toContain("Source");
+      expect(adminDrawerHtml).toContain("Staff");
+      expect(adminDrawerHtml).not.toContain("Website");
+    });
   });
 
   describe("edge cases", () => {
+    it("treats web orders with null storefrontChannelId as Website with a Web badge", () => {
+      const webNullChannel = makeOrder({ source: "web", storefrontChannelId: null });
+      const adminWithChannel = makeOrder({ source: "admin", storefrontChannelId: CHANNEL_ID });
+
+      expect(getOrderSourceBadge(webNullChannel)).toEqual({ label: "Web", variant: "info" });
+      expect(getOrderSourceLabel(webNullChannel)).toBe("Website");
+
+      expect(getOrderSourceBadge(adminWithChannel)).toBeNull();
+      expect(getOrderSourceLabel(adminWithChannel)).toBe("Staff");
+    });
     it("merges duplicate variants into one line summing quantities", () => {
       const merged = mergeOrderDraftLines([
         makeLine({ variantId: "v-1", quantity: 2 }),
@@ -155,6 +306,15 @@ describe("commerce-orders-helpers", () => {
         messages: [],
         lineErrors: {},
       });
+    });
+
+    it("falls back safely without a badge when runtime order source is unrecognized", () => {
+      const invalidOrder = {
+        source: "pos" as OrderSource,
+        storefrontChannelId: null,
+      };
+      expect(getOrderSourceBadge(invalidOrder)).toBeNull();
+      expect(getOrderSourceLabel(invalidOrder)).toBe("Unknown");
     });
   });
 });
