@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { isApiError, useDeleteTenant } from "@/api";
+import { API_MODE, isApiError, useDeleteTenant } from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
   Alert,
@@ -24,6 +24,7 @@ export function OwnerProfileModal({
   onClose: () => void;
 }) {
   const terms = useTerms();
+  const isHttpMode = API_MODE === "http";
   return (
     <Modal
       open
@@ -43,8 +44,7 @@ export function OwnerProfileModal({
             { label: "Organization", value: tenant.name },
             { label: "Slug", value: <Badge variant="mono">{tenant.slug}</Badge> },
             { label: "Owner Name", value: tenant.ownerName || "—" },
-            { label: "Owner Email", value: tenant.ownerEmail || "—" },
-            { label: "Plan", value: tenant.planKey || "—" },
+            { label: "Plan", value: isHttpMode ? "—" : tenant.planKey || "—" },
             { label: "Lifecycle Status", value: tenant.lifecycleStatus ?? tenant.status },
             { label: terms.Offices, value: String(tenant.officeCount) },
             { label: terms.Members, value: String(tenant.memberCount) },
@@ -68,7 +68,7 @@ export function DeleteTenantModal({
   const [typedConfirm, setTypedConfirm] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
-  const confirmTarget = (tenant.ownerEmail || tenant.slug || tenant.name).trim();
+  const confirmTarget = (tenant.slug || tenant.name).trim();
   const isMatched = typedConfirm.trim().toLowerCase() === confirmTarget.toLowerCase();
 
   const handleDelete = async (e: React.FormEvent) => {

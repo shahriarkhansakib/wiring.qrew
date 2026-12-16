@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { isApiError, useArchiveTenant, useTenants } from "@/api";
+import { API_MODE, isApiError, useArchiveTenant, useTenants } from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
   Alert,
@@ -23,6 +23,7 @@ import { useTerms, formatTermCount } from "@/lib/terms";
 
 export function PlatformArchiveView() {
   const terms = useTerms();
+  const isHttpMode = API_MODE === "http";
   const { showToast } = useUiFeedback();
   const tenantsQuery = useTenants();
   const archiveMutation = useArchiveTenant();
@@ -33,7 +34,10 @@ export function PlatformArchiveView() {
   const [actionError, setActionError] = useState<string | null>(null);
 
   const suspendedTenants = useMemo(
-    () => (tenantsQuery.data ?? []).filter((t) => (t.lifecycleStatus ?? t.status) === "suspended"),
+    () =>
+      (tenantsQuery.data?.items ?? []).filter(
+        (t) => (t.lifecycleStatus ?? t.status) === "suspended"
+      ),
     [tenantsQuery.data]
   );
 
@@ -45,8 +49,7 @@ export function PlatformArchiveView() {
         t.name.toLowerCase().includes(term) ||
         t.id.toLowerCase().includes(term) ||
         t.slug.toLowerCase().includes(term) ||
-        (t.ownerName ?? "").toLowerCase().includes(term) ||
-        (t.ownerEmail ?? "").toLowerCase().includes(term)
+        (t.ownerName ?? "").toLowerCase().includes(term)
     );
   }, [suspendedTenants, term]);
 
@@ -91,7 +94,7 @@ export function PlatformArchiveView() {
               <Input
                 id="archive-search-input"
                 aria-label="Search archived organizations"
-                placeholder="Search archived organizations by name, slug, ID, or owner email..."
+                placeholder="Search archived organizations by name, slug, ID, or owner..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -143,7 +146,7 @@ export function PlatformArchiveView() {
               }
               description={
                 term
-                  ? "Try searching by organization name, slug, ID, or owner email."
+                  ? "Try searching by organization name, slug, ID, or owner."
                   : `Suspended ${terms.tenant} organizations will be listed here. You can reactivate them or permanently delete them.`
               }
               action={
@@ -167,13 +170,14 @@ export function PlatformArchiveView() {
                         <span className={styles.cardName}>{t.name}</span>
                         <Badge variant="mono">{t.slug}</Badge>
                         <Badge variant="danger">Suspended</Badge>
-                        <Badge variant="neutral">Plan: {t.planKey || "Enterprise"}</Badge>
+                        <Badge variant="neutral">
+                          Plan: {isHttpMode ? "—" : t.planKey || "Enterprise"}
+                        </Badge>
                       </div>
                       <div className={styles.cardMetaRow}>
                         <span className={styles.cardMetaOwner}>
                           <QrewIcon name="users" /> Owner:{" "}
-                          <strong>{t.ownerName || "—"}</strong>{" "}
-                          {t.ownerEmail ? `(${t.ownerEmail})` : ""}
+                          <strong>{t.ownerName || "—"}</strong>
                         </span>
                         <span>•</span>
                         <span>

@@ -87,13 +87,10 @@ export function PlatformTenantsView() {
   const [collapsedTenants, setCollapsedTenants] = useState<Set<string>>(() => new Set());
 
   const allTenants = useMemo<PlatformTenantListItemDto[]>(
-    () => tenantsQuery.data ?? [],
+    () => tenantsQuery.data?.items ?? [],
     [tenantsQuery.data]
   );
-  const tenantIds = useMemo(
-    () => (isHttpMode ? [] : allTenants.map((t) => t.id)),
-    [allTenants, isHttpMode]
-  );
+  const tenantIds = useMemo(() => allTenants.map((t) => t.id), [allTenants]);
   const offices = useTenantOffices(tenantIds);
 
   const suspendedCount = allTenants.filter(
@@ -105,7 +102,7 @@ export function PlatformTenantsView() {
 
   const filteredTenants = useMemo(() => {
     return allTenants.filter((t) => {
-      const tenantOffices = isHttpMode ? [] : (offices[t.id]?.data ?? []);
+      const tenantOffices = offices[t.id]?.data?.items ?? [];
       const effectiveStatus = t.lifecycleStatus ?? t.status;
       const matchesSearch =
         !filter ||
@@ -227,7 +224,7 @@ export function PlatformTenantsView() {
 
   const renderOffices = (t: PlatformTenantListItemDto) => {
     const officesState = offices[t.id];
-    const tenantOffices = officesState?.data;
+    const tenantOffices = officesState?.data?.items;
 
     if (!tenantOffices) {
       if (officesState?.error) {
@@ -261,18 +258,20 @@ export function PlatformTenantsView() {
               ? `No ${uiTerms.offices} match "${filter}"`
               : `No ${uiTerms.offices} created yet under this organization.`}
           </span>
-          <Button
-            variant="secondary"
-            size="sm"
-            className="create-office-tenant-btn"
-            leftIcon={<QrewIcon name="plus" />}
-            onClick={(e) => {
-              e.stopPropagation();
-              setCreatingOfficeTenant(t);
-            }}
-          >
-            Add {uiTerms.Office}
-          </Button>
+          {!isHttpMode && canManageTenants ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              className="create-office-tenant-btn"
+              leftIcon={<QrewIcon name="plus" />}
+              onClick={(e) => {
+                e.stopPropagation();
+                setCreatingOfficeTenant(t);
+              }}
+            >
+              Add {uiTerms.Office}
+            </Button>
+          ) : null}
         </div>
       );
     }
@@ -281,7 +280,7 @@ export function PlatformTenantsView() {
       const configHref = routes.officeConfig(
         t.slug as TenantSlug,
         off.slug as OfficeSlug,
-        "overview"
+        isHttpMode ? "fields" : "overview"
       );
       return (
         <div className="tree-office-item" key={off.id}>
@@ -358,17 +357,16 @@ export function PlatformTenantsView() {
   };
 
   const renderTenant = (t: PlatformTenantListItemDto) => {
-    const isTenantExpanded = !isHttpMode && (filter ? true : !collapsedTenants.has(t.id));
+    const isTenantExpanded = filter ? true : !collapsedTenants.has(t.id);
     const effectiveStatus = t.lifecycleStatus ?? t.status;
 
     return (
       <div className="tree-tenant-card" key={t.id} data-tenant-id={t.id}>
         <div
           className={`tree-tenant-row${isTenantExpanded ? " expanded" : ""}`}
-          aria-expanded={isHttpMode ? undefined : isTenantExpanded}
+          aria-expanded={isTenantExpanded}
           aria-label={`${uiTerms.Tenant} Organization ${t.name}`}
           onClick={(e) => {
-            if (isHttpMode) return;
             if (
               (e.target as HTMLElement).closest(
                 "button, a, input, select, .tree-col-actions, .tree-owner-link, .tree-tenant-link"
@@ -380,26 +378,24 @@ export function PlatformTenantsView() {
           }}
         >
           <div className="tree-col-identity">
-            {!isHttpMode ? (
-              <Button
-                variant="ghost"
-                className="tree-folder-toggle-btn"
-                title={isTenantExpanded ? `Click to collapse ${uiTerms.offices}` : `Click to expand ${uiTerms.offices}`}
-                aria-label={isTenantExpanded ? `Collapse ${uiTerms.offices}` : `Expand ${uiTerms.offices}`}
-                aria-expanded={isTenantExpanded}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  toggleTenant(t.id);
-                }}
-              >
-                <span className="tree-chevron" aria-hidden="true">
-                  <QrewIcon name="chevronRight" />
-                </span>
-                <span className="tree-folder-icon" aria-hidden="true">
-                  <QrewIcon name={isTenantExpanded ? "folderOpen" : "folderClosed"} />
-                </span>
-              </Button>
-            ) : null}
+            <Button
+              variant="ghost"
+              className="tree-folder-toggle-btn"
+              title={isTenantExpanded ? `Click to collapse ${uiTerms.offices}` : `Click to expand ${uiTerms.offices}`}
+              aria-label={isTenantExpanded ? `Collapse ${uiTerms.offices}` : `Expand ${uiTerms.offices}`}
+              aria-expanded={isTenantExpanded}
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleTenant(t.id);
+              }}
+            >
+              <span className="tree-chevron" aria-hidden="true">
+                <QrewIcon name="chevronRight" />
+              </span>
+              <span className="tree-folder-icon" aria-hidden="true">
+                <QrewIcon name={isTenantExpanded ? "folderOpen" : "folderClosed"} />
+              </span>
+            </Button>
             <div className="tree-title-group">
               <span className="tree-entity-name tree-tenant-text" title={t.name}>
                 {t.name}
@@ -410,25 +406,23 @@ export function PlatformTenantsView() {
             </div>
           </div>
 
-          {!isHttpMode ? (
-            <div className="tree-col-detail">
-              <span className="tree-meta-icon">
-                <QrewIcon name="users" />
-              </span>
-              <span className="tree-meta-label">Owner:</span>
-              <Button
-                variant="ghost"
-                className="tree-owner-link"
-                title={`View profile details of ${t.ownerName || "the owner"}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setProfileTenant(t);
-                }}
-              >
-                {t.ownerName || "Not assigned"}
-              </Button>
-            </div>
-          ) : null}
+          <div className="tree-col-detail">
+            <span className="tree-meta-icon">
+              <QrewIcon name="users" />
+            </span>
+            <span className="tree-meta-label">Owner:</span>
+            <Button
+              variant="ghost"
+              className="tree-owner-link"
+              title={`View profile details of ${t.ownerName || "the owner"}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setProfileTenant(t);
+              }}
+            >
+              {t.ownerName || "Not assigned"}
+            </Button>
+          </div>
 
           <div className="tree-col-stats">
             <span className="tree-meta-pill" title={`Total ${uiTerms.Offices}`}>
@@ -556,16 +550,8 @@ export function PlatformTenantsView() {
               id="tenant-tree-search"
               containerClassName="tenant-toolbar-search"
               leftIcon={<QrewIcon name="search" />}
-              placeholder={
-                isHttpMode
-                  ? `Search ${uiTerms.tenants}, slugs, or IDs...`
-                  : `Search ${uiTerms.offices}, IDs, or locations...`
-              }
-              aria-label={
-                isHttpMode
-                  ? `Search ${uiTerms.tenants}, slugs, or IDs`
-                  : `Search ${uiTerms.tenants}, ${uiTerms.offices}, IDs or locations`
-              }
+              placeholder={`Search ${uiTerms.tenants}, ${uiTerms.offices}, IDs, or locations...`}
+              aria-label={`Search ${uiTerms.tenants}, ${uiTerms.offices}, IDs or locations`}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />

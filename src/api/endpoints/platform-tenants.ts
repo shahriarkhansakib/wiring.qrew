@@ -1,38 +1,42 @@
-import { z } from "zod";
 import {
   DeletePlatformTenantResponseSchema,
+  PaginatedPlatformTenantOfficesResponseSchema,
+  PaginatedPlatformTenantsResponseSchema,
   PlatformTenantListItemDtoSchema,
-  PlatformTenantListResponseSchema,
   PlatformTenantOfficeDtoSchema,
-  PlatformTenantOfficeListResponseSchema,
-  PlatformTenantSummaryDtoSchema,
   TenantDtoSchema,
   type ArchivePlatformTenantRequest,
   type CreatePlatformTenantOfficeRequest,
   type CreatePlatformTenantRequest,
   type DeletePlatformTenantResponse,
+  type PaginatedPlatformTenantOfficesResponse,
+  type PaginatedPlatformTenantsResponse,
+  type PaginationQuery,
   type PlatformTenantListItemDto,
-  type PlatformTenantListResponse,
   type PlatformTenantOfficeDto,
-  type PlatformTenantOfficeListResponse,
   type TenantDto,
   type UpdatePlatformTenantRequest,
   type UpdatePlatformTenantStatusRequest,
 } from "@/contracts";
 import { apiFetch } from "../client";
-import { API_MODE, type ApiMode } from "../config";
 
-const PlatformTenantSummaryListSchema = z.array(PlatformTenantSummaryDtoSchema);
+const DEFAULT_PAGE_SIZE = 100;
 
 /** Platform → tenants. Read: `platform:tenants:read`, write: `platform:tenants:manage`. */
 export const platformTenantsApi = {
-  /** GET /api/v1/platform/tenants — Qrew summary list in `http` mode; proposed list-item fields in mock/hybrid. */
-  list(signal?: AbortSignal, mode: ApiMode = API_MODE): Promise<PlatformTenantListResponse> {
-    const schema = mode === "http" ? PlatformTenantSummaryListSchema : PlatformTenantListResponseSchema;
-    return apiFetch("/platform/tenants", { schema, signal });
+  /** GET /api/v1/platform/tenants?page&pageSize (Qrew) */
+  list(
+    query: Partial<PaginationQuery> = {},
+    signal?: AbortSignal
+  ): Promise<PaginatedPlatformTenantsResponse> {
+    return apiFetch("/platform/tenants", {
+      query: { page: 1, pageSize: DEFAULT_PAGE_SIZE, ...query },
+      schema: PaginatedPlatformTenantsResponseSchema,
+      signal,
+    });
   },
 
-  /** POST /api/v1/platform/tenants -> 201 */
+  /** POST /api/v1/platform/tenants -> 201 (proposed) */
   create(body: CreatePlatformTenantRequest): Promise<PlatformTenantListItemDto> {
     return apiFetch("/platform/tenants", {
       method: "POST",
@@ -41,7 +45,7 @@ export const platformTenantsApi = {
     });
   },
 
-  /** PATCH /api/v1/platform/tenants/{tenantId} */
+  /** PATCH /api/v1/platform/tenants/{tenantId} (proposed) */
   update(tenantId: string, body: UpdatePlatformTenantRequest): Promise<PlatformTenantListItemDto> {
     return apiFetch(`/platform/tenants/${encodeURIComponent(tenantId)}`, {
       method: "PATCH",
@@ -59,7 +63,7 @@ export const platformTenantsApi = {
     });
   },
 
-  /** POST /api/v1/platform/tenants/{tenantId}/archive */
+  /** POST /api/v1/platform/tenants/{tenantId}/archive (proposed) */
   archive(tenantId: string, body: ArchivePlatformTenantRequest): Promise<PlatformTenantListItemDto> {
     return apiFetch(`/platform/tenants/${encodeURIComponent(tenantId)}/archive`, {
       method: "POST",
@@ -68,7 +72,7 @@ export const platformTenantsApi = {
     });
   },
 
-  /** DELETE /api/v1/platform/tenants/{tenantId} */
+  /** DELETE /api/v1/platform/tenants/{tenantId} (proposed) */
   delete(tenantId: string): Promise<DeletePlatformTenantResponse> {
     return apiFetch(`/platform/tenants/${encodeURIComponent(tenantId)}`, {
       method: "DELETE",
@@ -76,15 +80,20 @@ export const platformTenantsApi = {
     });
   },
 
-  /** GET /api/v1/platform/tenants/{tenantId}/offices (proposed). */
-  listOffices(tenantId: string, signal?: AbortSignal): Promise<PlatformTenantOfficeListResponse> {
+  /** GET /api/v1/platform/tenants/{tenantId}/offices?page&pageSize (Qrew) */
+  listOffices(
+    tenantId: string,
+    query: Partial<PaginationQuery> = {},
+    signal?: AbortSignal
+  ): Promise<PaginatedPlatformTenantOfficesResponse> {
     return apiFetch(`/platform/tenants/${encodeURIComponent(tenantId)}/offices`, {
-      schema: PlatformTenantOfficeListResponseSchema,
+      query: { page: 1, pageSize: DEFAULT_PAGE_SIZE, ...query },
+      schema: PaginatedPlatformTenantOfficesResponseSchema,
       signal,
     });
   },
 
-  /** POST /api/v1/platform/tenants/{tenantId}/offices -> 201 */
+  /** POST /api/v1/platform/tenants/{tenantId}/offices -> 201 (proposed) */
   createOffice(
     tenantId: string,
     body: CreatePlatformTenantOfficeRequest

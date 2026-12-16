@@ -9,7 +9,7 @@ import {
   OfficeConfiguredFieldKeySchema,
   OfficeConfiguredFieldTypeSchema,
 } from "./office-common";
-import { OfficeLifecycleStatusSchema } from "./platform-tenants";
+import { OfficeLifecycleStatusSchema } from "../qrew1/platform";
 
 export const OfficeOperatingModeSchema = z.enum(["ecommerce", "standard"]);
 

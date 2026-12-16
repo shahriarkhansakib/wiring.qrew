@@ -3,12 +3,13 @@ import {
   ArchivePlatformTenantRequestSchema,
   CreatePlatformTenantOfficeRequestSchema,
   CreatePlatformTenantRequestSchema,
+  PaginationQuerySchema,
   PlatformTenantParamsSchema,
   UpdatePlatformTenantRequestSchema,
   UpdatePlatformTenantStatusRequestSchema,
   type DeletePlatformTenantResponse,
-  type PlatformTenantListResponse,
-  type PlatformTenantOfficeListResponse,
+  type PaginatedPlatformTenantOfficesResponse,
+  type PaginatedPlatformTenantsResponse,
   type TenantDto,
   type TenantLifecycleStatus,
 } from "@/contracts";
@@ -16,7 +17,7 @@ import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
 import { toIsoTimestamp, toPlatformTenantListItem, toPlatformTenantOffice } from "../mappers";
-import { parseJsonBody } from "../office-state";
+import { paginate, parseJsonBody, searchParams } from "../office-state";
 
 function toStoreTenantStatus(status: TenantLifecycleStatus): string {
   return status.charAt(0).toUpperCase() + status.slice(1);
@@ -27,12 +28,15 @@ function toStoreTenantStatus(status: TenantLifecycleStatus): string {
  * 403 only comes from `?mock_error=403` until real access control exists (#3).
  */
 export const platformTenantHandlers = [
-  // GET /api/v1/platform/tenants — every tenant, any status, in store order. No pagination
-  // (qrew1 returns a bare array; pagination is proposed upstream).
-  http.get("*/api/v1/platform/tenants", () => {
-    const body: PlatformTenantListResponse = currentMockControls().empty
+  // GET /api/v1/platform/tenants?page&pageSize — paginated in store order.
+  http.get("*/api/v1/platform/tenants", ({ request }) => {
+    const query = PaginationQuerySchema.safeParse(searchParams(request));
+    if (!query.success) return validationErrorResponse(query.error, "Invalid pagination");
+
+    const items = currentMockControls().empty
       ? []
       : getMockDb().getTenants().map(toPlatformTenantListItem);
+    const body: PaginatedPlatformTenantsResponse = paginate(items, query.data);
     return HttpResponse.json(body);
   }),
 
@@ -206,11 +210,14 @@ export const platformTenantHandlers = [
     return HttpResponse.json(res);
   }),
 
-  // GET /api/v1/platform/tenants/{tenantId}/offices — proposed. 422 for a malformed id,
-  // 404 TENANT_NOT_FOUND for an id no tenant has.
-  http.get("*/api/v1/platform/tenants/:tenantId/offices", ({ params }) => {
+  // GET /api/v1/platform/tenants/{tenantId}/offices?page&pageSize — 422 for a malformed id or
+  // invalid pagination, 404 TENANT_NOT_FOUND for an id no tenant has.
+  http.get("*/api/v1/platform/tenants/:tenantId/offices", ({ params, request }) => {
     const parsed = PlatformTenantParamsSchema.safeParse({ tenantId: params.tenantId });
     if (!parsed.success) return validationErrorResponse(parsed.error, "Invalid tenant id");
+
+    const query = PaginationQuerySchema.safeParse(searchParams(request));
+    if (!query.success) return validationErrorResponse(query.error, "Invalid pagination");
 
     const db = getMockDb();
     const tenantId = parsed.data.tenantId.toLowerCase();
@@ -218,9 +225,10 @@ export const platformTenantHandlers = [
       return errorResponse(404, "TENANT_NOT_FOUND", "Tenant not found");
     }
 
-    const body: PlatformTenantOfficeListResponse = currentMockControls().empty
+    const items = currentMockControls().empty
       ? []
       : db.getOfficesByTenant(tenantId).map(toPlatformTenantOffice);
+    const body: PaginatedPlatformTenantOfficesResponse = paginate(items, query.data);
     return HttpResponse.json(body);
   }),
 

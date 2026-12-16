@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { TenantDtoSchema } from "../qrew1/tenancy";
 import { CurrencyCodeSchema, MinorAmountSchema } from "./currency";
-import { TenantLifecycleStatusSchema } from "./platform-tenants";
+import { TenantLifecycleStatusSchema } from "../qrew1/platform";
 
 export const TENANT_SETTINGS_ERROR_CODES = {
   validationError: "VALIDATION_ERROR",

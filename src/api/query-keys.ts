@@ -129,8 +129,9 @@ export const queryKeys = {
     all: ["platform"] as const,
     tenants: {
       all: ["platform", "tenants"] as const,
-      list: () => ["platform", "tenants", "list"] as const,
-      offices: (tenantId: string) => ["platform", "tenants", tenantId, "offices"] as const,
+      list: (query: Partial<PaginationQuery> = {}) => ["platform", "tenants", "list", query] as const,
+      offices: (tenantId: string, query: Partial<PaginationQuery> = {}) =>
+        ["platform", "tenants", tenantId, "offices", query] as const,
     },
     subscriptionPlans: {
       all: ["platform", "subscription-plans"] as const,

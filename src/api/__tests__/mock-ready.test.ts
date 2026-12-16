@@ -1,7 +1,7 @@
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PlatformTenantListResponseSchema } from "@/contracts";
+import { PaginatedPlatformTenantsResponseSchema } from "@/contracts";
 
 const { startMockWorker } = vi.hoisted(() => ({ startMockWorker: vi.fn() }));
 
@@ -142,7 +142,7 @@ describe("ensureMockReady", () => {
       const { apiFetch } = await loadModules();
 
       await expect(
-        apiFetch("/platform/tenants", { schema: PlatformTenantListResponseSchema })
+        apiFetch("/platform/tenants", { schema: PaginatedPlatformTenantsResponseSchema })
       ).rejects.toMatchObject({
         name: "ApiError",
         status: 0,

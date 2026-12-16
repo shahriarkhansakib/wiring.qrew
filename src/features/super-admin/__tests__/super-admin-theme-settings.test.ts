@@ -21,7 +21,6 @@ const SAMPLE_TENANT: PlatformTenantListItemDto = {
   officeCount: 2,
   createdAt: "2026-01-01T00:00:00.000Z",
   ownerName: "Rafiqul Islam",
-  ownerEmail: "rafiq@sst.test",
   planKey: "Enterprise",
   lifecycleStatus: "active",
 };
@@ -62,7 +61,15 @@ function renderWithQueryData(
 ): string {
   const client = createQueryClient();
   if (tenants !== undefined) {
-    client.setQueryData(queryKeys.platform.tenants.list(), tenants);
+    client.setQueryData(queryKeys.platform.tenants.list(), {
+      items: tenants,
+      meta: {
+        page: 1,
+        pageSize: 100,
+        totalItems: tenants.length,
+        totalPages: Math.ceil(tenants.length / 100),
+      },
+    });
   }
   if (pkg !== undefined) {
     client.setQueryData(queryKeys.superAdmin.themePackages.detail(pkg.tenantId), pkg);
