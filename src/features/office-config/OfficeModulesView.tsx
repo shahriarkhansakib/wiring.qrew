@@ -105,6 +105,7 @@ export function OfficeModulesView({ tenantId, officeId }: OfficeModulesViewProps
       title: `Turn off ${entry.name}?`,
       message: `${entry.disableImpact}${lastWarning}`,
       confirmText: `Turn off ${entry.name}`,
+      doNotAskAgainKey: `office-module-disable-${entry.moduleKey}`,
       onConfirm: () => {
         void runDisable(entry);
       },
