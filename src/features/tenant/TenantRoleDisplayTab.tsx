@@ -11,6 +11,7 @@ import {
   type RoleScope,
 } from "./role-studio-utils";
 import styles from "./TenantRolesView.module.css";
+import { useTerms } from "@/lib/terms";
 
 interface TenantRoleDisplayTabProps {
   readonly isCreating: boolean;
@@ -41,6 +42,7 @@ export function TenantRoleDisplayTab({
   onKeyTouched,
   onActiveTabChange,
 }: TenantRoleDisplayTabProps) {
+  const terms = useTerms();
   return (
     <Stack direction="vertical" gap="4">
       <Input
@@ -93,8 +95,8 @@ export function TenantRoleDisplayTab({
           value={effectiveDraft.scopeType}
           disabled={!isCreating}
           options={[
-            { value: "tenant", label: "Tenant-wide" },
-            { value: "office", label: "Office-scoped" },
+            { value: "tenant", label: `${terms.Tenant}-wide` },
+            { value: "office", label: `${terms.Office}-scoped` },
           ]}
           onChange={(e) => {
             const scopeType = e.target.value as RoleScope;
@@ -113,7 +115,7 @@ export function TenantRoleDisplayTab({
         {effectiveDraft.scopeType === "office" && offices.length > 0 ? (
           <Select
             id="custom-role-office"
-            label="Office"
+            label={terms.Office}
             value={effectiveDraft.officeId || offices[0]?.id || ""}
             disabled={!isCreating}
             error={fieldErrors.officeId}

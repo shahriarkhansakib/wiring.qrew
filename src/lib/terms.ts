@@ -128,6 +128,11 @@ export function getTerm(key: TermKey, options: GetTermOptions = {}): string {
   return options.capitalize ? capitalizeTerm(value) : value;
 }
 
+/** Prefixes `word` with the right indefinite article (`"an office"`, `"a branch"`). */
+export function withArticle(word: string): string {
+  return `${/^[aeiou]/i.test(word.trim()) ? "an" : "a"} ${word}`;
+}
+
 /** Formats `<count> <singular|plural term>` (e.g. `"1 Office"`, `"2 Offices"`). */
 export function formatTermCount(
   count: number,

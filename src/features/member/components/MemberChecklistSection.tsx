@@ -22,6 +22,7 @@ import {
   getPriorityBadgeVariant,
 } from "../lib/member-helpers";
 import styles from "../Member.module.css";
+import { useTerms } from "@/lib/terms";
 
 interface MemberChecklistSectionProps {
   tasks: MemberTaskDto[];
@@ -51,6 +52,7 @@ export function MemberChecklistSection({
   onRetry,
   onDismissMutationError,
 }: MemberChecklistSectionProps) {
+  const terms = useTerms();
   const { total, completed } = computeChecklistStats(tasks);
   const parsedQueryError = extractMemberActionError(queryError);
   const parsedMutationError = extractMemberActionError(mutationError);
@@ -71,7 +73,7 @@ export function MemberChecklistSection({
           id="btn-add-member-task"
           onClick={onAddDuty}
           disabled={!hasDepartment || isLoading || Boolean(parsedQueryError)}
-          title={hasDepartment ? undefined : "This office has no department to hold the task."}
+          title={hasDepartment ? undefined : `This ${terms.office} has no department to hold the task.`}
           leftIcon={<QrewIcon name="plus" size={14} />}
         >
           Add Task
@@ -127,7 +129,7 @@ export function MemberChecklistSection({
               <Alert
                 variant="warning"
                 title="You don't have access to this checklist"
-                description="Viewing member duties requires the office.workspace.task.read permission."
+                description={`Viewing ${terms.member} duties requires the office.workspace.task.read permission.`}
               />
             ) : (
               <Alert

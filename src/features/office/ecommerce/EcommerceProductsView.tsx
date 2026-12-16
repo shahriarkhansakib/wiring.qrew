@@ -35,6 +35,7 @@ import { firstImageUrl } from "./commerce-product-images-helpers";
 import { CommerceProductThumb } from "./CommerceProductThumb";
 import { CreateCommerceProductModal } from "./modals/CreateCommerceProductModal";
 import { EditCommerceProductModal } from "./modals/EditCommerceProductModal";
+import { useTerms } from "@/lib/terms";
 
 const PAGE_SIZE = 20;
 
@@ -49,6 +50,7 @@ export function EcommerceProductsView({
   readonly tenantSlug: string;
   readonly officeSlug: string;
 }) {
+  const terms = useTerms();
   const { showToast } = useUiFeedback();
   const officeScope = useMemo(
     () => ({ type: "office" as const, tenantId, officeId }),
@@ -229,8 +231,8 @@ export function EcommerceProductsView({
       {settingsQuery.isError ? (
         <Alert
           variant="warning"
-          title="Office currency unavailable"
-          description="Could not load office currency settings. Prices are shown without a currency symbol."
+          title={`${terms.Office} currency unavailable`}
+          description={`Could not load ${terms.office} currency settings. Prices are shown without a currency symbol.`}
           action={
             <Button size="sm" variant="secondary" onClick={() => void settingsQuery.refetch()}>
               Retry

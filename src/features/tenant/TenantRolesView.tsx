@@ -17,8 +17,10 @@ import { TenantRoleEditorPanel } from "./TenantRoleEditorPanel";
 import { TenantRoleListRail } from "./TenantRoleListRail";
 import styles from "./TenantRolesView.module.css";
 import { useTenantRolesStudio } from "./useTenantRolesStudio";
+import { useTerms } from "@/lib/terms";
 
 export function TenantRolesView({ tenantId }: { readonly tenantId: string }) {
+  const terms = useTerms();
   const studio = useTenantRolesStudio(tenantId);
 
   if (studio.rolesQuery.isLoading || studio.catalogQuery.isLoading) {
@@ -74,7 +76,7 @@ export function TenantRolesView({ tenantId }: { readonly tenantId: string }) {
     <Stack direction="vertical" gap="6">
       <PageHeader
         title="Roles & Permissions"
-        description="Configure tenant-wide and office-scoped roles using the canonical permission catalog."
+        description={`Configure ${terms.tenant}-wide and ${terms.office}-scoped roles using the canonical permission catalog.`}
         actions={
           <Button
             type="button"
@@ -93,7 +95,7 @@ export function TenantRolesView({ tenantId }: { readonly tenantId: string }) {
         id="roles"
         variant="surface"
         title="Roles"
-        description="Each role is a named set of permissions from the canonical permission catalog. Custom roles can be assigned to tenant members."
+        description={`Each role is a named set of permissions from the canonical permission catalog. Custom roles can be assigned to ${terms.tenant} ${terms.members}.`}
         actions={
           <Badge variant="neutral">
             {studio.roles.filter((r) => !r.isSystem).length} custom ·{" "}
@@ -104,7 +106,7 @@ export function TenantRolesView({ tenantId }: { readonly tenantId: string }) {
         {studio.roles.length === 0 && !studio.isCreating ? (
           <EmptyState
             title="No roles configured"
-            description="Create your first custom role to configure tenant and office permissions."
+            description={`Create your first custom role to configure ${terms.tenant} and ${terms.office} permissions.`}
             action={
               studio.canCreate ? (
                 <Button type="button" variant="primary" onClick={studio.startCreate}>

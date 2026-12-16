@@ -25,6 +25,7 @@ import { OfficeConfigPagesDirectory } from "./OfficeConfigPagesDirectory";
 import styles from "./OfficeConfigShared.module.css";
 import { OfficeConfigAlerts, OfficeConfigQueryBoundary } from "./OfficeConfigStateGuard";
 import { useOfficeConfigOverview } from "./useOfficeConfigOverview";
+import { useTerms, withArticle } from "@/lib/terms";
 
 interface OfficeConfigOverviewViewProps {
   tenantId: string;
@@ -54,18 +55,19 @@ export function OfficeConfigOverviewView({
   tenantSlug,
   officeSlug,
 }: OfficeConfigOverviewViewProps) {
+  const terms = useTerms();
   const vm = useOfficeConfigOverview(officeId);
 
   const guardNode = OfficeConfigQueryBoundary({
-    title: "Office Configuration Overview",
+    title: `${terms.Office} Configuration Overview`,
     description: "Edit workspace mode, currency, and facility metadata.",
     isLoading: vm.workspaceQuery.isLoading,
     isError: vm.workspaceQuery.isError,
     error: vm.workspaceQuery.error,
     hasData: Boolean(vm.serverData && vm.draftWsConfig && vm.draftFacility),
     variant: "overview",
-    notFoundTitle: "Office Not Found",
-    notFoundDescription: "Select an office from the sidebar switcher to configure its workspace.",
+    notFoundTitle: `${terms.Office} Not Found`,
+    notFoundDescription: `Select ${withArticle(terms.office)} from the sidebar switcher to configure its workspace.`,
     onRetry: () => void vm.workspaceQuery.refetch(),
   });
   if (guardNode || !vm.serverData || !vm.draftWsConfig || !vm.draftFacility) return guardNode;
@@ -77,11 +79,11 @@ export function OfficeConfigOverviewView({
   return (
     <Stack direction="vertical" gap="5">
       <PageHeader
-        title="Office Configuration Overview"
+        title={`${terms.Office} Configuration Overview`}
         description={
           <>
             Edit workspace mode, currency, and facility metadata, save a draft, or{" "}
-            <strong>Publish Changes</strong> so Office screens reflect them.
+            <strong>Publish Changes</strong> so {terms.Office} screens reflect them.
           </>
         }
         badge={
@@ -142,7 +144,7 @@ export function OfficeConfigOverviewView({
               )}
               className="qrew-ui-btn qrew-ui-btn--secondary qrew-ui-btn--md"
             >
-              Open Office Section <QrewIcon name="arrowRight" />
+              Open {terms.Office} Section <QrewIcon name="arrowRight" />
             </Link>
           </Stack>
         }
@@ -165,12 +167,12 @@ export function OfficeConfigOverviewView({
           variant="surface"
           headingLevel="h2"
           title="Workspace Mode & Currency"
-          description="Published changes update the Office sidebar and currency formatting."
+          description={`Published changes update the ${terms.Office} sidebar and currency formatting.`}
         >
           <Stack direction="vertical" gap="4">
             <Select
               id="oc-office-mode"
-              label="Office Operating Mode"
+              label={`${terms.Office} Operating Mode`}
               value={draftWsConfig.mode}
               options={MODE_OPTIONS}
               error={vm.fieldErrors.mode}
@@ -183,8 +185,8 @@ export function OfficeConfigOverviewView({
             />
             <Select
               id="oc-currency-code"
-              label="Office Currency (ISO 4217)"
-              hint="Locked once money records exist for this office."
+              label={`${terms.Office} Currency (ISO 4217)`}
+              hint={`Locked once money records exist for this ${terms.office}.`}
               value={draftWsConfig.currencyCode}
               options={CURRENCY_OPTIONS}
               error={vm.fieldErrors.currencyCode}
@@ -202,7 +204,7 @@ export function OfficeConfigOverviewView({
           variant="surface"
           headingLevel="h2"
           title="Facility Specifications"
-          description="Metadata persisted in office configuration."
+          description={`Metadata persisted in ${terms.office} configuration.`}
         >
           <Grid columns={{ base: 1, sm: 2 }} gap="3">
             <Input

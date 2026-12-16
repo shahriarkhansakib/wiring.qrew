@@ -222,7 +222,7 @@ export function AccountHubView({ view = "hub" }: { view?: string }) {
                     <span className={styles.panelIcon} aria-hidden="true">
                       <QrewIcon name="plus" size={16} />
                     </span>
-                    <CardTitle>Create tenant</CardTitle>
+                    <CardTitle>Create {t.tenant}</CardTitle>
                   </div>
                 </CardHeader>
                 <CardContent>

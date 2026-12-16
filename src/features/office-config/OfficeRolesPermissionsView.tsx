@@ -63,11 +63,11 @@ export function OfficeRolesPermissionsView({
         />
         <Alert
           variant="danger"
-          title={isForbidden ? "Access denied" : "Unable to load office roles"}
+          title={isForbidden ? "Access denied" : `Unable to load ${t.office} roles`}
           description={
             isApiError(queryError)
               ? queryError.message
-              : "An unexpected error occurred while loading office roles."
+              : `An unexpected error occurred while loading ${t.office} roles.`
           }
           action={
             isForbidden ? undefined : (
@@ -91,7 +91,7 @@ export function OfficeRolesPermissionsView({
 
   function openCreateModal() {
     openModal({
-      title: "Create Office Role",
+      title: `Create ${t.Office} Role`,
       content: (
         <CreateOfficeRoleModalContent
           tenantId={resolvedTenantId}
@@ -122,14 +122,14 @@ export function OfficeRolesPermissionsView({
   return (
     <Stack direction="vertical" gap="6">
       <PageHeader
-        title="Office Roles & Permissions"
+        title={`${t.Office} Roles & Permissions`}
         description={`Configure role-based access control and staff assignments for ${studio.officeName}.`}
       />
 
       <Section
         variant="surface"
         title="Roles Studio"
-        description="Built-in system roles are read-only while custom roles can be tailored and assigned to office staff."
+        description={`Built-in system roles are read-only while custom roles can be tailored and assigned to ${t.office} staff.`}
         actions={
           <Badge variant="neutral">
             {studio.roles.filter((r) => !r.isSystem).length} custom ·{" "}
@@ -213,7 +213,7 @@ export function OfficeRolesPermissionsView({
                   <Alert
                     variant="info"
                     title="Read-only system role"
-                    description="System roles are managed by Qrew and cannot be edited or deleted. Create a custom office role to define your own permission set."
+                    description={`System roles are managed by Qrew and cannot be edited or deleted. Create a custom ${t.office} role to define your own permission set.`}
                   />
                 ) : null}
 
@@ -232,7 +232,7 @@ export function OfficeRolesPermissionsView({
                     },
                     {
                       id: "members",
-                      label: "Manage Members",
+                      label: `Manage ${t.Members}`,
                       badge: studio.roleAssignments.length,
                     },
                   ]}

@@ -18,6 +18,7 @@ import type {
 } from "@/contracts";
 import { QREW_ALL_BUILTIN_PRESETS } from "@/lib/theme-config";
 import styles from "./SuperAdminThemeSettingsView.module.css";
+import { useTerms } from "@/lib/terms";
 
 const MODE_OPTIONS: Array<{ value: ThemeColorMode; label: string }> = [
   { value: "auto", label: "System (Auto)" },
@@ -58,6 +59,7 @@ export function ThemePackageControls({
   onSave: (body: UpdateTenantThemePackageRequest) => Promise<void>;
   onReset: () => Promise<void>;
 }) {
+  const terms = useTerms();
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   const tenantOptions = useMemo(
@@ -99,11 +101,11 @@ export function ThemePackageControls({
       <Card>
         <Stack gap="4">
           <div className={styles.cardHeaderRow}>
-            <strong>Target Tenant &amp; Defaults</strong>
+            <strong>Target {terms.Tenant} &amp; Defaults</strong>
             <Badge variant="mono">{activeTenant.slug}</Badge>
           </div>
           <Select
-            label="Customer Tenant"
+            label={`Customer ${terms.Tenant}`}
             value={activeTenant.id}
             onChange={(e) => onSelectTenant(e.target.value)}
             options={tenantOptions}
@@ -150,7 +152,7 @@ export function ThemePackageControls({
           </div>
           <DescriptionList
           items={[
-            { label: "Tenant", value: activeTenant.name },
+            { label: terms.Tenant, value: activeTenant.name },
             { label: "Plan Tier", value: activeTenant.planKey || "Enterprise" },
             { label: "Bundled Presets", value: `${bundledPresets.length} preset(s)` },
             { label: "Default Preset", value: resolvedDefaultName },

@@ -7,6 +7,7 @@ import { Alert, Button, Input, Select, Stack } from "@/components/ui";
 import type { RoleDto } from "@/contracts";
 import { mapOfficeRoleApiError, slugifyOfficeRoleKey } from "./office-roles-helpers";
 import styles from "./OfficeRolesPermissionsView.module.css";
+import { useTerms } from "@/lib/terms";
 
 interface CreateOfficeRoleModalContentProps {
   readonly tenantId: string;
@@ -23,6 +24,7 @@ export function CreateOfficeRoleModalContent({
   onCreated,
   onCancel,
 }: CreateOfficeRoleModalContentProps) {
+  const terms = useTerms();
   const { showToast, closeModal } = useUiFeedback();
   const createRole = useCreateOfficeRole(tenantId, officeId);
 
@@ -52,7 +54,7 @@ export function CreateOfficeRoleModalContent({
       closeModal();
       onCreated(created.id);
     } catch (error) {
-      const mapped = mapOfficeRoleApiError(error, "Unable to create office role.");
+      const mapped = mapOfficeRoleApiError(error, `Unable to create ${terms.office} role.`);
       setFormError(mapped.formError ?? mapped.fieldErrors.permissions ?? null);
       setFieldErrors(mapped.fieldErrors);
     }

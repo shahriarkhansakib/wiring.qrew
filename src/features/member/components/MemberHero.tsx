@@ -19,6 +19,7 @@ import { routes } from "@/lib/routes";
 import { SEED_IDS } from "@/lib/seed-ids";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import styles from "../Member.module.css";
+import { useTerms } from "@/lib/terms";
 
 /** Client-side demo switcher bar entries; kept out of production Member workspace contracts (#3). */
 const DEMO_MEMBER_SWITCHERS = [
@@ -31,6 +32,7 @@ const DEMO_MEMBER_SWITCHERS = [
 
 /** Hero identity card and demo switcher / navigation toolbar for a Member workspace. */
 export function MemberHero({ workspace }: { workspace: MemberWorkspaceDto }) {
+  const terms = useTerms();
   const router = useRouter();
   const { member, tenant, office, assignment } = workspace;
 
@@ -102,11 +104,11 @@ export function MemberHero({ workspace }: { workspace: MemberWorkspaceDto }) {
 
       <Toolbar
         variant="surface"
-        ariaLabel="Member navigation and demo member switcher"
+        ariaLabel={`${terms.Member} navigation and demo ${terms.member} switcher`}
         start={
           DEMO_PERSONAS_ENABLED && API_MODE === "mock" ? (
             <>
-              <span className={styles.switchLabel}>Switch Member:</span>
+              <span className={styles.switchLabel}>Switch {terms.Member}:</span>
               {DEMO_MEMBER_SWITCHERS.map((candidate) => (
                 <Button
                   key={candidate.id}

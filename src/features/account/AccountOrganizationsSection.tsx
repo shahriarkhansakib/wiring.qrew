@@ -22,6 +22,7 @@ import type { TenantWithRoleDto } from "@/contracts";
 import { routes } from "@/lib/routes";
 import { asTenantSlug } from "./account-helpers";
 import styles from "./AccountHub.module.css";
+import { useTerms } from "@/lib/terms";
 
 interface AccountOrganizationsSectionProps {
   tenants: readonly TenantWithRoleDto[];
@@ -72,6 +73,7 @@ export function AccountOrganizationsSection({
   onOpenCreate,
   onOpenMonitoring,
 }: AccountOrganizationsSectionProps) {
+  const terms = useTerms();
   const count = showToolbar ? filteredTenants.length : tenants.length;
 
   const renderBody = () => {
@@ -109,8 +111,8 @@ export function AccountOrganizationsSection({
           title="No organizations yet"
           description={
             canCreateTenant
-              ? "Create your first tenant organization to launch its dedicated /t/<slug> portal."
-              : "No tenant organizations are assigned to this account yet."
+              ? `Create your first ${terms.tenant} organization to launch its dedicated /t/<slug> portal.`
+              : `No ${terms.tenant} organizations are assigned to this account yet.`
           }
           action={
             showToolbar && canCreateTenant ? (
@@ -120,7 +122,7 @@ export function AccountOrganizationsSection({
                 leftIcon={<QrewIcon name="plus" size={14} />}
                 onClick={onOpenCreate}
               >
-                Create tenant
+                Create {terms.tenant}
               </Button>
             ) : undefined
           }
@@ -186,7 +188,7 @@ export function AccountOrganizationsSection({
           <span className={styles.panelIcon} aria-hidden="true">
             <QrewIcon name="building2" size={16} />
           </span>
-          <CardTitle>Your Organizations ({count})</CardTitle>
+          <CardTitle>Your {terms.Tenants} ({count})</CardTitle>
         </div>
 
         {showToolbar ? (
@@ -208,7 +210,7 @@ export function AccountOrganizationsSection({
                 leftIcon={<QrewIcon name="plus" size={14} />}
                 onClick={onOpenCreate}
               >
-                Create tenant
+                Create {terms.tenant}
               </Button>
             ) : null}
           </div>

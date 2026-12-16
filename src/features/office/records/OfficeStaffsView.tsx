@@ -30,8 +30,10 @@ import {
   extractApiErrors,
 } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
+import { useTerms } from "@/lib/terms";
 
 export function OfficeStaffsView({ officeId }: { officeId: string }) {
+  const terms = useTerms();
   const [statusFilter, setStatusFilter] = useState<"all" | WalletStaffStatus>("all");
   const [search, setSearch] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
@@ -98,7 +100,7 @@ export function OfficeStaffsView({ officeId }: { officeId: string }) {
     },
     {
       key: "name",
-      header: "Staff Member",
+      header: `Staff ${terms.Member}`,
       sortable: true,
       filterable: true,
       filterValue: (row) => `${row.name} ${row.email}`,
@@ -198,7 +200,7 @@ export function OfficeStaffsView({ officeId }: { officeId: string }) {
               <Badge variant="mono">{settingsQuery.data.currency}</Badge>
             ) : null}
           </div>
-          <p className={styles.subtitle}>Manage office staff roles, availability, and wallet balances.</p>
+          <p className={styles.subtitle}>Manage {terms.office} staff roles, availability, and wallet balances.</p>
         </div>
       </div>
 
@@ -218,7 +220,7 @@ export function OfficeStaffsView({ officeId }: { officeId: string }) {
 
       {configQuery.isError ? (
         <OfficeQueryErrorAlert
-          title="Failed to load office field configuration"
+          title={`Failed to load ${terms.office} field configuration`}
           error={configQuery.error}
           onRetry={() => configQuery.refetch()}
         />
@@ -226,7 +228,7 @@ export function OfficeStaffsView({ officeId }: { officeId: string }) {
         <OfficeQueryErrorAlert error={staffsQuery.error} onRetry={() => staffsQuery.refetch()} />
       ) : (
         <DataTable
-          ariaLabel="Office staffs"
+          ariaLabel={`${terms.Office} staffs`}
           enableToolbar
           searchQuery={search}
           onSearchChange={setSearch}
@@ -236,8 +238,8 @@ export function OfficeStaffsView({ officeId }: { officeId: string }) {
           rows={staffsQuery.data?.items ?? []}
           rowKey={(row) => row.id}
           isLoading={staffsQuery.isPending || configQuery.isPending}
-          emptyTitle="No staff members"
-          emptyDescription="Assign staff members to this office to manage roles and wallets."
+          emptyTitle={`No staff ${terms.members}`}
+          emptyDescription={`Assign staff ${terms.members} to this ${terms.office} to manage roles and wallets.`}
         />
       )}
 

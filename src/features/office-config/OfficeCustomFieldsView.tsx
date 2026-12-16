@@ -155,7 +155,7 @@ export function OfficeCustomFieldsView({ tenantId, officeId }: OfficeCustomField
         <Alert
           variant="danger"
           title="Access denied"
-          description="You do not have permission to view custom field definitions for this office."
+          description={`You do not have permission to view custom field definitions for this ${t.office}.`}
         />
       </Stack>
     );

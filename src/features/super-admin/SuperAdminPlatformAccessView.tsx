@@ -27,12 +27,14 @@ import { CreatePlatformUserModal, EditPlatformUserModal } from "./PlatformAccess
 import { PlatformAccessTableSection } from "./PlatformAccessTableSection";
 import { SAFETY_CONSTRAINTS, computePlatformAccessMetrics } from "./platform-access-helpers";
 import styles from "./SuperAdminPlatformAccessView.module.css";
+import { useTerms } from "@/lib/terms";
 
 type PendingConfirmAction =
   | { type: "toggle-status"; user: PlatformUserDto }
   | { type: "delete"; user: PlatformUserDto };
 
 export function SuperAdminPlatformAccessView() {
+  const terms = useTerms();
   const { showToast } = useUiFeedback();
   const usersQuery = usePlatformUsers();
   const rolesQuery = usePlatformRoles();
@@ -250,7 +252,7 @@ export function SuperAdminPlatformAccessView() {
             <Stack gap="3">
               <span>
                 {pendingAction.type === "delete"
-                  ? `This permanently deletes "${pendingAction.user.name}" (${pendingAction.user.email}) and removes their tenant and office memberships.`
+                  ? `This permanently deletes "${pendingAction.user.name}" (${pendingAction.user.email}) and removes their ${terms.tenant} and ${terms.office} memberships.`
                   : pendingAction.user.status === "active"
                     ? `Suspending "${pendingAction.user.name}" blocks their platform access until re-activated.`
                     : `Re-activating "${pendingAction.user.name}" restores their "${pendingAction.user.platformRole}" platform access.`}

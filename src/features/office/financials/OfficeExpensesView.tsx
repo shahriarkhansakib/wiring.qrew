@@ -28,6 +28,7 @@ import {
   type MoneyConfirmState,
 } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
+import { useTerms } from "@/lib/terms";
 
 export function OfficeExpensesView({
   officeId,
@@ -36,6 +37,7 @@ export function OfficeExpensesView({
   officeId: string;
   initialLifecycleStatus?: OfficeRecordLifecycleStatus;
 }) {
+  const terms = useTerms();
   const [lifecycleStatus, setLifecycleStatus] =
     useState<OfficeRecordLifecycleStatus>(initialLifecycleStatus);
   const [createOpen, setCreateOpen] = useState(false);
@@ -218,7 +220,7 @@ export function OfficeExpensesView({
 
       {settingsQuery.isError ? (
         <OfficeQueryErrorAlert
-          title="Failed to load office settings"
+          title={`Failed to load ${terms.office} settings`}
           error={settingsQuery.error}
           onRetry={() => settingsQuery.refetch()}
         />
@@ -241,7 +243,7 @@ export function OfficeExpensesView({
         <OfficeQueryErrorAlert error={expensesQuery.error} onRetry={() => expensesQuery.refetch()} />
       ) : (
         <DataTable
-          ariaLabel="Office expenses"
+          ariaLabel={`${terms.Office} expenses`}
           enableToolbar
           searchPlaceholder="Search expenses..."
           columns={columns}
@@ -277,7 +279,7 @@ export function OfficeExpensesView({
         <form id="create-expense-form" className={styles.formGrid} onSubmit={handleCreate}>
           {settingsQuery.isError ? (
             <OfficeQueryErrorAlert
-              title="Failed to load office settings"
+              title={`Failed to load ${terms.office} settings`}
               error={settingsQuery.error}
               onRetry={() => settingsQuery.refetch()}
             />

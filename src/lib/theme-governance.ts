@@ -1,4 +1,5 @@
 import type { DataStore } from "./data-store";
+import { terms } from "./terms";
 import { QREW_ALL_BUILTIN_PRESETS, QREW_DEFAULT_RULES, QREW_THEME_CONFIG } from "./theme-config";
 import type { Tenant, WorkspaceId } from "./types";
 import {
@@ -41,7 +42,7 @@ export const THEME_FEATURE_OPTIONS: ThemeFeatureOptionMeta[] = [
   {
     key: "allowPresetSwitch",
     label: "Switch Bundled Presets",
-    description: "Allow users to switch among presets bundled in this tenant's Theme Package.",
+    description: `Allow users to switch among presets bundled in this ${terms.tenant}'s Theme Package.`,
   },
   {
     key: "allowSeedBuilder",

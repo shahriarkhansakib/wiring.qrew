@@ -5,12 +5,13 @@ import { Button } from "@/components/ui";
 import { formatCurrency, type EvaluatedToken } from "@/lib/dag-formula-engine";
 import type { InvoiceTemplate } from "@/lib/types";
 import styles from "./TokenPoolSidebar.module.css";
+import { terms } from "@/lib/terms";
 
 const EXPENSE_CATEGORY_TOKENS = [
   { token: "LEVY_FUND", label: "Levy Fund 16.53" },
   { token: "MMD", label: "MMD 0" },
   { token: "TRANSPORTATION", label: "Transportation 0" },
-  { token: "OFFICE", label: "Office 0" },
+  { token: "OFFICE", label: `${terms.Office} 0` },
   { token: "OTHERS", label: "Others 0" },
 ];
 

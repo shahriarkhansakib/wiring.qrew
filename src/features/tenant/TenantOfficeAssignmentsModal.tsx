@@ -11,6 +11,7 @@ import {
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Badge, Button, EmptyState, Select, Skeleton, Stack } from "@/components/ui";
 import type { OfficeAssignmentDto, TenantMemberDto } from "@/contracts";
+import { useTerms } from "@/lib/terms";
 
 function OfficeAssignmentRow({
   tenantId,
@@ -19,6 +20,7 @@ function OfficeAssignmentRow({
   tenantId: string;
   assignment: OfficeAssignmentDto;
 }) {
+  const terms = useTerms();
   const { showToast } = useUiFeedback();
   const rolesQuery = useOfficeRoles(tenantId, assignment.officeId);
   const updateAssignment = useUpdateOfficeAssignment(tenantId, assignment.officeId);
@@ -30,9 +32,9 @@ function OfficeAssignmentRow({
         assignmentId: assignment.id,
         body: { roleId: nextRoleId },
       });
-      showToast(`Updated office role in ${assignment.officeName}.`, "success");
+      showToast(`Updated ${terms.office} role in ${assignment.officeName}.`, "success");
     } catch (err) {
-      showToast(isApiError(err) ? err.message : "Failed to update office role.", "danger");
+      showToast(isApiError(err) ? err.message : `Failed to update ${terms.office} role.`, "danger");
     }
   };
 
@@ -97,6 +99,7 @@ function AssignNewOfficeForm({
   member: TenantMemberDto;
   availableOffices: ReadonlyArray<{ id: string; name: string; slug: string }>;
 }) {
+  const terms = useTerms();
   const { showToast } = useUiFeedback();
   const [selectedOfficeId, setSelectedOfficeId] = useState(availableOffices[0]?.id ?? "");
   const effectiveOfficeId = availableOffices.some((o) => o.id === selectedOfficeId)
@@ -125,9 +128,9 @@ function AssignNewOfficeForm({
         membershipId: member.id,
         roleId: effectiveRoleId,
       });
-      showToast(`Assigned ${member.name} to office.`, "success");
+      showToast(`Assigned ${member.name} to ${terms.office}.`, "success");
     } catch (err) {
-      setError(isApiError(err) ? err.message : "Failed to assign office role.");
+      setError(isApiError(err) ? err.message : `Failed to assign ${terms.office} role.`);
     }
   };
 
@@ -136,7 +139,7 @@ function AssignNewOfficeForm({
       <Stack direction="vertical" gap="3">
         {error ? <Alert variant="danger" title="Assignment failed" description={error} /> : null}
         <Select
-          label="Add to Office"
+          label={`Add to ${terms.Office}`}
           value={effectiveOfficeId}
           onChange={(e) => {
             setSelectedOfficeId(e.target.value);
@@ -145,7 +148,7 @@ function AssignNewOfficeForm({
           options={availableOffices.map((o) => ({ value: o.id, label: `${o.name} (${o.slug})` }))}
         />
         <Select
-          label="Office Role"
+          label={`${terms.Office} Role`}
           value={effectiveRoleId}
           disabled={officeRolesQuery.isLoading || officeRoles.length === 0}
           onChange={(e) => setSelectedRoleId(e.target.value)}
@@ -158,7 +161,7 @@ function AssignNewOfficeForm({
           loading={assignMember.isPending}
           disabled={!effectiveOfficeId || !effectiveRoleId}
         >
-          Assign Office Role
+          Assign {terms.Office} Role
         </Button>
       </Stack>
     </form>
@@ -174,6 +177,7 @@ export function ManageOfficeAssignmentsModalContent({
   member: TenantMemberDto;
   onClose: () => void;
 }) {
+  const terms = useTerms();
   const officesQuery = useTenantWorkspaceOffices(tenantId);
   const activeOffices = useMemo(
     () => (officesQuery.data ?? []).filter((o) => o.status === "active"),
@@ -195,8 +199,8 @@ export function ManageOfficeAssignmentsModalContent({
           {member.officeAssignments.length === 0 ? (
             <EmptyState
               size="sm"
-              title="No office assignments"
-              description="Assign this member to one or more offices below."
+              title={`No ${terms.office} assignments`}
+              description={`Assign this ${terms.member} to one or more ${terms.offices} below.`}
             />
           ) : (
             <Stack direction="vertical" gap="2-5">

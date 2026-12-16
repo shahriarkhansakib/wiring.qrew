@@ -19,7 +19,7 @@ import { QrewIcon } from "@/components/ui/Icons";
 import { Alert, Button, ConfirmDialog, Input, Select, Skeleton } from "@/components/ui";
 import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
-import { useTerms } from "@/lib/terms";
+import { useTerms, formatTermCount, getTerm } from "@/lib/terms";
 import { CreateOfficeModal, CreateTenantModal, EditTenantModal } from "./TenantFormModals";
 import { OwnerProfileModal } from "./TenantInfoAndDeleteModals";
 import { QueryErrorAlert, TenantListSkeleton } from "./PlatformTenantListStates";
@@ -179,11 +179,11 @@ export function PlatformTenantsView() {
     if (allTenants.length === 0) {
       return (
         <div className="tenant-list-empty">
-          <span className="tenant-list-empty-title">No tenant organizations yet</span>
+          <span className="tenant-list-empty-title">No {uiTerms.tenant} organizations yet</span>
           <span className="tenant-list-empty-desc">
             {isHttpMode
-              ? "Customer tenants provisioned on the platform will appear here."
-              : "Create the first tenant to start delivering its workspace."}
+              ? `Customer ${uiTerms.tenants} provisioned on the platform will appear here.`
+              : `Create the first ${uiTerms.tenant} to start delivering its workspace.`}
           </span>
           {!isHttpMode && canManageTenants ? (
             <Button
@@ -191,7 +191,7 @@ export function PlatformTenantsView() {
               leftIcon={<QrewIcon name="plus" />}
               onClick={() => setCreateOpen(true)}
             >
-              Create Tenant
+              Create {uiTerms.Tenant}
             </Button>
           ) : null}
         </div>
@@ -215,7 +215,7 @@ export function PlatformTenantsView() {
         {filteredTenants.length === 0 ? (
           <div className="tenant-list-nomatch">
             <span className="tenant-list-nomatch-text">
-              {filter ? `No organizations match "${filter}"` : "No tenant organizations found."}
+              {filter ? `No organizations match "${filter}"` : `No ${uiTerms.tenant} organizations found.`}
             </span>
           </div>
         ) : (
@@ -258,8 +258,8 @@ export function PlatformTenantsView() {
         <div className="tenant-offices-empty">
           <span className="tenant-offices-empty-text">
             {filter
-              ? `No offices match "${filter}"`
-              : "No offices created yet under this organization."}
+              ? `No ${uiTerms.offices} match "${filter}"`
+              : `No ${uiTerms.offices} created yet under this organization.`}
           </span>
           <Button
             variant="secondary"
@@ -271,7 +271,7 @@ export function PlatformTenantsView() {
               setCreatingOfficeTenant(t);
             }}
           >
-            Add Office
+            Add {uiTerms.Office}
           </Button>
         </div>
       );
@@ -310,12 +310,12 @@ export function PlatformTenantsView() {
           </div>
 
           <div className="tree-col-stats">
-            <span className="tree-meta-pill" title="Deployed Staff Members">
+            <span className="tree-meta-pill" title={`Deployed Staff ${uiTerms.Members}`}>
               <span className="tree-meta-icon">
                 <QrewIcon name="users" />
               </span>
               <span>
-                {off.staffCount} staff member{off.staffCount === 1 ? "" : "s"}
+                {off.staffCount} staff {getTerm("member", { count: off.staffCount })}
               </span>
             </span>
           </div>
@@ -324,7 +324,7 @@ export function PlatformTenantsView() {
             <StatusBadge status={statusLabel(off.lifecycleStatus)} />
           </div>
 
-          <div className="tree-col-date" title="Office Created Date">
+          <div className="tree-col-date" title={`${uiTerms.Office} Created Date`}>
             <span>Est. {datePart(off.createdAt)}</span>
           </div>
 
@@ -333,8 +333,8 @@ export function PlatformTenantsView() {
               <Link
                 href={configHref}
                 className="action-icon-btn office-config-btn"
-                title="Office Config"
-                aria-label="Office Config"
+                title={`${uiTerms.Office} Config`}
+                aria-label={`${uiTerms.Office} Config`}
               >
                 <QrewIcon name="settings" />
               </Link>
@@ -344,8 +344,8 @@ export function PlatformTenantsView() {
                 size="sm"
                 iconOnly
                 className="action-icon-btn office-config-btn"
-                title="Office Config is unavailable for this office"
-                aria-label="Office Config unavailable"
+                title={`${uiTerms.Office} Config is unavailable for this ${uiTerms.office}`}
+                aria-label={`${uiTerms.Office} Config unavailable`}
                 disabled
               >
                 <QrewIcon name="settings" />
@@ -366,7 +366,7 @@ export function PlatformTenantsView() {
         <div
           className={`tree-tenant-row${isTenantExpanded ? " expanded" : ""}`}
           aria-expanded={isHttpMode ? undefined : isTenantExpanded}
-          aria-label={`Tenant Organization ${t.name}`}
+          aria-label={`${uiTerms.Tenant} Organization ${t.name}`}
           onClick={(e) => {
             if (isHttpMode) return;
             if (
@@ -384,8 +384,8 @@ export function PlatformTenantsView() {
               <Button
                 variant="ghost"
                 className="tree-folder-toggle-btn"
-                title={isTenantExpanded ? "Click to collapse offices" : "Click to expand offices"}
-                aria-label={isTenantExpanded ? "Collapse offices" : "Expand offices"}
+                title={isTenantExpanded ? `Click to collapse ${uiTerms.offices}` : `Click to expand ${uiTerms.offices}`}
+                aria-label={isTenantExpanded ? `Collapse ${uiTerms.offices}` : `Expand ${uiTerms.offices}`}
                 aria-expanded={isTenantExpanded}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -404,7 +404,7 @@ export function PlatformTenantsView() {
               <span className="tree-entity-name tree-tenant-text" title={t.name}>
                 {t.name}
               </span>
-              <span className="tree-id-badge" title={`Tenant Organization Identifier: ${t.id}`}>
+              <span className="tree-id-badge" title={`${uiTerms.Tenant} Organization Identifier: ${t.id}`}>
                 {isHttpMode ? `/t/${t.slug}` : t.id}
               </span>
             </div>
@@ -431,20 +431,20 @@ export function PlatformTenantsView() {
           ) : null}
 
           <div className="tree-col-stats">
-            <span className="tree-meta-pill" title="Total Offices">
+            <span className="tree-meta-pill" title={`Total ${uiTerms.Offices}`}>
               <span className="tree-meta-icon">
                 <QrewIcon name="building" />
               </span>
               <span>
-                {t.officeCount} office{t.officeCount === 1 ? "" : "s"}
+                {formatTermCount(t.officeCount, "office")}
               </span>
             </span>
-            <span className="tree-meta-pill" title="Total Members">
+            <span className="tree-meta-pill" title={`Total ${uiTerms.Members}`}>
               <span className="tree-meta-icon">
                 <QrewIcon name="users" />
               </span>
               <span>
-                {t.memberCount} member{t.memberCount === 1 ? "" : "s"}
+                {formatTermCount(t.memberCount, "member")}
               </span>
             </span>
           </div>
@@ -512,7 +512,7 @@ export function PlatformTenantsView() {
     <>
       <div className="page-header tenant-page-header">
         <div className="page-title-group">
-          <h1 className="page-title">All Tenants</h1>
+          <h1 className="page-title">All {uiTerms.Tenants}</h1>
         </div>
         {!isHttpMode ? (
           <div className="page-actions tenant-page-actions">
@@ -536,7 +536,7 @@ export function PlatformTenantsView() {
                 leftIcon={<QrewIcon name="plus" />}
                 onClick={() => setCreateOpen(true)}
               >
-                Create Tenant
+                Create {uiTerms.Tenant}
               </Button>
             ) : null}
           </div>
@@ -558,13 +558,13 @@ export function PlatformTenantsView() {
               leftIcon={<QrewIcon name="search" />}
               placeholder={
                 isHttpMode
-                  ? "Search tenants, slugs, or IDs..."
-                  : "Search offices, IDs, or locations..."
+                  ? `Search ${uiTerms.tenants}, slugs, or IDs...`
+                  : `Search ${uiTerms.offices}, IDs, or locations...`
               }
               aria-label={
                 isHttpMode
-                  ? "Search tenants, slugs, or IDs"
-                  : "Search tenants, offices, IDs or locations"
+                  ? `Search ${uiTerms.tenants}, slugs, or IDs`
+                  : `Search ${uiTerms.tenants}, ${uiTerms.offices}, IDs or locations`
               }
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -573,7 +573,7 @@ export function PlatformTenantsView() {
               size="sm"
               id="tenant-tree-status-filter"
               containerClassName="tenant-toolbar-filter"
-              aria-label="Filter tenants by status"
+              aria-label={`Filter ${uiTerms.tenants} by status`}
               options={
                 isHttpMode ? [...HTTP_STATUS_FILTER_OPTIONS] : [...STATUS_FILTER_OPTIONS]
               }
@@ -584,8 +584,8 @@ export function PlatformTenantsView() {
 
           <div className="tree-toolbar-actions">
             <span className="tree-meta-badge tenant-stats-badge" id="tenants-stats-badge">
-              {filteredTenants.length} Tenant{filteredTenants.length === 1 ? "" : "s"} •{" "}
-              {totalOfficesCount} Offices
+              {formatTermCount(filteredTenants.length, "tenant", { capitalize: true })} •{" "}
+              {totalOfficesCount} {uiTerms.Offices}
             </span>
           </div>
         </div>
@@ -625,7 +625,7 @@ export function PlatformTenantsView() {
             ? isHttpMode
               ? suspendingTenant.status === "suspended"
                 ? `Reactivate organization "${suspendingTenant.name}"?`
-                : `Suspend organization "${suspendingTenant.name}"? Suspended tenants cannot access operational workspaces.`
+                : `Suspend organization "${suspendingTenant.name}"? Suspended ${uiTerms.tenants} cannot access operational workspaces.`
               : `Are you sure you want to suspend organization "${suspendingTenant.name}"? Suspended organizations are moved to the Archive and cannot access operational workspaces.`
             : ""
         }

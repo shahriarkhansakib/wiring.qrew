@@ -17,8 +17,10 @@ import { canOpenTenantOverview } from "@/lib/member-landing";
 import { routes } from "@/lib/routes";
 import { asTenantSlug, isUnauthorizedError } from "./account-helpers";
 import styles from "./AccountHub.module.css";
+import { useTerms } from "@/lib/terms";
 
 export function TenantSlugRedirectClient({ slug }: { slug: string }) {
+  const terms = useTerms();
   const router = useRouter();
   const summaryQuery = useTenantPortalSummary(slug);
   // A signed-in member who cannot open the overview goes to their office. Signed out, the
@@ -85,7 +87,7 @@ export function TenantSlugRedirectClient({ slug }: { slug: string }) {
               variant="card"
               icon="building2"
               title={`Sub-platform "/t/${slug}" not found`}
-              description="This tenant slug does not exist or is invalid."
+              description={`This ${terms.tenant} slug does not exist or is invalid.`}
               action={
                 <Link href={routes.account("hub")} className={styles.primaryLink}>
                   Return to Qrew Account Hub

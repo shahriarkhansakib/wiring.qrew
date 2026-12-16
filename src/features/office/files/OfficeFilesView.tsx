@@ -25,8 +25,10 @@ import {
 } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
 import { OfficeFileModal } from "./OfficeFileModal";
+import { useTerms } from "@/lib/terms";
 
 export function OfficeFilesView({ officeId }: { officeId: string }) {
+  const terms = useTerms();
   const [lifecycleStatus, setLifecycleStatus] = useState<OfficeRecordLifecycleStatus>("active");
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
@@ -158,7 +160,7 @@ export function OfficeFilesView({ officeId }: { officeId: string }) {
               <Badge variant="mono">{settingsQuery.data.currency}</Badge>
             ) : null}
           </div>
-          <p className={styles.subtitle}>Manage office files, QrewFlow stages, and linked expenses.</p>
+          <p className={styles.subtitle}>Manage {terms.office} files, QrewFlow stages, and linked expenses.</p>
         </div>
         <Button
           variant="primary"
@@ -187,7 +189,7 @@ export function OfficeFilesView({ officeId }: { officeId: string }) {
 
       {configQuery.isError ? (
         <OfficeQueryErrorAlert
-          title="Failed to load office field configuration"
+          title={`Failed to load ${terms.office} field configuration`}
           error={configQuery.error}
           onRetry={() => configQuery.refetch()}
         />
@@ -195,7 +197,7 @@ export function OfficeFilesView({ officeId }: { officeId: string }) {
         <OfficeQueryErrorAlert error={filesQuery.error} onRetry={() => filesQuery.refetch()} />
       ) : (
         <DataTable
-          ariaLabel="Office files"
+          ariaLabel={`${terms.Office} files`}
           enableToolbar
           searchQuery={search}
           onSearchChange={setSearch}

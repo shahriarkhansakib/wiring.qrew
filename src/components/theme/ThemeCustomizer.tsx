@@ -9,6 +9,7 @@ import { ThemePresetsTab } from "./ThemePresetsTab";
 import { ThemeRulesTab } from "./ThemeRulesTab";
 import { ThemeTokensTab } from "./ThemeTokensTab";
 import { useThemeCustomizerState } from "./useThemeCustomizerState";
+import { useTerms } from "@/lib/terms";
 
 export function ThemeCustomizer({
   variant = "page",
@@ -19,6 +20,7 @@ export function ThemeCustomizer({
   scope?: "super-admin" | "personal";
   targetScopeId?: string;
 }) {
+  const terms = useTerms();
   const s = useThemeCustomizerState({ scope, targetScopeId });
 
   return (
@@ -29,7 +31,7 @@ export function ThemeCustomizer({
             <div className={styles.previewBarTitle}>Unsaved Draft: {s.draftPreset.name}</div>
             <div className={styles.previewBarSub}>
               {s.isSuperAdmin
-                ? "Previewed live inside the studio card without changing Qrew or any tenant workspace until saved."
+                ? `Previewed live inside the studio card without changing Qrew or any ${terms.tenant} workspace until saved.`
                 : "Previewed live inside the studio card without changing the surrounding UI until saved."}
             </div>
           </div>

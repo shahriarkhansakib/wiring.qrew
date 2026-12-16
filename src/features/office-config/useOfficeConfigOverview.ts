@@ -17,6 +17,7 @@ import {
   getEffectiveWorkspace,
   hasOverviewConfigChanges,
 } from "./office-section-config-meta";
+import { useTerms } from "@/lib/terms";
 
 interface LocalOverviewDraft {
   version: number;
@@ -25,6 +26,7 @@ interface LocalOverviewDraft {
 }
 
 export function useOfficeConfigOverview(officeId: string) {
+  const terms = useTerms();
   const { showToast, confirmDialog } = useUiFeedback();
   const workspaceQuery = useOfficeConfigWorkspace(officeId);
   const saveDraftMutation = useSaveOfficeConfigDraft(officeId);
@@ -123,7 +125,7 @@ export function useOfficeConfigOverview(officeId: string) {
     try {
       await publishMutation.mutateAsync({ ...payload, confirmClearRenamedFields });
       clearFeedback();
-      showToast("Office overview configuration published.", "success");
+      showToast(`${terms.Office} overview configuration published.`, "success");
     } catch (err) {
       if (
         isApiError(err) &&
@@ -144,14 +146,14 @@ export function useOfficeConfigOverview(officeId: string) {
         });
         return;
       }
-      handleOfficeConfigMutationError(err, "Failed to publish office configuration.", errorHandlers);
+      handleOfficeConfigMutationError(err, `Failed to publish ${terms.office} configuration.`, errorHandlers);
     }
   }
 
   function handlePublishClick() {
     if (!serverData) return;
     confirmDialog({
-      title: "Publish Office Overview Config",
+      title: `Publish ${terms.Office} Overview Config`,
       message: `Publish workspace mode, currency, page visibility, and facility changes to "${serverData.office.name}"?`,
       confirmText: "Publish Changes",
       confirmClass: "btn-primary",
@@ -183,7 +185,7 @@ export function useOfficeConfigOverview(officeId: string) {
   function handleResetAll() {
     if (!serverData) return;
     confirmDialog({
-      title: "Reset Office Configuration",
+      title: `Reset ${terms.Office} Configuration`,
       message: `Reset all page titles, fields, options, and visibility settings for "${serverData.office.name}" back to defaults?`,
       confirmText: "Reset All",
       confirmClass: "btn-danger",
@@ -193,9 +195,9 @@ export function useOfficeConfigOverview(officeId: string) {
           try {
             await resetMutation.mutateAsync({ scope: "all", expectedVersion: serverData.version });
             clearFeedback();
-            showToast("Office configuration reset to defaults.", "success");
+            showToast(`${terms.Office} configuration reset to defaults.`, "success");
           } catch (err) {
-            handleOfficeConfigMutationError(err, "Failed to reset office configuration.", errorHandlers);
+            handleOfficeConfigMutationError(err, `Failed to reset ${terms.office} configuration.`, errorHandlers);
           }
         })();
       },

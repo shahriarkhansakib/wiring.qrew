@@ -7,9 +7,11 @@ import { RouteNotFound } from "@/components/shell/RouteNotFound";
 import { Alert, Button, Skeleton, Stack } from "@/components/ui";
 import styles from "./Landing.module.css";
 import { TenantLandingView } from "./TenantLandingView";
+import { useTerms } from "@/lib/terms";
 
 /** Route boundary of /tenant-landing/[tenantSlug]: resolves public landing data through the API. */
 export function TenantLandingRouteView({ tenantSlug }: { tenantSlug: string }) {
+  const terms = useTerms();
   const { setShellFlags } = useShellLayout();
   const query = useTenantLanding(tenantSlug);
 
@@ -19,7 +21,7 @@ export function TenantLandingRouteView({ tenantSlug }: { tenantSlug: string }) {
 
   if (query.isPending) {
     return (
-      <div className={styles.page} aria-busy="true" aria-label="Loading tenant landing">
+      <div className={styles.page} aria-busy="true" aria-label={`Loading ${terms.tenant} landing`}>
         <main className={styles.hero}>
           <div className={`${styles.container} ${styles.heroContent}`}>
             <Stack gap="6" align="center">
@@ -43,11 +45,11 @@ export function TenantLandingRouteView({ tenantSlug }: { tenantSlug: string }) {
           <div className={`${styles.container} ${styles.feedbackWrap}`}>
             <Alert
               variant="danger"
-              title="Unable to load tenant portal"
+              title={`Unable to load ${terms.tenant} portal`}
               description={
                 query.error instanceof Error
                   ? query.error.message
-                  : "Could not load tenant landing details."
+                  : `Could not load ${terms.tenant} landing details.`
               }
               action={
                 <Button variant="secondary" size="sm" onClick={() => void query.refetch()}>

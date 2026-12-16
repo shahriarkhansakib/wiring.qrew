@@ -5,6 +5,7 @@ import { Button, Input, Select } from "@/components/ui";
 import type { RuleMatchType, ThemePreset, ThemeRule } from "@/theme";
 import builderStyles from "./ThemeBuilder.module.css";
 import studioStyles from "./ThemeCustomizer.module.css";
+import { useTerms } from "@/lib/terms";
 
 export function ThemeRulesTab({
   isSuperAdmin,
@@ -40,6 +41,7 @@ export function ThemeRulesTab({
     presetId: string;
   }) => void;
 }) {
+  const terms = useTerms();
   const [newRuleLabel, setNewRuleLabel] = useState("");
   const [newRuleType, setNewRuleType] = useState<RuleMatchType>("workspace");
   const [newRulePattern, setNewRulePattern] = useState("");
@@ -145,7 +147,7 @@ export function ThemeRulesTab({
             id="tc-rule-label"
             label="Label"
             size="sm"
-            placeholder="e.g. Tenant Settings"
+            placeholder={`e.g. ${terms.Tenant} Settings`}
             value={newRuleLabel}
             onChange={(e) => setNewRuleLabel(e.target.value)}
           />

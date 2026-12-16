@@ -15,6 +15,7 @@ import {
 } from "@/contracts";
 import { parseApiFormErrors } from "./platform-access-helpers";
 import styles from "./SuperAdminPlatformAccessView.module.css";
+import { useTerms } from "@/lib/terms";
 
 function buildRoleOptions(roles: readonly PlatformRoleSummaryDto[]) {
   if (roles.length > 0) {
@@ -32,6 +33,7 @@ export function CreatePlatformUserModal({
   roles: readonly PlatformRoleSummaryDto[];
   onClose: () => void;
 }) {
+  const terms = useTerms();
   const { showToast } = useUiFeedback();
   const createMutation = useCreatePlatformUser();
   const roleOptions = useMemo(() => buildRoleOptions(roles), [roles]);
@@ -145,7 +147,7 @@ export function CreatePlatformUserModal({
               setFieldErrors((prev) => ({ ...prev, platformRole: "" }));
               setFormError(null);
             }}
-            hint="Platform Owner holds root authority and cannot hold Tenant Admin membership."
+            hint={`Platform Owner holds root authority and cannot hold ${terms.Tenant} Admin membership.`}
           />
         </Stack>
       </form>

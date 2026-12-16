@@ -6,6 +6,7 @@ import { Alert, Button, EmptyState, Skeleton, Stack } from "@/components/ui";
 import type { InvoiceTemplate, OperationalFile, PremadeDeliverable } from "@/lib/types";
 import { applyOperationalFileToTemplate } from "./header-grid";
 import styles from "./TokenPoolSidebar.module.css";
+import { useTerms } from "@/lib/terms";
 
 interface TokenPoolCatalogTabProps {
   mode: "catalog" | "files";
@@ -32,6 +33,7 @@ export function TokenPoolCatalogTab({
   onDragPremadeStart,
   onApplyFile,
 }: TokenPoolCatalogTabProps) {
+  const terms = useTerms();
   if (isLoading) {
     return (
       <Stack direction="vertical" gap="3">
@@ -110,7 +112,7 @@ export function TokenPoolCatalogTab({
         icon="folder"
         size="sm"
         title="No operational files"
-        description="No project or product files are available in this office."
+        description={`No project or product files are available in this ${terms.office}.`}
       />
     );
   }

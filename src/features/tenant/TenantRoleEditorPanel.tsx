@@ -18,6 +18,7 @@ import { TenantRoleDisplayTab } from "./TenantRoleDisplayTab";
 import { TenantRoleMembersTab } from "./TenantRoleMembersTab";
 import { TenantRolePermissionsTab } from "./TenantRolePermissionsTab";
 import styles from "./TenantRolesView.module.css";
+import { useTerms } from "@/lib/terms";
 
 interface TenantRoleEditorPanelProps {
   readonly isCreating: boolean;
@@ -123,6 +124,7 @@ export function TenantRoleEditorPanel({
   onAttachCustomRole,
   onDetachCustomRole,
 }: TenantRoleEditorPanelProps) {
+  const terms = useTerms();
   const hasEditor = isCreating || Boolean(selectedRole);
 
   if (!hasEditor) {
@@ -141,7 +143,7 @@ export function TenantRoleEditorPanel({
   const tabItems = [
     { id: "display", label: "Display" },
     { id: "permissions", label: `Permissions (${effectiveDraft.permissions.length})` },
-    ...(isCreating || !selectedRole ? [] : [{ id: "members", label: "Members" }]),
+    ...(isCreating || !selectedRole ? [] : [{ id: "members", label: terms.Members }]),
   ];
 
   return (

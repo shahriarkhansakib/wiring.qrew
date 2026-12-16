@@ -18,6 +18,7 @@ import type {
   OfficeConfiguredFieldValue,
   OfficePageFieldConfigDto,
 } from "@/contracts";
+import { useTerms } from "@/lib/terms";
 
 export function extractApiErrors(error: unknown): {
   fieldErrors: Record<string, string>;
@@ -50,16 +51,17 @@ export function OfficeQueryErrorAlert({
   onRetry?: () => void;
   title?: string;
 }) {
+  const terms = useTerms();
   if (isApiError(error) && error.status === 403) {
     return (
       <Alert
         variant="danger"
         title="Access restricted"
-        description={error.message || "You do not have permission to view this office section."}
+        description={error.message || `You do not have permission to view this ${terms.office} section.`}
       />
     );
   }
-  const message = error instanceof Error ? error.message : "Unable to load office data.";
+  const message = error instanceof Error ? error.message : `Unable to load ${terms.office} data.`;
   return (
     <Alert
       variant="danger"

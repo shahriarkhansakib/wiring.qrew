@@ -44,7 +44,7 @@ export function CreateOfficeModalContent({
     const cleanSlug = slug.trim();
     const nextErrors: Record<string, string> = {};
     if (cleanName.length < 2) {
-      nextErrors.name = "Office name must be at least 2 characters.";
+      nextErrors.name = `${t.Office} name must be at least 2 characters.`;
     }
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(cleanSlug) || cleanSlug.length < 2) {
       nextErrors.slug = "Slug must be lowercase letters, numbers, and single hyphens (min 2 chars).";
@@ -105,7 +105,7 @@ export function CreateOfficeModalContent({
               error={fieldErrors.name}
             />
             <Input
-              label="Office Slug"
+              label={`${t.Office} Slug`}
               required
               placeholder="e.g. downtown-regional"
               value={slug}
@@ -140,7 +140,7 @@ export function CreateOfficeModalContent({
           variant="primary"
           loading={createOfficeMutation.isPending}
         >
-          Create Office
+          Create {t.Office}
         </Button>
       </div>
     </>
@@ -171,7 +171,7 @@ export function EditOfficeModalContent({
     const cleanSlug = slug.trim();
     const nextErrors: Record<string, string> = {};
     if (cleanName.length < 2) {
-      nextErrors.name = "Office name must be at least 2 characters.";
+      nextErrors.name = `${t.Office} name must be at least 2 characters.`;
     }
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(cleanSlug) || cleanSlug.length < 2) {
       nextErrors.slug = "Slug must be lowercase letters, numbers, and single hyphens (min 2 chars).";

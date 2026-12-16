@@ -24,10 +24,12 @@ import {
   mapOfficeRoleApiError,
   togglePermissionKeys,
 } from "./office-roles-helpers";
+import { useTerms } from "@/lib/terms";
 
 export type OfficeRoleTab = "permissions" | "members";
 
 export function useOfficeRolesStudio(tenantId: string, officeId: string) {
+  const terms = useTerms();
   const { showToast, confirmDialog } = useUiFeedback();
   const officeScope = useMemo(
     () => ({ type: "office" as const, tenantId, officeId }),
@@ -219,9 +221,9 @@ export function useOfficeRolesStudio(tenantId: string, officeId: string) {
         membershipId: resolvedCandidateId,
         roleId: activeRole.id,
       });
-      showToast(`Assigned member to ${activeRole.name}`, "success");
+      showToast(`Assigned ${terms.member} to ${activeRole.name}`, "success");
     } catch (error) {
-      reportError(error, "Could not assign member.");
+      reportError(error, `Could not assign ${terms.member}.`);
     }
   }
 
@@ -229,9 +231,9 @@ export function useOfficeRolesStudio(tenantId: string, officeId: string) {
     setActionError(null);
     try {
       await updateAssignment.mutateAsync({ assignmentId, body: { roleId } });
-      showToast("Updated staff member role.", "success");
+      showToast(`Updated staff ${terms.member} role.`, "success");
     } catch (error) {
-      reportError(error, "Could not update member role.");
+      reportError(error, `Could not update ${terms.member} role.`);
     }
   }
 
@@ -239,9 +241,9 @@ export function useOfficeRolesStudio(tenantId: string, officeId: string) {
     setActionError(null);
     try {
       await updateAssignment.mutateAsync({ assignmentId, body: { status: "revoked" } });
-      showToast("Removed staff member from office.", "success");
+      showToast(`Removed staff ${terms.member} from ${terms.office}.`, "success");
     } catch (error) {
-      reportError(error, "Could not remove staff member.");
+      reportError(error, `Could not remove staff ${terms.member}.`);
     }
   }
 
@@ -249,7 +251,7 @@ export function useOfficeRolesStudio(tenantId: string, officeId: string) {
     setActionError(null);
     try {
       await attachCustomRole.mutateAsync({ assignmentId, body: { roleId } });
-      showToast("Attached custom role to staff member.", "success");
+      showToast(`Attached custom role to staff ${terms.member}.`, "success");
     } catch (error) {
       reportError(error, "Could not attach custom role.");
     }
@@ -259,7 +261,7 @@ export function useOfficeRolesStudio(tenantId: string, officeId: string) {
     setActionError(null);
     try {
       await detachCustomRole.mutateAsync({ assignmentId, roleId });
-      showToast("Detached custom role from staff member.", "success");
+      showToast(`Detached custom role from staff ${terms.member}.`, "success");
     } catch (error) {
       reportError(error, "Could not detach custom role.");
     }

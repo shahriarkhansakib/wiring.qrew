@@ -2,6 +2,7 @@ import type { OfficeWithRoleDto, TenantPortalAccessContextDto } from "@/contract
 import { canOpenTenantOverview, officeHomePath, openableOffices } from "@/lib/member-landing";
 import { routes } from "@/lib/routes";
 import type { TenantSlug } from "@/lib/slugs";
+import { terms } from "@/lib/terms";
 
 export interface TenantAccessLink {
   href: string;
@@ -32,7 +33,7 @@ export function tenantAccessLinks({
     label: office.slug === officeSlug ? `Back to ${office.name}` : `Open ${office.name}`,
   }));
   if (access && canOpenTenantOverview(access)) {
-    links.push({ href: routes.tenant(slug, "overview"), label: "Open tenant overview" });
+    links.push({ href: routes.tenant(slug, "overview"), label: `Open ${terms.tenant} overview` });
   }
   if (access?.canReturnToUniversalHub) {
     links.push({ href: routes.landing(), label: "Go to the Qrew home page" });

@@ -15,6 +15,7 @@ import {
 import type { TenantInvitationDto } from "@/contracts";
 import { formatIsoDate, formatLifecycleLabel } from "./tenant-workspace-utils";
 import styles from "./TenantMembersView.module.css";
+import { useTerms } from "@/lib/terms";
 
 const INVITATION_STATUS_VARIANT: Record<TenantInvitationDto["status"], BadgeVariant> = {
   accepted: "success",
@@ -38,6 +39,7 @@ export function TenantInvitationsSection({
   canRevokeInvite: boolean;
   onRevokeInvitation: (inv: TenantInvitationDto) => void;
 }) {
+  const terms = useTerms();
   return (
     <Section variant="surface" title="Invitations">
       {isLoading ? (
@@ -60,8 +62,8 @@ export function TenantInvitationsSection({
             <thead>
               <tr>
                 <th scope="col">Email</th>
-                <th scope="col">Tenant Role</th>
-                <th scope="col">Office</th>
+                <th scope="col">{terms.Tenant} Role</th>
+                <th scope="col">{terms.Office}</th>
                 <th scope="col">Status</th>
                 <th scope="col">Expires</th>
                 <th scope="col">Actions</th>

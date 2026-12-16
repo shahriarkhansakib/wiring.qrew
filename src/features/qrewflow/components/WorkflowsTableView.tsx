@@ -4,6 +4,7 @@ import { Copy, Pencil, Workflow } from "lucide-react";
 import { Button } from "@/components/ui";
 import type { WorkflowFile, WorkflowFolder } from "@/features/qrewflow/types/workflow";
 import styles from "./WorkflowsTableView.module.css";
+import { useTerms } from "@/lib/terms";
 
 interface WorkflowsTableViewProps {
   workflows: WorkflowFile[];
@@ -30,6 +31,7 @@ export function WorkflowsTableView({
   onDeleteWorkflow,
   formatLastUpdated,
 }: WorkflowsTableViewProps) {
+  const terms = useTerms();
   return (
     <section className={styles.page}>
       <div className={styles.container}>
@@ -40,7 +42,7 @@ export function WorkflowsTableView({
 
         {isLoading ? (
           <div className={styles.stateBox} role="status">
-            Loading office workflows...
+            Loading {terms.office} workflows...
           </div>
         ) : errorMessage ? (
           <div className={styles.stateBox} role="alert">

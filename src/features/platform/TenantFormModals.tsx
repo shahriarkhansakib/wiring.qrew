@@ -12,7 +12,7 @@ import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, Input, Modal, Select, Stack } from "@/components/ui";
 import type { PlatformTenantListItemDto, TenantLifecycleStatus } from "@/contracts";
 import { formatMoney } from "@/lib/money";
-import { terms } from "@/lib/terms";
+import { useTerms, withArticle } from "@/lib/terms";
 import styles from "./PlatformModals.module.css";
 
 const LIFECYCLE_OPTIONS: Array<{ value: TenantLifecycleStatus; label: string }> = [
@@ -37,6 +37,7 @@ export function CreateTenantModal({
   open: boolean;
   onClose: () => void;
 }) {
+  const terms = useTerms();
   const { showToast } = useUiFeedback();
   const plansQuery = useSubscriptionPlans();
   const createMutation = useCreateTenant();
@@ -75,10 +76,10 @@ export function CreateTenantModal({
         planKey,
         lifecycleStatus,
       });
-      showToast(`Tenant "${created.name}" created.`, "success");
+      showToast(`${terms.Tenant} "${created.name}" created.`, "success");
       onClose();
     } catch (err) {
-      setFormError(errorMessage(err, "Failed to create tenant."));
+      setFormError(errorMessage(err, `Failed to create ${terms.tenant}.`));
     }
   };
 
@@ -86,7 +87,7 @@ export function CreateTenantModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Create New Tenant Organization"
+      title={`Create New ${terms.Tenant} Organization`}
       footer={
         <div className={styles.footerActions}>
           <Button variant="secondary" onClick={onClose} disabled={createMutation.isPending}>
@@ -98,7 +99,7 @@ export function CreateTenantModal({
             variant="primary"
             loading={createMutation.isPending}
           >
-            Create Tenant
+            Create {terms.Tenant}
           </Button>
         </div>
       }
@@ -108,11 +109,11 @@ export function CreateTenantModal({
           <Alert
             variant="info"
             title="Separation of Duties"
-            description="The tenant owner is automatically provisioned as Tenant Admin. A Platform Owner cannot be assigned as a Tenant Owner or Tenant Admin."
+            description={`The ${terms.tenant} owner is automatically provisioned as ${terms.Tenant} Admin. A Platform Owner cannot be assigned as ${withArticle(terms.Tenant)} Owner or ${terms.Tenant} Admin.`}
           />
-          {formError ? <Alert variant="danger" title="Could not create tenant" description={formError} /> : null}
+          {formError ? <Alert variant="danger" title={`Could not create ${terms.tenant}`} description={formError} /> : null}
           <Input
-            label="Tenant / Organization Name"
+            label={`${terms.Tenant} / Organization Name`}
             required
             placeholder="e.g. Acme Corporation"
             value={name}
@@ -120,7 +121,7 @@ export function CreateTenantModal({
               setName(e.target.value);
               setFormError(null);
             }}
-            hint="A unique slug namespace will be established for this tenant."
+            hint={`A unique slug namespace will be established for this ${terms.tenant}.`}
           />
           <Input
             label="Owner Full Name"
@@ -168,6 +169,7 @@ export function EditTenantModal({
   tenant: PlatformTenantListItemDto;
   onClose: () => void;
 }) {
+  const terms = useTerms();
   const { showToast } = useUiFeedback();
   const plansQuery = useSubscriptionPlans();
   const updateMutation = useUpdateTenant();
@@ -195,10 +197,10 @@ export function EditTenantModal({
         tenantId: tenant.id,
         body: { planKey, lifecycleStatus },
       });
-      showToast(`Tenant "${tenant.name}" updated.`, "success");
+      showToast(`${terms.Tenant} "${tenant.name}" updated.`, "success");
       onClose();
     } catch (err) {
-      setFormError(errorMessage(err, "Failed to update tenant."));
+      setFormError(errorMessage(err, `Failed to update ${terms.tenant}.`));
     }
   };
 
@@ -206,7 +208,7 @@ export function EditTenantModal({
     <Modal
       open
       onClose={onClose}
-      title={`Edit Tenant: ${tenant.name}`}
+      title={`Edit ${terms.Tenant}: ${tenant.name}`}
       footer={
         <div className={styles.footerActions}>
           <Button variant="secondary" onClick={onClose} disabled={updateMutation.isPending}>
@@ -227,11 +229,11 @@ export function EditTenantModal({
         <Stack gap="4">
           {formError ? <Alert variant="danger" title="Update failed" description={formError} /> : null}
           <Input
-            label="Tenant Name"
+            label={`${terms.Tenant} Name`}
             value={tenant.name}
             readOnly
             disabled
-            hint="Tenant organization name cannot be edited here."
+            hint={`${terms.Tenant} organization name cannot be edited here.`}
           />
           <Select
             label="Subscription Plan"
@@ -241,7 +243,7 @@ export function EditTenantModal({
             hint="Selected subscription tier and operational entitlements."
           />
           <Select
-            label="Tenant Status"
+            label={`${terms.Tenant} Status`}
             value={lifecycleStatus}
             onChange={(e) => setLifecycleStatus(e.target.value as TenantLifecycleStatus)}
             options={LIFECYCLE_OPTIONS}
@@ -259,6 +261,7 @@ export function CreateOfficeModal({
   tenant: PlatformTenantListItemDto;
   onClose: () => void;
 }) {
+  const terms = useTerms();
   const { showToast } = useUiFeedback();
   const createOfficeMutation = useCreateTenantOffice();
   const [name, setName] = useState("");
@@ -269,7 +272,7 @@ export function CreateOfficeModal({
     e.preventDefault();
     const cleanName = name.trim();
     if (!cleanName) {
-      setFormError("Office name is required.");
+      setFormError(`${terms.Office} name is required.`);
       return;
     }
     setFormError(null);
@@ -278,10 +281,10 @@ export function CreateOfficeModal({
         tenantId: tenant.id,
         body: { name: cleanName, location: location.trim() || undefined },
       });
-      showToast(`Office "${created.name}" created under ${tenant.name}.`, "success");
+      showToast(`${terms.Office} "${created.name}" created under ${tenant.name}.`, "success");
       onClose();
     } catch (err) {
-      setFormError(errorMessage(err, "Failed to create office."));
+      setFormError(errorMessage(err, `Failed to create ${terms.office}.`));
     }
   };
 
@@ -289,7 +292,7 @@ export function CreateOfficeModal({
     <Modal
       open
       onClose={onClose}
-      title={`Create Office for ${tenant.name}`}
+      title={`Create ${terms.Office} for ${tenant.name}`}
       footer={
         <div className={styles.footerActions}>
           <Button variant="secondary" onClick={onClose} disabled={createOfficeMutation.isPending}>
@@ -301,18 +304,18 @@ export function CreateOfficeModal({
             variant="primary"
             loading={createOfficeMutation.isPending}
           >
-            Create Office
+            Create {terms.Office}
           </Button>
         </div>
       }
     >
       <form id="platform-create-office-form" onSubmit={handleSubmit}>
         <Stack gap="4">
-          {formError ? <Alert variant="danger" title="Could not create office" description={formError} /> : null}
+          {formError ? <Alert variant="danger" title={`Could not create ${terms.office}`} description={formError} /> : null}
           <Input
             label={`${terms.Office} Name`}
             required
-            placeholder="e.g. Downtown Regional Office"
+            placeholder={`e.g. Downtown Regional ${terms.Office}`}
             value={name}
             onChange={(e) => {
               setName(e.target.value);

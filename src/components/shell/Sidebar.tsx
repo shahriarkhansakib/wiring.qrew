@@ -15,6 +15,7 @@ import { sidebarCollapsedController } from "./sidebar-collapsed-store";
 import { SidebarFooterSection, SidebarNavSection } from "./SidebarNavSection";
 import { SidebarContextPicker, SidebarIdentityCard } from "./SidebarPanels";
 import styles from "./Sidebar.module.css";
+import { useTerms } from "@/lib/terms";
 
 const SIDEBAR_WIDTH_KEY = "qrew_sidebar_width";
 
@@ -29,6 +30,7 @@ export function Sidebar({
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }) {
+  const terms = useTerms();
   const router = useRouter();
   const store = ctx.store;
   const { snapshot } = useAccess();
@@ -208,8 +210,8 @@ export function Sidebar({
       });
     } else if (action.confirmKind === "tenant-super-admin") {
       confirmDialog({
-        title: "Switch to Tenant Super Admin",
-        message: "Are you sure you want to switch to Tenant Super Admin?",
+        title: `Switch to ${terms.Tenant} Super Admin`,
+        message: `Are you sure you want to switch to ${terms.Tenant} Super Admin?`,
         confirmText: "Continue",
         confirmClass: "btn-primary",
         icon: "shield",
@@ -223,8 +225,8 @@ export function Sidebar({
       });
     } else if (action.confirmKind === "office-admin") {
       confirmDialog({
-        title: "Switch to Office Admin",
-        message: "Are you sure you want to switch to Office Admin?",
+        title: `Switch to ${terms.Office} Admin`,
+        message: `Are you sure you want to switch to ${terms.Office} Admin?`,
         confirmText: "Continue",
         confirmClass: "btn-primary",
         icon: "settings",

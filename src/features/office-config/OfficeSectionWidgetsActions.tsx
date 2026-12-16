@@ -5,6 +5,7 @@ import { Input, Section, Stack, Switch } from "@/components/ui";
 import type { OfficePageConfigDto } from "@/contracts";
 import styles from "./OfficeConfigShared.module.css";
 import { ACTION_META } from "./office-section-config-meta";
+import { useTerms } from "@/lib/terms";
 
 type PageUpdater = (
   updater: Partial<OfficePageConfigDto> | ((current: OfficePageConfigDto) => OfficePageConfigDto)
@@ -19,6 +20,7 @@ export function OfficeSectionWidgetsActions({
   page,
   updatePage,
 }: OfficeSectionWidgetsActionsProps) {
+  const terms = useTerms();
   const actionKeys = Object.keys(page.actions || {});
 
   return (
@@ -90,11 +92,11 @@ export function OfficeSectionWidgetsActions({
           variant="surface"
           headingLevel="h2"
           title="Actions & Feature Controls"
-          description="Turn individual buttons, toolbars, and capabilities on or off in Office."
+          description={`Turn individual buttons, toolbars, and capabilities on or off in ${terms.Office}.`}
         >
           <div className={styles.actionsGrid}>
             {actionKeys.map((key) => {
-              const meta = ACTION_META[key] || { label: key, hint: "Toggle feature in Office." };
+              const meta = ACTION_META[key] || { label: key, hint: `Toggle feature in ${terms.Office}.` };
               const checked = Boolean(page.actions[key]);
               return (
                 <div key={key} className={styles.actionToggleCard}>

@@ -11,6 +11,7 @@ import {
   Skeleton,
   Stack,
 } from "@/components/ui";
+import { useTerms, withArticle } from "@/lib/terms";
 
 interface OfficeConfigQueryBoundaryProps {
   title: string;
@@ -34,9 +35,10 @@ export function OfficeConfigQueryBoundary({
   hasData,
   variant = "section",
   notFoundTitle = "Configuration Not Found",
-  notFoundDescription = "Select an office from the sidebar to continue.",
+  notFoundDescription,
   onRetry,
 }: OfficeConfigQueryBoundaryProps): React.ReactNode | null {
+  const terms = useTerms();
   if (isLoading) {
     return (
       <Stack direction="vertical" gap="6">
@@ -68,7 +70,7 @@ export function OfficeConfigQueryBoundary({
         <EmptyState
           icon="info"
           title={notFoundTitle}
-          description={notFoundDescription}
+          description={notFoundDescription ?? `Select ${withArticle(terms.office)} from the sidebar to continue.`}
         />
       );
     }
@@ -77,7 +79,7 @@ export function OfficeConfigQueryBoundary({
         <PageHeader title={title} description={description} />
         <Alert
           variant="danger"
-          title="Unable to load office configuration"
+          title={`Unable to load ${terms.office} configuration`}
           description={isApiError(error) ? error.message : "An unexpected error occurred."}
           action={
             <Button size="sm" variant="secondary" onClick={onRetry}>
@@ -94,7 +96,7 @@ export function OfficeConfigQueryBoundary({
       <EmptyState
         icon="info"
         title={notFoundTitle}
-        description={notFoundDescription}
+        description={notFoundDescription ?? `Select ${withArticle(terms.office)} from the sidebar to continue.`}
         action={
           <Button size="sm" variant="secondary" onClick={onRetry}>
             Reload

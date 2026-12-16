@@ -14,6 +14,7 @@ import {
   type ThemeRule,
 } from "@/theme";
 import { buildSavedPreset, makeEditableClone, type StudioTab } from "./theme-customizer-helpers";
+import { useTerms } from "@/lib/terms";
 
 export function useThemeCustomizerState({
   scope,
@@ -22,6 +23,7 @@ export function useThemeCustomizerState({
   scope: "super-admin" | "personal";
   targetScopeId?: string;
 }) {
+  const terms = useTerms();
   const isSuperAdmin = scope === "super-admin";
   const effectiveTargetScopeId = targetScopeId || PLATFORM_SCOPE_ID;
 
@@ -302,7 +304,7 @@ export function useThemeCustomizerState({
       title: isSuperAdmin ? "Reset Theme Package" : "Reset Personal Theme Overrides",
       message: isSuperAdmin
         ? "Restore this package's built-in presets, default theme, and permissions back to standard defaults?"
-        : "Clear your personal preset, mode, and rule overrides and inherit the tenant's delivered Theme Package?",
+        : `Clear your personal preset, mode, and rule overrides and inherit the ${terms.tenant}'s delivered Theme Package?`,
       confirmText: isSuperAdmin ? "Reset Package" : "Reset to Package Default",
       confirmClass: "btn-danger",
       onConfirm: () => {

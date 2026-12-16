@@ -24,8 +24,10 @@ import {
   type PlatformSettingsDraftOverrides,
 } from "./platform-settings-helpers";
 import styles from "./SuperAdminPlatformSettingsView.module.css";
+import { useTerms } from "@/lib/terms";
 
 export function SuperAdminPlatformSettingsView() {
+  const terms = useTerms();
   const { showToast } = useUiFeedback();
   const settingsQuery = usePlatformSettings();
   const updateMutation = useUpdatePlatformSettings();
@@ -194,7 +196,7 @@ export function SuperAdminPlatformSettingsView() {
             <Alert
               variant="danger"
               title="Platform-Wide Policy Scope"
-              description="Changes here affect all tenants and offices platform-wide. High-impact changes require re-authentication."
+              description={`Changes here affect all ${terms.tenants} and ${terms.offices} platform-wide. High-impact changes require re-authentication.`}
             />
 
             {formError ? (

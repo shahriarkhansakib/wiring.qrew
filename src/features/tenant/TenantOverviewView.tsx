@@ -68,11 +68,11 @@ export function TenantOverviewView({
     return (
       <Alert
         variant="danger"
-        title={isForbidden ? "Access denied" : "Unable to load tenant overview"}
+        title={isForbidden ? "Access denied" : `Unable to load ${t.tenant} overview`}
         description={
           isApiError(queryError)
             ? queryError.message
-            : "An unexpected error occurred while loading this tenant."
+            : `An unexpected error occurred while loading this ${t.tenant}.`
         }
         action={
           isForbidden ? undefined : (
@@ -198,12 +198,12 @@ export function TenantOverviewView({
           )}
         </Section>
 
-        <Section variant="surface" title="Tenant Members">
+        <Section variant="surface" title={`${t.Tenant} ${t.Members}`}>
           {members.length === 0 ? (
             <EmptyState
               size="sm"
-              title="No members in this tenant"
-              description="Invite members in the Members tab."
+              title={`No ${t.members} in this ${t.tenant}`}
+              description={`Invite ${t.members} in the ${t.Members} tab.`}
             />
           ) : (
             <Stack direction="vertical" gap="2">

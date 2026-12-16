@@ -1,6 +1,7 @@
 import { isApiError, type ApiError } from "@/api";
 import type { PlanEntitlementDto, SubscriptionPlanDto } from "@/contracts";
 import { formatMoney } from "@/lib/money";
+import { terms } from "@/lib/terms";
 
 export const DEFAULT_PLAN_CURRENCY = "USD";
 
@@ -104,8 +105,8 @@ export interface MatrixRowSpec {
 export function buildMatrixRows(plans: readonly SubscriptionPlanDto[]): MatrixRowSpec[] {
   const coreRows: MatrixRowSpec[] = [
     {
-      category: "Offices & Locations",
-      name: "Max Regional Offices / Ports",
+      category: `${terms.Offices} & Locations`,
+      name: `Max Regional ${terms.Offices} / Ports`,
       getter: (p) => (p.quotas.offices >= 999 ? "Unlimited" : p.quotas.offices),
     },
     {

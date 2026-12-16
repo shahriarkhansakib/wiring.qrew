@@ -8,6 +8,7 @@ import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import styles from "./OfficeConfigShared.module.css";
 import { ECOMMERCE_PAGE_LINKS, STANDARD_PAGE_LINKS } from "./office-section-config-meta";
+import { useTerms } from "@/lib/terms";
 
 interface OfficeConfigPagesDirectoryProps {
   officeName: string;
@@ -24,6 +25,7 @@ export function OfficeConfigPagesDirectory({
   wsConfig,
   onTogglePageVisibility,
 }: OfficeConfigPagesDirectoryProps) {
+  const terms = useTerms();
   const pageLinks =
     wsConfig.mode === "ecommerce" ? ECOMMERCE_PAGE_LINKS : STANDARD_PAGE_LINKS;
 
@@ -31,7 +33,7 @@ export function OfficeConfigPagesDirectory({
     <Section
       variant="surface"
       headingLevel="h2"
-      title="Configured Office Pages"
+      title={`Configured ${terms.Office} Pages`}
       description={
         <>
           Toggle visibility, rename titles, edit fields, or customize options for every page in{" "}
@@ -50,14 +52,14 @@ export function OfficeConfigPagesDirectory({
                 <div className={styles.pageSummaryTitleGroup}>
                   <h3 className={styles.pageSummaryTitle}>{pageCfg.sidebarLabel} Config</h3>
                   <span className={styles.pageSummaryTarget}>
-                    Office title: <strong>{pageCfg.title}</strong>
+                    {terms.Office} title: <strong>{pageCfg.title}</strong>
                   </span>
                 </div>
                 <div className={styles.switchBox}>
                   <Switch
                     checked={pageCfg.enabled}
                     label={pageCfg.enabled ? "Visible" : "Hidden"}
-                    ariaLabel={`Show or hide ${pageCfg.sidebarLabel} in Office`}
+                    ariaLabel={`Show or hide ${pageCfg.sidebarLabel} in ${terms.Office}`}
                     onCheckedChange={(enabled) => onTogglePageVisibility(pageId, enabled)}
                   />
                 </div>

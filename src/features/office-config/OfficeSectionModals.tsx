@@ -5,6 +5,7 @@ import { isApiError, useOfficeConfigPreview } from "@/api";
 import { Alert, Badge, Button, Skeleton, Stack } from "@/components/ui";
 import type { OfficeRenamedFieldSummary } from "@/contracts";
 import styles from "./OfficeConfigShared.module.css";
+import { useTerms } from "@/lib/terms";
 
 interface RenameWarningBodyProps {
   officeName: string;
@@ -58,6 +59,7 @@ export function ConfigPreviewModalBody({
   officeId: string;
   hasUnsavedChanges: boolean;
 }) {
+  const terms = useTerms();
   const previewQuery = useOfficeConfigPreview(officeId);
   if (previewQuery.isLoading) return <Skeleton height="96px" />;
   if (previewQuery.isError) {
@@ -97,7 +99,7 @@ export function ConfigPreviewModalBody({
             ? `${preview.changedPages.length} section(s) have pending draft changes`
             : "No unpublished draft changes"
         }
-        description={`Office configuration version v${preview.version}.`}
+        description={`${terms.Office} configuration version v${preview.version}.`}
       />
       {preview.changedPages.length > 0 ? (
         <div className={styles.previewMetaList}>

@@ -12,6 +12,7 @@ import type {
 } from "@/contracts";
 import { ConfiguredFieldsInputs, extractApiErrors } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
+import { useTerms } from "@/lib/terms";
 
 interface OfficeFileModalProps {
   open: boolean;
@@ -30,6 +31,7 @@ export function OfficeFileModal({
   fieldConfigs,
   onClose,
 }: OfficeFileModalProps) {
+  const terms = useTerms();
   const isEdit = Boolean(file);
   const isArchived = file?.lifecycleStatus === "archived";
 
@@ -101,7 +103,7 @@ export function OfficeFileModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={isEdit ? `Edit File ${file?.fileCode ?? ""}` : "Create Office File"}
+      title={isEdit ? `Edit File ${file?.fileCode ?? ""}` : `Create ${terms.Office} File`}
       footer={
         <div className={styles.modalFooter}>
           <Button variant="secondary" onClick={onClose}>

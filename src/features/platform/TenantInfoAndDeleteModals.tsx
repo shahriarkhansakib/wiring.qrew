@@ -14,6 +14,7 @@ import {
 } from "@/components/ui";
 import type { PlatformTenantListItemDto } from "@/contracts";
 import styles from "./PlatformModals.module.css";
+import { useTerms } from "@/lib/terms";
 
 export function OwnerProfileModal({
   tenant,
@@ -22,6 +23,7 @@ export function OwnerProfileModal({
   tenant: PlatformTenantListItemDto;
   onClose: () => void;
 }) {
+  const terms = useTerms();
   return (
     <Modal
       open
@@ -44,8 +46,8 @@ export function OwnerProfileModal({
             { label: "Owner Email", value: tenant.ownerEmail || "—" },
             { label: "Plan", value: tenant.planKey || "—" },
             { label: "Lifecycle Status", value: tenant.lifecycleStatus ?? tenant.status },
-            { label: "Offices", value: String(tenant.officeCount) },
-            { label: "Members", value: String(tenant.memberCount) },
+            { label: terms.Offices, value: String(tenant.officeCount) },
+            { label: terms.Members, value: String(tenant.memberCount) },
           ]}
         />
       </Stack>
@@ -60,6 +62,7 @@ export function DeleteTenantModal({
   tenant: PlatformTenantListItemDto;
   onClose: () => void;
 }) {
+  const terms = useTerms();
   const { showToast } = useUiFeedback();
   const deleteMutation = useDeleteTenant();
   const [typedConfirm, setTypedConfirm] = useState("");
@@ -113,7 +116,7 @@ export function DeleteTenantModal({
           <Alert
             variant="danger"
             title="Warning: This action cannot be undone"
-            description={`This will permanently delete ${tenant.name} (${tenant.officeCount} offices, ${tenant.memberCount} members). Tenants must have 0 offices before deletion.`}
+            description={`This will permanently delete ${tenant.name} (${tenant.officeCount} ${terms.offices}, ${tenant.memberCount} ${terms.members}). ${terms.Tenants} must have 0 ${terms.offices} before deletion.`}
           />
           {formError ? <Alert variant="danger" title="Delete blocked" description={formError} /> : null}
           <div>
