@@ -25,7 +25,7 @@ export function filterSidebarItems(
   return items.flatMap((item): AuthorizedSidebarNavItem[] => {
     const res = evaluateRoutePolicy(item.policy ?? null, snapshot, scopeParams);
     if (res.allowed) return [item];
-    if (res.reason === "not-entitled" || res.reason === "expired") {
+    if (res.reason === "expired") {
       return [{ ...item, disabledReason: res.reason }];
     }
     return [];

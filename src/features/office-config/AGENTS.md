@@ -1,9 +1,10 @@
 # Office Config workspace (`src/features/office-config/`)
 
 ## What
-`/office-config/[tenantSlug]/[officeSlug]/[view]`: `OfficeConfigRouteView` picks overview, section config, custom fields (`fields` / `custom-fields`), invoice templates, roles and permissions, or QrewFlow.
+`/office-config/[tenantSlug]/[officeSlug]/[view]`: `OfficeConfigRouteView` picks overview, section config, custom fields (`fields` / `custom-fields`), modules (`modules`), invoice templates, roles and permissions, or QrewFlow.
 
 ## How
+- **Modules (`/office-config/[tenantSlug]/[officeSlug]/modules`):** Split into `OfficeModulesView.tsx`, `office-modules-helpers.ts`, and `OfficeModulesView.module.css`, tested in `__tests__/office-modules.test.ts`.
 - **Custom Fields (`/office-config/[tenantSlug]/[officeSlug]/fields`):** Split into `OfficeCustomFieldsView.tsx`, `OfficeCustomFieldModal.tsx`, `office-custom-fields-helpers.ts`, and `OfficeCustomFieldsView.module.css`, tested in `__tests__/office-custom-fields.test.tsx`.
 - **Overview & Section Config** are split into `OfficeConfigOverviewView.tsx`, `useOfficeConfigOverview.ts`, `OfficeConfigPagesDirectory.tsx`, `OfficeSectionConfigView.tsx`, `useOfficeSectionConfig.ts`, `OfficeSectionWidgetsActions.tsx`, `OfficeSectionFieldsEditor.tsx`, `OfficeSectionListsEditor.tsx`, `OfficeSectionModals.tsx`, `OfficeConfigStateGuard.tsx`, `office-section-config-meta.ts` (pure helpers, tested in `__tests__/office-section-config.test.ts`), and `OfficeConfigShared.module.css`.
 - **Office Roles & Permissions** is split into `OfficeRolesPermissionsView.tsx`, `useOfficeRolesStudio.ts`, `OfficeRoleListRail.tsx`, `OfficeRolePermissionsPanel.tsx`, `OfficeRoleStaffPanel.tsx`, `OfficeRoleModals.tsx`, `office-roles-helpers.ts`, and `OfficeRolesPermissionsView.module.css`.
@@ -67,3 +68,11 @@ Where an office's sections, fields, documents and roles are set up.
     - `select` and `multiselect` require at least one option; other types reject non-empty `options` (`422 VALIDATION_ERROR`).
     - Screen and actions are gated with `useCan()` / `<Can>` on `office.custom_field.read`, `office.custom_field.create`, `office.custom_field.update`, and `office.custom_field.retire`.
     - Live form preview renders active definitions via `CustomFieldsForm`.
+- **Modules (`/office-config/[tenantSlug]/[officeSlug]/modules`):** Wired to Qrew's nested endpoints via `src/api` hooks (`useOfficeModules`, `useEnableOfficeModule`, `useDisableOfficeModule`) backed by `src/contracts/qrew1/commerce.ts`.
+  - **Endpoints:**
+    - `GET /api/v1/tenants/{tenantId}/offices/{officeId}/modules` → `OfficeModuleDto[]`
+    - `PUT /api/v1/tenants/{tenantId}/offices/{officeId}/modules/{moduleKey}` → `200 OfficeModuleDto` (`404 MODULE_NOT_FOUND` for unknown key)
+    - `DELETE /api/v1/tenants/{tenantId}/offices/{officeId}/modules/{moduleKey}` → `204` (`404 MODULE_NOT_FOUND` for unknown key)
+  - **Rules:**
+    - Gated on tenant-scoped `office.module.read`, `office.module.enable`, and `office.module.disable` via `useCan()`.
+    - Enabling/disabling invalidates `officeKeys.modules.all` and `queryKeys.account.access()`, updating `AccessSnapshotDto.entitlements` so sidebar navigation hides disabled-module items and `RouteGuard` renders the `"not-entitled"` state immediately without a reload.

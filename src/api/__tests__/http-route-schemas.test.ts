@@ -8,6 +8,7 @@ import { commerceCustomersApi } from "../endpoints/commerce-customers";
 import { commerceOrdersApi } from "../endpoints/commerce-orders";
 import { commerceProductsApi } from "../endpoints/commerce-products";
 import { commerceStockApi } from "../endpoints/commerce-stock";
+import { officeModulesApi } from "../endpoints/office-modules";
 import { officeRolesApi } from "../endpoints/office-roles";
 import { officeSettingsApi } from "../endpoints/office-settings";
 import { permissionCatalogApi } from "../endpoints/permission-catalog";
@@ -92,6 +93,9 @@ const ROUTES: readonly [api: object, fn: string, args: unknown[], route: string,
   [officeRolesApi, "detachCustomRole", ["T", "O", "A", "R"], `DELETE ${office}/members/A/custom-roles/R`, assignmentRoles],
 
   [officeSettingsApi, "getCommerce", ["T", "O"], `GET ${commerce}/settings`, { one: "CommerceOfficeSettingsDtoSchema" }],
+  [officeModulesApi, "listOfficeModules", ["T", "O"], `GET ${office}/modules`, { list: "OfficeModuleDtoSchema" }],
+  [officeModulesApi, "enableOfficeModule", ["T", "O", "M"], `PUT ${office}/modules/M`, { one: "OfficeModuleDtoSchema" }],
+  [officeModulesApi, "disableOfficeModule", ["T", "O", "M"], `DELETE ${office}/modules/M`, "no body"],
   [commerceProductsApi, "listFieldDefinitions", ["T", "O"], `GET ${office}/field-definitions`, { list: "FieldDefinitionDtoSchema" }],
   [commerceProductsApi, "createFieldDefinition", ["T", "O", body], `POST ${office}/field-definitions`, { one: "FieldDefinitionDtoSchema" }],
   [commerceProductsApi, "updateFieldDefinition", ["T", "O", "F", body], `PATCH ${office}/field-definitions/F`, { one: "FieldDefinitionDtoSchema" }],

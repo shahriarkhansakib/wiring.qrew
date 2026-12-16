@@ -236,6 +236,7 @@ export const ROUTE_POLICIES: Readonly<
     roles: officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any"),
     fields: officePerm(["office.custom_field.read", "platform.office.manage"], "any"),
     "custom-fields": officePerm(["office.custom_field.read", "platform.office.manage"], "any"),
+    modules: tenantPerm(["office.module.read", "platform.office.manage"], "any"),
     "dashboard-config": officePerm(
       [OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"],
       "any"
