@@ -23,6 +23,8 @@ import {
   getInvitationStatusNotice,
   resolvePostInvitationAcceptDestination,
   resolvePostSignInDestination,
+  resolveTenantPostSignInDestination,
+  resolveUniversalPostSignInDestination,
   toDemoSwitcherItems,
   validateEmailField,
   validateInvitationAcceptField,
@@ -391,7 +393,59 @@ describe("Auth helpers & redirect rules", () => {
       expect(lookup.listMyOffices).toHaveBeenCalledWith(SAMPLE_TENANT_ID);
     });
 
-    it("picks the first active office when a member has two", async () => {
+    it("routes universal and tenant sign-in via resolveLanding", async () => {
+      expect(
+        resolveUniversalPostSignInDestination(null, {
+          principalType: "admin",
+          platformRoleKey: "platform_admin",
+        }),
+      ).toMatch(/^\/platform\//);
+
+      expect(
+        resolveUniversalPostSignInDestination(null, {
+          principalType: "user",
+          platformRoleKey: null,
+        }),
+      ).toBe("/account/hub");
+
+      expect(
+        resolveUniversalPostSignInDestination("/tenant/sst/overview", {
+          principalType: "user",
+          platformRoleKey: null,
+        }),
+      ).toBe("/tenant/sst/overview");
+
+      const singleOfficeLookup = createLookupStub({
+        listMyOffices: vi.fn().mockResolvedValue([
+          { id: SAMPLE_OFFICE_ID, slug: "chittagong-store", status: "active", assignmentStatus: "active" },
+        ]),
+      });
+      await expect(
+        resolveTenantPostSignInDestination(
+          null,
+          "sst",
+          { ...officeMember, tenant: { id: SAMPLE_TENANT_ID, name: "SST", slug: "sst", status: "active", createdAt: "", roleKey: "staff", membershipStatus: "active" } },
+          singleOfficeLookup,
+        ),
+      ).resolves.toBe(`/office/sst/chittagong-store/${defaultOfficeView()}`);
+
+      const multiOfficeLookup = createLookupStub({
+        listMyOffices: vi.fn().mockResolvedValue([
+          { id: SAMPLE_OFFICE_ID, slug: "chittagong-store", status: "active", assignmentStatus: "active" },
+          { id: "01960a20-0000-7000-8000-000000000003", slug: "mongla-office", status: "active", assignmentStatus: "active" },
+        ]),
+      });
+      await expect(
+        resolveTenantPostSignInDestination(
+          "/tenant/sst/overview",
+          "sst",
+          { ...officeMember, tenant: { id: SAMPLE_TENANT_ID, name: "SST", slug: "sst", status: "active", createdAt: "", roleKey: "staff", membershipStatus: "active" } },
+          multiOfficeLookup,
+        ),
+      ).resolves.toBe("/t/sst/workspace");
+    });
+
+    it("sends a member with two active offices to the workspace chooser", async () => {
       const lookup = createLookupStub({
         getTenantAccess: vi.fn().mockResolvedValue(officeMember),
         listMyOffices: vi.fn().mockResolvedValue([
@@ -402,7 +456,7 @@ describe("Auth helpers & redirect rules", () => {
       });
       await expect(
         resolvePostSignInDestination(null, "/t/sst/dashboard", { tenantSlug: "sst" }, lookup),
-      ).resolves.toBe(`/office/sst/main/${defaultOfficeView()}`);
+      ).resolves.toBe("/t/sst/workspace");
     });
 
     it("keeps the owner on the tenant overview", async () => {

@@ -15,7 +15,22 @@ const owner = {
   membership: { permissions: ["tenant:read"] },
 } as unknown as TenantPortalAccessContextDto;
 
-const main = { name: "Main Store", slug: "main", status: "active" as const, permissions: [] };
+const main = {
+  id: "01960a20-0000-7000-8000-000000000001",
+  name: "Main Store",
+  slug: "main",
+  status: "active" as const,
+  assignmentStatus: "active" as const,
+  effectiveRoleName: "Office Staff",
+  effectiveRoleKey: "office_staff",
+  permissions: [],
+};
+const annex = {
+  ...main,
+  id: "01960a20-0000-7000-8000-000000000002",
+  name: "Annex Store",
+  slug: "annex",
+};
 const loaded = <T,>(data: T) => ({ data, error: null });
 const failed = (status: number) => ({
   data: undefined,
@@ -25,14 +40,27 @@ const pending = { data: undefined, error: null };
 
 describe("tenant workspace page", () => {
   describe("happy paths", () => {
-    it("redirects a member to their office and an owner to the overview", () => {
+    it("redirects a member with one office to their office and an owner with no assigned offices to the overview", () => {
       expect(resolveTenantWorkspaceState("shop", loaded(member), loaded([main]))).toEqual({
         kind: "redirect",
         to: expect.stringMatching(/^\/office\/shop\/main\//),
       });
-      expect(resolveTenantWorkspaceState("shop", loaded(owner), pending)).toEqual({
+      expect(resolveTenantWorkspaceState("shop", loaded(owner), loaded([]))).toEqual({
         kind: "redirect",
         to: "/tenant/shop/overview",
+      });
+    });
+
+    it("shows the chooser when a member has two active offices or an owner has an assigned office", () => {
+      expect(resolveTenantWorkspaceState("shop", loaded(member), loaded([main, annex]))).toEqual({
+        kind: "chooser",
+        showTenantDashboard: false,
+        offices: [main, annex],
+      });
+      expect(resolveTenantWorkspaceState("shop", loaded(owner), loaded([main]))).toEqual({
+        kind: "chooser",
+        showTenantDashboard: true,
+        offices: [main],
       });
     });
   });
@@ -40,7 +68,7 @@ describe("tenant workspace page", () => {
   describe("edge cases", () => {
     it("says so when no office is assigned", () => {
       expect(resolveTenantWorkspaceState("shop", loaded(member), loaded([]))).toEqual({
-        kind: "none",
+        kind: "no-access",
       });
     });
 

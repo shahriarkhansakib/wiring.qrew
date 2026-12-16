@@ -24,7 +24,7 @@ import {
 import { routes } from "@/lib/routes";
 import {
   extractAuthApiErrors,
-  resolvePostSignInDestination,
+  resolveUniversalPostSignInDestination,
   toDemoSwitcherItems,
   validateSignInField,
   type DemoSwitcherPresetItem,
@@ -110,9 +110,9 @@ export function SignInView() {
         typeof window !== "undefined"
           ? new URLSearchParams(window.location.search).get("next")
           : null;
-      const destination = await resolvePostSignInDestination(
+      const destination = resolveUniversalPostSignInDestination(
         nextParam,
-        result.accessContext.defaultRedirectPath,
+        result.accessContext,
       );
       showToast(`Signed in as ${result.auth.user.name}.`, "success");
       router.push(destination);
@@ -131,9 +131,9 @@ export function SignInView() {
         typeof window !== "undefined"
           ? new URLSearchParams(window.location.search).get("next")
           : null;
-      const destination = await resolvePostSignInDestination(
+      const destination = resolveUniversalPostSignInDestination(
         nextParam,
-        accessContext.defaultRedirectPath,
+        accessContext,
       );
       showToast(`Signed in as ${auth.user?.name ?? email.trim()}.`, "success");
       router.push(destination);

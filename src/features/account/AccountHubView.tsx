@@ -2,7 +2,8 @@
 
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { API_MODE, isApiError, useAccountTenants, useMe } from "@/api";
+import { useQueries } from "@tanstack/react-query";
+import { API_MODE, api, isApiError, queryKeys, useAccountTenants, useMe } from "@/api";
 import {
   Alert,
   Badge,
@@ -18,7 +19,14 @@ import {
   Stack,
   StatCard,
 } from "@/components/ui";
-import type { TenantWithRoleDto } from "@/contracts";
+import type { OfficeWithRoleDto, TenantWithRoleDto } from "@/contracts";
+import {
+  filterActiveAccountOffices,
+  filterActiveMemberships,
+  readViewModePreference,
+  writeViewModePreference,
+  type LandingViewMode,
+} from "@/lib/landing";
 import { routes } from "@/lib/routes";
 import { useTerms } from "@/lib/terms";
 import {
@@ -47,9 +55,22 @@ export function AccountHubView({ view = "hub" }: { view?: string }) {
   const isTenantsView = view === "tenants";
   const canCreateTenant = API_MODE !== "http";
   const [orgSearch, setOrgSearch] = useState("");
+  const [viewModeOverride, setViewModeOverride] = useState<LandingViewMode | null>(null);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [createModalKey, setCreateModalKey] = useState(0);
   const [monitoringTarget, setMonitoringTarget] = useState<TenantWithRoleDto | null>(null);
+
+  const persistedViewMode = useSyncExternalStore(
+    subscribeNoop,
+    readViewModePreference,
+    () => "cards" as const,
+  );
+  const viewMode = viewModeOverride ?? persistedViewMode;
+
+  const handleViewModeChange = (nextMode: LandingViewMode) => {
+    setViewModeOverride(nextMode);
+    writeViewModePreference(nextMode);
+  };
 
   const hydrated = useSyncExternalStore(
     subscribeNoop,
@@ -64,9 +85,22 @@ export function AccountHubView({ view = "hub" }: { view?: string }) {
   }, [meQuery.error, tenantsQuery.error, router]);
 
   const organizations = useMemo<TenantWithRoleDto[]>(
-    () => tenantsQuery.data ?? [],
+    () => filterActiveMemberships(tenantsQuery.data ?? []),
     [tenantsQuery.data],
   );
+  const officeQueries = useQueries({
+    queries: organizations.map((org) => ({
+      queryKey: queryKeys.tenant.offices.mine(org.id),
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        api.tenant.workspace.listMyOffices(org.id, signal),
+      enabled: Boolean(org.id),
+    })),
+  });
+  const activeOffices = useMemo<OfficeWithRoleDto[]>(
+    () => filterActiveAccountOffices(officeQueries.flatMap((q) => q.data ?? [])),
+    [officeQueries],
+  );
+  const officesLoading = officeQueries.some((q) => q.isPending);
   const filteredOrganizations = useMemo(
     () => filterAccountTenants(organizations, orgSearch),
     [organizations, orgSearch],
@@ -203,6 +237,10 @@ export function AccountHubView({ view = "hub" }: { view?: string }) {
             <AccountOrganizationsSection
               tenants={organizations}
               filteredTenants={filteredOrganizations}
+              offices={activeOffices}
+              officesLoading={officesLoading}
+              viewMode={viewMode}
+              onViewModeChange={handleViewModeChange}
               isLoading={tenantsQuery.isPending}
               isFetching={tenantsQuery.isFetching}
               error={tenantsQuery.error}
@@ -236,6 +274,10 @@ export function AccountHubView({ view = "hub" }: { view?: string }) {
         <AccountOrganizationsSection
           tenants={organizations}
           filteredTenants={filteredOrganizations}
+          offices={activeOffices}
+          officesLoading={officesLoading}
+          viewMode={viewMode}
+          onViewModeChange={handleViewModeChange}
           isLoading={tenantsQuery.isPending}
           isFetching={tenantsQuery.isFetching}
           error={tenantsQuery.error}

@@ -19,6 +19,7 @@ vi.mock("@/api", async (importOriginal) => {
     ...actual,
     usePlatformLanding: () => mockPlatformQuery(),
     useTenantLanding: (slug: string | undefined) => mockTenantQuery(slug),
+    useAccessSnapshot: () => ({ data: undefined }),
   };
 });
 

@@ -11,7 +11,7 @@ import { routes } from "@/lib/routes";
 import { useTerms } from "@/lib/terms";
 import {
   extractAuthApiErrors,
-  resolvePostSignInDestination,
+  resolveTenantPostSignInDestination,
   validateSignInField,
 } from "./auth-helpers";
 import styles from "./Auth.module.css";
@@ -71,10 +71,10 @@ export function TenantSignInView({ tenantSlug }: TenantSignInViewProps) {
         typeof window !== "undefined"
           ? new URLSearchParams(window.location.search).get("next")
           : null;
-      const destination = await resolvePostSignInDestination(
+      const destination = await resolveTenantPostSignInDestination(
         nextParam,
-        session.defaultRedirectPath,
-        { tenantSlug },
+        tenantSlug,
+        session,
       );
       showToast(`Signed in as ${session.membership.name}.`, "success");
       router.push(destination);

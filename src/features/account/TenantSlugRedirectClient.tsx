@@ -3,7 +3,7 @@
 import React, { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { API_MODE, isApiError, useTenantAccessContext, useTenantPortalSummary } from "@/api";
+import { API_MODE, isApiError, useMyOffices, useTenantAccessContext, useTenantPortalSummary } from "@/api";
 import {
   Alert,
   Button,
@@ -13,7 +13,7 @@ import {
   Skeleton,
   Stack,
 } from "@/components/ui";
-import { canOpenTenantOverview } from "@/lib/member-landing";
+import { landingHref, resolveLanding } from "@/lib/landing";
 import { routes } from "@/lib/routes";
 import { asTenantSlug, isUnauthorizedError } from "./account-helpers";
 import styles from "./AccountHub.module.css";
@@ -26,8 +26,9 @@ export function TenantSlugRedirectClient({ slug }: { slug: string }) {
   // A signed-in member who cannot open the overview goes to their office. Signed out, the
   // overview's own guard still sends the visitor to sign-in.
   const access = useTenantAccessContext(slug, { enabled: API_MODE === "http" });
-  const accessPending = API_MODE === "http" && access.isPending;
-  const isOfficeMember = access.data !== undefined && !canOpenTenantOverview(access.data);
+  const offices = useMyOffices(API_MODE === "http" ? (access.data?.tenant.id ?? "") : "");
+  const accessPending =
+    API_MODE === "http" && (access.isPending || (Boolean(access.data) && offices.isPending));
 
   useEffect(() => {
     if (isUnauthorizedError(summaryQuery.error)) {
@@ -35,13 +36,21 @@ export function TenantSlugRedirectClient({ slug }: { slug: string }) {
       return;
     }
     if (summaryQuery.data && !accessPending) {
-      router.replace(
-        isOfficeMember
-          ? routes.tenantWorkspace(summaryQuery.data.slug)
-          : routes.tenant(asTenantSlug(summaryQuery.data.slug), "overview")
-      );
+      if (access.data) {
+        const target = landingHref(
+          resolveLanding({
+            entry: "tenant-portal",
+            tenantSlug: summaryQuery.data.slug,
+            accessContext: access.data,
+            offices: offices.data ?? [],
+          }),
+        );
+        router.replace(target);
+        return;
+      }
+      router.replace(routes.tenant(asTenantSlug(summaryQuery.data.slug), "overview"));
     }
-  }, [summaryQuery.data, summaryQuery.error, accessPending, isOfficeMember, router]);
+  }, [summaryQuery.data, summaryQuery.error, accessPending, access.data, offices.data, router]);
 
   if (summaryQuery.isPending) {
     return (

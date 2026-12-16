@@ -1,13 +1,12 @@
 import { isApiError } from "@/api";
 import type { OfficeWithRoleDto, TenantPortalAccessContextDto } from "@/contracts";
-import { canOpenTenantOverview, officeHomePath, openableOffices } from "@/lib/member-landing";
-import { routes } from "@/lib/routes";
-import type { TenantSlug } from "@/lib/slugs";
+import { resolveLanding, type LandingOfficeItem } from "@/lib/landing";
 
 export type TenantWorkspaceState =
   | { kind: "loading" }
   | { kind: "redirect"; to: string }
-  | { kind: "none" }
+  | { kind: "chooser"; showTenantDashboard: boolean; offices: LandingOfficeItem[] }
+  | { kind: "no-access" }
   | { kind: "error"; message: string };
 
 interface Query<T> {
@@ -27,17 +26,35 @@ function errorState(error: unknown): TenantWorkspaceState {
 /** What `/t/{slug}/workspace` shows for the session's access context and offices. */
 export function resolveTenantWorkspaceState(
   tenantSlug: string,
-  access: Query<Pick<TenantPortalAccessContextDto, "entryScope" | "membership">>,
-  offices: Query<readonly Pick<OfficeWithRoleDto, "slug" | "status" | "permissions">[]>,
+  access: Query<Pick<TenantPortalAccessContextDto, "entryScope" | "membership" | "tenant">>,
+  offices: Query<
+    readonly Pick<
+      OfficeWithRoleDto,
+      "id" | "slug" | "name" | "status" | "assignmentStatus" | "effectiveRoleName" | "effectiveRoleKey" | "permissions"
+    >[]
+  >,
 ): TenantWorkspaceState {
   if (access.error) return errorState(access.error);
   if (!access.data) return { kind: "loading" };
-  if (canOpenTenantOverview(access.data)) {
-    return { kind: "redirect", to: routes.tenant(tenantSlug as TenantSlug, "overview") };
-  }
   if (offices.error) return errorState(offices.error);
   if (!offices.data) return { kind: "loading" };
-  const [office] = openableOffices(offices.data);
-  if (!office) return { kind: "none" };
-  return { kind: "redirect", to: officeHomePath(tenantSlug, office) };
+
+  const resolution = resolveLanding({
+    entry: "tenant-portal",
+    tenantSlug,
+    accessContext: access.data,
+    offices: offices.data,
+  });
+
+  if (resolution.kind === "route") {
+    return { kind: "redirect", to: resolution.path };
+  }
+  if (resolution.kind === "chooser") {
+    return {
+      kind: "chooser",
+      showTenantDashboard: resolution.showTenantDashboard,
+      offices: resolution.offices,
+    };
+  }
+  return { kind: "no-access" };
 }
