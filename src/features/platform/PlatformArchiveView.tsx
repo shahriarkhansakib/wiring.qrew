@@ -116,7 +116,7 @@ export function PlatformArchiveView() {
               <Alert
                 variant="warning"
                 title={`You don't have access to archived ${terms.tenants}`}
-                description={`Viewing them needs the platform:tenants:read permission.`}
+                description="Viewing them needs the platform:tenants:read permission."
               />
             ) : (
               <Alert
