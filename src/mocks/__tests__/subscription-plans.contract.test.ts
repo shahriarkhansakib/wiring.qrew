@@ -374,7 +374,7 @@ describe("PATCH /api/v1/platform/subscription-plans/{planId}", () => {
       });
       expect(renamed.tenantCount).toBe(1);
       expect(getStore().getTenantById(SEED_IDS.tenant.sst)?.plan).toBe("Maritime Elite");
-      const tenants = await api.platform.tenants.list();
+      const { items: tenants } = await api.platform.tenants.list();
       expect(tenants.find((t) => t.id === SEED_IDS.tenant.sst)?.planKey).toBe("Maritime Elite");
     });
 

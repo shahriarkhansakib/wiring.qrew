@@ -9,7 +9,7 @@ import {
   createPaginatedResponseSchema,
 } from "../qrew1/common";
 import { CurrencyCodeSchema, MinorAmountSchema } from "./currency";
-import { PlatformTenantListItemDtoSchema } from "./platform-tenants";
+import { PlatformTenantListItemDtoSchema } from "../qrew1/platform";
 
 /** Error codes the plans endpoints answer with (besides qrew1's VALIDATION_ERROR, FORBIDDEN, ...). */
 export const SUBSCRIPTION_PLAN_ERROR_CODES = {

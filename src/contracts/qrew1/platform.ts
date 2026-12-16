@@ -1,20 +1,12 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/platform.ts
-// Commit: cf144254de0f2ca1c6241ceb1c44fbd4d5944809
-// Subset: only the exports listed below, each copied verbatim. The one change from the
-// source: relative imports drop the `.js` suffix (`./common.js` -> `./common`).
-//   - PrincipalTypeSchema / PrincipalType
-//   - EntryScopeSchema / EntryScope
-//   - PlatformRoleKeySchema / PlatformRoleKeyDto
-//   - AccessContextDtoSchema / AccessContextDto
-//     (served by GET /api/v1/access-context)
-//   - PlatformTenantSummaryDtoSchema / PlatformTenantSummaryDto
-//     (served by GET /api/v1/platform/tenants as a bare array, permission platform:tenants:read)
-//   - UpdatePlatformTenantStatusRequestSchema / UpdatePlatformTenantStatusRequest
-//     (PATCH /api/v1/platform/tenants/{tenantId}/status, permission platform:tenants:manage)
+// Commit: 910132d32d37e0b8f124c8d0760a1dd27c58c261
+// Whole file copied verbatim. The one change from the source: relative imports drop
+// the `.js` suffix (`./auth.js` -> `./auth`, `./common.js` -> `./common`, `./tenancy.js` -> `./tenancy`).
 import { z } from 'zod';
 import { AuthenticatedUserDtoSchema } from './auth';
-import { UuidV7Schema } from './common';
+import { createPaginatedResponseSchema, UuidV7Schema } from './common';
+import { OfficeDtoSchema, TenantDtoSchema } from './tenancy';
 
 export const PrincipalTypeSchema = z.enum(['admin', 'user']);
 export type PrincipalType = z.infer<typeof PrincipalTypeSchema>;
@@ -39,6 +31,70 @@ export const AccessContextDtoSchema = z.object({
 
 export type AccessContextDto = z.infer<typeof AccessContextDtoSchema>;
 
+export const PlatformStatusDtoSchema = z.object({
+  status: z.literal('ok'),
+  actorUserId: UuidV7Schema,
+  roleKey: PlatformRoleKeySchema,
+  totalTenants: z.number().int().nonnegative(),
+  requirePlatformMfa: z.boolean(),
+});
+
+export type PlatformStatusDto = z.infer<typeof PlatformStatusDtoSchema>;
+
+export const UpdatePlatformSecuritySettingsRequestSchema = z.object({
+  requirePlatformMfa: z.boolean(),
+});
+
+export type UpdatePlatformSecuritySettingsRequest = z.infer<
+  typeof UpdatePlatformSecuritySettingsRequestSchema
+>;
+
+export const PlatformSecuritySettingsDtoSchema = z.object({
+  requirePlatformMfa: z.boolean(),
+  updatedAt: z.string().nullable(),
+});
+
+export type PlatformSecuritySettingsDto = z.infer<typeof PlatformSecuritySettingsDtoSchema>;
+
+export const ProvisionPlatformAdminRequestSchema = z.object({
+  email: z.string().trim().email(),
+  roleKey: z.enum(['platform_admin']),
+});
+
+export type ProvisionPlatformAdminRequest = z.infer<typeof ProvisionPlatformAdminRequestSchema>;
+
+export const PlatformAdminAssignmentDtoSchema = z.object({
+  id: UuidV7Schema,
+  userId: UuidV7Schema,
+  roleKey: PlatformRoleKeySchema,
+  status: z.enum(['active', 'revoked']),
+  createdAt: z.string(),
+});
+
+export type PlatformAdminAssignmentDto = z.infer<typeof PlatformAdminAssignmentDtoSchema>;
+
+export const PlatformAdminListItemDtoSchema = z.object({
+  id: UuidV7Schema,
+  userId: UuidV7Schema,
+  email: z.string().email(),
+  name: z.string(),
+  emailVerified: z.boolean(),
+  mfaEnabled: z.boolean(),
+  roleKey: PlatformRoleKeySchema,
+  status: z.enum(['active', 'revoked']),
+  createdAt: z.string(),
+});
+
+export type PlatformAdminListItemDto = z.infer<typeof PlatformAdminListItemDtoSchema>;
+
+export const UpdatePlatformAdminStatusRequestSchema = z.object({
+  status: z.enum(['active', 'revoked']),
+});
+
+export type UpdatePlatformAdminStatusRequest = z.infer<
+  typeof UpdatePlatformAdminStatusRequestSchema
+>;
+
 export const PlatformTenantSummaryDtoSchema = z.object({
   id: UuidV7Schema,
   name: z.string(),
@@ -51,6 +107,53 @@ export const PlatformTenantSummaryDtoSchema = z.object({
 
 export type PlatformTenantSummaryDto = z.infer<typeof PlatformTenantSummaryDtoSchema>;
 
+export const TenantLifecycleStatusSchema = z.enum([
+  'active',
+  'trial',
+  'expired',
+  'pending',
+  'suspended',
+  'cancelled',
+]);
+
+export type TenantLifecycleStatus = z.infer<typeof TenantLifecycleStatusSchema>;
+
+export const PlatformTenantListItemDtoSchema = PlatformTenantSummaryDtoSchema.extend({
+  ownerName: z.string(),
+  planKey: z.string(),
+  lifecycleStatus: TenantLifecycleStatusSchema,
+});
+
+export type PlatformTenantListItemDto = z.infer<typeof PlatformTenantListItemDtoSchema>;
+
+export const PaginatedPlatformTenantsResponseSchema = createPaginatedResponseSchema(
+  PlatformTenantListItemDtoSchema,
+);
+
+export type PaginatedPlatformTenantsResponse = z.infer<
+  typeof PaginatedPlatformTenantsResponseSchema
+>;
+
+export const OfficeLifecycleStatusSchema = z.enum(['active', 'suspended', 'archived']);
+
+export type OfficeLifecycleStatus = z.infer<typeof OfficeLifecycleStatusSchema>;
+
+export const PlatformTenantOfficeDtoSchema = OfficeDtoSchema.extend({
+  location: z.string(),
+  staffCount: z.number().int().nonnegative(),
+  lifecycleStatus: OfficeLifecycleStatusSchema,
+});
+
+export type PlatformTenantOfficeDto = z.infer<typeof PlatformTenantOfficeDtoSchema>;
+
+export const PaginatedPlatformTenantOfficesResponseSchema = createPaginatedResponseSchema(
+  PlatformTenantOfficeDtoSchema,
+);
+
+export type PaginatedPlatformTenantOfficesResponse = z.infer<
+  typeof PaginatedPlatformTenantOfficesResponseSchema
+>;
+
 export const UpdatePlatformTenantStatusRequestSchema = z.object({
   status: z.enum(['active', 'suspended']),
   reason: z.string().trim().min(3).max(500).optional(),
@@ -59,3 +162,17 @@ export const UpdatePlatformTenantStatusRequestSchema = z.object({
 export type UpdatePlatformTenantStatusRequest = z.infer<
   typeof UpdatePlatformTenantStatusRequestSchema
 >;
+
+export const PlatformSummaryDtoSchema = z.object({
+  tenants: z.object({
+    total: z.number().int().nonnegative(),
+    active: z.number().int().nonnegative(),
+    suspended: z.number().int().nonnegative(),
+  }),
+  /** Active (non-archived) offices across all tenants. */
+  officeCount: z.number().int().nonnegative(),
+  /** Up to 5 most recently created tenants. */
+  recentTenants: z.array(TenantDtoSchema),
+});
+
+export type PlatformSummaryDto = z.infer<typeof PlatformSummaryDtoSchema>;
