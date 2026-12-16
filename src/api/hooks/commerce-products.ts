@@ -2,11 +2,13 @@
 
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
+  CreateFieldDefinitionRequest,
   CreateProductRequest,
   CreateVariantRequest,
   CustomFieldEntity,
   ListProductsQuery,
   ProductDetailDto,
+  UpdateFieldDefinitionRequest,
   UpdateProductRequest,
   UpdateVariantRequest,
 } from "@/contracts";
@@ -22,6 +24,44 @@ export function useCommerceFieldDefinitions(
     queryKey: queryKeys.commerce.fieldDefinitions(tenantId, officeId, entity),
     queryFn: ({ signal }) => api.commerce.listFieldDefinitions(tenantId, officeId, entity, signal),
     enabled: Boolean(tenantId && officeId),
+  });
+}
+
+export function useCreateFieldDefinition(tenantId: string, officeId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateFieldDefinitionRequest) =>
+      api.commerce.createFieldDefinition(tenantId, officeId, body),
+    onSuccess: () => {
+      void qc.invalidateQueries({
+        queryKey: ["commerce", tenantId, officeId, "field-definitions"],
+      });
+    },
+  });
+}
+
+export function useUpdateFieldDefinition(tenantId: string, officeId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ fieldId, body }: { fieldId: string; body: UpdateFieldDefinitionRequest }) =>
+      api.commerce.updateFieldDefinition(tenantId, officeId, fieldId, body),
+    onSuccess: () => {
+      void qc.invalidateQueries({
+        queryKey: ["commerce", tenantId, officeId, "field-definitions"],
+      });
+    },
+  });
+}
+
+export function useRetireFieldDefinition(tenantId: string, officeId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (fieldId: string) => api.commerce.retireFieldDefinition(tenantId, officeId, fieldId),
+    onSuccess: () => {
+      void qc.invalidateQueries({
+        queryKey: ["commerce", tenantId, officeId, "field-definitions"],
+      });
+    },
   });
 }
 

@@ -7,7 +7,7 @@ import type { WorkspaceId } from "./types";
  * navigation until someone adds it here on purpose. `mock` and `hybrid` allow everything.
  *
  * Not allowed yet (no Qrew endpoint): `platform` overview and audit-log (Qrew's audit endpoint is
- * tenant-scoped), `office-config` field editors (#141), and all other workspaces and views.
+ * tenant-scoped), legacy `office-config` page-config editors, and all other workspaces and views.
  */
 export const HTTP_ALLOWED_VIEWS: Readonly<Partial<Record<WorkspaceId, readonly string[]>>> = {
   "qrew-account": ["hub", "tenants"],
@@ -18,7 +18,7 @@ export const HTTP_ALLOWED_VIEWS: Readonly<Partial<Record<WorkspaceId, readonly s
   // `dashboard` and `overview` are deliberately absent: they have no Qrew endpoint, so
   // `defaultOfficeView()` sends http mode to `orders` instead.
   office: ["products", "inventory", "orders", "customers", "clients"],
-  "office-config": ["roles", "roles-permissions"],
+  "office-config": ["roles", "roles-permissions", "fields", "custom-fields"],
 };
 
 /**

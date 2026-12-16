@@ -108,8 +108,11 @@ export {
   useCommerceProductDetails,
   useCommerceProducts,
   useCreateCommerceProduct,
+  useCreateFieldDefinition,
+  useRetireFieldDefinition,
   useUpdateCommerceProduct,
   useUpdateCommerceVariant,
+  useUpdateFieldDefinition,
 } from "./hooks/commerce-products";
 export {
   useArchiveCommerceCustomer,

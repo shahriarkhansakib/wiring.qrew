@@ -690,6 +690,12 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           icon: "shield",
           active: view === "roles-permissions" || view === "roles",
         },
+        {
+          label: "Fields",
+          href: routes.officeConfig(tenantSlug, officeSlug, "fields"),
+          icon: "list",
+          active: view === "fields" || view === "custom-fields",
+        },
         ...mirroredOfficeConfigItems,
       ],
       footerAction: {

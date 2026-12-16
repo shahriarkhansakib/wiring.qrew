@@ -49,6 +49,13 @@ describe("GET /api/v1/me/access contract", () => {
       expect(can(sakibSnap, "platform:tenants:manage", { type: "platform" })).toEqual({
         allowed: true,
       });
+      expect(
+        can(sakibSnap, "office.custom_field.read", {
+          type: "office",
+          tenantId: SEED_IDS.tenant.sst,
+          officeId: SEED_IDS.office.chittagong,
+        })
+      ).toEqual({ allowed: true });
 
       // Tenant Admin (Rafiq) — SST allowed, Apex denied
       getStore().setCurrentUser(SEED_IDS.user.rafiq);
@@ -83,6 +90,13 @@ describe("GET /api/v1/me/access contract", () => {
         allowed: false,
         reason: "no-grant",
       });
+      expect(
+        can(nusratSnap, "office.custom_field.read", {
+          type: "office",
+          tenantId: SEED_IDS.tenant.sst,
+          officeId: SEED_IDS.office.chittagong,
+        })
+      ).toEqual({ allowed: false, reason: "no-grant" });
     });
   });
 

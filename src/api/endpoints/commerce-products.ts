@@ -4,10 +4,12 @@ import {
   ProductDetailDtoSchema,
   ProductListDtoSchema,
   ProductVariantDtoSchema,
+  type CreateFieldDefinitionRequest,
   type CreateProductRequest,
   type CreateVariantRequest,
   type CustomFieldEntity,
   type ListProductsQuery,
+  type UpdateFieldDefinitionRequest,
   type UpdateProductRequest,
   type UpdateVariantRequest,
 } from "@/contracts";
@@ -32,6 +34,35 @@ export const commerceProductsApi = {
       query: entity ? { entity } : undefined,
       signal,
       schema: z.array(FieldDefinitionDtoSchema),
+    });
+  },
+  createFieldDefinition(
+    tenantId: string,
+    officeId: string,
+    body: CreateFieldDefinitionRequest
+  ) {
+    return apiFetch(`${officeBase(tenantId, officeId)}/field-definitions`, {
+      method: "POST",
+      body,
+      schema: FieldDefinitionDtoSchema,
+    });
+  },
+  updateFieldDefinition(
+    tenantId: string,
+    officeId: string,
+    fieldId: string,
+    body: UpdateFieldDefinitionRequest
+  ) {
+    return apiFetch(`${officeBase(tenantId, officeId)}/field-definitions/${enc(fieldId)}`, {
+      method: "PATCH",
+      body,
+      schema: FieldDefinitionDtoSchema,
+    });
+  },
+  retireFieldDefinition(tenantId: string, officeId: string, fieldId: string) {
+    return apiFetch(`${officeBase(tenantId, officeId)}/field-definitions/${enc(fieldId)}/retire`, {
+      method: "POST",
+      schema: FieldDefinitionDtoSchema,
     });
   },
   listProducts(
