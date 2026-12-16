@@ -167,7 +167,12 @@ describe("OfficeModulesView & module route gating", () => {
       const visibleWhenEnabled = filterSidebarItems(
         navItems,
         enabledSnap,
-        { tenantId: TENANT_ID, officeId: OFFICE_ID },
+        {
+          tenantId: TENANT_ID,
+          officeId: OFFICE_ID,
+          userId: "019a0000-0000-7000-8000-000000000009",
+          deptId: "",
+        },
         "ecommerce"
       );
       expect(visibleWhenEnabled.map((i) => i.label)).toEqual(["Products", "Orders", "Staffs"]);
@@ -179,7 +184,12 @@ describe("OfficeModulesView & module route gating", () => {
       const visibleWhenDisabled = filterSidebarItems(
         navItems,
         disabledSnap,
-        { tenantId: TENANT_ID, officeId: OFFICE_ID },
+        {
+          tenantId: TENANT_ID,
+          officeId: OFFICE_ID,
+          userId: "019a0000-0000-7000-8000-000000000009",
+          deptId: "",
+        },
         "ecommerce"
       );
       expect(visibleWhenDisabled.map((i) => i.label)).toEqual(["Staffs"]);
