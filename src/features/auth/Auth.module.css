@@ -249,6 +249,147 @@
   border-radius: var(--radius-xs);
 }
 
+.chooserMain {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  padding: var(--space-8) var(--space-5) var(--space-12);
+}
+
+.chooserContainer {
+  width: 100%;
+  max-width: 960px;
+}
+
+.chooserHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.chooserControls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2-5);
+}
+
+.chooserGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-4);
+}
+
+.chooserCard {
+  height: 100%;
+  border-radius: var(--radius-lg);
+}
+
+.chooserCardBody {
+  height: 100%;
+  padding: var(--space-4);
+}
+
+.chooserCardInner {
+  height: 100%;
+}
+
+.chooserCardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.chooserIconBadge {
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+  border-radius: var(--radius-md);
+  background-color: var(--accent-subtle);
+  color: var(--text-link);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.chooserItemTitle {
+  font-size: var(--type-h3-size);
+  line-height: var(--type-h3-lh);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.chooserItemMeta {
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-muted);
+}
+
+.chooserCardFooter {
+  margin-top: auto;
+  padding-top: var(--space-2);
+}
+
+.chooserListRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background-color: var(--bg-surface);
+}
+
+.chooserListInfo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  flex: 1;
+}
+
+.chooserListTitleRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chooserPrimaryLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1-5);
+  min-height: var(--control-h-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  background-color: var(--accent-default);
+  border: 1px solid var(--accent-default);
+  color: var(--text-on-accent);
+  font-size: var(--type-table-size);
+  line-height: var(--type-table-lh);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.chooserPrimaryLink:hover {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.chooserPrimaryLink:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: var(--space-0-5);
+}
+
 @media (max-width: 639px) {
   .main {
     padding: var(--space-5) var(--space-4) var(--space-8);
@@ -268,5 +409,18 @@
 
   .authCardBody {
     padding: var(--space-5) var(--space-4);
+  }
+
+  .chooserMain {
+    padding: var(--space-5) var(--space-4) var(--space-8);
+  }
+
+  .chooserGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chooserListRow {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }

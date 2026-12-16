@@ -3,7 +3,8 @@
 import React, { useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePlatformLanding } from "@/api";
+import { useRouter } from "next/navigation";
+import { API_MODE, useAccessSnapshot, usePlatformLanding } from "@/api";
 import { useQrewTheme } from "@/components/providers/QrewThemeProvider";
 import { useShellLayout } from "@/components/providers/ShellLayoutProvider";
 import { HashRedirectShim } from "@/components/shell/HashRedirectShim";
@@ -11,18 +12,26 @@ import { DEMO_PERSONAS_ENABLED, useOpenPersonaModal } from "@/components/shell/P
 import { WorkspaceSwitcherPills } from "@/components/shell/WorkspaceSwitcherPills";
 import { Alert, Button, EmptyState, QrewIcon, Skeleton, Stack } from "@/components/ui";
 import { assetPath } from "@/lib/asset-path";
+import { landingHref, resolveLanding } from "@/lib/landing";
 import { routes } from "@/lib/routes";
 import styles from "./Landing.module.css";
 
 export function PlatformLandingView() {
+  const router = useRouter();
   const { setShellFlags } = useShellLayout();
   const { theme, governance, togglePersonalMode } = useQrewTheme();
   const openPersonaModal = useOpenPersonaModal();
   const landingQuery = usePlatformLanding();
+  const accessQuery = useAccessSnapshot({ enabled: API_MODE === "http" });
 
   useEffect(() => {
     setShellFlags({ workspace: "landing", isLandingMode: true, isProfileMode: false });
   }, [setShellFlags]);
+
+  useEffect(() => {
+    if (API_MODE !== "http" || !accessQuery.data) return;
+    router.replace(landingHref(resolveLanding({ entry: "universal", snapshot: accessQuery.data })));
+  }, [accessQuery.data, router]);
 
   const resolvedDark = theme.resolvedMode === "dark";
   const themeLabel = resolvedDark ? "Switch to Light Mode" : "Switch to Dark Mode";

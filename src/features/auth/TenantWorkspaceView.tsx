@@ -9,6 +9,7 @@ import { useShellSignOut } from "@/components/shell/useShellSignOut";
 import { Button, EmptyState, Stack } from "@/components/ui";
 import { routes } from "@/lib/routes";
 import { resolveTenantWorkspaceState } from "./tenant-workspace-state";
+import { TenantWorkspaceChooser } from "./TenantWorkspaceChooser";
 import styles from "./Auth.module.css";
 import { useTerms } from "@/lib/terms";
 
@@ -40,6 +41,20 @@ export function TenantWorkspaceView({ tenantSlug }: { tenantSlug: string }) {
 
   if (state.kind === "loading" || state.kind === "redirect") return <RouteSuspenseFallback />;
 
+  if (state.kind === "chooser") {
+    return (
+      <TenantWorkspaceChooser
+        tenantSlug={tenantSlug}
+        tenantName={access.data?.tenant.name ?? tenantSlug}
+        showTenantDashboard={state.showTenantDashboard}
+        offices={state.offices}
+        canReturnToUniversalHub={access.data?.canReturnToUniversalHub}
+        onSignOut={signOut}
+        signOutPending={pending}
+      />
+    );
+  }
+
   const failed = state.kind === "error";
   return (
     <div className={styles.page}>
@@ -47,11 +62,11 @@ export function TenantWorkspaceView({ tenantSlug }: { tenantSlug: string }) {
         <EmptyState
           variant="card"
           icon={failed ? "alert" : "building2"}
-          title={failed ? "Could not load your workspace" : "No workspace assigned yet"}
+          title={failed ? "Could not load your workspace" : "You have no access yet"}
           description={
             failed
               ? state.message
-              : `Your account is active, but no ${terms.office} has been assigned to you. Ask your administrator to assign one, then sign in again.`
+              : `Your account is active, but no ${terms.tenant} permissions or ${terms.office} assignments are active yet. Ask your administrator for access, then sign in again.`
           }
           action={
             <Stack direction="horizontal" gap="2" wrap>

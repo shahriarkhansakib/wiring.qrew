@@ -5,6 +5,7 @@ import {
   AUTH_ERROR_CODES,
   SignInRequestSchema,
   TenantMemberForgotPasswordRequestSchema,
+  type AccessContextDto,
   type DemoAuthPresetDto,
   type InvitationStatus,
   type TenantPortalAccessContextDto,
@@ -22,6 +23,7 @@ import {
   sanitizeReturnPath,
   type RedirectFallbackOptions,
 } from "@/lib/auth-redirect";
+import { landingHref, resolveLanding, type LandingOfficeItem } from "@/lib/landing";
 import { canOpenTenantOverview, officeHomePath, openableOffices } from "@/lib/member-landing";
 import { routes } from "@/lib/routes";
 import type { TenantSlug } from "@/lib/slugs";
@@ -182,15 +184,11 @@ export function validatePasswordConfirmation(
 export interface RedirectSlugLookup {
   listTenants: () => Promise<readonly { id: string; slug: string }[]>;
   getTenantBySlug: (tenantSlug: string) => Promise<{ id: string; slug: string }>;
-  listMyOffices: (
-    tenantId: string,
-  ) => Promise<
-    readonly { id: string; slug: string; status: string; permissions?: readonly string[] }[]
-  >;
+  listMyOffices: (tenantId: string) => Promise<readonly (LandingOfficeItem & { id: string })[]>;
   /** `null` where there is no tenant session to restrict (mock mode). */
   getTenantAccess: (
     tenantSlug: string,
-  ) => Promise<Pick<TenantPortalAccessContextDto, "entryScope" | "membership"> | null>;
+  ) => Promise<Pick<TenantPortalAccessContextDto, "entryScope" | "membership" | "tenant"> | null>;
 }
 
 const defaultRedirectSlugLookup: RedirectSlugLookup = {
@@ -219,9 +217,15 @@ async function guardTenantOverview(
     const access = await lookup.getTenantAccess(tenantSlug);
     if (!access || canOpenTenantOverview(access)) return path;
     const tenant = await lookup.getTenantBySlug(tenantSlug);
-    const [office] = openableOffices(await lookup.listMyOffices(tenant.id));
-    if (office) return officeHomePath(tenantSlug, office);
-    return routes.tenantWorkspace(tenantSlug);
+    const offices = await lookup.listMyOffices(tenant.id);
+    return landingHref(
+      resolveLanding({
+        entry: "tenant-portal",
+        tenantSlug,
+        accessContext: access,
+        offices,
+      }),
+    );
   } catch {
     // Unknown access: a member waits on the workspace page rather than seeing a 403.
     return isMemberFlow ? routes.tenantWorkspace(match[1]) : path;
@@ -268,6 +272,53 @@ async function resolveDefaultDestination(
     return await resolveOfficeDestination(tenant, parsed.officeId, lookup);
   } catch {
     return routes.tenant(parsed.tenantSlug as TenantSlug, "overview");
+  }
+}
+
+/**
+ * Resolves the post-sign-in destination for a universal account (`/sign-in`), honoring a safe
+ * `?next=` return path or delegating to `resolveLanding`.
+ */
+export function resolveUniversalPostSignInDestination(
+  nextParam: string | null | undefined,
+  accessContext: Pick<AccessContextDto, "principalType" | "platformRoleKey">,
+): string {
+  return (
+    sanitizeReturnPath(nextParam) ??
+    landingHref(resolveLanding({ entry: "universal", accessContext }))
+  );
+}
+
+/**
+ * Resolves the post-sign-in destination for a tenant-portal member (`/t/{slug}/sign-in`),
+ * honoring a safe `?next=` (unless it targets a forbidden tenant overview) or delegating to
+ * `resolveLanding` with the member's `my-offices` list.
+ */
+export async function resolveTenantPostSignInDestination(
+  nextParam: string | null | undefined,
+  tenantSlug: string,
+  accessContext: Pick<TenantPortalAccessContextDto, "entryScope" | "membership" | "tenant">,
+  lookup: Pick<RedirectSlugLookup, "listMyOffices"> = defaultRedirectSlugLookup,
+): Promise<string> {
+  const safeNext = sanitizeReturnPath(nextParam);
+  if (safeNext) {
+    const isOverviewTarget = TENANT_OVERVIEW_PATH_RE.test(safeNext);
+    if (!isOverviewTarget || canOpenTenantOverview(accessContext)) {
+      return safeNext;
+    }
+  }
+  try {
+    const offices = await lookup.listMyOffices(accessContext.tenant.id);
+    return landingHref(
+      resolveLanding({
+        entry: "tenant-portal",
+        tenantSlug,
+        accessContext,
+        offices,
+      }),
+    );
+  } catch {
+    return routes.tenantWorkspace(tenantSlug);
   }
 }
 

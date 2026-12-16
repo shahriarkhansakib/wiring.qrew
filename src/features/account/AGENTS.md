@@ -19,7 +19,8 @@ Migrated to `@/api` hooks (`useMe`, `useAccountTenants`, `useCreateAccountTenant
 `/account/hub`, `/account/tenants` (`AccountHubView`), and `/t/[slug]` (`TenantSlugRedirectClient`).
 
 ## How
-- `AccountHubView.tsx` composes `AccountOrganizationsSection.tsx`, `CreateTenantForm.tsx` (shared inline form + `CreateTenantModal`), and `MonitoringModalContent.tsx`.
+- `AccountHubView.tsx` filters active memberships (`filterActiveMemberships`), loads active offices per tenant via `listMyOffices` (`filterActiveAccountOffices`), and composes `AccountOrganizationsSection.tsx` (with a `localStorage`-persisted Cards/List toggle), `CreateTenantForm.tsx` (shared inline form + `CreateTenantModal`), and `MonitoringModalContent.tsx`.
+- `TenantSlugRedirectClient.tsx` (`/t/[slug]`) resolves via `resolveLanding` in `http` mode using `/t/{slug}/access-context` and `my-offices`.
 - `account-helpers.ts` holds pure filtering, summary counts, `422`/`409`/`401` error mapping, audit log formatting, and mock-mode `qrew_2fa_*` helper.
 - Screen styles live in `AccountHub.module.css` using Tier 2 semantic and scale tokens.
 
