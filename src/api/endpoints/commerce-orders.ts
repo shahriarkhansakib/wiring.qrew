@@ -1,9 +1,11 @@
 import {
+  OfficeSummaryDtoSchema,
   OrderDetailDtoSchema,
   OrderListDtoSchema,
   type CancelOrderRequest,
   type CreateOrderRequest,
   type ListOrdersQuery,
+  type OfficeSummaryDto,
   type UpdateOrderStatusRequest,
 } from "@/contracts";
 import { apiFetch } from "../client";
@@ -17,6 +19,16 @@ function ordersBase(tenantId: string, officeId: string): string {
 }
 
 export const commerceOrdersApi = {
+  getOfficeSummary(
+    tenantId: string,
+    officeId: string,
+    signal?: AbortSignal
+  ): Promise<OfficeSummaryDto> {
+    return apiFetch(`/tenants/${enc(tenantId)}/offices/${enc(officeId)}/summary`, {
+      signal,
+      schema: OfficeSummaryDtoSchema,
+    });
+  },
   listOrders(
     tenantId: string,
     officeId: string,

@@ -9,7 +9,19 @@ import type {
   UpdateOrderStatusRequest,
 } from "@/contracts";
 import { api } from "../endpoints";
-import { queryKeys } from "../query-keys";
+import { officeKeys, queryKeys } from "../query-keys";
+
+export function useOfficeSummary(
+  tenantId: string,
+  officeId: string,
+  options?: { enabled?: boolean }
+) {
+  return useQuery({
+    queryKey: officeKeys.summary(tenantId, officeId),
+    queryFn: ({ signal }) => api.commerce.getOfficeSummary(tenantId, officeId, signal),
+    enabled: Boolean(tenantId && officeId) && (options?.enabled ?? true),
+  });
+}
 
 export function useCommerceOrders(
   tenantId: string,

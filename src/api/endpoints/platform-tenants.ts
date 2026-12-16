@@ -2,6 +2,7 @@ import {
   DeletePlatformTenantResponseSchema,
   PaginatedPlatformTenantOfficesResponseSchema,
   PaginatedPlatformTenantsResponseSchema,
+  PlatformSummaryDtoSchema,
   PlatformTenantListItemDtoSchema,
   PlatformTenantOfficeDtoSchema,
   TenantDtoSchema,
@@ -12,6 +13,7 @@ import {
   type PaginatedPlatformTenantOfficesResponse,
   type PaginatedPlatformTenantsResponse,
   type PaginationQuery,
+  type PlatformSummaryDto,
   type PlatformTenantListItemDto,
   type PlatformTenantOfficeDto,
   type TenantDto,
@@ -24,6 +26,14 @@ const DEFAULT_PAGE_SIZE = 100;
 
 /** Platform → tenants. Read: `platform:tenants:read`, write: `platform:tenants:manage`. */
 export const platformTenantsApi = {
+  /** GET /api/v1/platform/summary (Qrew) */
+  summary(signal?: AbortSignal): Promise<PlatformSummaryDto> {
+    return apiFetch("/platform/summary", {
+      schema: PlatformSummaryDtoSchema,
+      signal,
+    });
+  },
+
   /** GET /api/v1/platform/tenants?page&pageSize (Qrew) */
   list(
     query: Partial<PaginationQuery> = {},

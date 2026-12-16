@@ -1,0 +1,72 @@
+.page {
+  width: 100%;
+  max-width: var(--content-max-width);
+}
+
+.sectionLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--type-table-size);
+  line-height: var(--type-table-lh);
+  font-weight: var(--weight-medium);
+  color: var(--text-link);
+  text-decoration: none;
+}
+
+.sectionLink:hover {
+  text-decoration: underline;
+}
+
+.sectionLink:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: var(--space-0-5);
+  border-radius: var(--radius-xs);
+}
+
+.tenantRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background-color: var(--bg-subtle);
+  flex-wrap: wrap;
+}
+
+.tenantInfo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  flex: 1;
+}
+
+.tenantName {
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-lh);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.tenantName:hover {
+  color: var(--text-link);
+  text-decoration: underline;
+}
+
+.tenantMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-muted);
+}
+
+.slugText {
+  font-family: var(--font-mono);
+}

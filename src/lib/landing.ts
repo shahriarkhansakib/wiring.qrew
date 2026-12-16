@@ -191,7 +191,7 @@ export function resolveLanding(access: LandingInput): LandingResolution {
     if (isPlatformAdmin(access)) {
       return {
         kind: "route",
-        path: mode === "http" ? routes.platform("tenants") : routes.platform("overview"),
+        path: routes.platform("overview"),
       };
     }
     return {

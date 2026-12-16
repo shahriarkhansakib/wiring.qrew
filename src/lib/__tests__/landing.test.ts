@@ -89,7 +89,7 @@ describe("resolveLanding", () => {
           accessContext: { principalType: "admin", platformRoleKey: "platform_admin" },
           mode: "http",
         }),
-      ).toEqual({ kind: "route", path: "/platform/tenants" });
+      ).toEqual({ kind: "route", path: "/platform/overview" });
 
       expect(
         resolveLanding({
@@ -105,7 +105,7 @@ describe("resolveLanding", () => {
           snapshot: makeSnapshot([{ scope: { type: "platform" }, permissions: ["platform:tenants:read"] }]),
           mode: "http",
         }),
-      ).toEqual({ kind: "route", path: "/platform/tenants" });
+      ).toEqual({ kind: "route", path: "/platform/overview" });
 
       expect(
         resolveLanding({
@@ -150,8 +150,8 @@ describe("resolveLanding", () => {
         offices: [activeOffice1],
         mode: "http",
       });
-      expect(res).toEqual({ kind: "route", path: "/office/sst/chittagong-store/orders" });
-      expect(landingHref(res)).toBe("/office/sst/chittagong-store/orders");
+      expect(res).toEqual({ kind: "route", path: "/office/sst/chittagong-store/dashboard" });
+      expect(landingHref(res)).toBe("/office/sst/chittagong-store/dashboard");
     });
 
     it("Row 3a: several office assignments and no tenant permissions opens chooser without tenant card", () => {
@@ -219,7 +219,7 @@ describe("resolveLanding", () => {
           offices: [archived, activeOffice1, revoked, suspended],
           mode: "http",
         }),
-      ).toEqual({ kind: "route", path: "/office/sst/chittagong-store/orders" });
+      ).toEqual({ kind: "route", path: "/office/sst/chittagong-store/dashboard" });
 
       expect(
         resolveLanding({

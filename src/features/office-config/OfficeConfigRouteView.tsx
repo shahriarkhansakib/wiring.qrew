@@ -7,7 +7,7 @@ import { QrewFlowView } from "@/features/qrewflow";
 import { OFFICE_CONFIG_VIEW_TO_PAGE_ID } from "@/lib/office-sections-config";
 import { getWorkspacePageTitle } from "@/lib/routes";
 import { InvoiceTemplatesView } from "./InvoiceTemplatesView";
-import { OfficeConfigOverviewView } from "./OfficeConfigOverviewView";
+import { OfficeConfigDashboardView } from "./OfficeConfigDashboardView";
 import { OfficeCustomFieldsView } from "./OfficeCustomFieldsView";
 import { OfficeModulesView } from "./OfficeModulesView";
 import { OfficeRolesPermissionsView } from "./OfficeRolesPermissionsView";
@@ -30,7 +30,7 @@ export function OfficeConfigRouteView({
 
   if (view === "overview") {
     return (
-      <OfficeConfigOverviewView
+      <OfficeConfigDashboardView
         key={officeId}
         tenantId={tenantId}
         officeId={officeId}

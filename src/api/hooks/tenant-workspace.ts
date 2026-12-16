@@ -21,6 +21,14 @@ function invalidateTenantCrossQueries(
   void qc.invalidateQueries({ queryKey: ["offices"] });
 }
 
+export function useTenantSummary(tenantId: string, options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: queryKeys.tenant.summary(tenantId),
+    queryFn: ({ signal }) => api.tenant.workspace.getSummary(tenantId, signal),
+    enabled: Boolean(tenantId) && (options?.enabled ?? true),
+  });
+}
+
 export function useTenantWorkspaceOffices(tenantId: string) {
   return useQuery({
     queryKey: queryKeys.tenant.offices.list(tenantId),

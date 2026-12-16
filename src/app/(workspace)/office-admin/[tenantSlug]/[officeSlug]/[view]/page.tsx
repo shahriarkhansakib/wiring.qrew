@@ -1,7 +1,7 @@
 import React, { Suspense } from "react";
 import { RouteSuspenseFallback } from "@/components/shell/RouteSuspenseFallback";
-import { BlankTitledPage } from "@/components/ui/Badges";
-import { getWorkspacePageTitle, SEED_OFFICE_ROUTES, WORKSPACE_BLANK_TITLES } from "@/lib/routes";
+import { OfficeAdminRouteView } from "@/features/office-admin/OfficeAdminRouteView";
+import { SEED_OFFICE_ROUTES, WORKSPACE_BLANK_TITLES } from "@/lib/routes";
 
 export function generateStaticParams() {
   return SEED_OFFICE_ROUTES.flatMap(({ tenantSlug, officeSlug }) =>
@@ -18,8 +18,8 @@ async function OfficeAdminViewContent({
 }: {
   params: Promise<{ tenantSlug: string; officeSlug: string; view: string }>;
 }) {
-  const { view } = await params;
-  return <BlankTitledPage title={getWorkspacePageTitle("office-admin", view) || "Overview"} />;
+  const { tenantSlug, officeSlug, view } = await params;
+  return <OfficeAdminRouteView tenantSlug={tenantSlug} officeSlug={officeSlug} view={view} />;
 }
 
 export default function OfficeAdminViewPage({

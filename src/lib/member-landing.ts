@@ -4,8 +4,8 @@ import { ROUTE_POLICIES } from "./route-policies";
 import { routes } from "./routes";
 import type { OfficeSlug, TenantSlug } from "./slugs";
 
-/** The `http` office views, most common staff job first. */
-const HTTP_OFFICE_VIEWS = ["orders", "products", "inventory", "clients"] as const;
+/** The `http` office views, dashboard first, then most common staff jobs. */
+const HTTP_OFFICE_VIEWS = ["dashboard", "orders", "products", "inventory", "clients"] as const;
 
 /**
  * Whether a tenant portal session may land on, or be offered, the tenant overview. Office-scoped

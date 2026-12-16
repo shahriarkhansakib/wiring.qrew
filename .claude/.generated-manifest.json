@@ -36,6 +36,7 @@
     "src/features/docs/CLAUDE.md",
     "src/features/landing/CLAUDE.md",
     "src/features/member/CLAUDE.md",
+    "src/features/office-admin/CLAUDE.md",
     "src/features/office-config/CLAUDE.md",
     "src/features/office/CLAUDE.md",
     "src/features/platform/CLAUDE.md",

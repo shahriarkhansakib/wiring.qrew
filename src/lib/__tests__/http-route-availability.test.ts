@@ -14,17 +14,22 @@ describe("http-route-availability", () => {
       const allowed: [WorkspaceId, string][] = [
         ["qrew-account", "hub"],
         ["qrew-account", "tenants"],
+        ["platform", "overview"],
         ["platform", "tenants"],
         ["tenant", "overview"],
         ["tenant", "offices"],
         ["tenant", "members"],
         ["tenant", "roles"],
+        ["office", "dashboard"],
+        ["office", "overview"],
         ["office", "products"],
         ["office", "inventory"],
         ["office", "orders"],
         ["office", "clients"],
+        ["office-config", "overview"],
         ["office-config", "roles"],
         ["office-config", "roles-permissions"],
+        ["office-admin", "overview"],
       ];
       for (const [workspace, view] of allowed) {
         expect(isRouteAvailableInMode(workspace, view, "http"), `${workspace}/${view}`).toBe(true);
@@ -40,8 +45,8 @@ describe("http-route-availability", () => {
   });
 
   describe("edge cases", () => {
-    it("defaults the office to an allowed view in http mode and the dashboard otherwise", async () => {
-      expect(defaultOfficeView("http")).toBe("orders");
+    it("defaults the office to dashboard in http, mock, and hybrid modes", async () => {
+      expect(defaultOfficeView("http")).toBe("dashboard");
       expect(isRouteAvailableInMode("office", defaultOfficeView("http"), "http")).toBe(true);
       expect(getRoutePolicy("office", defaultOfficeView("http"), false, "http")).not.toBeNull();
       expect(defaultOfficeView("mock")).toBe("dashboard");
@@ -51,7 +56,7 @@ describe("http-route-availability", () => {
       vi.resetModules();
       const { routes, parseRouteFromPathname } = await import("../routes");
       const defaultRoute = routes.office("sst" as never, "chittagong" as never);
-      expect(defaultRoute.endsWith("/orders")).toBe(true);
+      expect(defaultRoute.endsWith("/dashboard")).toBe(true);
       const parsed = parseRouteFromPathname("/office/sst/chittagong");
       expect(parsed.workspace).toBe("office");
       expect(isRouteAvailableInMode("office", parsed.view, "http")).toBe(true);
@@ -98,22 +103,30 @@ describe("http-route-availability", () => {
       expect(
         resolveHttpDisallowedViewRedirect(
           "office",
-          "overview",
+          "files",
           { tenantSlug: "test-shop", officeSlug: "main" },
           "http"
         )
-      ).toBe("/office/test-shop/main/orders");
+      ).toBe("/office/test-shop/main/dashboard");
       expect(
         resolveHttpDisallowedViewRedirect(
           "office-config",
-          "overview",
+          "products-config",
           { tenantSlug: "test-shop", officeSlug: "main" },
           "http"
         )
-      ).toBe("/office-config/test-shop/main/roles");
+      ).toBe("/office-config/test-shop/main/overview");
       expect(
-        resolveHttpDisallowedViewRedirect("platform", "overview", {}, "http")
-      ).toBe("/platform/tenants");
+        resolveHttpDisallowedViewRedirect(
+          "office-admin",
+          "invoice",
+          { tenantSlug: "test-shop", officeSlug: "main" },
+          "http"
+        )
+      ).toBe("/office-admin/test-shop/main/overview");
+      expect(
+        resolveHttpDisallowedViewRedirect("platform", "audit-log", {}, "http")
+      ).toBe("/platform/overview");
       expect(
         resolveHttpDisallowedViewRedirect("tenant", "settings", { tenantSlug: "test-shop" }, "http")
       ).toBe("/tenant/test-shop/overview");
@@ -128,13 +141,13 @@ describe("http-route-availability", () => {
       expect(
         resolveHttpDisallowedViewRedirect(
           "office",
-          "overview",
+          "files",
           { tenantSlug: "test-shop", officeSlug: "main" },
           "mock"
         )
       ).toBeNull();
       expect(
-        resolveHttpDisallowedViewRedirect("office", "overview", {}, "http")
+        resolveHttpDisallowedViewRedirect("office", "files", {}, "http")
       ).toBeNull();
     });
   });
@@ -143,14 +156,11 @@ describe("http-route-availability", () => {
     it("denies unlisted and newly added screens in http mode", () => {
       const denied: [WorkspaceId, string][] = [
         ["office", "files"],
-        ["office", "dashboard"],
-        ["office", "overview"],
         ["office", "financials"],
         ["office", "staffs"],
         ["office-admin", "invoice"],
         ["tenant-super-admin", "settings"],
         ["platform", "audit-log"],
-        ["platform", "overview"],
         ["platform", "archive"],
         ["office-config", "products-config"],
         ["super-admin", "overview"],

@@ -20,6 +20,15 @@ import type {
 import { api } from "../endpoints";
 import { queryKeys } from "../query-keys";
 
+/** Platform → overview summary (`GET /api/v1/platform/summary`). */
+export function usePlatformSummary(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: queryKeys.platform.summary(),
+    queryFn: ({ signal }) => api.platform.tenants.summary(signal),
+    enabled: options?.enabled ?? true,
+  });
+}
+
 /** All tenants for Platform → All Tenants. */
 export function useTenants(query: Partial<PaginationQuery> = {}) {
   return useQuery({
