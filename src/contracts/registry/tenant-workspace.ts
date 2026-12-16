@@ -7,6 +7,7 @@ import {
   OfficeDtoSchema,
   TenantInvitationDtoSchema,
   TenantMemberDtoSchema,
+  TenantSummaryDtoSchema,
   UpdateMemberStatusRequestSchema,
   UpdateOfficeRequestSchema,
   UuidV7Schema,
@@ -38,6 +39,24 @@ const DeleteMemberResponseSchema = z.object({
 });
 
 export const TENANT_WORKSPACE_ENDPOINTS: readonly EndpointDefinition[] = [
+  {
+    method: "get",
+    path: "/api/v1/tenants/{tenantId}/summary",
+    operationId: "getTenantSummary",
+    domain: "tenant-workspace",
+    source: "qrew1",
+    summary: "Get tenant dashboard summary counts",
+    description: "Returns timeZone and optional permission-gated counts (officeCount, memberCount, pendingInvitations, todayOrders). Fields the caller may not read are omitted.",
+    permission: "authenticated tenant member (fields gated per permission)",
+    params: TenantIdParamsSchema,
+    response: { status: 200, schema: TenantSummaryDtoSchema },
+    errors: [
+      err(401, ["UNAUTHORIZED"]),
+      err(403, ["FORBIDDEN"]),
+      err(404, ["TENANT_NOT_FOUND"]),
+      err(422, ["VALIDATION_ERROR"]),
+    ],
+  },
   {
     method: "get",
     path: "/api/v1/tenants/{tenantId}/offices",

@@ -1,40 +1,8 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/tenancy.ts
-// Commit: cf144254de0f2ca1c6241ceb1c44fbd4d5944809
-// Subset: only the exports listed below, each copied verbatim. The one change from the
-// source: relative imports drop the `.js` suffix (`./common.js` -> `./common`).
-//   - SlugSchema
-//   - CreateTenantRequestSchema / CreateTenantRequest
-//   - TenantDtoSchema / TenantDto
-//   - TenantWithRoleDtoSchema / TenantWithRoleDto
-//   - CurrencyCodeSchema
-//   - CreateOfficeRequestSchema / CreateOfficeRequest
-//   - OfficeDtoSchema / OfficeDto
-//   - InvitationStatusSchema / InvitationStatus
-//   - MembershipStatusSchema / MembershipStatus
-//   - TenantAccountTypeSchema / TenantAccountType
-//   - OfficeAssignmentStatusSchema / OfficeAssignmentStatus
-//   - AttachedRoleDtoSchema / AttachedRoleDto
-//   - AssignCustomRoleRequestSchema / AssignCustomRoleRequest
-//   - UpdateOfficeRequestSchema / UpdateOfficeRequest
-//   - OfficeWithRoleDtoSchema / OfficeWithRoleDto
-//   - CreateInvitationRequestSchema / CreateInvitationRequest
-//   - TenantInvitationDtoSchema / TenantInvitationDto
-//   - TenantPortalSummaryDtoSchema / TenantPortalSummaryDto
-//   - InvitationPreviewDtoSchema / InvitationPreviewDto
-//   - AcceptTenantInvitationRequestSchema / AcceptTenantInvitationRequest
-//   - AcceptInvitationRequestSchema / AcceptInvitationRequest
-//   - AcceptInvitationResponseDtoSchema / AcceptInvitationResponseDto
-//   - TenantMemberLoginRequestSchema / TenantMemberLoginRequest
-//   - OfficeAssignmentDtoSchema / OfficeAssignmentDto
-//   - TenantMemberDtoSchema / TenantMemberDto
-//   - UpdateMemberRoleRequestSchema / UpdateMemberRoleRequest
-//   - UpdateMemberStatusRequestSchema / UpdateMemberStatusRequest
-//   - AssignOfficeMemberRequestSchema / AssignOfficeMemberRequest
-//   - UpdateOfficeAssignmentRequestSchema / UpdateOfficeAssignmentRequest
-//   - TenantMemberForgotPasswordRequestSchema / TenantMemberForgotPasswordRequest
-//   - TenantMemberResetPasswordRequestSchema / TenantMemberResetPasswordRequest
-//   - TenantPortalAccessContextDtoSchema / TenantPortalAccessContextDto
+// Commit: 910132d32d37e0b8f124c8d0760a1dd27c58c261
+// Whole file copied verbatim. The one change from the source: relative imports drop
+// the .js suffix (./common.js -> ./common).
 import { z } from 'zod';
 import { UuidV7Schema } from './common';
 
@@ -248,6 +216,46 @@ export const TenantMemberLoginRequestSchema = z.object({
 
 export type TenantMemberLoginRequest = z.infer<typeof TenantMemberLoginRequestSchema>;
 
+export const TenantMemberForgotPasswordRequestSchema = z.object({
+  email: z.string().trim().email(),
+});
+
+export type TenantMemberForgotPasswordRequest = z.infer<
+  typeof TenantMemberForgotPasswordRequestSchema
+>;
+
+export const TenantMemberResetPasswordRequestSchema = z.object({
+  token: z.string().trim().min(16).max(512),
+  password: z.string().min(8).max(128),
+});
+
+export type TenantMemberResetPasswordRequest = z.infer<
+  typeof TenantMemberResetPasswordRequestSchema
+>;
+
+export const TenantPortalAccessContextDtoSchema = z.object({
+  actorKind: z.enum(['universal_user', 'tenant_member']),
+  canReturnToUniversalHub: z.boolean(),
+  tenant: TenantWithRoleDtoSchema,
+  membership: z.object({
+    id: UuidV7Schema,
+    userId: UuidV7Schema.nullable(),
+    email: z.string().email(),
+    name: z.string(),
+    accountType: TenantAccountTypeSchema,
+    roleId: UuidV7Schema,
+    roleKey: z.string(),
+    roleName: z.string(),
+    customRoles: z.array(AttachedRoleDtoSchema).default([]),
+    permissions: z.array(z.string()),
+  }),
+  entryScope: z.enum(['tenant', 'office']),
+  defaultOfficeId: UuidV7Schema.nullable(),
+  defaultRedirectPath: z.string(),
+});
+
+export type TenantPortalAccessContextDto = z.infer<typeof TenantPortalAccessContextDtoSchema>;
+
 export const OfficeAssignmentDtoSchema = z.object({
   id: UuidV7Schema,
   tenantId: UuidV7Schema,
@@ -321,42 +329,41 @@ export const UpdateOfficeAssignmentRequestSchema = z
 
 export type UpdateOfficeAssignmentRequest = z.infer<typeof UpdateOfficeAssignmentRequestSchema>;
 
-export const TenantMemberForgotPasswordRequestSchema = z.object({
-  email: z.string().trim().email(),
+export const TransferTenantOwnershipRequestSchema = z.object({
+  targetMembershipId: UuidV7Schema,
+  downgradeSelfToRoleId: UuidV7Schema.optional(),
 });
 
-export type TenantMemberForgotPasswordRequest = z.infer<
-  typeof TenantMemberForgotPasswordRequestSchema
+export type TransferTenantOwnershipRequest = z.infer<typeof TransferTenantOwnershipRequestSchema>;
+
+export const TransferTenantOwnershipResponseDtoSchema = z.object({
+  promotedMembershipId: UuidV7Schema,
+  downgradedMembershipId: UuidV7Schema,
+  downgradeRoleKey: z.string(),
+  promotedToUniversalUser: z.boolean(),
+});
+
+export type TransferTenantOwnershipResponseDto = z.infer<
+  typeof TransferTenantOwnershipResponseDtoSchema
 >;
 
-export const TenantMemberResetPasswordRequestSchema = z.object({
-  token: z.string().trim().min(16).max(512),
-  password: z.string().min(8).max(128),
+/** Default IANA time zone used when an office has no configured time zone. */
+export const DEFAULT_SUMMARY_TIMEZONE = 'Asia/Dhaka';
+
+export const TenantSummaryDtoSchema = z.object({
+  /** IANA time zone used to compute "today" boundaries (defaults to `Asia/Dhaka`). */
+  timeZone: z.string(),
+  /** Active (non-archived) offices in the tenant. Omitted without office read permission. */
+  officeCount: z.number().int().nonnegative().optional(),
+  /** Active memberships in the tenant. Omitted without `tenant.member.read`. */
+  memberCount: z.number().int().nonnegative().optional(),
+  /** Unexpired pending invitations in the tenant. Omitted without `tenant.member.read`. */
+  pendingInvitations: z.number().int().nonnegative().optional(),
+  /**
+   * Orders created "today" (in the office's time zone, defaulting to `Asia/Dhaka`) across active
+   * offices the caller may read. Omitted without `office.commerce.order.read`.
+   */
+  todayOrders: z.number().int().nonnegative().optional(),
 });
 
-export type TenantMemberResetPasswordRequest = z.infer<
-  typeof TenantMemberResetPasswordRequestSchema
->;
-
-export const TenantPortalAccessContextDtoSchema = z.object({
-  actorKind: z.enum(['universal_user', 'tenant_member']),
-  canReturnToUniversalHub: z.boolean(),
-  tenant: TenantWithRoleDtoSchema,
-  membership: z.object({
-    id: UuidV7Schema,
-    userId: UuidV7Schema.nullable(),
-    email: z.string().email(),
-    name: z.string(),
-    accountType: TenantAccountTypeSchema,
-    roleId: UuidV7Schema,
-    roleKey: z.string(),
-    roleName: z.string(),
-    customRoles: z.array(AttachedRoleDtoSchema).default([]),
-    permissions: z.array(z.string()),
-  }),
-  entryScope: z.enum(['tenant', 'office']),
-  defaultOfficeId: UuidV7Schema.nullable(),
-  defaultRedirectPath: z.string(),
-});
-
-export type TenantPortalAccessContextDto = z.infer<typeof TenantPortalAccessContextDtoSchema>;
+export type TenantSummaryDto = z.infer<typeof TenantSummaryDtoSchema>;

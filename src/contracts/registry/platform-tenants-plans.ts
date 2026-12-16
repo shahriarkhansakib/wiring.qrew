@@ -8,6 +8,7 @@ import {
   PaginatedPlatformTenantOfficesResponseSchema,
   PaginatedPlatformTenantsResponseSchema,
   PaginationQuerySchema,
+  PlatformSummaryDtoSchema,
   PlatformTenantListItemDtoSchema,
   PlatformTenantOfficeDtoSchema,
   PlatformTenantParamsSchema,
@@ -24,6 +25,21 @@ import {
 import { err, type EndpointDefinition } from "./types";
 
 export const PLATFORM_TENANTS_ENDPOINTS: readonly EndpointDefinition[] = [
+  {
+    method: "get",
+    path: "/api/v1/platform/summary",
+    operationId: "getPlatformSummary",
+    domain: "platform-tenants",
+    source: "qrew1",
+    summary: "Get platform dashboard summary counts and recently created tenants",
+    description: "Returns tenant totals (total, active, suspended), active officeCount, and up to 5 most recently created tenants.",
+    permission: "platform:tenants:read",
+    response: { status: 200, schema: PlatformSummaryDtoSchema },
+    errors: [
+      err(401, ["UNAUTHORIZED"]),
+      err(403, ["FORBIDDEN"]),
+    ],
+  },
   {
     method: "get",
     path: "/api/v1/platform/tenants",
