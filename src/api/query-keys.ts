@@ -40,6 +40,10 @@ export const officeKeys = {
     commerce: (tenantId: string, officeId: string) =>
       ["tenants", tenantId, "offices", officeId, "commerce", "settings"] as const,
   },
+  modules: {
+    all: (tenantId: string, officeId: string) =>
+      ["tenants", tenantId, "offices", officeId, "modules"] as const,
+  },
   roles: {
     all: (officeId: string) => ["offices", officeId, "roles"] as const,
     list: (officeId: string) => ["offices", officeId, "roles", "list"] as const,

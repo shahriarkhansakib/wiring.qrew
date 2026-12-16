@@ -187,6 +187,11 @@ export {
   useUpdateInvoiceTemplate,
 } from "./hooks/office-invoice-templates";
 export {
+  useDisableOfficeModule,
+  useEnableOfficeModule,
+  useOfficeModules,
+} from "./hooks/office-modules";
+export {
   useClearRenamedOfficeFields,
   useOfficeConfig,
   useOfficeConfigPreview,

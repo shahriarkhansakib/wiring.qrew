@@ -1,0 +1,228 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import {
+  isApiError,
+  useDisableOfficeModule,
+  useEnableOfficeModule,
+  useOfficeModules,
+} from "@/api";
+import { useCan } from "@/components/providers/AccessProvider";
+import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
+import {
+  Alert,
+  Badge,
+  Button,
+  EmptyState,
+  PageHeader,
+  Section,
+  Skeleton,
+  Stack,
+  Switch,
+} from "@/components/ui";
+import type { OfficeModuleDto, OfficeModuleKey } from "@/contracts";
+import { useTerms } from "@/lib/terms";
+import {
+  formatModuleEnabledMeta,
+  getOfficeModuleCatalog,
+  type OfficeModuleCatalogEntry,
+} from "./office-modules-helpers";
+import styles from "./OfficeModulesView.module.css";
+
+interface OfficeModulesViewProps {
+  readonly tenantId?: string | null;
+  readonly officeId: string;
+}
+
+export function OfficeModulesView({ tenantId, officeId }: OfficeModulesViewProps) {
+  const t = useTerms();
+  const resolvedTenantId = tenantId ?? "";
+  const { confirmDialog, showToast } = useUiFeedback();
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const tenantScope = useMemo(
+    () => ({ type: "tenant" as const, tenantId: resolvedTenantId }),
+    [resolvedTenantId]
+  );
+
+  const canRead = useCan("office.module.read", tenantScope).allowed;
+  const canEnable = useCan("office.module.enable", tenantScope).allowed;
+  const canDisable = useCan("office.module.disable", tenantScope).allowed;
+
+  const modulesQuery = useOfficeModules(resolvedTenantId, officeId);
+  const enableMutation = useEnableOfficeModule(resolvedTenantId, officeId);
+  const disableMutation = useDisableOfficeModule(resolvedTenantId, officeId);
+
+  const catalog = useMemo(() => getOfficeModuleCatalog(t), [t]);
+  const enabledByKey = useMemo(() => {
+    const map = new Map<OfficeModuleKey, OfficeModuleDto>();
+    for (const mod of modulesQuery.data ?? []) {
+      map.set(mod.moduleKey, mod);
+    }
+    return map;
+  }, [modulesQuery.data]);
+
+  const isMutating = enableMutation.isPending || disableMutation.isPending;
+
+  async function runEnable(entry: OfficeModuleCatalogEntry) {
+    setActionError(null);
+    try {
+      await enableMutation.mutateAsync(entry.moduleKey);
+      showToast(`Enabled ${entry.name} for this ${t.office}`, "success");
+    } catch (err) {
+      const msg = isApiError(err) ? err.message : `Failed to enable ${entry.name}`;
+      setActionError(msg);
+      showToast(msg, "danger");
+    }
+  }
+
+  async function runDisable(entry: OfficeModuleCatalogEntry) {
+    setActionError(null);
+    try {
+      await disableMutation.mutateAsync(entry.moduleKey);
+      showToast(`Disabled ${entry.name} for this ${t.office}`, "success");
+    } catch (err) {
+      const msg = isApiError(err) ? err.message : `Failed to disable ${entry.name}`;
+      setActionError(msg);
+      showToast(msg, "danger");
+    }
+  }
+
+  function handleToggle(entry: OfficeModuleCatalogEntry, nextChecked: boolean) {
+    if (nextChecked) {
+      if (!canEnable) return;
+      void runEnable(entry);
+      return;
+    }
+
+    if (!canDisable) return;
+    const isLastEnabled = enabledByKey.size <= 1 && enabledByKey.has(entry.moduleKey);
+    const lastWarning = isLastEnabled
+      ? ` This is the last enabled module for this ${t.office}.`
+      : "";
+
+    confirmDialog({
+      title: `Turn off ${entry.name}?`,
+      message: `${entry.disableImpact}${lastWarning}`,
+      confirmText: `Turn off ${entry.name}`,
+      onConfirm: () => {
+        void runDisable(entry);
+      },
+    });
+  }
+
+  const header = (
+    <PageHeader
+      title={`${t.Office} Modules`}
+      description={`Turn subscribed modules on or off for this ${t.office}. Changes apply immediately to navigation and route access.`}
+    />
+  );
+
+  if (!canRead) {
+    return (
+      <Stack direction="vertical" gap="5">
+        {header}
+        <Alert
+          variant="danger"
+          title="Access denied"
+          description={`You do not have permission to view modules for this ${t.office}.`}
+        />
+      </Stack>
+    );
+  }
+
+  return (
+    <Stack direction="vertical" gap="5">
+      {header}
+
+      {!canEnable && !canDisable ? (
+        <Alert
+          variant="info"
+          title="Read-only access"
+          description={`You can view which modules are active for this ${t.office}, but you do not have permission to turn modules on or off.`}
+        />
+      ) : null}
+
+      {actionError ? (
+        <Alert variant="danger" title="Unable to update module" description={actionError} />
+      ) : null}
+
+      {modulesQuery.isLoading ? (
+        <Skeleton height="160px" />
+      ) : modulesQuery.isError ? (
+        <Alert
+          variant="danger"
+          title={
+            isApiError(modulesQuery.error) && modulesQuery.error.status === 403
+              ? "Access denied"
+              : "Unable to load modules"
+          }
+          description={
+            isApiError(modulesQuery.error)
+              ? modulesQuery.error.message
+              : `An unexpected error occurred while loading ${t.office} modules.`
+          }
+          action={
+            isApiError(modulesQuery.error) && modulesQuery.error.status === 403 ? undefined : (
+              <Button size="sm" variant="secondary" onClick={() => void modulesQuery.refetch()}>
+                Retry
+              </Button>
+            )
+          }
+        />
+      ) : (
+        <Section title="Available Modules">
+          {catalog.length === 0 ? (
+            <EmptyState
+              title="No modules available"
+              description={`No configurable modules are available for this ${t.office}.`}
+            />
+          ) : (
+            <div className={styles.moduleList}>
+              {catalog.map((entry) => {
+                const activeDto = enabledByKey.get(entry.moduleKey);
+                const isEnabled = Boolean(activeDto);
+                const switchDisabled =
+                  isMutating || (isEnabled ? !canDisable : !canEnable);
+
+                return (
+                  <div
+                    key={entry.moduleKey}
+                    className={styles.moduleRow}
+                    data-testid={`office-module-row-${entry.moduleKey}`}
+                  >
+                    <div className={styles.moduleInfo}>
+                      <div className={styles.moduleTitleRow}>
+                        <span className={styles.moduleName}>{entry.name}</span>
+                        <Badge variant={isEnabled ? "success" : "neutral"}>
+                          {isEnabled ? "Enabled" : "Disabled"}
+                        </Badge>
+                      </div>
+                      <p className={styles.moduleDescription}>{entry.description}</p>
+                      {activeDto ? (
+                        <p className={styles.moduleMeta}>{formatModuleEnabledMeta(activeDto)}</p>
+                      ) : (
+                        <p className={styles.moduleMeta}>
+                          {`Disabled — ${entry.name} routes and navigation are hidden for this ${t.office}.`}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className={styles.moduleControl}>
+                      <Switch
+                        checked={isEnabled}
+                        disabled={switchDisabled}
+                        ariaLabel={`Toggle ${entry.name}`}
+                        onCheckedChange={(checked) => handleToggle(entry, checked)}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Section>
+      )}
+    </Stack>
+  );
+}
