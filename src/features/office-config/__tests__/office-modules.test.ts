@@ -131,6 +131,10 @@ describe("OfficeModulesView & module route gating", () => {
       expect(html).toContain("E-Commerce");
       expect(html).toContain("Enabled");
       expect(html).toContain(formatModuleEnabledMeta(seeded[0]!));
+      expect(html).not.toContain("019a0000-0000-7000-8000-000000000010");
+      expect(formatModuleEnabledMeta({ ...seeded[0]!, enabledAt: "", enabledBy: null })).toBe(
+        "Enabled"
+      );
       expect(html).toContain('aria-checked="true"');
       expect(html).not.toContain("Read-only access");
     });

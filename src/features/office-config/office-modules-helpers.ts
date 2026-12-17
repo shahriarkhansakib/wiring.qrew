@@ -20,11 +20,11 @@ export function getOfficeModuleCatalog(terms: TermsDictionary): readonly OfficeM
 }
 
 export function formatModuleEnabledMeta(dto: OfficeModuleDto): string {
-  const date = new Date(dto.enabledAt);
+  const raw = dto.enabledAt?.trim();
+  if (!raw) return "Enabled";
+  const date = new Date(raw);
   const formattedDate = Number.isNaN(date.getTime())
-    ? dto.enabledAt
+    ? raw
     : date.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
-  return dto.enabledBy
-    ? `Enabled on ${formattedDate} by ${dto.enabledBy}`
-    : `Enabled on ${formattedDate}`;
+  return `Enabled on ${formattedDate}`;
 }

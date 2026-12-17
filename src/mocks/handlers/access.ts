@@ -20,6 +20,8 @@ function catalogKeys(...scopes: PermissionScopeType[]): string[] {
 const MEMBER_KEYS = catalogKeys("office").filter((key) => key.startsWith("office.workspace."));
 
 const OFFICE_ONLY_KEYS = catalogKeys("office", "shared").filter((key) => !MEMBER_KEYS.includes(key));
+// Include tenant-scoped keys (e.g. `office.module.*`) so the Platform Owner mock user can
+// manage office modules and tenant settings across seeded offices without `tenantMembers` rows.
 const PLATFORM_ALL_KEYS = [
   ...new Set([...catalogKeys("platform", "tenant", "shared"), ...OFFICE_ONLY_KEYS]),
 ];
