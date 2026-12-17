@@ -33,7 +33,7 @@ export const PLATFORM_TENANTS_ENDPOINTS: readonly EndpointDefinition[] = [
     source: "qrew1",
     summary: "Get platform dashboard summary counts and recently created tenants",
     description: "Returns tenant totals (total, active, suspended), active officeCount, and up to 5 most recently created tenants.",
-    permission: "platform:tenants:read",
+    permission: "platform:status:read",
     response: { status: 200, schema: PlatformSummaryDtoSchema },
     errors: [
       err(401, ["UNAUTHORIZED"]),

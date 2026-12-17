@@ -8900,7 +8900,7 @@
           "qrew1"
         ],
         "x-qrew-source": "qrew1",
-        "x-qrew-permission": "platform:tenants:read",
+        "x-qrew-permission": "platform:status:read",
         "responses": {
           "200": {
             "description": "OK",

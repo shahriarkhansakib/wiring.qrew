@@ -41,8 +41,8 @@ export const summaryHandlers = [
   http.get("*/api/v1/platform/summary", () => {
     const db = getMockDb();
     const snapshot = buildAccessSnapshot(db);
-    if (!can(snapshot, "platform:tenants:read", { type: "platform" }).allowed) {
-      return errorResponse(403, "FORBIDDEN", "Platform tenant read permission is required.");
+    if (!can(snapshot, "platform:status:read", { type: "platform" }).allowed) {
+      return errorResponse(403, "FORBIDDEN", "Platform status read permission is required.");
     }
 
     if (currentMockControls().empty) {

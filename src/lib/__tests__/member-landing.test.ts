@@ -21,9 +21,16 @@ describe("officeHomePath", () => {
       expect(officeHomePath("shop", staff, "http")).toBe("/office/shop/main/dashboard");
     });
 
-    it("opens suppliers or falls back when only non-dashboard permissions exist", () => {
+    it("opens suppliers in mock mode and falls back to no-access in http mode when only suppliers is granted", () => {
       const staff = office(OFFICE_PERMISSION_KEYS.ecommerceSuppliersRead);
-      expect(officeHomePath("shop", staff, "http")).toBe("/office/shop/main/dashboard");
+      expect(officeHomePath("shop", staff, "mock")).toBe("/office/shop/main/suppliers");
+      expect(officeHomePath("shop", staff, "http")).toBe("/t/shop/workspace");
+    });
+
+    it("falls back to the no-access workspace route when a role has no readable view at all", () => {
+      const noAccessStaff = office();
+      expect(officeHomePath("shop", noAccessStaff, "http")).toBe("/t/shop/workspace");
+      expect(officeHomePath("shop", noAccessStaff, "mock")).toBe("/t/shop/workspace");
     });
 
     it("keeps the default view outside http mode", () => {

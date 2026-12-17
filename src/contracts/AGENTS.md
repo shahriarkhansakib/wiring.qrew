@@ -91,7 +91,7 @@ Proposed upstream in [Qrew#9](https://github.com/shahriarkhansakib/Qrew/issues/9
 
 | Endpoint | Response | Errors | Permission |
 | :--- | :--- | :--- | :--- |
-| `GET /api/v1/platform/summary` (`qrew1`) | 200 `PlatformSummaryDto` (`{ tenants: { total, active, suspended }, officeCount, recentTenants }`, up to 5 most recently created tenants) | 401, 403 | `platform:tenants:read` |
+| `GET /api/v1/platform/summary` (`qrew1`) | 200 `PlatformSummaryDto` (`{ tenants: { total, active, suspended }, officeCount, recentTenants }`, up to 5 most recently created tenants) | 401, 403 | `platform:status:read` |
 | `GET /api/v1/tenants/{tenantId}/summary` (`qrew1`) | 200 `TenantSummaryDto` (`{ timeZone, officeCount?, memberCount?, pendingInvitations?, todayOrders? }`; fields the caller cannot read are omitted, never 0) | 401, 403, 404 `TENANT_NOT_FOUND`, 422 `VALIDATION_ERROR` | active tenant membership (each field gated by its permission) |
 | `GET /api/v1/tenants/{tenantId}/offices/{officeId}/summary` (`qrew1`) | 200 `OfficeSummaryDto` (`{ timeZone, todayOrdersByStatus?, pendingOrders?, todayOrdersBySource?, lowStockVariantCount? }`; fields the caller cannot read are omitted, never 0) | 401, 403, 404 `TENANT_NOT_FOUND` / `OFFICE_NOT_FOUND`, 422 `VALIDATION_ERROR` | `office.read` \| `office.profile.read` \| `office.commerce.order.read` \| `office.commerce.stock.read` |
 | `GET /api/v1/platform/tenants?page&pageSize` (`qrew1`) | 200 `{ items: PlatformTenantListItemDto[], meta }` (`pageSize` defaults to 25, max 100; UI requests 100) | 401, 403, 422 | `platform:tenants:read` |

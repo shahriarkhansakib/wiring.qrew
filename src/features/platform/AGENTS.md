@@ -3,7 +3,7 @@
 ## Data
 
 - **Overview** (`PlatformOverviewView.tsx`, `PlatformOverviewView.module.css`):
-  - Endpoint: `GET /api/v1/platform/summary` (`usePlatformSummary()`, gated by `useCan("platform:tenants:read", { type: "platform" })`).
+  - Endpoint: `GET /api/v1/platform/summary` (`usePlatformSummary()`, gated by `useCan("platform:status:read", { type: "platform" })`).
   - Contract: `src/contracts/qrew1/platform.ts` (`PlatformSummaryDtoSchema`).
   - Shows total/active/suspended tenants, active office count, and up to 5 "Recently created tenants".
 - **All Tenants & Archive** (`PlatformTenantsView.tsx`, `PlatformArchiveView.tsx`, `TenantFormModals.tsx`, `TenantInfoAndDeleteModals.tsx`):

@@ -102,6 +102,7 @@ export const ROUTE_POLICIES: Readonly<
   platform: {
     overview: platformPerm(
       [
+        "platform:status:read",
         "platform:tenants:read",
         "platform.read",
         "platform.plan.read",

@@ -230,6 +230,16 @@ describe("resolveLanding", () => {
           mode: "http",
         }),
       ).toEqual({ kind: "no-access", tenantSlug: "sst" });
+
+      expect(
+        resolveLanding({
+          entry: "tenant-portal",
+          tenantSlug: "sst",
+          accessContext: staff,
+          offices: [{ ...activeOffice1, permissions: [] }],
+          mode: "http",
+        }),
+      ).toEqual({ kind: "no-access", tenantSlug: "sst" });
     });
 
     it("resolves tenant permissions from AccessSnapshotDto scoped to tenantId", () => {

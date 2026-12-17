@@ -25,10 +25,10 @@ import styles from "./PlatformOverviewView.module.css";
 
 export function PlatformOverviewView() {
   const t = useTerms();
-  const canReadTenants = useCan("platform:tenants:read", { type: "platform" }).allowed;
-  const summaryQuery = usePlatformSummary({ enabled: canReadTenants });
+  const canReadStatus = useCan("platform:status:read", { type: "platform" }).allowed;
+  const summaryQuery = usePlatformSummary({ enabled: canReadStatus });
 
-  if (!canReadTenants) {
+  if (!canReadStatus) {
     return (
       <Stack gap="5" className={styles.page}>
         <PageHeader
@@ -39,7 +39,7 @@ export function PlatformOverviewView() {
           variant="card"
           icon="shield"
           title="No summary tiles available"
-          description={`Your role does not include ${t.tenant} summary permissions.`}
+          description={`Your role does not include platform status summary permissions.`}
         />
       </Stack>
     );
