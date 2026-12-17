@@ -4,7 +4,7 @@
 `/tenant/[tenantSlug]/[view]`: `TenantRouteView` picks overview, offices, members, roles or settings. `TenantSettingsRouteView` also mounts `TenantSettingsView` at `/tenant-super-admin/[tenantSlug]/setting`.
 
 ## How
-- **Overview** (`TenantOverviewView.tsx`, `TenantOverviewView.module.css`): tenant summary header, KPI cards, branch office summary table, and member list composed from `useTenantPortalSummary`, `useTenantWorkspaceOffices`, and `useTenantMembers`.
+- **Overview** (`TenantOverviewView.tsx`, `TenantOverviewView.module.css`): tenant summary header and permission-gated KPI tiles (offices, members, pending invitations, today's orders formatted in `summary.timeZone`) composed from `useTenantPortalSummary` and `useTenantSummary`. Omitted fields are hidden (never shown as 0).
 - **Offices** (`TenantOfficesView.tsx`, `TenantOfficesView.module.css`, `CreateOfficeModalContent` and `EditOfficeModalContent` in `TenantWorkspaceModals.tsx`): searchable branch office directory with create, edit, archive/activate, and deep-link navigation into Office / Office Admin / Office Config workspaces, backed by `useTenantWorkspaceOffices`, `useCreateTenantWorkspaceOffice`, and `useUpdateTenantWorkspaceOffice`, gated by `useCan("office.create" / "office.update")`.
 - **Members** (`TenantMembersView.tsx`, `TenantMembersView.module.css`, `InviteTenantMemberModalContent` / `ChangeTenantRoleModalContent` / `ManageOfficeAssignmentsModalContent` in `TenantMemberOfficeModals.tsx`): tenant membership table with multi-office role assignments, pending invitations list + revoke, staff invitation (with optional office + office role), role reassignment, suspend/activate, and permanent removal, backed by `useTenantMembers`, `useTenantInvitations`, `useInviteTenantMember`, `useRevokeTenantInvitation`, `useUpdateTenantMembershipRole`, `useUpdateTenantMemberStatus`, `useRemoveTenantMember`, `useAssignOfficeMember`, and `useUpdateOfficeAssignment`, gated by `useCan()` on Qrew dot keys.
 - Invitation status badges: `accepted` success (green), `pending` neutral, `expired` / `revoked` danger (red).
@@ -19,7 +19,7 @@ A tenant manages its offices, people, roles and settings.
 ### Overview, Offices & Members (`/tenant/[tenantSlug]/overview`, `/offices`, `/members`)
 Uses Qrew's verbatim contracts in `src/contracts/qrew1/tenancy.ts` (`TenantPortalSummaryDtoSchema`, `OfficeDtoSchema`, `CreateOfficeRequestSchema`, `UpdateOfficeRequestSchema`, `TenantMemberDtoSchema`, `TenantInvitationDtoSchema`, `CreateInvitationRequestSchema`, `UpdateMemberStatusRequestSchema`, `OfficeAssignmentDtoSchema`, `AssignOfficeMemberRequestSchema`, `UpdateOfficeAssignmentRequestSchema`).
 
-- **Overview:** Composed from `GET /api/v1/t/{tenantSlug}`, `GET /api/v1/tenants/{tenantId}/offices`, and `GET /api/v1/tenants/{tenantId}/members`.
+- **Overview:** Composed from `GET /api/v1/t/{tenantSlug}` and `GET /api/v1/tenants/{tenantId}/summary` (`TenantSummaryDtoSchema`).
 - **Offices endpoints:** `GET /api/v1/tenants/{tenantId}/offices`, `POST /api/v1/tenants/{tenantId}/offices`, `PATCH /api/v1/tenants/{tenantId}/offices/{officeId}`.
   - `POST` requires `name` (2–120 chars), `slug` (`SlugSchema`), and optional `currency`; duplicate `slug` returns `409 OFFICE_SLUG_CONFLICT`.
   - `PATCH` updates `name`, `slug`, or `status` (`"active"` | `"archived"`).

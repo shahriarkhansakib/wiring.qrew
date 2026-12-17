@@ -2,12 +2,8 @@
 
 import React from "react";
 import Link from "next/link";
-import {
-  isApiError,
-  useTenantMembers,
-  useTenantPortalSummary,
-  useTenantWorkspaceOffices,
-} from "@/api";
+import { isApiError, useTenantPortalSummary, useTenantSummary } from "@/api";
+import { useCan } from "@/components/providers/AccessProvider";
 import {
   Alert,
   Button,
@@ -15,7 +11,6 @@ import {
   EmptyState,
   Grid,
   QrewIcon,
-  RoleBadge,
   Section,
   Skeleton,
   Stack,
@@ -23,11 +18,21 @@ import {
   StatusBadge,
 } from "@/components/ui";
 import { routes } from "@/lib/routes";
-import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
-import { formatTermCount, useTerms } from "@/lib/terms";
+import type { TenantSlug } from "@/lib/slugs";
+import { formatTodayInTimeZone } from "@/lib/summary-format";
+import { useTerms } from "@/lib/terms";
 import { TenantNotFoundCard } from "./TenantNotFoundCard";
-import { formatIsoDate, formatLifecycleLabel } from "./tenant-workspace-utils";
+import { formatLifecycleLabel } from "./tenant-workspace-utils";
 import styles from "./TenantOverviewView.module.css";
+
+interface SummaryTile {
+  id: string;
+  label: string;
+  value: number;
+  hint: string;
+  icon: React.ReactNode;
+  href?: string;
+}
 
 export function TenantOverviewView({
   tenantId,
@@ -38,36 +43,35 @@ export function TenantOverviewView({
 }) {
   const t = useTerms();
   const portalQuery = useTenantPortalSummary(tenantSlug);
-  const officesQuery = useTenantWorkspaceOffices(tenantId);
-  const membersQuery = useTenantMembers(tenantId);
+  const summaryQuery = useTenantSummary(tenantId);
 
-  const isLoading = portalQuery.isLoading || officesQuery.isLoading || membersQuery.isLoading;
+  const canReadOffices = useCan("office:list", { type: "tenant", tenantId }).allowed;
+  const canReadMembers = useCan("tenant.member.read", { type: "tenant", tenantId }).allowed;
+
+  const isLoading = portalQuery.isLoading || summaryQuery.isLoading;
   if (isLoading) {
     return (
-      <Stack direction="vertical" gap="5">
-        <Skeleton height="180px" />
-        <Grid columns={{ base: 1, md: 3 }} gap="4">
-          <Skeleton height="100px" />
-          <Skeleton height="100px" />
-          <Skeleton height="100px" />
-        </Grid>
-        <Grid columns={{ base: 1, lg: 2 }} gap="5">
-          <Skeleton height="220px" />
-          <Skeleton height="220px" />
+      <Stack direction="vertical" gap="5" role="status" aria-live="polite" aria-busy="true">
+        <span className="sr-only">Loading {t.tenant} dashboard…</span>
+        <Skeleton height="140px" />
+        <Grid columns={{ base: 1, sm: 2, lg: 4 }} gap="4">
+          {[0, 1, 2, 3].map((idx) => (
+            <Skeleton key={idx} height="104px" />
+          ))}
         </Grid>
       </Stack>
     );
   }
 
-  const queryError = portalQuery.error ?? officesQuery.error ?? membersQuery.error;
-  if (portalQuery.isError || officesQuery.isError || membersQuery.isError) {
+  const queryError = portalQuery.error ?? summaryQuery.error;
+  if (portalQuery.isError || summaryQuery.isError) {
     if (isApiError(queryError) && queryError.code === "TENANT_NOT_FOUND") {
       return <TenantNotFoundCard tenantId={tenantId} />;
     }
     const isForbidden = isApiError(queryError) && queryError.status === 403;
     return (
       <Alert
-        variant="danger"
+        variant={isForbidden ? "warning" : "danger"}
         title={isForbidden ? "Access denied" : `Unable to load ${t.tenant} overview`}
         description={
           isApiError(queryError)
@@ -81,8 +85,7 @@ export function TenantOverviewView({
               variant="secondary"
               onClick={() => {
                 void portalQuery.refetch();
-                void officesQuery.refetch();
-                void membersQuery.refetch();
+                void summaryQuery.refetch();
               }}
             >
               Retry
@@ -94,15 +97,57 @@ export function TenantOverviewView({
   }
 
   const tenant = portalQuery.data;
-  if (!tenant) {
+  const summary = summaryQuery.data;
+  if (!tenant || !summary) {
     return <TenantNotFoundCard tenantId={tenantId} />;
   }
 
-  const offices = officesQuery.data ?? [];
-  const members = membersQuery.data ?? [];
-  const activeOffices = offices.filter((o) => o.status === "active").length;
-  const activeMembers = members.filter((m) => m.status === "active").length;
   const brandedTenantSlug = tenant.slug as TenantSlug;
+  const todayLabel = formatTodayInTimeZone(summary.timeZone);
+  const tiles: SummaryTile[] = [];
+
+  if (canReadOffices && summary.officeCount !== undefined) {
+    tiles.push({
+      id: "offices",
+      label: t.Offices,
+      value: summary.officeCount,
+      hint: `Active ${t.offices}`,
+      icon: <QrewIcon name="offices" size={16} />,
+      href: routes.tenant(brandedTenantSlug, "offices"),
+    });
+  }
+
+  if (canReadMembers && summary.memberCount !== undefined) {
+    tiles.push({
+      id: "members",
+      label: t.Members,
+      value: summary.memberCount,
+      hint: `Active ${t.members}`,
+      icon: <QrewIcon name="users" size={16} />,
+      href: routes.tenant(brandedTenantSlug, "members"),
+    });
+  }
+
+  if (canReadMembers && summary.pendingInvitations !== undefined) {
+    tiles.push({
+      id: "invitations",
+      label: "Pending Invitations",
+      value: summary.pendingInvitations,
+      hint: "Awaiting acceptance",
+      icon: <QrewIcon name="info" size={16} />,
+      href: routes.tenant(brandedTenantSlug, "members"),
+    });
+  }
+
+  if (summary.todayOrders !== undefined) {
+    tiles.push({
+      id: "today-orders",
+      label: "Today's Orders",
+      value: summary.todayOrders,
+      hint: `Across ${t.offices} · ${todayLabel} (${summary.timeZone})`,
+      icon: <QrewIcon name="activity" size={16} />,
+    });
+  }
 
   return (
     <Stack direction="vertical" gap="5">
@@ -121,105 +166,39 @@ export function TenantOverviewView({
               value: <span className={styles.idBadge}>{tenant.id}</span>,
             },
             { id: "tenant-slug", label: "Portal Slug", value: `/t/${tenant.slug}` },
-            { id: "office-count", label: `Total ${t.Offices}`, value: offices.length },
-            { id: "member-count", label: `Total ${t.Members}`, value: members.length },
+            { id: "summary-tz", label: "Summary Time Zone", value: summary.timeZone },
           ]}
         />
       </Section>
 
-      <Grid columns={{ base: 1, md: 3 }} gap="4">
-        <StatCard
-          label={t.Offices}
-          value={offices.length}
-          hint={`${activeOffices} active location${activeOffices === 1 ? "" : "s"}`}
-          icon={<QrewIcon name="offices" />}
+      {tiles.length === 0 ? (
+        <EmptyState
+          variant="card"
+          icon="shield"
+          title="No summary tiles available"
+          description={`Your role does not include summary permissions for this ${t.tenant}.`}
         />
-        <StatCard
-          label={`Organization ${t.Members}`}
-          value={members.length}
-          hint={`${formatTermCount(activeMembers, "member", { dictionary: t }).replace(/^(\d+)\s+/, "$1 active ")}`}
-          icon={<QrewIcon name="users" />}
-        />
-        <StatCard
-          label="Portal Status"
-          value={formatLifecycleLabel(tenant.status)}
-          hint={`/t/${tenant.slug}`}
-          icon={
-            <span className={styles.warningIcon}>
-              <QrewIcon name="globe" />
-            </span>
-          }
-        />
-      </Grid>
-
-      <Grid columns={{ base: 1, lg: 2 }} gap="5">
-        <Section variant="surface" title={t.Offices}>
-          {offices.length === 0 ? (
-            <EmptyState
-              size="sm"
-              title={`No ${t.offices} yet`}
-              description={`Create a new ${t.office} in the ${t.Offices} tab to assign staff and manage operations.`}
-            />
-          ) : (
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th scope="col">{t.Office} Name</th>
-                    <th scope="col">Slug</th>
-                    <th scope="col">Created</th>
-                    <th scope="col">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {offices.map((o) => (
-                    <tr key={o.id}>
-                      <td>
-                        <Link
-                          href={routes.office(
-                            brandedTenantSlug,
-                            o.slug as OfficeSlug
-                          )}
-                          className={styles.officeLink}
-                        >
-                          {o.name}
-                        </Link>
-                      </td>
-                      <td>{o.slug}</td>
-                      <td>{formatIsoDate(o.createdAt)}</td>
-                      <td>
-                        <StatusBadge status={formatLifecycleLabel(o.status)} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Section>
-
-        <Section variant="surface" title={`${t.Tenant} ${t.Members}`}>
-          {members.length === 0 ? (
-            <EmptyState
-              size="sm"
-              title={`No ${t.members} in this ${t.tenant}`}
-              description={`Invite ${t.members} in the ${t.Members} tab.`}
-            />
-          ) : (
-            <Stack direction="vertical" gap="2">
-              {members.map((m) => (
-                <div key={m.id} className={styles.memberRow}>
-                  <div className={styles.memberInfo}>
-                    <div className={styles.memberName}>{m.name}</div>
-                    <div className={styles.memberEmail}>{m.email}</div>
-                  </div>
-                  <RoleBadge roleName={m.roleName} level="tenant" />
-                </div>
-              ))}
-            </Stack>
-          )}
-        </Section>
-      </Grid>
+      ) : (
+        <Grid columns={{ base: 1, sm: 2, lg: 4 }} gap="4">
+          {tiles.map((tile) => {
+            const card = (
+              <StatCard
+                label={tile.label}
+                value={tile.value}
+                hint={tile.hint}
+                icon={tile.icon}
+              />
+            );
+            return tile.href ? (
+              <Link key={tile.id} href={tile.href} className={styles.tileLink}>
+                {card}
+              </Link>
+            ) : (
+              <React.Fragment key={tile.id}>{card}</React.Fragment>
+            );
+          })}
+        </Grid>
+      )}
     </Stack>
   );
 }

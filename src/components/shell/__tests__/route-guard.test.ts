@@ -147,11 +147,11 @@ describe("RouteGuard & persona gating", () => {
       expect(
         resolveHttpDisallowedViewRedirect(
           "office",
-          "overview",
+          "files",
           { tenantSlug: "test-shop", officeSlug: "main" },
           "http"
         )
-      ).toBe("/office/test-shop/main/orders");
+      ).toBe("/office/test-shop/main/dashboard");
       expect(
         resolveHttpDisallowedViewRedirect(
           "office",

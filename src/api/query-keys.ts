@@ -28,6 +28,8 @@ import type {
  */
 export const officeKeys = {
   all: (officeId: string) => ["offices", officeId] as const,
+  summary: (tenantId: string, officeId: string) =>
+    ["tenants", tenantId, "offices", officeId, "summary"] as const,
   config: {
     all: (officeId: string) => ["offices", officeId, "config"] as const,
     detail: (officeId: string) => ["offices", officeId, "config", "detail"] as const,
@@ -131,6 +133,7 @@ export const queryKeys = {
   },
   platform: {
     all: ["platform"] as const,
+    summary: () => ["platform", "summary"] as const,
     tenants: {
       all: ["platform", "tenants"] as const,
       list: (query: Partial<PaginationQuery> = {}) => ["platform", "tenants", "list", query] as const,
@@ -215,6 +218,7 @@ export const queryKeys = {
   },
   tenant: {
     all: (tenantId: string) => ["tenants", tenantId] as const,
+    summary: (tenantId: string) => ["tenants", tenantId, "summary"] as const,
     offices: {
       all: (tenantId: string) => ["tenants", tenantId, "offices"] as const,
       list: (tenantId: string) => ["tenants", tenantId, "offices", "list"] as const,

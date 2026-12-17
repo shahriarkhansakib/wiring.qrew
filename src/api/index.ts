@@ -133,6 +133,7 @@ export {
   useCommerceOrderDetails,
   useCommerceOrders,
   useCreateCommerceOrder,
+  useOfficeSummary,
   useUpdateCommerceOrderStatus,
 } from "./hooks/commerce-orders";
 export {
@@ -159,6 +160,7 @@ export {
   useCreateTenant,
   useCreateTenantOffice,
   useDeleteTenant,
+  usePlatformSummary,
   useTenantOffices,
   useTenants,
   useUpdatePlatformTenantStatus,
@@ -281,6 +283,7 @@ export {
   useRevokeTenantInvitation,
   useTenantInvitations,
   useTenantMembers,
+  useTenantSummary,
   useMyOffices,
   useTenantWorkspaceOffices,
   useUpdateTenantMemberStatus,

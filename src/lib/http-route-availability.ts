@@ -5,29 +5,25 @@ import type { WorkspaceId } from "./types";
  * In `http` mode only the views that call a real Qrew endpoint are reachable. Everything else,
  * including any workspace or view added later, is denied by the route guard and hidden from
  * navigation until someone adds it here on purpose. `mock` and `hybrid` allow everything.
- *
- * Not allowed yet (no Qrew endpoint): `platform` overview and audit-log (Qrew's audit endpoint is
- * tenant-scoped), legacy `office-config` page-config editors, and all other workspaces and views.
  */
 export const HTTP_ALLOWED_VIEWS: Readonly<Partial<Record<WorkspaceId, readonly string[]>>> = {
   "qrew-account": ["hub", "tenants"],
-  platform: ["tenants"],
+  platform: ["overview", "tenants"],
   tenant: ["overview", "offices", "members", "roles"],
   // `clients` is only the commerce Customers screen (e-commerce offices); logistics Clients has
   // no Qrew endpoint. `customers` is accepted as an alias.
-  // `dashboard` and `overview` are deliberately absent: they have no Qrew endpoint, so
-  // `defaultOfficeView()` sends http mode to `orders` instead.
-  office: ["products", "inventory", "orders", "customers", "clients"],
-  "office-config": ["roles", "roles-permissions", "fields", "custom-fields", "modules"],
+  office: ["dashboard", "overview", "products", "inventory", "orders", "customers", "clients"],
+  "office-config": ["overview", "roles", "roles-permissions", "fields", "custom-fields", "modules"],
+  "office-admin": ["overview"],
 };
 
 /**
- * The office workspace's landing view: `orders` in `http` mode (the dashboard has no Qrew
- * endpoint, so it is not allow-listed), `dashboard` otherwise. Use it for office default routes,
- * Home links and back links instead of a literal view name.
+ * The office workspace's landing view (`dashboard` in every mode, backed by Qrew's
+ * `/tenants/{tenantId}/offices/{officeId}/summary` endpoint).
  */
 export function defaultOfficeView(mode: ApiMode = API_MODE): string {
-  return mode === "http" ? "orders" : "dashboard";
+  void mode;
+  return "dashboard";
 }
 
 export function isRouteAvailableInMode(
@@ -46,13 +42,15 @@ export function defaultHttpWorkspaceView(workspace: WorkspaceId): string | null 
     case "qrew-account":
       return "hub";
     case "platform":
-      return "tenants";
+      return "overview";
     case "tenant":
       return "overview";
     case "office":
       return defaultOfficeView("http");
     case "office-config":
-      return "roles";
+      return "overview";
+    case "office-admin":
+      return "overview";
     default:
       return null;
   }
@@ -91,6 +89,10 @@ export function resolveHttpDisallowedViewRedirect(
     case "office-config":
       return params.tenantSlug && params.officeSlug
         ? `/office-config/${encodeURIComponent(params.tenantSlug)}/${encodeURIComponent(params.officeSlug)}/${targetView}`
+        : null;
+    case "office-admin":
+      return params.tenantSlug && params.officeSlug
+        ? `/office-admin/${encodeURIComponent(params.tenantSlug)}/${encodeURIComponent(params.officeSlug)}/${targetView}`
         : null;
     default:
       return null;

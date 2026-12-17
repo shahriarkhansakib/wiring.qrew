@@ -4,7 +4,7 @@ import type {
   AccessSnapshotDto,
   TenantPortalAccessContextDto,
 } from "@/contracts";
-import { canOpenTenantOverview, officeHomePath } from "./member-landing";
+import { canOpenTenantOverview, officeHomePath, resolveOfficeHomeView } from "./member-landing";
 import { ROUTE_POLICIES } from "./route-policies";
 import { routes } from "./routes";
 import type { TenantSlug } from "./slugs";
@@ -162,6 +162,10 @@ function resolveTenantPortalLanding(input: TenantPortalLandingInput): LandingRes
   }
 
   if (!hasTenantPermissions && activeOffices.length === 1) {
+    const view = resolveOfficeHomeView(activeOffices[0], mode);
+    if (view === null) {
+      return { kind: "no-access", tenantSlug };
+    }
     return {
       kind: "route",
       path: officeHomePath(tenantSlug, activeOffices[0], mode),
@@ -191,7 +195,7 @@ export function resolveLanding(access: LandingInput): LandingResolution {
     if (isPlatformAdmin(access)) {
       return {
         kind: "route",
-        path: mode === "http" ? routes.platform("tenants") : routes.platform("overview"),
+        path: routes.platform("overview"),
       };
     }
     return {

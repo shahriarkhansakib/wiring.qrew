@@ -102,6 +102,7 @@ export const ROUTE_POLICIES: Readonly<
   platform: {
     overview: platformPerm(
       [
+        "platform:status:read",
         "platform:tenants:read",
         "platform.read",
         "platform.plan.read",
@@ -179,6 +180,7 @@ export const ROUTE_POLICIES: Readonly<
         OFFICE_PERMISSION_KEYS.filesRead,
         OFFICE_PERMISSION_KEYS.clientsRead,
         OFFICE_PERMISSION_KEYS.ecommerceProductsRead,
+        OFFICE_PERMISSION_KEYS.ecommerceInventoryRead,
         OFFICE_PERMISSION_KEYS.ecommerceOrdersRead,
         OFFICE_PERMISSION_KEYS.staffsRead,
       ],
@@ -190,6 +192,7 @@ export const ROUTE_POLICIES: Readonly<
         OFFICE_PERMISSION_KEYS.filesRead,
         OFFICE_PERMISSION_KEYS.clientsRead,
         OFFICE_PERMISSION_KEYS.ecommerceProductsRead,
+        OFFICE_PERMISSION_KEYS.ecommerceInventoryRead,
         OFFICE_PERMISSION_KEYS.ecommerceOrdersRead,
         OFFICE_PERMISSION_KEYS.staffsRead,
       ],
@@ -219,7 +222,9 @@ export const ROUTE_POLICIES: Readonly<
         OFFICE_PERMISSION_KEYS.settingsManage,
         "office.finance.invoice.read",
         OFFICE_PERMISSION_KEYS.staffsManage,
+        OFFICE_PERMISSION_KEYS.staffsRead,
         "office.member.add",
+        "office.role.read",
       ],
       "any"
     ),

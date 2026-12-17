@@ -3,6 +3,7 @@ import {
   CancelOrderRequestSchema,
   CreateOrderRequestSchema,
   ListOrdersQuerySchema,
+  OfficeSummaryDtoSchema,
   OrderDetailDtoSchema,
   OrderListDtoSchema,
   UpdateOrderStatusRequestSchema,
@@ -21,6 +22,19 @@ const COMMON_ERRORS = [
 ];
 
 export const COMMERCE_ORDERS_ENDPOINTS: readonly EndpointDefinition[] = [
+  {
+    method: "get",
+    path: "/api/v1/tenants/{tenantId}/offices/{officeId}/summary",
+    operationId: "getOfficeSummary",
+    domain: "office-ecommerce",
+    source: "qrew1",
+    summary: "Get office dashboard summary counts",
+    description: "Returns timeZone and optional permission-gated counts (todayOrdersByStatus, pendingOrders, todayOrdersBySource, lowStockVariantCount). Fields the caller may not read are omitted.",
+    permission: "office.read | office.profile.read | office.commerce.order.read | office.commerce.stock.read",
+    params: OfficeParamsSchema,
+    response: { status: 200, schema: OfficeSummaryDtoSchema },
+    errors: COMMON_ERRORS,
+  },
   {
     method: "post",
     path: "/api/v1/tenants/{tenantId}/offices/{officeId}/commerce/orders",

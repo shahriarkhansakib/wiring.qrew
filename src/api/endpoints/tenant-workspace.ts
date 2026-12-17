@@ -5,6 +5,7 @@ import {
   OfficeWithRoleDtoSchema,
   TenantInvitationDtoSchema,
   TenantMemberDtoSchema,
+  TenantSummaryDtoSchema,
   UuidV7Schema,
   type CreateInvitationRequest,
   type CreateOfficeRequest,
@@ -12,6 +13,7 @@ import {
   type OfficeWithRoleDto,
   type TenantInvitationDto,
   type TenantMemberDto,
+  type TenantSummaryDto,
   type UpdateMemberStatusRequest,
   type UpdateOfficeRequest,
 } from "@/contracts";
@@ -36,6 +38,14 @@ const DeleteMemberResponseSchema = z.object({
 });
 
 export const tenantWorkspaceApi = {
+  /** GET /api/v1/tenants/{tenantId}/summary (Qrew) */
+  getSummary(tenantId: string, signal?: AbortSignal): Promise<TenantSummaryDto> {
+    return apiFetch(`/tenants/${encodeURIComponent(tenantId)}/summary`, {
+      schema: TenantSummaryDtoSchema,
+      signal,
+    });
+  },
+
   listOffices(tenantId: string, signal?: AbortSignal): Promise<OfficeDto[]> {
     return apiFetch(`/tenants/${encodeURIComponent(tenantId)}/offices`, {
       schema: OfficeListSchema,

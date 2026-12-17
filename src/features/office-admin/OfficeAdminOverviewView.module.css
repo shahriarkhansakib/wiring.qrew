@@ -1,0 +1,46 @@
+.page {
+  width: 100%;
+  max-width: var(--content-max-width);
+}
+
+.tileLink {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  border-radius: var(--radius-md);
+}
+
+.tileLink:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: var(--space-0-5);
+}
+
+.statusCard {
+  height: 100%;
+}
+
+.statusCardBody {
+  height: 100%;
+  padding: var(--space-4);
+}
+
+.statusHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.statusTitle {
+  font-size: var(--type-h3-size);
+  line-height: var(--type-h3-lh);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.statusDesc {
+  margin: 0;
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-muted);
+}

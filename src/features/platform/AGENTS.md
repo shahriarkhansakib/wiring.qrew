@@ -2,6 +2,10 @@
 
 ## Data
 
+- **Overview** (`PlatformOverviewView.tsx`, `PlatformOverviewView.module.css`):
+  - Endpoint: `GET /api/v1/platform/summary` (`usePlatformSummary()`, gated by `useCan("platform:status:read", { type: "platform" })`).
+  - Contract: `src/contracts/qrew1/platform.ts` (`PlatformSummaryDtoSchema`).
+  - Shows total/active/suspended tenants, active office count, and up to 5 "Recently created tenants".
 - **All Tenants & Archive** (`PlatformTenantsView.tsx`, `PlatformArchiveView.tsx`, `TenantFormModals.tsx`, `TenantInfoAndDeleteModals.tsx`):
   - Endpoints: `GET /api/v1/platform/tenants?page&pageSize`, `GET /api/v1/platform/tenants/{tenantId}/offices?page&pageSize`, and `PATCH /api/v1/platform/tenants/{tenantId}/status` (Qrew), plus proposed `POST /api/v1/platform/tenants`, `PATCH /api/v1/platform/tenants/{tenantId}`, `POST /api/v1/platform/tenants/{tenantId}/archive`, `DELETE /api/v1/platform/tenants/{tenantId}`, `POST /api/v1/platform/tenants/{tenantId}/offices` (hidden in `API_MODE === "http"`, where actions are gated by `useCan("platform:tenants:manage")`).
   - Contract files: `src/contracts/qrew1/platform.ts` (`PaginatedPlatformTenantsResponseSchema`, `PlatformTenantListItemDtoSchema`, `PaginatedPlatformTenantOfficesResponseSchema`, `PlatformTenantOfficeDtoSchema`, `UpdatePlatformTenantStatusRequestSchema`) and `src/contracts/proposed/platform-tenants.ts` (proposed write requests/responses).
@@ -23,7 +27,7 @@
     - **Permissions:** `platform.plan.read` and `platform.plan.update` are not enforced in mock mode yet (#3).
 
 ## What
-`/platform/tenants`, `/platform/plans-entitlements` and `/platform/archive`.
+`/platform/overview`, `/platform/tenants`, `/platform/plans-entitlements` and `/platform/archive`.
 
 ## How
 Plan Editor UX lives in `PlanEditorModal.tsx`, `PlanEditorEntitlementsSection.tsx`, `PlanDeleteModal.tsx` (re-exported via `PlanModals.tsx`) + `PlanModals.module.css` (single-screen Discord-style layout without inner scroll), while `PlansEntitlementsView.tsx`, `PlanCardsGrid.tsx`, `PlanEntitlementMatrix.tsx`, and `PlanTenantsPanel.tsx` use `PlansEntitlementsView.module.css` and `PlanTenantsPanel.module.css`, keyed per plan id so switching tiers always mounts fresh state. Tenant modals live in `TenantFormModals.tsx` and `TenantInfoAndDeleteModals.tsx` with `PlatformModals.module.css`. `PlatformArchiveView.tsx` uses `PlatformArchiveView.module.css`.

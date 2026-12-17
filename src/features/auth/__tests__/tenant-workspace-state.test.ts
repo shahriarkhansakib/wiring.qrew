@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/api";
-import type { TenantPortalAccessContextDto } from "@/contracts";
+import { OFFICE_PERMISSION_KEYS, type TenantPortalAccessContextDto } from "@/contracts";
 import { tenantAccessLinks } from "@/components/shell/tenant-access-links";
 import { resolveTenantWorkspaceState } from "../tenant-workspace-state";
 
@@ -23,7 +23,7 @@ const main = {
   assignmentStatus: "active" as const,
   effectiveRoleName: "Office Staff",
   effectiveRoleKey: "office_staff",
-  permissions: [],
+  permissions: [OFFICE_PERMISSION_KEYS.ecommerceOrdersRead],
 };
 const annex = {
   ...main,
@@ -66,8 +66,13 @@ describe("tenant workspace page", () => {
   });
 
   describe("edge cases", () => {
-    it("says so when no office is assigned", () => {
+    it("says so when no office is assigned or assigned office has no readable views", () => {
       expect(resolveTenantWorkspaceState("shop", loaded(member), loaded([]))).toEqual({
+        kind: "no-access",
+      });
+      expect(
+        resolveTenantWorkspaceState("shop", loaded(member), loaded([{ ...main, permissions: [] }])),
+      ).toEqual({
         kind: "no-access",
       });
     });
