@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import type { AccessSnapshotDto } from "@/contracts";
+import { getRoutePolicy } from "@/lib/route-policies";
+import { filterSidebarItems } from "../sidebar-authz";
+
+const TENANT_ID = "019a0000-0000-7000-8000-000000000001";
+const OFFICE_ID = "019a0000-0000-7000-8000-000000000002";
+const USER_ID = "019a0000-0000-7000-8000-000000000009";
+
+function makeSnapshot(overrides: Partial<AccessSnapshotDto> = {}): AccessSnapshotDto {
+  const now = Date.now();
+  return {
+    catalogVersion: "1.0.0",
+    issuedAt: new Date(now).toISOString(),
+    expiresAt: new Date(now + 60_000).toISOString(),
+    subject: { userId: USER_ID, email: "admin@qrew.io", name: "Admin" },
+    grants: [
+      {
+        scope: { type: "tenant", tenantId: TENANT_ID },
+        permissions: ["office.commerce.product.read", "office.member.read"],
+      },
+    ],
+    entitlements: [{ tenantId: TENANT_ID, officeId: OFFICE_ID, modules: ["commerce"] }],
+    ...overrides,
+  };
+}
+
+describe("sidebar-authz filterSidebarItems", () => {
+  const items = [
+    {
+      label: "Products",
+      href: "/office/sst/chittagong/products",
+      icon: "layers" as const,
+      active: false,
+      policy: getRoutePolicy("office", "products"),
+    },
+    {
+      label: "Staffs",
+      href: "/office/sst/chittagong/staffs",
+      icon: "users" as const,
+      active: false,
+      policy: getRoutePolicy("office", "staffs"),
+    },
+  ];
+  const ctx = { tenantId: TENANT_ID, officeId: OFFICE_ID, userId: USER_ID, deptId: "" };
+
+  it("hides not-entitled and no-grant items and marks expired items disabled", () => {
+    const notEntitled = filterSidebarItems(
+      items,
+      makeSnapshot({ entitlements: [{ tenantId: TENANT_ID, officeId: OFFICE_ID, modules: [] }] }),
+      ctx,
+      "ecommerce"
+    );
+    expect(notEntitled.map((i) => i.label)).toEqual(["Staffs"]);
+
+    const noGrant = filterSidebarItems(
+      items,
+      makeSnapshot({ grants: [{ scope: { type: "tenant", tenantId: TENANT_ID }, permissions: [] }] }),
+      ctx,
+      "ecommerce"
+    );
+    expect(noGrant).toEqual([]);
+
+    const expired = filterSidebarItems(
+      items,
+      makeSnapshot({ expiresAt: new Date(Date.now() - 60_000).toISOString() }),
+      ctx,
+      "ecommerce"
+    );
+    expect(expired.map((i) => ({ label: i.label, disabledReason: i.disabledReason }))).toEqual([
+      { label: "Products", disabledReason: "expired" },
+      { label: "Staffs", disabledReason: "expired" },
+    ]);
+  });
+});
