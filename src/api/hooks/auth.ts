@@ -18,6 +18,7 @@ import type {
   TenantMemberLoginRequest,
   TenantMemberResetPasswordRequest,
 } from "@/contracts";
+import { setSigningOut } from "@/lib/auth-redirect";
 import { API_MODE } from "../config";
 import { api } from "../endpoints";
 import { queryKeys } from "../query-keys";
@@ -66,6 +67,7 @@ export function useSignIn() {
     },
     onSuccess: (result) => {
       if (result.twoFactorRequired) return;
+      setSigningOut(false);
       void queryClient.invalidateQueries({ queryKey: queryKeys.account.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.platform.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.auth.all });
@@ -89,6 +91,7 @@ export function useVerifySignInTwoFactor() {
       return { auth, accessContext };
     },
     onSuccess: () => {
+      setSigningOut(false);
       void queryClient.invalidateQueries({ queryKey: queryKeys.account.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.platform.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.auth.all });
@@ -135,9 +138,17 @@ export function useBetterAuthDisableTwoFactor() {
 export function useSignOut() {
   const queryClient = useQueryClient();
   return useMutation({
+    onMutate: async () => {
+      setSigningOut(true);
+      await queryClient.cancelQueries();
+    },
     mutationFn: () => api.auth.signOut(),
-    onSettled: () => {
+    onSuccess: async () => {
+      await queryClient.cancelQueries();
       queryClient.clear();
+    },
+    onError: () => {
+      setSigningOut(false);
     },
   });
 }
@@ -220,6 +231,7 @@ export function useTenantSignIn(tenantSlug: string) {
   return useMutation({
     mutationFn: (body: TenantMemberLoginRequest) => api.auth.tenantSignIn(tenantSlug, body),
     onSuccess: () => {
+      setSigningOut(false);
       void queryClient.invalidateQueries({ queryKey: queryKeys.account.all });
       void queryClient.invalidateQueries({ queryKey: queryKeys.auth.tenantAccessContext(tenantSlug) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.auth.tenantAccess(tenantSlug) });
@@ -231,9 +243,17 @@ export function useTenantSignIn(tenantSlug: string) {
 export function useTenantSignOut() {
   const queryClient = useQueryClient();
   return useMutation({
+    onMutate: async () => {
+      setSigningOut(true);
+      await queryClient.cancelQueries();
+    },
     mutationFn: (tenantSlug: string) => api.auth.tenantSignOut(tenantSlug),
-    onSettled: () => {
+    onSuccess: async () => {
+      await queryClient.cancelQueries();
       queryClient.clear();
+    },
+    onError: () => {
+      setSigningOut(false);
     },
   });
 }
