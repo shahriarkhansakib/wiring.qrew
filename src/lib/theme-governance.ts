@@ -1,12 +1,22 @@
 import type { DataStore } from "./data-store";
+import {
+  buildOfficePrepaintRules,
+  resolveOfficeThemeFallback,
+  type OfficeThemeDefault,
+  type OfficeThemeDefaultsStore,
+} from "./office-theme";
 import { terms } from "./terms";
 import { QREW_ALL_BUILTIN_PRESETS, QREW_DEFAULT_RULES, QREW_THEME_CONFIG } from "./theme-config";
-import type { Tenant, WorkspaceId } from "./types";
+import type { Office, Tenant, WorkspaceId } from "./types";
+import {
+  isRecord,
+  sanitizePackage,
+  sanitizePersonalOverride,
+} from "./theme-governance-sanitize";
 import {
   findMatchingRule,
   generatePresetTokens,
   saveThemeStore,
-  sanitizePreset,
   type ColorModePreference,
   type SemanticTokens,
   type ThemeCapabilities,
@@ -366,6 +376,9 @@ export interface QrewThemeGovernanceResolution {
   inheritedPresetId: string;
   inheritedMode: ColorModePreference;
   inheritedSourceLabel: string;
+  officeDefault: OfficeThemeDefault | null;
+  hasOfficePresetOverride: boolean;
+  isOfficeDefaultApplied: boolean;
   hasPersonalOverride: boolean;
   isPersonalOverrideApplied: boolean;
   hasPersonalPresetOrRuleOverride: boolean;
@@ -378,6 +391,8 @@ export function resolveQrewThemeGovernance(params: {
   search?: string;
   sessionWorkspace?: string | null;
   activeTenant: Tenant | null;
+  activeOfficeId?: string | null;
+  officeDefault?: OfficeThemeDefault | null;
   adminConfig: AdminThemeConfig;
   personalStore: PersonalThemeStore;
   referenceDate?: Date | null;
@@ -387,6 +402,8 @@ export function resolveQrewThemeGovernance(params: {
     search = "",
     sessionWorkspace = null,
     activeTenant,
+    activeOfficeId = null,
+    officeDefault = null,
     adminConfig,
     personalStore,
     referenceDate = null,
@@ -415,13 +432,27 @@ export function resolveQrewThemeGovernance(params: {
     sessionWorkspace
   );
 
-  // Live Qrew workspaces always keep their own signature Qrew workspace themes;
-  // Super Admin Theme Settings configures deliverable packages & Profile Appearance permissions only.
-  const inheritedPresetId = defaultMatchedRule?.presetId ?? "qrew-platform-blue";
-  const inheritedMode: ColorModePreference = "auto";
+  const basePresetId = defaultMatchedRule?.presetId ?? "qrew-platform-blue";
+  const {
+    validOfficePresetId,
+    validOfficeMode,
+    hasOfficePresetOverride,
+    inheritedPresetId,
+    inheritedMode,
+  } = resolveOfficeThemeFallback({
+    activeTenant,
+    activeOfficeId,
+    officeDefault,
+    bundledIds,
+    packageDefaultPresetId: activePackage.defaultPresetId,
+    allowModeSwitch: features.allowModeSwitch,
+    basePresetId,
+  });
 
   const inheritedSourceLabel = activeTenant
-    ? `${activeTenant.name} (Workspace Default)`
+    ? validOfficePresetId || validOfficeMode
+      ? `${activeTenant.name} (Office Default)`
+      : `${activeTenant.name} (Workspace Default)`
     : defaultMatchedRule
     ? `Qrew Internal · ${defaultMatchedRule.label}`
     : "Qrew Internal";
@@ -449,7 +480,7 @@ export function resolveQrewThemeGovernance(params: {
   let rulesForResolver: ThemeRule[];
   if (effectivePersonalRules) {
     rulesForResolver = effectivePersonalRules.map((r) => ({ ...r, mode: "inherit" as const }));
-  } else if (validPersonalPresetId) {
+  } else if (validPersonalPresetId || hasOfficePresetOverride) {
     rulesForResolver = [];
   } else {
     rulesForResolver = QREW_DEFAULT_RULES.map((r) => ({
@@ -478,6 +509,11 @@ export function resolveQrewThemeGovernance(params: {
     validPersonalPresetId || effectivePersonalMode !== null || effectivePersonalRules
   );
 
+  const isOfficeDefaultApplied = Boolean(
+    (validOfficePresetId && !validPersonalPresetId && !effectivePersonalRules) ||
+      (validOfficeMode && effectivePersonalMode === null)
+  );
+
   return {
     scopeId,
     activeTenant,
@@ -489,102 +525,14 @@ export function resolveQrewThemeGovernance(params: {
     inheritedPresetId,
     inheritedMode,
     inheritedSourceLabel,
+    officeDefault: activeOfficeId ? officeDefault : null,
+    hasOfficePresetOverride,
+    isOfficeDefaultApplied,
     hasPersonalOverride,
     isPersonalOverrideApplied,
     hasPersonalPresetOrRuleOverride,
     controlledState,
     capabilitiesOverride: featureFlagsToCapabilities(features),
-  };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function sanitizeFeatureFlags(raw: unknown, fallback: ThemeFeatureFlags): ThemeFeatureFlags {
-  if (!isRecord(raw)) return { ...fallback };
-  return {
-    allowModeSwitch:
-      typeof raw.allowModeSwitch === "boolean" ? raw.allowModeSwitch : fallback.allowModeSwitch,
-    allowPresetSwitch:
-      typeof raw.allowPresetSwitch === "boolean"
-        ? raw.allowPresetSwitch
-        : fallback.allowPresetSwitch,
-    allowSeedBuilder:
-      typeof raw.allowSeedBuilder === "boolean" ? raw.allowSeedBuilder : fallback.allowSeedBuilder,
-    allowTokenOverrides:
-      typeof raw.allowTokenOverrides === "boolean"
-        ? raw.allowTokenOverrides
-        : fallback.allowTokenOverrides,
-    allowWorkspaceRules:
-      typeof raw.allowWorkspaceRules === "boolean"
-        ? raw.allowWorkspaceRules
-        : fallback.allowWorkspaceRules,
-  };
-}
-
-function sanitizeRuleList(raw: unknown, fallback: ThemeRule[]): ThemeRule[] {
-  if (!Array.isArray(raw)) return fallback.map((r) => ({ ...r }));
-  const valid: ThemeRule[] = [];
-  for (const item of raw) {
-    if (!isRecord(item)) continue;
-    if (
-      typeof item.id === "string" &&
-      typeof item.pattern === "string" &&
-      typeof item.presetId === "string" &&
-      (item.matchType === "workspace" || item.matchType === "prefix" || item.matchType === "exact")
-    ) {
-      valid.push({
-        id: item.id,
-        label: typeof item.label === "string" && item.label.trim() ? item.label : item.pattern,
-        matchType: item.matchType,
-        pattern: item.pattern,
-        presetId: item.presetId,
-        mode: "inherit",
-        enabled: Boolean(item.enabled),
-      });
-    }
-  }
-  return valid;
-}
-
-function sanitizePackage(scopeId: string, raw: unknown): TenantThemePackage {
-  const fallback = createDefaultThemePackage(scopeId);
-  if (!isRecord(raw)) return fallback;
-
-  const builtInIdSet = new Set(DEFAULT_INCLUDED_BUILTIN_IDS);
-  const includedBuiltInIds = Array.isArray(raw.includedBuiltInIds)
-    ? raw.includedBuiltInIds.filter((id): id is string => typeof id === "string" && builtInIdSet.has(id))
-    : fallback.includedBuiltInIds;
-
-  const packagePresets = Array.isArray(raw.packagePresets)
-    ? raw.packagePresets
-        .map((p) => sanitizePreset(p))
-        .filter((p): p is ThemePreset => p !== null)
-    : [];
-
-  return {
-    scopeId,
-    includedBuiltInIds,
-    packagePresets,
-    defaultPresetId:
-      typeof raw.defaultPresetId === "string" && raw.defaultPresetId.trim()
-        ? raw.defaultPresetId
-        : null,
-    defaultMode:
-      raw.defaultMode === "light" || raw.defaultMode === "dark" ? raw.defaultMode : "auto",
-    useWorkspaceRules:
-      typeof raw.useWorkspaceRules === "boolean"
-        ? raw.useWorkspaceRules
-        : fallback.useWorkspaceRules,
-    workspaceRules: Array.isArray(raw.workspaceRules)
-      ? sanitizeRuleList(raw.workspaceRules, fallback.workspaceRules)
-      : fallback.workspaceRules,
-    featureAccessMode: raw.featureAccessMode === "custom" ? "custom" : fallback.featureAccessMode,
-    grantType: raw.grantType === "temporary" ? "temporary" : "permanent",
-    grantExpiresAt: typeof raw.grantExpiresAt === "string" ? raw.grantExpiresAt : "",
-    grantNote: typeof raw.grantNote === "string" ? raw.grantNote : "",
-    customFeatures: sanitizeFeatureFlags(raw.customFeatures, fallback.customFeatures),
   };
 }
 
@@ -600,7 +548,12 @@ export function loadAdminThemeConfig(): AdminThemeConfig {
     const packages: Record<string, TenantThemePackage> = {};
     for (const [scopeId, rawPkg] of Object.entries(parsed.packages)) {
       if (scopeId === PLATFORM_SCOPE_ID) continue;
-      packages[scopeId] = sanitizePackage(scopeId, rawPkg);
+      packages[scopeId] = sanitizePackage(
+        scopeId,
+        rawPkg,
+        createDefaultThemePackage(scopeId),
+        DEFAULT_INCLUDED_BUILTIN_IDS
+      );
     }
 
     return {
@@ -619,24 +572,6 @@ export function saveAdminThemeConfig(config: AdminThemeConfig): void {
   } catch {
     // Ignore storage errors
   }
-}
-
-function sanitizePersonalOverride(raw: unknown): PersonalThemeOverride {
-  const fallback = getDefaultPersonalThemeOverride();
-  if (!isRecord(raw)) return fallback;
-
-  const customPresets = Array.isArray(raw.customPresets)
-    ? raw.customPresets
-        .map((p) => sanitizePreset(p))
-        .filter((p): p is ThemePreset => p !== null)
-    : [];
-
-  return {
-    presetId: typeof raw.presetId === "string" && raw.presetId.trim() ? raw.presetId : null,
-    customPresets,
-    customRules: sanitizeRuleList(raw.customRules, []),
-    useCustomRules: Boolean(raw.useCustomRules),
-  };
 }
 
 export function loadPersonalThemeStore(): PersonalThemeStore {
@@ -674,7 +609,7 @@ export function loadPersonalThemeStore(): PersonalThemeStore {
       ) {
         globalMode = rawOverride.mode;
       }
-      byScope[scopeId] = sanitizePersonalOverride(rawOverride);
+      byScope[scopeId] = sanitizePersonalOverride(rawOverride, getDefaultPersonalThemeOverride());
     }
     return {
       version: 2,
@@ -702,10 +637,12 @@ export function savePersonalThemeStore(store: PersonalThemeStore): void {
 export function syncPrepaintThemeMirror(params: {
   adminConfig: AdminThemeConfig;
   personalStore: PersonalThemeStore;
+  officeDefaultsStore?: OfficeThemeDefaultsStore;
   tenants: Tenant[];
+  offices?: Office[];
 }): void {
   if (typeof window === "undefined") return;
-  const { adminConfig, personalStore, tenants } = params;
+  const { adminConfig, personalStore, officeDefaultsStore, tenants, offices = [] } = params;
 
   try {
     const platformPersonal =
@@ -739,6 +676,15 @@ export function syncPrepaintThemeMirror(params: {
           : null;
 
       if (!effectivePreset) {
+        tenantRules.push(
+          ...buildOfficePrepaintRules({
+            tenant,
+            offices,
+            officeDefaultsStore,
+            bundledIds,
+            packageDefaultPresetId: pkg.defaultPresetId,
+          })
+        );
         continue;
       }
 

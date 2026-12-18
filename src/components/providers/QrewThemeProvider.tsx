@@ -14,6 +14,11 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { QREW_ALL_BUILTIN_PRESETS, QREW_THEME_CONFIG } from "@/lib/theme-config";
 import {
+  resolveActiveOfficeIdFromRoute,
+  type OfficeThemeDefault,
+  type OfficeThemeDefaultsStore,
+} from "@/lib/office-theme";
+import {
   getDefaultPersonalThemeOverride,
   resolveActiveTenantIdFromRoute,
   resolveQrewThemeGovernance,
@@ -28,17 +33,21 @@ import { NextThemeProvider, useTheme } from "@/theme/next";
 import { useQrewThemeActions } from "./qrew-theme-actions";
 import {
   SERVER_ADMIN_DEFAULT,
+  SERVER_OFFICE_DEFAULTS,
   SERVER_PERSONAL_DEFAULT,
   getAdminSnapshot,
   getClientReferenceDate,
+  getOfficeDefaultsSnapshot,
   getPersonalSnapshot,
   getServerReferenceDate,
   readSessionContextClient,
   readSessionWorkspaceClient,
   subscribeAdmin,
+  subscribeOfficeDefaults,
   subscribePersonal,
   subscribeSessionNoop,
   writeAdminSnapshot,
+  writeOfficeDefault,
   writePersonalGlobalMode,
   writePersonalScope,
   type QrewThemeContextValue,
@@ -65,22 +74,29 @@ function QrewThemeInner({
   adminConfig,
   personalGlobalMode,
   personalOverride,
+  officeDefaultsStore,
   tenants,
   commitAdmin,
   commitPersonalGlobalMode,
   commitPersonalScope,
+  commitOfficeDefault,
 }: {
   children: React.ReactNode;
   governance: QrewThemeGovernanceResolution;
   adminConfig: AdminThemeConfig;
   personalGlobalMode: ColorModePreference | null;
   personalOverride: PersonalThemeOverride;
+  officeDefaultsStore: OfficeThemeDefaultsStore;
   tenants: Tenant[];
   commitAdmin: (updater: (prev: AdminThemeConfig) => AdminThemeConfig) => void;
   commitPersonalGlobalMode: (mode: ColorModePreference | null) => void;
   commitPersonalScope: (
     scopeId: string,
     updater: (prev: PersonalThemeOverride) => PersonalThemeOverride
+  ) => void;
+  commitOfficeDefault: (
+    officeId: string,
+    updater: (prev: OfficeThemeDefault) => OfficeThemeDefault | null
   ) => void;
 }) {
   const theme = useTheme();
@@ -98,6 +114,7 @@ function QrewThemeInner({
     commitAdmin,
     commitPersonalGlobalMode,
     commitPersonalScope,
+    commitOfficeDefault,
   });
 
   const value = useMemo<QrewThemeContextValue>(
@@ -107,10 +124,20 @@ function QrewThemeInner({
       adminConfig,
       personalGlobalMode,
       personalOverride,
+      officeDefaultsStore,
       tenants,
       ...actions,
     }),
-    [theme, governance, adminConfig, personalGlobalMode, personalOverride, tenants, actions]
+    [
+      theme,
+      governance,
+      adminConfig,
+      personalGlobalMode,
+      personalOverride,
+      officeDefaultsStore,
+      tenants,
+      actions,
+    ]
   );
 
   return <QrewThemeContext.Provider value={value}>{children}</QrewThemeContext.Provider>;
@@ -130,6 +157,11 @@ export function QrewThemeProvider({ children }: { children: React.ReactNode }) {
     subscribePersonal,
     getPersonalSnapshot,
     () => SERVER_PERSONAL_DEFAULT
+  );
+  const officeDefaultsStore = useSyncExternalStore(
+    subscribeOfficeDefaults,
+    getOfficeDefaultsSnapshot,
+    () => SERVER_OFFICE_DEFAULTS
   );
 
   const sessionWorkspace = useSyncExternalStore(
@@ -161,6 +193,11 @@ export function QrewThemeProvider({ children }: { children: React.ReactNode }) {
     return store.getTenants();
   }, [store, version]);
 
+  const offices = useMemo(() => {
+    void version;
+    return store.data.offices;
+  }, [store, version]);
+
   const activeTenant = useMemo(() => {
     void version;
     const tid = resolveActiveTenantIdFromRoute(
@@ -172,6 +209,21 @@ export function QrewThemeProvider({ children }: { children: React.ReactNode }) {
     );
     return tid ? store.getTenantById(tid) ?? null : null;
   }, [pathname, search, sessionWorkspace, sessionContext, store, version]);
+
+  const activeOfficeId = useMemo(() => {
+    void version;
+    return resolveActiveOfficeIdFromRoute(
+      pathname,
+      search,
+      sessionWorkspace,
+      sessionContext,
+      store
+    );
+  }, [pathname, search, sessionWorkspace, sessionContext, store, version]);
+
+  const activeOfficeDefault = activeOfficeId
+    ? officeDefaultsStore.byOfficeId[activeOfficeId] ?? null
+    : null;
 
   const referenceDate = useSyncExternalStore(
     subscribeSessionNoop,
@@ -186,11 +238,23 @@ export function QrewThemeProvider({ children }: { children: React.ReactNode }) {
         search,
         sessionWorkspace,
         activeTenant,
+        activeOfficeId,
+        officeDefault: activeOfficeDefault,
         adminConfig,
         personalStore,
         referenceDate,
       }),
-    [pathname, search, sessionWorkspace, activeTenant, adminConfig, personalStore, referenceDate]
+    [
+      pathname,
+      search,
+      sessionWorkspace,
+      activeTenant,
+      activeOfficeId,
+      activeOfficeDefault,
+      adminConfig,
+      personalStore,
+      referenceDate,
+    ]
   );
 
   const activePersonalOverride = useMemo(
@@ -211,25 +275,38 @@ export function QrewThemeProvider({ children }: { children: React.ReactNode }) {
       writePersonalScope(scopeId, updater),
     []
   );
+  const commitOfficeDefault = useCallback(
+    (officeId: string, updater: (prev: OfficeThemeDefault) => OfficeThemeDefault | null) =>
+      writeOfficeDefault(officeId, updater),
+    []
+  );
 
   useEffect(() => {
-    syncPrepaintThemeMirror({ adminConfig, personalStore, tenants });
-  }, [adminConfig, personalStore, tenants]);
+    syncPrepaintThemeMirror({ adminConfig, personalStore, officeDefaultsStore, tenants, offices });
+  }, [adminConfig, personalStore, officeDefaultsStore, tenants, offices]);
 
   const resolverCapabilities = useMemo(
     () =>
-      governance.hasPersonalPresetOrRuleOverride
-        ? governance.capabilitiesOverride
+      governance.hasPersonalPresetOrRuleOverride || governance.hasOfficePresetOverride
+        ? { ...governance.capabilitiesOverride, canSwitchPreset: true }
         : { ...governance.capabilitiesOverride, canSwitchPreset: true, canManageRules: true },
-    [governance.hasPersonalPresetOrRuleOverride, governance.capabilitiesOverride]
+    [
+      governance.hasPersonalPresetOrRuleOverride,
+      governance.hasOfficePresetOverride,
+      governance.capabilitiesOverride,
+    ]
   );
 
   const resolverProvisionedPresets = useMemo(
     () =>
-      governance.hasPersonalPresetOrRuleOverride
+      governance.hasPersonalPresetOrRuleOverride || governance.hasOfficePresetOverride
         ? governance.bundledPresets
         : QREW_ALL_BUILTIN_PRESETS,
-    [governance.hasPersonalPresetOrRuleOverride, governance.bundledPresets]
+    [
+      governance.hasPersonalPresetOrRuleOverride,
+      governance.hasOfficePresetOverride,
+      governance.bundledPresets,
+    ]
   );
 
   return (
@@ -250,10 +327,12 @@ export function QrewThemeProvider({ children }: { children: React.ReactNode }) {
           adminConfig={adminConfig}
           personalGlobalMode={personalStore.globalMode}
           personalOverride={activePersonalOverride}
+          officeDefaultsStore={officeDefaultsStore}
           tenants={tenants}
           commitAdmin={commitAdmin}
           commitPersonalGlobalMode={commitPersonalGlobalMode}
           commitPersonalScope={commitPersonalScope}
+          commitOfficeDefault={commitOfficeDefault}
         >
           {children}
         </QrewThemeInner>
