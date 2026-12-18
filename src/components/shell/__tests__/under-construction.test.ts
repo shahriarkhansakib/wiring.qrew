@@ -114,7 +114,7 @@ describe("under-construction sidebar badge and page banner", () => {
   });
 
   describe("edge cases", () => {
-    it("renders no banner on profile or landing routes", () => {
+    it("renders no banner on profile, landing, or docs routes", () => {
       expect(
         renderToStaticMarkup(
           React.createElement(UnderConstructionBanner, {
@@ -129,6 +129,22 @@ describe("under-construction sidebar badge and page banner", () => {
           React.createElement(UnderConstructionBanner, {
             workspace: "landing",
             view: "overview",
+          })
+        )
+      ).toBe("");
+      expect(
+        renderToStaticMarkup(
+          React.createElement(UnderConstructionBanner, {
+            workspace: "docs",
+            view: "api-contracts",
+          })
+        )
+      ).toBe("");
+      expect(
+        renderToStaticMarkup(
+          React.createElement(UnderConstructionBanner, {
+            workspace: "docs",
+            view: "ui-components/design-system",
           })
         )
       ).toBe("");

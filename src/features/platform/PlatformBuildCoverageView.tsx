@@ -122,7 +122,7 @@ export function PlatformBuildCoverageView({
       <Section
         variant="surface"
         title="Screen readiness"
-        description={`${filtered.length} of ${counts.total} registered views shown.`}
+        description={`Live means the screen is wired to real Qrew API endpoints—it does not guarantee the current user has permission or that every backend change is deployed. (${filtered.length} of ${counts.total} registered views shown.)`}
       >
         <Stack gap="4">
           <Toolbar>

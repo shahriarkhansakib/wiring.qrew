@@ -34,8 +34,6 @@ export const ROUTE_VIEW_ALIASES: Readonly<Record<string, string>> = {
   "office-config/roles": "office-config/roles-permissions",
   "office-config/custom-fields": "office-config/fields",
   "office-config/qrewflow": "office-config/workflows",
-  "docs/design-system": "docs/ui-components/design-system",
-  "docs/table": "docs/ui-components/table",
 };
 
 export function resolveCanonicalCoverageKey(workspace: WorkspaceId, view: string): string {
@@ -60,7 +58,9 @@ export function isViewUnderConstruction(
   allowedViews: Readonly<Partial<Record<WorkspaceId, readonly string[]>>> = HTTP_ALLOWED_VIEWS
 ): boolean {
   if (isProfile || view === "profile") return false;
-  if (workspace === "landing" || workspace === "tenant-landing") return false;
+  if (workspace === "landing" || workspace === "tenant-landing" || workspace === "docs") {
+    return false;
+  }
   return !isViewLive(workspace, view, false, allowedViews);
 }
 
@@ -86,8 +86,6 @@ function getWorkspaceLabel(workspace: WorkspaceId): string {
       return "Department";
     case "member":
       return terms.Member;
-    case "docs":
-      return "Docs";
     default:
       return workspace;
   }
@@ -107,8 +105,7 @@ function getViewLabel(workspace: WorkspaceId, view: string): string {
   if (blankTitle) return blankTitle;
 
   const customTitles: Record<string, string> = {
-    "qrew-account/hub": "Universal Hub",
-    "qrew-account/tenants": `My ${terms.Tenants}`,
+    "qrew-account/hub": "Account Hub",
     "platform/tenants": `All ${terms.Tenants}`,
     "platform/archive": "Archive",
     "platform/plans-entitlements": "Plans and Entitlements",
@@ -129,10 +126,6 @@ function getViewLabel(workspace: WorkspaceId, view: string): string {
     "department/members": terms.Members,
     "department/queue": "Queue",
     "member/overview": "Overview",
-    "docs/ui-components/design-system": "Design System",
-    "docs/ui-components/table": "DataTable",
-    "docs/api-contracts": "API Contracts",
-    "docs/database-schema": "Database Schema",
   };
 
   const key = `${workspace}/${view}`;
@@ -154,10 +147,6 @@ function getRoutePattern(
     }
     case "super-admin": {
       const route = `/super-admin/${view}`;
-      return { route, concreteHref: route };
-    }
-    case "docs": {
-      const route = `/docs/${view}`;
       return { route, concreteHref: route };
     }
     case "tenant":
@@ -186,7 +175,7 @@ export function getBuildCoverageEntries(
 
   for (const [rawWorkspace, policies] of Object.entries(ROUTE_POLICIES)) {
     const workspace = rawWorkspace as WorkspaceId;
-    if (!policies) continue;
+    if (!policies || workspace === "docs") continue;
 
     for (const view of Object.keys(policies)) {
       const key = `${workspace}/${view}`;

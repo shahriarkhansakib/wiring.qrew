@@ -52,6 +52,11 @@ describe("build-coverage", () => {
       expect(coverageEntry).toBeDefined();
       expect(coverageEntry?.status).toBe("live");
       expect(coverageEntry?.route).toBe("/platform/coverage");
+
+      const accountHubEntry = entries.find((e) => e.id === "qrew-account/hub");
+      expect(accountHubEntry?.viewLabel).toBe("Account Hub");
+      expect(entries.some((e) => e.id === "qrew-account/tenants")).toBe(false);
+      expect(entries.some((e) => e.workspace === "docs")).toBe(false);
     });
 
     it("marks Live views as not under construction and mock-only views as under construction", () => {
@@ -82,11 +87,13 @@ describe("build-coverage", () => {
       expect(isViewUnderConstruction("platform", "archive", false, extendedAllowed)).toBe(false);
     });
 
-    it("never marks profile or landing workspaces as under construction", () => {
+    it("never marks profile, landing, or docs workspaces as under construction", () => {
       expect(isViewUnderConstruction("platform", "profile", true)).toBe(false);
       expect(isViewUnderConstruction("super-admin", "profile", false)).toBe(false);
       expect(isViewUnderConstruction("landing", "overview")).toBe(false);
       expect(isViewUnderConstruction("tenant-landing", "overview")).toBe(false);
+      expect(isViewUnderConstruction("docs", "api-contracts")).toBe(false);
+      expect(isViewUnderConstruction("docs", "ui-components/design-system")).toBe(false);
     });
 
     it("attaches underConstruction to sidebar items matching mock-only vs Live views", () => {
@@ -116,6 +123,7 @@ describe("build-coverage", () => {
 
       for (const [rawWorkspace, policies] of Object.entries(ROUTE_POLICIES)) {
         const workspace = rawWorkspace as WorkspaceId;
+        if (workspace === "docs") continue;
         for (const view of Object.keys(policies ?? {})) {
           const canonical = resolveCanonicalCoverageKey(workspace, view);
           expect(
