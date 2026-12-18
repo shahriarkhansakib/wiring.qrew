@@ -8900,7 +8900,7 @@
           "qrew1"
         ],
         "x-qrew-source": "qrew1",
-        "x-qrew-permission": "platform:status:read",
+        "x-qrew-permission": "platform.read",
         "responses": {
           "200": {
             "description": "OK",
@@ -8951,7 +8951,7 @@
           "qrew1"
         ],
         "x-qrew-source": "qrew1",
-        "x-qrew-permission": "platform:tenants:read",
+        "x-qrew-permission": "platform.tenant.read",
         "parameters": [
           {
             "name": "page",
@@ -9036,7 +9036,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:tenants:manage (not enforced yet, #3)",
+        "x-qrew-permission": "platform.tenant.manage (not enforced yet, #3)",
         "requestBody": {
           "required": true,
           "content": {
@@ -9122,7 +9122,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:tenants:manage (not enforced yet, #3)",
+        "x-qrew-permission": "platform.tenant.manage (not enforced yet, #3)",
         "parameters": [
           {
             "name": "tenantId",
@@ -9230,7 +9230,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:tenants:manage (not enforced yet, #3)",
+        "x-qrew-permission": "platform.tenant.manage (not enforced yet, #3)",
         "parameters": [
           {
             "name": "tenantId",
@@ -9318,7 +9318,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:tenants:manage (not enforced yet, #3)",
+        "x-qrew-permission": "platform.tenant.manage (not enforced yet, #3)",
         "parameters": [
           {
             "name": "tenantId",
@@ -9415,7 +9415,7 @@
           "qrew1"
         ],
         "x-qrew-source": "qrew1",
-        "x-qrew-permission": "platform:tenants:read",
+        "x-qrew-permission": "platform.tenant.read",
         "parameters": [
           {
             "name": "tenantId",
@@ -9522,7 +9522,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform:tenants:manage (not enforced yet, #3)",
+        "x-qrew-permission": "platform.tenant.manage (not enforced yet, #3)",
         "parameters": [
           {
             "name": "tenantId",
@@ -9633,7 +9633,7 @@
           "qrew1"
         ],
         "x-qrew-source": "qrew1",
-        "x-qrew-permission": "platform:tenants:manage",
+        "x-qrew-permission": "platform.tenant.manage",
         "parameters": [
           {
             "name": "tenantId",
@@ -14787,7 +14787,7 @@
           "qrew1"
         ],
         "x-qrew-source": "qrew1",
-        "x-qrew-permission": "office:list",
+        "x-qrew-permission": "office.read",
         "parameters": [
           {
             "name": "tenantId",
@@ -14910,7 +14910,7 @@
           "qrew1"
         ],
         "x-qrew-source": "qrew1",
-        "x-qrew-permission": "office:create",
+        "x-qrew-permission": "office.create",
         "parameters": [
           {
             "name": "tenantId",
@@ -15034,7 +15034,7 @@
           "qrew1"
         ],
         "x-qrew-source": "qrew1",
-        "x-qrew-permission": "office:manage",
+        "x-qrew-permission": "office.profile.update",
         "parameters": [
           {
             "name": "tenantId",
@@ -21555,7 +21555,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "tenant:read (not enforced yet, #3)",
+        "x-qrew-permission": "tenant.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "tenantId",
@@ -21628,7 +21628,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "tenant:manage (not enforced yet, #3)",
+        "x-qrew-permission": "tenant.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "tenantId",

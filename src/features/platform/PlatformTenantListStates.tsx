@@ -58,7 +58,7 @@ export function QueryErrorAlert({
       <Alert
         variant="warning"
         title={`You don't have access to ${resourceLabel}`}
-        description="Viewing them needs the platform:tenants:read permission. Ask a platform owner to grant it."
+        description="Viewing them needs the platform.tenant.read permission. Ask a platform owner to grant it."
       />
     );
   }

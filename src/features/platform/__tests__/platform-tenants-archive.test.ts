@@ -95,28 +95,8 @@ describe("PlatformTenantsView and PlatformArchiveView", () => {
       expect(html).toContain("Rafiqul Islam");
       expect(html).toContain("Chittagong Port Hub");
       expect(html).toContain("1 Tenant");
+      expect(html).toContain('aria-disabled="true"');
       expect(html).toContain("Admin office configuration is coming");
-      expect(html).toContain("Admin tenant configuration is coming");
-      expect(html).not.toContain("/office-config/");
-    });
-
-    it("links tenant and office gear icons to admin config routes when resolvers return them", () => {
-      const client = createQueryClient();
-      client.setQueryData(queryKeys.platform.tenants.list(), SAMPLE_PAGINATED_TENANTS);
-      client.setQueryData(
-        queryKeys.platform.tenants.offices(SEED_IDS.tenant.sst),
-        SAMPLE_PAGINATED_OFFICES
-      );
-      const html = renderWithProviders(
-        React.createElement(PlatformTenantsView, {
-          resolveTenantConfigHref: (tenantSlug) => `/platform/tenants/${tenantSlug}/config`,
-          resolveOfficeConfigHref: (tenantSlug, officeSlug) =>
-            `/platform/tenants/${tenantSlug}/offices/${officeSlug}/config`,
-        }),
-        client
-      );
-      expect(html).toContain('href="/platform/tenants/sst/config"');
-      expect(html).toContain('href="/platform/tenants/sst/offices/chittagong-port-hub/config"');
       expect(html).not.toContain("/office-config/");
     });
 
@@ -139,7 +119,7 @@ describe("PlatformTenantsView and PlatformArchiveView", () => {
   });
 
   describe("edge cases", () => {
-    it("renders a tenant-level config entry for tenants with zero offices and for suspended tenants", () => {
+    it("renders tenants with zero offices and suspended tenants without customer-workspace links", () => {
       const client = createQueryClient();
       const zeroOfficeTenant: PlatformTenantListItemDto = {
         ...SAMPLE_TENANT,
@@ -167,16 +147,10 @@ describe("PlatformTenantsView and PlatformArchiveView", () => {
         meta: { page: 1, pageSize: 100, totalItems: 0, totalPages: 1 },
       });
 
-      const disabledHtml = renderWithProviders(React.createElement(PlatformTenantsView), client);
-      expect(disabledHtml).toContain("Admin tenant configuration is coming");
-
-      const linkedHtml = renderWithProviders(
-        React.createElement(PlatformTenantsView, {
-          resolveTenantConfigHref: (tenantSlug) => `/platform/tenants/${tenantSlug}/config`,
-        }),
-        client
-      );
-      expect(linkedHtml).toContain('href="/platform/tenants/sst/config"');
+      const html = renderWithProviders(React.createElement(PlatformTenantsView), client);
+      expect(html).toContain("SST Logistics");
+      expect(html).not.toContain("/office-config/");
+      expect(html).not.toContain("/tenant/");
     });
 
     it("renders archive search input with accessible label", () => {
@@ -239,8 +213,8 @@ describe("PlatformTenantsView and PlatformArchiveView", () => {
       expect(archiveHtml).not.toContain("Plan: enterprise");
 
       const tenantsHtml = renderFresh(React.createElement(HttpPlatformTenantsView));
+      expect(tenantsHtml).toContain('aria-disabled="true"');
       expect(tenantsHtml).toContain("Admin office configuration is coming");
-      expect(tenantsHtml).toContain("Admin tenant configuration is coming");
       expect(tenantsHtml).not.toContain("/office-config/sst/chittagong-port-hub/fields");
       expect(tenantsHtml).not.toContain("/office-config/sst/chittagong-port-hub/roles");
     });

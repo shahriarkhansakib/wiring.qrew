@@ -195,7 +195,7 @@ describe("under-construction sidebar badge and page banner", () => {
 
       const authorizedSnapshot: AccessSnapshotDto = {
         ...baseSnapshot,
-        grants: [{ scope: { type: "platform" }, permissions: ["platform:status:read"] }],
+        grants: [{ scope: { type: "platform" }, permissions: ["platform.read"] }],
       };
       expect(
         filterSidebarItems(sidebar.items, authorizedSnapshot, ctx).some((i) =>

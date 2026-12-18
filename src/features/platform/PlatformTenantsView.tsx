@@ -23,12 +23,7 @@ import { CreateOfficeModal, CreateTenantModal, EditTenantModal } from "./TenantF
 import { OwnerProfileModal } from "./TenantInfoAndDeleteModals";
 import { QueryErrorAlert, TenantListSkeleton } from "./PlatformTenantListStates";
 import { PlatformConfigGearButton } from "./PlatformConfigGearButton";
-import {
-  resolveAdminOfficeConfigHref,
-  resolveAdminTenantConfigHref,
-  type OfficeConfigHrefResolver,
-  type TenantConfigHrefResolver,
-} from "./platform-config-links";
+import { resolveAdminOfficeConfigHref } from "./platform-config-links";
 
 /**
  * Platform → All Tenants. Reads only the API (`useTenants`, `useTenantOffices`); row actions
@@ -70,21 +65,12 @@ function matchesOffice(office: PlatformTenantOfficeDto, filter: string): boolean
   );
 }
 
-export interface PlatformTenantsViewProps {
-  resolveOfficeConfigHref?: OfficeConfigHrefResolver;
-  resolveTenantConfigHref?: TenantConfigHrefResolver;
-}
-
-export function PlatformTenantsView(props: PlatformTenantsViewProps) {
-  const {
-    resolveOfficeConfigHref = resolveAdminOfficeConfigHref,
-    resolveTenantConfigHref = resolveAdminTenantConfigHref,
-  } = props;
+export function PlatformTenantsView() {
   const router = useRouter();
   const { showToast } = useUiFeedback();
   const uiTerms = useTerms();
   const isHttpMode = API_MODE === "http";
-  const canManageTenants = useCan("platform:tenants:manage", { type: "platform" }).allowed;
+  const canManageTenants = useCan("platform.tenant.manage", { type: "platform" }).allowed;
   const tenantsQuery = useTenants();
   const archiveMutation = useArchiveTenant();
   const updateStatusMutation = useUpdatePlatformTenantStatus();
@@ -292,7 +278,7 @@ export function PlatformTenantsView(props: PlatformTenantsViewProps) {
     }
 
     return filteredOffices.map((off) => {
-      const configHref = resolveOfficeConfigHref(t.slug, off.slug);
+      const configHref = resolveAdminOfficeConfigHref();
       return (
         <div className="tree-office-item" key={off.id}>
           <div className="tree-col-identity">
@@ -354,7 +340,6 @@ export function PlatformTenantsView(props: PlatformTenantsViewProps) {
   const renderTenant = (t: PlatformTenantListItemDto) => {
     const isTenantExpanded = filter ? true : !collapsedTenants.has(t.id);
     const effectiveStatus = t.lifecycleStatus ?? t.status;
-    const tenantConfigHref = resolveTenantConfigHref(t.slug);
 
     return (
       <div className="tree-tenant-card" key={t.id} data-tenant-id={t.id}>
@@ -448,12 +433,6 @@ export function PlatformTenantsView(props: PlatformTenantsViewProps) {
           </div>
 
           <div className="tree-col-actions" onClick={(e) => e.stopPropagation()}>
-            <PlatformConfigGearButton
-              href={tenantConfigHref}
-              className="tenant-config-btn"
-              activeLabel={`${uiTerms.Tenant} Config`}
-              comingSoonLabel={`Admin ${uiTerms.tenant} configuration is coming`}
-            />
             {!isHttpMode && canManageTenants ? (
               <Button
                 variant="ghost"

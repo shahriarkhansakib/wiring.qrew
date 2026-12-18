@@ -3,11 +3,11 @@
 ## Data
 
 - **Overview** (`PlatformOverviewView.tsx`, `PlatformOverviewView.module.css`):
-  - Endpoint: `GET /api/v1/platform/summary` (`usePlatformSummary()`, gated by `useCan("platform:status:read", { type: "platform" })`).
+  - Endpoint: `GET /api/v1/platform/summary` (`usePlatformSummary()`, gated by `useCan("platform.read", { type: "platform" })`).
   - Contract: `src/contracts/qrew1/platform.ts` (`PlatformSummaryDtoSchema`).
   - Shows total/active/suspended tenants, active office count, and up to 5 "Recently created tenants" (linking to `/platform/tenants`, never to customer-only `/tenant/...` routes).
 - **All Tenants & Archive** (`PlatformTenantsView.tsx`, `PlatformArchiveView.tsx`, `TenantFormModals.tsx`, `TenantInfoAndDeleteModals.tsx`):
-  - Endpoints: `GET /api/v1/platform/tenants?page&pageSize`, `GET /api/v1/platform/tenants/{tenantId}/offices?page&pageSize`, and `PATCH /api/v1/platform/tenants/{tenantId}/status` (Qrew), plus proposed `POST /api/v1/platform/tenants`, `PATCH /api/v1/platform/tenants/{tenantId}`, `POST /api/v1/platform/tenants/{tenantId}/archive`, `DELETE /api/v1/platform/tenants/{tenantId}`, `POST /api/v1/platform/tenants/{tenantId}/offices` (hidden in `API_MODE === "http"`, where actions are gated by `useCan("platform:tenants:manage")`).
+  - Endpoints: `GET /api/v1/platform/tenants?page&pageSize`, `GET /api/v1/platform/tenants/{tenantId}/offices?page&pageSize`, and `PATCH /api/v1/platform/tenants/{tenantId}/status` (Qrew), plus proposed `POST /api/v1/platform/tenants`, `PATCH /api/v1/platform/tenants/{tenantId}`, `POST /api/v1/platform/tenants/{tenantId}/archive`, `DELETE /api/v1/platform/tenants/{tenantId}`, `POST /api/v1/platform/tenants/{tenantId}/offices` (hidden in `API_MODE === "http"`, where actions are gated by `useCan("platform.tenant.manage")`).
   - Contract files: `src/contracts/qrew1/platform.ts` (`PaginatedPlatformTenantsResponseSchema`, `PlatformTenantListItemDtoSchema`, `PaginatedPlatformTenantOfficesResponseSchema`, `PlatformTenantOfficeDtoSchema`, `UpdatePlatformTenantStatusRequestSchema`) and `src/contracts/proposed/platform-tenants.ts` (proposed write requests/responses).
   - Rules:
     - **Pagination & client-side search:** `useTenants()` and `useTenantOffices()` request `page=1&pageSize=100` (`{ items, meta }`). Client-side search on All Tenants covers the first 100 tenants returned by the server (accepted for launch).
@@ -16,8 +16,8 @@
     - **Plan assignment:** Platform Admin assigns/updates `planKey` on create/update; plan catalog comes from `GET /api/v1/platform/subscription-plans`.
     - **Archiving & read-only offices:** Archiving (`{ archived: true }`) sets `status` / `lifecycleStatus` to `suspended`. Archived tenants are read-only (`POST .../offices` rejects with `409 TENANT_ARCHIVED`). Restoring (`{ archived: false }`) returns the tenant to `active`.
     - **Permanent deletion:** Allowed only from Archive (`409 TENANT_NOT_ARCHIVED` if not suspended) and only when the tenant has 0 offices (`409 TENANT_NOT_EMPTY` otherwise).
-    - **No customer-workspace links:** Platform views never link to customer-only workspaces (`/tenant`, `/office`, `/office-config`, etc., which show `AdminCustomerAccessDenied`). In All Tenants, both the office-row and tenant-row config gear buttons resolve through `resolveAdminOfficeConfigHref` / `resolveAdminTenantConfigHref` (rendering disabled with a coming-soon tooltip until the admin Tenant and Office Config pages exist).
-    - **Validation & permissions:** Invalid payloads/IDs return `422 VALIDATION_ERROR`; unknown IDs return `404 TENANT_NOT_FOUND`. Permissions (`platform:tenants:read`, `platform:tenants:manage`) are not enforced in the mock yet (tracked in #3).
+    - **No customer-workspace links:** Platform views never link to customer-only workspaces (`/tenant`, `/office`, `/office-config`, etc., which show `AdminCustomerAccessDenied`). In All Tenants, the office-row config gear button resolves through `resolveAdminOfficeConfigHref` (rendered with `aria-disabled="true"` and a coming-soon tooltip until the admin Office Config page exists).
+    - **Validation & permissions:** Invalid payloads/IDs return `422 VALIDATION_ERROR`; unknown IDs return `404 TENANT_NOT_FOUND`. Permissions (`platform.tenant.read`, `platform.tenant.manage`) are not enforced in the mock yet (tracked in #3).
 - **Plans & Entitlements** (`PlansEntitlementsView.tsx`, `PlanCardsGrid.tsx`, `PlanEntitlementMatrix.tsx`, `PlanTenantsPanel.tsx`, `PlanEditorModal.tsx`, `PlanEditorEntitlementsSection.tsx`, `PlanDeleteModal.tsx`, `PlanModals.tsx`, `plans-helpers.ts`):
   - Endpoints: `GET /api/v1/platform/subscription-plans`, `GET .../subscription-plans/{planId}`, `GET .../subscription-plans/{planId}/tenants`, `POST .../subscription-plans`, `PATCH .../subscription-plans/{planId}`, `DELETE .../subscription-plans/{planId}?reassignTo={planId}`, `POST .../subscription-plans/reset`.
   - Contract file: `src/contracts/proposed/subscription-plans.ts`.
@@ -29,7 +29,7 @@
 
 - **Build coverage** (`PlatformBuildCoverageView.tsx`, `PlatformBuildCoverageView.module.css`):
   - Derives every canonical prototype route from `ROUTE_POLICIES` (`src/lib/route-policies.ts`) and marks each **Live** (`HTTP_ALLOWED_VIEWS` in `src/lib/http-route-availability.ts`) or **Under construction** (mock-only) via `src/lib/build-coverage.ts`.
-  - No API calls; renders immediately even while the access snapshot is loading. Gated by `platform:status:read | platform:tenants:read | platform.read` (`"any"`) on `/platform/coverage`.
+  - No API calls; renders immediately even while the access snapshot is loading. Gated by `platform.read` on `/platform/coverage`.
 
 ## What
 `/platform/overview`, `/platform/tenants`, `/platform/plans-entitlements`, `/platform/archive` and `/platform/coverage`.

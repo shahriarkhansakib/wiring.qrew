@@ -18,6 +18,10 @@ import { PlatformArchiveView } from "../PlatformArchiveView";
 import { PlatformBuildCoverageView } from "../PlatformBuildCoverageView";
 import { PlatformOverviewView } from "../PlatformOverviewView";
 import { PlatformTenantsView } from "../PlatformTenantsView";
+import {
+  resolveAdminOfficeConfigHref,
+  resolveAdminTenantConfigHref,
+} from "../platform-config-links";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
@@ -151,6 +155,8 @@ describe("Platform views never link to customer-only workspaces", () => {
       expect(archiveHtml).toContain('href="/platform/tenants"');
       expect(coverageHtml).toContain('href="/platform/overview"');
       expect(plansHtml).toContain("Plans &amp; Entitlements");
+      expect(resolveAdminOfficeConfigHref()).toBeNull();
+      expect(resolveAdminTenantConfigHref()).toBeNull();
     });
   });
 

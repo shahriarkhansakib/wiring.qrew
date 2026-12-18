@@ -25,7 +25,7 @@ describe("GET /api/v1/permissions contract", () => {
       const keys = items.map((item) => item.key);
       expect(new Set(keys).size).toBe(keys.length);
       expect(keys.every((key) => PermissionKeySchema.safeParse(key).success)).toBe(true);
-      expect(keys).toEqual(expect.arrayContaining(["office.commerce.product.read", "office:read"]));
+      expect(keys).toEqual(expect.arrayContaining(["office.commerce.product.read", "office.profile.read"]));
       expect(keys).toEqual(expect.arrayContaining([...PROPOSED_PERMISSION_KEYS]));
       expect(keys).toEqual(expect.arrayContaining(Object.values(OFFICE_PERMISSION_KEYS)));
     });
@@ -45,8 +45,8 @@ describe("GET /api/v1/permissions contract", () => {
     });
 
     it("drops keys saved in the old grammar, and repeats", () => {
-      expect(knownPermissions(["office:ecommerce:products:read", "office:read", "office:read"])).toEqual([
-        "office:read",
+      expect(knownPermissions(["office:ecommerce:products:read", "office.profile.read", "office.profile.read"])).toEqual([
+        "office.profile.read",
       ]);
     });
   });

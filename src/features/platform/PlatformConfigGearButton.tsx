@@ -39,7 +39,11 @@ export function PlatformConfigGearButton({
       className={`action-icon-btn ${className}`}
       title={comingSoonLabel}
       aria-label={comingSoonLabel}
-      disabled
+      aria-disabled="true"
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      }}
     >
       <QrewIcon name="settings" />
     </Button>

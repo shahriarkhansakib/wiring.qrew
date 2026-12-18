@@ -80,7 +80,12 @@ describe("route-policies", () => {
         grants: [
           {
             scope: { type: "platform" },
-            permissions: ["platform:tenants:read", "platform.member.add", "platform.theme.manage"],
+            permissions: [
+              "platform.read",
+              "platform.tenant.read",
+              "platform.member.add",
+              "platform.theme.manage",
+            ],
           },
         ],
       });
@@ -89,7 +94,38 @@ describe("route-policies", () => {
         evaluateRoutePolicy(getRoutePolicy("platform", "tenants"), snapshot, {}, NOW)
       ).toEqual({ allowed: true });
       expect(
+        evaluateRoutePolicy(getRoutePolicy("platform", "coverage"), snapshot, {}, NOW)
+      ).toEqual({ allowed: true });
+      expect(
         evaluateRoutePolicy(getRoutePolicy("super-admin", "platform-access"), snapshot, {}, NOW)
+      ).toEqual({ allowed: true });
+    });
+
+    it("allows Tenant Owner on tenant and tenant-super-admin routes with dot keys", () => {
+      const snapshot = makeSnapshot({
+        grants: [
+          {
+            scope: { type: "tenant", tenantId: SEED_IDS.tenant.sst },
+            permissions: ["tenant.read", "tenant.update", "office.read"],
+          },
+        ],
+      });
+
+      expect(
+        evaluateRoutePolicy(
+          getRoutePolicy("tenant", "offices"),
+          snapshot,
+          { tenantId: SEED_IDS.tenant.sst },
+          NOW
+        )
+      ).toEqual({ allowed: true });
+      expect(
+        evaluateRoutePolicy(
+          getRoutePolicy("tenant-super-admin", "settings"),
+          snapshot,
+          { tenantId: SEED_IDS.tenant.sst },
+          NOW
+        )
       ).toEqual({ allowed: true });
     });
 
@@ -256,7 +292,7 @@ describe("route-policies", () => {
 
     it("fails closed when a route policy is missing", () => {
       const snapshot = makeSnapshot({
-        grants: [{ scope: { type: "platform" }, permissions: ["platform:tenants:read"] }],
+        grants: [{ scope: { type: "platform" }, permissions: ["platform.tenant.read"] }],
       });
       expect(getRoutePolicy("platform", "nonexistent-view")).toBeNull();
       expect(
