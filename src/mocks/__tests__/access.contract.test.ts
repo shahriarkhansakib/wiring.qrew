@@ -46,7 +46,10 @@ describe("GET /api/v1/me/access contract", () => {
       // Platform Owner (Sakib)
       getStore().setCurrentUser(SEED_IDS.user.sakib);
       const sakibSnap = await api.account.getAccessSnapshot();
-      expect(can(sakibSnap, "platform:tenants:manage", { type: "platform" })).toEqual({
+      expect(can(sakibSnap, "platform.tenant.manage", { type: "platform" })).toEqual({
+        allowed: true,
+      });
+      expect(can(sakibSnap, "platform.member.add", { type: "platform" })).toEqual({
         allowed: true,
       });
       expect(
@@ -86,7 +89,7 @@ describe("GET /api/v1/me/access contract", () => {
           userId: SEED_IDS.user.nusrat,
         })
       ).toEqual({ allowed: true });
-      expect(can(nusratSnap, "platform:tenants:read", { type: "platform" })).toEqual({
+      expect(can(nusratSnap, "platform.tenant.read", { type: "platform" })).toEqual({
         allowed: false,
         reason: "no-grant",
       });

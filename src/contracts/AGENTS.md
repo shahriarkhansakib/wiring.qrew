@@ -91,16 +91,16 @@ Proposed upstream in [Qrew#9](https://github.com/shahriarkhansakib/Qrew/issues/9
 
 | Endpoint | Response | Errors | Permission |
 | :--- | :--- | :--- | :--- |
-| `GET /api/v1/platform/summary` (`qrew1`) | 200 `PlatformSummaryDto` (`{ tenants: { total, active, suspended }, officeCount, recentTenants }`, up to 5 most recently created tenants) | 401, 403 | `platform:status:read` |
+| `GET /api/v1/platform/summary` (`qrew1`) | 200 `PlatformSummaryDto` (`{ tenants: { total, active, suspended }, officeCount, recentTenants }`, up to 5 most recently created tenants) | 401, 403 | `platform.read` |
 | `GET /api/v1/tenants/{tenantId}/summary` (`qrew1`) | 200 `TenantSummaryDto` (`{ timeZone, officeCount?, memberCount?, pendingInvitations?, todayOrders? }`; fields the caller cannot read are omitted, never 0) | 401, 403, 404 `TENANT_NOT_FOUND`, 422 `VALIDATION_ERROR` | active tenant membership (each field gated by its permission) |
 | `GET /api/v1/tenants/{tenantId}/offices/{officeId}/summary` (`qrew1`) | 200 `OfficeSummaryDto` (`{ timeZone, todayOrdersByStatus?, pendingOrders?, todayOrdersBySource?, lowStockVariantCount? }`; fields the caller cannot read are omitted, never 0) | 401, 403, 404 `TENANT_NOT_FOUND` / `OFFICE_NOT_FOUND`, 422 `VALIDATION_ERROR` | `office.read` \| `office.profile.read` \| `office.commerce.order.read` \| `office.commerce.stock.read` |
-| `GET /api/v1/platform/tenants?page&pageSize` (`qrew1`) | 200 `{ items: PlatformTenantListItemDto[], meta }` (`pageSize` defaults to 25, max 100; UI requests 100) | 401, 403, 422 | `platform:tenants:read` |
-| `POST /api/v1/platform/tenants` (proposed) | 201 `PlatformTenantListItemDto` | 422 `VALIDATION_ERROR`, 403, 409 `TENANT_SLUG_CONFLICT` | `platform:tenants:manage` |
-| `PATCH /api/v1/platform/tenants/{tenantId}` (proposed) | 200 `PlatformTenantListItemDto` | 422 `VALIDATION_ERROR`, 403, 404 `TENANT_NOT_FOUND`, 409 `TENANT_SLUG_CONFLICT` | `platform:tenants:manage` |
-| `POST /api/v1/platform/tenants/{tenantId}/archive` (proposed) | 200 `PlatformTenantListItemDto` | 422 `VALIDATION_ERROR`, 403, 404 `TENANT_NOT_FOUND` | `platform:tenants:manage` |
-| `DELETE /api/v1/platform/tenants/{tenantId}` (proposed) | 200 `DeletePlatformTenantResponse` (archive & 0 offices only) | 422 `VALIDATION_ERROR`, 403, 404 `TENANT_NOT_FOUND`, 409 `TENANT_NOT_ARCHIVED` / `TENANT_NOT_EMPTY` | `platform:tenants:manage` |
-| `GET /api/v1/platform/tenants/{tenantId}/offices?page&pageSize` (`qrew1`) | 200 `{ items: PlatformTenantOfficeDto[], meta }` | 422 `VALIDATION_ERROR` (`tenantId` not a UUIDv7 or invalid pagination), 401, 403, 404 `TENANT_NOT_FOUND` | `platform:tenants:read` |
-| `POST /api/v1/platform/tenants/{tenantId}/offices` (proposed) | 201 `PlatformTenantOfficeDto` | 422 `VALIDATION_ERROR`, 403, 404 `TENANT_NOT_FOUND`, 409 `TENANT_ARCHIVED` / `OFFICE_SLUG_CONFLICT` | `platform:tenants:manage` |
+| `GET /api/v1/platform/tenants?page&pageSize` (`qrew1`) | 200 `{ items: PlatformTenantListItemDto[], meta }` (`pageSize` defaults to 25, max 100; UI requests 100) | 401, 403, 422 | `platform.tenant.read` |
+| `POST /api/v1/platform/tenants` (proposed) | 201 `PlatformTenantListItemDto` | 422 `VALIDATION_ERROR`, 403, 409 `TENANT_SLUG_CONFLICT` | `platform.tenant.manage` |
+| `PATCH /api/v1/platform/tenants/{tenantId}` (proposed) | 200 `PlatformTenantListItemDto` | 422 `VALIDATION_ERROR`, 403, 404 `TENANT_NOT_FOUND`, 409 `TENANT_SLUG_CONFLICT` | `platform.tenant.manage` |
+| `POST /api/v1/platform/tenants/{tenantId}/archive` (proposed) | 200 `PlatformTenantListItemDto` | 422 `VALIDATION_ERROR`, 403, 404 `TENANT_NOT_FOUND` | `platform.tenant.manage` |
+| `DELETE /api/v1/platform/tenants/{tenantId}` (proposed) | 200 `DeletePlatformTenantResponse` (archive & 0 offices only) | 422 `VALIDATION_ERROR`, 403, 404 `TENANT_NOT_FOUND`, 409 `TENANT_NOT_ARCHIVED` / `TENANT_NOT_EMPTY` | `platform.tenant.manage` |
+| `GET /api/v1/platform/tenants/{tenantId}/offices?page&pageSize` (`qrew1`) | 200 `{ items: PlatformTenantOfficeDto[], meta }` | 422 `VALIDATION_ERROR` (`tenantId` not a UUIDv7 or invalid pagination), 401, 403, 404 `TENANT_NOT_FOUND` | `platform.tenant.read` |
+| `POST /api/v1/platform/tenants/{tenantId}/offices` (proposed) | 201 `PlatformTenantOfficeDto` | 422 `VALIDATION_ERROR`, 403, 404 `TENANT_NOT_FOUND`, 409 `TENANT_ARCHIVED` / `OFFICE_SLUG_CONFLICT` | `platform.tenant.manage` |
 
 ### Account Hub & Tenant Portal (Issue #82)
 
@@ -252,10 +252,10 @@ Office rules (runtime `409`/`404`/`403` and atomic disbursement handler behavior
   - `Staff` (and non-finance `Approver`) has **self-scoped** wallet & ledger read access (`staffId === actorUserId` only; requesting another staff member's wallet or ledger transactions returns `403 FORBIDDEN`).
   - `Office Admin` and `Accountant` have **office-wide** wallet & ledger read access across all staff in that office.
 - **Role-to-Permission Mapping (keys other than the `office:*` role labels exist in `OFFICE_PERMISSION_KEYS` in `proposed/office-common.ts`):**
-  - **Owner / Tenant Admin / Office Admin (`office:manage`):** `office.settings.read`, `office.settings.update`, `office.ops.file.read`, `office.ops.file.create`, `office.ops.file.update`, `office.ops.file.archive`, `office.ops.file.advance_stage`, `office.crm.contact.read`, `office.crm.contact.create`, `office.crm.contact.update`, `office.crm.contact.archive`, `office.member.read`, `office.member.update`, `office.finance.requisition.read`, `office.finance.requisition.create`, `office.finance.requisition.update_amount`, `office.finance.requisition.approve`, `office.finance.requisition.reject`, `office.finance.requisition.disburse`, `office.finance.expense.read`, `office.finance.expense.create`, `office.finance.expense.void`, `office.finance.wallet.read` (office-wide).
+  - **Owner / Tenant Admin / Office Admin (`office.profile.update`):** `office.settings.read`, `office.settings.update`, `office.ops.file.read`, `office.ops.file.create`, `office.ops.file.update`, `office.ops.file.archive`, `office.ops.file.advance_stage`, `office.crm.contact.read`, `office.crm.contact.create`, `office.crm.contact.update`, `office.crm.contact.archive`, `office.member.read`, `office.member.update`, `office.finance.requisition.read`, `office.finance.requisition.create`, `office.finance.requisition.update_amount`, `office.finance.requisition.approve`, `office.finance.requisition.reject`, `office.finance.requisition.disburse`, `office.finance.expense.read`, `office.finance.expense.create`, `office.finance.expense.void`, `office.finance.wallet.read` (office-wide).
   - **Office Manager / Approver (non-finance):** `office.settings.read`, `office.ops.file.read`, `office.ops.file.create`, `office.ops.file.update`, `office.ops.file.archive`, `office.ops.file.advance_stage`, `office.crm.contact.read`, `office.crm.contact.create`, `office.crm.contact.update`, `office.crm.contact.archive`, `office.member.read`, `office.finance.requisition.read`, `office.finance.requisition.create`, `office.finance.requisition.update_amount`, `office.finance.requisition.approve`, `office.finance.requisition.reject`, `office.finance.expense.read`, `office.finance.expense.create`, `office.finance.expense.void`, `office.finance.wallet.read` (self-scoped only).
   - **Finance / Accountant:** `office.settings.read`, `office.ops.file.read`, `office.crm.contact.read`, `office.member.read`, `office.finance.requisition.read`, `office.finance.requisition.approve`, `office.finance.requisition.reject`, `office.finance.requisition.disburse`, `office.finance.expense.read`, `office.finance.expense.create`, `office.finance.expense.void`, `office.finance.wallet.read` (office-wide).
-  - **Staff / Member (`office:read`):** `office.settings.read`, `office.ops.file.read`, `office.ops.file.create`, `office.ops.file.update`, `office.ops.file.advance_stage`, `office.crm.contact.read`, `office.finance.requisition.read`, `office.finance.requisition.create`, `office.finance.expense.read`, `office.finance.expense.create`, `office.finance.wallet.read` (self-scoped only).
+  - **Staff / Member (`office.profile.read`):** `office.settings.read`, `office.ops.file.read`, `office.ops.file.create`, `office.ops.file.update`, `office.ops.file.advance_stage`, `office.crm.contact.read`, `office.finance.requisition.read`, `office.finance.requisition.create`, `office.finance.expense.read`, `office.finance.expense.create`, `office.finance.wallet.read` (self-scoped only).
 
 ### Member workspace (proposed, Issue #80)
 
@@ -319,7 +319,7 @@ Profile & Appearance rules:
 | `GET /api/v1/permissions` | 200 `PermissionCatalogItemDto[]` (flat, active entries) | 401 `UNAUTHORIZED` | authenticated session |
 
 Permission rules:
-- **Qrew owns the keys.** Keys are Qrew's, in two styles: dot keys (`office.commerce.product.read`) and the foundation keys Qrew still enforces with colons (`office:read`, `platform:tenants:read`). Never invent one. A missing key is a Qrew issue.
+- **Qrew owns the keys.** Keys use dot notation (`office.commerce.product.read`, `office.profile.read`, `platform.tenant.read`). Never invent one. A missing key is a Qrew issue.
 - **Proposed keys.** Screens that do not ship at launch use the names in [Qrew#23](https://github.com/shahriarkhansakib/Qrew/issues/23), listed once in `PROPOSED_PERMISSION_KEYS`. A route-policy test fails on any other key. Qrew does not enforce these yet.
 - **Modules, not plans.** The access snapshot lists each office's enabled `modules`. `office.commerce.*` keys, and the e-commerce Customers screen, need `commerce`; without it the answer is `not-entitled`. Plan features do not gate permissions.
 - **Platform administrators.** Qrew gives them platform grants only. The mock also keeps any customer memberships a demo platform user holds.
@@ -329,10 +329,10 @@ Permission rules:
 
 | Endpoint | Success | Errors | Permission |
 | :--- | :--- | :--- | :--- |
-| `GET /api/v1/tenants/{tenantId}/overview` | 200 `TenantOverviewDto` | 403, 404 `TENANT_NOT_FOUND`, 422 `VALIDATION_ERROR` | `tenant:read` (not enforced yet, #3) |
-| `GET /api/v1/tenants/{tenantId}/offices` | 200 `TenantOfficeDto[]` | 403, 404 `TENANT_NOT_FOUND`, 422 `VALIDATION_ERROR` | `office:list` (not enforced yet, #3) |
-| `POST /api/v1/tenants/{tenantId}/offices` | **201** `TenantOfficeDto` | 400 (bad JSON), 403, 404 `TENANT_NOT_FOUND`, 409 `TENANT_ARCHIVED` / `OFFICE_SLUG_CONFLICT`, 422 `VALIDATION_ERROR` | `office:create` (not enforced yet, #3) |
-| `PATCH /api/v1/tenants/{tenantId}/offices/{officeId}` | 200 `TenantOfficeDto` | 400 (bad JSON), 403, 404 `TENANT_NOT_FOUND` / `OFFICE_NOT_FOUND`, 422 `VALIDATION_ERROR` | `office:manage` (not enforced yet, #3) |
+| `GET /api/v1/tenants/{tenantId}/overview` | 200 `TenantOverviewDto` | 403, 404 `TENANT_NOT_FOUND`, 422 `VALIDATION_ERROR` | `tenant.read` (not enforced yet, #3) |
+| `GET /api/v1/tenants/{tenantId}/offices` | 200 `TenantOfficeDto[]` | 403, 404 `TENANT_NOT_FOUND`, 422 `VALIDATION_ERROR` | `office.read` (not enforced yet, #3) |
+| `POST /api/v1/tenants/{tenantId}/offices` | **201** `TenantOfficeDto` | 400 (bad JSON), 403, 404 `TENANT_NOT_FOUND`, 409 `TENANT_ARCHIVED` / `OFFICE_SLUG_CONFLICT`, 422 `VALIDATION_ERROR` | `office.create` (not enforced yet, #3) |
+| `PATCH /api/v1/tenants/{tenantId}/offices/{officeId}` | 200 `TenantOfficeDto` | 400 (bad JSON), 403, 404 `TENANT_NOT_FOUND` / `OFFICE_NOT_FOUND`, 422 `VALIDATION_ERROR` | `office.profile.update` (not enforced yet, #3) |
 | `DELETE /api/v1/tenants/{tenantId}/offices/{officeId}` | **204**, no body | 403, 404 `TENANT_NOT_FOUND` / `OFFICE_NOT_FOUND`, 422 `VALIDATION_ERROR` | `office.delete` (not enforced yet, #3) |
 | `GET /api/v1/tenants/{tenantId}/members` | 200 `TenantMembersDirectoryDto` | 403, 404 `TENANT_NOT_FOUND`, 422 `VALIDATION_ERROR` | `tenant.member.read` (not enforced yet, #3) |
 | `POST /api/v1/tenants/{tenantId}/members` | **201** `TenantMemberDto` | 400 (bad JSON), 403, 404 `TENANT_NOT_FOUND` / `USER_NOT_FOUND`, 409 `MEMBER_ALREADY_EXISTS` / `PLATFORM_OWNER_RESTRICTED`, 422 `VALIDATION_ERROR` | `tenant.member.invite` (not enforced yet, #3) |

@@ -35,7 +35,7 @@ describe("Tenant Roles MSW contract", () => {
           name: "Port Coordinator",
           key: "port-coordinator",
           scopeType: "tenant",
-          permissions: ["tenant:read", "office.ops.file.read"],
+          permissions: ["tenant.read", "office.ops.file.read"],
         })
       );
 
@@ -45,11 +45,11 @@ describe("Tenant Roles MSW contract", () => {
       const updated = RoleDtoSchema.parse(
         await api.tenant.roles.update(tenantId, created.id, {
           name: "Senior Port Coordinator",
-          permissions: ["tenant:read"],
+          permissions: ["tenant.read"],
         })
       );
       expect(updated.name).toBe("Senior Port Coordinator");
-      expect(updated.permissions).toEqual(["tenant:read"]);
+      expect(updated.permissions).toEqual(["tenant.read"]);
 
       const deleted = await api.tenant.roles.delete(tenantId, created.id);
       expect(deleted).toEqual({ deleted: true });

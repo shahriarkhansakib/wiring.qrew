@@ -12,7 +12,7 @@ const member = {
 const owner = {
   entryScope: "tenant",
   canReturnToUniversalHub: true,
-  membership: { permissions: ["tenant:read"] },
+  membership: { permissions: ["tenant.read"] },
 } as unknown as TenantPortalAccessContextDto;
 
 const main = {

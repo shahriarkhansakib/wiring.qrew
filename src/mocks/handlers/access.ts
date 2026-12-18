@@ -25,22 +25,27 @@ const OFFICE_ONLY_KEYS = catalogKeys("office", "shared").filter((key) => !MEMBER
 const PLATFORM_ALL_KEYS = [
   ...new Set([...catalogKeys("platform", "tenant", "shared"), ...OFFICE_ONLY_KEYS]),
 ];
+const PLATFORM_ADMIN_MANAGE_KEYS = new Set([
+  "platform.member.add",
+  "platform.member.assign_role",
+  "platform.member.remove",
+]);
 const PLATFORM_ADMIN_KEYS = PLATFORM_ALL_KEYS.filter(
-  (key) => key !== "platform:admins:manage" && key !== "tenant.delete"
+  (key) => !PLATFORM_ADMIN_MANAGE_KEYS.has(key) && key !== "tenant.delete"
 );
 const TENANT_ADMIN_KEYS = [...new Set([...catalogKeys("tenant"), ...OFFICE_ONLY_KEYS])];
 
 const TENANT_MANAGER_KEYS = [
-  "tenant:read",
-  "office:list",
-  "office:manage",
+  "tenant.read",
+  "office.read",
+  "office.profile.update",
   "tenant.member.read",
   "tenant.role.read",
   "shared.audit.event.read",
 ];
 const TENANT_MEMBER_KEYS = [
-  "tenant:read",
-  "office:list",
+  "tenant.read",
+  "office.read",
 ];
 
 const OFFICE_SUPERVISOR_KEYS = [

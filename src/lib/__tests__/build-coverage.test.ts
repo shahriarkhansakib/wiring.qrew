@@ -158,7 +158,7 @@ describe("build-coverage", () => {
         reason: "no-grant",
       });
 
-      const authorized = makeSnapshot(["platform:status:read"]);
+      const authorized = makeSnapshot(["platform.read"]);
       expect(evaluateRoutePolicy(policy, authorized, {})).toEqual({ allowed: true });
     });
   });
