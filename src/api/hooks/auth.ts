@@ -18,8 +18,10 @@ import type {
   TenantMemberLoginRequest,
   TenantMemberResetPasswordRequest,
 } from "@/contracts";
+import { setSigningOut } from "@/lib/auth-redirect";
 import { API_MODE } from "../config";
 import { api } from "../endpoints";
+import { isApiError } from "../errors";
 import { queryKeys } from "../query-keys";
 import { ACCESS_SNAPSHOT_QUERY_OPTIONS } from "./access-snapshot-options";
 
@@ -131,13 +133,40 @@ export function useBetterAuthDisableTwoFactor() {
   });
 }
 
+/** A 4xx from sign-out means the server has no active session to end. */
+export function isAlreadySignedOutError(error: unknown): boolean {
+  return isApiError(error) && error.status >= 400 && error.status < 500;
+}
+
+/**
+ * Executes a sign-out request, treating 4xx responses as already signed out so expired sessions
+ * still clear the cache and redirect cleanly; network and 5xx errors re-throw.
+ */
+export async function runSignOutRequest(request: () => Promise<unknown>): Promise<void> {
+  try {
+    await request();
+  } catch (error) {
+    if (!isAlreadySignedOutError(error)) {
+      throw error;
+    }
+  }
+}
+
 /** Signs out a universal account via Better Auth (`POST /api/auth/sign-out`) and clears cache. */
 export function useSignOut() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => api.auth.signOut(),
-    onSettled: () => {
+    onMutate: async () => {
+      setSigningOut(true);
+      await queryClient.cancelQueries();
+    },
+    mutationFn: () => runSignOutRequest(() => api.auth.signOut()),
+    onSuccess: async () => {
+      await queryClient.cancelQueries();
       queryClient.clear();
+    },
+    onError: () => {
+      setSigningOut(false);
     },
   });
 }
@@ -231,9 +260,17 @@ export function useTenantSignIn(tenantSlug: string) {
 export function useTenantSignOut() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (tenantSlug: string) => api.auth.tenantSignOut(tenantSlug),
-    onSettled: () => {
+    onMutate: async () => {
+      setSigningOut(true);
+      await queryClient.cancelQueries();
+    },
+    mutationFn: (tenantSlug: string) => runSignOutRequest(() => api.auth.tenantSignOut(tenantSlug)),
+    onSuccess: async () => {
+      await queryClient.cancelQueries();
       queryClient.clear();
+    },
+    onError: () => {
+      setSigningOut(false);
     },
   });
 }
