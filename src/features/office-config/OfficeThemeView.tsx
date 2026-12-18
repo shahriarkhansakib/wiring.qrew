@@ -66,8 +66,8 @@ export function OfficeThemeView({
   } = useQrewTheme();
 
   const scope = { type: "office" as const, tenantId, officeId };
-  const canUpdateSettings = useCan("office.settings.update", scope);
-  const canManagePlatform = useCan("platform.office.manage", scope);
+  const canUpdateSettings = useCan("office.settings.update", scope).allowed;
+  const canManagePlatform = useCan("platform.office.manage", scope).allowed;
   const allowed = canUpdateSettings || canManagePlatform;
 
   const tenant = useMemo(

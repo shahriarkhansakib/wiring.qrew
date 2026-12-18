@@ -78,3 +78,4 @@ Where an office's sections, fields, documents and roles are set up.
   - **Rules:**
     - Gated on tenant-scoped `office.module.read`, `office.module.enable`, and `office.module.disable` via `useCan()`.
     - Enabling/disabling invalidates `officeKeys.modules.all` and `queryKeys.account.access()`, updating `AccessSnapshotDto.entitlements` so sidebar navigation hides disabled-module items and `RouteGuard` renders the `"not-entitled"` state immediately without a reload.
+- **Theme (`/office-config/[tenantSlug]/[officeSlug]/theme`):** The office's choice is stored in `localStorage` under `qrew_office_theme_defaults_v1`, mock mode only.
