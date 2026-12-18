@@ -18,7 +18,6 @@ import {
   StatusBadge,
 } from "@/components/ui";
 import { routes } from "@/lib/routes";
-import type { TenantSlug } from "@/lib/slugs";
 import { formatIsoDateShort } from "@/lib/summary-format";
 import { useTerms } from "@/lib/terms";
 import styles from "./PlatformOverviewView.module.css";
@@ -154,7 +153,7 @@ export function PlatformOverviewView() {
               <div key={tenant.id} className={styles.tenantRow}>
                 <div className={styles.tenantInfo}>
                   <Link
-                    href={routes.tenant(tenant.slug as TenantSlug, "overview")}
+                    href={routes.platform("tenants")}
                     className={styles.tenantName}
                   >
                     {tenant.name}

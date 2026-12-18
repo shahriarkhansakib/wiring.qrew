@@ -18,11 +18,17 @@ import { StatusBadge } from "@/components/ui/Badges";
 import { QrewIcon } from "@/components/ui/Icons";
 import { Alert, Button, ConfirmDialog, Input, Select, Skeleton } from "@/components/ui";
 import { routes } from "@/lib/routes";
-import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import { useTerms, formatTermCount, getTerm } from "@/lib/terms";
 import { CreateOfficeModal, CreateTenantModal, EditTenantModal } from "./TenantFormModals";
 import { OwnerProfileModal } from "./TenantInfoAndDeleteModals";
 import { QueryErrorAlert, TenantListSkeleton } from "./PlatformTenantListStates";
+import { PlatformConfigGearButton } from "./PlatformConfigGearButton";
+import {
+  resolveAdminOfficeConfigHref,
+  resolveAdminTenantConfigHref,
+  type OfficeConfigHrefResolver,
+  type TenantConfigHrefResolver,
+} from "./platform-config-links";
 
 /**
  * Platform → All Tenants. Reads only the API (`useTenants`, `useTenantOffices`); row actions
@@ -64,7 +70,16 @@ function matchesOffice(office: PlatformTenantOfficeDto, filter: string): boolean
   );
 }
 
-export function PlatformTenantsView() {
+export interface PlatformTenantsViewProps {
+  resolveOfficeConfigHref?: OfficeConfigHrefResolver;
+  resolveTenantConfigHref?: TenantConfigHrefResolver;
+}
+
+export function PlatformTenantsView(props: PlatformTenantsViewProps) {
+  const {
+    resolveOfficeConfigHref = resolveAdminOfficeConfigHref,
+    resolveTenantConfigHref = resolveAdminTenantConfigHref,
+  } = props;
   const router = useRouter();
   const { showToast } = useUiFeedback();
   const uiTerms = useTerms();
@@ -277,11 +292,7 @@ export function PlatformTenantsView() {
     }
 
     return filteredOffices.map((off) => {
-      const configHref = routes.officeConfig(
-        t.slug as TenantSlug,
-        off.slug as OfficeSlug,
-        isHttpMode ? "fields" : "overview"
-      );
+      const configHref = resolveOfficeConfigHref(t.slug, off.slug);
       return (
         <div className="tree-office-item" key={off.id}>
           <div className="tree-col-identity">
@@ -328,28 +339,12 @@ export function PlatformTenantsView() {
           </div>
 
           <div className="tree-col-actions" onClick={(e) => e.stopPropagation()}>
-            {configHref ? (
-              <Link
-                href={configHref}
-                className="action-icon-btn office-config-btn"
-                title={`${uiTerms.Office} Config`}
-                aria-label={`${uiTerms.Office} Config`}
-              >
-                <QrewIcon name="settings" />
-              </Link>
-            ) : (
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                className="action-icon-btn office-config-btn"
-                title={`${uiTerms.Office} Config is unavailable for this ${uiTerms.office}`}
-                aria-label={`${uiTerms.Office} Config unavailable`}
-                disabled
-              >
-                <QrewIcon name="settings" />
-              </Button>
-            )}
+            <PlatformConfigGearButton
+              href={configHref}
+              className="office-config-btn"
+              activeLabel={`${uiTerms.Office} Config`}
+              comingSoonLabel={`Admin ${uiTerms.office} configuration is coming`}
+            />
           </div>
         </div>
       );
@@ -359,6 +354,7 @@ export function PlatformTenantsView() {
   const renderTenant = (t: PlatformTenantListItemDto) => {
     const isTenantExpanded = filter ? true : !collapsedTenants.has(t.id);
     const effectiveStatus = t.lifecycleStatus ?? t.status;
+    const tenantConfigHref = resolveTenantConfigHref(t.slug);
 
     return (
       <div className="tree-tenant-card" key={t.id} data-tenant-id={t.id}>
@@ -452,6 +448,12 @@ export function PlatformTenantsView() {
           </div>
 
           <div className="tree-col-actions" onClick={(e) => e.stopPropagation()}>
+            <PlatformConfigGearButton
+              href={tenantConfigHref}
+              className="tenant-config-btn"
+              activeLabel={`${uiTerms.Tenant} Config`}
+              comingSoonLabel={`Admin ${uiTerms.tenant} configuration is coming`}
+            />
             {!isHttpMode && canManageTenants ? (
               <Button
                 variant="ghost"
