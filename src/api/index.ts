@@ -23,6 +23,8 @@ export {
   useTenantPortalSummary,
 } from "./hooks/account";
 export {
+  isAlreadySignedOutError,
+  runSignOutRequest,
   useAcceptInvitation,
   useBetterAuthChangePassword,
   useBetterAuthDisableTwoFactor,

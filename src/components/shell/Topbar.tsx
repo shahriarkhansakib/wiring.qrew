@@ -4,8 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { API_MODE, useSignOut, useTenantSignOut } from "@/api";
-import { useAccess } from "@/components/providers/AccessProvider";
+import { API_MODE } from "@/api";
 import { useQrewTheme } from "@/components/providers/QrewThemeProvider";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
@@ -14,13 +13,13 @@ import { routes } from "@/lib/routes";
 import {
   getDomainBadge,
   getPanelUserInfo,
-  isTenantContextWorkspace,
   type SidebarConfig,
   type WorkspaceRuntimeContext,
 } from "@/lib/workspace-config";
 import { TopbarMockControls } from "./TopbarMockControls";
 import { TopbarNotifications } from "./TopbarNotifications";
 import { TopbarUserMenu } from "./TopbarUserMenu";
+import { useShellSignOut } from "./useShellSignOut";
 import styles from "./Topbar.module.css";
 
 export function Topbar({
@@ -40,7 +39,7 @@ export function Topbar({
   const pathname = usePathname() || "/";
   const { panelOverrides } = useQrewStore();
   const { theme, governance, togglePersonalMode } = useQrewTheme();
-  const { confirmDialog, showToast } = useUiFeedback();
+  const { confirmDialog } = useUiFeedback();
 
   const [openMenu, setOpenMenu] = useState<{
     kind: "notifications" | "profile";
@@ -93,9 +92,7 @@ export function Topbar({
     togglePersonalMode();
   };
 
-  const signOutMutation = useSignOut();
-  const tenantSignOutMutation = useTenantSignOut();
-  const { signInTenantSlug } = useAccess();
+  const { signOut } = useShellSignOut();
 
   const handleLogout = () => {
     setOpenMenu(null);
@@ -105,28 +102,7 @@ export function Topbar({
       confirmText: "Log Out",
       confirmClass: "btn-danger",
       onConfirm: () => {
-        // Members also work outside `/t/...`, where only the session says who they are.
-        const memberTenantSlug =
-          signInTenantSlug ??
-          (typeof window !== "undefined" && window.location.pathname.startsWith("/t/")
-            ? ctx.tenantSlug
-            : null);
-        const finishLogout = () => {
-          showToast("You have been logged out successfully.", "info");
-          if (memberTenantSlug) {
-            router.push(routes.tenantSignIn(memberTenantSlug));
-          } else if (isTenantContextWorkspace(ctx.workspace)) {
-            router.push(routes.tenantLanding(ctx.tenantSlug));
-          } else {
-            router.push(routes.signIn());
-          }
-        };
-
-        if (memberTenantSlug) {
-          void tenantSignOutMutation.mutateAsync(memberTenantSlug).catch(() => {}).finally(finishLogout);
-        } else {
-          void signOutMutation.mutateAsync().catch(() => {}).finally(finishLogout);
-        }
+        signOut();
       },
     });
   };

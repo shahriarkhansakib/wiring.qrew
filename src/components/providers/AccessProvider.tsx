@@ -31,7 +31,9 @@ import {
 import {
   extractTenantSlugFromPathname,
   isPublicAuthPath,
+  isSigningOut,
   resolveSignInUrlForPath,
+  setSigningOut,
 } from "@/lib/auth-redirect";
 import {
   extractTenantAccessSnapshotSlug,
@@ -83,29 +85,40 @@ export function bindAccessRefreshOnForbidden(
   });
 }
 
+export interface RedirectOnUnauthorizedOptions {
+  getActiveSource?: () => AccessSnapshotSource;
+  hasHadSession?: () => boolean;
+  isSigningOut?: () => boolean;
+  onRedirect?: () => void;
+}
+
 /**
  * Subscribes to `apiFetch` / `authFetch` 401 responses and redirects to the right
- * sign-in page with `?next=` preserved, skipping public/auth routes and 401s from
- * a snapshot endpoint that does not apply to the active session.
+ * sign-in page with `?next=` preserved, skipping public/auth routes, active sign-outs,
+ * and 401s from a snapshot endpoint that does not apply to the active session.
+ * Only attaches `reason=session_expired` when the tab previously held an active session.
  */
 export function bindRedirectOnUnauthorized(
   getCurrentPath: () => string,
   navigate: (url: string) => void,
-  getActiveSource?: () => AccessSnapshotSource
+  options?: RedirectOnUnauthorizedOptions
 ): () => void {
   return setOnUnauthorized((_error, { path }) => {
+    if ((options?.isSigningOut ?? isSigningOut)()) return;
     const currentPath = getCurrentPath();
     if (!currentPath || isPublicAuthPath(currentPath)) return;
-    const active = getActiveSource?.();
+    const active = options?.getActiveSource?.();
     if (active && shouldIgnoreUnauthorizedForSource(path, active)) return;
     const tenantMemberSlug =
       active?.kind === "tenant-member"
         ? active.tenantSlug
         : extractTenantAccessSnapshotSlug(path);
+    const hadSession = options?.hasHadSession ? options.hasHadSession() : false;
+    options?.onRedirect?.();
     navigate(
       resolveSignInUrlForPath(currentPath, {
         tenantMemberSlug,
-        reason: "session_expired",
+        reason: hadSession ? "session_expired" : undefined,
       })
     );
   });
@@ -143,6 +156,8 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     activeSourceRef.current = source;
   }, [source]);
+
+  const hadSessionRef = useRef(false);
 
   const universalQuery = useAccessSnapshot({ enabled: source.kind === "universal" });
   const tenantQuery = useTenantAccessSnapshot(
@@ -199,6 +214,19 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
   const isLoading = rawIsLoading || isExpiredRefreshing;
   const isFetching = rawIsFetching || isExpiredRefreshing;
   const error = rawError;
+
+  useEffect(() => {
+    if (rawSnapshot !== null) {
+      hadSessionRef.current = true;
+    }
+  }, [rawSnapshot]);
+
+  useEffect(() => {
+    if (isPublicAuthPath(pathname)) {
+      hadSessionRef.current = false;
+      setSigningOut(false);
+    }
+  }, [pathname]);
 
   useEffect(() => {
     if (!rawSnapshot || rawDataUpdatedAt <= 0) return;
@@ -274,7 +302,14 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
             ? `${window.location.pathname}${window.location.search}`
             : "",
         (url) => router.replace(url),
-        () => activeSourceRef.current
+        {
+          getActiveSource: () => activeSourceRef.current,
+          hasHadSession: () => hadSessionRef.current,
+          isSigningOut,
+          onRedirect: () => {
+            hadSessionRef.current = false;
+          },
+        }
       ),
     [router]
   );

@@ -6,7 +6,7 @@ import { API_MODE, type ApiMode } from "@/api";
 import { useAccess } from "@/components/providers/AccessProvider";
 import { AccessDenied } from "@/components/ui";
 import type { AccessCheckResult } from "@/lib/access";
-import { isPublicAuthPath, resolveSignInUrlForPath } from "@/lib/auth-redirect";
+import { isPublicAuthPath, isSigningOut, resolveSignInUrlForPath } from "@/lib/auth-redirect";
 import { resolveHttpDisallowedViewRedirect } from "@/lib/http-route-availability";
 import {
   evaluateRoutePolicy,
@@ -50,9 +50,11 @@ export function shouldRedirectUnauthenticated(
   apiMode: ApiMode,
   isLoading: boolean,
   snapshot: AccessSnapshotDto | null,
-  currentPath: string
+  currentPath: string,
+  signingOut: boolean = false
 ): boolean {
   if (apiMode !== "http") return false;
+  if (signingOut) return false;
   if (isLoading || snapshot !== null) return false;
   if (!currentPath || isPublicAuthPath(currentPath)) return false;
   return true;
@@ -84,7 +86,8 @@ export function RouteGuard({
     API_MODE,
     isLoading,
     snapshot,
-    currentPath
+    currentPath,
+    isSigningOut()
   );
   const httpFallbackRedirect =
     !needsSignInRedirect && !(isLoading && !snapshot)
