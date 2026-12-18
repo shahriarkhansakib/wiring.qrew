@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
+import type { OfficeThemeDefault } from "@/lib/office-theme";
 import { QREW_ALL_BUILTIN_PRESETS } from "@/lib/theme-config";
 import {
   PLATFORM_SCOPE_ID,
@@ -25,6 +26,7 @@ export function useQrewThemeActions({
   commitAdmin,
   commitPersonalGlobalMode,
   commitPersonalScope,
+  commitOfficeDefault,
 }: {
   theme: ThemeContextValue;
   governance: QrewThemeGovernanceResolution;
@@ -35,6 +37,10 @@ export function useQrewThemeActions({
   commitPersonalScope: (
     scopeId: string,
     updater: (prev: PersonalThemeOverride) => PersonalThemeOverride
+  ) => void;
+  commitOfficeDefault: (
+    officeId: string,
+    updater: (prev: OfficeThemeDefault) => OfficeThemeDefault | null
   ) => void;
 }) {
   const activeScopeId = governance.scopeId;
@@ -350,7 +356,23 @@ export function useQrewThemeActions({
     commitAdmin(() => getDefaultAdminThemeConfig());
   }, [theme, commitAdmin]);
 
+  const setOfficeThemeDefault = useCallback(
+    (officeId: string, next: OfficeThemeDefault) => {
+      commitOfficeDefault(officeId, () => next);
+    },
+    [commitOfficeDefault]
+  );
+
+  const resetOfficeThemeDefault = useCallback(
+    (officeId: string) => {
+      commitOfficeDefault(officeId, () => null);
+    },
+    [commitOfficeDefault]
+  );
+
   return {
+    setOfficeThemeDefault,
+    resetOfficeThemeDefault,
     setPersonalPreset,
     setPersonalMode,
     togglePersonalMode,

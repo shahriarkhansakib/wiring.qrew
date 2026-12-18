@@ -12,6 +12,7 @@ import { OfficeCustomFieldsView } from "./OfficeCustomFieldsView";
 import { OfficeModulesView } from "./OfficeModulesView";
 import { OfficeRolesPermissionsView } from "./OfficeRolesPermissionsView";
 import { OfficeSectionConfigView } from "./OfficeSectionConfigView";
+import { OfficeThemeView } from "./OfficeThemeView";
 
 /** Route boundary of /office-config: slugs in, ids down. The shell shows "not found". */
 export function OfficeConfigRouteView({
@@ -53,6 +54,15 @@ export function OfficeConfigRouteView({
   }
   if (view === "modules") {
     return <OfficeModulesView key={officeId} officeId={officeId} tenantId={tenantId} />;
+  }
+  if (view === "theme") {
+    return (
+      <OfficeThemeView
+        key={officeId}
+        officeId={officeId}
+        tenantId={tenantId}
+      />
+    );
   }
 
   const mappedPageId = OFFICE_CONFIG_VIEW_TO_PAGE_ID[view];

@@ -702,6 +702,12 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           icon: "layers",
           active: view === "modules",
         },
+        {
+          label: "Theme",
+          href: routes.officeConfig(tenantSlug, officeSlug, "theme"),
+          icon: "palette",
+          active: view === "theme",
+        },
         ...mirroredOfficeConfigItems,
       ],
       footerAction: {

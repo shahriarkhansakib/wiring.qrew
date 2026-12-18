@@ -1,6 +1,15 @@
 "use client";
 
 import {
+  OFFICE_THEME_DEFAULTS_STORAGE_KEY,
+  getDefaultOfficeThemeDefault,
+  getDefaultOfficeThemeDefaultsStore,
+  loadOfficeThemeDefaultsStore,
+  saveOfficeThemeDefaultsStore,
+  type OfficeThemeDefault,
+  type OfficeThemeDefaultsStore,
+} from "@/lib/office-theme";
+import {
   ADMIN_THEME_CONFIG_STORAGE_KEY,
   PERSONAL_THEME_STORE_STORAGE_KEY,
   getDefaultAdminThemeConfig,
@@ -26,7 +35,11 @@ export interface QrewThemeContextValue {
   adminConfig: AdminThemeConfig;
   personalGlobalMode: ColorModePreference | null;
   personalOverride: PersonalThemeOverride;
+  officeDefaultsStore: OfficeThemeDefaultsStore;
   tenants: Tenant[];
+
+  setOfficeThemeDefault: (officeId: string, next: OfficeThemeDefault) => void;
+  resetOfficeThemeDefault: (officeId: string) => void;
 
   setPersonalPreset: (presetId: string | null) => void;
   setPersonalMode: (mode: ColorModePreference | null) => void;
@@ -62,11 +75,15 @@ export interface QrewThemeContextValue {
 
 const ADMIN_SYNC_LISTENERS = new Set<() => void>();
 const PERSONAL_SYNC_LISTENERS = new Set<() => void>();
+const OFFICE_THEME_SYNC_LISTENERS = new Set<() => void>();
 
 let adminSnapshotCache: { raw: string | null; value: AdminThemeConfig } | null = null;
 let personalSnapshotCache: { raw: string | null; value: PersonalThemeStore } | null = null;
+let officeDefaultsSnapshotCache: { raw: string | null; value: OfficeThemeDefaultsStore } | null =
+  null;
 export const SERVER_ADMIN_DEFAULT = getDefaultAdminThemeConfig();
 export const SERVER_PERSONAL_DEFAULT = getDefaultPersonalThemeStore();
+export const SERVER_OFFICE_DEFAULTS = getDefaultOfficeThemeDefaultsStore();
 
 export function getAdminSnapshot(): AdminThemeConfig {
   if (typeof window === "undefined") return SERVER_ADMIN_DEFAULT;
@@ -163,6 +180,61 @@ export function writePersonalScope(
   savePersonalThemeStore(next);
   personalSnapshotCache = { raw: JSON.stringify(next), value: next };
   for (const listener of PERSONAL_SYNC_LISTENERS) listener();
+}
+
+export function getOfficeDefaultsSnapshot(): OfficeThemeDefaultsStore {
+  if (typeof window === "undefined") return SERVER_OFFICE_DEFAULTS;
+  try {
+    const raw = window.localStorage.getItem(OFFICE_THEME_DEFAULTS_STORAGE_KEY);
+    if (!officeDefaultsSnapshotCache || officeDefaultsSnapshotCache.raw !== raw) {
+      officeDefaultsSnapshotCache = { raw, value: loadOfficeThemeDefaultsStore() };
+    }
+    return officeDefaultsSnapshotCache.value;
+  } catch {
+    return SERVER_OFFICE_DEFAULTS;
+  }
+}
+
+export function subscribeOfficeDefaults(listener: () => void): () => void {
+  OFFICE_THEME_SYNC_LISTENERS.add(listener);
+  if (typeof window !== "undefined") {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === null || e.key === OFFICE_THEME_DEFAULTS_STORAGE_KEY) {
+        officeDefaultsSnapshotCache = null;
+        listener();
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      OFFICE_THEME_SYNC_LISTENERS.delete(listener);
+      window.removeEventListener("storage", onStorage);
+    };
+  }
+  return () => {
+    OFFICE_THEME_SYNC_LISTENERS.delete(listener);
+  };
+}
+
+export function writeOfficeDefault(
+  officeId: string,
+  updater: (prev: OfficeThemeDefault) => OfficeThemeDefault | null
+): void {
+  const prevStore = getOfficeDefaultsSnapshot();
+  const prevEntry = prevStore.byOfficeId[officeId] ?? getDefaultOfficeThemeDefault();
+  const nextEntry = updater(prevEntry);
+  const nextByOfficeId = { ...prevStore.byOfficeId };
+  if (!nextEntry || (!nextEntry.presetId && !nextEntry.defaultMode)) {
+    delete nextByOfficeId[officeId];
+  } else {
+    nextByOfficeId[officeId] = nextEntry;
+  }
+  const next: OfficeThemeDefaultsStore = {
+    version: 1,
+    byOfficeId: nextByOfficeId,
+  };
+  saveOfficeThemeDefaultsStore(next);
+  officeDefaultsSnapshotCache = { raw: JSON.stringify(next), value: next };
+  for (const listener of OFFICE_THEME_SYNC_LISTENERS) listener();
 }
 
 export function subscribeSessionNoop() {

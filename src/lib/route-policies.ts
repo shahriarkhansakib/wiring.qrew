@@ -288,6 +288,7 @@ export const ROUTE_POLICIES: Readonly<
       [OFFICE_PERMISSION_KEYS.invoiceTemplatesRead, "platform.office.manage"],
       "any"
     ),
+    theme: officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any"),
   },
   department: {
     overview: { kind: "permission", permissions: ["office.workspace.read"], scope: departmentScope },
