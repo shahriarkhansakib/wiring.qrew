@@ -22,6 +22,18 @@ const TENANT_SCOPED_ROUTE_ROOTS = new Set([
   "office-config",
 ]);
 
+let signingOut = false;
+
+/** Returns `true` while an explicit sign-out is in flight or completing its redirect. */
+export function isSigningOut(): boolean {
+  return signingOut;
+}
+
+/** Marks whether an explicit sign-out is in flight so 401/guard redirects are suppressed. */
+export function setSigningOut(value: boolean): void {
+  signingOut = value;
+}
+
 export interface RedirectFallbackOptions {
   sessionHome?: string;
   tenantSlug?: string;

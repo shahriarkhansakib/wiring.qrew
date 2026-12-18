@@ -455,9 +455,16 @@ describe("AccessProvider", () => {
     it("redirects to sign-in with return path on 401 and skips public auth paths", async () => {
       const navigated: string[] = [];
       let currentPath = "/office/sst/chittagong-store/orders";
+      let hadSession = true;
       const unbind = bindRedirectOnUnauthorized(
         () => currentPath,
-        (url) => navigated.push(url)
+        (url) => navigated.push(url),
+        {
+          hasHadSession: () => hadSession,
+          onRedirect: () => {
+            hadSession = false;
+          },
+        }
       );
 
       server.use(
@@ -474,6 +481,7 @@ describe("AccessProvider", () => {
         "/sign-in?next=%2Foffice%2Fsst%2Fchittagong-store%2Forders&reason=session_expired",
       ]);
 
+      hadSession = true;
       currentPath = "/t/sst/workspace";
       await expect(api.platform.tenants.list()).rejects.toMatchObject({ status: 401 });
       expect(navigated[1]).toBe("/t/sst/sign-in?next=%2Ft%2Fsst%2Fworkspace&reason=session_expired");
@@ -481,6 +489,37 @@ describe("AccessProvider", () => {
       currentPath = "/sign-in";
       await expect(api.platform.tenants.list()).rejects.toMatchObject({ status: 401 });
       expect(navigated).toHaveLength(2);
+
+      unbind();
+    });
+
+    it("omits reason=session_expired when 401 occurs without a prior session and ignores 401 during sign-out", async () => {
+      const navigated: string[] = [];
+      let signingOut = false;
+      const unbind = bindRedirectOnUnauthorized(
+        () => "/platform/tenants",
+        (url) => navigated.push(url),
+        {
+          hasHadSession: () => false,
+          isSigningOut: () => signingOut,
+        }
+      );
+
+      server.use(
+        http.get(`${TEST_API_BASE_URL}/platform/tenants`, () =>
+          HttpResponse.json(
+            { error: { code: "UNAUTHORIZED", message: "Not signed in", requestId: "req_anon_401" } },
+            { status: 401 }
+          )
+        )
+      );
+
+      await expect(api.platform.tenants.list()).rejects.toMatchObject({ status: 401 });
+      expect(navigated).toEqual(["/sign-in?next=%2Fplatform%2Ftenants"]);
+
+      signingOut = true;
+      await expect(api.platform.tenants.list()).rejects.toMatchObject({ status: 401 });
+      expect(navigated).toHaveLength(1);
 
       unbind();
     });
@@ -529,7 +568,10 @@ describe("AccessProvider", () => {
       const unbind = bindRedirectOnUnauthorized(
         () => "/office/sst/chittagong-store/orders",
         (url) => navigated.push(url),
-        () => activeSource
+        {
+          getActiveSource: () => activeSource,
+          hasHadSession: () => true,
+        }
       );
 
       server.use(
