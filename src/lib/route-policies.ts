@@ -89,7 +89,6 @@ export const ROUTE_POLICIES: Readonly<
 > = {
   "qrew-account": {
     hub: AUTHENTICATED_POLICY,
-    tenants: AUTHENTICATED_POLICY,
   },
   docs: {
     "ui-components/design-system": AUTHENTICATED_POLICY,

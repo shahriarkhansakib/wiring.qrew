@@ -37,17 +37,11 @@ export interface AppRedirect {
 /**
  * Email links and bookmarks that point at routes this app names differently:
  * - `/login` → `/sign-in` in every mode (the ownership-transfer email links to `/login`).
- * - `/` → `/account/hub` in `http` mode only: the public platform landing has no Qrew backend
- *   endpoint, and email verification redirects to `/`. `RouteGuard` sends signed-out visitors on
- *   to `/sign-in?next=…`.
  * Redirects keep the query string.
  */
-export function buildAuthAliasRedirects(rawApiMode: string | undefined): AppRedirect[] {
-  const redirects: AppRedirect[] = [{ source: "/login", destination: "/sign-in", permanent: false }];
-  if (parseApiMode(rawApiMode) === "http") {
-    redirects.push({ source: "/", destination: "/account/hub", permanent: false });
-  }
-  return redirects;
+export function buildAuthAliasRedirects(_rawApiMode?: string): AppRedirect[] {
+  void _rawApiMode;
+  return [{ source: "/login", destination: "/sign-in", permanent: false }];
 }
 
 export const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";

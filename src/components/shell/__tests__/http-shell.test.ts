@@ -231,10 +231,14 @@ describe("http mode shell has no demo data", () => {
       expect(sidebar.userFooter).toMatchObject({ name: ME.name, initials: "AC" });
     });
 
-    it("counts the account's organizations from the API list", () => {
+    it("renders only the Account Hub sidebar item for qrew-account", () => {
       const { sidebar } = renderShell("qrew-account", httpStore({ offices: [OFFICE] }));
-      const tenantsItem = sidebar.items.find((i) => i.href.includes("/tenants"));
-      expect(tenantsItem?.badge).toBe(1);
+      expect(sidebar.items).toHaveLength(1);
+      expect(sidebar.items[0]).toMatchObject({
+        label: "Account Hub",
+        href: "/account/hub",
+      });
+      expect(sidebar.identityCard?.description).not.toContain("Create organizations here");
     });
 
     it("builds the tenant and office shell from API records, in e-commerce mode", () => {
@@ -266,11 +270,11 @@ describe("http mode shell has no demo data", () => {
   });
 
   describe("edge cases", () => {
-    it("an account with zero organizations shows 0 and no demo tenant", () => {
+    it("an account with zero organizations renders no demo tenant in the sidebar", () => {
       const store = httpStore({ tenants: [] });
       const { sidebar } = renderShell("qrew-account", store);
-      const tenantsItem = sidebar.items.find((i) => i.href.includes("/tenants"));
-      expect(tenantsItem?.badge).toBe(0);
+      expect(sidebar.items).toHaveLength(1);
+      expect(sidebar.items[0].label).toBe("Account Hub");
       expect(store.getTenants()).toEqual([]);
       expect(JSON.stringify(sidebar)).not.toMatch(/Meridian|SST/i);
     });
