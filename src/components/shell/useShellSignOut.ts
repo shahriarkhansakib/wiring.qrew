@@ -2,7 +2,13 @@
 
 import { useCallback } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { CLIENT_ERROR_CODES, isApiError, useSignOut, useTenantSignOut } from "@/api";
+import {
+  CLIENT_ERROR_CODES,
+  isAlreadySignedOutError,
+  isApiError,
+  useSignOut,
+  useTenantSignOut,
+} from "@/api";
 import { useAccess } from "@/components/providers/AccessProvider";
 import { type ToastType, useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { routes } from "@/lib/routes";
@@ -60,6 +66,11 @@ export async function executeSignOut({
     navigate(resolveSignOutDestination(memberTenantSlug));
     return true;
   } catch (err) {
+    if (isAlreadySignedOutError(err)) {
+      showToast("Signed out", "info");
+      navigate(resolveSignOutDestination(memberTenantSlug));
+      return true;
+    }
     const message =
       isApiError(err) && err.code === CLIENT_ERROR_CODES.network
         ? err.message

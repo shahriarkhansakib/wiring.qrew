@@ -1,5 +1,6 @@
+import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, CLIENT_ERROR_CODES } from "@/api";
+import { ApiError, CLIENT_ERROR_CODES, isAlreadySignedOutError, runSignOutRequest } from "@/api";
 import { bindRedirectOnUnauthorized } from "@/components/providers/AccessProvider";
 import { isSigningOut, setSigningOut } from "@/lib/auth-redirect";
 import { shouldRedirectUnauthenticated } from "../RouteGuard";
@@ -61,6 +62,44 @@ describe("clean sign-out", () => {
   });
 
   describe("edge cases", () => {
+    it("treats 401 and other 4xx from sign-out as already signed out: clears cache and navigates without error toast", async () => {
+      const queryClient = new QueryClient();
+      queryClient.setQueryData(["account", "access"], { subject: { userId: "u1" } });
+
+      const navigate = vi.fn();
+      const showToast = vi.fn();
+      const unauthorized = new ApiError({
+        status: 401,
+        code: "UNAUTHORIZED",
+        message: "Session already expired",
+      });
+
+      const runWithCache = async (err: ApiError) => {
+        setSigningOut(true);
+        await runSignOutRequest(() => Promise.reject(err));
+        queryClient.clear();
+      };
+
+      const ok = await executeSignOut({
+        memberTenantSlug: null,
+        signOut: () => runWithCache(unauthorized),
+        tenantSignOut: vi.fn(),
+        navigate,
+        showToast,
+      });
+
+      expect(ok).toBe(true);
+      expect(queryClient.getQueryData(["account", "access"])).toBeUndefined();
+      expect(isSigningOut()).toBe(true);
+      expect(navigate).toHaveBeenCalledWith("/sign-in");
+      expect(showToast).toHaveBeenCalledTimes(1);
+      expect(showToast).toHaveBeenCalledWith("Signed out", "info");
+
+      expect(isAlreadySignedOutError(new ApiError({ status: 400, code: "BAD_REQUEST", message: "No session" }))).toBe(
+        true
+      );
+    });
+
     it("suppresses RouteGuard and 401 redirects while signing out", () => {
       setSigningOut(true);
       expect(isSigningOut()).toBe(true);
@@ -86,31 +125,65 @@ describe("clean sign-out", () => {
   });
 
   describe("error cases", () => {
-    it("keeps the user signed in and shows an error toast when sign-out fails", async () => {
+    it("keeps the user signed in and shows an error toast on network error or 5xx", async () => {
+      const queryClient = new QueryClient();
+      queryClient.setQueryData(["account", "access"], { subject: { userId: "u1" } });
+
       const networkError = new ApiError({
         status: 0,
         code: CLIENT_ERROR_CODES.network,
         message: "Could not reach the server. Check your connection and try again.",
       });
-      const signOut = vi.fn().mockRejectedValue(networkError);
-      const tenantSignOut = vi.fn();
+      const serverError = new ApiError({
+        status: 500,
+        code: "INTERNAL_ERROR",
+        message: "Server error",
+      });
+
+      const runWithCache = async (err: ApiError) => {
+        setSigningOut(true);
+        try {
+          await runSignOutRequest(() => Promise.reject(err));
+          queryClient.clear();
+        } catch (caught) {
+          setSigningOut(false);
+          throw caught;
+        }
+      };
+
       const navigate = vi.fn();
       const showToast = vi.fn();
 
-      const ok = await executeSignOut({
+      const okNetwork = await executeSignOut({
         memberTenantSlug: null,
-        signOut,
-        tenantSignOut,
+        signOut: () => runWithCache(networkError),
+        tenantSignOut: vi.fn(),
         navigate,
         showToast,
       });
 
-      expect(ok).toBe(false);
+      expect(okNetwork).toBe(false);
+      expect(isSigningOut()).toBe(false);
+      expect(queryClient.getQueryData(["account", "access"])).toEqual({ subject: { userId: "u1" } });
       expect(navigate).not.toHaveBeenCalled();
       expect(showToast).toHaveBeenCalledWith(
         "Could not reach the server. Check your connection and try again.",
         "danger"
       );
+
+      const ok500 = await executeSignOut({
+        memberTenantSlug: null,
+        signOut: () => runWithCache(serverError),
+        tenantSignOut: vi.fn(),
+        navigate,
+        showToast,
+      });
+
+      expect(ok500).toBe(false);
+      expect(isSigningOut()).toBe(false);
+      expect(queryClient.getQueryData(["account", "access"])).toEqual({ subject: { userId: "u1" } });
+      expect(navigate).not.toHaveBeenCalled();
+      expect(showToast).toHaveBeenCalledWith("Could not sign out. Please try again.", "danger");
     });
   });
 });
