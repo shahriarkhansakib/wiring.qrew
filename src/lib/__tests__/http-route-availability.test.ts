@@ -16,6 +16,7 @@ describe("http-route-availability", () => {
         ["qrew-account", "tenants"],
         ["platform", "overview"],
         ["platform", "tenants"],
+        ["platform", "coverage"],
         ["tenant", "overview"],
         ["tenant", "offices"],
         ["tenant", "members"],

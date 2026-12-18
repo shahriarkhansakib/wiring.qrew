@@ -26,8 +26,12 @@
     - **Money & Best Choice:** Prices are integer minor units (`monthlyPriceMinor`, `annualPriceMinor`) in the plan's ISO 4217 `currency`, formatted with `formatMoney()` and parsed with `parseMajorInput()`. Setting `isPopular: true` promotes that plan and clears `isPopular` on all other plans.
     - **Permissions:** `platform.plan.read` and `platform.plan.update` are not enforced in mock mode yet (#3).
 
+- **Build coverage** (`PlatformBuildCoverageView.tsx`, `PlatformBuildCoverageView.module.css`):
+  - Derives every canonical prototype route from `ROUTE_POLICIES` (`src/lib/route-policies.ts`) and marks each **Live** (`HTTP_ALLOWED_VIEWS` in `src/lib/http-route-availability.ts`) or **Under construction** (mock-only) via `src/lib/build-coverage.ts`.
+  - No API calls; renders immediately even while the access snapshot is loading. Gated by `platform:status:read | platform:tenants:read | platform.read` (`"any"`) on `/platform/coverage`.
+
 ## What
-`/platform/overview`, `/platform/tenants`, `/platform/plans-entitlements` and `/platform/archive`.
+`/platform/overview`, `/platform/tenants`, `/platform/plans-entitlements`, `/platform/archive` and `/platform/coverage`.
 
 ## How
 Plan Editor UX lives in `PlanEditorModal.tsx`, `PlanEditorEntitlementsSection.tsx`, `PlanDeleteModal.tsx` (re-exported via `PlanModals.tsx`) + `PlanModals.module.css` (single-screen Discord-style layout without inner scroll), while `PlansEntitlementsView.tsx`, `PlanCardsGrid.tsx`, `PlanEntitlementMatrix.tsx`, and `PlanTenantsPanel.tsx` use `PlansEntitlementsView.module.css` and `PlanTenantsPanel.module.css`, keyed per plan id so switching tiers always mounts fresh state. Tenant modals live in `TenantFormModals.tsx` and `TenantInfoAndDeleteModals.tsx` with `PlatformModals.module.css`. `PlatformArchiveView.tsx` uses `PlatformArchiveView.module.css`.

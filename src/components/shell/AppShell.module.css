@@ -102,6 +102,14 @@
   overflow: hidden;
 }
 
+.underConstructionBanner {
+  margin-bottom: var(--space-4);
+}
+
+.contentAreaStudio .underConstructionBanner {
+  margin: var(--space-3) var(--space-4);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mainWrapper,
   .sidebarBackdrop {
