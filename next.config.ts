@@ -43,7 +43,7 @@ const nextConfig: NextConfig = {
     : {
         async redirects() {
           return [
-            ...buildAuthAliasRedirects(process.env.NEXT_PUBLIC_API_MODE),
+            ...buildAuthAliasRedirects(),
             { source: "/platform", destination: "/platform/overview", permanent: false },
             { source: "/super-admin", destination: "/super-admin/overview", permanent: false },
             { source: "/tenant", destination: "/tenant/sst/overview", permanent: false },

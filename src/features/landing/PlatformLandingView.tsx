@@ -21,21 +21,100 @@ export function PlatformLandingView() {
   const { setShellFlags } = useShellLayout();
   const { theme, governance, togglePersonalMode } = useQrewTheme();
   const openPersonaModal = useOpenPersonaModal();
-  const landingQuery = usePlatformLanding();
-  const accessQuery = useAccessSnapshot({ enabled: API_MODE === "http" });
+  const isHttpMode = API_MODE === "http";
+  const landingQuery = usePlatformLanding({ enabled: !isHttpMode });
+  const accessQuery = useAccessSnapshot({ enabled: isHttpMode });
 
   useEffect(() => {
     setShellFlags({ workspace: "landing", isLandingMode: true, isProfileMode: false });
   }, [setShellFlags]);
 
   useEffect(() => {
-    if (API_MODE !== "http" || !accessQuery.data) return;
+    if (!isHttpMode || !accessQuery.data) return;
     router.replace(landingHref(resolveLanding({ entry: "universal", snapshot: accessQuery.data })));
-  }, [accessQuery.data, router]);
+  }, [accessQuery.data, isHttpMode, router]);
 
   const resolvedDark = theme.resolvedMode === "dark";
   const themeLabel = resolvedDark ? "Switch to Light Mode" : "Switch to Dark Mode";
   const data = landingQuery.data;
+
+  if (isHttpMode) {
+    return (
+      <>
+        <HashRedirectShim />
+        <div className={styles.page}>
+          <header className={styles.navbar}>
+            <div className={`${styles.container} ${styles.navbarInner}`}>
+              <div className={styles.navbarLeft}>
+                <Link href={routes.landing()} className={styles.brand}>
+                  <span className={styles.brandLogoImgWrap}>
+                    <Image
+                      src={assetPath("/assets/logo.png")}
+                      alt="Qrew"
+                      width={32}
+                      height={32}
+                      className={styles.brandLogoImg}
+                      priority
+                    />
+                  </span>
+                  <span className={styles.brandTitle}>Qrew</span>
+                </Link>
+              </div>
+
+              <div className={styles.navbarRight}>
+                <div className={styles.authButtons}>
+                  {governance.effectiveFeatures.allowModeSwitch ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      iconOnly
+                      className={styles.themeToggle}
+                      id="landing-theme-toggle"
+                      title={themeLabel}
+                      aria-label={themeLabel}
+                      onClick={() => togglePersonalMode()}
+                    >
+                      <span className="theme-toggle-icon-sun" aria-hidden="true">
+                        <QrewIcon name="sun" />
+                      </span>
+                      <span className="theme-toggle-icon-moon" aria-hidden="true">
+                        <QrewIcon name="moon" />
+                      </span>
+                    </Button>
+                  ) : null}
+                  <Link href={routes.signIn()} className={styles.navSecondaryLink}>
+                    Sign in
+                  </Link>
+                  <Link href={routes.signUp()} className={styles.navPrimaryLink}>
+                    Sign up
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </header>
+
+          <main className={styles.heroStatic}>
+            <div className={`${styles.container} ${styles.heroContent}`}>
+              <h1 className={styles.heroTitle}>Qrew</h1>
+              <p className={styles.heroSubtitle}>
+                Workspace operations and access control for multi-location businesses.
+              </p>
+
+              <div className={styles.ctaGroup}>
+                <Link href={routes.signIn()} className={styles.ctaPrimaryLink}>
+                  <span>Sign in</span>
+                  <QrewIcon name="arrowRight" />
+                </Link>
+                <Link href={routes.signUp()} className={styles.ctaSecondaryLink}>
+                  <span>Sign up</span>
+                </Link>
+              </div>
+            </div>
+          </main>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>

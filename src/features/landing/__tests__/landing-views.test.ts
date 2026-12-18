@@ -4,22 +4,45 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/api";
 import { ShellLayoutProvider } from "@/components/providers/ShellLayoutProvider";
 import { UiFeedbackProvider } from "@/components/providers/UiFeedbackProvider";
-import type { PlatformLandingDto, TenantLandingDto } from "@/contracts";
+import type {
+  AccessSnapshotDto,
+  PlatformLandingDto,
+  TenantLandingDto,
+  TenantPortalSummaryDto,
+} from "@/contracts";
+import { landingHref, resolveLanding } from "@/lib/landing";
 import { SEED_IDS } from "@/lib/seed-ids";
 import { PlatformLandingView } from "../PlatformLandingView";
 import { TenantLandingRouteView } from "../TenantLandingRouteView";
-import { TenantLandingView } from "../TenantLandingView";
+import { HttpTenantLandingView, TenantLandingView } from "../TenantLandingView";
 
-const mockPlatformQuery = vi.fn();
-const mockTenantQuery = vi.fn();
+const {
+  mockApiMode,
+  mockPlatformQuery,
+  mockTenantQuery,
+  mockPortalSummaryQuery,
+  mockAccessSnapshotQuery,
+} = vi.hoisted(() => ({
+  mockApiMode: { current: "mock" as "mock" | "hybrid" | "http" },
+  mockPlatformQuery: vi.fn(),
+  mockTenantQuery: vi.fn(),
+  mockPortalSummaryQuery: vi.fn(),
+  mockAccessSnapshotQuery: vi.fn(),
+}));
 
 vi.mock("@/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/api")>();
   return {
     ...actual,
-    usePlatformLanding: () => mockPlatformQuery(),
-    useTenantLanding: (slug: string | undefined) => mockTenantQuery(slug),
-    useAccessSnapshot: () => ({ data: undefined }),
+    get API_MODE() {
+      return mockApiMode.current;
+    },
+    usePlatformLanding: (options?: { enabled?: boolean }) => mockPlatformQuery(options),
+    useTenantLanding: (slug: string | undefined, options?: { enabled?: boolean }) =>
+      mockTenantQuery(slug, options),
+    useTenantPortalSummary: (slug: string, options?: { enabled?: boolean }) =>
+      mockPortalSummaryQuery(slug, options),
+    useAccessSnapshot: (options?: { enabled?: boolean }) => mockAccessSnapshotQuery(options),
   };
 });
 
@@ -74,6 +97,13 @@ const SAMPLE_TENANT: TenantLandingDto = {
   },
 };
 
+const SAMPLE_PORTAL: TenantPortalSummaryDto = {
+  id: SEED_IDS.tenant.sst,
+  name: "Test Shop",
+  slug: "test-shop",
+  status: "active",
+};
+
 function renderWithProviders(ui: React.ReactElement): string {
   return renderToStaticMarkup(
     React.createElement(
@@ -86,8 +116,19 @@ function renderWithProviders(ui: React.ReactElement): string {
 
 describe("Landing views", () => {
   beforeEach(() => {
+    mockApiMode.current = "mock";
     mockPlatformQuery.mockReset();
     mockTenantQuery.mockReset();
+    mockPortalSummaryQuery.mockReset();
+    mockAccessSnapshotQuery.mockReset();
+    mockPortalSummaryQuery.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: undefined,
+      error: null,
+      refetch: vi.fn(),
+    });
+    mockAccessSnapshotQuery.mockReturnValue({ data: undefined });
   });
 
   describe("happy paths", () => {
@@ -208,6 +249,149 @@ describe("Landing views", () => {
       expect(html).toContain("Unable to load tenant portal");
       expect(html).toContain("Service unavailable");
       expect(html).toContain("Retry");
+    });
+  });
+});
+
+describe("Landing views (http mode)", () => {
+  beforeEach(() => {
+    mockApiMode.current = "http";
+    mockPlatformQuery.mockReset();
+    mockTenantQuery.mockReset();
+    mockPortalSummaryQuery.mockReset();
+    mockAccessSnapshotQuery.mockReset();
+    mockPlatformQuery.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: undefined,
+      error: null,
+      refetch: vi.fn(),
+    });
+    mockTenantQuery.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: undefined,
+      error: null,
+      refetch: vi.fn(),
+    });
+    mockAccessSnapshotQuery.mockReturnValue({ data: undefined });
+  });
+
+  describe("happy paths", () => {
+    it("renders static public landing at / with Sign in and Sign up without calling landing API", () => {
+      const html = renderWithProviders(React.createElement(PlatformLandingView));
+      expect(mockPlatformQuery).toHaveBeenCalledWith({ enabled: false });
+      expect(mockAccessSnapshotQuery).toHaveBeenCalledWith({ enabled: true });
+      expect(html).toContain("Qrew");
+      expect(html).toContain('href="/sign-in"');
+      expect(html).toContain('href="/sign-up"');
+      expect(html).not.toContain("Launch Demo Platform");
+    });
+
+    it("renders tenant portal landing from GET /api/v1/t/{slug} with Sign in link to /t/{slug}/sign-in", () => {
+      mockPortalSummaryQuery.mockReturnValue({
+        isPending: false,
+        isError: false,
+        data: SAMPLE_PORTAL,
+        error: null,
+        refetch: vi.fn(),
+      });
+
+      const html = renderWithProviders(
+        React.createElement(TenantLandingRouteView, { tenantSlug: "test-shop" })
+      );
+      expect(mockPortalSummaryQuery).toHaveBeenCalledWith("test-shop", { enabled: true });
+      expect(mockTenantQuery).toHaveBeenCalledWith("test-shop", { enabled: false });
+      expect(html).toContain("Test Shop");
+      expect(html).toContain('href="/t/test-shop/sign-in"');
+    });
+  });
+
+  describe("edge cases", () => {
+    it("resolves signed-in universal users at / to /platform/overview (admin) or /account/hub (standard)", () => {
+      const adminSnapshot: AccessSnapshotDto = {
+        catalogVersion: "1",
+        subject: { userId: SEED_IDS.user.sakib, email: "sakib@qrew.io", name: "Sakib" },
+        issuedAt: "2026-01-01T00:00:00.000Z",
+        expiresAt: "2026-01-01T01:00:00.000Z",
+        grants: [{ scope: { type: "platform" }, permissions: ["platform.tenant.read"] }],
+        entitlements: [],
+      };
+      const userSnapshot: AccessSnapshotDto = {
+        catalogVersion: "1",
+        subject: { userId: SEED_IDS.user.jack, email: "jack@sst.com", name: "Jack" },
+        issuedAt: "2026-01-01T00:00:00.000Z",
+        expiresAt: "2026-01-01T01:00:00.000Z",
+        grants: [],
+        entitlements: [],
+      };
+
+      expect(landingHref(resolveLanding({ entry: "universal", snapshot: adminSnapshot }))).toBe(
+        "/platform/overview"
+      );
+      expect(landingHref(resolveLanding({ entry: "universal", snapshot: userSnapshot }))).toBe(
+        "/account/hub"
+      );
+    });
+
+    it("renders suspended notice on HttpTenantLandingView when portal status is suspended", () => {
+      const html = renderWithProviders(
+        React.createElement(HttpTenantLandingView, {
+          portal: { ...SAMPLE_PORTAL, status: "suspended" },
+        })
+      );
+      expect(html).toContain("Test Shop");
+      expect(html).toContain("suspended");
+      expect(html).toContain('href="/t/test-shop/sign-in"');
+    });
+  });
+
+  describe("error cases", () => {
+    it("renders RouteNotFound only on 404 from tenant portal summary", () => {
+      mockPortalSummaryQuery.mockReturnValue({
+        isPending: false,
+        isError: true,
+        data: undefined,
+        error: new ApiError({ status: 404, code: "TENANT_NOT_FOUND", message: "Not found" }),
+        refetch: vi.fn(),
+      });
+
+      const html = renderWithProviders(
+        React.createElement(TenantLandingRouteView, { tenantSlug: "missing-slug" })
+      );
+      expect(html).toContain("Tenant not found");
+    });
+
+    it("renders retryable Alert on 500 or network error instead of Tenant not found", () => {
+      mockPortalSummaryQuery.mockReturnValue({
+        isPending: false,
+        isError: true,
+        data: undefined,
+        error: new ApiError({ status: 500, code: "INTERNAL_ERROR", message: "Server error" }),
+        refetch: vi.fn(),
+      });
+
+      const html500 = renderWithProviders(
+        React.createElement(TenantLandingRouteView, { tenantSlug: "test-shop" })
+      );
+      expect(html500).toContain("Unable to load tenant portal");
+      expect(html500).toContain("Retry");
+      expect(html500).not.toContain("Tenant not found");
+
+      mockPortalSummaryQuery.mockReturnValue({
+        isPending: false,
+        isError: true,
+        data: undefined,
+        error: new ApiError({ status: 0, code: "NETWORK_ERROR", message: "Network error" }),
+        refetch: vi.fn(),
+      });
+
+      const htmlNet = renderWithProviders(
+        React.createElement(TenantLandingRouteView, { tenantSlug: "test-shop" })
+      );
+      expect(htmlNet).toContain("Unable to load tenant portal");
+      expect(htmlNet).toContain("Retry");
+      expect(htmlNet).not.toContain("Tenant not found");
     });
   });
 });

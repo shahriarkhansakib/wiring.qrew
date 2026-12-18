@@ -1,19 +1,22 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { isApiError, useTenantLanding } from "@/api";
+import { API_MODE, isApiError, useTenantLanding, useTenantPortalSummary } from "@/api";
 import { useShellLayout } from "@/components/providers/ShellLayoutProvider";
 import { RouteNotFound } from "@/components/shell/RouteNotFound";
 import { Alert, Button, Skeleton, Stack } from "@/components/ui";
-import styles from "./Landing.module.css";
-import { TenantLandingView } from "./TenantLandingView";
 import { useTerms } from "@/lib/terms";
+import styles from "./Landing.module.css";
+import { HttpTenantLandingView, TenantLandingView } from "./TenantLandingView";
 
 /** Route boundary of /tenant-landing/[tenantSlug]: resolves public landing data through the API. */
 export function TenantLandingRouteView({ tenantSlug }: { tenantSlug: string }) {
   const terms = useTerms();
   const { setShellFlags } = useShellLayout();
-  const query = useTenantLanding(tenantSlug);
+  const isHttpMode = API_MODE === "http";
+  const portalQuery = useTenantPortalSummary(tenantSlug, { enabled: isHttpMode });
+  const mockLandingQuery = useTenantLanding(tenantSlug, { enabled: !isHttpMode });
+  const query = isHttpMode ? portalQuery : mockLandingQuery;
 
   useEffect(() => {
     setShellFlags({ workspace: "tenant-landing", isLandingMode: true, isProfileMode: false });
@@ -63,5 +66,9 @@ export function TenantLandingRouteView({ tenantSlug }: { tenantSlug: string }) {
     );
   }
 
-  return <TenantLandingView landing={query.data} />;
+  if (isHttpMode) {
+    return portalQuery.data ? <HttpTenantLandingView portal={portalQuery.data} /> : null;
+  }
+
+  return mockLandingQuery.data ? <TenantLandingView landing={mockLandingQuery.data} /> : null;
 }

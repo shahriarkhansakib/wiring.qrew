@@ -7,7 +7,7 @@ import type { WorkspaceId } from "./types";
  * navigation until someone adds it here on purpose. `mock` and `hybrid` allow everything.
  */
 export const HTTP_ALLOWED_VIEWS: Readonly<Partial<Record<WorkspaceId, readonly string[]>>> = {
-  "qrew-account": ["hub", "tenants"],
+  "qrew-account": ["hub"],
   platform: ["overview", "tenants"],
   tenant: ["overview", "offices", "members", "roles"],
   // `clients` is only the commerce Customers screen (e-commerce offices); logistics Clients has
