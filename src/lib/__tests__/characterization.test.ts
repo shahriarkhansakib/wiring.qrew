@@ -89,7 +89,7 @@ describe("DataStore split characterization", () => {
         key: "port_auditor",
         color: "#0d9488",
         scopeType: "tenant",
-        permissions: ["tenant:read"],
+        permissions: ["tenant.read"],
       });
       store.updateTenantMemberRole(SEED_IDS.tenant.sst, SEED_IDS.user.nusrat, studioRole.name);
       store.updateTenantStudioRole(SEED_IDS.tenant.sst, studioRole.id, {

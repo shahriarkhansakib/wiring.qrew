@@ -79,7 +79,7 @@ const officeMember = {
 } as unknown as TenantPortalAccessContextDto;
 const owner = {
   entryScope: "tenant",
-  membership: { permissions: ["tenant:read", "office:list"] },
+  membership: { permissions: ["tenant.read", "office.read"] },
 } as unknown as TenantPortalAccessContextDto;
 
 describe("Auth helpers & redirect rules", () => {

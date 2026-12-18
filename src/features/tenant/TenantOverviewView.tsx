@@ -45,7 +45,7 @@ export function TenantOverviewView({
   const portalQuery = useTenantPortalSummary(tenantSlug);
   const summaryQuery = useTenantSummary(tenantId);
 
-  const canReadOffices = useCan("office:list", { type: "tenant", tenantId }).allowed;
+  const canReadOffices = useCan("office.read", { type: "tenant", tenantId }).allowed;
   const canReadMembers = useCan("tenant.member.read", { type: "tenant", tenantId }).allowed;
 
   const isLoading = portalQuery.isLoading || summaryQuery.isLoading;

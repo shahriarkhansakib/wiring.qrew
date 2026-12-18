@@ -25,7 +25,7 @@ import styles from "./PlatformOverviewView.module.css";
 
 export function PlatformOverviewView() {
   const t = useTerms();
-  const canReadStatus = useCan("platform:status:read", { type: "platform" }).allowed;
+  const canReadStatus = useCan("platform.read", { type: "platform" }).allowed;
   const summaryQuery = usePlatformSummary({ enabled: canReadStatus });
 
   if (!canReadStatus) {

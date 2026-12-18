@@ -32,7 +32,7 @@ describe("RouteGuard & persona gating", () => {
         grants: [
           {
             scope: { type: "platform" },
-            permissions: ["platform:tenants:read", "platform.member.add"],
+            permissions: ["platform.tenant.read", "platform.member.add"],
           },
         ],
       });
