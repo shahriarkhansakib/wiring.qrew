@@ -13,7 +13,6 @@ describe("http-route-availability", () => {
     it("allows the views that call a real Qrew endpoint in http mode", () => {
       const allowed: [WorkspaceId, string][] = [
         ["qrew-account", "hub"],
-        ["qrew-account", "tenants"],
         ["platform", "overview"],
         ["platform", "tenants"],
         ["platform", "coverage"],
@@ -125,6 +124,9 @@ describe("http-route-availability", () => {
           "http"
         )
       ).toBe("/office-admin/test-shop/main/overview");
+      expect(
+        resolveHttpDisallowedViewRedirect("qrew-account", "tenants", {}, "http")
+      ).toBe("/account/hub");
       expect(
         resolveHttpDisallowedViewRedirect("platform", "audit-log", {}, "http")
       ).toBe("/platform/overview");

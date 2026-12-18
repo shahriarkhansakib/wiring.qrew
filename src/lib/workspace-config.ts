@@ -373,10 +373,6 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
     const holderEmail =
       ctx.identity?.email ?? (isHttp ? "" : holder?.email ?? "rafiqul.islam@meridian.com");
     const initials = getInitials(holderName, isHttp || ctx.identity ? "" : "RI");
-    const orgCount =
-      isHttp || ctx.identity
-        ? store.getTenants().length
-        : store.getTenantsForAccount(holder?.id, holderEmail).length;
     return {
       brandHome: "platform",
       brandHref: API_MODE === "http" ? routes.account("hub") : routes.landing(),
@@ -390,21 +386,14 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
       identityCard: {
         eyebrow: "PLATFORM IDENTITY",
         name: holderName,
-        description: `Create organizations here, then open each dedicated ${terms.tenant} sub-platform.`,
+        description: `Choose a ${terms.tenant} or ${terms.office} to open its workspace.`,
       },
       items: [
         {
-          label: "Universal Hub",
+          label: "Account Hub",
           href: routes.account("hub"),
           icon: "overview",
-          active: view !== "tenants",
-        },
-        {
-          label: `My ${terms.Tenants}`,
-          href: routes.account("tenants"),
-          icon: "tenants",
-          active: view === "tenants",
-          badge: orgCount,
+          active: true,
         },
       ],
       userFooter: {

@@ -5,11 +5,96 @@ import Link from "next/link";
 import { useQrewTheme } from "@/components/providers/QrewThemeProvider";
 import { useShellLayout } from "@/components/providers/ShellLayoutProvider";
 import { Button, QrewIcon } from "@/components/ui";
-import type { TenantLandingDto } from "@/contracts";
+import type { TenantLandingDto, TenantPortalSummaryDto } from "@/contracts";
 import { routes } from "@/lib/routes";
 import type { TenantSlug } from "@/lib/slugs";
 import { formatTermCount, useTerms } from "@/lib/terms";
 import styles from "./Landing.module.css";
+
+export function HttpTenantLandingView({ portal }: { portal: TenantPortalSummaryDto }) {
+  const { setShellFlags } = useShellLayout();
+  const { theme, governance, togglePersonalMode } = useQrewTheme();
+
+  useEffect(() => {
+    setShellFlags({ workspace: "tenant-landing", isLandingMode: true, isProfileMode: false });
+  }, [setShellFlags]);
+
+  const resolvedDark = theme.resolvedMode === "dark";
+  const themeLabel = resolvedDark ? "Switch to Light Mode" : "Switch to Dark Mode";
+  const signInHref = routes.tenantSignIn(portal.slug);
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.navbar}>
+        <div className={`${styles.container} ${styles.navbarInner}`}>
+          <div className={styles.navbarLeft}>
+            <Link href={routes.tenantLanding(portal.slug as TenantSlug)} className={styles.brand}>
+              <span className={styles.brandLogo} aria-hidden="true">
+                {portal.name.charAt(0).toUpperCase()}
+              </span>
+              <span className={styles.brandTitle}>{portal.name}</span>
+            </Link>
+
+            <div className="workspace-tabs" role="tablist" aria-label="Platform Switcher">
+              <Link
+                href={routes.landing()}
+                className="workspace-tab"
+                role="tab"
+                title="Return to Qrew"
+              >
+                <span className="ws-tab-indicator platform" aria-hidden="true" />
+                <span className="ws-tab-text">Qrew</span>
+              </Link>
+            </div>
+          </div>
+
+          <div className={styles.navbarRight}>
+            <div className={styles.authButtons}>
+              {governance.effectiveFeatures.allowModeSwitch ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  iconOnly
+                  className={styles.themeToggle}
+                  id="landing-theme-toggle"
+                  title={themeLabel}
+                  aria-label={themeLabel}
+                  onClick={() => togglePersonalMode()}
+                >
+                  <span className="theme-toggle-icon-sun" aria-hidden="true">
+                    <QrewIcon name="sun" />
+                  </span>
+                  <span className="theme-toggle-icon-moon" aria-hidden="true">
+                    <QrewIcon name="moon" />
+                  </span>
+                </Button>
+              ) : null}
+              <Link href={signInHref} className={styles.navPrimaryLink}>
+                Sign in
+              </Link>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className={styles.heroStatic}>
+        <div className={`${styles.container} ${styles.heroContent}`}>
+          <h1 className={styles.heroTitle}>{portal.name}</h1>
+          {portal.status === "suspended" ? (
+            <p className={styles.heroSubtitle}>This workspace portal is currently suspended.</p>
+          ) : null}
+
+          <div className={styles.ctaGroup}>
+            <Link href={signInHref} className={styles.ctaPrimaryLink}>
+              <span>Sign in</span>
+              <QrewIcon name="arrowRight" />
+            </Link>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
 
 export function TenantLandingView({ landing }: { landing: TenantLandingDto }) {
   const { setShellFlags } = useShellLayout();
