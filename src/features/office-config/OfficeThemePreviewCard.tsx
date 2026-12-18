@@ -56,7 +56,7 @@ export function OfficeThemePreviewCard({
   const previewColors = getPresetPreviewVars(preset, previewMode);
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className={styles.cardHeader}>
         <CardTitle>Live preview</CardTitle>
         <CardDescription>
           Previewing <strong>{preset.name}</strong> in{" "}

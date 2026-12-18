@@ -228,7 +228,7 @@ export function OfficeThemeView({
       )}
 
       <Card>
-        <CardHeader>
+        <CardHeader className={styles.cardHeader}>
           <CardTitle>Bundled presets</CardTitle>
           <CardDescription>
             Choose from the presets delivered in this {t.tenant}&apos;s Theme Package. Editing
@@ -310,7 +310,7 @@ export function OfficeThemeView({
       </Card>
 
       <Card>
-        <CardHeader>
+        <CardHeader className={styles.cardHeader}>
           <CardTitle>Default color mode</CardTitle>
           <CardDescription>
             {allowModeSwitch
