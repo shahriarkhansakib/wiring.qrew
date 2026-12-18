@@ -47,12 +47,15 @@ export function useCreateAccountTenant() {
 }
 
 /** Resolves `/t/[slug]` against `GET /api/v1/t/{tenantSlug}`. */
-export function useTenantPortalSummary(tenantSlug: string) {
-  const trimmed = tenantSlug.trim();
+export function useTenantPortalSummary(
+  tenantSlug: string,
+  options?: { enabled?: boolean },
+) {
+  const normalized = tenantSlug.trim().toLowerCase();
   return useQuery({
-    queryKey: queryKeys.account.portal(trimmed),
-    queryFn: ({ signal }) => api.account.getPortalSummary(trimmed, signal),
-    enabled: trimmed.length > 0,
+    queryKey: queryKeys.account.portal(normalized),
+    queryFn: ({ signal }) => api.account.getPortalSummary(normalized, signal),
+    enabled: normalized.length > 0 && (options?.enabled ?? true),
   });
 }
 

@@ -13,7 +13,8 @@ export function getPlatformLanding(): Promise<PlatformLandingDto> {
 }
 
 export function getTenantLanding(tenantSlug: string): Promise<TenantLandingDto> {
-  return apiFetch(`/api/v1/landing/tenants/${encodeURIComponent(tenantSlug)}`, {
+  const normalized = tenantSlug.trim().toLowerCase();
+  return apiFetch(`/api/v1/landing/tenants/${encodeURIComponent(normalized)}`, {
     schema: TenantLandingDtoSchema,
   });
 }

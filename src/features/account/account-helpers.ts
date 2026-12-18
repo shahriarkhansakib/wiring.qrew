@@ -1,10 +1,68 @@
 import { API_MODE, isApiError } from "@/api";
-import type { AuditLogDto, TenantWithRoleDto } from "@/contracts";
+import type { AuditLogDto, OfficeWithRoleDto, TenantWithRoleDto } from "@/contracts";
+import { filterActiveAccountOffices } from "@/lib/landing";
 import type { TenantSlug } from "@/lib/slugs";
+
+export interface TenantOfficeGroup {
+  tenantId: string;
+  tenantName: string;
+  tenantSlug: string;
+  offices: OfficeWithRoleDto[];
+}
 
 export interface ExtractedAccountApiErrors {
   fieldErrors: Record<string, string>;
   formError: string | null;
+}
+
+/**
+ * Groups active offices under their owning tenant, preserving tenants with zero offices.
+ * When an office row has a blank `tenantName`, the group's name comes from the loaded `tenants` list.
+ */
+export function groupOfficesByTenant(
+  tenants: readonly TenantWithRoleDto[],
+  offices: readonly OfficeWithRoleDto[],
+): TenantOfficeGroup[] {
+  const groups: TenantOfficeGroup[] = [];
+  const byId = new Map<string, TenantOfficeGroup>();
+  const bySlug = new Map<string, TenantOfficeGroup>();
+
+  for (const tenant of tenants) {
+    const group: TenantOfficeGroup = {
+      tenantId: tenant.id,
+      tenantName: tenant.name,
+      tenantSlug: tenant.slug,
+      offices: [],
+    };
+    groups.push(group);
+    byId.set(tenant.id, group);
+    if (tenant.slug) {
+      bySlug.set(tenant.slug, group);
+    }
+  }
+
+  for (const office of filterActiveAccountOffices(offices)) {
+    const existing =
+      byId.get(office.tenantId) ?? (office.tenantSlug ? bySlug.get(office.tenantSlug) : undefined);
+    if (existing) {
+      existing.offices.push(office);
+      continue;
+    }
+
+    const fallback: TenantOfficeGroup = {
+      tenantId: office.tenantId,
+      tenantName: office.tenantName.trim() || office.tenantSlug || office.tenantId,
+      tenantSlug: office.tenantSlug,
+      offices: [office],
+    };
+    groups.push(fallback);
+    byId.set(fallback.tenantId, fallback);
+    if (fallback.tenantSlug) {
+      bySlug.set(fallback.tenantSlug, fallback);
+    }
+  }
+
+  return groups;
 }
 
 /** Brands a validated API tenant slug string for route builders. */
