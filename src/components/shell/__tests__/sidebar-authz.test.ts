@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AccessSnapshotDto } from "@/contracts";
 import { getRoutePolicy } from "@/lib/route-policies";
-import { filterSidebarItems } from "../sidebar-authz";
+import { filterSidebarFooterAction, filterSidebarItems } from "../sidebar-authz";
 
 const TENANT_ID = "019a0000-0000-7000-8000-000000000001";
 const OFFICE_ID = "019a0000-0000-7000-8000-000000000002";
@@ -71,5 +71,49 @@ describe("sidebar-authz filterSidebarItems", () => {
       { label: "Products", disabledReason: "expired" },
       { label: "Staffs", disabledReason: "expired" },
     ]);
+  });
+});
+
+describe("sidebar-authz filterSidebarFooterAction", () => {
+  const ctx = { tenantId: TENANT_ID, officeId: OFFICE_ID, userId: USER_ID, deptId: "" };
+  const adminAction = {
+    label: "Office Admin Panel →",
+    tooltip: "Office Admin",
+    icon: "settings" as const,
+    href: "/office-admin/sst/chittagong/overview",
+    policy: getRoutePolicy("office-admin", "overview"),
+  };
+
+  it("shows Admin Panel to allowed users, hides for unauthorized users, and hides when snapshot is missing", () => {
+    const allowed = filterSidebarFooterAction(
+      adminAction,
+      makeSnapshot({
+        grants: [
+          {
+            scope: { type: "office", tenantId: TENANT_ID, officeId: OFFICE_ID },
+            permissions: ["office.settings.update"],
+          },
+        ],
+      }),
+      ctx
+    );
+    expect(allowed?.label).toBe("Office Admin Panel →");
+
+    const denied = filterSidebarFooterAction(
+      adminAction,
+      makeSnapshot({
+        grants: [
+          {
+            scope: { type: "office", tenantId: TENANT_ID, officeId: OFFICE_ID },
+            permissions: ["office.commerce.product.read"],
+          },
+        ],
+      }),
+      ctx
+    );
+    expect(denied).toBeNull();
+
+    const missing = filterSidebarFooterAction(adminAction, null, ctx);
+    expect(missing).toBeNull();
   });
 });
