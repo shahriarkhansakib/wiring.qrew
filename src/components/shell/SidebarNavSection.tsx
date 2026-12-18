@@ -44,13 +44,19 @@ export function SidebarNavSection({
     <nav className={styles.sidebarNav} id="sidebar-nav" onScroll={onClearTooltip}>
       <div className={styles.navSection}>
         {items.map((item) => {
-          const itemTooltip = item.badge !== undefined ? `${item.label} (${item.badge})` : item.label;
+          const tooltipParts = [item.label];
+          if (item.badge !== undefined) tooltipParts.push(`(${item.badge})`);
+          if (item.underConstruction) tooltipParts.push("— Under construction");
+          const itemTooltip = tooltipParts.join(" ");
           const inner = (
             <>
               <span className={styles.navIcon}>
                 <QrewIcon name={item.icon} />
               </span>
               <span className={styles.navLabel}>{item.label}</span>
+              {item.underConstruction ? (
+                <span className={styles.navUnderConstructionBadge}>Under construction</span>
+              ) : null}
               {item.badge !== undefined ? (
                 <span className={styles.navBadge}>{item.badge}</span>
               ) : null}

@@ -1,5 +1,6 @@
 import { assetPath } from "@/lib/asset-path";
 import { API_MODE } from "@/api/config";
+import { isViewUnderConstruction } from "./build-coverage";
 import type { DataStore } from "./data-store";
 import { defaultOfficeView } from "./http-route-availability";
 import { getRoutePolicy, type RouteAccessPolicy } from "./route-policies";
@@ -275,6 +276,7 @@ export interface SidebarNavItem {
   active: boolean;
   dividerBefore?: boolean;
   badge?: string | number;
+  underConstruction?: boolean;
   policy?: RouteAccessPolicy | null;
 }
 
@@ -326,12 +328,21 @@ function resolvePolicyForHref(href: string): RouteAccessPolicy | null {
   return getRoutePolicy(parsed.workspace, parsed.view, parsed.isProfile);
 }
 
+function resolveUnderConstructionForHref(href: string): boolean {
+  const parsed = parseRouteFromPathname(href);
+  return isViewUnderConstruction(parsed.workspace, parsed.view, parsed.isProfile);
+}
+
 function attachSidebarPolicies(config: SidebarConfig): SidebarConfig {
   return {
     ...config,
     items: config.items.map((item) => ({
       ...item,
       policy: item.policy !== undefined ? item.policy : resolvePolicyForHref(item.href),
+      underConstruction:
+        item.underConstruction !== undefined
+          ? item.underConstruction
+          : resolveUnderConstructionForHref(item.href),
     })),
     footerAction: config.footerAction
       ? {
@@ -1085,6 +1096,13 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
         href: routes.platform("system-health"),
         icon: "activity",
         active: view === "system-health",
+      },
+      {
+        label: "Build coverage",
+        href: routes.platform("coverage"),
+        icon: "layers",
+        active: view === "coverage",
+        dividerBefore: true,
       },
     ],
     footerAction: {

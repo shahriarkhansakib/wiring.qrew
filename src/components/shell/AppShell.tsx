@@ -23,6 +23,7 @@ import type { WorkspaceId } from "@/lib/types";
 import { buildWorkspaceContext, getSidebarConfig } from "@/lib/workspace-config";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
+import { UnderConstructionBanner } from "./UnderConstructionBanner";
 import styles from "./AppShell.module.css";
 
 const ACTIVE_WORKSPACE_SESSION_KEY = "qrew_active_workspace";
@@ -314,6 +315,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               id="main-content"
               role="main"
             >
+              <UnderConstructionBanner
+                workspace={parsed.workspace}
+                view={parsed.view}
+                isProfile={parsed.isProfile}
+              />
               {children}
             </main>
           </div>

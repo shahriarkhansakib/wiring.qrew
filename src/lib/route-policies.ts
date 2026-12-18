@@ -124,6 +124,7 @@ export const ROUTE_POLICIES: Readonly<
     "audit-logs": platformPerm(["shared.audit.event.read"]),
     "support-access": platformPerm(["platform.support.read"]),
     "system-health": platformPerm(["platform.read"]),
+    coverage: platformPerm(["platform:status:read", "platform:tenants:read", "platform.read"], "any"),
   },
   "super-admin": {
     overview: platformPerm(
