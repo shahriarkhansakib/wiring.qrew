@@ -41,7 +41,7 @@ export const summaryHandlers = [
   http.get("*/api/v1/platform/summary", () => {
     const db = getMockDb();
     const snapshot = buildAccessSnapshot(db);
-    if (!can(snapshot, "platform:status:read", { type: "platform" }).allowed) {
+    if (!can(snapshot, "platform.read", { type: "platform" }).allowed) {
       return errorResponse(403, "FORBIDDEN", "Platform status read permission is required.");
     }
 
@@ -99,7 +99,7 @@ export const summaryHandlers = [
 
     const snapshot = buildAccessSnapshot(db);
     const tenantScope = { type: "tenant", tenantId } as const;
-    const canReadOffices = can(snapshot, "office:list", tenantScope).allowed;
+    const canReadOffices = can(snapshot, "office.read", tenantScope).allowed;
     const canReadMembers = can(snapshot, "tenant.member.read", tenantScope).allowed;
 
     const activeOffices = db

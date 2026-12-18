@@ -168,7 +168,7 @@ export const TENANT_SETTINGS_ENDPOINTS: readonly EndpointDefinition[] = [
     domain: "tenant-settings",
     source: "proposed",
     summary: "Get tenant organization profile, domain, and plan summary",
-    permission: "tenant:read (not enforced yet, #3)",
+    permission: "tenant.read (not enforced yet, #3)",
     params: TenantIdParamsSchema,
     response: { status: 200, schema: TenantSettingsDtoSchema },
     errors: [
@@ -184,7 +184,7 @@ export const TENANT_SETTINGS_ENDPOINTS: readonly EndpointDefinition[] = [
     domain: "tenant-settings",
     source: "proposed",
     summary: "Update tenant organization name or custom domain",
-    permission: "tenant:manage (not enforced yet, #3)",
+    permission: "tenant.update (not enforced yet, #3)",
     params: TenantIdParamsSchema,
     body: UpdateTenantSettingsRequestSchema,
     response: { status: 200, schema: TenantSettingsDtoSchema },

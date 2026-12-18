@@ -101,9 +101,8 @@ export const ROUTE_POLICIES: Readonly<
   platform: {
     overview: platformPerm(
       [
-        "platform:status:read",
-        "platform:tenants:read",
         "platform.read",
+        "platform.tenant.read",
         "platform.plan.read",
         "shared.audit.event.read",
         "platform.member.read",
@@ -112,7 +111,7 @@ export const ROUTE_POLICIES: Readonly<
       ],
       "any"
     ),
-    tenants: platformPerm(["platform:tenants:read"]),
+    tenants: platformPerm(["platform.tenant.read"]),
     archive: platformPerm(["platform.tenant.read_archived"]),
     "platform-access": platformPerm(["platform.member.read"]),
     "permission-access": platformPerm(["platform.permission.read"]),
@@ -124,7 +123,7 @@ export const ROUTE_POLICIES: Readonly<
     "audit-logs": platformPerm(["shared.audit.event.read"]),
     "support-access": platformPerm(["platform.support.read"]),
     "system-health": platformPerm(["platform.read"]),
-    coverage: platformPerm(["platform:status:read", "platform:tenants:read", "platform.read"], "any"),
+    coverage: platformPerm(["platform.read"]),
   },
   "super-admin": {
     overview: platformPerm(
@@ -146,32 +145,32 @@ export const ROUTE_POLICIES: Readonly<
   tenant: {
     overview: tenantPerm(
       [
-        "tenant:read",
-        "office:list",
+        "tenant.read",
+        "office.read",
         "tenant.member.read",
         "tenant.role.read",
       ],
       "any"
     ),
-    offices: tenantPerm(["office:list"]),
+    offices: tenantPerm(["office.read"]),
     members: tenantPerm(["tenant.member.read"]),
     roles: tenantPerm(["tenant.role.read"]),
   },
   "tenant-super-admin": {
     overview: tenantPerm(
       [
-        "tenant:manage",
+        "tenant.update",
         "tenant.subscription.change",
-        "tenant:read",
+        "tenant.read",
       ],
       "any"
     ),
     "plan-and-entitlement": tenantPerm(["tenant.subscription.change"]),
-    "qrew-profile": tenantPerm(["tenant:read"]),
-    "domain-config": tenantPerm(["tenant:manage"]),
-    "company-profile": tenantPerm(["tenant:manage"]),
-    setting: tenantPerm(["tenant:manage"]),
-    settings: tenantPerm(["tenant:manage"]),
+    "qrew-profile": tenantPerm(["tenant.read"]),
+    "domain-config": tenantPerm(["tenant.update"]),
+    "company-profile": tenantPerm(["tenant.update"]),
+    setting: tenantPerm(["tenant.update"]),
+    settings: tenantPerm(["tenant.update"]),
   },
   office: {
     dashboard: officePerm(

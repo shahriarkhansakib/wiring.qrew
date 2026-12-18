@@ -69,7 +69,7 @@ export function PlatformTenantsView() {
   const { showToast } = useUiFeedback();
   const uiTerms = useTerms();
   const isHttpMode = API_MODE === "http";
-  const canManageTenants = useCan("platform:tenants:manage", { type: "platform" }).allowed;
+  const canManageTenants = useCan("platform.tenant.manage", { type: "platform" }).allowed;
   const tenantsQuery = useTenants();
   const archiveMutation = useArchiveTenant();
   const updateStatusMutation = useUpdatePlatformTenantStatus();

@@ -1,14 +1,4 @@
 [
-  {"id":"019a0000-0000-7000-8e7a-ef161ae24e6b","catalogCode":"SYS_000001","key":"platform:status:read","scopeType":"platform","moduleKey":"Platform","description":"Read platform overview status and administrator directory","isActive":true},
-  {"id":"019a0000-0000-7000-813a-aaf8ef721d4f","catalogCode":"SYS_000002","key":"platform:admins:manage","scopeType":"platform","moduleKey":"Platform","description":"Provision, revoke, and configure platform administrators and security policy","isActive":true},
-  {"id":"019a0000-0000-7000-82ab-a9cf86a1f5bb","catalogCode":"SYS_000009","key":"platform:tenants:read","scopeType":"platform","moduleKey":"Platform","description":"Inspect customer tenants and aggregate metrics at platform scope","isActive":true},
-  {"id":"019a0000-0000-7000-87b1-48fd4be2f639","catalogCode":"SYS_000010","key":"platform:tenants:manage","scopeType":"platform","moduleKey":"Platform","description":"Suspend or reactivate customer tenants at platform scope","isActive":true},
-  {"id":"019a0000-0000-7000-8884-c94ca355355f","catalogCode":"SYS_000003","key":"tenant:read","scopeType":"tenant","moduleKey":"Tenancy","description":"Read tenant profile and membership context","isActive":true},
-  {"id":"019a0000-0000-7000-8e9b-4858635cc7e3","catalogCode":"SYS_000004","key":"tenant:manage","scopeType":"tenant","moduleKey":"Tenancy","description":"Manage tenant-wide settings and configuration","isActive":true},
-  {"id":"019a0000-0000-7000-8c9c-33022d1f517d","catalogCode":"SYS_000005","key":"office:create","scopeType":"tenant","moduleKey":"Tenancy","description":"Create an office inside a tenant","isActive":true},
-  {"id":"019a0000-0000-7000-8b44-4f951e2683ef","catalogCode":"SYS_000006","key":"office:list","scopeType":"tenant","moduleKey":"Tenancy","description":"List offices belonging to a tenant","isActive":true},
-  {"id":"019a0000-0000-7000-8909-99dc7cfae60a","catalogCode":"SYS_000007","key":"office:read","scopeType":"office","moduleKey":"Tenancy","description":"Read office profile and operational context","isActive":true},
-  {"id":"019a0000-0000-7000-83de-d1495cd668b6","catalogCode":"SYS_000008","key":"office:manage","scopeType":"office","moduleKey":"Tenancy","description":"Manage office settings and resources","isActive":true},
   {"id":"019a0000-0000-7000-87e6-119e71ff440e","catalogCode":"PER_000001","key":"tenant.create","scopeType":"platform","moduleKey":"Tenancy","description":"Create a tenant and start its onboarding.","isActive":true},
   {"id":"019a0000-0000-7000-874a-1ec5a59860f4","catalogCode":"PER_000002","key":"tenant.delete","scopeType":"platform","moduleKey":"Tenancy","description":"Delete the selected tenant through its lifecycle process.","isActive":true},
   {"id":"019a0000-0000-7000-84ef-2f766832f28a","catalogCode":"PER_000003","key":"tenant.read","scopeType":"tenant","moduleKey":"Tenancy","description":"View a tenant profile within the scope of the assigned role.","isActive":true},
@@ -294,5 +284,8 @@
   {"id":"019a0000-0000-7000-8817-130753a22278","catalogCode":"PER_000284","key":"office.record.update","scopeType":"office","moduleKey":"Office feature example","description":"Update an office record.","isActive":true},
   {"id":"019a0000-0000-7000-8797-ddb6acb4e182","catalogCode":"PER_000285","key":"office.record.delete","scopeType":"office","moduleKey":"Office feature example","description":"Delete an office record.","isActive":true},
   {"id":"019a0000-0000-7000-8ddb-75443a7a1a83","catalogCode":"PER_000286","key":"office.report.export","scopeType":"office","moduleKey":"Office feature example","description":"Export a report for this office.","isActive":true},
-  {"id":"019a0000-0000-7000-8d39-37fd29401441","catalogCode":"PER_000287","key":"office.audit.view","scopeType":"office","moduleKey":"Office feature example","description":"View business audit history in this office under the Office audit feature.","isActive":true}
+  {"id":"019a0000-0000-7000-8d39-37fd29401441","catalogCode":"PER_000287","key":"office.audit.view","scopeType":"office","moduleKey":"Office feature example","description":"View business audit history in this office under the Office audit feature.","isActive":true},
+  {"id":"019a0000-0000-7000-8000-000000000288","catalogCode":"PER_000288","key":"platform.tenant.read","scopeType":"platform","moduleKey":"Platform","description":"Inspect customer tenants and aggregate metrics at platform scope.","isActive":true},
+  {"id":"019a0000-0000-7000-8000-000000000289","catalogCode":"PER_000289","key":"platform.tenant.manage","scopeType":"platform","moduleKey":"Platform","description":"Suspend or reactivate customer tenants at platform scope.","isActive":true},
+  {"id":"019a0000-0000-7000-8000-000000000290","catalogCode":"PER_000290","key":"office.profile.update","scopeType":"office","moduleKey":"Office settings","description":"Manage office profile settings and resources.","isActive":true}
 ]

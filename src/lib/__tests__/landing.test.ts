@@ -102,7 +102,7 @@ describe("resolveLanding", () => {
       expect(
         resolveLanding({
           entry: "universal",
-          snapshot: makeSnapshot([{ scope: { type: "platform" }, permissions: ["platform:tenants:read"] }]),
+          snapshot: makeSnapshot([{ scope: { type: "platform" }, permissions: ["platform.tenant.read"] }]),
           mode: "http",
         }),
       ).toEqual({ kind: "route", path: "/platform/overview" });
@@ -117,7 +117,7 @@ describe("resolveLanding", () => {
     });
 
     it("Row 1: tenant role with tenant permissions and no office assignment lands on tenant dashboard", () => {
-      const owner = makeTenantContext({ entryScope: "tenant", permissions: ["tenant:read"] });
+      const owner = makeTenantContext({ entryScope: "tenant", permissions: ["tenant.read"] });
       const res = resolveLanding({
         entry: "tenant-portal",
         tenantSlug: "sst",
@@ -173,7 +173,7 @@ describe("resolveLanding", () => {
     });
 
     it("Row 3b: tenant permissions plus one or more office assignments opens chooser with tenant card", () => {
-      const manager = makeTenantContext({ entryScope: "tenant", permissions: ["tenant:read"] });
+      const manager = makeTenantContext({ entryScope: "tenant", permissions: ["tenant.read"] });
       const res = resolveLanding({
         entry: "tenant-portal",
         tenantSlug: "sst",
@@ -244,7 +244,7 @@ describe("resolveLanding", () => {
 
     it("resolves tenant permissions from AccessSnapshotDto scoped to tenantId", () => {
       const snapshot = makeSnapshot([
-        { scope: { type: "tenant", tenantId: OTHER_TENANT_ID }, permissions: ["tenant:read"] },
+        { scope: { type: "tenant", tenantId: OTHER_TENANT_ID }, permissions: ["tenant.read"] },
       ]);
       expect(
         resolveLanding({
@@ -321,7 +321,7 @@ describe("resolveLanding", () => {
     it("returns no-access for suspended or revoked tenant memberships even if permissions/offices exist", () => {
       const suspended = makeTenantContext({
         entryScope: "tenant",
-        permissions: ["tenant:read"],
+        permissions: ["tenant.read"],
         membershipStatus: "suspended",
       });
       const revoked = makeTenantContext({
