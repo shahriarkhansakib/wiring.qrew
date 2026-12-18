@@ -3,6 +3,7 @@ import { RouteSuspenseFallback } from "@/components/shell/RouteSuspenseFallback"
 import { BlankTitledPage } from "@/components/ui/Badges";
 import { PlansEntitlementsView } from "@/features/platform/PlansEntitlementsView";
 import { PlatformArchiveView } from "@/features/platform/PlatformArchiveView";
+import { PlatformBuildCoverageView } from "@/features/platform/PlatformBuildCoverageView";
 import { PlatformOverviewView } from "@/features/platform/PlatformOverviewView";
 import { PlatformTenantsView } from "@/features/platform/PlatformTenantsView";
 import { getWorkspacePageTitle, WORKSPACE_BLANK_TITLES } from "@/lib/routes";
@@ -13,6 +14,7 @@ export function generateStaticParams() {
     "tenants",
     "archive",
     "plans-entitlements",
+    "coverage",
   ].map((view) => ({
     view,
   }));
@@ -32,6 +34,9 @@ async function PlatformViewContent({ params }: { params: Promise<{ view: string 
   }
   if (view === "plans-entitlements") {
     return <PlansEntitlementsView />;
+  }
+  if (view === "coverage") {
+    return <PlatformBuildCoverageView />;
   }
 
   const title = getWorkspacePageTitle("platform", view) || "Platform Dashboard";

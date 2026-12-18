@@ -113,7 +113,8 @@ export function getWorkspacePageTitle(workspace: WorkspaceId, view: string): str
     workspace === "platform" &&
     view !== "tenants" &&
     view !== "archive" &&
-    view !== "plans-entitlements"
+    view !== "plans-entitlements" &&
+    view !== "coverage"
   ) {
     return "Platform Dashboard";
   }

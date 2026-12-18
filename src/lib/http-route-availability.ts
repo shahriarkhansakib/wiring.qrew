@@ -8,7 +8,7 @@ import type { WorkspaceId } from "./types";
  */
 export const HTTP_ALLOWED_VIEWS: Readonly<Partial<Record<WorkspaceId, readonly string[]>>> = {
   "qrew-account": ["hub"],
-  platform: ["overview", "tenants"],
+  platform: ["overview", "tenants", "coverage"],
   tenant: ["overview", "offices", "members", "roles"],
   // `clients` is only the commerce Customers screen (e-commerce offices); logistics Clients has
   // no Qrew endpoint. `customers` is accepted as an alias.
