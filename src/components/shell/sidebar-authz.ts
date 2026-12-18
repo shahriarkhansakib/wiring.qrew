@@ -37,8 +37,7 @@ export function filterSidebarFooterAction(
   snapshot: AccessSnapshotDto | null,
   ctx: Pick<WorkspaceRuntimeContext, "tenantId" | "officeId" | "deptId" | "userId">
 ): AuthorizedSidebarFooterAction | null {
-  if (!action) return null;
-  if (!snapshot) return action;
+  if (!action || !snapshot) return null;
   const res = evaluateRoutePolicy(action.policy ?? null, snapshot, {
     tenantId: ctx.tenantId,
     officeId: ctx.officeId,

@@ -9,7 +9,7 @@ import {
   useTenantWorkspaceOffices,
   useUpdateTenantWorkspaceOffice,
 } from "@/api";
-import { useCan } from "@/components/providers/AccessProvider";
+import { useAccess, useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
   Alert,
@@ -27,6 +27,7 @@ import {
   Toolbar,
 } from "@/components/ui";
 import type { OfficeDto } from "@/contracts";
+import { evaluateRoutePolicy, getRoutePolicy } from "@/lib/route-policies";
 import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import { formatTermCount, useTerms } from "@/lib/terms";
@@ -44,9 +45,11 @@ export function TenantOfficesView({
 }) {
   const router = useRouter();
   const t = useTerms();
+  const { snapshot } = useAccess();
   const tenantScope = useMemo(() => ({ type: "tenant" as const, tenantId }), [tenantId]);
   const canCreateOffice = useCan("office.create", tenantScope).allowed;
   const canUpdateOffice = useCan("office.update", tenantScope).allowed;
+  const officeConfigPolicy = useMemo(() => getRoutePolicy("office-config", "overview"), []);
 
   const officesQuery = useTenantWorkspaceOffices(tenantId);
   const portalQuery = useTenantPortalSummary(tenantSlug);
@@ -248,6 +251,10 @@ export function TenantOfficesView({
 
                 {filteredOffices.map((off) => {
                   const officeSlug = off.slug as OfficeSlug;
+                  const canConfigureOffice = evaluateRoutePolicy(officeConfigPolicy, snapshot, {
+                    tenantId,
+                    officeId: off.id,
+                  }).allowed;
                   const menuItems = [
                     {
                       id: "open-hub",
@@ -262,13 +269,19 @@ export function TenantOfficesView({
                       icon: <QrewIcon name="shield" />,
                       onSelect: () => handleSwitchToOfficeAdmin(officeSlug),
                     },
-                    {
-                      id: "configure",
-                      label: "Configure Facility Specs",
-                      icon: <QrewIcon name="settings" />,
-                      onSelect: () =>
-                        router.push(routes.officeConfig(brandedTenantSlug, officeSlug, "overview")),
-                    },
+                    ...(canConfigureOffice
+                      ? [
+                          {
+                            id: "configure",
+                            label: "Configure Facility Specs",
+                            icon: <QrewIcon name="settings" />,
+                            onSelect: () =>
+                              router.push(
+                                routes.officeConfig(brandedTenantSlug, officeSlug, "overview")
+                              ),
+                          },
+                        ]
+                      : []),
                     ...(canUpdateOffice
                       ? [
                           {

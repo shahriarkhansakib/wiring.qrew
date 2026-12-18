@@ -723,7 +723,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
     const rawOfficeItems: Array<SidebarNavItem & { enabled: boolean }> = isEcommerceOffice
       ? [
           {
-            enabled: pages.dashboard.enabled && API_MODE !== "http",
+            enabled: pages.dashboard.enabled,
             label: pages.dashboard.sidebarLabel,
             href: routes.office(tenantSlug, officeSlug, "dashboard"),
             icon: "overview",
@@ -776,7 +776,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
         ]
       : [
           {
-            enabled: pages.dashboard.enabled && API_MODE !== "http",
+            enabled: pages.dashboard.enabled,
             label: pages.dashboard.sidebarLabel,
             href: routes.office(tenantSlug, officeSlug, "dashboard"),
             icon: "overview",
@@ -843,15 +843,16 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
         emptyLabel: `No ${terms.offices} created`,
       },
       items: visibleItems,
-      footerAction: isEcommerceOffice
-        ? null
-        : {
-            label: `${terms.Office} Admin Panel →`,
-            tooltip: `${terms.Office} Admin`,
-            icon: "settings",
-            href: routes.officeAdmin(tenantSlug, officeSlug, "overview"),
-            confirmKind: "office-admin",
-          },
+      footerAction:
+        API_MODE !== "http" && isEcommerceOffice
+          ? null
+          : {
+              label: `${terms.Office} Admin Panel →`,
+              tooltip: `${terms.Office} Admin`,
+              icon: "settings",
+              href: routes.officeAdmin(tenantSlug, officeSlug, "overview"),
+              confirmKind: "office-admin",
+            },
       backHref: routes.office(tenantSlug, officeSlug, defaultOfficeView()),
     };
   }

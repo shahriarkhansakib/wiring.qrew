@@ -246,11 +246,14 @@ describe("http mode shell has no demo data", () => {
       expect(store.getOfficeWorkspaceConfig(OFFICE.id).mode).toBe("ecommerce");
     });
 
-    it("does not render a Dashboard item duplicating Orders in the http office sidebar", () => {
+    it("includes the Dashboard item and Admin Panel footer action in the http office sidebar", () => {
       const store = httpStore({ portal: true, offices: [OFFICE] });
       const { sidebar } = renderShell("office", store);
-      expect(sidebar.items.some((i) => i.label === "Dashboard")).toBe(false);
+      const dashboardItem = sidebar.items.find((i) => i.label === "Dashboard");
+      expect(dashboardItem).toBeDefined();
+      expect(dashboardItem?.href).toMatch(/\/dashboard$/);
       expect(sidebar.items.filter((i) => i.href.endsWith("/orders"))).toHaveLength(1);
+      expect(sidebar.footerAction?.href).toMatch(/\/office-admin\/harbor-shop\/dockside\/overview$/);
     });
 
     it.each(HTTP_WORKSPACES)("renders no seed name, email or domain in %s", (workspace) => {
