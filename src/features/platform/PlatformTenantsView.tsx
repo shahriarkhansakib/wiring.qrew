@@ -18,11 +18,12 @@ import { StatusBadge } from "@/components/ui/Badges";
 import { QrewIcon } from "@/components/ui/Icons";
 import { Alert, Button, ConfirmDialog, Input, Select, Skeleton } from "@/components/ui";
 import { routes } from "@/lib/routes";
-import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import { useTerms, formatTermCount, getTerm } from "@/lib/terms";
 import { CreateOfficeModal, CreateTenantModal, EditTenantModal } from "./TenantFormModals";
 import { OwnerProfileModal } from "./TenantInfoAndDeleteModals";
 import { QueryErrorAlert, TenantListSkeleton } from "./PlatformTenantListStates";
+import { PlatformConfigGearButton } from "./PlatformConfigGearButton";
+import { resolveAdminOfficeConfigHref } from "./platform-config-links";
 
 /**
  * Platform → All Tenants. Reads only the API (`useTenants`, `useTenantOffices`); row actions
@@ -277,11 +278,7 @@ export function PlatformTenantsView() {
     }
 
     return filteredOffices.map((off) => {
-      const configHref = routes.officeConfig(
-        t.slug as TenantSlug,
-        off.slug as OfficeSlug,
-        isHttpMode ? "fields" : "overview"
-      );
+      const configHref = resolveAdminOfficeConfigHref();
       return (
         <div className="tree-office-item" key={off.id}>
           <div className="tree-col-identity">
@@ -328,28 +325,12 @@ export function PlatformTenantsView() {
           </div>
 
           <div className="tree-col-actions" onClick={(e) => e.stopPropagation()}>
-            {configHref ? (
-              <Link
-                href={configHref}
-                className="action-icon-btn office-config-btn"
-                title={`${uiTerms.Office} Config`}
-                aria-label={`${uiTerms.Office} Config`}
-              >
-                <QrewIcon name="settings" />
-              </Link>
-            ) : (
-              <Button
-                variant="ghost"
-                size="sm"
-                iconOnly
-                className="action-icon-btn office-config-btn"
-                title={`${uiTerms.Office} Config is unavailable for this ${uiTerms.office}`}
-                aria-label={`${uiTerms.Office} Config unavailable`}
-                disabled
-              >
-                <QrewIcon name="settings" />
-              </Button>
-            )}
+            <PlatformConfigGearButton
+              href={configHref}
+              className="office-config-btn"
+              activeLabel={`${uiTerms.Office} Config`}
+              comingSoonLabel={`Admin ${uiTerms.office} configuration is coming`}
+            />
           </div>
         </div>
       );

@@ -95,6 +95,9 @@ describe("PlatformTenantsView and PlatformArchiveView", () => {
       expect(html).toContain("Rafiqul Islam");
       expect(html).toContain("Chittagong Port Hub");
       expect(html).toContain("1 Tenant");
+      expect(html).toContain('aria-disabled="true"');
+      expect(html).toContain("Admin office configuration is coming");
+      expect(html).not.toContain("/office-config/");
     });
 
     it("renders PlatformArchiveView loading state and Active Tenants link", () => {
@@ -116,6 +119,40 @@ describe("PlatformTenantsView and PlatformArchiveView", () => {
   });
 
   describe("edge cases", () => {
+    it("renders tenants with zero offices and suspended tenants without customer-workspace links", () => {
+      const client = createQueryClient();
+      const zeroOfficeTenant: PlatformTenantListItemDto = {
+        ...SAMPLE_TENANT,
+        officeCount: 0,
+      };
+      const suspendedTenant: PlatformTenantListItemDto = {
+        ...SAMPLE_TENANT,
+        id: "01900000-0000-7000-8000-000000000999",
+        slug: "suspended-co",
+        name: "Suspended Co",
+        status: "suspended",
+        lifecycleStatus: "suspended",
+        officeCount: 0,
+      };
+      client.setQueryData(queryKeys.platform.tenants.list(), {
+        items: [zeroOfficeTenant, suspendedTenant],
+        meta: { page: 1, pageSize: 100, totalItems: 2, totalPages: 1 },
+      });
+      client.setQueryData(queryKeys.platform.tenants.offices(zeroOfficeTenant.id), {
+        items: [],
+        meta: { page: 1, pageSize: 100, totalItems: 0, totalPages: 1 },
+      });
+      client.setQueryData(queryKeys.platform.tenants.offices(suspendedTenant.id), {
+        items: [],
+        meta: { page: 1, pageSize: 100, totalItems: 0, totalPages: 1 },
+      });
+
+      const html = renderWithProviders(React.createElement(PlatformTenantsView), client);
+      expect(html).toContain("SST Logistics");
+      expect(html).not.toContain("/office-config/");
+      expect(html).not.toContain("/tenant/");
+    });
+
     it("renders archive search input with accessible label", () => {
       const html = renderWithProviders(React.createElement(PlatformArchiveView));
       expect(html).toContain('id="archive-search-input"');
@@ -176,7 +213,9 @@ describe("PlatformTenantsView and PlatformArchiveView", () => {
       expect(archiveHtml).not.toContain("Plan: enterprise");
 
       const tenantsHtml = renderFresh(React.createElement(HttpPlatformTenantsView));
-      expect(tenantsHtml).toContain("/office-config/sst/chittagong-port-hub/fields");
+      expect(tenantsHtml).toContain('aria-disabled="true"');
+      expect(tenantsHtml).toContain("Admin office configuration is coming");
+      expect(tenantsHtml).not.toContain("/office-config/sst/chittagong-port-hub/fields");
       expect(tenantsHtml).not.toContain("/office-config/sst/chittagong-port-hub/roles");
     });
   });
