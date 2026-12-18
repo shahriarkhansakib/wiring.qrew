@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/api";
-import type { AuditLogDto, TenantWithRoleDto } from "@/contracts";
+import type { AuditLogDto, OfficeWithRoleDto, TenantWithRoleDto } from "@/contracts";
+import { officeHomePath } from "@/lib/member-landing";
+import { routes } from "@/lib/routes";
 import {
-  computeAccountSummary,
+  asTenantSlug,
   extractAccountApiErrors,
-  filterAccountTenants,
   formatAuditLogDescription,
   formatIsoDateShort,
   formatIsoDateTimeShort,
+  groupOfficesByTenant,
   isUnauthorizedError,
   resolveMockLocal2FA,
 } from "../account-helpers";
@@ -33,6 +35,27 @@ const SAMPLE_TENANTS: TenantWithRoleDto[] = [
   },
 ];
 
+function makeOffice(overrides: Partial<OfficeWithRoleDto>): OfficeWithRoleDto {
+  return {
+    id: "0190a7f2-0000-7000-8000-000000000101",
+    tenantId: SAMPLE_TENANTS[0].id,
+    name: "Dhaka HQ",
+    slug: "dhaka-hq",
+    status: "active",
+    createdAt: "2026-10-05T00:00:00.000Z",
+    tenantName: "Meridian Group",
+    tenantSlug: "meridian-group",
+    effectiveRoleKey: "office_manager",
+    effectiveRoleName: "Office Manager",
+    officeRoleKey: "office_manager",
+    assignmentId: "0190a7f2-0000-7000-8000-000000000201",
+    assignmentStatus: "active",
+    customRoles: [],
+    permissions: ["office:read"],
+    ...overrides,
+  };
+}
+
 const SAMPLE_LOG: AuditLogDto = {
   id: "0190a7f2-0000-7000-8000-000000000010",
   actorUserId: null,
@@ -50,17 +73,45 @@ const SAMPLE_LOG: AuditLogDto = {
 
 describe("Account Hub helpers", () => {
   describe("happy paths", () => {
-    it("computes total and active sub-platform counts", () => {
-      expect(computeAccountSummary(SAMPLE_TENANTS)).toEqual({
-        totalCount: 2,
-        activeCount: 1,
+    it("groups offices under their owning tenant and falls back to the loaded tenants list when tenantName is blank", () => {
+      const offices = [
+        makeOffice({
+          id: "0190a7f2-0000-7000-8000-000000000101",
+          tenantId: SAMPLE_TENANTS[0].id,
+          name: "Dhaka HQ",
+          slug: "dhaka-hq",
+          tenantName: "",
+          tenantSlug: "meridian-group",
+        }),
+        makeOffice({
+          id: "0190a7f2-0000-7000-8000-000000000102",
+          tenantId: SAMPLE_TENANTS[1].id,
+          name: "Chittagong Port",
+          slug: "chittagong-port",
+          tenantName: "মেঘনা লজিস্টিক্স",
+          tenantSlug: "meghna-logistics",
+        }),
+      ];
+
+      const groups = groupOfficesByTenant(SAMPLE_TENANTS, offices);
+      expect(groups).toHaveLength(2);
+      expect(groups[0]).toMatchObject({
+        tenantId: SAMPLE_TENANTS[0].id,
+        tenantName: "Meridian Group",
+        tenantSlug: "meridian-group",
       });
+      expect(groups[0].offices.map((o) => o.name)).toEqual(["Dhaka HQ"]);
+      expect(groups[1]).toMatchObject({
+        tenantId: SAMPLE_TENANTS[1].id,
+        tenantName: "মেঘনা লজিস্টিক্স",
+      });
+      expect(groups[1].offices.map((o) => o.name)).toEqual(["Chittagong Port"]);
     });
 
-    it("filters organizations by name, slug, and status", () => {
-      expect(filterAccountTenants(SAMPLE_TENANTS, "meridian")).toHaveLength(1);
-      expect(filterAccountTenants(SAMPLE_TENANTS, "meghna-logistics")).toHaveLength(1);
-      expect(filterAccountTenants(SAMPLE_TENANTS, "suspended")).toHaveLength(1);
+    it("builds tenant portal and office home navigation paths", () => {
+      const office = makeOffice({ slug: "dhaka-hq", tenantSlug: "meridian-group" });
+      expect(routes.tenantPortal(asTenantSlug(SAMPLE_TENANTS[0].slug))).toBe("/t/meridian-group");
+      expect(officeHomePath(office.tenantSlug, office)).toBe("/t/meridian-group/workspace");
     });
 
     it("formats audit log descriptions and ISO date strings", () => {
@@ -89,11 +140,38 @@ describe("Account Hub helpers", () => {
   });
 
   describe("edge cases", () => {
-    it("returns all items on blank search, handles Bangla text, and empty list", () => {
-      expect(filterAccountTenants(SAMPLE_TENANTS, "   ")).toHaveLength(2);
-      expect(filterAccountTenants(SAMPLE_TENANTS, "মেঘনা")).toHaveLength(1);
-      expect(filterAccountTenants([], "meridian")).toEqual([]);
-      expect(computeAccountSummary([])).toEqual({ totalCount: 0, activeCount: 0 });
+    it("preserves a tenant with zero offices and handles single-tenant and long-name cases", () => {
+      const longName = "Very Long Enterprise Tenant Organization Name That Should Truncate Cleanly";
+      const singleTenant: TenantWithRoleDto[] = [
+        { ...SAMPLE_TENANTS[0], name: longName },
+        SAMPLE_TENANTS[1],
+      ];
+      const oneOffice = [
+        makeOffice({
+          tenantId: SAMPLE_TENANTS[0].id,
+          tenantSlug: "meridian-group",
+        }),
+      ];
+
+      const groups = groupOfficesByTenant(singleTenant, oneOffice);
+      expect(groups).toHaveLength(2);
+      expect(groups[0].tenantName).toBe(longName);
+      expect(groups[0].offices).toHaveLength(1);
+      expect(groups[1].tenantName).toBe("মেঘনা লজিস্টিক্স");
+      expect(groups[1].offices).toEqual([]);
+    });
+
+    it("excludes archived offices and revoked assignments while keeping implicit owner rows", () => {
+      const offices = [
+        makeOffice({ id: "0190a7f2-0000-7000-8000-000000000101", status: "archived" }),
+        makeOffice({ id: "0190a7f2-0000-7000-8000-000000000102", assignmentStatus: "revoked" }),
+        makeOffice({ id: "0190a7f2-0000-7000-8000-000000000103", assignmentStatus: null }),
+      ];
+
+      const groups = groupOfficesByTenant([SAMPLE_TENANTS[0]], offices);
+      expect(groups[0].offices.map((o) => o.id)).toEqual([
+        "0190a7f2-0000-7000-8000-000000000103",
+      ]);
     });
 
     it("falls back to action/target when audit metadata.description is missing or blank", () => {
@@ -140,6 +218,20 @@ describe("Account Hub helpers", () => {
         formError: "boom",
       });
       expect(extractAccountApiErrors(null)).toEqual({ fieldErrors: {}, formError: null });
+    });
+
+    it("keeps loaded tenant groups intact when one tenant has no loaded offices due to a partial failure", () => {
+      const partialOffices = [
+        makeOffice({
+          id: "0190a7f2-0000-7000-8000-000000000101",
+          tenantId: SAMPLE_TENANTS[0].id,
+          name: "Dhaka HQ",
+        }),
+      ];
+      const groups = groupOfficesByTenant(SAMPLE_TENANTS, partialOffices);
+      expect(groups).toHaveLength(2);
+      expect(groups[0].offices).toHaveLength(1);
+      expect(groups[1].offices).toEqual([]);
     });
   });
 });
