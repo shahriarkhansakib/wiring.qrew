@@ -31,7 +31,7 @@ export const ROUTE_VIEW_ALIASES: Readonly<Record<string, string>> = {
   "office/overview": "office/dashboard",
   "office/staff": "office/staffs",
   "office-admin/staff": "office-admin/staffs-management",
-  "office-config/roles": "office-config/roles-permissions",
+  "office-admin/roles": "office-admin/roles-permissions",
   "office-config/custom-fields": "office-config/fields",
   "office-config/qrewflow": "office-config/workflows",
 };

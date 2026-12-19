@@ -685,12 +685,6 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           dividerBefore: true,
         },
         {
-          label: "Roles and Permissions",
-          href: routes.officeConfig(tenantSlug, officeSlug, "roles-permissions"),
-          icon: "shield",
-          active: view === "roles-permissions" || view === "roles",
-        },
-        {
           label: "Fields",
           href: routes.officeConfig(tenantSlug, officeSlug, "fields"),
           icon: "list",
@@ -707,6 +701,12 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           href: routes.officeConfig(tenantSlug, officeSlug, "theme"),
           icon: "palette",
           active: view === "theme",
+        },
+        {
+          label: "Labels & Terms",
+          href: routes.officeConfig(tenantSlug, officeSlug, "labels-terms"),
+          icon: "globe",
+          active: view === "labels-terms" || view === "terms",
         },
         ...mirroredOfficeConfigItems,
       ],
@@ -887,6 +887,25 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           href: routes.officeAdmin(tenantSlug, officeSlug, "overview"),
           icon: "overview",
           active: view === "overview",
+        },
+        {
+          label: "Roles and Permissions",
+          href: routes.officeAdmin(tenantSlug, officeSlug, "roles-permissions"),
+          icon: "shield",
+          active: view === "roles-permissions" || view === "roles",
+          dividerBefore: true,
+        },
+        {
+          label: "Delivery Settings",
+          href: routes.officeAdmin(tenantSlug, officeSlug, "delivery-settings"),
+          icon: "mapPin",
+          active: view === "delivery-settings" || view === "delivery",
+        },
+        {
+          label: "Payment Settings",
+          href: routes.officeAdmin(tenantSlug, officeSlug, "payment-settings"),
+          icon: "dollar",
+          active: view === "payment-settings" || view === "payment",
         },
         {
           label: "Invoice",

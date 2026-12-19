@@ -33,6 +33,8 @@ export * from "./proposed/office-files";
 export * from "./proposed/office-financials";
 export * from "./proposed/office-records";
 export * from "./proposed/office-settings";
+export * from "./proposed/office-admin-settings";
+export * from "./proposed/office-terms";
 export * from "./proposed/office-config";
 export * from "./proposed/office-invoice-templates";
 export * from "./proposed/office-ecommerce";

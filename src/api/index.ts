@@ -82,6 +82,13 @@ export {
   useUpdateOfficeSettings,
 } from "./hooks/office-settings";
 export {
+  useOfficeDeliverySettings,
+  useOfficePaymentSettings,
+  useUpdateOfficeDeliverySettings,
+  useUpdateOfficePaymentSettings,
+} from "./hooks/office-admin-settings";
+export { useOfficeTerms, useUpdateOfficeTerms } from "./hooks/office-terms";
+export {
   useAssignOfficeMember,
   useAttachOfficeCustomRole,
   useCreateOfficeRole,

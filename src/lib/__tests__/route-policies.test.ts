@@ -225,6 +225,8 @@ describe("route-policies", () => {
         evaluateRoutePolicy(getRoutePolicy("office", view), snapshot, { tenantId, officeId, officeMode }, NOW);
       const checkConfig = (view: string) =>
         evaluateRoutePolicy(getRoutePolicy("office-config", view), snapshot, { tenantId, officeId }, NOW);
+      const checkAdmin = (view: string) =>
+        evaluateRoutePolicy(getRoutePolicy("office-admin", view), snapshot, { tenantId, officeId }, NOW);
 
       expect(checkOffice("products", "ecommerce")).toEqual({ allowed: true });
       expect(checkOffice("orders", "ecommerce")).toEqual({ allowed: false, reason: "not-entitled" });
@@ -236,7 +238,7 @@ describe("route-policies", () => {
       expect(checkOffice("dashboard", "ecommerce")).toEqual({ allowed: true });
       expect(checkConfig("overview")).toEqual({ allowed: true });
       expect(checkConfig("fields")).toEqual({ allowed: false, reason: "not-entitled" });
-      expect(checkConfig("roles")).toEqual({ allowed: false, reason: "not-entitled" });
+      expect(checkAdmin("roles")).toEqual({ allowed: false, reason: "not-entitled" });
     });
 
     it("lets office staff pass each atomic route when its own module is enabled", () => {

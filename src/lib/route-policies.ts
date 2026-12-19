@@ -232,14 +232,26 @@ export const ROUTE_POLICIES: Readonly<
       ],
       "any"
     ),
+    "roles-permissions": officePerm(
+      ["office.role.read", OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"],
+      "any",
+      mod("roles")
+    ),
+    roles: officePerm(
+      ["office.role.read", OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"],
+      "any",
+      mod("roles")
+    ),
+    "delivery-settings": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any"),
+    delivery: officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any"),
+    "payment-settings": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any"),
+    payment: officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any"),
     invoice: officePerm(["office.finance.invoice.read"]),
     "staffs-management": officePerm([OFFICE_PERMISSION_KEYS.staffsManage, "office.member.add"], "any", mod("members")),
     staff: officePerm([OFFICE_PERMISSION_KEYS.staffsManage, "office.member.add"], "any", mod("members")),
   },
   "office-config": {
     overview: officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any"),
-    "roles-permissions": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("roles")),
-    roles: officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("roles")),
     fields: officePerm(["office.custom_field.read", "platform.office.manage"], "any", mod("custom_fields")),
     "custom-fields": officePerm(["office.custom_field.read", "platform.office.manage"], "any", mod("custom_fields")),
     modules: tenantPerm(["office.module.read", "platform.office.manage"], "any"),
@@ -256,6 +268,8 @@ export const ROUTE_POLICIES: Readonly<
     workflows: officePerm(["office.automation.workflow.read", "platform.office.manage"], "any"),
     qrewflow: officePerm(["office.automation.workflow.read", "platform.office.manage"], "any"),
     "invoice-templates": officePerm([OFFICE_PERMISSION_KEYS.invoiceTemplatesRead, "platform.office.manage"], "any", mod("invoice_templates")),
+    "labels-terms": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any"),
+    terms: officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any"),
     theme: officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any"),
   },
   department: {
