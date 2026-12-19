@@ -171,6 +171,12 @@ export {
   type TenantOfficesState,
 } from "./hooks/platform-tenants";
 export {
+  usePlatformOfficeModules,
+  usePlatformTenantModules,
+  useUpdatePlatformOfficeModules,
+  useUpdatePlatformTenantModules,
+} from "./hooks/platform-modules";
+export {
   useCreatePlan,
   useDeletePlan,
   usePlanTenants,

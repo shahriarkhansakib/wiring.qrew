@@ -182,6 +182,15 @@ export const routes = {
   tenantLanding: (tenantSlug: TenantSlug = DEFAULT_CONTEXT_SLUGS.tenant) =>
     `/tenant-landing/${encodeURIComponent(tenantSlug)}`,
   platform: (view: string = "overview") => `/platform/${encodeURIComponent(view)}`,
+  platformTenantConfig: (tenantSlug: TenantSlug = DEFAULT_CONTEXT_SLUGS.tenant) =>
+    `/platform/tenants/${encodeURIComponent(tenantSlug)}/config`,
+  platformOfficeConfig: (
+    tenantSlug: TenantSlug = DEFAULT_CONTEXT_SLUGS.tenant,
+    officeSlug: OfficeSlug = DEFAULT_CONTEXT_SLUGS.office
+  ) =>
+    `/platform/tenants/${encodeURIComponent(tenantSlug)}/offices/${encodeURIComponent(
+      officeSlug
+    )}/config`,
   superAdmin: (view: string = "overview") => `/super-admin/${encodeURIComponent(view)}`,
   tenant: (tenantSlug: TenantSlug = DEFAULT_CONTEXT_SLUGS.tenant, view: string = "overview") =>
     `/tenant/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(view)}`,
@@ -327,6 +336,27 @@ export function parseRouteFromPathname(
   }
 
   if (root === "platform") {
+    if (segments[1] === "tenants" && segments[2]) {
+      if (segments[3] === "config") {
+        return {
+          workspace: "platform",
+          view: "tenant-config",
+          tenantSlug: segments[2] as TenantSlug,
+          isLanding: false,
+          isProfile: false,
+        };
+      }
+      if (segments[3] === "offices" && segments[4] && segments[5] === "config") {
+        return {
+          workspace: "platform",
+          view: "office-config",
+          tenantSlug: segments[2] as TenantSlug,
+          officeSlug: segments[4] as OfficeSlug,
+          isLanding: false,
+          isProfile: false,
+        };
+      }
+    }
     return {
       workspace: "platform",
       view: segments[1] || "overview",

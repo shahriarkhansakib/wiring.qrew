@@ -110,6 +110,8 @@ function getViewLabel(workspace: WorkspaceId, view: string): string {
     "platform/archive": "Archive",
     "platform/plans-entitlements": "Plans and Entitlements",
     "platform/coverage": "Build coverage",
+    "platform/tenant-config": `${terms.Tenant} Config`,
+    "platform/office-config": `${terms.Office} Config`,
     "super-admin/platform-access": "Platform Access",
     "super-admin/permission-catalog": "Permission Catalog",
     "super-admin/platform-settings": "Platform Settings",
@@ -142,6 +144,15 @@ function getRoutePattern(
       return { route, concreteHref: route };
     }
     case "platform": {
+      if (view === "tenant-config") {
+        return { route: "/platform/tenants/[tenantSlug]/config", concreteHref: null };
+      }
+      if (view === "office-config") {
+        return {
+          route: "/platform/tenants/[tenantSlug]/offices/[officeSlug]/config",
+          concreteHref: null,
+        };
+      }
       const route = `/platform/${view}`;
       return { route, concreteHref: route };
     }

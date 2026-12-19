@@ -127,6 +127,8 @@ export const ROUTE_POLICIES: Readonly<
     "support-access": platformPerm(["platform.support.read"]),
     "system-health": platformPerm(["platform.read"]),
     coverage: platformPerm(["platform.read"]),
+    "tenant-config": platformPerm(["platform.tenant.module.read"]),
+    "office-config": platformPerm(["platform.office.module.read"]),
   },
   "super-admin": {
     overview: platformPerm(

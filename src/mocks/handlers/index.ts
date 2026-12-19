@@ -23,6 +23,7 @@ import { officeRequisitionHandlers } from "./office-requisitions";
 import { officeRoleHandlers } from "./office-roles";
 import { officeSettingsHandlers } from "./office-settings";
 import { platformAccessHandlers } from "./platform-access";
+import { platformModuleHandlers } from "./platform-modules";
 import { permissionCatalogHandlers } from "./permission-catalog";
 import { platformSettingsHandlers } from "./platform-settings";
 import { platformTenantHandlers } from "./platform-tenants";
@@ -47,6 +48,7 @@ export const handlers = [
   ...accountHandlers,
   ...accessHandlers,
   ...platformTenantHandlers,
+  ...platformModuleHandlers,
   ...summaryHandlers,
   ...subscriptionPlanHandlers,
   ...officeFileHandlers,

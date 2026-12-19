@@ -13,6 +13,7 @@ import { officeRolesApi } from "../endpoints/office-roles";
 import { officeSettingsApi } from "../endpoints/office-settings";
 import { permissionCatalogApi } from "../endpoints/permission-catalog";
 import { platformTenantsApi } from "../endpoints/platform-tenants";
+import { platformModulesApi } from "../endpoints/platform-modules";
 import { tenantRolesApi } from "../endpoints/tenant-roles";
 import { tenantWorkspaceApi } from "../endpoints/tenant-workspace";
 
@@ -98,6 +99,10 @@ const ROUTES: readonly [api: object, fn: string, args: unknown[], route: string,
   [officeModulesApi, "listOfficeModules", ["T", "O"], `GET ${office}/modules`, { list: "OfficeModuleDtoSchema" }],
   [officeModulesApi, "enableOfficeModule", ["T", "O", "M"], `PUT ${office}/modules/M`, { one: "OfficeModuleDtoSchema" }],
   [officeModulesApi, "disableOfficeModule", ["T", "O", "M"], `DELETE ${office}/modules/M`, "no body"],
+  [platformModulesApi, "getTenantModules", ["T"], "GET /platform/tenants/T/modules", { one: "PlatformTenantModulesDtoSchema" }],
+  [platformModulesApi, "updateTenantModules", ["T", body], "PUT /platform/tenants/T/modules", { one: "PlatformTenantModulesDtoSchema" }],
+  [platformModulesApi, "getOfficeModules", ["T", "O"], "GET /platform/tenants/T/offices/O/modules", { one: "PlatformOfficeModulesDtoSchema" }],
+  [platformModulesApi, "updateOfficeModules", ["T", "O", body], "PUT /platform/tenants/T/offices/O/modules", { one: "PlatformOfficeModulesDtoSchema" }],
   [commerceProductsApi, "listFieldDefinitions", ["T", "O"], `GET ${office}/field-definitions`, { list: "FieldDefinitionDtoSchema" }],
   [commerceProductsApi, "createFieldDefinition", ["T", "O", body], `POST ${office}/field-definitions`, { one: "FieldDefinitionDtoSchema" }],
   [commerceProductsApi, "updateFieldDefinition", ["T", "O", "F", body], `PATCH ${office}/field-definitions/F`, { one: "FieldDefinitionDtoSchema" }],

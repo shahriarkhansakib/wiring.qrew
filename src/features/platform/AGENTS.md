@@ -16,7 +16,7 @@
     - **Plan assignment:** Platform Admin assigns/updates `planKey` on create/update; plan catalog comes from `GET /api/v1/platform/subscription-plans`.
     - **Archiving & read-only offices:** Archiving (`{ archived: true }`) sets `status` / `lifecycleStatus` to `suspended`. Archived tenants are read-only (`POST .../offices` rejects with `409 TENANT_ARCHIVED`). Restoring (`{ archived: false }`) returns the tenant to `active`.
     - **Permanent deletion:** Allowed only from Archive (`409 TENANT_NOT_ARCHIVED` if not suspended) and only when the tenant has 0 offices (`409 TENANT_NOT_EMPTY` otherwise).
-    - **No customer-workspace links:** Platform views never link to customer-only workspaces (`/tenant`, `/office`, `/office-config`, etc., which show `AdminCustomerAccessDenied`). In All Tenants, the office-row config gear button resolves through `resolveAdminOfficeConfigHref` (rendered with `aria-disabled="true"` and a coming-soon tooltip until the admin Office Config page exists).
+    - **Tenant & Office Config links:** Platform views never link to customer-only workspaces (`/tenant`, `/office`, `/office-config`, etc., which show `AdminCustomerAccessDenied`). In All Tenants, tenant-row and office-row config gear buttons link to `/platform/tenants/[tenantSlug]/config` and `/platform/tenants/[tenantSlug]/offices/[officeSlug]/config` via `resolveAdminTenantConfigHref` and `resolveAdminOfficeConfigHref`.
     - **Validation & permissions:** Invalid payloads/IDs return `422 VALIDATION_ERROR`; unknown IDs return `404 TENANT_NOT_FOUND`. Permissions (`platform.tenant.read`, `platform.tenant.manage`) are not enforced in the mock yet (tracked in #3).
 - **Plans & Entitlements** (`PlansEntitlementsView.tsx`, `PlanCardsGrid.tsx`, `PlanEntitlementMatrix.tsx`, `PlanTenantsPanel.tsx`, `PlanEditorModal.tsx`, `PlanEditorEntitlementsSection.tsx`, `PlanDeleteModal.tsx`, `PlanModals.tsx`, `plans-helpers.ts`):
   - Endpoints: `GET /api/v1/platform/subscription-plans`, `GET .../subscription-plans/{planId}`, `GET .../subscription-plans/{planId}/tenants`, `POST .../subscription-plans`, `PATCH .../subscription-plans/{planId}`, `DELETE .../subscription-plans/{planId}?reassignTo={planId}`, `POST .../subscription-plans/reset`.
@@ -31,8 +31,16 @@
   - Derives every canonical prototype route from `ROUTE_POLICIES` (`src/lib/route-policies.ts`) and marks each **Live** (`HTTP_ALLOWED_VIEWS` in `src/lib/http-route-availability.ts`) or **Under construction** (mock-only) via `src/lib/build-coverage.ts`.
   - No API calls; renders immediately even while the access snapshot is loading. Gated by `platform.read` on `/platform/coverage`.
 
+- **Tenant Config & Office Config** (`PlatformTenantConfigView.tsx`, `PlatformOfficeConfigView.tsx`, `platform-module-catalog.ts`, `PlatformModuleConfigView.module.css`):
+  - Routes: `/platform/tenants/[tenantSlug]/config` (`platform.tenant.module.read` / `.update`) and `/platform/tenants/[tenantSlug]/offices/[officeSlug]/config` (`platform.office.module.read` / `.update`).
+  - Endpoints: `GET/PUT /api/v1/platform/tenants/{tenantId}/modules` and `GET/PUT /api/v1/platform/tenants/{tenantId}/offices/{officeId}/modules` (`src/contracts/qrew1/modules.ts`, `src/api/hooks/platform-modules.ts`).
+  - Rules:
+    - Tenant Config lists all 15 active modules from `OFFICE_MODULE_DEPENDENCIES`, manages tenant-level `granted` modules and `allowModuleToggle`, and shows display-only summary/quota text.
+    - Office Config lists only `tenantGranted` modules; granting an office module enables it by default, and admin overrides can toggle `enabled` independently of `allowModuleToggle`.
+    - Dependency violations return `409 MODULE_DEPENDENCY_MISSING` or `409 MODULE_HAS_DEPENDENTS`; revoking a tenant module cascades to all offices in that tenant.
+
 ## What
-`/platform/overview`, `/platform/tenants`, `/platform/plans-entitlements`, `/platform/archive` and `/platform/coverage`.
+`/platform/overview`, `/platform/tenants`, `/platform/tenants/[tenantSlug]/config`, `/platform/tenants/[tenantSlug]/offices/[officeSlug]/config`, `/platform/plans-entitlements`, `/platform/archive` and `/platform/coverage`.
 
 ## How
 Plan Editor UX lives in `PlanEditorModal.tsx`, `PlanEditorEntitlementsSection.tsx`, `PlanDeleteModal.tsx` (re-exported via `PlanModals.tsx`) + `PlanModals.module.css` (single-screen Discord-style layout without inner scroll), while `PlansEntitlementsView.tsx`, `PlanCardsGrid.tsx`, `PlanEntitlementMatrix.tsx`, and `PlanTenantsPanel.tsx` use `PlansEntitlementsView.module.css` and `PlanTenantsPanel.module.css`, keyed per plan id so switching tiers always mounts fresh state. Tenant modals live in `TenantFormModals.tsx` and `TenantInfoAndDeleteModals.tsx` with `PlatformModals.module.css`. `PlatformArchiveView.tsx` uses `PlatformArchiveView.module.css`.

@@ -23,7 +23,10 @@ import { CreateOfficeModal, CreateTenantModal, EditTenantModal } from "./TenantF
 import { OwnerProfileModal } from "./TenantInfoAndDeleteModals";
 import { QueryErrorAlert, TenantListSkeleton } from "./PlatformTenantListStates";
 import { PlatformConfigGearButton } from "./PlatformConfigGearButton";
-import { resolveAdminOfficeConfigHref } from "./platform-config-links";
+import {
+  resolveAdminOfficeConfigHref,
+  resolveAdminTenantConfigHref,
+} from "./platform-config-links";
 
 /**
  * Platform → All Tenants. Reads only the API (`useTenants`, `useTenantOffices`); row actions
@@ -278,7 +281,7 @@ export function PlatformTenantsView() {
     }
 
     return filteredOffices.map((off) => {
-      const configHref = resolveAdminOfficeConfigHref();
+      const configHref = resolveAdminOfficeConfigHref(t.slug, off.slug);
       return (
         <div className="tree-office-item" key={off.id}>
           <div className="tree-col-identity">
@@ -433,6 +436,12 @@ export function PlatformTenantsView() {
           </div>
 
           <div className="tree-col-actions" onClick={(e) => e.stopPropagation()}>
+            <PlatformConfigGearButton
+              href={resolveAdminTenantConfigHref(t.slug)}
+              className="office-config-btn"
+              activeLabel={`${uiTerms.Tenant} Config`}
+              comingSoonLabel={`Admin ${uiTerms.tenant} configuration is coming`}
+            />
             {!isHttpMode && canManageTenants ? (
               <Button
                 variant="ghost"
