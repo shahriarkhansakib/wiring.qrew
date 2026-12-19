@@ -10,6 +10,7 @@ import {
 import { useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
+  AccessDenied,
   Alert,
   Badge,
   Button,
@@ -167,7 +168,11 @@ export function OfficeModulesView({ tenantId, officeId }: OfficeModulesViewProps
   );
 
   if (!canRead) {
-    return (
+    if (modulesQuery.data && !modulesQuery.data.allowModuleToggle) {
+    return <AccessDenied reason="not-entitled" />;
+  }
+
+  return (
       <Stack direction="vertical" gap="5">
         {header}
         <Alert
@@ -177,6 +182,10 @@ export function OfficeModulesView({ tenantId, officeId }: OfficeModulesViewProps
         />
       </Stack>
     );
+  }
+
+  if (modulesQuery.data && !modulesQuery.data.allowModuleToggle) {
+    return <AccessDenied reason="not-entitled" />;
   }
 
   return (

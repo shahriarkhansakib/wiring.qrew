@@ -27,8 +27,8 @@ export type RouteAccessPolicy =
       permissions: readonly PermissionKey[];
       match?: "all" | "any";
       scope: (params: RoutePolicyScopeParams) => AccessScope | null;
-      /** Office module the whole route needs, on top of what `can()` derives from each key. */
-      requiredModule?: (params: RoutePolicyScopeParams) => string | null;
+      /** Office module(s) the whole route needs, on top of what `can()` derives from each key. */
+      requiredModule?: (params: RoutePolicyScopeParams) => string | readonly string[] | null;
     };
 
 const platformScope = (): AccessScope => ({ type: "platform" });
@@ -80,12 +80,15 @@ function tenantPerm(
 function officePerm(
   permissions: readonly PermissionKey[],
   match: "all" | "any" = "all",
-  requiredModule?: (params: RoutePolicyScopeParams) => string | null
+  requiredModule?: (params: RoutePolicyScopeParams) => string | readonly string[] | null
 ): RouteAccessPolicy {
   return { kind: "permission", permissions, match, scope: officeScope, requiredModule };
 }
 
-const mod = (key: OfficeModuleKey) => () => key;
+const mod =
+  (...keys: [OfficeModuleKey, ...OfficeModuleKey[]]) =>
+  (): string | readonly string[] =>
+    keys.length === 1 ? keys[0] : keys;
 
 export const ROUTE_POLICIES: Readonly<
   Partial<Record<WorkspaceId, Readonly<Record<string, RouteAccessPolicy>>>>
@@ -237,26 +240,26 @@ export const ROUTE_POLICIES: Readonly<
     staff: officePerm([OFFICE_PERMISSION_KEYS.staffsManage, "office.member.add"], "any", mod("members")),
   },
   "office-config": {
-    overview: officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any"),
-    "roles-permissions": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("roles")),
-    roles: officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("roles")),
-    fields: officePerm(["office.custom_field.read", "platform.office.manage"], "any", mod("custom_fields")),
-    "custom-fields": officePerm(["office.custom_field.read", "platform.office.manage"], "any", mod("custom_fields")),
-    modules: tenantPerm(["office.module.read", "platform.office.manage"], "any"),
-    "dashboard-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("dashboard_config")),
-    "customers-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("customers")),
-    "clients-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any"),
-    "products-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("products")),
-    "inventory-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("inventory")),
-    "suppliers-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("suppliers")),
-    "orders-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("orders")),
-    "files-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("ops_files")),
-    "financials-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any"),
-    "staffs-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any"),
-    workflows: officePerm(["office.automation.workflow.read", "platform.office.manage"], "any"),
-    qrewflow: officePerm(["office.automation.workflow.read", "platform.office.manage"], "any"),
-    "invoice-templates": officePerm([OFFICE_PERMISSION_KEYS.invoiceTemplatesRead, "platform.office.manage"], "any", mod("invoice_templates")),
-    theme: officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any"),
+    overview: officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config")),
+    "roles-permissions": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "roles")),
+    roles: officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "roles")),
+    fields: officePerm(["office.custom_field.read", "platform.office.manage"], "any", mod("office_config", "custom_fields")),
+    "custom-fields": officePerm(["office.custom_field.read", "platform.office.manage"], "any", mod("office_config", "custom_fields")),
+    modules: officePerm(["office.module.read", "platform.office.manage"], "any", mod("office_config")),
+    "dashboard-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "dashboard_config")),
+    "customers-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "customers")),
+    "clients-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config")),
+    "products-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "products")),
+    "inventory-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "inventory")),
+    "suppliers-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "suppliers")),
+    "orders-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "orders")),
+    "files-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "ops_files")),
+    "financials-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config")),
+    "staffs-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config")),
+    workflows: officePerm(["office.automation.workflow.read", "platform.office.manage"], "any", mod("office_config")),
+    qrewflow: officePerm(["office.automation.workflow.read", "platform.office.manage"], "any", mod("office_config")),
+    "invoice-templates": officePerm([OFFICE_PERMISSION_KEYS.invoiceTemplatesRead, "platform.office.manage"], "any", mod("office_config", "invoice_templates")),
+    theme: officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "theme")),
   },
   department: {
     overview: { kind: "permission", permissions: ["office.workspace.read"], scope: departmentScope },

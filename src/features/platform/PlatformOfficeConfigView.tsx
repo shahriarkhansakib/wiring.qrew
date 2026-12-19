@@ -29,6 +29,7 @@ import { useTerms } from "@/lib/terms";
 import {
   collectTransitiveDependents,
   collectTransitiveMissingDependencies,
+  formatModuleRelationText,
   formatPlatformModuleApiError,
   getPlatformModuleCatalog,
   type PlatformModuleCatalogItem,
@@ -339,7 +340,8 @@ export function PlatformOfficeConfigView({
             {tenantGrantedItems.map((item) => {
               const isGranted = grantedSet.has(item.moduleKey);
               const isEnabled = enabledSet.has(item.moduleKey);
-              const depNames = item.dependsOn.map((d) => nameByKey.get(d) ?? d);
+              const requiresText = formatModuleRelationText("Requires", item.dependsOn, nameByKey);
+              const requiredByText = formatModuleRelationText("Required by", item.dependents, nameByKey);
               return (
                 <div
                   key={item.moduleKey}
@@ -352,6 +354,9 @@ export function PlatformOfficeConfigView({
                       <Badge variant={isGranted ? "success" : "neutral"}>
                         {isGranted ? "Granted" : "Not granted"}
                       </Badge>
+                      <Badge variant="neutral">
+                        {item.category === "admin" ? "Admin page" : "Feature"}
+                      </Badge>
                       {isGranted ? (
                         <Badge variant={isEnabled ? "success" : "neutral"}>
                           {isEnabled ? "Enabled" : "Disabled"}
@@ -359,9 +364,8 @@ export function PlatformOfficeConfigView({
                       ) : null}
                     </div>
                     <p className={styles.moduleDescription}>{item.description}</p>
-                    {depNames.length > 0 ? (
-                      <p className={styles.moduleMeta}>{`Requires: ${depNames.join(", ")}`}</p>
-                    ) : null}
+                    {requiresText ? <p className={styles.moduleMeta}>{requiresText}</p> : null}
+                    {requiredByText ? <p className={styles.moduleMeta}>{requiredByText}</p> : null}
                   </div>
                   <div className={styles.moduleControls}>
                     <div className={styles.controlGroup}>

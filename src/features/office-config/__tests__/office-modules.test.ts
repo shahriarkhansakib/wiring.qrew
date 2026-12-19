@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiError, officeKeys } from "@/api";
 import { AccessProvider } from "@/components/providers/AccessProvider";
 import { UiFeedbackProvider } from "@/components/providers/UiFeedbackProvider";
-import { checkRouteGuardAccess } from "@/components/shell/RouteGuard";
+import { checkRouteGuardAccess, RouteGuard } from "@/components/shell/RouteGuard";
+import { WorkspaceSwitcherPills } from "@/components/shell/WorkspaceSwitcherPills";
 import { filterSidebarItems } from "@/components/shell/sidebar-authz";
 import { AccessDenied } from "@/components/ui";
 import {
@@ -18,6 +19,7 @@ import {
 } from "@/contracts";
 import { can as evaluateCan, type CanOptions } from "@/lib/access";
 import { getRoutePolicy } from "@/lib/route-policies";
+import { SEED_IDS } from "@/lib/seed-ids";
 import { buildTerms } from "@/lib/terms";
 import { OfficeModulesView } from "../OfficeModulesView";
 import {
@@ -34,8 +36,24 @@ const OFFICE_ID = "019a0000-0000-7000-8000-000000000002";
 
 let activeSnapshot: AccessSnapshotDto | null = null;
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  usePathname: () => "/office-config/sst/chittagong-port-hub/modules",
+}));
+
 vi.mock("@/components/providers/AccessProvider", () => ({
   AccessProvider: ({ children }: { children: React.ReactNode }) => children,
+  useAccess: () => ({
+    snapshot: activeSnapshot,
+    isLoading: false,
+    isError: false,
+    error: null,
+    can: (permission: PermissionKey, scope: AccessScope, options?: CanOptions) =>
+      evaluateCan(activeSnapshot, permission, scope, undefined, options),
+    canAny: () => false,
+    refetch: vi.fn(),
+    signInTenantSlug: undefined,
+  }),
   useCan: (permission: PermissionKey, scope: AccessScope, options?: CanOptions) =>
     evaluateCan(activeSnapshot, permission, scope, undefined, options),
   Can: ({
@@ -146,7 +164,7 @@ async function renderModulesView(
 
 describe("OfficeModulesView & atomic module route gating", () => {
   describe("happy paths", () => {
-    it("renders all 15 atomic modules with dependency hints and audit metadata", async () => {
+    it("renders all 16 atomic modules with dependency hints and audit metadata", async () => {
       const seeded = makeModulesDto({ enabled: ["products", "orders"] });
       const products = seeded.modules.find((m) => m.moduleKey === "products")!;
       products.enabledBy = "019a0000-0000-7000-8000-000000000010";
@@ -268,7 +286,7 @@ describe("OfficeModulesView & atomic module route gating", () => {
       expect(html).toContain("disabled");
     });
 
-    it("computes missing dependencies and active dependents for the 15-module catalog", async () => {
+    it("computes missing dependencies and active dependents for the 16-module catalog", async () => {
       const catalog = getOfficeModuleCatalog(buildTerms());
       expect(catalog).toHaveLength(ACTIVE_OFFICE_MODULE_KEYS.length);
 
@@ -280,6 +298,12 @@ describe("OfficeModulesView & atomic module route gating", () => {
         "inventory",
         "suppliers",
       ]);
+      expect(
+        getEnabledDependents(
+          "office_config",
+          new Set(["office_config", "roles", "custom_fields", "theme", "invoice_templates", "dashboard_config"])
+        )
+      ).toEqual(["roles", "custom_fields", "theme", "invoice_templates", "dashboard_config"]);
 
       const html = await renderModulesView(
         ["office.module.read", "office.module.enable", "office.module.disable"],
@@ -289,20 +313,49 @@ describe("OfficeModulesView & atomic module route gating", () => {
       expect(html).toContain('aria-checked="false"');
     });
 
-    it("shows the plan message and read-only switches when the tenant may not toggle", async () => {
+    it("refuses the Modules page with AccessDenied when allowModuleToggle is false", async () => {
       const html = await renderModulesView(
         ["office.module.read", "office.module.enable", "office.module.disable"],
-        makeModulesDto({ enabled: ["products"], allowModuleToggle: false })
+        makeModulesDto({ enabled: ["office_config", "products"], allowModuleToggle: false })
       );
 
-      expect(html).toContain("Your Qrew plan manages these modules");
-      expect(html).not.toContain("Turn subscribed modules on or off");
-      expect(html).not.toContain("Read-only access");
-      // Every switch is rendered, shows its state, and cannot be used.
-      const switches = html.match(/<button[^>]*role="switch"[^>]*>/g) ?? [];
-      expect(switches).toHaveLength(ACTIVE_OFFICE_MODULE_KEYS.length);
-      expect(switches.every((tag) => tag.includes("disabled"))).toBe(true);
-      expect(html).toContain('aria-checked="true"');
+      expect(html).toContain('data-testid="access-denied"');
+      expect(html).toContain('data-reason="not-entitled"');
+      expect(html).not.toContain('role="switch"');
+    });
+
+    it("hides Office Config in WorkspaceSwitcherPills without office_config", () => {
+      activeSnapshot = {
+        ...makeSnapshot(["office.settings.update"], ["office_config"]),
+        entitlements: [
+          {
+            tenantId: SEED_IDS.tenant.sst,
+            officeId: SEED_IDS.office.chittagong,
+            modules: ["office_config"],
+          },
+        ],
+        grants: [
+          {
+            scope: { type: "tenant", tenantId: SEED_IDS.tenant.sst },
+            permissions: ["office.settings.update"],
+          },
+        ],
+      };
+      const switcherWithConfig = renderToStaticMarkup(React.createElement(WorkspaceSwitcherPills));
+      expect(switcherWithConfig).toContain("/office-config/");
+
+      activeSnapshot = {
+        ...activeSnapshot,
+        entitlements: [
+          {
+            tenantId: SEED_IDS.tenant.sst,
+            officeId: SEED_IDS.office.chittagong,
+            modules: ["products"],
+          },
+        ],
+      };
+      const switcherWithoutConfig = renderToStaticMarkup(React.createElement(WorkspaceSwitcherPills));
+      expect(switcherWithoutConfig).not.toContain("/office-config/");
     });
 
     it("shows an empty plan state when no module is granted", async () => {
@@ -364,6 +417,84 @@ describe("OfficeModulesView & atomic module route gating", () => {
       expect(getModulesPageDescription(buildTerms(), true)).toContain(
         "Turn subscribed modules on or off"
       );
+    });
+
+    it("refuses direct office-config URLs in RouteGuard without office_config or when allowModuleToggle is false", () => {
+      const qc = new QueryClient({
+        defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+      });
+
+      const RouteGuardEl = RouteGuard as React.ComponentType<
+        Omit<React.ComponentProps<typeof RouteGuard>, "children">
+      >;
+
+      activeSnapshot = makeSnapshot(["office.settings.update", "office.module.read"], []);
+      const overviewDeniedHtml = renderToStaticMarkup(
+        React.createElement(
+          QueryClientProvider,
+          { client: qc },
+          React.createElement(
+            RouteGuardEl,
+            {
+              workspace: "office-config",
+              view: "overview",
+              tenantId: TENANT_ID,
+              officeId: OFFICE_ID,
+            },
+            React.createElement("div", null, "Overview content")
+          )
+        )
+      );
+      expect(overviewDeniedHtml).toContain('data-testid="access-denied"');
+      expect(overviewDeniedHtml).toContain('data-reason="not-entitled"');
+      expect(overviewDeniedHtml).not.toContain("Overview content");
+
+      activeSnapshot = makeSnapshot(["office.module.read"], ["office_config"]);
+      qc.setQueryData(
+        officeKeys.modules.all(TENANT_ID, OFFICE_ID),
+        makeModulesDto({ enabled: ["office_config"], allowModuleToggle: false })
+      );
+      const modulesDeniedHtml = renderToStaticMarkup(
+        React.createElement(
+          QueryClientProvider,
+          { client: qc },
+          React.createElement(
+            RouteGuardEl,
+            {
+              workspace: "office-config",
+              view: "modules",
+              tenantId: TENANT_ID,
+              officeId: OFFICE_ID,
+            },
+            React.createElement("div", null, "Modules content")
+          )
+        )
+      );
+      expect(modulesDeniedHtml).toContain('data-testid="access-denied"');
+      expect(modulesDeniedHtml).toContain('data-reason="not-entitled"');
+      expect(modulesDeniedHtml).not.toContain("Modules content");
+
+      qc.setQueryData(
+        officeKeys.modules.all(TENANT_ID, OFFICE_ID),
+        makeModulesDto({ enabled: ["office_config"], allowModuleToggle: true })
+      );
+      const modulesAllowedHtml = renderToStaticMarkup(
+        React.createElement(
+          QueryClientProvider,
+          { client: qc },
+          React.createElement(
+            RouteGuardEl,
+            {
+              workspace: "office-config",
+              view: "modules",
+              tenantId: TENANT_ID,
+              officeId: OFFICE_ID,
+            },
+            React.createElement("div", null, "Modules content")
+          )
+        )
+      );
+      expect(modulesAllowedHtml).toContain("Modules content");
     });
   });
 });

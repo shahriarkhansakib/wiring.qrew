@@ -25,6 +25,7 @@ import {
   Skeleton,
   Stack,
 } from "@/components/ui";
+import { evaluateRoutePolicy, getRoutePolicy } from "@/lib/route-policies";
 import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import { useTerms } from "@/lib/terms";
@@ -52,7 +53,7 @@ export function OfficeConfigDashboardView({
 }) {
   const t = useTerms();
   const isMock = API_MODE !== "http";
-  const { can } = useAccess();
+  const { can, snapshot } = useAccess();
   const scope = { type: "office" as const, tenantId, officeId };
 
   const canReadSettings =
@@ -169,21 +170,36 @@ export function OfficeConfigDashboardView({
   const tiles: ConfigStatusTile[] = [];
 
   if (canReadSettings && modulesQuery.data) {
-    const enabledCount = modulesQuery.data.modules.filter((m) => m.enabled).length;
-    tiles.push({
-      id: "modules",
-      title: "Modules",
-      done: enabledCount > 0,
-      detail:
-        enabledCount > 0
-          ? `${enabledCount} module${enabledCount === 1 ? "" : "s"} enabled.`
-          : "No optional modules enabled yet.",
-      href: routes.officeConfig(bTenant, bOffice, "modules"),
-      actionLabel: "Configure modules",
-    });
+    const canOpenModules =
+      modulesQuery.data.allowModuleToggle &&
+      evaluateRoutePolicy(getRoutePolicy("office-config", "modules"), snapshot, {
+        tenantId,
+        officeId,
+      }).allowed;
+    if (canOpenModules) {
+      const enabledCount = modulesQuery.data.modules.filter((m) => m.enabled).length;
+      tiles.push({
+        id: "modules",
+        title: "Modules",
+        done: enabledCount > 0,
+        detail:
+          enabledCount > 0
+            ? `${enabledCount} module${enabledCount === 1 ? "" : "s"} enabled.`
+            : "No optional modules enabled yet.",
+        href: routes.officeConfig(bTenant, bOffice, "modules"),
+        actionLabel: "Configure modules",
+      });
+    }
   }
 
-  if (canReadFields && fieldsQuery.data) {
+  if (
+    canReadFields &&
+    fieldsQuery.data &&
+    evaluateRoutePolicy(getRoutePolicy("office-config", "fields"), snapshot, {
+      tenantId,
+      officeId,
+    }).allowed
+  ) {
     const activeFields = fieldsQuery.data.filter((f) => !f.retiredAt).length;
     tiles.push({
       id: "fields",
@@ -198,7 +214,14 @@ export function OfficeConfigDashboardView({
     });
   }
 
-  if (canReadSettings && rolesQuery.data) {
+  if (
+    canReadSettings &&
+    rolesQuery.data &&
+    evaluateRoutePolicy(getRoutePolicy("office-config", "roles"), snapshot, {
+      tenantId,
+      officeId,
+    }).allowed
+  ) {
     const roleCount = rolesQuery.data.length;
     tiles.push({
       id: "roles",
@@ -213,7 +236,15 @@ export function OfficeConfigDashboardView({
     });
   }
 
-  if (isMock && canReadTemplates && templatesQuery.data) {
+  if (
+    isMock &&
+    canReadTemplates &&
+    templatesQuery.data &&
+    evaluateRoutePolicy(getRoutePolicy("office-config", "invoice-templates"), snapshot, {
+      tenantId,
+      officeId,
+    }).allowed
+  ) {
     const templateCount = templatesQuery.data.filter((tpl) => tpl.status === "Active").length;
     tiles.push({
       id: "invoice-templates",
@@ -228,7 +259,15 @@ export function OfficeConfigDashboardView({
     });
   }
 
-  if (isMock && canReadSettings && workspaceQuery.data) {
+  if (
+    isMock &&
+    canReadSettings &&
+    workspaceQuery.data &&
+    evaluateRoutePolicy(getRoutePolicy("office-config", "dashboard-config"), snapshot, {
+      tenantId,
+      officeId,
+    }).allowed
+  ) {
     const hasDraft = Boolean(workspaceQuery.data.draft);
     tiles.push({
       id: "workspace-labels",

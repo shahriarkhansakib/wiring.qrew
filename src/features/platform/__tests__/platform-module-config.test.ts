@@ -135,7 +135,12 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
 
       expect(html).toContain("SST Logistics");
       expect(html).toContain("Allow tenant to toggle modules");
-      expect(html).toContain("3 of 15 modules granted");
+      expect(html).toContain("3 of 16 modules granted");
+      expect(html).toContain('data-testid="platform-tenant-module-office_config"');
+      expect(html).toContain("Admin page");
+      expect(html).toContain(
+        "Required by: Roles &amp; Permissions, Custom Fields, Theme, Invoice Templates, Dashboard Config"
+      );
       expect(html).toContain("Requires: Products, Inventory, Customers");
       expect(html).toContain('href="/platform/tenants"');
     });
@@ -144,9 +149,9 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
       const officeModules: PlatformOfficeModulesDto = {
         tenantId: TENANT_ID,
         officeId: OFFICE_ID,
-        tenantGranted: ["products", "inventory", "customers"],
-        granted: ["products", "inventory"],
-        enabled: ["products", "inventory"],
+        tenantGranted: ["products", "inventory", "customers", "office_config"],
+        granted: ["products", "inventory", "office_config"],
+        enabled: ["products", "inventory", "office_config"],
       };
 
       const html = renderView(
@@ -163,11 +168,16 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
       );
 
       expect(html).toContain("Chittagong Port Hub");
-      expect(html).toContain("2 of 3 tenant-granted modules assigned");
+      expect(html).toContain("3 of 4 tenant-granted modules assigned");
       expect(html).toContain("Products");
       expect(html).toContain("Inventory");
       expect(html).toContain("Customers");
-      expect(html).not.toContain("Channels");
+      expect(html).toContain('data-testid="platform-office-module-office_config"');
+      expect(html).toContain("Admin page");
+      expect(html).toContain(
+        "Required by: Roles &amp; Permissions, Custom Fields, Theme, Invoice Templates, Dashboard Config"
+      );
+      expect(html).not.toContain('data-testid="platform-office-module-channels"');
       expect(html).toContain('href="/platform/tenants/sst/config"');
     });
 
@@ -198,7 +208,7 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
 
       expect(html).toContain("No modules granted yet");
       expect(html).toContain("Read-only access");
-      expect(html).toContain("0 of 15 modules granted");
+      expect(html).toContain("0 of 16 modules granted");
     });
 
     it("shows Tenant Config link on Office Config when the tenant has zero granted modules", () => {
@@ -264,10 +274,23 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
         status: 409,
         code: "MODULE_HAS_DEPENDENTS",
         message: "Has dependents",
-        details: [{ field: "dependents", message: "orders" }],
+        details: [
+          { field: "dependents", message: "roles" },
+          { field: "dependents", message: "custom_fields" },
+        ],
       });
       expect(formatPlatformModuleApiError(dependentsErr, nameByKey, "Fallback")).toBe(
-        "Still required by enabled modules: Orders."
+        "Still required by enabled modules: Roles & Permissions, Custom Fields."
+      );
+
+      const officeConfigMissingErr = new ApiError({
+        status: 409,
+        code: "MODULE_DEPENDENCY_MISSING",
+        message: "Missing dependencies",
+        details: [{ field: "missingDependencies", message: "office_config" }],
+      });
+      expect(formatPlatformModuleApiError(officeConfigMissingErr, nameByKey, "Fallback")).toBe(
+        "Missing required dependencies: Office Config."
       );
     });
   });
