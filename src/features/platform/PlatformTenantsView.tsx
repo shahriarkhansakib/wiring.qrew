@@ -23,6 +23,7 @@ import { CreateOfficeModal, CreateTenantModal, EditTenantModal } from "./TenantF
 import { OwnerProfileModal } from "./TenantInfoAndDeleteModals";
 import { QueryErrorAlert, TenantListSkeleton } from "./PlatformTenantListStates";
 import { PlatformConfigGearButton } from "./PlatformConfigGearButton";
+import configStyles from "./PlatformConfigGearButton.module.css";
 import {
   resolveAdminOfficeConfigHref,
   resolveAdminTenantConfigHref,
@@ -327,12 +328,11 @@ export function PlatformTenantsView() {
             <span>Est. {datePart(off.createdAt)}</span>
           </div>
 
-          <div className="tree-col-actions" onClick={(e) => e.stopPropagation()}>
+          <div className={`tree-col-actions ${configStyles.actions}`} onClick={(e) => e.stopPropagation()}>
             <PlatformConfigGearButton
               href={configHref}
-              className="office-config-btn"
-              activeLabel={`${uiTerms.Office} Config`}
-              comingSoonLabel={`Admin ${uiTerms.office} configuration is coming`}
+              label={`${uiTerms.Office} config`}
+              description={`Open ${uiTerms.office} config for ${off.name}`}
             />
           </div>
         </div>
@@ -435,12 +435,11 @@ export function PlatformTenantsView() {
             <span>Est. {datePart(t.createdAt)}</span>
           </div>
 
-          <div className="tree-col-actions" onClick={(e) => e.stopPropagation()}>
+          <div className={`tree-col-actions ${configStyles.actions}`} onClick={(e) => e.stopPropagation()}>
             <PlatformConfigGearButton
               href={resolveAdminTenantConfigHref(t.slug)}
-              className="office-config-btn"
-              activeLabel={`${uiTerms.Tenant} Config`}
-              comingSoonLabel={`Admin ${uiTerms.tenant} configuration is coming`}
+              label={`${uiTerms.Tenant} config`}
+              description={`Open ${uiTerms.tenant} config for ${t.name}`}
             />
             {!isHttpMode && canManageTenants ? (
               <Button

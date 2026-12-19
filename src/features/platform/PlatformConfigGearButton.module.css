@@ -1,0 +1,16 @@
+.link {
+  flex-shrink: 0;
+  gap: var(--space-1);
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.link:hover {
+  color: var(--text-link);
+}
+
+/* The row's actions column is a fixed 64px icon column; a labelled link needs its own width. */
+div.actions {
+  width: auto;
+  min-width: 64px;
+}
