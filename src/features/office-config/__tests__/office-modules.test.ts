@@ -12,7 +12,8 @@ import {
   ACTIVE_OFFICE_MODULE_KEYS,
   type AccessScope,
   type AccessSnapshotDto,
-  type OfficeModuleDto,
+  type OfficeModuleKey,
+  type OfficeModulesDto,
   type PermissionKey,
 } from "@/contracts";
 import { can as evaluateCan, type CanOptions } from "@/lib/access";
@@ -23,7 +24,9 @@ import {
   formatModuleEnabledMeta,
   getEnabledDependents,
   getMissingDependencies,
+  getModulesPageDescription,
   getOfficeModuleCatalog,
+  groupModulesByGrant,
 } from "../office-modules-helpers";
 
 const TENANT_ID = "019a0000-0000-7000-8000-000000000001";
@@ -79,9 +82,33 @@ function makeSnapshot(
   };
 }
 
+const ENABLED_AT = "2026-03-01T10:00:00.000Z";
+
+/** The tenant-side response: every active key, with plan grant and enabled state. */
+function makeModulesDto(
+  options: {
+    granted?: readonly OfficeModuleKey[];
+    enabled?: readonly OfficeModuleKey[];
+    allowModuleToggle?: boolean;
+  } = {}
+): OfficeModulesDto {
+  const granted = new Set(options.granted ?? ACTIVE_OFFICE_MODULE_KEYS);
+  const enabled = new Set(options.enabled ?? []);
+  return {
+    allowModuleToggle: options.allowModuleToggle ?? true,
+    modules: ACTIVE_OFFICE_MODULE_KEYS.map((moduleKey) => ({
+      moduleKey,
+      granted: granted.has(moduleKey),
+      enabled: enabled.has(moduleKey),
+      enabledAt: enabled.has(moduleKey) ? ENABLED_AT : null,
+      enabledBy: null,
+    })),
+  };
+}
+
 async function renderModulesView(
   permissions: readonly PermissionKey[],
-  seedModules?: readonly OfficeModuleDto[],
+  seedModules?: OfficeModulesDto,
   queryError?: ApiError
 ): Promise<string> {
   activeSnapshot = makeSnapshot(permissions);
@@ -120,18 +147,9 @@ async function renderModulesView(
 describe("OfficeModulesView & atomic module route gating", () => {
   describe("happy paths", () => {
     it("renders all 15 atomic modules with dependency hints and audit metadata", async () => {
-      const seeded: OfficeModuleDto[] = [
-        {
-          moduleKey: "products",
-          enabledAt: "2026-03-01T10:00:00.000Z",
-          enabledBy: "019a0000-0000-7000-8000-000000000010",
-        },
-        {
-          moduleKey: "orders",
-          enabledAt: "2026-03-01T10:00:00.000Z",
-          enabledBy: null,
-        },
-      ];
+      const seeded = makeModulesDto({ enabled: ["products", "orders"] });
+      const products = seeded.modules.find((m) => m.moduleKey === "products")!;
+      products.enabledBy = "019a0000-0000-7000-8000-000000000010";
 
       const html = await renderModulesView(
         ["office.module.read", "office.module.enable", "office.module.disable"],
@@ -143,13 +161,44 @@ describe("OfficeModulesView & atomic module route gating", () => {
       expect(html).toContain("Orders");
       expect(html).toContain("Requires Products, Inventory, Customers.");
       expect(html).toContain("Enabled");
-      expect(html).toContain(formatModuleEnabledMeta(seeded[0]!));
+      expect(html).toContain(formatModuleEnabledMeta(products));
       expect(html).not.toContain("019a0000-0000-7000-8000-000000000010");
-      expect(formatModuleEnabledMeta({ ...seeded[0]!, enabledAt: "", enabledBy: null })).toBe(
-        "Enabled"
-      );
+      expect(formatModuleEnabledMeta({ enabledAt: "" })).toBe("Enabled");
+      expect(formatModuleEnabledMeta({ enabledAt: null })).toBe("Enabled");
       expect(html).toContain('aria-checked="true"');
       expect(html).not.toContain("Read-only access");
+      expect(html).not.toContain("Not in your plan");
+      expect(html).not.toContain("Your Qrew plan manages these modules");
+      expect(html).toContain("Turn subscribed modules on or off");
+    });
+
+    it("lists granted modules first and groups the rest as Not in your plan without a switch", async () => {
+      const html = await renderModulesView(
+        ["office.module.read", "office.module.enable", "office.module.disable"],
+        makeModulesDto({ granted: ["products", "customers"], enabled: ["products"] })
+      );
+
+      const plan = html.indexOf("Not in your plan");
+      expect(plan).toBeGreaterThan(html.indexOf('data-testid="office-module-row-products"'));
+      expect(plan).toBeGreaterThan(html.indexOf('data-testid="office-module-row-customers"'));
+      // Two granted rows have a switch; the thirteen others do not.
+      expect(html.match(/role="switch"/g)).toHaveLength(2);
+      const notGrantedRow = html.slice(html.indexOf('data-testid="office-module-row-orders"'));
+      expect(notGrantedRow).toContain("Not in your plan");
+      expect(html).not.toContain("Disabled — Orders");
+    });
+
+    it("keeps the switch working for a granted module when the tenant may toggle", async () => {
+      const html = await renderModulesView(
+        ["office.module.read", "office.module.enable", "office.module.disable"],
+        makeModulesDto({ granted: ["products"], enabled: [] })
+      );
+      const row = html.slice(
+        html.indexOf('data-testid="office-module-row-products"'),
+        html.indexOf("Not in your plan")
+      );
+      expect(row).toContain('role="switch"');
+      expect(row).not.toContain("disabled=");
     });
 
     it("gates each sidebar item and route on its own atomic module key", () => {
@@ -209,13 +258,10 @@ describe("OfficeModulesView & atomic module route gating", () => {
 
   describe("edge cases", () => {
     it("renders read-only mode when user has office.module.read without enable/disable", async () => {
-      const html = await renderModulesView(["office.module.read"], [
-        {
-          moduleKey: "products",
-          enabledAt: "2026-03-01T10:00:00.000Z",
-          enabledBy: null,
-        },
-      ]);
+      const html = await renderModulesView(
+        ["office.module.read"],
+        makeModulesDto({ enabled: ["products"] })
+      );
 
       expect(html).toContain("Read-only access");
       expect(html).toContain("Products");
@@ -237,10 +283,50 @@ describe("OfficeModulesView & atomic module route gating", () => {
 
       const html = await renderModulesView(
         ["office.module.read", "office.module.enable", "office.module.disable"],
-        []
+        makeModulesDto()
       );
       expect(html).toContain("Disabled");
       expect(html).toContain('aria-checked="false"');
+    });
+
+    it("shows the plan message and read-only switches when the tenant may not toggle", async () => {
+      const html = await renderModulesView(
+        ["office.module.read", "office.module.enable", "office.module.disable"],
+        makeModulesDto({ enabled: ["products"], allowModuleToggle: false })
+      );
+
+      expect(html).toContain("Your Qrew plan manages these modules");
+      expect(html).not.toContain("Turn subscribed modules on or off");
+      expect(html).not.toContain("Read-only access");
+      // Every switch is rendered, shows its state, and cannot be used.
+      const switches = html.match(/<button[^>]*role="switch"[^>]*>/g) ?? [];
+      expect(switches).toHaveLength(ACTIVE_OFFICE_MODULE_KEYS.length);
+      expect(switches.every((tag) => tag.includes("disabled"))).toBe(true);
+      expect(html).toContain('aria-checked="true"');
+    });
+
+    it("shows an empty plan state when no module is granted", async () => {
+      const html = await renderModulesView(
+        ["office.module.read"],
+        makeModulesDto({ granted: [] })
+      );
+      expect(html).toContain("No modules in your plan");
+      expect(html.match(/Not in your plan/g)?.length).toBeGreaterThanOrEqual(
+        ACTIVE_OFFICE_MODULE_KEYS.length
+      );
+      expect(html).not.toContain('role="switch"');
+    });
+
+    it("groups the catalog by plan grant in catalog order", () => {
+      const catalog = getOfficeModuleCatalog(buildTerms());
+      const groups = groupModulesByGrant(
+        catalog,
+        makeModulesDto({ granted: ["orders", "products"] }).modules
+      );
+      expect(groups.granted.map((e) => e.moduleKey)).toEqual(["products", "orders"]);
+      expect(groups.notGranted).toHaveLength(ACTIVE_OFFICE_MODULE_KEYS.length - 2);
+      // A module the API omits counts as not granted.
+      expect(groupModulesByGrant(catalog, []).granted).toEqual([]);
     });
   });
 
@@ -260,6 +346,24 @@ describe("OfficeModulesView & atomic module route gating", () => {
       expect(html).toContain("Unable to load modules");
       expect(html).toContain("Server unavailable");
       expect(html).toContain("Retry");
+    });
+
+    it("never shows the plan message when the modules failed to load", async () => {
+      const html = await renderModulesView(
+        ["office.module.read"],
+        undefined,
+        new ApiError({ status: 500, code: "INTERNAL_ERROR", message: "Server unavailable" })
+      );
+      expect(html).not.toContain("Your Qrew plan manages these modules");
+      expect(html).not.toContain("Not in your plan");
+    });
+
+    it("words the subtitle for a plan-managed office without the toggle sentence", () => {
+      const text = getModulesPageDescription(buildTerms(), false);
+      expect(text).not.toContain("Turn subscribed modules on or off");
+      expect(getModulesPageDescription(buildTerms(), true)).toContain(
+        "Turn subscribed modules on or off"
+      );
     });
   });
 });

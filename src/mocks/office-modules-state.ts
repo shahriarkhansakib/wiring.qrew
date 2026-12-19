@@ -3,6 +3,7 @@ import {
   OFFICE_MODULE_DEPENDENCIES,
   type OfficeModuleDto,
   type OfficeModuleKey,
+  type OfficeModulesDto,
   type PlatformOfficeModulesDto,
   type PlatformTenantModulesDto,
   type UpdatePlatformOfficeModulesRequest,
@@ -129,12 +130,31 @@ function validateModuleDependencySet(
   return { ok: true, data: undefined };
 }
 
-export function listOfficeModulesState(
+/**
+ * The tenant-side list: one entry per active module key with its plan grant and enabled state,
+ * plus whether the tenant may toggle (qrew1 `OfficeModulesDto`). A new office has nothing granted.
+ */
+export function getOfficeModulesView(
   db: DataStore,
   tenantId: string,
   officeId: string
-): OfficeModuleDto[] {
-  return getOrSeedOfficeState(db, tenantId, officeId).enabled.map((m) => ({ ...m }));
+): OfficeModulesDto {
+  const tenantState = getOrSeedTenantState(db, tenantId);
+  const officeState = getOrSeedOfficeState(db, tenantId, officeId);
+  const enabledByKey = new Map(officeState.enabled.map((m) => [m.moduleKey, m] as const));
+  return {
+    allowModuleToggle: tenantState.allowModuleToggle,
+    modules: ACTIVE_OFFICE_MODULE_KEYS.map((moduleKey) => {
+      const record = enabledByKey.get(moduleKey);
+      return {
+        moduleKey,
+        granted: officeState.granted.includes(moduleKey),
+        enabled: record !== undefined,
+        enabledAt: record?.enabledAt ?? null,
+        enabledBy: record?.enabledBy ?? null,
+      };
+    }),
+  };
 }
 
 export function getEnabledOfficeModuleKeys(

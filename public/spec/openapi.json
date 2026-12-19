@@ -20445,7 +20445,7 @@
     "/api/v1/tenants/{tenantId}/offices/{officeId}/modules": {
       "get": {
         "operationId": "listOfficeModules",
-        "summary": "List enabled modules of an office",
+        "summary": "List every active module of an office with its plan grant and enabled state",
         "tags": [
           "office-ecommerce",
           "qrew1"
@@ -20478,52 +20478,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "moduleKey": {
-                        "type": "string",
-                        "enum": [
-                          "customers",
-                          "orders",
-                          "inventory",
-                          "products",
-                          "suppliers",
-                          "channels",
-                          "ops_files",
-                          "workspace_tasks",
-                          "roles",
-                          "members",
-                          "custom_fields",
-                          "settings",
-                          "theme",
-                          "invoice_templates",
-                          "dashboard_config"
-                        ]
-                      },
-                      "enabledAt": {
-                        "type": "string"
-                      },
-                      "enabledBy": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      }
-                    },
-                    "required": [
-                      "moduleKey",
-                      "enabledAt",
-                      "enabledBy"
-                    ],
-                    "additionalProperties": false
-                  }
+                  "$ref": "#/components/schemas/OfficeModulesDto"
                 }
               }
             }
@@ -34060,6 +34015,78 @@
           "moduleKey",
           "enabledAt",
           "enabledBy"
+        ],
+        "additionalProperties": false
+      },
+      "OfficeModulesDto": {
+        "type": "object",
+        "properties": {
+          "allowModuleToggle": {
+            "type": "boolean"
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "moduleKey": {
+                  "type": "string",
+                  "enum": [
+                    "customers",
+                    "orders",
+                    "inventory",
+                    "products",
+                    "suppliers",
+                    "channels",
+                    "ops_files",
+                    "workspace_tasks",
+                    "roles",
+                    "members",
+                    "custom_fields",
+                    "settings",
+                    "theme",
+                    "invoice_templates",
+                    "dashboard_config"
+                  ]
+                },
+                "granted": {
+                  "type": "boolean"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "enabledAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "enabledBy": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "moduleKey",
+                "granted",
+                "enabled",
+                "enabledAt",
+                "enabledBy"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "allowModuleToggle",
+          "modules"
         ],
         "additionalProperties": false
       },

@@ -20,11 +20,13 @@ import {
   Stack,
   Switch,
 } from "@/components/ui";
-import type { OfficeModuleDto, OfficeModuleKey } from "@/contracts";
+import type { OfficeModuleKey, OfficeModuleStateDto } from "@/contracts";
 import { useTerms } from "@/lib/terms";
 import {
   formatModuleEnabledMeta,
   getEnabledDependents,
+  getModulesPageDescription,
+  groupModulesByGrant,
   getMissingDependencies,
   getOfficeModuleCatalog,
   type OfficeModuleCatalogEntry,
@@ -63,14 +65,19 @@ export function OfficeModulesView({ tenantId, officeId }: OfficeModulesViewProps
     }
     return map;
   }, [catalog]);
+  const allowModuleToggle = modulesQuery.data?.allowModuleToggle ?? true;
   const enabledByKey = useMemo(() => {
-    const map = new Map<OfficeModuleKey, OfficeModuleDto>();
-    for (const mod of modulesQuery.data ?? []) {
-      map.set(mod.moduleKey, mod);
+    const map = new Map<OfficeModuleKey, OfficeModuleStateDto>();
+    for (const mod of modulesQuery.data?.modules ?? []) {
+      if (mod.enabled) map.set(mod.moduleKey, mod);
     }
     return map;
   }, [modulesQuery.data]);
   const enabledKeys = useMemo(() => new Set<OfficeModuleKey>(enabledByKey.keys()), [enabledByKey]);
+  const groups = useMemo(
+    () => groupModulesByGrant(catalog, modulesQuery.data?.modules ?? []),
+    [catalog, modulesQuery.data]
+  );
 
   const isMutating = enableMutation.isPending || disableMutation.isPending;
 
@@ -99,6 +106,8 @@ export function OfficeModulesView({ tenantId, officeId }: OfficeModulesViewProps
   }
 
   function handleToggle(entry: OfficeModuleCatalogEntry, nextChecked: boolean) {
+    // The plan manages the modules: no request is sent when the tenant may not toggle.
+    if (!allowModuleToggle) return;
     if (nextChecked) {
       if (!canEnable) return;
       const missing = getMissingDependencies(entry.moduleKey, enabledKeys);
@@ -141,7 +150,7 @@ export function OfficeModulesView({ tenantId, officeId }: OfficeModulesViewProps
   const header = (
     <PageHeader
       title={`${t.Office} Modules`}
-      description={`Turn subscribed modules on or off for this ${t.office}. Changes apply immediately to navigation and route access.`}
+      description={getModulesPageDescription(t, allowModuleToggle)}
     />
   );
 
@@ -162,7 +171,11 @@ export function OfficeModulesView({ tenantId, officeId }: OfficeModulesViewProps
     <Stack direction="vertical" gap="5">
       {header}
 
-      {!canEnable && !canDisable ? (
+      {modulesQuery.data && !allowModuleToggle ? (
+        <Alert variant="info" title="Your Qrew plan manages these modules" />
+      ) : null}
+
+      {allowModuleToggle && !canEnable && !canDisable ? (
         <Alert
           variant="info"
           title="Read-only access"
@@ -198,62 +211,86 @@ export function OfficeModulesView({ tenantId, officeId }: OfficeModulesViewProps
           }
         />
       ) : (
-        <Section title="Available Modules">
-          {catalog.length === 0 ? (
-            <EmptyState
-              title="No modules available"
-              description={`No configurable modules are available for this ${t.office}.`}
-            />
-          ) : (
-            <div className={styles.moduleList}>
-              {catalog.map((entry) => {
-                const activeDto = enabledByKey.get(entry.moduleKey);
-                const isEnabled = Boolean(activeDto);
-                const switchDisabled =
-                  isMutating || (isEnabled ? !canDisable : !canEnable);
+        <>
+          <Section title="Available Modules">
+            {groups.granted.length === 0 ? (
+              <EmptyState
+                title="No modules in your plan"
+                description={`No configurable modules are included in your plan for this ${t.office}.`}
+              />
+            ) : (
+              <div className={styles.moduleList}>
+                {groups.granted.map((entry) => {
+                  const activeDto = enabledByKey.get(entry.moduleKey);
+                  const isEnabled = Boolean(activeDto);
+                  const switchDisabled =
+                    isMutating || !allowModuleToggle || (isEnabled ? !canDisable : !canEnable);
 
-                return (
+                  return (
+                    <div
+                      key={entry.moduleKey}
+                      className={styles.moduleRow}
+                      data-testid={`office-module-row-${entry.moduleKey}`}
+                    >
+                      <div className={styles.moduleInfo}>
+                        <div className={styles.moduleTitleRow}>
+                          <span className={styles.moduleName}>{entry.name}</span>
+                          <Badge variant={isEnabled ? "success" : "neutral"}>
+                            {isEnabled ? "Enabled" : "Disabled"}
+                          </Badge>
+                        </div>
+                        <p className={styles.moduleDescription}>
+                          {entry.description}
+                          {entry.dependsOn.length > 0
+                            ? ` Requires ${entry.dependsOn.map((dep) => nameByKey.get(dep) ?? dep).join(", ")}.`
+                            : ""}
+                        </p>
+                        {activeDto ? (
+                          <p className={styles.moduleMeta}>{formatModuleEnabledMeta(activeDto)}</p>
+                        ) : (
+                          <p className={styles.moduleMeta}>
+                            {`Disabled — ${entry.name} routes and navigation are hidden for this ${t.office}.`}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className={styles.moduleControl}>
+                        <Switch
+                          checked={isEnabled}
+                          disabled={switchDisabled}
+                          ariaLabel={`Toggle ${entry.name}`}
+                          onCheckedChange={(checked) => handleToggle(entry, checked)}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Section>
+
+          {groups.notGranted.length > 0 ? (
+            <Section title="Not in your plan">
+              <div className={styles.moduleList}>
+                {groups.notGranted.map((entry) => (
                   <div
                     key={entry.moduleKey}
-                    className={styles.moduleRow}
+                    className={`${styles.moduleRow} ${styles.moduleRowMuted}`}
                     data-testid={`office-module-row-${entry.moduleKey}`}
                   >
                     <div className={styles.moduleInfo}>
                       <div className={styles.moduleTitleRow}>
                         <span className={styles.moduleName}>{entry.name}</span>
-                        <Badge variant={isEnabled ? "success" : "neutral"}>
-                          {isEnabled ? "Enabled" : "Disabled"}
-                        </Badge>
+                        <Badge variant="neutral">Not in your plan</Badge>
                       </div>
-                      <p className={styles.moduleDescription}>
-                        {entry.description}
-                        {entry.dependsOn.length > 0
-                          ? ` Requires ${entry.dependsOn.map((dep) => nameByKey.get(dep) ?? dep).join(", ")}.`
-                          : ""}
-                      </p>
-                      {activeDto ? (
-                        <p className={styles.moduleMeta}>{formatModuleEnabledMeta(activeDto)}</p>
-                      ) : (
-                        <p className={styles.moduleMeta}>
-                          {`Disabled — ${entry.name} routes and navigation are hidden for this ${t.office}.`}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className={styles.moduleControl}>
-                      <Switch
-                        checked={isEnabled}
-                        disabled={switchDisabled}
-                        ariaLabel={`Toggle ${entry.name}`}
-                        onCheckedChange={(checked) => handleToggle(entry, checked)}
-                      />
+                      <p className={styles.moduleDescription}>{entry.description}</p>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </Section>
+                ))}
+              </div>
+            </Section>
+          ) : null}
+        </>
       )}
     </Stack>
   );

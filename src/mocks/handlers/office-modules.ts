@@ -1,5 +1,5 @@
 import { HttpResponse, http } from "msw";
-import { OfficeModuleKeySchema, type PermissionKey } from "@/contracts";
+import { ACTIVE_OFFICE_MODULE_KEYS, OfficeModuleKeySchema, type PermissionKey } from "@/contracts";
 import { can } from "@/lib/access";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse } from "../http";
@@ -12,7 +12,7 @@ import {
   getMissingModuleDependencies,
   isOfficeModuleGranted,
   isTenantModuleToggleAllowed,
-  listOfficeModulesState,
+  getOfficeModulesView,
 } from "../office-modules-state";
 import { resolveTenantAndOffice } from "../office-role-mappers";
 import { buildAccessSnapshot } from "./access";
@@ -43,11 +43,20 @@ export const officeModuleHandlers = [
     if (denied) return denied;
 
     if (currentMockControls().empty) {
-      return HttpResponse.json([]);
+      return HttpResponse.json({
+        allowModuleToggle: isTenantModuleToggleAllowed(db, resolved.tenantId),
+        modules: ACTIVE_OFFICE_MODULE_KEYS.map((moduleKey) => ({
+          moduleKey,
+          granted: false,
+          enabled: false,
+          enabledAt: null,
+          enabledBy: null,
+        })),
+      });
     }
 
     return HttpResponse.json(
-      listOfficeModulesState(db, resolved.tenantId, resolved.officeRecord.id)
+      getOfficeModulesView(db, resolved.tenantId, resolved.officeRecord.id)
     );
   }),
 
@@ -65,15 +74,11 @@ export const officeModuleHandlers = [
     }
 
     if (!isTenantModuleToggleAllowed(db, resolved.tenantId)) {
-      return errorResponse(403, "FORBIDDEN", "Module toggling is disabled for this tenant");
+      return errorResponse(403, "MODULE_TOGGLE_DISABLED", "Module toggling is disabled for this tenant");
     }
 
     if (!isOfficeModuleGranted(db, resolved.tenantId, resolved.officeRecord.id, parsedKey.data)) {
-      return errorResponse(
-        403,
-        "FORBIDDEN",
-        `Module "${parsedKey.data}" is not granted to this office`
-      );
+      return errorResponse(403, "MODULE_NOT_GRANTED", "This module is not granted to the office");
     }
 
     const alreadyEnabled = getEnabledOfficeModuleKeys(
@@ -126,7 +131,7 @@ export const officeModuleHandlers = [
     }
 
     if (!isTenantModuleToggleAllowed(db, resolved.tenantId)) {
-      return errorResponse(403, "FORBIDDEN", "Module toggling is disabled for this tenant");
+      return errorResponse(403, "MODULE_TOGGLE_DISABLED", "Module toggling is disabled for this tenant");
     }
 
     const activeDependents = getEnabledModuleDependents(
