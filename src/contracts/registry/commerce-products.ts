@@ -70,7 +70,12 @@ export const COMMERCE_PRODUCTS_ENDPOINTS: readonly EndpointDefinition[] = [
     permission: "office.module.enable",
     params: ModuleParamsSchema,
     response: { status: 200, schema: OfficeModuleDtoSchema },
-    errors: [...COMMON_ERRORS, err(404, ["MODULE_NOT_FOUND"])],
+    errors: [
+      ...COMMON_ERRORS,
+      err(403, ["MODULE_TOGGLE_DISABLED", "MODULE_NOT_GRANTED"]),
+      err(404, ["MODULE_NOT_FOUND"]),
+      err(409, ["MODULE_DEPENDENCY_MISSING"]),
+    ],
   },
   {
     method: "delete",
@@ -82,7 +87,12 @@ export const COMMERCE_PRODUCTS_ENDPOINTS: readonly EndpointDefinition[] = [
     permission: "office.module.disable",
     params: ModuleParamsSchema,
     response: { status: 204, schema: null },
-    errors: [...COMMON_ERRORS, err(404, ["MODULE_NOT_FOUND"])],
+    errors: [
+      ...COMMON_ERRORS,
+      err(403, ["MODULE_TOGGLE_DISABLED"]),
+      err(404, ["MODULE_NOT_FOUND"]),
+      err(409, ["MODULE_HAS_DEPENDENTS"]),
+    ],
   },
   {
     method: "get",

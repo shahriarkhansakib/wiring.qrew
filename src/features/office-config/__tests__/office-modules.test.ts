@@ -310,7 +310,7 @@ describe("OfficeModulesView & atomic module route gating", () => {
         ["office.module.read"],
         makeModulesDto({ granted: [] })
       );
-      expect(html).toContain("No modules in your plan");
+      expect(html).toContain("No modules in your plan yet");
       expect(html.match(/Not in your plan/g)?.length).toBeGreaterThanOrEqual(
         ACTIVE_OFFICE_MODULE_KEYS.length
       );

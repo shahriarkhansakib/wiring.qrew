@@ -81,6 +81,16 @@ export function OfficeModulesView({ tenantId, officeId }: OfficeModulesViewProps
 
   const isMutating = enableMutation.isPending || disableMutation.isPending;
 
+  /** The tenant's toggle flag or the office's grants changed after the page loaded: reload them. */
+  function refreshIfPlanChanged(err: unknown) {
+    if (
+      isApiError(err) &&
+      (err.code === "MODULE_TOGGLE_DISABLED" || err.code === "MODULE_NOT_GRANTED")
+    ) {
+      void modulesQuery.refetch();
+    }
+  }
+
   async function runEnable(entry: OfficeModuleCatalogEntry) {
     setActionError(null);
     try {
@@ -88,6 +98,7 @@ export function OfficeModulesView({ tenantId, officeId }: OfficeModulesViewProps
       showToast(`Enabled ${entry.name} for this ${t.office}`, "success");
     } catch (err) {
       const msg = isApiError(err) ? err.message : `Failed to enable ${entry.name}`;
+      refreshIfPlanChanged(err);
       setActionError(msg);
       showToast(msg, "danger");
     }
@@ -100,6 +111,7 @@ export function OfficeModulesView({ tenantId, officeId }: OfficeModulesViewProps
       showToast(`Disabled ${entry.name} for this ${t.office}`, "success");
     } catch (err) {
       const msg = isApiError(err) ? err.message : `Failed to disable ${entry.name}`;
+      refreshIfPlanChanged(err);
       setActionError(msg);
       showToast(msg, "danger");
     }
@@ -215,7 +227,7 @@ export function OfficeModulesView({ tenantId, officeId }: OfficeModulesViewProps
           <Section title="Available Modules">
             {groups.granted.length === 0 ? (
               <EmptyState
-                title="No modules in your plan"
+                title="No modules in your plan yet"
                 description={`No configurable modules are included in your plan for this ${t.office}.`}
               />
             ) : (

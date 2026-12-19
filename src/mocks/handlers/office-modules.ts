@@ -1,5 +1,5 @@
 import { HttpResponse, http } from "msw";
-import { ACTIVE_OFFICE_MODULE_KEYS, OfficeModuleKeySchema, type PermissionKey } from "@/contracts";
+import { OfficeModuleKeySchema, type PermissionKey } from "@/contracts";
 import { can } from "@/lib/access";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse } from "../http";
@@ -12,6 +12,7 @@ import {
   getMissingModuleDependencies,
   isOfficeModuleGranted,
   isTenantModuleToggleAllowed,
+  getEmptyOfficeModulesView,
   getOfficeModulesView,
 } from "../office-modules-state";
 import { resolveTenantAndOffice } from "../office-role-mappers";
@@ -43,16 +44,9 @@ export const officeModuleHandlers = [
     if (denied) return denied;
 
     if (currentMockControls().empty) {
-      return HttpResponse.json({
-        allowModuleToggle: isTenantModuleToggleAllowed(db, resolved.tenantId),
-        modules: ACTIVE_OFFICE_MODULE_KEYS.map((moduleKey) => ({
-          moduleKey,
-          granted: false,
-          enabled: false,
-          enabledAt: null,
-          enabledBy: null,
-        })),
-      });
+      return HttpResponse.json(
+        getEmptyOfficeModulesView(isTenantModuleToggleAllowed(db, resolved.tenantId))
+      );
     }
 
     return HttpResponse.json(

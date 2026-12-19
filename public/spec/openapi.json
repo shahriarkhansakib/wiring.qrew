@@ -20619,9 +20619,10 @@
             }
           },
           "403": {
-            "description": "Forbidden (FORBIDDEN)",
+            "description": "Forbidden (MODULE_TOGGLE_DISABLED, MODULE_NOT_GRANTED)",
             "x-qrew-error-codes": [
-              "FORBIDDEN"
+              "MODULE_TOGGLE_DISABLED",
+              "MODULE_NOT_GRANTED"
             ],
             "content": {
               "application/json": {
@@ -20635,6 +20636,19 @@
             "description": "Not Found (MODULE_NOT_FOUND)",
             "x-qrew-error-codes": [
               "MODULE_NOT_FOUND"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (MODULE_DEPENDENCY_MISSING)",
+            "x-qrew-error-codes": [
+              "MODULE_DEPENDENCY_MISSING"
             ],
             "content": {
               "application/json": {
@@ -20731,9 +20745,9 @@
             }
           },
           "403": {
-            "description": "Forbidden (FORBIDDEN)",
+            "description": "Forbidden (MODULE_TOGGLE_DISABLED)",
             "x-qrew-error-codes": [
-              "FORBIDDEN"
+              "MODULE_TOGGLE_DISABLED"
             ],
             "content": {
               "application/json": {
@@ -20747,6 +20761,19 @@
             "description": "Not Found (MODULE_NOT_FOUND)",
             "x-qrew-error-codes": [
               "MODULE_NOT_FOUND"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (MODULE_HAS_DEPENDENTS)",
+            "x-qrew-error-codes": [
+              "MODULE_HAS_DEPENDENTS"
             ],
             "content": {
               "application/json": {

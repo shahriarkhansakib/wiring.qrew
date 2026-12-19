@@ -157,6 +157,20 @@ export function getOfficeModulesView(
   };
 }
 
+/** The list answered under `?mock_empty=1`: every module present, none granted or enabled. */
+export function getEmptyOfficeModulesView(allowModuleToggle: boolean): OfficeModulesDto {
+  return {
+    allowModuleToggle,
+    modules: ACTIVE_OFFICE_MODULE_KEYS.map((moduleKey) => ({
+      moduleKey,
+      granted: false,
+      enabled: false,
+      enabledAt: null,
+      enabledBy: null,
+    })),
+  };
+}
+
 export function getEnabledOfficeModuleKeys(
   db: DataStore,
   tenantId: string,
