@@ -151,6 +151,13 @@ describe("route-policies", () => {
             permissions: ["office.workspace.read"],
           },
         ],
+        entitlements: [
+          {
+            tenantId: SEED_IDS.tenant.sst,
+            officeId: SEED_IDS.office.chittagong,
+            modules: ["ops_files"],
+          },
+        ],
       });
 
       expect(
@@ -193,36 +200,78 @@ describe("route-policies", () => {
       ).toEqual({ allowed: true });
     });
 
-    it("disables commerce nav in an office without the commerce module", () => {
+    it("gates each office and office-config view on its atomic module while keeping core views accessible", () => {
       const tenantId = SEED_IDS.tenant.sst;
       const officeId = SEED_IDS.office.chittagong;
       const snapshot = makeSnapshot({
         grants: [
           {
             scope: { type: "office", tenantId, officeId },
-            permissions: ["office.commerce.product.read", "office.crm.contact.read"],
+            permissions: [
+              "office.commerce.product.read",
+              "office.commerce.order.read",
+              "office.commerce.stock.read",
+              "office.crm.contact.read",
+              "office.settings.read",
+              "office.settings.update",
+              "office.custom_field.read",
+              "office.module.read",
+            ],
           },
         ],
-        entitlements: [{ tenantId, officeId, modules: [] }],
+        entitlements: [{ tenantId, officeId, modules: ["products", "future_unknown_module"] }],
       });
-      const check = (view: string, officeMode: "ecommerce" | "standard") =>
+      const checkOffice = (view: string, officeMode: "ecommerce" | "standard") =>
         evaluateRoutePolicy(getRoutePolicy("office", view), snapshot, { tenantId, officeId, officeMode }, NOW);
+      const checkConfig = (view: string) =>
+        evaluateRoutePolicy(getRoutePolicy("office-config", view), snapshot, { tenantId, officeId }, NOW);
 
-      expect(check("products", "ecommerce")).toEqual({ allowed: false, reason: "not-entitled" });
-      // E-commerce Customers needs the module, logistics Clients does not.
-      expect(check("clients", "ecommerce")).toEqual({ allowed: false, reason: "not-entitled" });
-      expect(check("clients", "standard")).toEqual({ allowed: true });
+      expect(checkOffice("products", "ecommerce")).toEqual({ allowed: true });
+      expect(checkOffice("orders", "ecommerce")).toEqual({ allowed: false, reason: "not-entitled" });
+      expect(checkOffice("inventory", "ecommerce")).toEqual({ allowed: false, reason: "not-entitled" });
+      // E-commerce Customers needs `customers`, logistics Clients does not.
+      expect(checkOffice("clients", "ecommerce")).toEqual({ allowed: false, reason: "not-entitled" });
+      expect(checkOffice("clients", "standard")).toEqual({ allowed: true });
+      // Core pages remain accessible even when modules are missing.
+      expect(checkOffice("dashboard", "ecommerce")).toEqual({ allowed: true });
+      expect(checkConfig("overview")).toEqual({ allowed: true });
+      expect(checkConfig("fields")).toEqual({ allowed: false, reason: "not-entitled" });
+      expect(checkConfig("roles")).toEqual({ allowed: false, reason: "not-entitled" });
     });
 
-    it("lets office staff pass the commerce routes of an office with the module", () => {
+    it("lets office staff pass each atomic route when its own module is enabled", () => {
       const tenantId = SEED_IDS.tenant.sst;
       const officeId = SEED_IDS.office.chittagong;
       const snapshot = makeSnapshot({
-        grants: [{ scope: { type: "office", tenantId, officeId }, permissions: ["office.commerce.product.read"] }],
-        entitlements: [{ tenantId, officeId, modules: ["commerce"] }],
+        grants: [
+          {
+            scope: { type: "office", tenantId, officeId },
+            permissions: [
+              "office.commerce.product.read",
+              "office.commerce.order.read",
+              "office.commerce.stock.read",
+              "office.crm.contact.read",
+            ],
+          },
+        ],
+        entitlements: [{ tenantId, officeId, modules: ["orders", "inventory", "products", "customers"] }],
       });
       expect(
         evaluateRoutePolicy(getRoutePolicy("office", "products"), snapshot, { tenantId, officeId }, NOW)
+      ).toEqual({ allowed: true });
+      expect(
+        evaluateRoutePolicy(getRoutePolicy("office", "orders"), snapshot, { tenantId, officeId }, NOW)
+      ).toEqual({ allowed: true });
+      expect(
+        evaluateRoutePolicy(getRoutePolicy("office", "inventory"), snapshot, { tenantId, officeId }, NOW)
+      ).toEqual({ allowed: true });
+      expect(
+        evaluateRoutePolicy(
+          getRoutePolicy("office", "clients"),
+          snapshot,
+          { tenantId, officeId, officeMode: "ecommerce" },
+          NOW
+        )
       ).toEqual({ allowed: true });
     });
 

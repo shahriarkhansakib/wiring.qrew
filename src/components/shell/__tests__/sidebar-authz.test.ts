@@ -20,7 +20,7 @@ function makeSnapshot(overrides: Partial<AccessSnapshotDto> = {}): AccessSnapsho
         permissions: ["office.commerce.product.read", "office.member.read"],
       },
     ],
-    entitlements: [{ tenantId: TENANT_ID, officeId: OFFICE_ID, modules: ["commerce"] }],
+    entitlements: [{ tenantId: TENANT_ID, officeId: OFFICE_ID, modules: ["products", "future_module"] }],
     ...overrides,
   };
 }

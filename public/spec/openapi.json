@@ -20046,7 +20046,21 @@
                       "moduleKey": {
                         "type": "string",
                         "enum": [
-                          "commerce"
+                          "customers",
+                          "orders",
+                          "inventory",
+                          "products",
+                          "suppliers",
+                          "channels",
+                          "ops_files",
+                          "workspace_tasks",
+                          "roles",
+                          "members",
+                          "custom_fields",
+                          "settings",
+                          "theme",
+                          "invoice_templates",
+                          "dashboard_config"
                         ]
                       },
                       "enabledAt": {
@@ -20167,7 +20181,21 @@
             "schema": {
               "type": "string",
               "enum": [
-                "commerce"
+                "customers",
+                "orders",
+                "inventory",
+                "products",
+                "suppliers",
+                "channels",
+                "ops_files",
+                "workspace_tasks",
+                "roles",
+                "members",
+                "custom_fields",
+                "settings",
+                "theme",
+                "invoice_templates",
+                "dashboard_config"
               ]
             }
           }
@@ -20272,7 +20300,21 @@
             "schema": {
               "type": "string",
               "enum": [
-                "commerce"
+                "customers",
+                "orders",
+                "inventory",
+                "products",
+                "suppliers",
+                "channels",
+                "ops_files",
+                "workspace_tasks",
+                "roles",
+                "members",
+                "custom_fields",
+                "settings",
+                "theme",
+                "invoice_templates",
+                "dashboard_config"
               ]
             }
           }
@@ -33543,7 +33585,21 @@
           "moduleKey": {
             "type": "string",
             "enum": [
-              "commerce"
+              "customers",
+              "orders",
+              "inventory",
+              "products",
+              "suppliers",
+              "channels",
+              "ops_files",
+              "workspace_tasks",
+              "roles",
+              "members",
+              "custom_fields",
+              "settings",
+              "theme",
+              "invoice_templates",
+              "dashboard_config"
             ]
           },
           "enabledAt": {

@@ -65,6 +65,13 @@ describe("RouteGuard & persona gating", () => {
             permissions: ["office.workspace.read"],
           },
         ],
+        entitlements: [
+          {
+            tenantId: SEED_IDS.tenant.sst,
+            officeId: SEED_IDS.office.chittagong,
+            modules: ["ops_files"],
+          },
+        ],
       });
 
       expect(

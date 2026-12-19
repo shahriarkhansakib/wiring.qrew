@@ -1,4 +1,4 @@
-import type { AccessScope, AccessSnapshotDto, PermissionKey } from "@/contracts";
+import type { AccessScope, AccessSnapshotDto, OfficeModuleKey, PermissionKey } from "@/contracts";
 
 export type AccessCheckReason = "no-grant" | "not-entitled" | "expired" | "loading";
 
@@ -11,9 +11,27 @@ export interface CanOptions {
   requiredModule?: string | null;
 }
 
-/** Qrew's commerce keys work only in an office with the `commerce` module. */
-function moduleFor(permission: PermissionKey): string | null {
-  return permission.startsWith("office.commerce.") ? "commerce" : null;
+const PERMISSION_MODULE_PREFIXES: ReadonlyArray<readonly [string, OfficeModuleKey]> = [
+  ["office.commerce.product.", "products"],
+  ["office.commerce.stock.", "inventory"],
+  ["office.commerce.order.", "orders"],
+  ["office.commerce.fulfillment.", "orders"],
+  ["office.commerce.courier.", "orders"],
+  ["office.commerce.supplier.", "suppliers"],
+  ["office.commerce.channel.", "channels"],
+  ["office.ops.file.", "ops_files"],
+  ["office.custom_field.", "custom_fields"],
+  ["office.finance.invoice_template.", "invoice_templates"],
+];
+
+/** Maps an office permission key to the atomic module key it requires, or `null` for core permissions. */
+function moduleFor(permission: PermissionKey): OfficeModuleKey | null {
+  for (const [prefix, moduleKey] of PERMISSION_MODULE_PREFIXES) {
+    if (permission.startsWith(prefix)) {
+      return moduleKey;
+    }
+  }
+  return null;
 }
 
 function eqId(a: string | undefined | null, b: string | undefined | null): boolean {
