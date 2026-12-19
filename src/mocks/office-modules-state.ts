@@ -1,4 +1,9 @@
-import type { OfficeModuleDto, OfficeModuleKey } from "@/contracts";
+import {
+  ACTIVE_OFFICE_MODULE_KEYS,
+  OFFICE_MODULE_DEPENDENCIES,
+  type OfficeModuleDto,
+  type OfficeModuleKey,
+} from "@/contracts";
 import type { DataStore } from "@/lib/data-store";
 
 const STATE_BY_DB = new WeakMap<DataStore, Map<string, OfficeModuleDto[]>>();
@@ -21,14 +26,12 @@ function getOrSeedModules(db: DataStore, tenantId: string, officeId: string): Of
   const key = officeKey(tenantId, officeId);
   let list = map.get(key);
   if (!list) {
-    // Every seeded office starts with `commerce` enabled (Qrew#12).
-    list = [
-      {
-        moduleKey: "commerce",
-        enabledAt: "2026-03-01T10:00:00.000Z",
-        enabledBy: null,
-      },
-    ];
+    // Every seeded office starts with all active atomic modules enabled (ADR-0008 / Qrew#81).
+    list = ACTIVE_OFFICE_MODULE_KEYS.map((moduleKey) => ({
+      moduleKey,
+      enabledAt: "2026-03-01T10:00:00.000Z",
+      enabledBy: null,
+    }));
     map.set(key, list);
   }
   return list;
@@ -48,6 +51,34 @@ export function getEnabledOfficeModuleKeys(
   officeId: string
 ): OfficeModuleKey[] {
   return getOrSeedModules(db, tenantId, officeId).map((m) => m.moduleKey);
+}
+
+export function getMissingModuleDependencies(
+  db: DataStore,
+  tenantId: string,
+  officeId: string,
+  moduleKey: OfficeModuleKey
+): OfficeModuleKey[] {
+  const enabled = new Set(getEnabledOfficeModuleKeys(db, tenantId, officeId));
+  return OFFICE_MODULE_DEPENDENCIES[moduleKey].filter((dep) => !enabled.has(dep));
+}
+
+export function getEnabledModuleDependents(
+  db: DataStore,
+  tenantId: string,
+  officeId: string,
+  moduleKey: OfficeModuleKey
+): OfficeModuleKey[] {
+  const enabled = new Set(getEnabledOfficeModuleKeys(db, tenantId, officeId));
+  const dependents: OfficeModuleKey[] = [];
+  for (const [candidate, deps] of Object.entries(OFFICE_MODULE_DEPENDENCIES) as Array<
+    [OfficeModuleKey, readonly OfficeModuleKey[]]
+  >) {
+    if (enabled.has(candidate) && deps.includes(moduleKey)) {
+      dependents.push(candidate);
+    }
+  }
+  return dependents;
 }
 
 export function enableOfficeModuleState(

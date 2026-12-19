@@ -8,17 +8,23 @@ import { UiFeedbackProvider } from "@/components/providers/UiFeedbackProvider";
 import { checkRouteGuardAccess } from "@/components/shell/RouteGuard";
 import { filterSidebarItems } from "@/components/shell/sidebar-authz";
 import { AccessDenied } from "@/components/ui";
-import type {
-  AccessScope,
-  AccessSnapshotDto,
-  OfficeModuleDto,
-  PermissionKey,
+import {
+  ACTIVE_OFFICE_MODULE_KEYS,
+  type AccessScope,
+  type AccessSnapshotDto,
+  type OfficeModuleDto,
+  type PermissionKey,
 } from "@/contracts";
 import { can as evaluateCan, type CanOptions } from "@/lib/access";
 import { getRoutePolicy } from "@/lib/route-policies";
-import { OfficeModulesView } from "../OfficeModulesView";
-import { formatModuleEnabledMeta, getOfficeModuleCatalog } from "../office-modules-helpers";
 import { buildTerms } from "@/lib/terms";
+import { OfficeModulesView } from "../OfficeModulesView";
+import {
+  formatModuleEnabledMeta,
+  getEnabledDependents,
+  getMissingDependencies,
+  getOfficeModuleCatalog,
+} from "../office-modules-helpers";
 
 const TENANT_ID = "019a0000-0000-7000-8000-000000000001";
 const OFFICE_ID = "019a0000-0000-7000-8000-000000000002";
@@ -45,7 +51,7 @@ vi.mock("@/components/providers/AccessProvider", () => ({
 
 function makeSnapshot(
   permissions: readonly PermissionKey[],
-  modules: readonly "commerce"[] = ["commerce"]
+  modules: readonly string[] = [...ACTIVE_OFFICE_MODULE_KEYS]
 ): AccessSnapshotDto {
   const now = Date.now();
   return {
@@ -111,14 +117,19 @@ async function renderModulesView(
   );
 }
 
-describe("OfficeModulesView & module route gating", () => {
+describe("OfficeModulesView & atomic module route gating", () => {
   describe("happy paths", () => {
-    it("renders enabled commerce module row with switch and audit metadata", async () => {
+    it("renders all 15 atomic modules with dependency hints and audit metadata", async () => {
       const seeded: OfficeModuleDto[] = [
         {
-          moduleKey: "commerce",
+          moduleKey: "products",
           enabledAt: "2026-03-01T10:00:00.000Z",
           enabledBy: "019a0000-0000-7000-8000-000000000010",
+        },
+        {
+          moduleKey: "orders",
+          enabledAt: "2026-03-01T10:00:00.000Z",
+          enabledBy: null,
         },
       ];
 
@@ -128,7 +139,9 @@ describe("OfficeModulesView & module route gating", () => {
       );
 
       expect(html).toContain("Office Modules");
-      expect(html).toContain("E-Commerce");
+      expect(html).toContain("Products");
+      expect(html).toContain("Orders");
+      expect(html).toContain("Requires Products, Inventory, Customers.");
       expect(html).toContain("Enabled");
       expect(html).toContain(formatModuleEnabledMeta(seeded[0]!));
       expect(html).not.toContain("019a0000-0000-7000-8000-000000000010");
@@ -139,7 +152,7 @@ describe("OfficeModulesView & module route gating", () => {
       expect(html).not.toContain("Read-only access");
     });
 
-    it("hides E-commerce nav items and shows not-available state when commerce is disabled", () => {
+    it("gates each sidebar item and route on its own atomic module key", () => {
       const navItems = [
         {
           label: "Products",
@@ -164,13 +177,13 @@ describe("OfficeModulesView & module route gating", () => {
         },
       ];
 
-      const enabledSnap = makeSnapshot(
+      const partialSnap = makeSnapshot(
         ["office.commerce.product.read", "office.commerce.order.read", "office.member.read"],
-        ["commerce"]
+        ["products"]
       );
-      const visibleWhenEnabled = filterSidebarItems(
+      const visibleWhenProductsOnly = filterSidebarItems(
         navItems,
-        enabledSnap,
+        partialSnap,
         {
           tenantId: TENANT_ID,
           officeId: OFFICE_ID,
@@ -179,26 +192,9 @@ describe("OfficeModulesView & module route gating", () => {
         },
         "ecommerce"
       );
-      expect(visibleWhenEnabled.map((i) => i.label)).toEqual(["Products", "Orders", "Staffs"]);
+      expect(visibleWhenProductsOnly.map((i) => i.label)).toEqual(["Products", "Staffs"]);
 
-      const disabledSnap = makeSnapshot(
-        ["office.commerce.product.read", "office.commerce.order.read", "office.member.read"],
-        []
-      );
-      const visibleWhenDisabled = filterSidebarItems(
-        navItems,
-        disabledSnap,
-        {
-          tenantId: TENANT_ID,
-          officeId: OFFICE_ID,
-          userId: "019a0000-0000-7000-8000-000000000009",
-          deptId: "",
-        },
-        "ecommerce"
-      );
-      expect(visibleWhenDisabled.map((i) => i.label)).toEqual(["Staffs"]);
-
-      const guardResult = checkRouteGuardAccess(disabledSnap, "office", "products", {
+      const guardResult = checkRouteGuardAccess(partialSnap, "office", "orders", {
         tenantId: TENANT_ID,
         officeId: OFFICE_ID,
       });
@@ -215,20 +211,29 @@ describe("OfficeModulesView & module route gating", () => {
     it("renders read-only mode when user has office.module.read without enable/disable", async () => {
       const html = await renderModulesView(["office.module.read"], [
         {
-          moduleKey: "commerce",
+          moduleKey: "products",
           enabledAt: "2026-03-01T10:00:00.000Z",
           enabledBy: null,
         },
       ]);
 
       expect(html).toContain("Read-only access");
-      expect(html).toContain("E-Commerce");
+      expect(html).toContain("Products");
       expect(html).toContain("disabled");
     });
 
-    it("renders disabled state and impact copy when no modules are enabled", async () => {
+    it("computes missing dependencies and active dependents for the 15-module catalog", async () => {
       const catalog = getOfficeModuleCatalog(buildTerms());
-      expect(catalog[0]?.disableImpact).toContain("hides Products, Inventory, Orders, and Customers");
+      expect(catalog).toHaveLength(ACTIVE_OFFICE_MODULE_KEYS.length);
+
+      expect(getMissingDependencies("orders", new Set(["products"]))).toEqual([
+        "inventory",
+        "customers",
+      ]);
+      expect(getEnabledDependents("products", new Set(["products", "inventory", "suppliers"]))).toEqual([
+        "inventory",
+        "suppliers",
+      ]);
 
       const html = await renderModulesView(
         ["office.module.read", "office.module.enable", "office.module.disable"],

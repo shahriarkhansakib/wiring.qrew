@@ -1,4 +1,8 @@
-import type { OfficeModuleDto, OfficeModuleKey } from "@/contracts";
+import {
+  OFFICE_MODULE_DEPENDENCIES,
+  type OfficeModuleDto,
+  type OfficeModuleKey,
+} from "@/contracts";
 import type { TermsDictionary } from "@/lib/terms";
 
 export interface OfficeModuleCatalogEntry {
@@ -6,17 +10,129 @@ export interface OfficeModuleCatalogEntry {
   readonly name: string;
   readonly description: string;
   readonly disableImpact: string;
+  readonly dependsOn: readonly OfficeModuleKey[];
 }
 
 export function getOfficeModuleCatalog(terms: TermsDictionary): readonly OfficeModuleCatalogEntry[] {
-  return [
+  const entries: Omit<OfficeModuleCatalogEntry, "dependsOn">[] = [
     {
-      moduleKey: "commerce",
-      name: "E-Commerce",
-      description: `Products, variants, stock inventory, orders, and customers for this ${terms.office}.`,
-      disableImpact: `Turning off E-Commerce hides Products, Inventory, Orders, and Customers from navigation and blocks E-Commerce routes for everyone in this ${terms.office}.`,
+      moduleKey: "products",
+      name: "Products",
+      description: `Product catalog, variants, and product images for this ${terms.office}.`,
+      disableImpact: `Turning off Products hides product routes and requires dependent modules (Inventory, Orders, Suppliers, Channels) to be off in this ${terms.office}.`,
+    },
+    {
+      moduleKey: "inventory",
+      name: "Inventory",
+      description: `Stock levels, low-stock alerts, and stock movements for this ${terms.office}.`,
+      disableImpact: `Turning off Inventory hides inventory routes and requires Orders to be off in this ${terms.office}.`,
+    },
+    {
+      moduleKey: "customers",
+      name: "Customers",
+      description: `Customer directory and profiles for this ${terms.office}.`,
+      disableImpact: `Turning off Customers hides customer routes and requires Orders to be off in this ${terms.office}.`,
+    },
+    {
+      moduleKey: "orders",
+      name: "Orders",
+      description: `Order intake, fulfillment, and courier tracking for this ${terms.office}.`,
+      disableImpact: `Turning off Orders hides order routes and requires Channels to be off in this ${terms.office}.`,
+    },
+    {
+      moduleKey: "suppliers",
+      name: "Suppliers",
+      description: `Vendor and supplier records for this ${terms.office}.`,
+      disableImpact: `Turning off Suppliers hides supplier navigation and blocks supplier routes in this ${terms.office}.`,
+    },
+    {
+      moduleKey: "channels",
+      name: "Channels",
+      description: `External sales channel connections and sync for this ${terms.office}.`,
+      disableImpact: `Turning off Channels hides sales-channel routes in this ${terms.office}.`,
+    },
+    {
+      moduleKey: "ops_files",
+      name: "Operations Files",
+      description: `Operational file tracking and stage workflows for this ${terms.office}.`,
+      disableImpact: `Turning off Operations Files hides file navigation and blocks file routes in this ${terms.office}.`,
+    },
+    {
+      moduleKey: "workspace_tasks",
+      name: "Workspace Tasks",
+      description: `Task queues and operational assignments for this ${terms.office}.`,
+      disableImpact: `Turning off Workspace Tasks hides task queue features in this ${terms.office}.`,
+    },
+    {
+      moduleKey: "roles",
+      name: "Roles & Permissions",
+      description: `Custom role studio and permission assignment for this ${terms.office}.`,
+      disableImpact: `Turning off Roles & Permissions hides the role studio in ${terms.Office} Config.`,
+    },
+    {
+      moduleKey: "members",
+      name: "Staff Management",
+      description: `Staff directory and ${terms.member} management for this ${terms.office}.`,
+      disableImpact: `Turning off Staff Management hides staff management routes in ${terms.Office} Admin.`,
+    },
+    {
+      moduleKey: "custom_fields",
+      name: "Custom Fields",
+      description: `Custom field definitions for products, variants, and customers in this ${terms.office}.`,
+      disableImpact: `Turning off Custom Fields hides custom field configuration in ${terms.Office} Config.`,
+    },
+    {
+      moduleKey: "settings",
+      name: "Settings",
+      description: `General configuration and operating defaults for this ${terms.office}.`,
+      disableImpact: `Turning off Settings hides settings configuration for this ${terms.office}.`,
+    },
+    {
+      moduleKey: "theme",
+      name: "Theme",
+      description: `Appearance preset and color mode defaults for this ${terms.office}.`,
+      disableImpact: `Turning off Theme hides ${terms.office} theme defaults in ${terms.Office} Config.`,
+    },
+    {
+      moduleKey: "invoice_templates",
+      name: "Invoice Templates",
+      description: `Printable and custom invoice templates for this ${terms.office}.`,
+      disableImpact: `Turning off Invoice Templates hides invoice template configuration in ${terms.Office} Config.`,
+    },
+    {
+      moduleKey: "dashboard_config",
+      name: "Dashboard Config",
+      description: `Dashboard layout and section configuration for this ${terms.office}.`,
+      disableImpact: `Turning off Dashboard Config hides dashboard configuration in ${terms.Office} Config.`,
     },
   ];
+
+  return entries.map((entry) => ({
+    ...entry,
+    dependsOn: OFFICE_MODULE_DEPENDENCIES[entry.moduleKey],
+  }));
+}
+
+export function getMissingDependencies(
+  moduleKey: OfficeModuleKey,
+  enabledKeys: ReadonlySet<OfficeModuleKey>
+): OfficeModuleKey[] {
+  return OFFICE_MODULE_DEPENDENCIES[moduleKey].filter((dep) => !enabledKeys.has(dep));
+}
+
+export function getEnabledDependents(
+  moduleKey: OfficeModuleKey,
+  enabledKeys: ReadonlySet<OfficeModuleKey>
+): OfficeModuleKey[] {
+  const dependents: OfficeModuleKey[] = [];
+  for (const [candidate, deps] of Object.entries(OFFICE_MODULE_DEPENDENCIES) as Array<
+    [OfficeModuleKey, readonly OfficeModuleKey[]]
+  >) {
+    if (enabledKeys.has(candidate) && deps.includes(moduleKey)) {
+      dependents.push(candidate);
+    }
+  }
+  return dependents;
 }
 
 export function formatModuleEnabledMeta(dto: OfficeModuleDto): string {

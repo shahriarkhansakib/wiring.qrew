@@ -7,6 +7,9 @@ import { currentMockControls } from "../inject";
 import {
   disableOfficeModuleState,
   enableOfficeModuleState,
+  getEnabledModuleDependents,
+  getEnabledOfficeModuleKeys,
+  getMissingModuleDependencies,
   listOfficeModulesState,
 } from "../office-modules-state";
 import { resolveTenantAndOffice } from "../office-role-mappers";
@@ -59,6 +62,27 @@ export const officeModuleHandlers = [
       return errorResponse(404, "MODULE_NOT_FOUND", `Unknown module "${String(params.moduleKey)}"`);
     }
 
+    const alreadyEnabled = getEnabledOfficeModuleKeys(
+      db,
+      resolved.tenantId,
+      resolved.officeRecord.id
+    ).includes(parsedKey.data);
+    if (!alreadyEnabled) {
+      const missingDeps = getMissingModuleDependencies(
+        db,
+        resolved.tenantId,
+        resolved.officeRecord.id,
+        parsedKey.data
+      );
+      if (missingDeps.length > 0) {
+        return errorResponse(
+          409,
+          "MODULE_DEPENDENCY_MISSING",
+          `Cannot enable "${parsedKey.data}" without required modules: ${missingDeps.join(", ")}`
+        );
+      }
+    }
+
     const currentUser = db.getCurrentUser();
     const membership = db.data.tenantMembers.find(
       (m) => m.tenantId === resolved.tenantId && m.userId === currentUser.id
@@ -85,6 +109,20 @@ export const officeModuleHandlers = [
     const parsedKey = OfficeModuleKeySchema.safeParse(params.moduleKey);
     if (!parsedKey.success) {
       return errorResponse(404, "MODULE_NOT_FOUND", `Unknown module "${String(params.moduleKey)}"`);
+    }
+
+    const activeDependents = getEnabledModuleDependents(
+      db,
+      resolved.tenantId,
+      resolved.officeRecord.id,
+      parsedKey.data
+    );
+    if (activeDependents.length > 0) {
+      return errorResponse(
+        409,
+        "MODULE_HAS_DEPENDENTS",
+        `Cannot disable "${parsedKey.data}" while dependent modules are enabled: ${activeDependents.join(", ")}`
+      );
     }
 
     disableOfficeModuleState(db, resolved.tenantId, resolved.officeRecord.id, parsedKey.data);

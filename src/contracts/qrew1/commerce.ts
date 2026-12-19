@@ -1,13 +1,11 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/commerce.ts
-// Commit: 910132d32d37e0b8f124c8d0760a1dd27c58c261
+// Commit: e87c6d9595395c1af1dd6d397ef434b64ddcbaa2
 // Whole file copied verbatim. The one change from the source: relative imports drop
-// the .js suffix (./common.js -> ./common).
+// the .js suffix (./common.js -> ./common, ./modules.js -> ./modules).
 import { z } from 'zod';
 import { UuidV7Schema } from './common';
-
-export const OfficeModuleKeySchema = z.enum(['commerce']);
-export type OfficeModuleKey = z.infer<typeof OfficeModuleKeySchema>;
+import { OfficeModuleKeySchema } from './modules';
 
 export const OfficeModuleDtoSchema = z.object({
   moduleKey: OfficeModuleKeySchema,

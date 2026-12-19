@@ -2,6 +2,7 @@ import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 import { api, ApiError } from "@/api";
 import {
+  ACTIVE_OFFICE_MODULE_KEYS,
   AccessSnapshotDtoSchema,
   ApiErrorSchema,
   PermissionKeySchema,
@@ -104,7 +105,7 @@ describe("GET /api/v1/me/access contract", () => {
   });
 
   describe("edge cases", () => {
-    it("enables the commerce module for every office in the snapshot", async () => {
+    it("enables all active atomic modules for every office in the snapshot", async () => {
       getStore().setCurrentUser(SEED_IDS.user.rafiq);
       const snapshot = await api.account.getAccessSnapshot();
       const offices = getStore().getOfficesByTenant(SEED_IDS.tenant.sst);
@@ -112,7 +113,11 @@ describe("GET /api/v1/me/access contract", () => {
       expect(snapshot.entitlements.map((e) => e.officeId)).toEqual(
         expect.arrayContaining(offices.map((o) => o.id))
       );
-      expect(snapshot.entitlements.every((e) => e.modules.includes("commerce"))).toBe(true);
+      expect(
+        snapshot.entitlements.every((e) =>
+          ACTIVE_OFFICE_MODULE_KEYS.every((key) => e.modules.includes(key))
+        )
+      ).toBe(true);
     });
 
     it("returns self member grant without tenant/office scope for an unassigned user", async () => {

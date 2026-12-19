@@ -49,7 +49,12 @@ function makeSnapshot(overrides: Partial<AccessSnapshotDto> = {}): AccessSnapsho
       {
         tenantId: SEED_IDS.tenant.sst,
         officeId: SEED_IDS.office.chittagong,
-        modules: ["commerce"],
+        modules: ["ops_files", "products"],
+      },
+      {
+        tenantId: SEED_IDS.tenant.sst,
+        officeId: SEED_IDS.office.mongla,
+        modules: ["ops_files"],
       },
     ],
     issuedAt: ISSUED_AT,
@@ -100,6 +105,13 @@ describe("access engine (scopeCovers & can)", () => {
     it("allows platform grant to cover all downstream scopes and matches UUIDs case-insensitively", () => {
       const platformSnapshot = makeSnapshot({
         grants: [{ scope: { type: "platform" }, permissions: ["office.ops.file.update"] }],
+        entitlements: [
+          {
+            tenantId: SEED_IDS.tenant.apex,
+            officeId: SEED_IDS.office.dhaka,
+            modules: ["ops_files"],
+          },
+        ],
       });
       expect(
         can(
@@ -146,22 +158,80 @@ describe("access engine (scopeCovers & can)", () => {
       ).toEqual({ allowed: false, reason: "no-grant" });
     });
 
-    it("fails closed with reason 'not-entitled' when the office lacks the module", () => {
+    it("fails closed with reason 'not-entitled' when the office lacks the atomic module and tolerates unknown keys", () => {
       const office = { type: "office", tenantId: SEED_IDS.tenant.sst, officeId: SEED_IDS.office.chittagong } as const;
-      const snapshot = makeSnapshot({
-        grants: [{ scope: office, permissions: ["office.commerce.product.read", "office.crm.contact.read"] }],
+      const emptyModulesSnap = makeSnapshot({
+        grants: [
+          {
+            scope: office,
+            permissions: [
+              "office.commerce.product.read",
+              "office.commerce.stock.read",
+              "office.commerce.order.read",
+              "office.ops.file.read",
+              "office.custom_field.read",
+              "office.finance.invoice_template.read",
+              "office.crm.contact.read",
+            ],
+          },
+        ],
         entitlements: [{ tenantId: office.tenantId, officeId: office.officeId, modules: [] }],
       });
 
-      expect(can(snapshot, "office.commerce.product.read", office, BEFORE_EXPIRY)).toEqual({
+      expect(can(emptyModulesSnap, "office.commerce.product.read", office, BEFORE_EXPIRY)).toEqual({
         allowed: false,
         reason: "not-entitled",
       });
-      // Only commerce keys need the module by default.
-      expect(can(snapshot, "office.crm.contact.read", office, BEFORE_EXPIRY)).toEqual({ allowed: true });
+      expect(can(emptyModulesSnap, "office.commerce.stock.read", office, BEFORE_EXPIRY)).toEqual({
+        allowed: false,
+        reason: "not-entitled",
+      });
+      expect(can(emptyModulesSnap, "office.commerce.order.read", office, BEFORE_EXPIRY)).toEqual({
+        allowed: false,
+        reason: "not-entitled",
+      });
+      expect(can(emptyModulesSnap, "office.ops.file.read", office, BEFORE_EXPIRY)).toEqual({
+        allowed: false,
+        reason: "not-entitled",
+      });
+      expect(can(emptyModulesSnap, "office.custom_field.read", office, BEFORE_EXPIRY)).toEqual({
+        allowed: false,
+        reason: "not-entitled",
+      });
       expect(
-        can(snapshot, "office.crm.contact.read", office, BEFORE_EXPIRY, { requiredModule: "commerce" })
+        can(emptyModulesSnap, "office.finance.invoice_template.read", office, BEFORE_EXPIRY)
+      ).toEqual({
+        allowed: false,
+        reason: "not-entitled",
+      });
+      // `office.crm.contact.read` is shared with logistics Clients; route policies gate e-commerce Customers on `customers`.
+      expect(can(emptyModulesSnap, "office.crm.contact.read", office, BEFORE_EXPIRY)).toEqual({
+        allowed: true,
+      });
+      expect(
+        can(emptyModulesSnap, "office.crm.contact.read", office, BEFORE_EXPIRY, {
+          requiredModule: "customers",
+        })
       ).toEqual({ allowed: false, reason: "not-entitled" });
+
+      // Unknown future keys in `modules` are tolerated and each permission passes when its own key is present.
+      const atomicSnap = makeSnapshot({
+        grants: emptyModulesSnap.grants,
+        entitlements: [
+          {
+            tenantId: office.tenantId,
+            officeId: office.officeId,
+            modules: ["products", "future_module_v2"],
+          },
+        ],
+      });
+      expect(can(atomicSnap, "office.commerce.product.read", office, BEFORE_EXPIRY)).toEqual({
+        allowed: true,
+      });
+      expect(can(atomicSnap, "office.commerce.order.read", office, BEFORE_EXPIRY)).toEqual({
+        allowed: false,
+        reason: "not-entitled",
+      });
     });
 
     it("never allows lower scopes to cover parent scopes or mismatched member scopes", () => {

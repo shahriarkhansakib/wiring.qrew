@@ -70,12 +70,13 @@ Where an office's sections, fields, documents and roles are set up.
     - `select` and `multiselect` require at least one option; other types reject non-empty `options` (`422 VALIDATION_ERROR`).
     - Screen and actions are gated with `useCan()` / `<Can>` on `office.custom_field.read`, `office.custom_field.create`, `office.custom_field.update`, and `office.custom_field.retire`.
     - Live form preview renders active definitions via `CustomFieldsForm`.
-- **Modules (`/office-config/[tenantSlug]/[officeSlug]/modules`):** Wired to Qrew's nested endpoints via `src/api` hooks (`useOfficeModules`, `useEnableOfficeModule`, `useDisableOfficeModule`) backed by `src/contracts/qrew1/commerce.ts`.
+- **Modules (`/office-config/[tenantSlug]/[officeSlug]/modules`):** Wired to Qrew's nested endpoints via `src/api` hooks (`useOfficeModules`, `useEnableOfficeModule`, `useDisableOfficeModule`) backed by `src/contracts/qrew1/modules.ts` and `src/contracts/qrew1/commerce.ts` (15 active atomic module keys).
   - **Endpoints:**
     - `GET /api/v1/tenants/{tenantId}/offices/{officeId}/modules` → `OfficeModuleDto[]`
-    - `PUT /api/v1/tenants/{tenantId}/offices/{officeId}/modules/{moduleKey}` → `200 OfficeModuleDto` (`404 MODULE_NOT_FOUND` for unknown key)
-    - `DELETE /api/v1/tenants/{tenantId}/offices/{officeId}/modules/{moduleKey}` → `204` (`404 MODULE_NOT_FOUND` for unknown key)
+    - `PUT /api/v1/tenants/{tenantId}/offices/{officeId}/modules/{moduleKey}` → `200 OfficeModuleDto` (`404 MODULE_NOT_FOUND` for unknown/reserved key, `409 MODULE_DEPENDENCY_MISSING` when required `OFFICE_MODULE_DEPENDENCIES` are off)
+    - `DELETE /api/v1/tenants/{tenantId}/offices/{officeId}/modules/{moduleKey}` → `204` (`404 MODULE_NOT_FOUND` for unknown/reserved key, `409 MODULE_HAS_DEPENDENTS` when enabled modules depend on it)
   - **Rules:**
     - Gated on tenant-scoped `office.module.read`, `office.module.enable`, and `office.module.disable` via `useCan()`.
     - Enabling/disabling invalidates `officeKeys.modules.all` and `queryKeys.account.access()`, updating `AccessSnapshotDto.entitlements` so sidebar navigation hides disabled-module items and `RouteGuard` renders the `"not-entitled"` state immediately without a reload.
+    - Dependency graph (`OFFICE_MODULE_DEPENDENCIES`) is enforced both client-side and in the MSW mock (`inventory -> products`, `orders -> products, inventory, customers`, `channels -> products, orders`, `suppliers -> products`).
 - **Theme (`/office-config/[tenantSlug]/[officeSlug]/theme`):** The office's choice is stored in `localStorage` under `qrew_office_theme_defaults_v1`, mock mode only.

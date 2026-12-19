@@ -24,6 +24,8 @@ import type { OfficeModuleDto, OfficeModuleKey } from "@/contracts";
 import { useTerms } from "@/lib/terms";
 import {
   formatModuleEnabledMeta,
+  getEnabledDependents,
+  getMissingDependencies,
   getOfficeModuleCatalog,
   type OfficeModuleCatalogEntry,
 } from "./office-modules-helpers";
@@ -54,6 +56,13 @@ export function OfficeModulesView({ tenantId, officeId }: OfficeModulesViewProps
   const disableMutation = useDisableOfficeModule(resolvedTenantId, officeId);
 
   const catalog = useMemo(() => getOfficeModuleCatalog(t), [t]);
+  const nameByKey = useMemo(() => {
+    const map = new Map<OfficeModuleKey, string>();
+    for (const entry of catalog) {
+      map.set(entry.moduleKey, entry.name);
+    }
+    return map;
+  }, [catalog]);
   const enabledByKey = useMemo(() => {
     const map = new Map<OfficeModuleKey, OfficeModuleDto>();
     for (const mod of modulesQuery.data ?? []) {
@@ -61,6 +70,7 @@ export function OfficeModulesView({ tenantId, officeId }: OfficeModulesViewProps
     }
     return map;
   }, [modulesQuery.data]);
+  const enabledKeys = useMemo(() => new Set<OfficeModuleKey>(enabledByKey.keys()), [enabledByKey]);
 
   const isMutating = enableMutation.isPending || disableMutation.isPending;
 
@@ -91,11 +101,27 @@ export function OfficeModulesView({ tenantId, officeId }: OfficeModulesViewProps
   function handleToggle(entry: OfficeModuleCatalogEntry, nextChecked: boolean) {
     if (nextChecked) {
       if (!canEnable) return;
+      const missing = getMissingDependencies(entry.moduleKey, enabledKeys);
+      if (missing.length > 0) {
+        const missingNames = missing.map((key) => nameByKey.get(key) ?? key).join(", ");
+        const msg = `Enable ${missingNames} before enabling ${entry.name}.`;
+        setActionError(msg);
+        showToast(msg, "danger");
+        return;
+      }
       void runEnable(entry);
       return;
     }
 
     if (!canDisable) return;
+    const dependents = getEnabledDependents(entry.moduleKey, enabledKeys);
+    if (dependents.length > 0) {
+      const dependentNames = dependents.map((key) => nameByKey.get(key) ?? key).join(", ");
+      const msg = `Disable ${dependentNames} before disabling ${entry.name}.`;
+      setActionError(msg);
+      showToast(msg, "danger");
+      return;
+    }
     const isLastEnabled = enabledByKey.size <= 1 && enabledByKey.has(entry.moduleKey);
     const lastWarning = isLastEnabled
       ? ` This is the last enabled module for this ${t.office}.`
@@ -199,7 +225,12 @@ export function OfficeModulesView({ tenantId, officeId }: OfficeModulesViewProps
                           {isEnabled ? "Enabled" : "Disabled"}
                         </Badge>
                       </div>
-                      <p className={styles.moduleDescription}>{entry.description}</p>
+                      <p className={styles.moduleDescription}>
+                        {entry.description}
+                        {entry.dependsOn.length > 0
+                          ? ` Requires ${entry.dependsOn.map((dep) => nameByKey.get(dep) ?? dep).join(", ")}.`
+                          : ""}
+                      </p>
                       {activeDto ? (
                         <p className={styles.moduleMeta}>{formatModuleEnabledMeta(activeDto)}</p>
                       ) : (
