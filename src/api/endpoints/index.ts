@@ -7,6 +7,7 @@ import { commerceProductsApi } from "./commerce-products";
 import { commerceStockApi } from "./commerce-stock";
 import { landingApi } from "./landing";
 import { memberApi } from "./member";
+import { officeAdminSettingsApi } from "./office-admin-settings";
 import { officeConfigApi } from "./office-config";
 import { officeEcommerceApi } from "./office-ecommerce";
 import { officeFilesApi } from "./office-files";
@@ -16,6 +17,7 @@ import { officeModulesApi } from "./office-modules";
 import { officeRecordsApi } from "./office-records";
 import { officeRolesApi } from "./office-roles";
 import { officeSettingsApi } from "./office-settings";
+import { officeTermsApi } from "./office-terms";
 import { permissionCatalogApi } from "./permission-catalog";
 import { platformAccessApi } from "./platform-access";
 import { platformModulesApi } from "./platform-modules";
@@ -46,12 +48,14 @@ export const api = {
     subscriptionPlans: subscriptionPlansApi,
   },
   office: {
+    adminSettings: officeAdminSettingsApi,
     config: officeConfigApi,
     ecommerce: officeEcommerceApi,
     invoiceTemplates: officeInvoiceTemplatesApi,
     modules: officeModulesApi,
     roles: officeRolesApi,
     settings: officeSettingsApi,
+    terms: officeTermsApi,
     files: officeFilesApi,
     ...officeFinancialsApi,
     ...officeRecordsApi,

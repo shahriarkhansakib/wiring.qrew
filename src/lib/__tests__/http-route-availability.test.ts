@@ -27,9 +27,9 @@ describe("http-route-availability", () => {
         ["office", "orders"],
         ["office", "clients"],
         ["office-config", "overview"],
-        ["office-config", "roles"],
-        ["office-config", "roles-permissions"],
         ["office-admin", "overview"],
+        ["office-admin", "roles"],
+        ["office-admin", "roles-permissions"],
       ];
       for (const [workspace, view] of allowed) {
         expect(isRouteAvailableInMode(workspace, view, "http"), `${workspace}/${view}`).toBe(true);
