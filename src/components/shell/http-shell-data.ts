@@ -179,12 +179,47 @@ export function shouldFallbackToUniversalMe(
   return !tenantAccessContext.data?.membership;
 }
 
+/** Workspaces a platform administrator may open; every other slugged route is a customer one. */
+export function isAdminWorkspace(workspace: WorkspaceId): boolean {
+  return workspace === "platform" || workspace === "super-admin";
+}
+
+/**
+ * Which route slugs the shell may send to the customer portal API. Slugs on platform and
+ * super-admin routes name platform records, so they must never trigger `/t/{slug}` requests.
+ */
+export function resolveShellRouteScope(
+  target: RouteTarget,
+  route: { workspace: WorkspaceId; isProfile: boolean }
+): {
+  /** Platform and super-admin routes: build the shell from `/me` alone. */
+  adminRoute: boolean;
+  /** The route has a slug (whatever its workspace). */
+  routeHasSlug: boolean;
+  /** A customer portal (`/t/{slug}`) must be asked about the slug. */
+  hasTenantSlug: boolean;
+  tenantSlug: string;
+  /** The target the portal and office queries may use: empty on admin routes. */
+  portalTarget: RouteTarget;
+} {
+  const adminRoute = !route.isProfile && isAdminWorkspace(route.workspace);
+  const routeHasSlug = target.tenantSlug !== undefined;
+  const hasTenantSlug = routeHasSlug && !adminRoute;
+  return {
+    adminRoute,
+    routeHasSlug,
+    hasTenantSlug,
+    tenantSlug: hasTenantSlug ? (target.tenantSlug ?? "") : "",
+    portalTarget: adminRoute ? {} : target,
+  };
+}
+
 export type AdminShellOutcome = { kind: "redirect"; to: string } | { kind: "denied" };
 
 /**
  * Platform administrators have no Account Hub and cannot open customer workspaces: from
  * `/account/*` they go to `/platform/tenants`, and a tenant or office route explains the denial.
- * `null` leaves the route alone (platform and super-admin routes, profile).
+ * `null` leaves the route alone (platform and super-admin routes, with or without slugs; profile).
  */
 export function resolveAdminOutcome(params: {
   platformAdmin: boolean;
@@ -195,7 +230,9 @@ export function resolveAdminOutcome(params: {
   if (params.workspace === "qrew-account") {
     return { kind: "redirect", to: routes.platform("tenants") };
   }
-  if (params.hasTenantSlug) return { kind: "denied" };
+  // Platform and super-admin routes may carry slugs (`/platform/tenants/<slug>/config`): they
+  // are admin pages, not customer workspaces.
+  if (params.hasTenantSlug && !isAdminWorkspace(params.workspace)) return { kind: "denied" };
   return null;
 }
 

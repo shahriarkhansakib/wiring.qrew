@@ -22,6 +22,7 @@ import {
   resolveAdminOutcome,
   resolveHttpRoleName,
   resolveHttpShellSession,
+  resolveShellRouteScope,
   shouldFallbackToUniversalMe,
 } from "./http-shell-data";
 import { useHttpRouteOutcome, useRouteResolution } from "./useRouteResolution";
@@ -80,12 +81,17 @@ function useMockShellData(target: RouteTarget): ShellData {
  * browser's demo `DataStore` is never read.
  */
 function useHttpShellData(target: RouteTarget, route: ShellRoute): ShellData {
-  const tenantSlug = target.tenantSlug ?? "";
-  const hasTenantSlug = target.tenantSlug !== undefined;
   // Admin routes build the shell from `/me` alone: for a platform administrator `/tenants`
-  // answers 403, and an admin has no customer organizations to list anyway.
-  const skipAccountTenants =
-    !route.isProfile && (route.workspace === "platform" || route.workspace === "super-admin");
+  // answers 403, and an admin has no customer organizations to list anyway. Their slugs
+  // (`/platform/tenants/<slug>/config`) name platform records, never a customer portal, so no
+  // `/t/{slug}` request is made for them.
+  const {
+    adminRoute: skipAccountTenants,
+    routeHasSlug,
+    hasTenantSlug,
+    tenantSlug,
+    portalTarget,
+  } = resolveShellRouteScope(target, route);
   const tenantAccessContext = useTenantAccessContext(tenantSlug, { enabled: hasTenantSlug });
   const needsUniversalMe = shouldFallbackToUniversalMe(
     hasTenantSlug,
@@ -94,7 +100,7 @@ function useHttpShellData(target: RouteTarget, route: ShellRoute): ShellData {
   const me = useMe({ enabled: needsUniversalMe });
   const accountTenants = useAccountTenants({ enabled: !hasTenantSlug && !skipAccountTenants });
   const { snapshot: accessSnapshot } = useAccess();
-  const { outcome: routeOutcome, portal, offices } = useHttpRouteOutcome(target);
+  const { outcome: routeOutcome, portal, offices } = useHttpRouteOutcome(portalTarget);
 
   const session = resolveHttpShellSession({
     hasTenantSlug,
@@ -110,7 +116,7 @@ function useHttpShellData(target: RouteTarget, route: ShellRoute): ShellData {
       (session.kind === "ready" && session.platformAdmin === true) ||
       (hasTenantSlug && isPlatformAdminDenied(tenantAccessContext.error)),
     workspace: route.workspace,
-    hasTenantSlug,
+    hasTenantSlug: routeHasSlug,
   });
 
   const sessionIdentity = session.kind === "ready" ? session.identity : null;
@@ -136,7 +142,7 @@ function useHttpShellData(target: RouteTarget, route: ShellRoute): ShellData {
       ? routeOutcome.resolution.ids
       : null;
   const roleName = resolveHttpRoleName({
-    target,
+    target: portalTarget,
     officeId: resolvedIds?.officeId,
     offices: officesData,
     membershipRoleName: tenantAccessContext.data?.membership?.roleName,

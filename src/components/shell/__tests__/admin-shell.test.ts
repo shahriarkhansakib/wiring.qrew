@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import { ApiError } from "@/api/errors";
 import type { SessionResponseDto, TenantWithRoleDto } from "@/contracts";
 import {
@@ -6,6 +7,7 @@ import {
   isPlatformAdminSnapshot,
   resolveAdminOutcome,
   resolveHttpShellSession,
+  resolveShellRouteScope,
 } from "../http-shell-data";
 import { describeShellError } from "../shell-error-message";
 import { tenantPortalSlug } from "../useShellSignOut";
@@ -77,6 +79,40 @@ describe("platform admin shell", () => {
   });
 
   describe("edge cases", () => {
+    it("lets an admin open platform and super-admin routes that carry slugs", () => {
+      for (const workspace of ["platform", "super-admin"] as const) {
+        expect(
+          resolveAdminOutcome({ platformAdmin: true, workspace, hasTenantSlug: true })
+        ).toBeNull();
+      }
+    });
+
+    it("sends no slug to the customer portal on a platform route", () => {
+      const tenantConfig = resolveShellRouteScope(
+        { tenantSlug: "harbor-shop" as TenantSlug },
+        { workspace: "platform", isProfile: false }
+      );
+      expect(tenantConfig).toMatchObject({ hasTenantSlug: false, tenantSlug: "", portalTarget: {} });
+      const officeConfig = resolveShellRouteScope(
+        { tenantSlug: "harbor-shop" as TenantSlug, officeSlug: "main" as OfficeSlug },
+        { workspace: "platform", isProfile: false }
+      );
+      expect(officeConfig).toMatchObject({ hasTenantSlug: false, tenantSlug: "", portalTarget: {} });
+      expect(officeConfig.adminRoute).toBe(true);
+    });
+
+    it("still resolves customer slugs through the portal", () => {
+      const target = { tenantSlug: "harbor-shop" as TenantSlug, officeSlug: "main" as OfficeSlug };
+      for (const workspace of ["tenant", "office", "office-config"] as const) {
+        expect(resolveShellRouteScope(target, { workspace, isProfile: false })).toMatchObject({
+          adminRoute: false,
+          hasTenantSlug: true,
+          tenantSlug: "harbor-shop",
+          portalTarget: target,
+        });
+      }
+    });
+
     it("sends an admin on an account route to /platform/tenants", () => {
       expect(
         resolveAdminOutcome({ platformAdmin: true, workspace: "qrew-account", hasTenantSlug: false })
@@ -89,6 +125,9 @@ describe("platform admin shell", () => {
       ).toEqual({ kind: "denied" });
       expect(
         resolveAdminOutcome({ platformAdmin: true, workspace: "office", hasTenantSlug: true })
+      ).toEqual({ kind: "denied" });
+      expect(
+        resolveAdminOutcome({ platformAdmin: true, workspace: "office-config", hasTenantSlug: true })
       ).toEqual({ kind: "denied" });
     });
 
