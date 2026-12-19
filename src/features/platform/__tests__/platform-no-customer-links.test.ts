@@ -155,8 +155,10 @@ describe("Platform views never link to customer-only workspaces", () => {
       expect(archiveHtml).toContain('href="/platform/tenants"');
       expect(coverageHtml).toContain('href="/platform/overview"');
       expect(plansHtml).toContain("Plans &amp; Entitlements");
-      expect(resolveAdminOfficeConfigHref()).toBeNull();
-      expect(resolveAdminTenantConfigHref()).toBeNull();
+      expect(resolveAdminOfficeConfigHref("sst", "chittagong")).toBe(
+        "/platform/tenants/sst/offices/chittagong/config"
+      );
+      expect(resolveAdminTenantConfigHref("sst")).toBe("/platform/tenants/sst/config");
     });
   });
 

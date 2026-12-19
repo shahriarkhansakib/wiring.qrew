@@ -9406,6 +9406,215 @@
         }
       }
     },
+    "/api/v1/platform/tenants/{tenantId}/modules": {
+      "get": {
+        "operationId": "getPlatformTenantModules",
+        "summary": "Get granted modules and module toggle setting for a tenant",
+        "tags": [
+          "platform-tenants",
+          "qrew1"
+        ],
+        "x-qrew-source": "qrew1",
+        "x-qrew-permission": "platform.tenant.module.read",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformTenantModulesDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (UNAUTHORIZED)",
+            "x-qrew-error-codes": [
+              "UNAUTHORIZED"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (FORBIDDEN)",
+            "x-qrew-error-codes": [
+              "FORBIDDEN"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (TENANT_NOT_FOUND)",
+            "x-qrew-error-codes": [
+              "TENANT_NOT_FOUND"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (VALIDATION_ERROR)",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updatePlatformTenantModules",
+        "summary": "Replace granted modules and/or update module toggle setting for a tenant",
+        "tags": [
+          "platform-tenants",
+          "qrew1"
+        ],
+        "x-qrew-source": "qrew1",
+        "x-qrew-permission": "platform.tenant.module.update",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePlatformTenantModulesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformTenantModulesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request (VALIDATION_ERROR) — Malformed JSON body",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (UNAUTHORIZED)",
+            "x-qrew-error-codes": [
+              "UNAUTHORIZED"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (FORBIDDEN)",
+            "x-qrew-error-codes": [
+              "FORBIDDEN"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (TENANT_NOT_FOUND)",
+            "x-qrew-error-codes": [
+              "TENANT_NOT_FOUND"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (MODULE_DEPENDENCY_MISSING, MODULE_HAS_DEPENDENTS)",
+            "x-qrew-error-codes": [
+              "MODULE_DEPENDENCY_MISSING",
+              "MODULE_HAS_DEPENDENTS"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (VALIDATION_ERROR)",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/platform/tenants/{tenantId}/offices": {
       "get": {
         "operationId": "listPlatformTenantOffices",
@@ -9599,6 +9808,236 @@
             "x-qrew-error-codes": [
               "TENANT_ARCHIVED",
               "OFFICE_SLUG_CONFLICT"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (VALIDATION_ERROR)",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/platform/tenants/{tenantId}/offices/{officeId}/modules": {
+      "get": {
+        "operationId": "getPlatformOfficeModules",
+        "summary": "Get tenant-granted, office-granted, and enabled modules for an office",
+        "tags": [
+          "platform-tenants",
+          "qrew1"
+        ],
+        "x-qrew-source": "qrew1",
+        "x-qrew-permission": "platform.office.module.read",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          {
+            "name": "officeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformOfficeModulesDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (UNAUTHORIZED)",
+            "x-qrew-error-codes": [
+              "UNAUTHORIZED"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (FORBIDDEN)",
+            "x-qrew-error-codes": [
+              "FORBIDDEN"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (TENANT_NOT_FOUND, OFFICE_NOT_FOUND)",
+            "x-qrew-error-codes": [
+              "TENANT_NOT_FOUND",
+              "OFFICE_NOT_FOUND"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (VALIDATION_ERROR)",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updatePlatformOfficeModules",
+        "summary": "Replace granted and enabled modules for an office",
+        "tags": [
+          "platform-tenants",
+          "qrew1"
+        ],
+        "x-qrew-source": "qrew1",
+        "x-qrew-permission": "platform.office.module.update",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          {
+            "name": "officeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePlatformOfficeModulesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformOfficeModulesDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request (VALIDATION_ERROR) — Malformed JSON body",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (UNAUTHORIZED)",
+            "x-qrew-error-codes": [
+              "UNAUTHORIZED"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (FORBIDDEN)",
+            "x-qrew-error-codes": [
+              "FORBIDDEN"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (TENANT_NOT_FOUND, OFFICE_NOT_FOUND)",
+            "x-qrew-error-codes": [
+              "TENANT_NOT_FOUND",
+              "OFFICE_NOT_FOUND"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (MODULE_DEPENDENCY_MISSING, MODULE_HAS_DEPENDENTS, MODULE_NOT_GRANTED_TO_TENANT)",
+            "x-qrew-error-codes": [
+              "MODULE_DEPENDENCY_MISSING",
+              "MODULE_HAS_DEPENDENTS",
+              "MODULE_NOT_GRANTED_TO_TENANT"
             ],
             "content": {
               "application/json": {
@@ -36813,6 +37252,96 @@
         ],
         "additionalProperties": false
       },
+      "PlatformOfficeModulesDto": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "officeId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "tenantGranted": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "customers",
+                "orders",
+                "inventory",
+                "products",
+                "suppliers",
+                "channels",
+                "ops_files",
+                "workspace_tasks",
+                "roles",
+                "members",
+                "custom_fields",
+                "settings",
+                "theme",
+                "invoice_templates",
+                "dashboard_config"
+              ]
+            }
+          },
+          "granted": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "customers",
+                "orders",
+                "inventory",
+                "products",
+                "suppliers",
+                "channels",
+                "ops_files",
+                "workspace_tasks",
+                "roles",
+                "members",
+                "custom_fields",
+                "settings",
+                "theme",
+                "invoice_templates",
+                "dashboard_config"
+              ]
+            }
+          },
+          "enabled": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "customers",
+                "orders",
+                "inventory",
+                "products",
+                "suppliers",
+                "channels",
+                "ops_files",
+                "workspace_tasks",
+                "roles",
+                "members",
+                "custom_fields",
+                "settings",
+                "theme",
+                "invoice_templates",
+                "dashboard_config"
+              ]
+            }
+          }
+        },
+        "required": [
+          "tenantId",
+          "officeId",
+          "tenantGranted",
+          "granted",
+          "enabled"
+        ],
+        "additionalProperties": false
+      },
       "PlatformRoleListResponse": {
         "type": "array",
         "items": {
@@ -37208,6 +37737,47 @@
           "ownerName",
           "planKey",
           "lifecycleStatus"
+        ],
+        "additionalProperties": false
+      },
+      "PlatformTenantModulesDto": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "allowModuleToggle": {
+            "type": "boolean"
+          },
+          "granted": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "customers",
+                "orders",
+                "inventory",
+                "products",
+                "suppliers",
+                "channels",
+                "ops_files",
+                "workspace_tasks",
+                "roles",
+                "members",
+                "custom_fields",
+                "settings",
+                "theme",
+                "invoice_templates",
+                "dashboard_config"
+              ]
+            }
+          }
+        },
+        "required": [
+          "tenantId",
+          "allowModuleToggle",
+          "granted"
         ],
         "additionalProperties": false
       },
@@ -46811,6 +47381,61 @@
         ],
         "additionalProperties": false
       },
+      "UpdatePlatformOfficeModulesRequest": {
+        "type": "object",
+        "properties": {
+          "granted": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "customers",
+                "orders",
+                "inventory",
+                "products",
+                "suppliers",
+                "channels",
+                "ops_files",
+                "workspace_tasks",
+                "roles",
+                "members",
+                "custom_fields",
+                "settings",
+                "theme",
+                "invoice_templates",
+                "dashboard_config"
+              ]
+            }
+          },
+          "enabled": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "customers",
+                "orders",
+                "inventory",
+                "products",
+                "suppliers",
+                "channels",
+                "ops_files",
+                "workspace_tasks",
+                "roles",
+                "members",
+                "custom_fields",
+                "settings",
+                "theme",
+                "invoice_templates",
+                "dashboard_config"
+              ]
+            }
+          }
+        },
+        "required": [
+          "granted"
+        ],
+        "additionalProperties": false
+      },
       "UpdatePlatformSettingsRequest": {
         "type": "object",
         "properties": {
@@ -46858,6 +47483,38 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 120
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdatePlatformTenantModulesRequest": {
+        "type": "object",
+        "properties": {
+          "granted": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "customers",
+                "orders",
+                "inventory",
+                "products",
+                "suppliers",
+                "channels",
+                "ops_files",
+                "workspace_tasks",
+                "roles",
+                "members",
+                "custom_fields",
+                "settings",
+                "theme",
+                "invoice_templates",
+                "dashboard_config"
+              ]
+            }
+          },
+          "allowModuleToggle": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

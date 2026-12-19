@@ -18,6 +18,7 @@ import { officeRolesApi } from "./office-roles";
 import { officeSettingsApi } from "./office-settings";
 import { permissionCatalogApi } from "./permission-catalog";
 import { platformAccessApi } from "./platform-access";
+import { platformModulesApi } from "./platform-modules";
 import { platformSettingsApi } from "./platform-settings";
 import { platformTenantsApi } from "./platform-tenants";
 import { profileApi } from "./profile";
@@ -41,6 +42,7 @@ export const api = {
   },
   platform: {
     tenants: platformTenantsApi,
+    modules: platformModulesApi,
     subscriptionPlans: subscriptionPlansApi,
   },
   office: {

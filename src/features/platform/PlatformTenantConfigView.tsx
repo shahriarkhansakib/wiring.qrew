@@ -1,0 +1,343 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  isApiError,
+  usePlatformTenantModules,
+  useTenants,
+  useUpdatePlatformTenantModules,
+} from "@/api";
+import { useCan } from "@/components/providers/AccessProvider";
+import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
+import {
+  Alert,
+  Badge,
+  Button,
+  EmptyState,
+  PageHeader,
+  Section,
+  Skeleton,
+  Stack,
+  Switch,
+} from "@/components/ui";
+import type { OfficeModuleKey } from "@/contracts";
+import { routes } from "@/lib/routes";
+import { useTerms } from "@/lib/terms";
+import {
+  collectTransitiveDependents,
+  collectTransitiveMissingDependencies,
+  formatPlatformModuleApiError,
+  getPlatformModuleCatalog,
+  type PlatformModuleCatalogItem,
+} from "./platform-module-catalog";
+import styles from "./PlatformModuleConfigView.module.css";
+
+interface PlatformTenantConfigViewProps {
+  readonly tenantSlug: string;
+}
+
+export function PlatformTenantConfigView({ tenantSlug }: PlatformTenantConfigViewProps) {
+  const t = useTerms();
+  const { confirmDialog, showToast } = useUiFeedback();
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const canRead = useCan("platform.tenant.module.read", { type: "platform" }).allowed;
+  const canUpdate = useCan("platform.tenant.module.update", { type: "platform" }).allowed;
+
+  const tenantsQuery = useTenants();
+  const tenant = useMemo(
+    () => (tenantsQuery.data?.items ?? []).find((item) => item.slug === tenantSlug),
+    [tenantsQuery.data, tenantSlug]
+  );
+
+  const modulesQuery = usePlatformTenantModules(tenant?.id ?? "", {
+    enabled: canRead && Boolean(tenant?.id),
+  });
+  const updateMutation = useUpdatePlatformTenantModules(tenant?.id ?? "");
+
+  const catalog = useMemo(() => getPlatformModuleCatalog(t), [t]);
+  const nameByKey = useMemo(() => {
+    const map = new Map<OfficeModuleKey, string>();
+    for (const item of catalog) {
+      map.set(item.moduleKey, item.name);
+    }
+    return map;
+  }, [catalog]);
+
+  const grantedSet = useMemo(
+    () => new Set<OfficeModuleKey>(modulesQuery.data?.granted ?? []),
+    [modulesQuery.data]
+  );
+  const allowModuleToggle = modulesQuery.data?.allowModuleToggle ?? false;
+
+  const breadcrumbs = (
+    <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
+      <Link href={routes.platform("tenants")} className={styles.breadcrumbLink}>
+        {`All ${t.Tenants}`}
+      </Link>
+      <span aria-hidden="true">/</span>
+      <span>{tenant ? `${tenant.name} Config` : `${t.Tenant} Config`}</span>
+    </nav>
+  );
+
+  const header = (
+    <PageHeader
+      title={tenant ? `${tenant.name} — ${t.Tenant} Config` : `${t.Tenant} Config`}
+      description={`Manage granted modules and self-service toggling for this ${t.tenant}.`}
+    />
+  );
+
+  if (!canRead) {
+    return (
+      <Stack gap="5" className={styles.page}>
+        {breadcrumbs}
+        {header}
+        <Alert
+          variant="danger"
+          title="Access denied"
+          description={`You do not have permission to view module grants for this ${t.tenant}.`}
+        />
+      </Stack>
+    );
+  }
+
+  if (tenantsQuery.isLoading || (Boolean(tenant) && modulesQuery.isLoading)) {
+    return (
+      <Stack gap="5" className={styles.page} role="status" aria-live="polite" aria-busy="true">
+        {breadcrumbs}
+        {header}
+        <Skeleton height="96px" />
+        <Skeleton height="260px" />
+      </Stack>
+    );
+  }
+
+  if (tenantsQuery.isError) {
+    const err = tenantsQuery.error;
+    const isForbidden = isApiError(err) && err.status === 403;
+    return (
+      <Stack gap="5" className={styles.page}>
+        {breadcrumbs}
+        {header}
+        <Alert
+          variant={isForbidden ? "warning" : "danger"}
+          title={isForbidden ? "Access denied" : `Unable to load ${t.tenant}`}
+          description={isApiError(err) ? err.message : `Could not load ${t.tenant} details.`}
+          action={
+            isForbidden ? undefined : (
+              <Button size="sm" variant="secondary" onClick={() => void tenantsQuery.refetch()}>
+                Retry
+              </Button>
+            )
+          }
+        />
+      </Stack>
+    );
+  }
+
+  if (!tenant) {
+    return (
+      <Stack gap="5" className={styles.page}>
+        {breadcrumbs}
+        {header}
+        <EmptyState
+          variant="card"
+          icon="building2"
+          title={`${t.Tenant} not found`}
+          description={`No ${t.tenant} matched "${tenantSlug}".`}
+        />
+      </Stack>
+    );
+  }
+
+  if (modulesQuery.isError || !modulesQuery.data) {
+    const err = modulesQuery.error;
+    const isForbidden = isApiError(err) && err.status === 403;
+    return (
+      <Stack gap="5" className={styles.page}>
+        {breadcrumbs}
+        {header}
+        <Alert
+          variant={isForbidden ? "warning" : "danger"}
+          title={isForbidden ? "Access denied" : `Unable to load ${t.tenant} modules`}
+          description={
+            isApiError(err)
+              ? err.message
+              : `An unexpected error occurred while loading ${t.tenant} modules.`
+          }
+          action={
+            isForbidden ? undefined : (
+              <Button size="sm" variant="secondary" onClick={() => void modulesQuery.refetch()}>
+                Retry
+              </Button>
+            )
+          }
+        />
+      </Stack>
+    );
+  }
+
+  async function saveUpdate(
+    payload: { granted?: OfficeModuleKey[]; allowModuleToggle?: boolean },
+    successMessage: string
+  ) {
+    if (!tenant) return;
+    setActionError(null);
+    try {
+      await updateMutation.mutateAsync(payload);
+      showToast(successMessage, "success");
+    } catch (err) {
+      const msg = formatPlatformModuleApiError(
+        err,
+        nameByKey,
+        `Failed to update ${t.tenant} modules.`
+      );
+      setActionError(msg);
+      showToast(msg, "danger");
+    }
+  }
+
+  function handleToggleModule(item: PlatformModuleCatalogItem, nextChecked: boolean) {
+    if (!canUpdate || updateMutation.isPending) return;
+
+    if (nextChecked) {
+      const missing = collectTransitiveMissingDependencies(item.moduleKey, grantedSet);
+      if (missing.length > 0) {
+        const missingNames = missing.map((k) => nameByKey.get(k) ?? k).join(", ");
+        const nextGranted = [...new Set([...grantedSet, ...missing, item.moduleKey])];
+        confirmDialog({
+          title: `Grant ${item.name} with dependencies?`,
+          message: `${item.name} requires ${missingNames}. Grant them together for ${tenant?.name}?`,
+          confirmText: "Grant together",
+          onConfirm: () => {
+            void saveUpdate(
+              { granted: nextGranted },
+              `Granted ${item.name} and ${missingNames}`
+            );
+          },
+        });
+        return;
+      }
+
+      const nextGranted = [...new Set([...grantedSet, item.moduleKey])];
+      void saveUpdate({ granted: nextGranted }, `Granted ${item.name}`);
+      return;
+    }
+
+    const dependents = collectTransitiveDependents(item.moduleKey, grantedSet);
+    const toRemove = new Set<OfficeModuleKey>([item.moduleKey, ...dependents]);
+    const nextGranted = [...grantedSet].filter((k) => !toRemove.has(k));
+    const depText =
+      dependents.length > 0
+        ? ` Also revokes dependent modules (${dependents.map((k) => nameByKey.get(k) ?? k).join(", ")}).`
+        : "";
+
+    confirmDialog({
+      title: `Revoke ${item.name}?`,
+      message: `Revoking ${item.name} removes it from this ${t.tenant} and from all of its ${t.offices}.${depText}`,
+      confirmText: dependents.length > 0 ? "Revoke together" : `Revoke ${item.name}`,
+      onConfirm: () => {
+        void saveUpdate({ granted: nextGranted }, `Revoked ${item.name}`);
+      },
+    });
+  }
+
+  return (
+    <Stack gap="5" className={styles.page}>
+      {breadcrumbs}
+      {header}
+
+      {!canUpdate ? (
+        <Alert
+          variant="info"
+          title="Read-only access"
+          description={`You can view module grants for this ${t.tenant}, but you do not have permission to change them.`}
+        />
+      ) : null}
+
+      {actionError ? (
+        <Alert variant="danger" title="Unable to update module grants" description={actionError} />
+      ) : null}
+
+      <Section title={`${t.Tenant} Summary`}>
+        <Stack gap="3">
+          <p className={styles.quotaText}>
+            {`Plan: ${tenant.planKey} · ${tenant.officeCount} ${tenant.officeCount === 1 ? t.office : t.offices} · ${tenant.memberCount} ${tenant.memberCount === 1 ? t.member : t.members} · ${grantedSet.size} of ${catalog.length} modules granted (quotas are display-only).`}
+          </p>
+          <div className={styles.settingRow}>
+            <div className={styles.settingInfo}>
+              <span className={styles.settingTitle}>Allow {t.tenant} to toggle modules</span>
+              <p className={styles.settingDescription}>
+                {`When enabled, authorized ${t.tenant} admins can turn granted modules on or off per ${t.office}.`}
+              </p>
+            </div>
+            <Switch
+              checked={allowModuleToggle}
+              disabled={!canUpdate || updateMutation.isPending}
+              ariaLabel={`Allow ${t.tenant} to toggle modules`}
+              onCheckedChange={(checked) => {
+                void saveUpdate(
+                  { allowModuleToggle: checked },
+                  checked
+                    ? `Enabled ${t.tenant} module toggling`
+                    : `Disabled ${t.tenant} module toggling`
+                );
+              }}
+            />
+          </div>
+        </Stack>
+      </Section>
+
+      <Section title="Module Grants">
+        <Stack gap="3">
+          {grantedSet.size === 0 ? (
+            <Alert
+              variant="info"
+              title="No modules granted yet"
+              description={`This ${t.tenant} currently has no modules granted. Toggle modules below to grant access.`}
+            />
+          ) : null}
+
+          <div className={styles.moduleList}>
+            {catalog.map((item) => {
+              const isGranted = grantedSet.has(item.moduleKey);
+              const depNames = item.dependsOn.map((d) => nameByKey.get(d) ?? d);
+              return (
+                <div
+                  key={item.moduleKey}
+                  className={styles.moduleRow}
+                  data-testid={`platform-tenant-module-${item.moduleKey}`}
+                >
+                  <div className={styles.moduleInfo}>
+                    <div className={styles.moduleTitleRow}>
+                      <span className={styles.moduleName}>{item.name}</span>
+                      <Badge variant={isGranted ? "success" : "neutral"}>
+                        {isGranted ? "Granted" : "Not granted"}
+                      </Badge>
+                      <Badge variant="neutral">
+                        {item.category === "admin" ? "Admin page" : "Feature"}
+                      </Badge>
+                    </div>
+                    <p className={styles.moduleDescription}>{item.description}</p>
+                    {depNames.length > 0 ? (
+                      <p className={styles.moduleMeta}>{`Requires: ${depNames.join(", ")}`}</p>
+                    ) : null}
+                  </div>
+                  <div className={styles.moduleControls}>
+                    <Switch
+                      checked={isGranted}
+                      disabled={!canUpdate || updateMutation.isPending}
+                      ariaLabel={`Grant ${item.name}`}
+                      onCheckedChange={(checked) => handleToggleModule(item, checked)}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </Stack>
+      </Section>
+    </Stack>
+  );
+}

@@ -95,8 +95,8 @@ describe("PlatformTenantsView and PlatformArchiveView", () => {
       expect(html).toContain("Rafiqul Islam");
       expect(html).toContain("Chittagong Port Hub");
       expect(html).toContain("1 Tenant");
-      expect(html).toContain('aria-disabled="true"');
-      expect(html).toContain("Admin office configuration is coming");
+      expect(html).toContain('href="/platform/tenants/sst/config"');
+      expect(html).toContain('href="/platform/tenants/sst/offices/chittagong-port-hub/config"');
       expect(html).not.toContain("/office-config/");
     });
 
@@ -213,8 +213,8 @@ describe("PlatformTenantsView and PlatformArchiveView", () => {
       expect(archiveHtml).not.toContain("Plan: enterprise");
 
       const tenantsHtml = renderFresh(React.createElement(HttpPlatformTenantsView));
-      expect(tenantsHtml).toContain('aria-disabled="true"');
-      expect(tenantsHtml).toContain("Admin office configuration is coming");
+      expect(tenantsHtml).toContain('href="/platform/tenants/sst/config"');
+      expect(tenantsHtml).toContain('href="/platform/tenants/sst/offices/chittagong-port-hub/config"');
       expect(tenantsHtml).not.toContain("/office-config/sst/chittagong-port-hub/fields");
       expect(tenantsHtml).not.toContain("/office-config/sst/chittagong-port-hub/roles");
     });

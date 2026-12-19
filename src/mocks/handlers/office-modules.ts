@@ -10,6 +10,8 @@ import {
   getEnabledModuleDependents,
   getEnabledOfficeModuleKeys,
   getMissingModuleDependencies,
+  isOfficeModuleGranted,
+  isTenantModuleToggleAllowed,
   listOfficeModulesState,
 } from "../office-modules-state";
 import { resolveTenantAndOffice } from "../office-role-mappers";
@@ -62,6 +64,18 @@ export const officeModuleHandlers = [
       return errorResponse(404, "MODULE_NOT_FOUND", `Unknown module "${String(params.moduleKey)}"`);
     }
 
+    if (!isTenantModuleToggleAllowed(db, resolved.tenantId)) {
+      return errorResponse(403, "FORBIDDEN", "Module toggling is disabled for this tenant");
+    }
+
+    if (!isOfficeModuleGranted(db, resolved.tenantId, resolved.officeRecord.id, parsedKey.data)) {
+      return errorResponse(
+        403,
+        "FORBIDDEN",
+        `Module "${parsedKey.data}" is not granted to this office`
+      );
+    }
+
     const alreadyEnabled = getEnabledOfficeModuleKeys(
       db,
       resolved.tenantId,
@@ -109,6 +123,10 @@ export const officeModuleHandlers = [
     const parsedKey = OfficeModuleKeySchema.safeParse(params.moduleKey);
     if (!parsedKey.success) {
       return errorResponse(404, "MODULE_NOT_FOUND", `Unknown module "${String(params.moduleKey)}"`);
+    }
+
+    if (!isTenantModuleToggleAllowed(db, resolved.tenantId)) {
+      return errorResponse(403, "FORBIDDEN", "Module toggling is disabled for this tenant");
     }
 
     const activeDependents = getEnabledModuleDependents(
