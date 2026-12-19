@@ -169,7 +169,7 @@ export function OfficeConfigDashboardView({
   const tiles: ConfigStatusTile[] = [];
 
   if (canReadSettings && modulesQuery.data) {
-    const enabledCount = modulesQuery.data.length;
+    const enabledCount = modulesQuery.data.modules.filter((m) => m.enabled).length;
     tiles.push({
       id: "modules",
       title: "Modules",

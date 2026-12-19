@@ -54,3 +54,12 @@
   gap: var(--space-2);
   flex-shrink: 0;
 }
+
+.moduleRow.moduleRowMuted {
+  background: var(--bg-subtle);
+}
+
+.moduleRowMuted .moduleName,
+.moduleRowMuted .moduleDescription {
+  color: var(--text-muted);
+}

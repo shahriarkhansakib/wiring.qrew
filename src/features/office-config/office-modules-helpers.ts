@@ -1,7 +1,7 @@
 import {
   OFFICE_MODULE_DEPENDENCIES,
-  type OfficeModuleDto,
   type OfficeModuleKey,
+  type OfficeModuleStateDto,
 } from "@/contracts";
 import type { TermsDictionary } from "@/lib/terms";
 
@@ -135,7 +135,32 @@ export function getEnabledDependents(
   return dependents;
 }
 
-export function formatModuleEnabledMeta(dto: OfficeModuleDto): string {
+export interface OfficeModuleGroups {
+  /** Granted by the plan: switchable (when the tenant allows toggling), listed first. */
+  readonly granted: readonly OfficeModuleCatalogEntry[];
+  /** Not granted: shown muted without a switch, listed after the granted modules. */
+  readonly notGranted: readonly OfficeModuleCatalogEntry[];
+}
+
+/** Splits the catalog by plan grant, keeping catalog order. A module the API omits is not granted. */
+export function groupModulesByGrant(
+  catalog: readonly OfficeModuleCatalogEntry[],
+  states: readonly Pick<OfficeModuleStateDto, "moduleKey" | "granted">[]
+): OfficeModuleGroups {
+  const grantedKeys = new Set(states.filter((s) => s.granted).map((s) => s.moduleKey));
+  return {
+    granted: catalog.filter((entry) => grantedKeys.has(entry.moduleKey)),
+    notGranted: catalog.filter((entry) => !grantedKeys.has(entry.moduleKey)),
+  };
+}
+
+export function getModulesPageDescription(terms: TermsDictionary, allowModuleToggle: boolean): string {
+  return allowModuleToggle
+    ? `Turn subscribed modules on or off for this ${terms.office}. Changes apply immediately to navigation and route access.`
+    : `See which modules are active for this ${terms.office}. Navigation and route access follow your Qrew plan.`;
+}
+
+export function formatModuleEnabledMeta(dto: { readonly enabledAt: string | null }): string {
   const raw = dto.enabledAt?.trim();
   if (!raw) return "Enabled";
   const date = new Date(raw);

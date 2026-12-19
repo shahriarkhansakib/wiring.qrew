@@ -10,6 +10,7 @@ import {
   ListFieldDefinitionsQuerySchema,
   ListProductsQuerySchema,
   OfficeModuleDtoSchema,
+  OfficeModulesDtoSchema,
   OfficeModuleKeySchema,
   ProductDetailDtoSchema,
   ProductImageDtoSchema,
@@ -53,10 +54,10 @@ export const COMMERCE_PRODUCTS_ENDPOINTS: readonly EndpointDefinition[] = [
     operationId: "listOfficeModules",
     domain: "office-ecommerce",
     source: "qrew1",
-    summary: "List enabled modules of an office",
+    summary: "List every active module of an office with its plan grant and enabled state",
     permission: "office.module.read",
     params: OfficeParamsSchema,
-    response: { status: 200, schema: z.array(OfficeModuleDtoSchema) },
+    response: { status: 200, schema: OfficeModulesDtoSchema },
     errors: COMMON_ERRORS,
   },
   {
@@ -69,7 +70,12 @@ export const COMMERCE_PRODUCTS_ENDPOINTS: readonly EndpointDefinition[] = [
     permission: "office.module.enable",
     params: ModuleParamsSchema,
     response: { status: 200, schema: OfficeModuleDtoSchema },
-    errors: [...COMMON_ERRORS, err(404, ["MODULE_NOT_FOUND"])],
+    errors: [
+      ...COMMON_ERRORS,
+      err(403, ["MODULE_TOGGLE_DISABLED", "MODULE_NOT_GRANTED"]),
+      err(404, ["MODULE_NOT_FOUND"]),
+      err(409, ["MODULE_DEPENDENCY_MISSING"]),
+    ],
   },
   {
     method: "delete",
@@ -81,7 +87,12 @@ export const COMMERCE_PRODUCTS_ENDPOINTS: readonly EndpointDefinition[] = [
     permission: "office.module.disable",
     params: ModuleParamsSchema,
     response: { status: 204, schema: null },
-    errors: [...COMMON_ERRORS, err(404, ["MODULE_NOT_FOUND"])],
+    errors: [
+      ...COMMON_ERRORS,
+      err(403, ["MODULE_TOGGLE_DISABLED"]),
+      err(404, ["MODULE_NOT_FOUND"]),
+      err(409, ["MODULE_HAS_DEPENDENTS"]),
+    ],
   },
   {
     method: "get",

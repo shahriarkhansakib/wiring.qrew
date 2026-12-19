@@ -1,5 +1,10 @@
-import { z } from "zod";
-import { OfficeModuleDtoSchema, type OfficeModuleDto, type OfficeModuleKey } from "@/contracts";
+import {
+  OfficeModuleDtoSchema,
+  OfficeModulesDtoSchema,
+  type OfficeModuleDto,
+  type OfficeModuleKey,
+  type OfficeModulesDto,
+} from "@/contracts";
 import { apiFetch } from "../client";
 
 function enc(id: string): string {
@@ -17,9 +22,9 @@ export const officeModulesApi = {
     tenantId: string,
     officeId: string,
     signal?: AbortSignal
-  ): Promise<OfficeModuleDto[]> {
+  ): Promise<OfficeModulesDto> {
     return apiFetch(modulesBase(tenantId, officeId), {
-      schema: z.array(OfficeModuleDtoSchema),
+      schema: OfficeModulesDtoSchema,
       signal,
     });
   },
