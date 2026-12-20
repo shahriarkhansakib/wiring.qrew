@@ -209,7 +209,7 @@ export const commerceOrderHandlers = [
       ]);
     }
 
-    // `deliveryFeeMinor` is optional in qrew1; the office's default delivery fee is not configured here, so omitted means 0.
+    // `deliveryFeeMinor` is optional in qrew1; the mock has no per-office default fee yet, so omitted means 0 (backend: confirm the real default).
     const deliveryFee = deliveryFeeMinor ?? 0;
     const totalMinor = subtotalMinor - discountMinor + deliveryFee;
     const now = new Date().toISOString();

@@ -329,7 +329,7 @@ Profile & Appearance rules:
 Permission rules:
 - **Qrew owns the keys.** Keys use dot notation (`office.commerce.product.read`, `office.profile.read`, `platform.tenant.read`). Never invent one. A missing key is a Qrew issue.
 - **Proposed keys.** Screens that do not ship at launch use the names in [Qrew#23](https://github.com/shahriarkhansakib/Qrew/issues/23), listed once in `PROPOSED_PERMISSION_KEYS`. A route-policy test fails on any other key. Qrew does not enforce these yet.
-- **Modules, not plans.** The access snapshot lists each office's enabled `modules` using the 15 atomic module keys (`clients`, `orders`, `inventory`, `products`, `suppliers`, `channels`, `ops_files`, `workspace_tasks`, `roles`, `members`, `custom_fields`, `settings`, `theme`, `invoice_templates`, `dashboard_config`). Each permission prefix or route maps to its atomic module key; without it the answer is `not-entitled`. Plan features do not gate permissions.
+- **Modules, not plans.** The access snapshot lists each office's enabled `modules` using the 16 atomic module keys (`clients`, `orders`, `inventory`, `products`, `suppliers`, `channels`, `ops_files`, `workspace_tasks`, `roles`, `members`, `custom_fields`, `settings`, `theme`, `invoice_templates`, `dashboard_config`). Each permission prefix or route maps to its atomic module key; without it the answer is `not-entitled`. Plan features do not gate permissions.
 - **Platform administrators.** Qrew gives them platform grants only. The mock also keeps any customer memberships a demo platform user holds.
 - **Catalog display.** Qrew's entries have no title, read/write/danger type or sensitive flag, so screens show the description and group by `scopeType` and `moduleKey`.
 

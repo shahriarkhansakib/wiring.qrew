@@ -26,6 +26,7 @@ function hasOldKeys(role: RoleDefinition): boolean {
  * Qrew#95 renamed `office.crm.contact.*` to `office.client.*` and removed the CRM activity, pipeline
  * and deal keys. Roles saved in the browser before that carry the old keys.
  */
+// `import` and `export` are renamed too: Qrew's catalog keeps them as `office.client.import` and `office.client.export`.
 export function migrateRenamedOfficePermissions(permissions: string[]): string[] {
   const next: string[] = [];
   for (const perm of permissions) {
