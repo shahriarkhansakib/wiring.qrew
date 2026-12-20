@@ -3,14 +3,15 @@
   "generatedBy": "node scripts/check-contracts.mjs --update-qrew1",
   "files": {
     "auth.ts": "04cea07f965b339d02e372f5efb88f8324c269cca7432acc611556df0ab08885",
-    "authz.ts": "60affc1f4d788bef9dd7e10d0e04df22f7dccfb5ce0f6dd1d0d90f18f148a9e0",
+    "authz.ts": "7a8632eaeb28ba7dd2dc52cdda881190c2cc58b4bedaa095d3c76d667204a1fe",
     "commerce-customers.ts": "5d0a2613eb9c2db0501faaeb5ebdc8396cbb543ca12a18b2f20e47a0a25c1c0b",
-    "commerce-orders.ts": "5fba5ec1028ba1820e30910ef32debb04d2688c68023750182a912c5827d725b",
-    "commerce-products.ts": "4d978489a7967e557c4bd24d4db38babd20499634776263215647082ac708c70",
+    "commerce-orders.ts": "36bf34bd388093a79c24e49be002f7f10184b7a87c61d43e35debc85af2760b2",
+    "commerce-products.ts": "3c75ef1c4066bdc42d31e7f2e514890742b3098313c12742222eb1d18b28e257",
     "commerce-stock.ts": "002c5d4f0cc1c47d161809a1a2c2ba44070a618dcf669dcaed6041e388efb8c5",
     "commerce.ts": "3714fac1b1aa17c619b9a20d7b5db6a61a144941d6d7cc586ffa26ae6954ae2d",
-    "common.ts": "07631ada7b887f88354d6f829577c75cd1e22ad09c4e2d5652adc53244cc8072",
-    "modules.ts": "648c016cc92012521920362db9e232f41d2c0e29a72b906f2cf4281417e3d986",
+    "common.ts": "bcd60f8d06081fb39b7bca77c68a3fe6ac4a7e4e4d12634b470f4268e2bd73a8",
+    "module-config.ts": "d254448219f8a7905c6df6a19e06e332fb8524210f9503a79e23a199a4a63b17",
+    "modules.ts": "6d4060f99d03d77a61e123b78c61f1dae21c3f9f8fbec857a16d50f3fc668e3d",
     "platform.ts": "d791c401cfed27a612c3e5c016dc804271efc2e08fe85cd0bf98c42d0c4be559",
     "tenancy.ts": "a01c2887a9b8215427342eb4aefcc9d8845818cd00041631b00433e6048e0f31"
   }

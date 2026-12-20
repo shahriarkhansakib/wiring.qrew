@@ -146,7 +146,7 @@ export const commerceProductHandlers = [
       updatedAt: now,
       variants: variants.map((v) => ({
         id: uuidV7(), productId, sku: v.sku.trim(), options: { ...v.options },
-        priceMinor: v.priceMinor, stockOnHand: v.initialStock, lowStockThreshold: v.lowStockThreshold,
+        priceMinor: v.priceMinor, stockOnHand: v.initialStock, lowStockThreshold: v.lowStockThreshold ?? 0,
         fields: { ...v.fields }, status: "active", archivedAt: null, createdAt: now, updatedAt: now,
       })),
     };
@@ -274,7 +274,7 @@ export const commerceProductHandlers = [
     const now = new Date().toISOString();
     const created: ProductVariantDto = {
       id: uuidV7(), productId: product.id, sku: v.sku.trim(), options: { ...v.options },
-      priceMinor: v.priceMinor, stockOnHand: v.initialStock, lowStockThreshold: v.lowStockThreshold,
+      priceMinor: v.priceMinor, stockOnHand: v.initialStock, lowStockThreshold: v.lowStockThreshold ?? 0,
       fields: { ...v.fields }, status: "active", archivedAt: null, createdAt: now, updatedAt: now,
     };
 

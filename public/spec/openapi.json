@@ -851,7 +851,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office.crm.contact.read (not enforced yet, #3)",
+        "x-qrew-permission": "office.client.read (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -966,7 +966,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office.crm.contact.create (not enforced yet, #3)",
+        "x-qrew-permission": "office.client.create (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -1063,7 +1063,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office.crm.contact.update (not enforced yet, #3)",
+        "x-qrew-permission": "office.client.update (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -1183,7 +1183,7 @@
           "proposed"
         ],
         "x-qrew-source": "proposed",
-        "x-qrew-permission": "office.crm.contact.archive (not enforced yet, #3)",
+        "x-qrew-permission": "office.client.archive (not enforced yet, #3)",
         "parameters": [
           {
             "name": "officeId",
@@ -15945,7 +15945,7 @@
           "qrew1"
         ],
         "x-qrew-source": "qrew1",
-        "x-qrew-permission": "office.crm.contact.read",
+        "x-qrew-permission": "office.client.read",
         "parameters": [
           {
             "name": "tenantId",
@@ -16084,7 +16084,7 @@
           "qrew1"
         ],
         "x-qrew-source": "qrew1",
-        "x-qrew-permission": "office.crm.contact.create",
+        "x-qrew-permission": "office.client.create",
         "parameters": [
           {
             "name": "tenantId",
@@ -16204,7 +16204,7 @@
           "qrew1"
         ],
         "x-qrew-source": "qrew1",
-        "x-qrew-permission": "office.crm.contact.read",
+        "x-qrew-permission": "office.client.read",
         "parameters": [
           {
             "name": "tenantId",
@@ -16307,7 +16307,7 @@
           "qrew1"
         ],
         "x-qrew-source": "qrew1",
-        "x-qrew-permission": "office.crm.contact.update",
+        "x-qrew-permission": "office.client.update",
         "parameters": [
           {
             "name": "tenantId",
@@ -16436,7 +16436,7 @@
           "qrew1"
         ],
         "x-qrew-source": "qrew1",
-        "x-qrew-permission": "office.crm.contact.archive",
+        "x-qrew-permission": "office.client.archive",
         "parameters": [
           {
             "name": "tenantId",
@@ -21129,7 +21129,7 @@
             "schema": {
               "type": "string",
               "enum": [
-                "customers",
+                "clients",
                 "orders",
                 "inventory",
                 "products",
@@ -21263,7 +21263,7 @@
             "schema": {
               "type": "string",
               "enum": [
-                "customers",
+                "clients",
                 "orders",
                 "inventory",
                 "products",
@@ -23386,6 +23386,18 @@
                   "additionalProperties": false
                 }
               },
+              "missingDependencies": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "dependents": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
               "requestId": {
                 "type": "string"
               }
@@ -24790,7 +24802,6 @@
             "maximum": 9007199254740991
           },
           "deliveryFeeMinor": {
-            "default": 0,
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991
@@ -24961,7 +24972,6 @@
                   "maximum": 1000000000
                 },
                 "lowStockThreshold": {
-                  "default": 0,
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 1000000000
@@ -25159,7 +25169,6 @@
             "maximum": 1000000000
           },
           "lowStockThreshold": {
-            "default": 0,
             "type": "integer",
             "minimum": 0,
             "maximum": 1000000000
@@ -34683,7 +34692,7 @@
           "moduleKey": {
             "type": "string",
             "enum": [
-              "customers",
+              "clients",
               "orders",
               "inventory",
               "products",
@@ -34740,7 +34749,7 @@
                 "moduleKey": {
                   "type": "string",
                   "enum": [
-                    "customers",
+                    "clients",
                     "orders",
                     "inventory",
                     "products",
@@ -35233,6 +35242,9 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "displayNumber": {
+            "type": "string"
+          },
           "customerId": {
             "type": "string",
             "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
@@ -35426,6 +35438,7 @@
           "tenantId",
           "officeId",
           "number",
+          "displayNumber",
           "customerId",
           "customerName",
           "customerPhone",
@@ -35472,6 +35485,9 @@
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
+                },
+                "displayNumber": {
+                  "type": "string"
                 },
                 "customerId": {
                   "type": "string",
@@ -35584,6 +35600,7 @@
                 "tenantId",
                 "officeId",
                 "number",
+                "displayNumber",
                 "customerId",
                 "customerName",
                 "customerPhone",
@@ -38037,7 +38054,7 @@
             "items": {
               "type": "string",
               "enum": [
-                "customers",
+                "clients",
                 "orders",
                 "inventory",
                 "products",
@@ -38061,7 +38078,7 @@
             "items": {
               "type": "string",
               "enum": [
-                "customers",
+                "clients",
                 "orders",
                 "inventory",
                 "products",
@@ -38085,7 +38102,7 @@
             "items": {
               "type": "string",
               "enum": [
-                "customers",
+                "clients",
                 "orders",
                 "inventory",
                 "products",
@@ -38527,7 +38544,7 @@
             "items": {
               "type": "string",
               "enum": [
-                "customers",
+                "clients",
                 "orders",
                 "inventory",
                 "products",
@@ -48280,7 +48297,7 @@
             "items": {
               "type": "string",
               "enum": [
-                "customers",
+                "clients",
                 "orders",
                 "inventory",
                 "products",
@@ -48304,7 +48321,7 @@
             "items": {
               "type": "string",
               "enum": [
-                "customers",
+                "clients",
                 "orders",
                 "inventory",
                 "products",
@@ -48388,7 +48405,7 @@
             "items": {
               "type": "string",
               "enum": [
-                "customers",
+                "clients",
                 "orders",
                 "inventory",
                 "products",

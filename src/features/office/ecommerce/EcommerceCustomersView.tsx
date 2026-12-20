@@ -53,8 +53,8 @@ export function EcommerceCustomersView({
     [tenantId, officeId]
   );
 
-  const canUpdatePerm = useCan("office.crm.contact.update", officeScope).allowed;
-  const canArchivePerm = useCan("office.crm.contact.archive", officeScope).allowed;
+  const canUpdatePerm = useCan("office.client.update", officeScope).allowed;
+  const canArchivePerm = useCan("office.client.archive", officeScope).allowed;
 
   const [status, setStatus] = useState<CatalogStatus>("active");
   const [search, setSearch] = useState("");
@@ -207,7 +207,7 @@ export function EcommerceCustomersView({
         title="Customers"
         description={`Manage ${terms.office} customer profiles, contact numbers, and custom attributes.`}
         actions={
-          <Can permission="office.crm.contact.create" scope={officeScope}>
+          <Can permission="office.client.create" scope={officeScope}>
             <Button
               onClick={() => {
                 setEditing(null);

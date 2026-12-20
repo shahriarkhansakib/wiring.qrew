@@ -20,6 +20,7 @@ import {
   isValidNextOrderStatus,
   matchesOrderSearch,
   mergeCreateOrderItems,
+  orderDisplayNumber,
   orderPageMeta,
   stableOrderRequestHash,
   stripOrderItems,
@@ -208,7 +209,9 @@ export const commerceOrderHandlers = [
       ]);
     }
 
-    const totalMinor = subtotalMinor - discountMinor + deliveryFeeMinor;
+    // `deliveryFeeMinor` is optional in qrew1; the office's default delivery fee is not configured here, so omitted means 0.
+    const deliveryFee = deliveryFeeMinor ?? 0;
+    const totalMinor = subtotalMinor - discountMinor + deliveryFee;
     const now = new Date().toISOString();
     const orderId = uuidV7();
     const orderNumber = state.nextOrderNumber;
@@ -255,6 +258,7 @@ export const commerceOrderHandlers = [
       tenantId: resolved.tenantId,
       officeId: resolved.officeRecord.id,
       number: orderNumber,
+      displayNumber: orderDisplayNumber(orderNumber),
       customerId: customer.id,
       customerName: customer.name,
       customerPhone: customer.phone,
@@ -263,7 +267,7 @@ export const commerceOrderHandlers = [
       status: "pending",
       subtotalMinor,
       discountMinor,
-      deliveryFeeMinor,
+      deliveryFeeMinor: deliveryFee,
       totalMinor,
       currency: DEFAULT_ORDER_CURRENCY,
       createdBy: null,

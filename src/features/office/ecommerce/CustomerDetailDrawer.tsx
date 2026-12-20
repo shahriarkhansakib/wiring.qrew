@@ -59,8 +59,8 @@ export function CustomerDetailDrawer({
   onArchive,
 }: CustomerDetailDrawerProps) {
   const officeScope = { type: "office" as const, tenantId, officeId };
-  const canUpdatePerm = useCan("office.crm.contact.update", officeScope).allowed;
-  const canArchivePerm = useCan("office.crm.contact.archive", officeScope).allowed;
+  const canUpdatePerm = useCan("office.client.update", officeScope).allowed;
+  const canArchivePerm = useCan("office.client.archive", officeScope).allowed;
 
   const detailQuery = useCommerceCustomer(tenantId, officeId, open ? customerId : null);
   const ordersQuery = useCommerceOrders(

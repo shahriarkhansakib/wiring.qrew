@@ -1,24 +1,8 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/authz.ts
-// Commit: a7c0d30455a757347f330a4e2d4848971dc2ed89
-// Subset: only the exports listed below, each copied verbatim. The one change from the
-// source: relative imports drop the `.js` suffix (`./common.js` -> `./common`).
-//   - RoleKeySchema
-//   - PermissionScopeTypeSchema / PermissionScopeType
-//   - PermissionCatalogItemDtoSchema / PermissionCatalogItemDto
-//   - RoleScopeTypeSchema / RoleScopeType
-//   - RoleDtoSchema / RoleDto
-//   - CreateCustomRoleRequestSchema / CreateCustomRoleRequest
-//   - CreateOfficeCustomRoleRequestSchema / CreateOfficeCustomRoleRequest
-//   - UpdateCustomRoleRequestSchema / UpdateCustomRoleRequest
-//   - AuditScopeTypeSchema / AuditScopeType
-//   - AuditLogDtoSchema / AuditLogDto
-//   - AuditLogQuerySchema / AuditLogQuery
-//   - AccessScopeSchema / AccessScope
-//   - AccessSubjectSchema / AccessSubject
-//   - AccessGrantSchema / AccessGrant
-//   - AccessEntitlementSchema / AccessEntitlement
-//   - AccessSnapshotDtoSchema / AccessSnapshotDto
+// Commit: 109f29e0945502a6d3ebe1f865b168d39d5fb74b (refactor/95-clients-module, Qrew#99)
+// Whole file copied verbatim. The one change from the source: relative imports drop
+// the .js suffix.
 import { z } from 'zod';
 import { UuidV7Schema } from './common';
 
@@ -175,3 +159,10 @@ export const AccessSnapshotDtoSchema = z.object({
 });
 
 export type AccessSnapshotDto = z.infer<typeof AccessSnapshotDtoSchema>;
+
+export const OfficeAuditLogQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  action: z.string().trim().max(120).optional(),
+});
+
+export type OfficeAuditLogQuery = z.infer<typeof OfficeAuditLogQuerySchema>;

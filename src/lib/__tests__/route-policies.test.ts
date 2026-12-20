@@ -139,7 +139,7 @@ describe("route-policies", () => {
               tenantId: SEED_IDS.tenant.sst,
               officeId: SEED_IDS.office.chittagong,
             },
-            permissions: ["office.ops.file.read", "office.crm.contact.read"],
+            permissions: ["office.ops.file.read", "office.client.read"],
           },
           {
             scope: {
@@ -211,7 +211,7 @@ describe("route-policies", () => {
               "office.commerce.product.read",
               "office.commerce.order.read",
               "office.commerce.stock.read",
-              "office.crm.contact.read",
+              "office.client.read",
               "office.settings.read",
               "office.settings.update",
               "office.custom_field.read",
@@ -231,7 +231,7 @@ describe("route-policies", () => {
       expect(checkOffice("products", "ecommerce")).toEqual({ allowed: true });
       expect(checkOffice("orders", "ecommerce")).toEqual({ allowed: false, reason: "not-entitled" });
       expect(checkOffice("inventory", "ecommerce")).toEqual({ allowed: false, reason: "not-entitled" });
-      // E-commerce Customers needs `customers`, logistics Clients does not.
+      // E-commerce Clients needs `clients`, logistics Clients does not.
       expect(checkOffice("clients", "ecommerce")).toEqual({ allowed: false, reason: "not-entitled" });
       expect(checkOffice("clients", "standard")).toEqual({ allowed: true });
       // Core office pages remain accessible even when modules are missing.
@@ -307,11 +307,11 @@ describe("route-policies", () => {
               "office.commerce.product.read",
               "office.commerce.order.read",
               "office.commerce.stock.read",
-              "office.crm.contact.read",
+              "office.client.read",
             ],
           },
         ],
-        entitlements: [{ tenantId, officeId, modules: ["orders", "inventory", "products", "customers"] }],
+        entitlements: [{ tenantId, officeId, modules: ["orders", "inventory", "products", "clients"] }],
       });
       expect(
         evaluateRoutePolicy(getRoutePolicy("office", "products"), snapshot, { tenantId, officeId }, NOW)
@@ -368,7 +368,7 @@ describe("route-policies", () => {
               tenantId: SEED_IDS.tenant.sst,
               officeId: SEED_IDS.office.chittagong,
             },
-            permissions: ["office.ops.file.read", "office.crm.contact.read"],
+            permissions: ["office.ops.file.read", "office.client.read"],
           },
         ],
       });

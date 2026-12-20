@@ -28,10 +28,10 @@ export function getOfficeModuleCatalog(terms: TermsDictionary): readonly OfficeM
       disableImpact: `Turning off Inventory hides inventory routes and requires Orders to be off in this ${terms.office}.`,
     },
     {
-      moduleKey: "customers",
-      name: "Customers",
-      description: `Customer directory and profiles for this ${terms.office}.`,
-      disableImpact: `Turning off Customers hides customer routes and requires Orders to be off in this ${terms.office}.`,
+      moduleKey: "clients",
+      name: "Clients",
+      description: `Client directory and profiles for this ${terms.office}.`,
+      disableImpact: `Turning off Clients hides client routes and requires Orders to be off in this ${terms.office}.`,
     },
     {
       moduleKey: "orders",

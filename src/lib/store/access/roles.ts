@@ -22,6 +22,20 @@ function hasOldKeys(role: RoleDefinition): boolean {
   );
 }
 
+/**
+ * Qrew#95 renamed `office.crm.contact.*` to `office.client.*` and removed the CRM activity, pipeline
+ * and deal keys. Roles saved in the browser before that carry the old keys.
+ */
+export function migrateRenamedOfficePermissions(permissions: string[]): string[] {
+  const next: string[] = [];
+  for (const perm of permissions) {
+    if (/^office\.crm\.(activity|pipeline|deal)\./.test(perm)) continue;
+    const renamed = perm.replace(/^office\.crm\.contact\./, "office.client.");
+    if (!next.includes(renamed)) next.push(renamed);
+  }
+  return next;
+}
+
 export function upgradeLegacyOfficeRoles(officeRoles?: RoleDefinition[]): RoleDefinition[] {
   const defaults = cloneValue(ACCESS_SEED.roles.office || []);
   if (!Array.isArray(officeRoles) || officeRoles.length === 0) {
@@ -29,7 +43,10 @@ export function upgradeLegacyOfficeRoles(officeRoles?: RoleDefinition[]): RoleDe
   }
 
   const defaultById = new Map(defaults.map((role) => [role.id, role]));
-  return officeRoles.map((role) => {
+  return officeRoles.map((stored) => {
+    const role: RoleDefinition = Array.isArray(stored.permissions)
+      ? { ...stored, permissions: migrateRenamedOfficePermissions(stored.permissions) }
+      : stored;
     const def = defaultById.get(role.id);
     if (!def) {
       return {
@@ -58,7 +75,11 @@ function ensureOfficeRolesReady(ctx: StoreContext): RoleDefinition[] {
     current.length > 0 &&
     current.every(
       (role) =>
-        role.scopeType && role.color && role.isSystem !== undefined && !(role.isSystem && hasOldKeys(role)),
+        role.scopeType &&
+        role.color &&
+        role.isSystem !== undefined &&
+        !(role.isSystem && hasOldKeys(role)) &&
+        !role.permissions?.some((perm) => perm.startsWith("office.crm.")),
     );
 
   if (!isCurrent) {

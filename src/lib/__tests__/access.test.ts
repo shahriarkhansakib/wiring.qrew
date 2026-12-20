@@ -33,7 +33,7 @@ function makeSnapshot(overrides: Partial<AccessSnapshotDto> = {}): AccessSnapsho
           tenantId: SEED_IDS.tenant.sst,
           officeId: SEED_IDS.office.chittagong,
         },
-        permissions: ["office.crm.contact.read"],
+        permissions: ["office.client.read"],
       },
       {
         scope: {
@@ -70,7 +70,7 @@ describe("access engine (scopeCovers & can)", () => {
       expect(
         can(
           snapshot,
-          "office.crm.contact.read",
+          "office.client.read",
           { type: "office", tenantId: SEED_IDS.tenant.sst, officeId: SEED_IDS.office.chittagong },
           BEFORE_EXPIRY
         )
@@ -171,7 +171,7 @@ describe("access engine (scopeCovers & can)", () => {
               "office.ops.file.read",
               "office.custom_field.read",
               "office.finance.invoice_template.read",
-              "office.crm.contact.read",
+              "office.client.read",
             ],
           },
         ],
@@ -204,13 +204,13 @@ describe("access engine (scopeCovers & can)", () => {
         allowed: false,
         reason: "not-entitled",
       });
-      // `office.crm.contact.read` is shared with logistics Clients; route policies gate e-commerce Customers on `customers`.
-      expect(can(emptyModulesSnap, "office.crm.contact.read", office, BEFORE_EXPIRY)).toEqual({
+      // `office.client.read` is shared with logistics Clients; route policies gate e-commerce Clients on `clients`.
+      expect(can(emptyModulesSnap, "office.client.read", office, BEFORE_EXPIRY)).toEqual({
         allowed: true,
       });
       expect(
-        can(emptyModulesSnap, "office.crm.contact.read", office, BEFORE_EXPIRY, {
-          requiredModule: "customers",
+        can(emptyModulesSnap, "office.client.read", office, BEFORE_EXPIRY, {
+          requiredModule: "clients",
         })
       ).toEqual({ allowed: false, reason: "not-entitled" });
 

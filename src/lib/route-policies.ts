@@ -205,8 +205,8 @@ export const ROUTE_POLICIES: Readonly<
       ],
       "any"
     ),
-    // E-commerce Customers needs the `customers` module; logistics Clients does not. Unknown mode needs it.
-    clients: officePerm([OFFICE_PERMISSION_KEYS.clientsRead], "all", ({ officeMode }) => (officeMode === "standard" ? null : "customers")),
+    // E-commerce Customers needs the `clients` module; logistics Clients does not. Unknown mode needs it.
+    clients: officePerm([OFFICE_PERMISSION_KEYS.clientsRead], "all", ({ officeMode }) => (officeMode === "standard" ? null : "clients")),
     files: officePerm([OFFICE_PERMISSION_KEYS.filesRead]),
     financials: officePerm(
       [
@@ -275,7 +275,7 @@ export const ROUTE_POLICIES: Readonly<
     "custom-fields": officePerm(["office.custom_field.read", "platform.office.manage"], "any", mod("office_config", "custom_fields")),
     modules: officePerm(["office.module.read", "platform.office.manage"], "any", mod("office_config")),
     "dashboard-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "dashboard_config")),
-    "customers-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "customers")),
+    "customers-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "clients")),
     "clients-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config")),
     "products-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "products")),
     "inventory-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "inventory")),
