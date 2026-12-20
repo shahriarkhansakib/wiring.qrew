@@ -6,7 +6,7 @@ import {
 import qrewPermissions from "./qrew-permissions.json";
 
 /** Qrew's `PERMISSION_CATALOG_VERSION`. */
-export const PERMISSION_CATALOG_VERSION = "1.1.0";
+export const PERMISSION_CATALOG_VERSION = "3.0.0";
 
 type ProposedKey = (typeof PROPOSED_PERMISSION_KEYS)[number];
 

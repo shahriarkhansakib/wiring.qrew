@@ -8,7 +8,7 @@ import {
 
 /** All 8 customer-facing feature modules that have a dedicated per-module config page. */
 export const CONFIGURABLE_FEATURE_MODULES: readonly OfficeModuleKey[] = [
-  "customers",
+  "clients",
   "products",
   "inventory",
   "orders",
@@ -20,7 +20,7 @@ export const CONFIGURABLE_FEATURE_MODULES: readonly OfficeModuleKey[] = [
 
 /** Canonical `/office-config/<t>/<o>/<view>` slug for each configurable module. */
 export const MODULE_CONFIG_VIEW_BY_KEY: Readonly<Partial<Record<OfficeModuleKey, string>>> = {
-  customers: "customers-config",
+  clients: "clients-config",
   products: "products-config",
   inventory: "inventory-config",
   orders: "orders-config",
@@ -32,8 +32,8 @@ export const MODULE_CONFIG_VIEW_BY_KEY: Readonly<Partial<Record<OfficeModuleKey,
 
 /** Maps `/office-config/<t>/<o>/<view>` (including legacy aliases) to `OfficeModuleKey`. */
 export const MODULE_KEY_BY_CONFIG_VIEW: Readonly<Record<string, OfficeModuleKey>> = {
-  "customers-config": "customers",
-  "clients-config": "customers",
+  "clients-config": "clients",
+  "customers-config": "clients",
   "products-config": "products",
   "inventory-config": "inventory",
   "orders-config": "orders",
@@ -49,7 +49,7 @@ export const MODULE_CUSTOM_FIELD_ENTITIES: Readonly<
   Partial<Record<OfficeModuleKey, readonly CustomFieldEntity[]>>
 > = {
   products: ["product", "variant"],
-  customers: ["customer"],
+  clients: ["customer"],
 };
 
 export const ORDER_STATUS_KEYS = [

@@ -8,6 +8,7 @@ import { commerceCustomersApi } from "../endpoints/commerce-customers";
 import { commerceOrdersApi } from "../endpoints/commerce-orders";
 import { commerceProductsApi } from "../endpoints/commerce-products";
 import { commerceStockApi } from "../endpoints/commerce-stock";
+import { moduleConfigApi } from "../endpoints/module-config";
 import { officeModulesApi } from "../endpoints/office-modules";
 import { officeRolesApi } from "../endpoints/office-roles";
 import { officeSettingsApi } from "../endpoints/office-settings";
@@ -105,6 +106,15 @@ const ROUTES: readonly [api: object, fn: string, args: unknown[], route: string,
   [platformModulesApi, "updateTenantModules", ["T", body], "PUT /platform/tenants/T/modules", { one: "PlatformTenantModulesDtoSchema" }],
   [platformModulesApi, "getOfficeModules", ["T", "O"], "GET /platform/tenants/T/offices/O/modules", { one: "PlatformOfficeModulesDtoSchema" }],
   [platformModulesApi, "updateOfficeModules", ["T", "O", body], "PUT /platform/tenants/T/offices/O/modules", { one: "PlatformOfficeModulesDtoSchema" }],
+  [moduleConfigApi, "getPlatformTenantLabels", ["T"], "GET /platform/tenants/T/labels", { one: "TenantLabelsDtoSchema" }],
+  [moduleConfigApi, "updatePlatformTenantLabels", ["T", { expectedVersion: 0, labels: {} }], "PUT /platform/tenants/T/labels", { one: "TenantLabelsDtoSchema" }],
+  [moduleConfigApi, "getOfficeEffectiveLabels", ["T", "O"], `GET ${office}/labels`, { one: "EffectiveOfficeLabelsDtoSchema" }],
+  [moduleConfigApi, "getOfficeModuleConfig", ["T", "O", "orders", "office"], `GET ${office}/modules/orders/config`, { one: "OfficeModuleConfigDtoSchema" }],
+  [moduleConfigApi, "updateOfficeModuleConfig", ["T", "O", "orders", { expectedVersion: 0, config: {} }, "office"], `PUT ${office}/modules/orders/config`, { one: "OfficeModuleConfigDtoSchema" }],
+  [moduleConfigApi, "listPlatformFieldDefinitions", ["T", "O"], "GET /platform/tenants/T/offices/O/field-definitions", { list: "FieldDefinitionDtoSchema" }],
+  [moduleConfigApi, "createPlatformFieldDefinition", ["T", "O", { entity: "customer", key: "k", label: "K", type: "text" }], "POST /platform/tenants/T/offices/O/field-definitions", { one: "FieldDefinitionDtoSchema" }],
+  [moduleConfigApi, "updatePlatformFieldDefinition", ["T", "O", "F", { label: "K2" }], "PATCH /platform/tenants/T/offices/O/field-definitions/F", { one: "FieldDefinitionDtoSchema" }],
+  [moduleConfigApi, "retirePlatformFieldDefinition", ["T", "O", "F"], "POST /platform/tenants/T/offices/O/field-definitions/F/retire", { one: "FieldDefinitionDtoSchema" }],
   [commerceProductsApi, "listFieldDefinitions", ["T", "O"], `GET ${office}/field-definitions`, { list: "FieldDefinitionDtoSchema" }],
   [commerceProductsApi, "createFieldDefinition", ["T", "O", body], `POST ${office}/field-definitions`, { one: "FieldDefinitionDtoSchema" }],
   [commerceProductsApi, "updateFieldDefinition", ["T", "O", "F", body], `PATCH ${office}/field-definitions/F`, { one: "FieldDefinitionDtoSchema" }],
@@ -139,6 +149,7 @@ const NOT_IN_HTTP = new Map<object, string[]>([
   [authApi, ["getDemoPresets", "signInEmail", "signOut", "resendVerificationEmail", "requestPasswordReset", "resetPassword", "updateUser", "changePassword", "enableTwoFactor", "verifyTwoFactorTotp", "verifyTwoFactorBackupCode", "disableTwoFactor"]],
   [platformTenantsApi, ["create", "update", "archive", "delete", "createOffice"]],
   [officeSettingsApi, ["get", "update"]],
+  [moduleConfigApi, ["getTenantVocabulary", "updatePlatformTenantVocabulary"]],
 ]);
 
 function assertSchema(actual: z.ZodType | null, expected: Expected): void {

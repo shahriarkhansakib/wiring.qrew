@@ -1,13 +1,16 @@
-// @upstream shahriarkhansakib/Qrew#94
-// Mirrors packages/contracts/src/module-config.ts from shahriarkhansakib/Qrew (PR #97).
-import { z } from "zod";
-import { MAX_STOCK } from "../qrew1/commerce-products";
-import { UuidV7Schema } from "../qrew1/common";
+// COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
+// Source: shahriarkhansakib/Qrew packages/contracts/src/module-config.ts
+// Commit: 109f29e0945502a6d3ebe1f865b168d39d5fb74b (refactor/95-clients-module, Qrew#99)
+// Whole file copied verbatim. The one change from the source: relative imports drop
+// the .js suffix (e.g. ./modules.js -> ./modules).
+import { z } from 'zod';
+import { MAX_STOCK } from './commerce-products';
+import { UuidV7Schema } from './common';
 import {
   ACTIVE_OFFICE_MODULE_KEYS,
   type OfficeModuleKey,
   OfficeModuleKeySchema,
-} from "../qrew1/modules";
+} from './modules';
 
 export const LabelValueSchema = z.string().trim().min(1).max(80);
 
@@ -17,58 +20,58 @@ export const LabelValueSchema = z.string().trim().min(1).max(80);
  */
 export const MODULE_LABEL_DEFAULTS = {
   orders: {
-    nav: "Orders",
-    singular: "Order",
-    plural: "Orders",
-    "status.pending": "Pending",
-    "status.confirmed": "Confirmed",
-    "status.shipped": "Shipped",
-    "status.delivered": "Delivered",
-    "status.cancelled": "Cancelled",
+    nav: 'Orders',
+    singular: 'Order',
+    plural: 'Orders',
+    'status.pending': 'Pending',
+    'status.confirmed': 'Confirmed',
+    'status.shipped': 'Shipped',
+    'status.delivered': 'Delivered',
+    'status.cancelled': 'Cancelled',
   },
   products: {
-    nav: "Products",
-    singular: "Product",
-    plural: "Products",
+    nav: 'Products',
+    singular: 'Product',
+    plural: 'Products',
   },
   inventory: {
-    nav: "Inventory",
-    singular: "Stock Item",
-    plural: "Inventory",
+    nav: 'Inventory',
+    singular: 'Stock Item',
+    plural: 'Inventory',
   },
-  customers: {
-    nav: "Customers",
-    singular: "Customer",
-    plural: "Customers",
+  clients: {
+    nav: 'Clients',
+    singular: 'Client',
+    plural: 'Clients',
   },
   suppliers: {
-    nav: "Suppliers",
-    singular: "Supplier",
-    plural: "Suppliers",
+    nav: 'Suppliers',
+    singular: 'Supplier',
+    plural: 'Suppliers',
   },
   channels: {
-    nav: "Channels",
-    singular: "Channel",
-    plural: "Channels",
+    nav: 'Channels',
+    singular: 'Channel',
+    plural: 'Channels',
   },
   ops_files: {
-    nav: "Files",
-    singular: "File",
-    plural: "Files",
+    nav: 'Files',
+    singular: 'File',
+    plural: 'Files',
   },
   workspace_tasks: {
-    nav: "Tasks",
-    singular: "Task",
-    plural: "Tasks",
+    nav: 'Tasks',
+    singular: 'Task',
+    plural: 'Tasks',
   },
-  office_config: { nav: "Office Config" },
-  roles: { nav: "Roles" },
-  members: { nav: "Members" },
-  custom_fields: { nav: "Custom Fields" },
-  settings: { nav: "Settings" },
-  theme: { nav: "Theme" },
-  invoice_templates: { nav: "Invoice Templates" },
-  dashboard_config: { nav: "Dashboard" },
+  office_config: { nav: 'Office Config' },
+  roles: { nav: 'Roles' },
+  members: { nav: 'Members' },
+  custom_fields: { nav: 'Custom Fields' },
+  settings: { nav: 'Settings' },
+  theme: { nav: 'Theme' },
+  invoice_templates: { nav: 'Invoice Templates' },
+  dashboard_config: { nav: 'Dashboard' },
 } as const satisfies Record<OfficeModuleKey, Readonly<Record<string, string>>>;
 
 function buildLabelsSchema<TKeys extends readonly string[]>(keys: TKeys) {
@@ -80,46 +83,44 @@ function buildLabelsSchema<TKeys extends readonly string[]>(keys: TKeys) {
 }
 
 const OrdersLabelsSchema = buildLabelsSchema(
-  Object.keys(MODULE_LABEL_DEFAULTS.orders) as Array<keyof typeof MODULE_LABEL_DEFAULTS.orders>
+  Object.keys(MODULE_LABEL_DEFAULTS.orders) as Array<keyof typeof MODULE_LABEL_DEFAULTS.orders>,
 );
 const ProductsLabelsSchema = buildLabelsSchema(
-  Object.keys(MODULE_LABEL_DEFAULTS.products) as Array<keyof typeof MODULE_LABEL_DEFAULTS.products>
+  Object.keys(MODULE_LABEL_DEFAULTS.products) as Array<keyof typeof MODULE_LABEL_DEFAULTS.products>,
 );
 const InventoryLabelsSchema = buildLabelsSchema(
   Object.keys(MODULE_LABEL_DEFAULTS.inventory) as Array<
     keyof typeof MODULE_LABEL_DEFAULTS.inventory
-  >
+  >,
 );
-const CustomersLabelsSchema = buildLabelsSchema(
-  Object.keys(MODULE_LABEL_DEFAULTS.customers) as Array<
-    keyof typeof MODULE_LABEL_DEFAULTS.customers
-  >
+const ClientsLabelsSchema = buildLabelsSchema(
+  Object.keys(MODULE_LABEL_DEFAULTS.clients) as Array<keyof typeof MODULE_LABEL_DEFAULTS.clients>,
 );
 const SuppliersLabelsSchema = buildLabelsSchema(
   Object.keys(MODULE_LABEL_DEFAULTS.suppliers) as Array<
     keyof typeof MODULE_LABEL_DEFAULTS.suppliers
-  >
+  >,
 );
 const ChannelsLabelsSchema = buildLabelsSchema(
-  Object.keys(MODULE_LABEL_DEFAULTS.channels) as Array<keyof typeof MODULE_LABEL_DEFAULTS.channels>
+  Object.keys(MODULE_LABEL_DEFAULTS.channels) as Array<keyof typeof MODULE_LABEL_DEFAULTS.channels>,
 );
 const OpsFilesLabelsSchema = buildLabelsSchema(
   Object.keys(MODULE_LABEL_DEFAULTS.ops_files) as Array<
     keyof typeof MODULE_LABEL_DEFAULTS.ops_files
-  >
+  >,
 );
 const WorkspaceTasksLabelsSchema = buildLabelsSchema(
   Object.keys(MODULE_LABEL_DEFAULTS.workspace_tasks) as Array<
     keyof typeof MODULE_LABEL_DEFAULTS.workspace_tasks
-  >
+  >,
 );
-const NavOnlyLabelsSchema = buildLabelsSchema(["nav"] as const);
+const NavOnlyLabelsSchema = buildLabelsSchema(['nav'] as const);
 
 export const MODULE_LABELS_SCHEMAS = {
   orders: OrdersLabelsSchema,
   products: ProductsLabelsSchema,
   inventory: InventoryLabelsSchema,
-  customers: CustomersLabelsSchema,
+  clients: ClientsLabelsSchema,
   suppliers: SuppliersLabelsSchema,
   channels: ChannelsLabelsSchema,
   ops_files: OpsFilesLabelsSchema,
@@ -144,7 +145,7 @@ export const ModuleNumberingConfigSchema = z.strictObject({
     .string()
     .trim()
     .max(16)
-    .regex(/^[A-Za-z0-9_-]*$/, "Prefix may contain letters, numbers, hyphens, or underscores")
+    .regex(/^[A-Za-z0-9_-]*$/, 'Prefix may contain letters, numbers, hyphens, or underscores')
     .optional(),
 });
 export type ModuleNumberingConfig = z.infer<typeof ModuleNumberingConfigSchema>;
@@ -156,10 +157,10 @@ export function formatModuleNumber(seq: number, numbering?: { readonly prefix?: 
     return `#${seq}`;
   }
   if (
-    prefix.endsWith("-") ||
-    prefix.endsWith("_") ||
-    prefix.endsWith("/") ||
-    prefix.endsWith("#")
+    prefix.endsWith('-') ||
+    prefix.endsWith('_') ||
+    prefix.endsWith('/') ||
+    prefix.endsWith('#')
   ) {
     return `${prefix}${seq}`;
   }
@@ -182,8 +183,8 @@ export type InventoryModuleConfig = z.infer<typeof InventoryModuleConfigSchema>;
 export const ProductsModuleConfigSchema = z.strictObject({
   labels: ProductsLabelsSchema.optional(),
 });
-export const CustomersModuleConfigSchema = z.strictObject({
-  labels: CustomersLabelsSchema.optional(),
+export const ClientsModuleConfigSchema = z.strictObject({
+  labels: ClientsLabelsSchema.optional(),
 });
 export const SuppliersModuleConfigSchema = z.strictObject({
   labels: SuppliersLabelsSchema.optional(),
@@ -206,7 +207,7 @@ export const MODULE_CONFIG_SCHEMAS: Readonly<Record<OfficeModuleKey, z.ZodType>>
   orders: OrdersModuleConfigSchema,
   inventory: InventoryModuleConfigSchema,
   products: ProductsModuleConfigSchema,
-  customers: CustomersModuleConfigSchema,
+  clients: ClientsModuleConfigSchema,
   suppliers: SuppliersModuleConfigSchema,
   channels: ChannelsModuleConfigSchema,
   ops_files: OpsFilesModuleConfigSchema,
@@ -221,15 +222,15 @@ export const MODULE_CONFIG_SCHEMAS: Readonly<Record<OfficeModuleKey, z.ZodType>>
   dashboard_config: NavOnlyModuleConfigSchema,
 };
 
-export function parseModuleConfig(moduleKey: "orders", raw: unknown): OrdersModuleConfig;
-export function parseModuleConfig(moduleKey: "inventory", raw: unknown): InventoryModuleConfig;
+export function parseModuleConfig(moduleKey: 'orders', raw: unknown): OrdersModuleConfig;
+export function parseModuleConfig(moduleKey: 'inventory', raw: unknown): InventoryModuleConfig;
 export function parseModuleConfig(
   moduleKey: OfficeModuleKey,
-  raw: unknown
+  raw: unknown,
 ): Record<string, unknown>;
 export function parseModuleConfig(
   moduleKey: OfficeModuleKey,
-  raw: unknown
+  raw: unknown,
 ): Record<string, unknown> {
   return MODULE_CONFIG_SCHEMAS[moduleKey].parse(raw) as Record<string, unknown>;
 }
@@ -238,7 +239,7 @@ export const TenantLabelsMapSchema = z.strictObject({
   orders: OrdersLabelsSchema.optional(),
   products: ProductsLabelsSchema.optional(),
   inventory: InventoryLabelsSchema.optional(),
-  customers: CustomersLabelsSchema.optional(),
+  clients: ClientsLabelsSchema.optional(),
   suppliers: SuppliersLabelsSchema.optional(),
   channels: ChannelsLabelsSchema.optional(),
   ops_files: OpsFilesLabelsSchema.optional(),
@@ -256,11 +257,9 @@ export type TenantLabelsMap = z.infer<typeof TenantLabelsMapSchema>;
 
 /** Merge labels with precedence: office -> tenant -> Qrew defaults. */
 export function resolveEffectiveOfficeLabels(input: {
-  readonly tenantLabels: Readonly<
-    Record<string, Readonly<Record<string, string | undefined>> | undefined>
-  >;
+  readonly tenantLabels: Readonly<Record<string, Readonly<Record<string, string>> | undefined>>;
   readonly officeLabelsByModule: Readonly<
-    Record<string, Readonly<Record<string, string | undefined>> | undefined>
+    Record<string, Readonly<Record<string, string>> | undefined>
   >;
 }): Record<OfficeModuleKey, Record<string, string>> {
   const result = {} as Record<OfficeModuleKey, Record<string, string>>;

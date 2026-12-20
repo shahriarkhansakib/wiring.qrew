@@ -238,7 +238,7 @@ export function getOfficeEffectiveLabelsState(
     officeId,
     labels: resolveEffectiveOfficeLabels({
       tenantLabels: tenantLabels as Readonly<
-        Record<string, Readonly<Record<string, string | undefined>> | undefined>
+        Record<string, Readonly<Record<string, string>> | undefined>
       >,
       officeLabelsByModule,
     }),

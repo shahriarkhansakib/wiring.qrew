@@ -2,6 +2,7 @@
 export * from "./qrew1/auth";
 export * from "./qrew1/authz";
 export * from "./qrew1/commerce";
+export * from "./qrew1/module-config";
 export * from "./qrew1/modules";
 export * from "./qrew1/commerce-customers";
 export * from "./qrew1/commerce-orders";
@@ -44,5 +45,4 @@ export * from "./proposed/member";
 export * from "./proposed/landing";
 export * from "./proposed/profile";
 export * from "./proposed/tenant-settings";
-export * from "./proposed/module-config";
 export * from "./proposed/tenant-terms";

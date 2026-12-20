@@ -4,6 +4,11 @@
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
+  "src/features/platform/PlatformOfficeConfigView.tsx": {
+    "ceiling": 450,
+    "reason": "Added per-module Configure links alongside multi-line JSX for granted modules",
+    "issue": 236
+  },
   "src/features/platform/PlatformTenantsView.tsx": {
     "ceiling": 650,
     "reason": "legacy: split in its refactor issue",

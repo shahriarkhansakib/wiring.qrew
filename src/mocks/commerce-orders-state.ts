@@ -35,12 +35,18 @@ export function isOrderCancellable(status: OrderStatus): boolean {
   return status === "pending" || status === "confirmed";
 }
 
+/** Qrew formats the office's order number as `#<number>` by default. */
+export function orderDisplayNumber(number: number): string {
+  return `#${number}`;
+}
+
 export function stripOrderItems(detail: OrderDetailDto): OrderDto {
   return {
     id: detail.id,
     tenantId: detail.tenantId,
     officeId: detail.officeId,
     number: detail.number,
+    displayNumber: detail.displayNumber,
     customerId: detail.customerId,
     customerName: detail.customerName,
     customerPhone: detail.customerPhone,
@@ -162,6 +168,7 @@ export function seedCommerceOrders(
       tenantId,
       officeId,
       number: 1004,
+      displayNumber: orderDisplayNumber(1004),
       customerId: secondCustomer.id,
       customerName: secondCustomer.name,
       customerPhone: secondCustomer.phone,
@@ -187,6 +194,7 @@ export function seedCommerceOrders(
       tenantId,
       officeId,
       number: 1003,
+      displayNumber: orderDisplayNumber(1003),
       customerId: firstCustomer.id,
       customerName: firstCustomer.name,
       customerPhone: firstCustomer.phone,
@@ -212,6 +220,7 @@ export function seedCommerceOrders(
       tenantId,
       officeId,
       number: 1002,
+      displayNumber: orderDisplayNumber(1002),
       customerId: secondCustomer.id,
       customerName: secondCustomer.name,
       customerPhone: secondCustomer.phone,
@@ -237,6 +246,7 @@ export function seedCommerceOrders(
       tenantId,
       officeId,
       number: 1001,
+      displayNumber: orderDisplayNumber(1001),
       customerId: firstCustomer.id,
       customerName: firstCustomer.name,
       customerPhone: firstCustomer.phone,

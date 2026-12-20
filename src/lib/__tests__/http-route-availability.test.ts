@@ -115,7 +115,7 @@ describe("http-route-availability", () => {
       expect(
         resolveHttpDisallowedViewRedirect(
           "office-config",
-          "products-config",
+          "workflows",
           { tenantSlug: "test-shop", officeSlug: "main" },
           "http"
         )
@@ -171,7 +171,8 @@ describe("http-route-availability", () => {
         ["tenant-super-admin", "settings"],
         ["platform", "audit-log"],
         ["platform", "archive"],
-        ["office-config", "products-config"],
+        ["office-config", "workflows"],
+        ["office-config", "theme"],
         ["super-admin", "overview"],
         ["department", "overview"],
         ["member", "overview"],

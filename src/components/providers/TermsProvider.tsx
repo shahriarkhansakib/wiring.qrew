@@ -39,8 +39,7 @@ export function TermsProvider({
 }) {
   const isMockOrHybrid = API_MODE !== "http";
   const inTenantOrOffice = Boolean(workspace && TENANT_OR_OFFICE_WORKSPACES.has(workspace));
-  const shouldFetchOfficeLabels =
-    isMockOrHybrid && inTenantOrOffice && Boolean(tenantId && officeId);
+  const shouldFetchOfficeLabels = inTenantOrOffice && Boolean(tenantId && officeId);
   const shouldFetchTenantTerms = isMockOrHybrid && inTenantOrOffice && Boolean(tenantId);
 
   const officeLabelsQuery = useOfficeEffectiveLabels(

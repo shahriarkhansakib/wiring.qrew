@@ -12,6 +12,10 @@ import type {
   PermissionKey,
 } from "@/contracts";
 import { can as evaluateCan, type CanOptions } from "@/lib/access";
+import { filterSidebarItems } from "@/components/shell/sidebar-authz";
+import { evaluateRoutePolicy, getRoutePolicy } from "@/lib/route-policies";
+import { routes } from "@/lib/routes";
+import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import { SEED_IDS } from "@/lib/seed-ids";
 import { OfficeModuleConfigView } from "../OfficeModuleConfigView";
 import {
@@ -92,7 +96,7 @@ function renderWithProviders(ui: React.ReactElement, qc = createQueryClient()) {
 describe("OfficeModuleConfigView & helpers", () => {
   describe("happy paths", () => {
     it("renders Orders configuration with labels, status labels, and orders settings", () => {
-      activeSnapshot = makeSnapshot(["office.settings.manage"]);
+      activeSnapshot = makeSnapshot(["office.settings.update"]);
       const qc = createQueryClient();
       qc.setQueryData(
         officeKeys.modules.config(TENANT_ID, OFFICE_ID, "orders"),
@@ -221,6 +225,40 @@ describe("OfficeModuleConfigView & helpers", () => {
         formError: "Fallback",
         fieldErrors: {},
       });
+    });
+
+    it("hides config page in sidebar and denies route when module is not granted", () => {
+      const snapshot: AccessSnapshotDto = {
+        ...makeSnapshot(["office.settings.update"]),
+        entitlements: [{ tenantId: TENANT_ID, officeId: OFFICE_ID, modules: ["office_config", "products"] }],
+      };
+
+      const ordersPolicy = getRoutePolicy("office-config", "orders-config");
+      expect(
+        evaluateRoutePolicy(ordersPolicy, snapshot, { tenantId: TENANT_ID, officeId: OFFICE_ID })
+      ).toEqual({ allowed: false, reason: "not-entitled" });
+
+      const visible = filterSidebarItems(
+        [
+          {
+            label: "Products",
+            href: routes.officeConfig("sst" as TenantSlug, "chittagong-store" as OfficeSlug, "products-config"),
+            icon: "layers",
+            active: false,
+            policy: getRoutePolicy("office-config", "products-config"),
+          },
+          {
+            label: "Orders",
+            href: routes.officeConfig("sst" as TenantSlug, "chittagong-store" as OfficeSlug, "orders-config"),
+            icon: "invoice",
+            active: false,
+            policy: ordersPolicy,
+          },
+        ],
+        snapshot,
+        { tenantId: TENANT_ID, officeId: OFFICE_ID, deptId: "", userId: "" }
+      );
+      expect(visible.map((i) => i.label)).toEqual(["Products"]);
     });
   });
 });

@@ -580,7 +580,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
     });
 
     const moduleIconByKey: Record<OfficeModuleKey, IconName> = {
-      customers: "users",
+      clients: "users",
       products: "layers",
       inventory: "archive",
       orders: "invoice",
@@ -604,7 +604,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
         activeModuleLabels?.[moduleKey]?.nav ??
         (MODULE_LABEL_DEFAULTS[moduleKey] as Readonly<Record<string, string>>).nav;
       const isAliasActive =
-        (moduleKey === "customers" && (view === "customers-config" || view === "clients-config")) ||
+        (moduleKey === "clients" && (view === "clients-config" || view === "customers-config")) ||
         (moduleKey === "ops_files" && (view === "ops-files-config" || view === "files-config"));
       return {
         label: effectiveLabel,
@@ -615,18 +615,6 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
         ...(idx === 0 ? { dividerBefore: true } : {}),
       };
     });
-
-    const fieldsItem: SidebarNavItem[] =
-      API_MODE === "http"
-        ? [
-            {
-              label: "Fields",
-              href: routes.officeConfig(tenantSlug, officeSlug, "fields"),
-              icon: "list",
-              active: view === "fields" || view === "custom-fields",
-            },
-          ]
-        : [];
 
     return {
       brandHome: "platform",
@@ -668,7 +656,6 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           icon: "shield",
           active: view === "roles-permissions" || view === "roles",
         },
-        ...fieldsItem,
         {
           label: "Modules",
           href: routes.officeConfig(tenantSlug, officeSlug, "modules"),
@@ -710,7 +697,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           },
           {
             enabled: pages.customers.enabled,
-            label: ctx.effectiveLabels?.labels.customers?.nav ?? pages.customers.sidebarLabel,
+            label: ctx.effectiveLabels?.labels.clients?.nav ?? pages.customers.sidebarLabel,
             href: routes.office(tenantSlug, officeSlug, "clients"),
             icon: "users",
             active: view === "clients" || view === "customers",
@@ -763,7 +750,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           },
           {
             enabled: pages.customers.enabled,
-            label: ctx.effectiveLabels?.labels.customers?.nav ?? pages.customers.sidebarLabel,
+            label: ctx.effectiveLabels?.labels.clients?.nav ?? pages.customers.sidebarLabel,
             href: routes.office(tenantSlug, officeSlug, "clients"),
             icon: "users",
             active: view === "clients" || view === "customers",

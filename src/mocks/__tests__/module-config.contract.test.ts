@@ -31,7 +31,7 @@ describe("Module Config & Labels MSW contract", () => {
         await api.moduleConfig.updatePlatformTenantLabels(SEED_IDS.tenant.sst, {
           expectedVersion: 0,
           labels: {
-            customers: { nav: "Clients", singular: "Client", plural: "Clients" },
+            clients: { nav: "Clients", singular: "Client", plural: "Clients" },
             orders: { nav: "Jobs" },
           },
         })
@@ -39,7 +39,7 @@ describe("Module Config & Labels MSW contract", () => {
       expect(updated.version).toBe(1);
       expect(updated.updatedAt).not.toBeNull();
       expect(updated.updatedBy).toBe(SEED_IDS.user.sakib);
-      expect(updated.labels.customers?.nav).toBe("Clients");
+      expect(updated.labels.clients?.nav).toBe("Clients");
 
       const officeLabels = EffectiveOfficeLabelsDtoSchema.parse(
         await api.moduleConfig.getOfficeEffectiveLabels(
@@ -47,7 +47,7 @@ describe("Module Config & Labels MSW contract", () => {
           SEED_IDS.office.chittagong
         )
       );
-      expect(officeLabels.labels.customers.nav).toBe("Clients");
+      expect(officeLabels.labels.clients.nav).toBe("Clients");
       expect(officeLabels.labels.orders.nav).toBe("Jobs");
       expect(officeLabels.labels.products.nav).toBe("Products");
     });
@@ -184,14 +184,14 @@ describe("Module Config & Labels MSW contract", () => {
 
       await api.moduleConfig.updatePlatformTenantLabels(SEED_IDS.tenant.sst, {
         expectedVersion: 0,
-        labels: { customers: { nav: "Accounts" } },
+        labels: { clients: { nav: "Accounts" } },
       });
 
       await api.moduleConfig.updateOfficeModuleConfig(
         SEED_IDS.tenant.sst,
         SEED_IDS.office.chittagong,
-        "customers",
-        { expectedVersion: 0, config: { labels: { nav: "Clients" } } },
+        "clients",
+        { expectedVersion: 0, config: { labels: { nav: "Partners" } } },
         "office"
       );
 
@@ -199,12 +199,12 @@ describe("Module Config & Labels MSW contract", () => {
         SEED_IDS.tenant.sst,
         SEED_IDS.office.chittagong
       );
-      expect(effective.labels.customers.nav).toBe("Clients");
+      expect(effective.labels.clients.nav).toBe("Partners");
 
       await api.moduleConfig.updateOfficeModuleConfig(
         SEED_IDS.tenant.sst,
         SEED_IDS.office.chittagong,
-        "customers",
+        "clients",
         { expectedVersion: 1, config: {} },
         "office"
       );
@@ -213,7 +213,7 @@ describe("Module Config & Labels MSW contract", () => {
         SEED_IDS.tenant.sst,
         SEED_IDS.office.chittagong
       );
-      expect(effective.labels.customers.nav).toBe("Accounts");
+      expect(effective.labels.clients.nav).toBe("Accounts");
     });
   });
 

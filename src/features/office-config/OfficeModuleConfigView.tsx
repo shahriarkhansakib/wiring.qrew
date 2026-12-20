@@ -3,8 +3,8 @@
 import React, { useMemo, useState } from "react";
 import {
   isApiError,
+  useCommerceOfficeSettings,
   useOfficeModuleConfig,
-  useOfficeSettings,
   useUpdateOfficeModuleConfig,
   type ModuleConfigContextMode,
 } from "@/api";
@@ -60,18 +60,21 @@ export function OfficeModuleConfigView({
   );
 
   const canRead = useCan(
-    context === "platform" ? "platform.office.module.read" : "office.settings.manage",
+    context === "platform" ? "platform.office.module.read" : "office.settings.update",
     scope
   ).allowed;
   const canUpdate = useCan(
-    context === "platform" ? "platform.office.module.update" : "office.settings.manage",
+    context === "platform" ? "platform.office.module.update" : "office.settings.update",
     scope
   ).allowed;
 
   const configQuery = useOfficeModuleConfig(tenantId, officeId, moduleKey, context, {
     enabled: canRead,
   });
-  const settingsQuery = useOfficeSettings(moduleKey === "orders" ? officeId : "");
+  const settingsQuery = useCommerceOfficeSettings(
+    context === "office" && moduleKey === "orders" ? tenantId : "",
+    context === "office" && moduleKey === "orders" ? officeId : ""
+  );
   const updateMutation = useUpdateOfficeModuleConfig(tenantId, officeId, moduleKey, context);
 
   const currencyCode = settingsQuery.data?.currency ?? "USD";

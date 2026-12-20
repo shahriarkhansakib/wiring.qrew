@@ -76,7 +76,7 @@ describe("terms dictionary and helpers", () => {
 
       function ProviderProbe() {
         const t = useTerms();
-        const cust = useModuleLabel("customers");
+        const cust = useModuleLabel("clients");
         return React.createElement("span", null, `${t.Offices}|${cust.nav}`);
       }
 
@@ -92,10 +92,10 @@ describe("terms dictionary and helpers", () => {
                 members: "agents",
               }),
               moduleLabels: {
-                customers: {
-                  nav: "Clients",
-                  singular: "Client",
-                  plural: "Clients",
+                clients: {
+                  nav: "Partners",
+                  singular: "Partner",
+                  plural: "Partners",
                 },
               },
               effectiveLabelsDto: null,
@@ -104,14 +104,14 @@ describe("terms dictionary and helpers", () => {
           React.createElement(ProviderProbe)
         )
       );
-      expect(html).toContain("Branches|Clients");
+      expect(html).toContain("Branches|Partners");
 
       const resolved = resolveEffectiveOfficeLabels({
-        tenantLabels: { customers: { nav: "Accounts" }, orders: { nav: "Jobs" } },
-        officeLabelsByModule: { customers: { nav: "Clients" } },
+        tenantLabels: { clients: { nav: "Accounts" }, orders: { nav: "Jobs" } },
+        officeLabelsByModule: { clients: { nav: "Partners" } },
       });
-      expect(resolved.customers.nav).toBe("Clients");
-      expect(resolved.customers.singular).toBe("Customer");
+      expect(resolved.clients.nav).toBe("Partners");
+      expect(resolved.clients.singular).toBe("Client");
       expect(resolved.orders.nav).toBe("Jobs");
       expect(SEED_IDS.tenant.sst).toBeTruthy();
     });

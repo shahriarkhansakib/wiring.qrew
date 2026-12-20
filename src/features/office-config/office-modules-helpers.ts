@@ -29,9 +29,9 @@ export function getOfficeModuleCatalog(
 ): readonly OfficeModuleCatalogEntry[] {
   const labelFor = (key: OfficeModuleKey, fallback: string) =>
     moduleLabels?.[key]?.nav ?? fallback;
-  const customersEntry = getModuleLabelEntry(moduleLabels, "customers");
-  const customersLabel = customersEntry.nav;
-  const customersPluralLower = customersEntry.plural.toLowerCase();
+  const clientsEntry = getModuleLabelEntry(moduleLabels, "clients");
+  const clientsLabel = clientsEntry.nav;
+  const clientsPluralLower = clientsEntry.plural.toLowerCase();
   const productsLabel = labelFor("products", "Products");
   const inventoryLabel = labelFor("inventory", "Inventory");
   const ordersLabel = labelFor("orders", "Orders");
@@ -54,10 +54,10 @@ export function getOfficeModuleCatalog(
       disableImpact: `Turning off ${inventoryLabel} hides inventory routes and requires ${ordersLabel} to be off in this ${terms.office}.`,
     },
     {
-      moduleKey: "customers",
-      name: customersLabel,
-      description: `Directory and profiles for ${customersPluralLower} in this ${terms.office}.`,
-      disableImpact: `Turning off ${customersLabel} hides ${customersPluralLower} routes and requires ${ordersLabel} to be off in this ${terms.office}.`,
+      moduleKey: "clients",
+      name: clientsLabel,
+      description: `Directory and profiles for ${clientsPluralLower} in this ${terms.office}.`,
+      disableImpact: `Turning off ${clientsLabel} hides ${clientsPluralLower} routes and requires ${ordersLabel} to be off in this ${terms.office}.`,
     },
     {
       moduleKey: "orders",
@@ -110,7 +110,7 @@ export function getOfficeModuleCatalog(
     {
       moduleKey: "custom_fields",
       name: "Custom Fields",
-      description: `Custom field definitions for products, variants, and ${customersPluralLower} in this ${terms.office}.`,
+      description: `Custom field definitions for products, variants, and ${clientsPluralLower} in this ${terms.office}.`,
       disableImpact: `Turning off Custom Fields hides custom field configuration in ${terms.Office} Config.`,
     },
     {
@@ -160,11 +160,6 @@ export function getReservedModuleCatalog(
       description: `Product ratings and feedback moderation for this ${terms.office}.`,
     },
     {
-      moduleKey: "crm",
-      name: "CRM",
-      description: `Lead pipelines, follow-ups, and relationship tracking for this ${terms.office}.`,
-    },
-    {
       moduleKey: "finances",
       name: "Finances",
       description: `Requisitions, wallets, and ledger accounting for this ${terms.office}.`,
@@ -178,6 +173,31 @@ export function getReservedModuleCatalog(
       moduleKey: "expenses",
       name: "Expenses",
       description: `Operational expense tracking and approvals for this ${terms.office}.`,
+    },
+    {
+      moduleKey: "wallets",
+      name: "Wallets",
+      description: `Staff petty-cash wallets and balances for this ${terms.office}.`,
+    },
+    {
+      moduleKey: "delivery",
+      name: "Delivery",
+      description: `Courier dispatch and delivery tracking for this ${terms.office}.`,
+    },
+    {
+      moduleKey: "returns",
+      name: "Returns",
+      description: `Order returns and refund processing for this ${terms.office}.`,
+    },
+    {
+      moduleKey: "promotions",
+      name: "Promotions",
+      description: `Discounts, coupons, and campaign pricing for this ${terms.office}.`,
+    },
+    {
+      moduleKey: "quotations",
+      name: "Quotations",
+      description: `Customer quotes and estimates for this ${terms.office}.`,
     },
   ];
   return entries.map((entry) => ({

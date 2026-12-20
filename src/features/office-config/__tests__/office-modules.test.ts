@@ -180,7 +180,7 @@ describe("OfficeModulesView & atomic module route gating", () => {
       expect(html).toContain("Office Modules");
       expect(html).toContain("Products");
       expect(html).toContain("Orders");
-      expect(html).toContain("Requires Products, Inventory, Customers.");
+      expect(html).toContain("Requires Products, Inventory, Clients.");
       expect(html).toContain("Enabled");
       expect(html).toContain(formatModuleEnabledMeta(products));
       expect(html).not.toContain("019a0000-0000-7000-8000-000000000010");
@@ -196,7 +196,7 @@ describe("OfficeModulesView & atomic module route gating", () => {
     it("lists granted modules first and groups the rest as Not in your plan without a switch", async () => {
       const html = await renderModulesView(
         ["office.module.read", "office.module.enable", "office.module.disable"],
-        makeModulesDto({ granted: ["products", "customers"], enabled: ["products"] })
+        makeModulesDto({ granted: ["products", "clients"], enabled: ["products"] })
       );
 
       const plan = html.indexOf("Not in your plan");
@@ -295,7 +295,7 @@ describe("OfficeModulesView & atomic module route gating", () => {
 
       expect(getMissingDependencies("orders", new Set(["products"]))).toEqual([
         "inventory",
-        "customers",
+        "clients",
       ]);
       expect(getEnabledDependents("products", new Set(["products", "inventory", "suppliers"]))).toEqual([
         "inventory",

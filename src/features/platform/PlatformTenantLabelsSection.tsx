@@ -1,7 +1,12 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { isApiError, usePlatformTenantLabels, useUpdatePlatformTenantLabels } from "@/api";
+import {
+  API_MODE,
+  isApiError,
+  usePlatformTenantLabels,
+  useUpdatePlatformTenantLabels,
+} from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, Grid, Input, Section, Skeleton, Stack } from "@/components/ui";
 import {
@@ -252,7 +257,9 @@ export function PlatformTenantLabelsSection({
         )}
       </Section>
 
-      <PlatformTenantVocabularyCard tenantId={tenantId} canUpdate={canUpdate} />
+      {API_MODE !== "http" ? (
+        <PlatformTenantVocabularyCard tenantId={tenantId} canUpdate={canUpdate} />
+      ) : null}
     </Stack>
   );
 }

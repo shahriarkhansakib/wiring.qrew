@@ -41,8 +41,8 @@ export function CustomerEditorModal({
 }: CustomerEditorModalProps) {
   const { showToast } = useUiFeedback();
   const officeScope = { type: "office" as const, tenantId, officeId };
-  const canUpdatePerm = useCan("office.crm.contact.update", officeScope).allowed;
-  const canArchivePerm = useCan("office.crm.contact.archive", officeScope).allowed;
+  const canUpdatePerm = useCan("office.client.update", officeScope).allowed;
+  const canArchivePerm = useCan("office.client.archive", officeScope).allowed;
 
   const createMutation = useCreateCommerceCustomer(tenantId, officeId);
   const updateMutation = useUpdateCommerceCustomer(tenantId, officeId);

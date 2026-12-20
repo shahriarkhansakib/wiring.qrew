@@ -124,7 +124,7 @@ describe("App Router paths & legacy hash mapping", () => {
       "Roles and Permissions",
       "Modules",
       "Theme",
-      "Customers",
+      "Clients",
       "Products",
       "Inventory",
       "Orders",

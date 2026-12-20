@@ -82,7 +82,7 @@ const SAMPLE_OFFICES: PaginatedPlatformTenantOfficesResponse = {
 function makePlatformSnapshot(permissions: readonly PermissionKey[]): AccessSnapshotDto {
   const now = Date.now();
   return {
-    catalogVersion: "1.1.0",
+    catalogVersion: "3.0.0",
     issuedAt: new Date(now).toISOString(),
     expiresAt: new Date(now + 60_000).toISOString(),
     subject: {
@@ -125,7 +125,7 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
       const tenantModules: PlatformTenantModulesDto = {
         tenantId: TENANT_ID,
         allowModuleToggle: true,
-        granted: ["products", "inventory", "customers"],
+        granted: ["products", "inventory", "clients"],
       };
 
       const html = renderView(
@@ -142,7 +142,7 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
       expect(html).toContain(
         "Required by: Roles &amp; Permissions, Custom Fields, Theme, Invoice Templates, Dashboard Config"
       );
-      expect(html).toContain("Requires: Products, Inventory, Customers");
+      expect(html).toContain("Requires: Products, Inventory, Clients");
       expect(html).toContain('href="/platform/tenants"');
     });
 
@@ -150,7 +150,7 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
       const officeModules: PlatformOfficeModulesDto = {
         tenantId: TENANT_ID,
         officeId: OFFICE_ID,
-        tenantGranted: ["products", "inventory", "customers", "office_config"],
+        tenantGranted: ["products", "inventory", "clients", "office_config"],
         granted: ["products", "inventory", "office_config"],
         enabled: ["products", "inventory", "office_config"],
       };
@@ -172,7 +172,7 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
       expect(html).toContain("3 of 4 tenant-granted modules assigned");
       expect(html).toContain("Products");
       expect(html).toContain("Inventory");
-      expect(html).toContain("Customers");
+      expect(html).toContain("Clients");
       expect(html).toContain('data-testid="platform-office-module-office_config"');
       expect(html).toContain("Admin page");
       expect(html).toContain(
@@ -186,7 +186,7 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
       expect(collectTransitiveMissingDependencies("orders", new Set())).toEqual([
         "products",
         "inventory",
-        "customers",
+        "clients",
       ]);
       expect(
         collectTransitiveDependents("products", new Set(["products", "inventory", "orders"]))
@@ -310,11 +310,11 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
           qc.setQueryData(queryKeys.platform.tenants.modules(TENANT_ID), {
             tenantId: TENANT_ID,
             allowModuleToggle: true,
-            granted: ["orders", "customers"],
+            granted: ["orders", "clients"],
           } satisfies PlatformTenantModulesDto);
           qc.setQueryData(queryKeys.platform.tenants.labels(TENANT_ID), {
             tenantId: TENANT_ID,
-            labels: { customers: { nav: "Clients", singular: "Client", plural: "Clients" } },
+            labels: { clients: { nav: "Partners", singular: "Partner", plural: "Partners" } },
             version: 0,
             updatedAt: null,
             updatedBy: null,
@@ -350,7 +350,7 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
           qc.setQueryData(queryKeys.platform.tenants.officeModules(TENANT_ID, OFFICE_ID), {
             tenantId: TENANT_ID,
             officeId: OFFICE_ID,
-            tenantGranted: ["orders", "customers"],
+            tenantGranted: ["orders", "clients"],
             granted: ["orders"],
             enabled: ["orders"],
           } satisfies PlatformOfficeModulesDto);

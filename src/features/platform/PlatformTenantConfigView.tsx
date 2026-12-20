@@ -293,12 +293,8 @@ export function PlatformTenantConfigView({ tenantSlug }: PlatformTenantConfigVie
         </Stack>
       </Section>
 
-      {API_MODE !== "http" ? (
-        <>
-          <PlatformTenantPlanQuotaPanel tenant={tenant} />
-          <PlatformTenantLabelsSection tenantId={tenant.id} canUpdate={canUpdate} />
-        </>
-      ) : null}
+      {API_MODE !== "http" ? <PlatformTenantPlanQuotaPanel tenant={tenant} /> : null}
+      <PlatformTenantLabelsSection tenantId={tenant.id} canUpdate={canUpdate} />
 
       <Section title="Module Grants">
         <Stack gap="3">
