@@ -282,6 +282,7 @@ export const ROUTE_POLICIES: Readonly<
     "inventory-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "inventory")),
     "suppliers-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "suppliers")),
     "orders-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "orders")),
+    "orders-statuses": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "orders")),
     "channels-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "channels")),
     "ops-files-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "ops_files")),
     "files-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "ops_files")),

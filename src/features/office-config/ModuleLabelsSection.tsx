@@ -3,10 +3,8 @@
 import React from "react";
 import { Grid, Input, Section, Stack } from "@/components/ui";
 import { MODULE_LABEL_DEFAULTS, type OfficeModuleKey } from "@/contracts";
-import { ORDER_STATUS_KEYS } from "@/lib/module-labels";
 import { useTerms } from "@/lib/terms";
-import { formatStatusKeyLabel, type ModuleConfigFormDraft } from "./module-config-helpers";
-import styles from "./OfficeModuleConfigView.module.css";
+import type { ModuleConfigFormDraft } from "./module-config-helpers";
 
 interface ModuleLabelsSectionProps {
   readonly moduleKey: OfficeModuleKey;
@@ -25,12 +23,11 @@ export function ModuleLabelsSection({
 }: ModuleLabelsSectionProps) {
   const t = useTerms();
   const defaults = MODULE_LABEL_DEFAULTS[moduleKey] as Readonly<Record<string, string>>;
-  const showStatusLabels = moduleKey === "orders";
 
   return (
     <Section
       title="Labels"
-      description={`Leave any field blank to inherit the ${t.tenant} or Qrew default label. Changes update sidebars and page titles.`}
+      description={`How this ${t.office} names the module. Leave a field empty to show the default word; clear a field to go back to it. Changes update this ${t.office}'s sidebar and page titles.`}
     >
       <Stack gap="4">
         <Grid columns={{ base: 1, md: 3 }} gap="4">
@@ -60,31 +57,6 @@ export function ModuleLabelsSection({
           />
         </Grid>
 
-        {showStatusLabels ? (
-          <Stack gap="2">
-            <span className={styles.subSectionLabel}>Status labels</span>
-            <Grid columns={{ base: 1, sm: 2, md: 3 }} gap="3">
-              {ORDER_STATUS_KEYS.map((statusKey) => (
-                <Input
-                  key={statusKey}
-                  label={formatStatusKeyLabel(statusKey)}
-                  value={draft.statusLabels[statusKey] ?? ""}
-                  placeholder={defaults[statusKey] ?? ""}
-                  disabled={disabled}
-                  error={fieldErrors[`config.labels.${statusKey}`]}
-                  onChange={(e) =>
-                    onChange({
-                      statusLabels: {
-                        ...draft.statusLabels,
-                        [statusKey]: e.target.value,
-                      },
-                    })
-                  }
-                />
-              ))}
-            </Grid>
-          </Stack>
-        ) : null}
       </Stack>
     </Section>
   );

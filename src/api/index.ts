@@ -312,11 +312,10 @@ export {
   usePlatformFieldDefinitions,
   usePlatformTenantLabels,
   useRetirePlatformFieldDefinition,
-  useTenantVocabulary,
+  useTenantInterfaceLabels,
   useUpdateOfficeModuleConfig,
   useUpdatePlatformFieldDefinition,
   useUpdatePlatformTenantLabels,
-  useUpdatePlatformTenantVocabulary,
 } from "./hooks/module-config";
 export type { ModuleConfigContextMode } from "./endpoints/module-config";
 export { createQueryClient } from "./query-client";

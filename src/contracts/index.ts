@@ -45,4 +45,3 @@ export * from "./proposed/member";
 export * from "./proposed/landing";
 export * from "./proposed/profile";
 export * from "./proposed/tenant-settings";
-export * from "./proposed/tenant-terms";

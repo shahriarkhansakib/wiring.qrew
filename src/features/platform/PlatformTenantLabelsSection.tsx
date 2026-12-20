@@ -2,7 +2,6 @@
 
 import React, { useMemo, useState } from "react";
 import {
-  API_MODE,
   isApiError,
   usePlatformTenantLabels,
   useUpdatePlatformTenantLabels,
@@ -17,7 +16,7 @@ import {
 } from "@/contracts";
 import { CONFIGURABLE_FEATURE_MODULES } from "@/lib/module-labels";
 import { useTerms } from "@/lib/terms";
-import { PlatformTenantVocabularyCard } from "./PlatformTenantVocabularyCard";
+import { PlatformTenantStructureWordsCard } from "./PlatformTenantStructureWordsCard";
 import styles from "./PlatformModuleConfigView.module.css";
 
 interface PlatformTenantLabelsSectionProps {
@@ -153,7 +152,7 @@ export function PlatformTenantLabelsSection({
     <Stack gap="5">
       <Section
         title={`${t.Tenant} Labels`}
-        description={`Per-module default labels for all ${t.offices} in this ${t.tenant}. Leave blank to use Qrew defaults.`}
+        description={`Module labels shown in this ${t.tenant}'s own interface (its sidebar). ${t.Offices} do not inherit them: each ${t.office} sets its own. Leave a field empty to use the default.`}
       >
         {labelsQuery.isLoading || !serverLabels || !activeModuleDraft ? (
           labelsQuery.isError ? (
@@ -257,9 +256,7 @@ export function PlatformTenantLabelsSection({
         )}
       </Section>
 
-      {API_MODE !== "http" ? (
-        <PlatformTenantVocabularyCard tenantId={tenantId} canUpdate={canUpdate} />
-      ) : null}
+      <PlatformTenantStructureWordsCard tenantId={tenantId} canUpdate={canUpdate} />
     </Stack>
   );
 }

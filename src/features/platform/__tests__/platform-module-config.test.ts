@@ -315,21 +315,7 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
           qc.setQueryData(queryKeys.platform.tenants.labels(TENANT_ID), {
             tenantId: TENANT_ID,
             labels: { clients: { nav: "Partners", singular: "Partner", plural: "Partners" } },
-            version: 0,
-            updatedAt: null,
-            updatedBy: null,
-          });
-          qc.setQueryData(queryKeys.platform.tenants.terms(TENANT_ID), {
-            tenantId: TENANT_ID,
-            terms: { office: "branch", offices: "branches" },
-            effectiveTerms: {
-              tenant: "tenant",
-              tenants: "tenants",
-              office: "branch",
-              offices: "branches",
-              member: "member",
-              members: "members",
-            },
+            terms: { office: { singular: "Branch", plural: "Branches" } },
             version: 0,
             updatedAt: null,
             updatedBy: null,
@@ -339,6 +325,10 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
       expect(tenantHtml).toContain("Plan &amp; Quota");
       expect(tenantHtml).toContain("Tenant Labels");
       expect(tenantHtml).toContain("Save Labels");
+      expect(tenantHtml).toContain("Structure words");
+      expect(tenantHtml).toContain("Save structure words");
+      expect(tenantHtml).toContain('value="Branches"');
+      expect(tenantHtml).toContain('placeholder="Members"');
 
       const officeHtml = renderView(
         React.createElement(PlatformOfficeConfigView, {

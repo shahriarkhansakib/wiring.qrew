@@ -107,12 +107,11 @@ describe("terms dictionary and helpers", () => {
       expect(html).toContain("Branches|Partners");
 
       const resolved = resolveEffectiveOfficeLabels({
-        tenantLabels: { clients: { nav: "Accounts" }, orders: { nav: "Jobs" } },
         officeLabelsByModule: { clients: { nav: "Partners" } },
       });
       expect(resolved.clients.nav).toBe("Partners");
       expect(resolved.clients.singular).toBe("Client");
-      expect(resolved.orders.nav).toBe("Jobs");
+      expect(resolved.orders.nav).toBe("Orders");
       expect(SEED_IDS.tenant.sst).toBeTruthy();
     });
   });

@@ -44,6 +44,18 @@ export const MODULE_KEY_BY_CONFIG_VIEW: Readonly<Record<string, OfficeModuleKey>
   "workspace-tasks-config": "workspace_tasks",
 };
 
+/**
+ * Modules whose status names are edited on their own Status page
+ * (`/office-config/<t>/<o>/<view>`), not on the module's labels page.
+ */
+export const MODULE_STATUS_VIEW_BY_KEY: Readonly<Partial<Record<OfficeModuleKey, string>>> = {
+  orders: "orders-statuses",
+};
+
+export const MODULE_KEY_BY_STATUS_VIEW: Readonly<Record<string, OfficeModuleKey>> = {
+  "orders-statuses": "orders",
+};
+
 /** Custom field entities owned by each module's config page. */
 export const MODULE_CUSTOM_FIELD_ENTITIES: Readonly<
   Partial<Record<OfficeModuleKey, readonly CustomFieldEntity[]>>

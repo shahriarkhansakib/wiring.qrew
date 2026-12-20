@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { API_MODE, useOfficeEffectiveLabels, useTenantVocabulary } from "@/api";
+import { useOfficeEffectiveLabels, useTenantInterfaceLabels } from "@/api";
 import { MODULE_LABEL_DEFAULTS } from "@/contracts";
 import {
   DEFAULT_EFFECTIVE_LABELS_CONTEXT,
@@ -11,14 +11,19 @@ import {
   useTerms,
   type EffectiveLabelsContextValue,
 } from "@/lib/terms-context";
-import { buildTerms } from "@/lib/terms-core";
+import { buildStructureDictionary } from "@/lib/structure-terms";
 import type { WorkspaceId } from "@/lib/types";
 
 export { useEffectiveLabels, useModuleLabel, useTerms, type EffectiveLabelsContextValue };
 
-const TENANT_OR_OFFICE_WORKSPACES: ReadonlySet<WorkspaceId> = new Set<WorkspaceId>([
+/** Tenant interface: shows the tenant's own labels and structure words. */
+const TENANT_INTERFACE_WORKSPACES: ReadonlySet<WorkspaceId> = new Set<WorkspaceId>([
   "tenant",
   "tenant-super-admin",
+]);
+
+/** Office interfaces: show the office's own labels and the tenant's structure words. */
+const OFFICE_INTERFACE_WORKSPACES: ReadonlySet<WorkspaceId> = new Set<WorkspaceId>([
   "office",
   "office-admin",
   "office-config",
@@ -26,6 +31,12 @@ const TENANT_OR_OFFICE_WORKSPACES: ReadonlySet<WorkspaceId> = new Set<WorkspaceI
   "member",
 ]);
 
+/**
+ * Supplies labels and structure words by interface. No layer inherits from another: an office
+ * shows its own labels over the defaults, the tenant interface shows the tenant's labels over
+ * the defaults. Platform and super-admin workspaces, and any failed request, keep the canonical
+ * words.
+ */
 export function TermsProvider({
   workspace,
   tenantId,
@@ -37,45 +48,33 @@ export function TermsProvider({
   readonly officeId?: string;
   readonly children: React.ReactNode;
 }) {
-  const isMockOrHybrid = API_MODE !== "http";
-  const inTenantOrOffice = Boolean(workspace && TENANT_OR_OFFICE_WORKSPACES.has(workspace));
-  const shouldFetchOfficeLabels = inTenantOrOffice && Boolean(tenantId && officeId);
-  const shouldFetchTenantTerms = isMockOrHybrid && inTenantOrOffice && Boolean(tenantId);
+  const inTenantInterface = Boolean(workspace && TENANT_INTERFACE_WORKSPACES.has(workspace));
+  const inOfficeInterface = Boolean(workspace && OFFICE_INTERFACE_WORKSPACES.has(workspace));
+  const shouldFetchTenantLabels = inTenantInterface && Boolean(tenantId);
+  const shouldFetchOfficeLabels = inOfficeInterface && Boolean(tenantId && officeId);
 
+  const tenantLabelsQuery = useTenantInterfaceLabels(shouldFetchTenantLabels ? tenantId! : "", {
+    enabled: shouldFetchTenantLabels,
+  });
   const officeLabelsQuery = useOfficeEffectiveLabels(
     shouldFetchOfficeLabels ? tenantId! : "",
     shouldFetchOfficeLabels ? officeId! : "",
     { enabled: shouldFetchOfficeLabels }
   );
 
-  const tenantTermsQuery = useTenantVocabulary(
-    shouldFetchTenantTerms ? tenantId! : "",
-    "tenant",
-    { enabled: shouldFetchTenantTerms }
-  );
+  const tenantData = shouldFetchTenantLabels ? tenantLabelsQuery.data : undefined;
+  const officeData = shouldFetchOfficeLabels ? officeLabelsQuery.data : undefined;
 
   const value = useMemo<EffectiveLabelsContextValue>(() => {
-    const dictionary =
-      shouldFetchTenantTerms && tenantTermsQuery.data
-        ? buildTerms(tenantTermsQuery.data.effectiveTerms)
-        : DEFAULT_EFFECTIVE_LABELS_CONTEXT.dictionary;
-
-    const moduleLabels =
-      shouldFetchOfficeLabels && officeLabelsQuery.data
-        ? officeLabelsQuery.data.labels
-        : MODULE_LABEL_DEFAULTS;
-
+    const source = officeData ?? tenantData;
     return {
-      dictionary,
-      moduleLabels,
-      effectiveLabelsDto: shouldFetchOfficeLabels ? (officeLabelsQuery.data ?? null) : null,
+      dictionary: source
+        ? buildStructureDictionary(source.terms)
+        : DEFAULT_EFFECTIVE_LABELS_CONTEXT.dictionary,
+      moduleLabels: source ? source.labels : MODULE_LABEL_DEFAULTS,
+      effectiveLabelsDto: officeData ?? null,
     };
-  }, [
-    shouldFetchOfficeLabels,
-    officeLabelsQuery.data,
-    shouldFetchTenantTerms,
-    tenantTermsQuery.data,
-  ]);
+  }, [officeData, tenantData]);
 
   return <TermsContext.Provider value={value}>{children}</TermsContext.Provider>;
 }

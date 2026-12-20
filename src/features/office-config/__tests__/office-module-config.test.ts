@@ -95,7 +95,7 @@ function renderWithProviders(ui: React.ReactElement, qc = createQueryClient()) {
 
 describe("OfficeModuleConfigView & helpers", () => {
   describe("happy paths", () => {
-    it("renders Orders configuration with labels, status labels, and orders settings", () => {
+    it("renders Orders configuration with labels and orders settings, without status names", () => {
       activeSnapshot = makeSnapshot(["office.settings.update"]);
       const qc = createQueryClient();
       qc.setQueryData(
@@ -118,11 +118,38 @@ describe("OfficeModuleConfigView & helpers", () => {
       );
 
       expect(html).toContain("Orders Configuration");
-      expect(html).toContain("Status labels");
+      expect(html).not.toContain("Status names");
       expect(html).toContain("Order number prefix");
       expect(html).toContain("Default delivery fee (BDT)");
       expect(html).toContain("Version 0");
       expect(html).toContain("Save Changes");
+    });
+
+    it("renders the Orders Status page with only status names, defaults as placeholders and empty values", () => {
+      activeSnapshot = makeSnapshot(["office.settings.update"]);
+      const qc = createQueryClient();
+      qc.setQueryData(
+        officeKeys.modules.config(TENANT_ID, OFFICE_ID, "orders"),
+        makeOrdersConfig({ config: { labels: { "status.shipped": "On the way" } }, version: 2 })
+      );
+
+      const html = renderWithProviders(
+        React.createElement(OfficeModuleConfigView, {
+          tenantId: TENANT_ID,
+          officeId: OFFICE_ID,
+          moduleKey: "orders",
+          context: "office",
+          page: "statuses",
+        }),
+        qc
+      );
+
+      expect(html).toContain("Order Statuses");
+      expect(html).toContain("Status names");
+      expect(html).toContain('placeholder="Pending"');
+      expect(html).toContain('value="On the way"');
+      expect(html).not.toContain("Navigation label");
+      expect(html).not.toContain("Order number prefix");
     });
 
     it("renders Products configuration in platform context with Product and Variant custom field tabs", () => {

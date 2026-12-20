@@ -17,7 +17,13 @@ import {
   type OfficeModuleKey,
 } from "@/contracts";
 import { parseMajorInput } from "@/lib/money";
-import { getModuleCustomFieldEntities, getModuleLabelEntry } from "@/lib/module-labels";
+import {
+  getModuleCustomFieldEntities,
+  getModuleLabelEntry,
+  MODULE_STATUS_VIEW_BY_KEY,
+} from "@/lib/module-labels";
+import { routes } from "@/lib/routes";
+import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import { useEffectiveLabels, useTerms } from "@/lib/terms";
 import {
   buildConfigPayload,
@@ -27,9 +33,8 @@ import {
   type ModuleConfigDiffItem,
   type ModuleConfigFormDraft,
 } from "./module-config-helpers";
+import { ModuleConfigSections } from "./ModuleConfigSections";
 import { ModuleCustomFieldsSection } from "./ModuleCustomFieldsSection";
-import { ModuleLabelsSection } from "./ModuleLabelsSection";
-import { ModuleSettingsSection } from "./ModuleSettingsSection";
 import styles from "./OfficeModuleConfigView.module.css";
 
 interface OfficeModuleConfigViewProps {
@@ -38,6 +43,14 @@ interface OfficeModuleConfigViewProps {
   readonly moduleKey: OfficeModuleKey;
   readonly context?: ModuleConfigContextMode;
   readonly headerPrefix?: React.ReactNode;
+  /**
+   * `settings` (default) is the module's labels and settings page; `statuses` is its Status
+   * page, which edits only the status names. In the platform context there is no separate
+   * Status page, so the status names show on the settings page.
+   */
+  readonly page?: "settings" | "statuses";
+  readonly tenantSlug?: TenantSlug;
+  readonly officeSlug?: OfficeSlug;
 }
 
 export function OfficeModuleConfigView({
@@ -46,6 +59,9 @@ export function OfficeModuleConfigView({
   moduleKey,
   context = "office",
   headerPrefix,
+  page = "settings",
+  tenantSlug,
+  officeSlug,
 }: OfficeModuleConfigViewProps) {
   const t = useTerms();
   const { moduleLabels } = useEffectiveLabels();
@@ -121,11 +137,20 @@ export function OfficeModuleConfigView({
   const effectiveSingular = resolvedLabelEntry.singular;
   const customFieldEntities = getModuleCustomFieldEntities(moduleKey);
 
+  const isStatusPage = page === "statuses";
+  const hasStatusNames = moduleKey in MODULE_STATUS_VIEW_BY_KEY;
+  const statusPageHref =
+    hasStatusNames && !isStatusPage && context === "office" && tenantSlug && officeSlug
+      ? routes.officeConfig(tenantSlug, officeSlug, MODULE_STATUS_VIEW_BY_KEY[moduleKey]!)
+      : null;
+
   const pageHeader = (
     <PageHeader
-      title={`${effectiveNavLabel} Configuration`}
+      title={isStatusPage ? `${effectiveSingular} Statuses` : `${effectiveNavLabel} Configuration`}
       description={
-        context === "platform"
+        isStatusPage
+          ? `Name the statuses a ${effectiveSingular.toLowerCase()} moves through in this ${t.office}.`
+          : context === "platform"
           ? `Configure labels, defaults, and fields for ${effectiveNavLabel.toLowerCase()} in this ${t.office}.`
           : `Customize labels, defaults, and fields for ${effectiveNavLabel.toLowerCase()} in this ${t.office}.`
       }
@@ -307,20 +332,16 @@ export function OfficeModuleConfigView({
 
       <form onSubmit={(e) => void handleSave(e)}>
         <Stack gap="5">
-          <ModuleLabelsSection
+          <ModuleConfigSections
             moduleKey={moduleKey}
-            draft={activeDraft}
-            disabled={!canUpdate || updateMutation.isPending}
-            fieldErrors={fieldErrors}
-            onChange={updateDraft}
-          />
-
-          <ModuleSettingsSection
-            moduleKey={moduleKey}
+            page={page}
+            context={context}
             currencyCode={currencyCode}
             draft={activeDraft}
             disabled={!canUpdate || updateMutation.isPending}
             fieldErrors={fieldErrors}
+            statusPageHref={statusPageHref}
+            effectiveSingular={effectiveSingular}
             onChange={updateDraft}
           />
 
@@ -358,7 +379,7 @@ export function OfficeModuleConfigView({
         </Stack>
       </form>
 
-      {customFieldEntities.length > 0 ? (
+      {customFieldEntities.length > 0 && !isStatusPage ? (
         <ModuleCustomFieldsSection
           tenantId={tenantId}
           officeId={officeId}
