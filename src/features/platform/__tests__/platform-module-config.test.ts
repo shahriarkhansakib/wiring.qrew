@@ -27,6 +27,11 @@ import {
   formatPlatformModuleApiError,
   getPlatformModuleCatalog,
 } from "../platform-module-catalog";
+import {
+  diffTenantLabelsAndTerms,
+  toStructureTermsPayload,
+  validateStructureTermsDraft,
+} from "../platform-tenant-labels-helpers";
 
 let activeSnapshot: AccessSnapshotDto | null = null;
 
@@ -315,21 +320,7 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
           qc.setQueryData(queryKeys.platform.tenants.labels(TENANT_ID), {
             tenantId: TENANT_ID,
             labels: { clients: { nav: "Partners", singular: "Partner", plural: "Partners" } },
-            version: 0,
-            updatedAt: null,
-            updatedBy: null,
-          });
-          qc.setQueryData(queryKeys.platform.tenants.terms(TENANT_ID), {
-            tenantId: TENANT_ID,
-            terms: { office: "branch", offices: "branches" },
-            effectiveTerms: {
-              tenant: "tenant",
-              tenants: "tenants",
-              office: "branch",
-              offices: "branches",
-              member: "member",
-              members: "members",
-            },
+            terms: { office: { singular: "Branch", plural: "Branches" } },
             version: 0,
             updatedAt: null,
             updatedBy: null,
@@ -337,8 +328,51 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
         }
       );
       expect(tenantHtml).toContain("Plan &amp; Quota");
-      expect(tenantHtml).toContain("Tenant Labels");
+      expect(tenantHtml).toContain("Tenant Labels &amp; Structure Words");
+      expect(tenantHtml).toContain("Structure Words");
+      expect(tenantHtml).toContain("Branch");
       expect(tenantHtml).toContain("Save Labels");
+
+      expect(
+        validateStructureTermsDraft({
+          tenant: { singular: "", plural: "" },
+          office: { singular: "Branch", plural: "" },
+          member: { singular: "", plural: "" },
+        })
+      ).toEqual({
+        "terms.office.plural": "Enter both singular and plural, or clear both to use defaults",
+      });
+
+      expect(
+        toStructureTermsPayload({
+          tenant: { singular: "", plural: "" },
+          office: { singular: " Branch ", plural: " Branches " },
+          member: { singular: "", plural: "" },
+        })
+      ).toEqual({
+        office: { singular: "Branch", plural: "Branches" },
+      });
+
+      expect(
+        diffTenantLabelsAndTerms(
+          {
+            tenantId: TENANT_ID,
+            labels: {},
+            terms: {},
+            version: 0,
+            updatedAt: null,
+            updatedBy: null,
+          },
+          {
+            tenantId: TENANT_ID,
+            labels: {},
+            terms: { office: { singular: "Branch", plural: "Branches" } },
+            version: 1,
+            updatedAt: null,
+            updatedBy: null,
+          }
+        )
+      ).toEqual(["Office (Branch/Branches)"]);
 
       const officeHtml = renderView(
         React.createElement(PlatformOfficeConfigView, {

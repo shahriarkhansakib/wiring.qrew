@@ -6,7 +6,6 @@ import {
   UpdateFieldDefinitionRequestSchema,
   UpdateOfficeModuleConfigRequestSchema,
   UpdateTenantLabelsRequestSchema,
-  UpdateTenantVocabularyRequestSchema,
   UuidV7Schema,
   type CustomFieldType,
   type FieldDefinitionDto,
@@ -21,17 +20,17 @@ import { currentMockControls } from "../inject";
 import {
   getOfficeEffectiveLabelsState,
   getOfficeModuleConfigState,
+  getTenantInterfaceLabelsState,
   getTenantLabelsState,
-  getTenantVocabularyState,
   updateOfficeModuleConfigState,
   updateTenantLabelsState,
-  updateTenantVocabularyState,
 } from "../module-config-state";
 import { resolveTenantAndOffice } from "../office-role-mappers";
 import { parseJsonBody } from "../office-state";
 import { buildAccessSnapshot } from "./access";
 
 const PLATFORM_TENANT_LABELS_PATH = "*/api/v1/platform/tenants/:tenantId/labels";
+const TENANT_LABELS_PATH = "*/api/v1/tenants/:tenantId/labels";
 const OFFICE_LABELS_PATH = "*/api/v1/tenants/:tenantId/offices/:officeId/labels";
 const OFFICE_MODULE_CONFIG_PATH =
   "*/api/v1/tenants/:tenantId/offices/:officeId/modules/:moduleKey/config";
@@ -41,8 +40,6 @@ const PLATFORM_FIELDS_PATH =
   "*/api/v1/platform/tenants/:tenantId/offices/:officeId/field-definitions";
 const PLATFORM_FIELD_PATH = `${PLATFORM_FIELDS_PATH}/:fieldId`;
 const PLATFORM_FIELD_RETIRE_PATH = `${PLATFORM_FIELD_PATH}/retire`;
-const TENANT_TERMS_PATH = "*/api/v1/tenants/:tenantId/terms";
-const PLATFORM_TENANT_TERMS_PATH = "*/api/v1/platform/tenants/:tenantId/terms";
 
 function resolveTenant(db: ReturnType<typeof getMockDb>, rawTenantId: unknown) {
   const parsed = UuidV7Schema.safeParse(rawTenantId);
@@ -160,6 +157,13 @@ export const moduleConfigHandlers = [
     if (!result.ok) return errorResponse(result.status, result.code, result.message, result.details);
     notifyMockDbChanged();
     return HttpResponse.json(result.data);
+  }),
+
+  http.get(TENANT_LABELS_PATH, ({ params }) => {
+    const db = getMockDb();
+    const resolved = resolveTenant(db, params.tenantId);
+    if ("response" in resolved) return resolved.response;
+    return HttpResponse.json(getTenantInterfaceLabelsState(db, resolved.tenantId));
   }),
 
   http.get(OFFICE_LABELS_PATH, ({ params }) => {
@@ -345,42 +349,5 @@ export const moduleConfigHandlers = [
       notifyMockDbChanged();
     }
     return HttpResponse.json(target);
-  }),
-
-  http.get(TENANT_TERMS_PATH, ({ params }) => {
-    const db = getMockDb();
-    const resolved = resolveTenant(db, params.tenantId);
-    if ("response" in resolved) return resolved.response;
-    return HttpResponse.json(getTenantVocabularyState(db, resolved.tenantId));
-  }),
-
-  http.get(PLATFORM_TENANT_TERMS_PATH, ({ params }) => {
-    const db = getMockDb();
-    const denied = requirePlatformPermission(db, "platform.tenant.module.read");
-    if (denied) return denied;
-    const resolved = resolveTenant(db, params.tenantId);
-    if ("response" in resolved) return resolved.response;
-    return HttpResponse.json(getTenantVocabularyState(db, resolved.tenantId));
-  }),
-
-  http.put(PLATFORM_TENANT_TERMS_PATH, async ({ params, request }) => {
-    const db = getMockDb();
-    const denied = requirePlatformPermission(db, "platform.tenant.module.update");
-    if (denied) return denied;
-    const resolved = resolveTenant(db, params.tenantId);
-    if ("response" in resolved) return resolved.response;
-    const bodyResult = await parseJsonBody(request);
-    if ("response" in bodyResult) return bodyResult.response;
-    const parsed = UpdateTenantVocabularyRequestSchema.safeParse(bodyResult.body);
-    if (!parsed.success) return validationErrorResponse(parsed.error);
-    const result = updateTenantVocabularyState(
-      db,
-      resolved.tenantId,
-      parsed.data,
-      db.getCurrentUser().id
-    );
-    if (!result.ok) return errorResponse(result.status, result.code, result.message, result.details);
-    notifyMockDbChanged();
-    return HttpResponse.json(result.data);
   }),
 ];

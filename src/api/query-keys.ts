@@ -151,7 +151,6 @@ export const queryKeys = {
       labels: (tenantId: string) => ["platform", "tenants", tenantId, "labels"] as const,
       officeModules: (tenantId: string, officeId: string) =>
         ["platform", "tenants", tenantId, "offices", officeId, "modules"] as const,
-      terms: (tenantId: string) => ["platform", "tenants", tenantId, "terms"] as const,
       officeModuleConfig: (tenantId: string, officeId: string, moduleKey: string) =>
         ["platform", "tenants", tenantId, "offices", officeId, "modules", moduleKey, "config"] as const,
       officeFieldDefinitions: (tenantId: string, officeId: string, entity?: CustomFieldEntity) =>
@@ -257,6 +256,6 @@ export const queryKeys = {
       all: (tenantId: string) => ["tenants", tenantId, "settings"] as const,
       detail: (tenantId: string) => ["tenants", tenantId, "settings", "detail"] as const,
     },
-    terms: (tenantId: string) => ["tenants", tenantId, "terms"] as const,
+    labels: (tenantId: string) => ["tenants", tenantId, "labels"] as const,
   },
 };

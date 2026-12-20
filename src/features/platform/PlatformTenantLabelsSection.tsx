@@ -1,74 +1,30 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import {
-  API_MODE,
-  isApiError,
-  usePlatformTenantLabels,
-  useUpdatePlatformTenantLabels,
-} from "@/api";
+import { isApiError, usePlatformTenantLabels, useUpdatePlatformTenantLabels } from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
-import { Alert, Button, Grid, Input, Section, Skeleton, Stack } from "@/components/ui";
+import { Alert, Button, Grid, Input, Section, Separator, Skeleton, Stack } from "@/components/ui";
 import {
   MODULE_LABEL_DEFAULTS,
   type OfficeModuleKey,
-  type TenantLabelsDto,
-  type TenantLabelsMap,
+  type StructureTermKey,
 } from "@/contracts";
 import { CONFIGURABLE_FEATURE_MODULES } from "@/lib/module-labels";
 import { useTerms } from "@/lib/terms";
-import { PlatformTenantVocabularyCard } from "./PlatformTenantVocabularyCard";
+import {
+  diffTenantLabelsAndTerms,
+  toModuleLabelsPayload,
+  toStructureTermsPayload,
+  toTenantLabelsFormDraft,
+  validateStructureTermsDraft,
+  type TenantLabelsFormDraft,
+} from "./platform-tenant-labels-helpers";
+import { PlatformStructureWordsFields } from "./PlatformStructureWordsFields";
 import styles from "./PlatformModuleConfigView.module.css";
 
 interface PlatformTenantLabelsSectionProps {
   readonly tenantId: string;
   readonly canUpdate: boolean;
-}
-
-type ModuleLabelDraftMap = Partial<
-  Record<OfficeModuleKey, { nav?: string; singular?: string; plural?: string }>
->;
-
-function toModuleDraft(labels: TenantLabelsMap): ModuleLabelDraftMap {
-  const out: ModuleLabelDraftMap = {};
-  for (const key of CONFIGURABLE_FEATURE_MODULES) {
-    const entry = labels[key];
-    if (entry) {
-      out[key] = { nav: entry.nav ?? "", singular: entry.singular ?? "", plural: entry.plural ?? "" };
-    }
-  }
-  return out;
-}
-
-function toModuleLabelsPayload(draft: ModuleLabelDraftMap): TenantLabelsMap {
-  const out: Record<string, Record<string, string>> = {};
-  for (const key of CONFIGURABLE_FEATURE_MODULES) {
-    const entry = draft[key];
-    if (!entry) continue;
-    const cleaned: Record<string, string> = {};
-    if (entry.nav?.trim()) cleaned.nav = entry.nav.trim();
-    if (entry.singular?.trim()) cleaned.singular = entry.singular.trim();
-    if (entry.plural?.trim()) cleaned.plural = entry.plural.trim();
-    if (Object.keys(cleaned).length > 0) out[key] = cleaned;
-  }
-  return out as TenantLabelsMap;
-}
-
-function diffModuleLabels(prev: TenantLabelsDto, next: TenantLabelsDto): string[] {
-  const diffs: string[] = [];
-  for (const key of CONFIGURABLE_FEATURE_MODULES) {
-    const a = prev.labels[key];
-    const b = next.labels[key];
-    if (
-      (a?.nav ?? "") !== (b?.nav ?? "") ||
-      (a?.singular ?? "") !== (b?.singular ?? "") ||
-      (a?.plural ?? "") !== (b?.plural ?? "")
-    ) {
-      const def = MODULE_LABEL_DEFAULTS[key] as Readonly<Record<string, string>>;
-      diffs.push(`${def.nav} (${b?.nav ?? def.nav})`);
-    }
-  }
-  return diffs;
 }
 
 export function PlatformTenantLabelsSection({
@@ -81,26 +37,28 @@ export function PlatformTenantLabelsSection({
   const labelsQuery = usePlatformTenantLabels(tenantId, { enabled: Boolean(tenantId) });
   const updateLabelsMutation = useUpdatePlatformTenantLabels(tenantId);
 
-  const [moduleDraftState, setModuleDraftState] = useState<{
+  const [draftState, setDraftState] = useState<{
     version: number;
-    draft: ModuleLabelDraftMap;
+    draft: TenantLabelsFormDraft;
   } | null>(null);
-  const [moduleError, setModuleError] = useState<string | null>(null);
-  const [moduleConflict, setModuleConflict] = useState<string[] | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [conflictDiffs, setConflictDiffs] = useState<string[] | null>(null);
 
   const serverLabels = labelsQuery.data;
-  const baselineModuleDraft = useMemo(
-    () => (serverLabels ? toModuleDraft(serverLabels.labels) : null),
+  const baselineDraft = useMemo(
+    () => (serverLabels ? toTenantLabelsFormDraft(serverLabels) : null),
     [serverLabels]
   );
-  const activeModuleDraft =
-    moduleDraftState && serverLabels && moduleDraftState.version === serverLabels.version
-      ? moduleDraftState.draft
-      : baselineModuleDraft;
-  const isModuleDirty = Boolean(
-    activeModuleDraft &&
-      baselineModuleDraft &&
-      JSON.stringify(activeModuleDraft) !== JSON.stringify(baselineModuleDraft)
+  const activeDraft =
+    draftState && serverLabels && draftState.version === serverLabels.version
+      ? draftState.draft
+      : baselineDraft;
+
+  const isDirty = Boolean(
+    activeDraft &&
+      baselineDraft &&
+      JSON.stringify(activeDraft) !== JSON.stringify(baselineDraft)
   );
 
   function updateModuleField(
@@ -108,158 +66,203 @@ export function PlatformTenantLabelsSection({
     field: "nav" | "singular" | "plural",
     value: string
   ) {
-    if (!serverLabels || !activeModuleDraft) return;
-    setModuleDraftState({
+    if (!serverLabels || !activeDraft) return;
+    setDraftState({
       version: serverLabels.version,
       draft: {
-        ...activeModuleDraft,
-        [moduleKey]: { ...activeModuleDraft[moduleKey], [field]: value },
+        ...activeDraft,
+        labels: {
+          ...activeDraft.labels,
+          [moduleKey]: { ...activeDraft.labels[moduleKey], [field]: value },
+        },
       },
     });
-    setModuleError(null);
-    setModuleConflict(null);
+    setFormError(null);
+    setConflictDiffs(null);
   }
 
-  async function handleSaveModules(e: React.FormEvent) {
+  function updateTermField(key: StructureTermKey, field: "singular" | "plural", value: string) {
+    if (!serverLabels || !activeDraft) return;
+    setDraftState({
+      version: serverLabels.version,
+      draft: {
+        ...activeDraft,
+        terms: {
+          ...activeDraft.terms,
+          [key]: { ...activeDraft.terms[key], [field]: value },
+        },
+      },
+    });
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next[`terms.${key}.singular`];
+      delete next[`terms.${key}.plural`];
+      return next;
+    });
+    setFormError(null);
+    setConflictDiffs(null);
+  }
+
+  async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    if (!serverLabels || !activeModuleDraft || !canUpdate || updateLabelsMutation.isPending) return;
-    setModuleError(null);
-    setModuleConflict(null);
+    if (!serverLabels || !activeDraft || !canUpdate || updateLabelsMutation.isPending) return;
+    setFormError(null);
+    setConflictDiffs(null);
+
+    const nextFieldErrors = validateStructureTermsDraft(activeDraft.terms);
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setFieldErrors(nextFieldErrors);
+      return;
+    }
+    setFieldErrors({});
+
     try {
       const updated = await updateLabelsMutation.mutateAsync({
         expectedVersion: serverLabels.version,
-        labels: toModuleLabelsPayload(activeModuleDraft),
+        labels: toModuleLabelsPayload(activeDraft.labels),
+        terms: toStructureTermsPayload(activeDraft.terms),
       });
-      setModuleDraftState({ version: updated.version, draft: toModuleDraft(updated.labels) });
-      showToast(`Saved ${t.tenant} module labels`, "success");
+      setDraftState({ version: updated.version, draft: toTenantLabelsFormDraft(updated) });
+      showToast(`Saved ${t.tenant} labels and structure words`, "success");
     } catch (err) {
       if (isApiError(err) && err.status === 409) {
         const refetched = await labelsQuery.refetch();
         if (refetched.data) {
-          setModuleConflict(diffModuleLabels(serverLabels, refetched.data));
-          setModuleDraftState({
+          setConflictDiffs(diffTenantLabelsAndTerms(serverLabels, refetched.data));
+          setDraftState({
             version: refetched.data.version,
-            draft: toModuleDraft(refetched.data.labels),
+            draft: toTenantLabelsFormDraft(refetched.data),
           });
         }
-        setModuleError(err.message || "Labels changed in another session. Reloaded latest values.");
+        setFormError(err.message || "Labels changed in another session. Reloaded latest values.");
         return;
       }
-      setModuleError(isApiError(err) ? err.message : `Failed to update ${t.tenant} labels.`);
+      setFormError(isApiError(err) ? err.message : `Failed to update ${t.tenant} labels.`);
     }
   }
 
   return (
-    <Stack gap="5">
-      <Section
-        title={`${t.Tenant} Labels`}
-        description={`Per-module default labels for all ${t.offices} in this ${t.tenant}. Leave blank to use Qrew defaults.`}
-      >
-        {labelsQuery.isLoading || !serverLabels || !activeModuleDraft ? (
-          labelsQuery.isError ? (
-            <Alert
-              variant="danger"
-              title={`Unable to load ${t.tenant} labels`}
-              description={
-                isApiError(labelsQuery.error) ? labelsQuery.error.message : "Could not load labels."
-              }
-              action={
-                <Button size="sm" variant="secondary" onClick={() => void labelsQuery.refetch()}>
-                  Retry
-                </Button>
-              }
-            />
-          ) : (
-            <Skeleton height="160px" />
-          )
+    <Section
+      title={`${t.Tenant} Labels & Structure Words`}
+      description={`Per-module labels for the ${t.tenant} interface (sidebar and titles) and structure words across ${t.tenant} and ${t.office} workspaces. Does not change individual ${t.office} module labels. Leave blank to use Qrew defaults.`}
+    >
+      {labelsQuery.isLoading || !serverLabels || !activeDraft ? (
+        labelsQuery.isError ? (
+          <Alert
+            variant="danger"
+            title={`Unable to load ${t.tenant} labels`}
+            description={
+              isApiError(labelsQuery.error) ? labelsQuery.error.message : "Could not load labels."
+            }
+            action={
+              <Button size="sm" variant="secondary" onClick={() => void labelsQuery.refetch()}>
+                Retry
+              </Button>
+            }
+          />
         ) : (
-          <form onSubmit={(e) => void handleSaveModules(e)}>
-            <Stack gap="4">
-              {moduleError ? (
-                <Alert
-                  variant={moduleConflict ? "warning" : "danger"}
-                  title={moduleConflict ? "Labels changed in another session" : "Unable to save"}
-                  description={
-                    moduleConflict && moduleConflict.length > 0
-                      ? `${moduleError} Updated: ${moduleConflict.join(", ")}.`
-                      : moduleError
-                  }
-                />
-              ) : null}
+          <Skeleton height="200px" />
+        )
+      ) : (
+        <form onSubmit={(e) => void handleSave(e)}>
+          <Stack gap="5">
+            {formError ? (
+              <Alert
+                variant={conflictDiffs ? "warning" : "danger"}
+                title={conflictDiffs ? "Labels changed in another session" : "Unable to save"}
+                description={
+                  conflictDiffs && conflictDiffs.length > 0
+                    ? `${formError} Updated: ${conflictDiffs.join(", ")}.`
+                    : formError
+                }
+              />
+            ) : null}
 
-              <Stack gap="3">
-                {CONFIGURABLE_FEATURE_MODULES.map((moduleKey) => {
-                  const def = MODULE_LABEL_DEFAULTS[moduleKey] as Readonly<Record<string, string>>;
-                  const entry = activeModuleDraft[moduleKey] ?? {};
-                  return (
-                    <Grid key={moduleKey} columns={{ base: 1, md: 3 }} gap="3">
-                      <Input
-                        label={`${def.nav} nav`}
-                        value={entry.nav ?? ""}
-                        placeholder={def.nav}
-                        disabled={!canUpdate || updateLabelsMutation.isPending}
-                        onChange={(e) => updateModuleField(moduleKey, "nav", e.target.value)}
-                      />
-                      <Input
-                        label={`${def.nav} singular`}
-                        value={entry.singular ?? ""}
-                        placeholder={def.singular ?? def.nav}
-                        disabled={!canUpdate || updateLabelsMutation.isPending}
-                        onChange={(e) => updateModuleField(moduleKey, "singular", e.target.value)}
-                      />
-                      <Input
-                        label={`${def.nav} plural`}
-                        value={entry.plural ?? ""}
-                        placeholder={def.plural ?? def.nav}
-                        disabled={!canUpdate || updateLabelsMutation.isPending}
-                        onChange={(e) => updateModuleField(moduleKey, "plural", e.target.value)}
-                      />
-                    </Grid>
-                  );
-                })}
-              </Stack>
+            <PlatformStructureWordsFields
+              termsDraft={activeDraft.terms}
+              disabled={!canUpdate || updateLabelsMutation.isPending}
+              fieldErrors={fieldErrors}
+              onChange={updateTermField}
+            />
 
-              {canUpdate ? (
-                <div className={styles.saveBar}>
-                  <span className={styles.saveMeta}>
-                    {isModuleDirty
-                      ? `Unsaved label changes (version ${serverLabels.version})`
-                      : `Version ${serverLabels.version}`}
-                  </span>
-                  <div className={styles.saveActions}>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={!isModuleDirty || updateLabelsMutation.isPending}
-                      onClick={() => {
-                        setModuleDraftState(null);
-                        setModuleError(null);
-                        setModuleConflict(null);
-                      }}
-                    >
-                      Reset
-                    </Button>
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      size="sm"
-                      disabled={!isModuleDirty || updateLabelsMutation.isPending}
-                      loading={updateLabelsMutation.isPending}
-                    >
-                      Save Labels
-                    </Button>
-                  </div>
-                </div>
-              ) : null}
+            <Separator />
+
+            <Stack gap="3">
+              <div className={styles.settingInfo}>
+                <span className={styles.settingTitle}>{`${t.Tenant} Interface Module Labels`}</span>
+                <p className={styles.settingDescription}>
+                  {`Shown in the ${t.tenant} sidebar and ${t.tenant} views. Individual ${t.offices} use their own labels or Qrew defaults.`}
+                </p>
+              </div>
+
+              {CONFIGURABLE_FEATURE_MODULES.map((moduleKey) => {
+                const def = MODULE_LABEL_DEFAULTS[moduleKey] as Readonly<Record<string, string>>;
+                const entry = activeDraft.labels[moduleKey] ?? {};
+                return (
+                  <Grid key={moduleKey} columns={{ base: 1, md: 3 }} gap="3">
+                    <Input
+                      label={`${def.nav} nav`}
+                      value={entry.nav ?? ""}
+                      placeholder={def.nav}
+                      disabled={!canUpdate || updateLabelsMutation.isPending}
+                      onChange={(e) => updateModuleField(moduleKey, "nav", e.target.value)}
+                    />
+                    <Input
+                      label={`${def.nav} singular`}
+                      value={entry.singular ?? ""}
+                      placeholder={def.singular ?? def.nav}
+                      disabled={!canUpdate || updateLabelsMutation.isPending}
+                      onChange={(e) => updateModuleField(moduleKey, "singular", e.target.value)}
+                    />
+                    <Input
+                      label={`${def.nav} plural`}
+                      value={entry.plural ?? ""}
+                      placeholder={def.plural ?? def.nav}
+                      disabled={!canUpdate || updateLabelsMutation.isPending}
+                      onChange={(e) => updateModuleField(moduleKey, "plural", e.target.value)}
+                    />
+                  </Grid>
+                );
+              })}
             </Stack>
-          </form>
-        )}
-      </Section>
 
-      {API_MODE !== "http" ? (
-        <PlatformTenantVocabularyCard tenantId={tenantId} canUpdate={canUpdate} />
-      ) : null}
-    </Stack>
+            {canUpdate ? (
+              <div className={styles.saveBar}>
+                <span className={styles.saveMeta}>
+                  {isDirty
+                    ? `Unsaved changes (version ${serverLabels.version})`
+                    : `Version ${serverLabels.version}`}
+                </span>
+                <div className={styles.saveActions}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={!isDirty || updateLabelsMutation.isPending}
+                    onClick={() => {
+                      setDraftState(null);
+                      setFormError(null);
+                      setFieldErrors({});
+                      setConflictDiffs(null);
+                    }}
+                  >
+                    Reset
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="sm"
+                    disabled={!isDirty || updateLabelsMutation.isPending}
+                    loading={updateLabelsMutation.isPending}
+                  >
+                    Save Labels
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+          </Stack>
+        </form>
+      )}
+    </Section>
   );
 }

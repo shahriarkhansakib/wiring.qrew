@@ -5,6 +5,7 @@ import {
   MODULE_LABEL_DEFAULTS,
   type EffectiveOfficeLabelsDto,
   type OfficeModuleKey,
+  type TenantInterfaceLabelsDto,
 } from "@/contracts";
 import { getModuleLabelEntry, type ResolvedModuleLabelEntry } from "./module-labels";
 import { buildTerms, terms, type TermOverrides, type TermsDictionary } from "./terms-core";
@@ -13,12 +14,14 @@ export interface EffectiveLabelsContextValue {
   readonly dictionary: TermsDictionary;
   readonly moduleLabels: Readonly<Partial<Record<OfficeModuleKey, Readonly<Record<string, string>>>>>;
   readonly effectiveLabelsDto: EffectiveOfficeLabelsDto | null;
+  readonly tenantLabelsDto: TenantInterfaceLabelsDto | null;
 }
 
 export const DEFAULT_EFFECTIVE_LABELS_CONTEXT: EffectiveLabelsContextValue = {
   dictionary: terms,
   moduleLabels: MODULE_LABEL_DEFAULTS,
   effectiveLabelsDto: null,
+  tenantLabelsDto: null,
 };
 
 export const TermsContext = createContext<EffectiveLabelsContextValue>(

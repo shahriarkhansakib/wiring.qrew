@@ -1,5 +1,6 @@
 export {
   buildTerms,
+  buildTermsFromEffectiveTerms,
   capitalizeTerm,
   DEFAULT_TERMS,
   formatTermCount,
@@ -7,6 +8,7 @@ export {
   terms,
   withArticle,
   type BaseTermKey,
+  type EffectiveTermsLike,
   type GetTermOptions,
   type TermKey,
   type TermOverrides,

@@ -6,6 +6,7 @@ import { SEED_IDS } from "../seed-ids";
 import { TermsContext } from "../terms-context";
 import {
   buildTerms,
+  buildTermsFromEffectiveTerms,
   DEFAULT_TERMS,
   formatTermCount,
   getTerm,
@@ -99,6 +100,7 @@ describe("terms dictionary and helpers", () => {
                 },
               },
               effectiveLabelsDto: null,
+              tenantLabelsDto: null,
             },
           },
           React.createElement(ProviderProbe)
@@ -107,13 +109,24 @@ describe("terms dictionary and helpers", () => {
       expect(html).toContain("Branches|Partners");
 
       const resolved = resolveEffectiveOfficeLabels({
-        tenantLabels: { clients: { nav: "Accounts" }, orders: { nav: "Jobs" } },
         officeLabelsByModule: { clients: { nav: "Partners" } },
       });
       expect(resolved.clients.nav).toBe("Partners");
       expect(resolved.clients.singular).toBe("Client");
-      expect(resolved.orders.nav).toBe("Jobs");
+      expect(resolved.orders.nav).toBe("Orders");
       expect(SEED_IDS.tenant.sst).toBeTruthy();
+
+      const fromEffective = buildTermsFromEffectiveTerms({
+        tenant: { singular: "Organization", plural: "Organizations" },
+        office: { singular: "HQ", plural: "HQs" },
+        member: { singular: "Agent", plural: "Agents" },
+      });
+      expect(fromEffective.tenant).toBe("organization");
+      expect(fromEffective.Tenant).toBe("Organization");
+      expect(fromEffective.office).toBe("HQ");
+      expect(fromEffective.Office).toBe("HQ");
+      expect(fromEffective.member).toBe("agent");
+      expect(fromEffective.Members).toBe("Agents");
     });
   });
 

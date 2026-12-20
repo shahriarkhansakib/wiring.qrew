@@ -17,6 +17,7 @@ import { evaluateRoutePolicy, getRoutePolicy } from "@/lib/route-policies";
 import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import { SEED_IDS } from "@/lib/seed-ids";
+import { ModuleStatusSection } from "../ModuleStatusSection";
 import { OfficeModuleConfigView } from "../OfficeModuleConfigView";
 import {
   buildConfigPayload,
@@ -95,7 +96,7 @@ function renderWithProviders(ui: React.ReactElement, qc = createQueryClient()) {
 
 describe("OfficeModuleConfigView & helpers", () => {
   describe("happy paths", () => {
-    it("renders Orders configuration with labels, status labels, and orders settings", () => {
+    it("renders Orders configuration with Labels & Settings and Status tabs (status names on Status section)", () => {
       activeSnapshot = makeSnapshot(["office.settings.update"]);
       const qc = createQueryClient();
       qc.setQueryData(
@@ -118,11 +119,27 @@ describe("OfficeModuleConfigView & helpers", () => {
       );
 
       expect(html).toContain("Orders Configuration");
-      expect(html).toContain("Status labels");
+      expect(html).toContain("Labels &amp; Settings");
+      expect(html).toContain(">Status<");
+      expect(html).not.toContain("Status Names");
       expect(html).toContain("Order number prefix");
       expect(html).toContain("Default delivery fee (BDT)");
       expect(html).toContain("Version 0");
       expect(html).toContain("Save Changes");
+
+      const statusHtml = renderWithProviders(
+        React.createElement(ModuleStatusSection, {
+          moduleKey: "orders",
+          draft: buildDraftFromConfig(makeOrdersConfig(), 2),
+          disabled: false,
+          fieldErrors: {},
+          onChange: vi.fn(),
+        }),
+        qc
+      );
+      expect(statusHtml).toContain("Status Names");
+      expect(statusHtml).toContain("Pending");
+      expect(statusHtml).toContain('placeholder="Pending"');
     });
 
     it("renders Products configuration in platform context with Product and Variant custom field tabs", () => {

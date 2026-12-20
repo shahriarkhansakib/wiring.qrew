@@ -325,14 +325,15 @@ function AppShellFrame({
   studioMode: boolean;
   children: React.ReactNode;
 }) {
-  const { dictionary, effectiveLabelsDto } = useEffectiveLabels();
+  const { dictionary, moduleLabels, effectiveLabelsDto } = useEffectiveLabels();
   const ctx = useMemo(
     () => ({
       ...baseCtx,
       termsDict: dictionary,
+      moduleLabels,
       effectiveLabels: effectiveLabelsDto,
     }),
-    [baseCtx, dictionary, effectiveLabelsDto]
+    [baseCtx, dictionary, moduleLabels, effectiveLabelsDto]
   );
   const sidebarConfig = useMemo(() => getSidebarConfig(ctx), [ctx]);
 
