@@ -9,7 +9,7 @@ import {
   useOfficeConfigWorkspace,
   useOfficeInvoiceTemplates,
   useOfficeModules,
-  useOfficeTerms,
+  useOfficeRoles,
 } from "@/api";
 import { useAccess } from "@/components/providers/AccessProvider";
 import {
@@ -25,6 +25,7 @@ import {
   Skeleton,
   Stack,
 } from "@/components/ui";
+import { evaluateRoutePolicy, getRoutePolicy } from "@/lib/route-policies";
 import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import { useTerms } from "@/lib/terms";
@@ -52,7 +53,7 @@ export function OfficeConfigDashboardView({
 }) {
   const t = useTerms();
   const isMock = API_MODE !== "http";
-  const { can } = useAccess();
+  const { can, snapshot } = useAccess();
   const scope = { type: "office" as const, tenantId, officeId };
 
   const canReadSettings =
@@ -74,15 +75,18 @@ export function OfficeConfigDashboardView({
     canReadFields ? tenantId : "",
     canReadFields ? officeId : ""
   );
+  const rolesQuery = useOfficeRoles(
+    canReadSettings ? tenantId : "",
+    canReadSettings ? officeId : ""
+  );
   const templatesQuery = useOfficeInvoiceTemplates(isMock && canReadTemplates ? officeId : "");
   const workspaceQuery = useOfficeConfigWorkspace(isMock && canReadSettings ? officeId : "");
-  const termsQuery = useOfficeTerms(isMock && canReadSettings ? officeId : "");
 
   const isLoading =
-    (canReadSettings && modulesQuery.isPending) ||
+    (canReadSettings && (modulesQuery.isPending || rolesQuery.isPending)) ||
     (canReadFields && fieldsQuery.isPending) ||
     (isMock && canReadTemplates && templatesQuery.isPending) ||
-    (isMock && canReadSettings && (workspaceQuery.isPending || termsQuery.isPending));
+    (isMock && canReadSettings && workspaceQuery.isPending);
 
   const bTenant = tenantSlug as TenantSlug;
   const bOffice = officeSlug as OfficeSlug;
@@ -122,7 +126,7 @@ export function OfficeConfigDashboardView({
   }
 
   const firstError =
-    (canReadSettings ? modulesQuery.error : null) ??
+    (canReadSettings ? modulesQuery.error ?? rolesQuery.error : null) ??
     (canReadFields ? fieldsQuery.error : null) ??
     (isMock && canReadTemplates ? templatesQuery.error : null) ??
     (isMock && canReadSettings ? workspaceQuery.error : null);
@@ -145,7 +149,10 @@ export function OfficeConfigDashboardView({
                 variant="secondary"
                 size="sm"
                 onClick={() => {
-                  if (canReadSettings) void modulesQuery.refetch();
+                  if (canReadSettings) {
+                    void modulesQuery.refetch();
+                    void rolesQuery.refetch();
+                  }
                   if (canReadFields) void fieldsQuery.refetch();
                   if (isMock && canReadTemplates) void templatesQuery.refetch();
                   if (isMock && canReadSettings) void workspaceQuery.refetch();
@@ -163,21 +170,36 @@ export function OfficeConfigDashboardView({
   const tiles: ConfigStatusTile[] = [];
 
   if (canReadSettings && modulesQuery.data) {
-    const enabledCount = modulesQuery.data.length;
-    tiles.push({
-      id: "modules",
-      title: "Modules",
-      done: enabledCount > 0,
-      detail:
-        enabledCount > 0
-          ? `${enabledCount} module${enabledCount === 1 ? "" : "s"} enabled.`
-          : "No optional modules enabled yet.",
-      href: routes.officeConfig(bTenant, bOffice, "modules"),
-      actionLabel: "Configure modules",
-    });
+    const canOpenModules =
+      modulesQuery.data.allowModuleToggle &&
+      evaluateRoutePolicy(getRoutePolicy("office-config", "modules"), snapshot, {
+        tenantId,
+        officeId,
+      }).allowed;
+    if (canOpenModules) {
+      const enabledCount = modulesQuery.data.modules.filter((m) => m.enabled).length;
+      tiles.push({
+        id: "modules",
+        title: "Modules",
+        done: enabledCount > 0,
+        detail:
+          enabledCount > 0
+            ? `${enabledCount} module${enabledCount === 1 ? "" : "s"} enabled.`
+            : "No optional modules enabled yet.",
+        href: routes.officeConfig(bTenant, bOffice, "modules"),
+        actionLabel: "Configure modules",
+      });
+    }
   }
 
-  if (canReadFields && fieldsQuery.data) {
+  if (
+    canReadFields &&
+    fieldsQuery.data &&
+    evaluateRoutePolicy(getRoutePolicy("office-config", "fields"), snapshot, {
+      tenantId,
+      officeId,
+    }).allowed
+  ) {
     const activeFields = fieldsQuery.data.filter((f) => !f.retiredAt).length;
     tiles.push({
       id: "fields",
@@ -192,7 +214,37 @@ export function OfficeConfigDashboardView({
     });
   }
 
-  if (isMock && canReadTemplates && templatesQuery.data) {
+  if (
+    canReadSettings &&
+    rolesQuery.data &&
+    evaluateRoutePolicy(getRoutePolicy("office-config", "roles"), snapshot, {
+      tenantId,
+      officeId,
+    }).allowed
+  ) {
+    const roleCount = rolesQuery.data.length;
+    tiles.push({
+      id: "roles",
+      title: "Roles & Permissions",
+      done: roleCount > 0,
+      detail:
+        roleCount > 0
+          ? `${roleCount} role${roleCount === 1 ? "" : "s"} configured.`
+          : "No roles configured yet.",
+      href: routes.officeConfig(bTenant, bOffice, "roles"),
+      actionLabel: "Manage roles",
+    });
+  }
+
+  if (
+    isMock &&
+    canReadTemplates &&
+    templatesQuery.data &&
+    evaluateRoutePolicy(getRoutePolicy("office-config", "invoice-templates"), snapshot, {
+      tenantId,
+      officeId,
+    }).allowed
+  ) {
     const templateCount = templatesQuery.data.filter((tpl) => tpl.status === "Active").length;
     tiles.push({
       id: "invoice-templates",
@@ -207,7 +259,15 @@ export function OfficeConfigDashboardView({
     });
   }
 
-  if (isMock && canReadSettings && workspaceQuery.data) {
+  if (
+    isMock &&
+    canReadSettings &&
+    workspaceQuery.data &&
+    evaluateRoutePolicy(getRoutePolicy("office-config", "dashboard-config"), snapshot, {
+      tenantId,
+      officeId,
+    }).allowed
+  ) {
     const hasDraft = Boolean(workspaceQuery.data.draft);
     tiles.push({
       id: "workspace-labels",
@@ -216,21 +276,6 @@ export function OfficeConfigDashboardView({
       detail: hasDraft ? "Unpublished draft changes pending." : "Published configuration is live.",
       href: routes.officeConfig(bTenant, bOffice, "dashboard-config"),
       actionLabel: "Edit workspace labels",
-    });
-  }
-
-  if (isMock && canReadSettings && termsQuery.data) {
-    const overrideCount = Object.keys(termsQuery.data.overrides).length;
-    tiles.push({
-      id: "labels-terms",
-      title: "Labels & Terms",
-      done: overrideCount > 0,
-      detail:
-        overrideCount > 0
-          ? `${overrideCount} custom term override${overrideCount === 1 ? "" : "s"} active.`
-          : "Using default English domain terms.",
-      href: routes.officeConfig(bTenant, bOffice, "labels-terms"),
-      actionLabel: "Customize terms",
     });
   }
 

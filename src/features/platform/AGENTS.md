@@ -16,7 +16,7 @@
     - **Plan assignment:** Platform Admin assigns/updates `planKey` on create/update; plan catalog comes from `GET /api/v1/platform/subscription-plans`.
     - **Archiving & read-only offices:** Archiving (`{ archived: true }`) sets `status` / `lifecycleStatus` to `suspended`. Archived tenants are read-only (`POST .../offices` rejects with `409 TENANT_ARCHIVED`). Restoring (`{ archived: false }`) returns the tenant to `active`.
     - **Permanent deletion:** Allowed only from Archive (`409 TENANT_NOT_ARCHIVED` if not suspended) and only when the tenant has 0 offices (`409 TENANT_NOT_EMPTY` otherwise).
-    - **Tenant & Office Config links:** Platform views never link to customer-only workspaces (`/tenant`, `/office`, `/office-config`, etc., which show `AdminCustomerAccessDenied`). In All Tenants, tenant-row and office-row config gear buttons link to `/platform/tenants/[tenantSlug]/config` and `/platform/tenants/[tenantSlug]/offices/[officeSlug]/config` via `resolveAdminTenantConfigHref` and `resolveAdminOfficeConfigHref`.
+    - **Tenant & Office Config links:** Platform views never link to customer-only workspaces (`/tenant`, `/office`, `/office-config`, etc., which show `AdminCustomerAccessDenied`). In All Tenants, tenant-row and office-row config links (a gear plus a visible "Tenant config" / "Office config" label from `useTerms()`) go to `/platform/tenants/[tenantSlug]/config` and `/platform/tenants/[tenantSlug]/offices/[officeSlug]/config` via `resolveAdminTenantConfigHref` and `resolveAdminOfficeConfigHref`.
     - **Validation & permissions:** Invalid payloads/IDs return `422 VALIDATION_ERROR`; unknown IDs return `404 TENANT_NOT_FOUND`. Permissions (`platform.tenant.read`, `platform.tenant.manage`) are not enforced in the mock yet (tracked in #3).
 - **Plans & Entitlements** (`PlansEntitlementsView.tsx`, `PlanCardsGrid.tsx`, `PlanEntitlementMatrix.tsx`, `PlanTenantsPanel.tsx`, `PlanEditorModal.tsx`, `PlanEditorEntitlementsSection.tsx`, `PlanDeleteModal.tsx`, `PlanModals.tsx`, `plans-helpers.ts`):
   - Endpoints: `GET /api/v1/platform/subscription-plans`, `GET .../subscription-plans/{planId}`, `GET .../subscription-plans/{planId}/tenants`, `POST .../subscription-plans`, `PATCH .../subscription-plans/{planId}`, `DELETE .../subscription-plans/{planId}?reassignTo={planId}`, `POST .../subscription-plans/reset`.
@@ -35,8 +35,8 @@
   - Routes: `/platform/tenants/[tenantSlug]/config` (`platform.tenant.module.read` / `.update`) and `/platform/tenants/[tenantSlug]/offices/[officeSlug]/config` (`platform.office.module.read` / `.update`).
   - Endpoints: `GET/PUT /api/v1/platform/tenants/{tenantId}/modules` and `GET/PUT /api/v1/platform/tenants/{tenantId}/offices/{officeId}/modules` (`src/contracts/qrew1/modules.ts`, `src/api/hooks/platform-modules.ts`).
   - Rules:
-    - Tenant Config lists all 15 active modules from `OFFICE_MODULE_DEPENDENCIES`, manages tenant-level `granted` modules and `allowModuleToggle`, and shows display-only summary/quota text.
-    - Office Config lists only `tenantGranted` modules; granting an office module enables it by default, and admin overrides can toggle `enabled` independently of `allowModuleToggle`.
+    - Tenant Config lists all 16 active modules (including `office_config` under `"Admin page"`) from `OFFICE_MODULE_DEPENDENCIES` with both `Requires:` and `Required by:` hints, manages tenant-level `granted` modules and `allowModuleToggle`, and shows display-only summary/quota text.
+    - Office Config lists only `tenantGranted` modules (with category badges and `Requires:` / `Required by:` hints); granting an office module enables it by default, and admin overrides can toggle `enabled` independently of `allowModuleToggle`.
     - Dependency violations return `409 MODULE_DEPENDENCY_MISSING` or `409 MODULE_HAS_DEPENDENTS`; revoking a tenant module cascades to all offices in that tenant.
 
 ## What

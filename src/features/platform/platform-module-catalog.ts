@@ -11,12 +11,13 @@ export interface PlatformModuleCatalogItem {
   readonly category: "feature" | "admin";
   readonly description: string;
   readonly dependsOn: readonly OfficeModuleKey[];
+  readonly dependents: readonly OfficeModuleKey[];
 }
 
 export function getPlatformModuleCatalog(
   terms: TermsDictionary
 ): readonly PlatformModuleCatalogItem[] {
-  const items: Omit<PlatformModuleCatalogItem, "dependsOn">[] = [
+  const items: Omit<PlatformModuleCatalogItem, "dependsOn" | "dependents">[] = [
     {
       moduleKey: "products",
       name: "Products",
@@ -66,6 +67,12 @@ export function getPlatformModuleCatalog(
       description: `Task queues and operational assignments for this ${terms.office}.`,
     },
     {
+      moduleKey: "office_config",
+      name: `${terms.Office} Config`,
+      category: "admin",
+      description: `Configuration center for ${terms.office} roles, custom fields, templates, and theme defaults.`,
+    },
+    {
       moduleKey: "roles",
       name: "Roles & Permissions",
       category: "admin",
@@ -112,6 +119,13 @@ export function getPlatformModuleCatalog(
   return items.map((item) => ({
     ...item,
     dependsOn: OFFICE_MODULE_DEPENDENCIES[item.moduleKey],
+    dependents: (
+      Object.entries(OFFICE_MODULE_DEPENDENCIES) as Array<
+        [OfficeModuleKey, readonly OfficeModuleKey[]]
+      >
+    )
+      .filter(([, deps]) => deps.includes(item.moduleKey))
+      .map(([candidate]) => candidate),
   }));
 }
 
@@ -175,4 +189,13 @@ export function formatPlatformModuleApiError(
     }
   }
   return err.message || fallback;
+}
+
+export function formatModuleRelationText(
+  prefix: string,
+  keys: readonly OfficeModuleKey[],
+  nameByKey: ReadonlyMap<OfficeModuleKey, string>
+): string | null {
+  if (keys.length === 0) return null;
+  return `${prefix}: ${keys.map((k) => nameByKey.get(k) ?? k).join(", ")}`;
 }

@@ -2,7 +2,7 @@
 
 import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { API_MODE, type ApiMode } from "@/api";
+import { API_MODE, type ApiMode, useOfficeModules } from "@/api";
 import { useAccess } from "@/components/providers/AccessProvider";
 import { AccessDenied } from "@/components/ui";
 import type { AccessCheckResult } from "@/lib/access";
@@ -108,10 +108,6 @@ export function RouteGuard({
     }
   }, [needsSignInRedirect, httpFallbackRedirect, currentPath, router, signInTenantSlug]);
 
-  if ((isLoading && !snapshot) || needsSignInRedirect || httpFallbackRedirect) {
-    return <RouteSuspenseFallback />;
-  }
-
   const result = checkRouteGuardAccess(
     snapshot,
     workspace,
@@ -119,6 +115,21 @@ export function RouteGuard({
     { tenantId, officeId, deptId, userId, officeMode },
     isProfile
   );
+
+  const isOfficeConfigModules =
+    workspace === "office-config" &&
+    view === "modules" &&
+    !isProfile &&
+    result.allowed &&
+    Boolean(tenantId && officeId);
+  const modulesQuery = useOfficeModules(
+    isOfficeConfigModules ? (tenantId ?? "") : "",
+    isOfficeConfigModules ? (officeId ?? "") : ""
+  );
+
+  if ((isLoading && !snapshot) || needsSignInRedirect || httpFallbackRedirect) {
+    return <RouteSuspenseFallback />;
+  }
 
   if (!result.allowed) {
     if (result.reason === "loading") {
@@ -134,6 +145,24 @@ export function RouteGuard({
       );
     }
     return <AccessDenied reason={result.reason} />;
+  }
+
+  if (isOfficeConfigModules) {
+    if (modulesQuery.isPending) {
+      return <RouteSuspenseFallback />;
+    }
+    if (modulesQuery.data && !modulesQuery.data.allowModuleToggle) {
+      if (API_MODE === "http" && tenantSlug) {
+        return (
+          <TenantAccessDenied
+            tenantSlug={tenantSlug}
+            officeSlug={officeSlug}
+            reason="not-entitled"
+          />
+        );
+      }
+      return <AccessDenied reason="not-entitled" />;
+    }
   }
 
   return <>{children}</>;

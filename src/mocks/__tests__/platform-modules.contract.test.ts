@@ -120,6 +120,15 @@ describe("Platform Tenant & Office Modules MSW contract", () => {
       const depErr = ApiErrorSchema.parse(depRes.body).error;
       expect(depErr.code).toBe("MODULE_HAS_DEPENDENTS");
       expect(depErr.details?.map((d) => d.message)).toContain("inventory");
+
+      const rolesMissingRes = await rawRequest(`/platform/tenants/${tenant.id}/modules`, {
+        method: "PUT",
+        body: { granted: ["roles"] },
+      });
+      expect(rolesMissingRes.status).toBe(409);
+      const rolesMissingErr = ApiErrorSchema.parse(rolesMissingRes.body).error;
+      expect(rolesMissingErr.code).toBe("MODULE_DEPENDENCY_MISSING");
+      expect(rolesMissingErr.details?.map((d) => d.message)).toContain("office_config");
     });
 
     it("returns 403 FORBIDDEN when a non-platform user calls platform module endpoints", async () => {

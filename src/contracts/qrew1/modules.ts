@@ -1,12 +1,12 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/modules.ts
-// Commit: 4448d8559410ce5d9e7d4536aaec1bc66ff4ffa1
+// Commit: dcbd7e2a587a76dbd3f221b115054423530b485b
 // Whole file copied verbatim. The one change from the source: relative imports drop
 // the .js suffix (./common.js -> ./common).
 import { z } from 'zod';
 import { UuidV7Schema } from './common';
 
-/** Active atomic office module keys (8 feature modules + 7 admin-panel page modules). */
+/** Active atomic office module keys (8 feature modules + 8 admin-panel/config modules). */
 export const ACTIVE_OFFICE_MODULE_KEYS = [
   'customers',
   'orders',
@@ -16,6 +16,7 @@ export const ACTIVE_OFFICE_MODULE_KEYS = [
   'channels',
   'ops_files',
   'workspace_tasks',
+  'office_config',
   'roles',
   'members',
   'custom_fields',
@@ -61,13 +62,14 @@ export const OFFICE_MODULE_DEPENDENCIES: Readonly<
   suppliers: ['products'],
   ops_files: [],
   workspace_tasks: [],
-  roles: [],
+  office_config: [],
+  roles: ['office_config'],
   members: [],
-  custom_fields: [],
+  custom_fields: ['office_config'],
   settings: [],
-  theme: [],
-  invoice_templates: [],
-  dashboard_config: [],
+  theme: ['office_config'],
+  invoice_templates: ['office_config'],
+  dashboard_config: ['office_config'],
 };
 
 /** Required dependencies for reserved office modules (ADR-0008). */
