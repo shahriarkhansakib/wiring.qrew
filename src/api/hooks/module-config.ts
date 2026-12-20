@@ -6,7 +6,6 @@ import type {
   UpdateFieldDefinitionRequest,
   UpdateOfficeModuleConfigRequest,
   UpdateTenantLabelsRequest,
-  UpdateTenantVocabularyRequest,
 } from "@/contracts";
 import { moduleConfigApi, type ModuleConfigContextMode } from "../endpoints/module-config";
 import { officeKeys, queryKeys } from "../query-keys";
@@ -26,9 +25,18 @@ export function useUpdatePlatformTenantLabels(tenantId: string) {
       moduleConfigApi.updatePlatformTenantLabels(tenantId, body),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: queryKeys.platform.tenants.labels(tenantId) });
+      void qc.invalidateQueries({ queryKey: queryKeys.tenant.labels(tenantId) });
       void qc.invalidateQueries({ queryKey: ["tenants", tenantId, "offices"] });
       void qc.invalidateQueries({ queryKey: ["platform", "tenants", tenantId, "offices"] });
     },
+  });
+}
+
+export function useTenantInterfaceLabels(tenantId: string, options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: queryKeys.tenant.labels(tenantId),
+    queryFn: ({ signal }) => moduleConfigApi.getTenantInterfaceLabels(tenantId, signal),
+    enabled: Boolean(tenantId) && (options?.enabled ?? true),
   });
 }
 
@@ -144,33 +152,6 @@ export function useRetirePlatformFieldDefinition(tenantId: string, officeId: str
       void qc.invalidateQueries({
         queryKey: ["commerce", tenantId, officeId, "field-definitions"],
       });
-    },
-  });
-}
-
-export function useTenantVocabulary(
-  tenantId: string,
-  context: "tenant" | "platform" = "tenant",
-  options?: { enabled?: boolean }
-) {
-  return useQuery({
-    queryKey:
-      context === "platform"
-        ? queryKeys.platform.tenants.terms(tenantId)
-        : queryKeys.tenant.terms(tenantId),
-    queryFn: ({ signal }) => moduleConfigApi.getTenantVocabulary(tenantId, context, signal),
-    enabled: Boolean(tenantId) && (options?.enabled ?? true),
-  });
-}
-
-export function useUpdatePlatformTenantVocabulary(tenantId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body: UpdateTenantVocabularyRequest) =>
-      moduleConfigApi.updatePlatformTenantVocabulary(tenantId, body),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: queryKeys.platform.tenants.terms(tenantId) });
-      void qc.invalidateQueries({ queryKey: queryKeys.tenant.terms(tenantId) });
     },
   });
 }

@@ -3,19 +3,17 @@ import {
   EffectiveOfficeLabelsDtoSchema,
   FieldDefinitionDtoSchema,
   OfficeModuleConfigDtoSchema,
+  TenantInterfaceLabelsDtoSchema,
   TenantLabelsDtoSchema,
-  TenantVocabularyDtoSchema,
   UpdateFieldDefinitionRequestSchema,
   UpdateOfficeModuleConfigRequestSchema,
   UpdateTenantLabelsRequestSchema,
-  UpdateTenantVocabularyRequestSchema,
   type CreateFieldDefinitionRequest,
   type CustomFieldEntity,
   type OfficeModuleKey,
   type UpdateFieldDefinitionRequest,
   type UpdateOfficeModuleConfigRequest,
   type UpdateTenantLabelsRequest,
-  type UpdateTenantVocabularyRequest,
 } from "@/contracts";
 import { z } from "zod";
 import { apiFetch } from "../client";
@@ -57,6 +55,12 @@ export const moduleConfigApi = {
       schema: TenantLabelsDtoSchema,
     });
   },
+
+  getTenantInterfaceLabels: (tenantId: string, signal?: AbortSignal) =>
+    apiFetch(`/tenants/${encodeURIComponent(tenantId)}/labels`, {
+      schema: TenantInterfaceLabelsDtoSchema,
+      signal,
+    }),
 
   getOfficeEffectiveLabels: (tenantId: string, officeId: string, signal?: AbortSignal) =>
     apiFetch(
@@ -138,28 +142,4 @@ export const moduleConfigApi = {
       method: "POST",
       schema: FieldDefinitionDtoSchema,
     }),
-
-  getTenantVocabulary: (
-    tenantId: string,
-    context: "tenant" | "platform" = "tenant",
-    signal?: AbortSignal
-  ) =>
-    apiFetch(
-      context === "platform"
-        ? `/platform/tenants/${encodeURIComponent(tenantId)}/terms`
-        : `/tenants/${encodeURIComponent(tenantId)}/terms`,
-      {
-        schema: TenantVocabularyDtoSchema,
-        signal,
-      }
-    ),
-
-  updatePlatformTenantVocabulary: (tenantId: string, body: UpdateTenantVocabularyRequest) => {
-    const parsed = UpdateTenantVocabularyRequestSchema.parse(body);
-    return apiFetch(`/platform/tenants/${encodeURIComponent(tenantId)}/terms`, {
-      method: "PUT",
-      body: parsed,
-      schema: TenantVocabularyDtoSchema,
-    });
-  },
 };

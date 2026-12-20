@@ -5,8 +5,8 @@ import {
   EffectiveOfficeLabelsDtoSchema,
   FieldDefinitionDtoSchema,
   OfficeModuleConfigDtoSchema,
+  TenantInterfaceLabelsDtoSchema,
   TenantLabelsDtoSchema,
-  TenantVocabularyDtoSchema,
 } from "@/contracts";
 import { SEED_IDS } from "@/lib/seed-ids";
 import { rawRequest, setupMockApi } from "./helpers";
@@ -15,7 +15,7 @@ const getStore = setupMockApi();
 
 describe("Module Config & Labels MSW contract", () => {
   describe("happy paths", () => {
-    it("reads and updates per-module tenant labels from platform side (version starts at 0) and resolves effective labels", async () => {
+    it("reads and updates tenant labels and structure words from platform side without inheriting into office labels", async () => {
       const store = getStore();
       store.setCurrentUser(SEED_IDS.user.sakib);
 
@@ -26,20 +26,37 @@ describe("Module Config & Labels MSW contract", () => {
       expect(initial.updatedAt).toBeNull();
       expect(initial.updatedBy).toBeNull();
       expect(initial.labels).toEqual({});
+      expect(initial.terms).toEqual({});
 
       const updated = TenantLabelsDtoSchema.parse(
         await api.moduleConfig.updatePlatformTenantLabels(SEED_IDS.tenant.sst, {
           expectedVersion: 0,
           labels: {
-            clients: { nav: "Clients", singular: "Client", plural: "Clients" },
+            clients: { nav: "Partners", singular: "Partner", plural: "Partners" },
             orders: { nav: "Jobs" },
+          },
+          terms: {
+            office: { singular: "Branch", plural: "Branches" },
           },
         })
       );
       expect(updated.version).toBe(1);
       expect(updated.updatedAt).not.toBeNull();
       expect(updated.updatedBy).toBe(SEED_IDS.user.sakib);
-      expect(updated.labels.clients?.nav).toBe("Clients");
+      expect(updated.labels.clients?.nav).toBe("Partners");
+      expect(updated.terms.office).toEqual({ singular: "Branch", plural: "Branches" });
+
+      const tenantInterface = TenantInterfaceLabelsDtoSchema.parse(
+        await api.moduleConfig.getTenantInterfaceLabels(SEED_IDS.tenant.sst)
+      );
+      expect(tenantInterface.labels.clients.nav).toBe("Partners");
+      expect(tenantInterface.labels.orders.nav).toBe("Jobs");
+      expect(tenantInterface.labels.products.nav).toBe("Products");
+      expect(tenantInterface.terms).toEqual({
+        tenant: { singular: "Tenant", plural: "Tenants" },
+        office: { singular: "Branch", plural: "Branches" },
+        member: { singular: "Member", plural: "Members" },
+      });
 
       const officeLabels = EffectiveOfficeLabelsDtoSchema.parse(
         await api.moduleConfig.getOfficeEffectiveLabels(
@@ -47,9 +64,11 @@ describe("Module Config & Labels MSW contract", () => {
           SEED_IDS.office.chittagong
         )
       );
+      // No inheritance: office without its own overrides stays on Qrew defaults, while receiving structure words.
       expect(officeLabels.labels.clients.nav).toBe("Clients");
-      expect(officeLabels.labels.orders.nav).toBe("Jobs");
+      expect(officeLabels.labels.orders.nav).toBe("Orders");
       expect(officeLabels.labels.products.nav).toBe("Products");
+      expect(officeLabels.terms.office).toEqual({ singular: "Branch", plural: "Branches" });
     });
 
     it("reads and updates orders, inventory, and customers module config (office > tenant > defaults)", async () => {
@@ -130,7 +149,7 @@ describe("Module Config & Labels MSW contract", () => {
       expect(inventoryUpdated.config).toEqual({ defaultLowStockThreshold: 25 });
     });
 
-    it("supports platform field-definition mirror CRUD and mock-only tenant vocabulary", async () => {
+    it("supports platform field-definition mirror CRUD", async () => {
       const store = getStore();
       store.setCurrentUser(SEED_IDS.user.sakib);
 
@@ -159,33 +178,26 @@ describe("Module Config & Labels MSW contract", () => {
         )
       );
       expect(retired.retiredAt).not.toBeNull();
-
-      const vocabInitial = TenantVocabularyDtoSchema.parse(
-        await api.moduleConfig.getTenantVocabulary(SEED_IDS.tenant.sst, "platform")
-      );
-      expect(vocabInitial.version).toBe(0);
-      expect(vocabInitial.updatedAt).toBeNull();
-
-      const vocabUpdated = TenantVocabularyDtoSchema.parse(
-        await api.moduleConfig.updatePlatformTenantVocabulary(SEED_IDS.tenant.sst, {
-          expectedVersion: 0,
-          terms: { office: "branch", offices: "branches" },
-        })
-      );
-      expect(vocabUpdated.version).toBe(1);
-      expect(vocabUpdated.effectiveTerms.offices).toBe("branches");
     });
   });
 
   describe("edge cases", () => {
-    it("clears office overrides back to tenant/Qrew defaults when config is empty", async () => {
+    it("clears office overrides back to Qrew defaults (no tenant fallback) and preserves or clears structure words", async () => {
       const store = getStore();
       store.setCurrentUser(SEED_IDS.user.sakib);
 
       await api.moduleConfig.updatePlatformTenantLabels(SEED_IDS.tenant.sst, {
         expectedVersion: 0,
         labels: { clients: { nav: "Accounts" } },
+        terms: { office: { singular: "Branch", plural: "Branches" } },
       });
+
+      // Omitting `terms` preserves existing structure words.
+      const v2 = await api.moduleConfig.updatePlatformTenantLabels(SEED_IDS.tenant.sst, {
+        expectedVersion: 1,
+        labels: { clients: { nav: "Accounts" } },
+      });
+      expect(v2.terms.office).toEqual({ singular: "Branch", plural: "Branches" });
 
       await api.moduleConfig.updateOfficeModuleConfig(
         SEED_IDS.tenant.sst,
@@ -213,7 +225,16 @@ describe("Module Config & Labels MSW contract", () => {
         SEED_IDS.tenant.sst,
         SEED_IDS.office.chittagong
       );
-      expect(effective.labels.clients.nav).toBe("Accounts");
+      expect(effective.labels.clients.nav).toBe("Clients");
+
+      // Passing empty `terms: {}` resets structure words back to defaults.
+      await api.moduleConfig.updatePlatformTenantLabels(SEED_IDS.tenant.sst, {
+        expectedVersion: 2,
+        labels: {},
+        terms: {},
+      });
+      const resetInterface = await api.moduleConfig.getTenantInterfaceLabels(SEED_IDS.tenant.sst);
+      expect(resetInterface.terms.office).toEqual({ singular: "Office", plural: "Offices" });
     });
   });
 
@@ -241,12 +262,12 @@ describe("Module Config & Labels MSW contract", () => {
       ).rejects.toMatchObject({ status: 409, code: "CONFIG_VERSION_CONFLICT" });
     });
 
-    it("returns 404 on removed label GET routes, 400 on bad JSON, 404 on unknown module, 422 on invalid config, and 403 for non-platform user", async () => {
+    it("returns 404 on removed label/terms routes, 400 on bad JSON, 404 on unknown module, 422 on invalid config, and 403 for non-platform user", async () => {
       const store = getStore();
       store.setCurrentUser(SEED_IDS.user.sakib);
 
-      const removedTenantLabelsRes = await rawRequest(`/tenants/${SEED_IDS.tenant.sst}/labels`);
-      expect(removedTenantLabelsRes.status).toBe(404);
+      const removedTermsRes = await rawRequest(`/tenants/${SEED_IDS.tenant.sst}/terms`);
+      expect(removedTermsRes.status).toBe(404);
 
       const removedPlatformOfficeLabelsRes = await rawRequest(
         `/platform/tenants/${SEED_IDS.tenant.sst}/offices/${SEED_IDS.office.chittagong}/labels`

@@ -108,6 +108,7 @@ const ROUTES: readonly [api: object, fn: string, args: unknown[], route: string,
   [platformModulesApi, "updateOfficeModules", ["T", "O", body], "PUT /platform/tenants/T/offices/O/modules", { one: "PlatformOfficeModulesDtoSchema" }],
   [moduleConfigApi, "getPlatformTenantLabels", ["T"], "GET /platform/tenants/T/labels", { one: "TenantLabelsDtoSchema" }],
   [moduleConfigApi, "updatePlatformTenantLabels", ["T", { expectedVersion: 0, labels: {} }], "PUT /platform/tenants/T/labels", { one: "TenantLabelsDtoSchema" }],
+  [moduleConfigApi, "getTenantInterfaceLabels", ["T"], "GET /tenants/T/labels", { one: "TenantInterfaceLabelsDtoSchema" }],
   [moduleConfigApi, "getOfficeEffectiveLabels", ["T", "O"], `GET ${office}/labels`, { one: "EffectiveOfficeLabelsDtoSchema" }],
   [moduleConfigApi, "getOfficeModuleConfig", ["T", "O", "orders", "office"], `GET ${office}/modules/orders/config`, { one: "OfficeModuleConfigDtoSchema" }],
   [moduleConfigApi, "updateOfficeModuleConfig", ["T", "O", "orders", { expectedVersion: 0, config: {} }, "office"], `PUT ${office}/modules/orders/config`, { one: "OfficeModuleConfigDtoSchema" }],
@@ -149,7 +150,6 @@ const NOT_IN_HTTP = new Map<object, string[]>([
   [authApi, ["getDemoPresets", "signInEmail", "signOut", "resendVerificationEmail", "requestPasswordReset", "resetPassword", "updateUser", "changePassword", "enableTwoFactor", "verifyTwoFactorTotp", "verifyTwoFactorBackupCode", "disableTwoFactor"]],
   [platformTenantsApi, ["create", "update", "archive", "delete", "createOffice"]],
   [officeSettingsApi, ["get", "update"]],
-  [moduleConfigApi, ["getTenantVocabulary", "updatePlatformTenantVocabulary"]],
 ]);
 
 function assertSchema(actual: z.ZodType | null, expected: Expected): void {

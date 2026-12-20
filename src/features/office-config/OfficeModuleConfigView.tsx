@@ -10,7 +10,7 @@ import {
 } from "@/api";
 import { useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
-import { Alert, Button, PageHeader, Skeleton, Stack } from "@/components/ui";
+import { Alert, Button, PageHeader, Skeleton, Stack, Tabs } from "@/components/ui";
 import {
   CURRENCY_MINOR_UNITS,
   type OfficeModuleConfigDto,
@@ -30,6 +30,7 @@ import {
 import { ModuleCustomFieldsSection } from "./ModuleCustomFieldsSection";
 import { ModuleLabelsSection } from "./ModuleLabelsSection";
 import { ModuleSettingsSection } from "./ModuleSettingsSection";
+import { ModuleStatusSection } from "./ModuleStatusSection";
 import styles from "./OfficeModuleConfigView.module.css";
 
 interface OfficeModuleConfigViewProps {
@@ -85,6 +86,7 @@ export function OfficeModuleConfigView({
     version: number;
     draft: ModuleConfigFormDraft;
   } | null>(null);
+  const [activeTab, setActiveTab] = useState<"general" | "status">("general");
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [conflictDiffs, setConflictDiffs] = useState<ModuleConfigDiffItem[] | null>(null);
@@ -278,6 +280,8 @@ export function OfficeModuleConfigView({
     }
   }
 
+  const hasStatusTab = moduleKey === "orders";
+
   return (
     <Stack gap="5" className={styles.page}>
       {headerPrefix}
@@ -305,24 +309,48 @@ export function OfficeModuleConfigView({
         />
       ) : null}
 
+      {hasStatusTab ? (
+        <Tabs
+          ariaLabel={`${effectiveNavLabel} configuration sections`}
+          activeId={activeTab}
+          onChange={(id) => setActiveTab(id === "status" ? "status" : "general")}
+          items={[
+            { id: "general", label: "Labels & Settings" },
+            { id: "status", label: "Status" },
+          ]}
+        />
+      ) : null}
+
       <form onSubmit={(e) => void handleSave(e)}>
         <Stack gap="5">
-          <ModuleLabelsSection
-            moduleKey={moduleKey}
-            draft={activeDraft}
-            disabled={!canUpdate || updateMutation.isPending}
-            fieldErrors={fieldErrors}
-            onChange={updateDraft}
-          />
+          {!hasStatusTab || activeTab === "general" ? (
+            <>
+              <ModuleLabelsSection
+                moduleKey={moduleKey}
+                draft={activeDraft}
+                disabled={!canUpdate || updateMutation.isPending}
+                fieldErrors={fieldErrors}
+                onChange={updateDraft}
+              />
 
-          <ModuleSettingsSection
-            moduleKey={moduleKey}
-            currencyCode={currencyCode}
-            draft={activeDraft}
-            disabled={!canUpdate || updateMutation.isPending}
-            fieldErrors={fieldErrors}
-            onChange={updateDraft}
-          />
+              <ModuleSettingsSection
+                moduleKey={moduleKey}
+                currencyCode={currencyCode}
+                draft={activeDraft}
+                disabled={!canUpdate || updateMutation.isPending}
+                fieldErrors={fieldErrors}
+                onChange={updateDraft}
+              />
+            </>
+          ) : (
+            <ModuleStatusSection
+              moduleKey={moduleKey}
+              draft={activeDraft}
+              disabled={!canUpdate || updateMutation.isPending}
+              fieldErrors={fieldErrors}
+              onChange={updateDraft}
+            />
+          )}
 
           {canUpdate ? (
             <div className={styles.saveBar}>

@@ -101,6 +101,51 @@ export function buildTerms(overrides: TermOverrides = {}): TermsDictionary {
   };
 }
 
+function toLowerTermWord(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  // Preserve all-caps acronyms (e.g. "HQ", "ID") while lowercasing title-cased words ("Branch" -> "branch").
+  if (trimmed.length > 1 && trimmed === trimmed.toLocaleUpperCase()) {
+    return trimmed;
+  }
+  const chars = Array.from(trimmed);
+  return `${chars[0].toLocaleLowerCase()}${chars.slice(1).join("")}`;
+}
+
+export interface EffectiveTermsLike {
+  readonly tenant: { readonly singular: string; readonly plural: string };
+  readonly office: { readonly singular: string; readonly plural: string };
+  readonly member: { readonly singular: string; readonly plural: string };
+}
+
+/**
+ * Converts Qrew's `EffectiveTerms` (title-cased `{ singular, plural }` pairs)
+ * into a full `TermsDictionary` preserving capitalized forms and acronyms.
+ */
+export function buildTermsFromEffectiveTerms(effectiveTerms: EffectiveTermsLike): TermsDictionary {
+  const tenantSing = toLowerTermWord(effectiveTerms.tenant.singular) || DEFAULT_TERMS.tenant;
+  const tenantPlur = toLowerTermWord(effectiveTerms.tenant.plural) || DEFAULT_TERMS.tenants;
+  const officeSing = toLowerTermWord(effectiveTerms.office.singular) || DEFAULT_TERMS.office;
+  const officePlur = toLowerTermWord(effectiveTerms.office.plural) || DEFAULT_TERMS.offices;
+  const memberSing = toLowerTermWord(effectiveTerms.member.singular) || DEFAULT_TERMS.member;
+  const memberPlur = toLowerTermWord(effectiveTerms.member.plural) || DEFAULT_TERMS.members;
+
+  return {
+    tenant: tenantSing,
+    tenants: tenantPlur,
+    office: officeSing,
+    offices: officePlur,
+    member: memberSing,
+    members: memberPlur,
+    Tenant: effectiveTerms.tenant.singular.trim() || capitalizeTerm(tenantSing),
+    Tenants: effectiveTerms.tenant.plural.trim() || capitalizeTerm(tenantPlur),
+    Office: effectiveTerms.office.singular.trim() || capitalizeTerm(officeSing),
+    Offices: effectiveTerms.office.plural.trim() || capitalizeTerm(officePlur),
+    Member: effectiveTerms.member.singular.trim() || capitalizeTerm(memberSing),
+    Members: effectiveTerms.member.plural.trim() || capitalizeTerm(memberPlur),
+  };
+}
+
 /** Default terms dictionary imported directly by config helpers and static UI modules. */
 export const terms: TermsDictionary = buildTerms();
 
