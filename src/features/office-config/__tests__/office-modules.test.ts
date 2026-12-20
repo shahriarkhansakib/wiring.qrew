@@ -116,6 +116,7 @@ function makeModulesDto(
   const enabled = new Set(options.enabled ?? []);
   return {
     allowModuleToggle: options.allowModuleToggle ?? true,
+    officeAdminRoleManagement: false,
     modules: ACTIVE_OFFICE_MODULE_KEYS.map((moduleKey) => ({
       moduleKey,
       granted: granted.has(moduleKey),

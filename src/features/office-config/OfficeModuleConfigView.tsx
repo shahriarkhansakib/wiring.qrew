@@ -17,14 +17,11 @@ import {
   type OfficeModuleKey,
 } from "@/contracts";
 import { parseMajorInput } from "@/lib/money";
+import { getModuleCustomFieldEntities, getModuleLabelEntry } from "@/lib/module-labels";
+import { useEffectiveLabels, useTerms } from "@/lib/terms";
 import {
-  DEFAULT_MODULE_LABELS,
-  getModuleCustomFieldEntities,
-} from "@/lib/module-labels";
-import { useTerms } from "@/lib/terms";
-import {
+  buildConfigPayload,
   buildDraftFromConfig,
-  buildLabelsPayload,
   diffModuleConfig,
   mapModuleConfigApiError,
   type ModuleConfigDiffItem,
@@ -51,6 +48,7 @@ export function OfficeModuleConfigView({
   headerPrefix,
 }: OfficeModuleConfigViewProps) {
   const t = useTerms();
+  const { moduleLabels } = useEffectiveLabels();
   const { showToast } = useUiFeedback();
 
   const scope = useMemo(
@@ -105,12 +103,20 @@ export function OfficeModuleConfigView({
       JSON.stringify(activeDraft) !== JSON.stringify(baselineDraft)
   );
 
-  const effectiveNavLabel =
-    serverConfig?.effectiveLabels.navLabel ?? DEFAULT_MODULE_LABELS[moduleKey].navLabel;
-  const effectiveSingular =
-    serverConfig?.effectiveLabels.singular ?? DEFAULT_MODULE_LABELS[moduleKey].singular;
-  const customFieldEntities =
-    serverConfig?.customFieldEntities ?? getModuleCustomFieldEntities(moduleKey);
+  const rawConfigLabels =
+    serverConfig?.config.labels &&
+    typeof serverConfig.config.labels === "object" &&
+    !Array.isArray(serverConfig.config.labels)
+      ? (serverConfig.config.labels as Record<string, string>)
+      : undefined;
+
+  const resolvedLabelEntry = getModuleLabelEntry(
+    rawConfigLabels ? { [moduleKey]: rawConfigLabels } : moduleLabels,
+    moduleKey
+  );
+  const effectiveNavLabel = resolvedLabelEntry.nav;
+  const effectiveSingular = resolvedLabelEntry.singular;
+  const customFieldEntities = getModuleCustomFieldEntities(moduleKey);
 
   const pageHeader = (
     <PageHeader
@@ -200,23 +206,17 @@ export function OfficeModuleConfigView({
     setConflictDiffs(null);
 
     const nextFieldErrors: Record<string, string> = {};
-    let settingsPayload: Record<string, unknown> | undefined;
+    let deliveryFeeMinor: number | undefined;
+    let lowStockThreshold: number | undefined;
 
     if (moduleKey === "orders") {
-      const trimmedPrefix = activeDraft.numberPrefix.trim();
-      if (!trimmedPrefix) {
-        nextFieldErrors["settings.numberPrefix"] = "Order number prefix is required";
-      }
       const parsedFee = parseMajorInput(activeDraft.defaultDeliveryFeeInput, currencyCode);
       if (!parsedFee.ok || parsedFee.minor < 0) {
-        nextFieldErrors["settings.defaultDeliveryFeeMinor"] = parsedFee.ok
+        nextFieldErrors["config.defaultDeliveryFeeMinor"] = parsedFee.ok
           ? "Enter a valid non-negative delivery fee"
           : parsedFee.message;
       } else {
-        settingsPayload = {
-          numberPrefix: trimmedPrefix,
-          defaultDeliveryFeeMinor: parsedFee.minor,
-        };
+        deliveryFeeMinor = parsedFee.minor;
       }
     } else if (moduleKey === "inventory") {
       const parsedThreshold = Number(activeDraft.defaultLowStockThreshold.trim());
@@ -225,12 +225,10 @@ export function OfficeModuleConfigView({
         parsedThreshold < 0 ||
         parsedThreshold > 1_000_000
       ) {
-        nextFieldErrors["settings.defaultLowStockThreshold"] =
+        nextFieldErrors["config.defaultLowStockThreshold"] =
           "Enter a whole number between 0 and 1,000,000";
       } else {
-        settingsPayload = {
-          defaultLowStockThreshold: parsedThreshold,
-        };
+        lowStockThreshold = parsedThreshold;
       }
     }
 
@@ -244,14 +242,16 @@ export function OfficeModuleConfigView({
     try {
       const updated = await updateMutation.mutateAsync({
         expectedVersion: serverConfig.version,
-        labels: buildLabelsPayload(moduleKey, activeDraft),
-        ...(settingsPayload !== undefined ? { settings: settingsPayload } : {}),
+        config: buildConfigPayload(moduleKey, activeDraft, {
+          deliveryFeeMinor,
+          lowStockThreshold,
+        }),
       });
       setDraftState({
         version: updated.version,
         draft: buildDraftFromConfig(updated, currencyExponent),
       });
-      showToast(`Saved ${updated.effectiveLabels.navLabel} configuration`, "success");
+      showToast(`Saved ${effectiveNavLabel} configuration`, "success");
     } catch (err) {
       if (isApiError(err) && err.status === 409) {
         const refetched = await configQuery.refetch();
@@ -326,7 +326,9 @@ export function OfficeModuleConfigView({
               <span className={styles.saveMeta}>
                 {isDirty
                   ? `Unsaved changes (version ${serverConfig.version})`
-                  : `Up to date · Version ${serverConfig.version}`}
+                  : serverConfig.version === 0
+                    ? "Using defaults · Version 0"
+                    : `Up to date · Version ${serverConfig.version}`}
               </span>
               <div className={styles.saveActions}>
                 <Button

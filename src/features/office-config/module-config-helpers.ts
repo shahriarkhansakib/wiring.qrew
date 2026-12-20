@@ -1,14 +1,13 @@
 import { isApiError } from "@/api";
-import type {
-  ModuleLabelsInput,
-  OfficeModuleConfigDto,
-  OfficeModuleKey,
+import {
+  MODULE_LABEL_DEFAULTS,
+  type OfficeModuleConfigDto,
+  type OfficeModuleKey,
 } from "@/contracts";
 import {
-  DEFAULT_INVENTORY_SETTINGS,
-  DEFAULT_MODULE_LABELS,
-  DEFAULT_ORDERS_SETTINGS,
-  MODULE_STATUS_DEFAULTS,
+  DEFAULT_INVENTORY_CONFIG,
+  DEFAULT_ORDERS_CONFIG,
+  ORDER_STATUS_KEYS,
 } from "@/lib/module-labels";
 
 export interface ModuleConfigFormDraft {
@@ -27,29 +26,43 @@ export interface ModuleConfigDiffItem {
 }
 
 export function formatStatusKeyLabel(statusKey: string): string {
-  if (!statusKey) return "";
-  return statusKey.charAt(0).toUpperCase() + statusKey.slice(1).replace(/_/g, " ");
+  const short = statusKey.startsWith("status.") ? statusKey.slice("status.".length) : statusKey;
+  if (!short) return "";
+  return short.charAt(0).toUpperCase() + short.slice(1).replace(/_/g, " ");
+}
+
+function readConfigLabels(dto: OfficeModuleConfigDto): Record<string, string> {
+  const raw = dto.config.labels;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  return raw as Record<string, string>;
+}
+
+function readOrdersNumberingPrefix(dto: OfficeModuleConfigDto): string {
+  const raw = dto.config.numbering;
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    const prefix = (raw as Record<string, unknown>).prefix;
+    if (typeof prefix === "string") return prefix;
+  }
+  return DEFAULT_ORDERS_CONFIG.numbering?.prefix ?? "ORD-";
 }
 
 export function buildDraftFromConfig(
   dto: OfficeModuleConfigDto,
   currencyExponent: number = 2
 ): ModuleConfigFormDraft {
-  const statusDefaults = MODULE_STATUS_DEFAULTS[dto.moduleKey] ?? {};
+  const labels = readConfigLabels(dto);
   const statusLabels: Record<string, string> = {};
-  for (const key of Object.keys(statusDefaults)) {
-    statusLabels[key] = dto.labels.statusLabels?.[key] ?? "";
+  if (dto.moduleKey === "orders") {
+    for (const key of ORDER_STATUS_KEYS) {
+      statusLabels[key] = labels[key] ?? "";
+    }
   }
 
-  const rawPrefix =
-    typeof dto.settings.numberPrefix === "string"
-      ? dto.settings.numberPrefix
-      : DEFAULT_ORDERS_SETTINGS.numberPrefix;
-
+  const rawPrefix = readOrdersNumberingPrefix(dto);
   const rawFeeMinor =
-    typeof dto.settings.defaultDeliveryFeeMinor === "number"
-      ? dto.settings.defaultDeliveryFeeMinor
-      : DEFAULT_ORDERS_SETTINGS.defaultDeliveryFeeMinor;
+    typeof dto.config.defaultDeliveryFeeMinor === "number"
+      ? dto.config.defaultDeliveryFeeMinor
+      : (DEFAULT_ORDERS_CONFIG.defaultDeliveryFeeMinor ?? 0);
 
   const factor = Math.pow(10, currencyExponent);
   const feeMajor =
@@ -58,14 +71,14 @@ export function buildDraftFromConfig(
       : (rawFeeMinor / factor).toFixed(currencyExponent);
 
   const rawThreshold =
-    typeof dto.settings.defaultLowStockThreshold === "number"
-      ? dto.settings.defaultLowStockThreshold
-      : DEFAULT_INVENTORY_SETTINGS.defaultLowStockThreshold;
+    typeof dto.config.defaultLowStockThreshold === "number"
+      ? dto.config.defaultLowStockThreshold
+      : (DEFAULT_INVENTORY_CONFIG.defaultLowStockThreshold ?? 10);
 
   return {
-    navLabel: dto.labels.navLabel ?? "",
-    singular: dto.labels.singular ?? "",
-    plural: dto.labels.plural ?? "",
+    navLabel: labels.nav ?? "",
+    singular: labels.singular ?? "",
+    plural: labels.plural ?? "",
     statusLabels,
     numberPrefix: rawPrefix,
     defaultDeliveryFeeInput: feeMajor,
@@ -73,97 +86,116 @@ export function buildDraftFromConfig(
   };
 }
 
-export function buildLabelsPayload(
+export function buildConfigPayload(
   moduleKey: OfficeModuleKey,
-  draft: ModuleConfigFormDraft
-): ModuleLabelsInput {
-  const labels: ModuleLabelsInput = {};
+  draft: ModuleConfigFormDraft,
+  extra?: { readonly deliveryFeeMinor?: number; readonly lowStockThreshold?: number }
+): Record<string, unknown> {
+  const labels: Record<string, string> = {};
   const nav = draft.navLabel.trim();
   const sing = draft.singular.trim();
   const plur = draft.plural.trim();
-  if (nav) labels.navLabel = nav;
+  if (nav) labels.nav = nav;
   if (sing) labels.singular = sing;
   if (plur) labels.plural = plur;
 
-  const statusKeys = Object.keys(MODULE_STATUS_DEFAULTS[moduleKey] ?? {});
-  if (statusKeys.length > 0) {
-    const nextStatuses: Record<string, string> = {};
-    for (const k of statusKeys) {
+  if (moduleKey === "orders") {
+    for (const k of ORDER_STATUS_KEYS) {
       const val = (draft.statusLabels[k] ?? "").trim();
-      if (val) nextStatuses[k] = val;
-    }
-    if (Object.keys(nextStatuses).length > 0) {
-      labels.statusLabels = nextStatuses;
+      if (val) labels[k] = val;
     }
   }
-  return labels;
+
+  const config: Record<string, unknown> = {};
+  if (Object.keys(labels).length > 0) {
+    config.labels = labels;
+  }
+
+  if (moduleKey === "orders") {
+    const trimmedPrefix = draft.numberPrefix.trim();
+    if (trimmedPrefix) {
+      config.numbering = { prefix: trimmedPrefix };
+    }
+    if (extra?.deliveryFeeMinor !== undefined) {
+      config.defaultDeliveryFeeMinor = extra.deliveryFeeMinor;
+    }
+  } else if (moduleKey === "inventory") {
+    if (extra?.lowStockThreshold !== undefined) {
+      config.defaultLowStockThreshold = extra.lowStockThreshold;
+    }
+  }
+
+  return config;
 }
 
-/** Compares a baseline DTO (when the user started editing) against the latest server DTO after a 409 conflict. */
+/** Compares a baseline DTO against the latest server DTO after a 409 conflict. */
 export function diffModuleConfig(
   baseline: OfficeModuleConfigDto,
   latest: OfficeModuleConfigDto
 ): ModuleConfigDiffItem[] {
   const diffs: ModuleConfigDiffItem[] = [];
-  const defaults = DEFAULT_MODULE_LABELS[latest.moduleKey];
+  const defaults = MODULE_LABEL_DEFAULTS[latest.moduleKey] as Readonly<Record<string, string>>;
+  const prevLabels = readConfigLabels(baseline);
+  const nextLabels = readConfigLabels(latest);
 
-  if ((baseline.labels.navLabel ?? "") !== (latest.labels.navLabel ?? "")) {
+  if ((prevLabels.nav ?? "") !== (nextLabels.nav ?? "")) {
     diffs.push({
       field: "Navigation label",
-      serverValue: latest.labels.navLabel ?? `${defaults.navLabel} (default)`,
+      serverValue: nextLabels.nav ?? `${defaults.nav} (default)`,
     });
   }
-  if ((baseline.labels.singular ?? "") !== (latest.labels.singular ?? "")) {
+  if ((prevLabels.singular ?? "") !== (nextLabels.singular ?? "")) {
     diffs.push({
       field: "Singular noun",
-      serverValue: latest.labels.singular ?? `${defaults.singular} (default)`,
+      serverValue: nextLabels.singular ?? `${defaults.singular ?? defaults.nav} (default)`,
     });
   }
-  if ((baseline.labels.plural ?? "") !== (latest.labels.plural ?? "")) {
+  if ((prevLabels.plural ?? "") !== (nextLabels.plural ?? "")) {
     diffs.push({
       field: "Plural noun",
-      serverValue: latest.labels.plural ?? `${defaults.plural} (default)`,
+      serverValue: nextLabels.plural ?? `${defaults.plural ?? defaults.nav} (default)`,
     });
-  }
-
-  for (const statusKey of Object.keys(MODULE_STATUS_DEFAULTS[latest.moduleKey] ?? {})) {
-    const prevVal = baseline.labels.statusLabels?.[statusKey] ?? "";
-    const nextVal = latest.labels.statusLabels?.[statusKey] ?? "";
-    if (prevVal !== nextVal) {
-      diffs.push({
-        field: `${formatStatusKeyLabel(statusKey)} status label`,
-        serverValue: nextVal || `${MODULE_STATUS_DEFAULTS[latest.moduleKey]?.[statusKey] ?? statusKey} (default)`,
-      });
-    }
   }
 
   if (latest.moduleKey === "orders") {
-    if (baseline.settings.numberPrefix !== latest.settings.numberPrefix) {
-      diffs.push({
-        field: "Order number prefix",
-        serverValue: String(latest.settings.numberPrefix ?? DEFAULT_ORDERS_SETTINGS.numberPrefix),
-      });
+    for (const statusKey of ORDER_STATUS_KEYS) {
+      const prevVal = prevLabels[statusKey] ?? "";
+      const nextVal = nextLabels[statusKey] ?? "";
+      if (prevVal !== nextVal) {
+        diffs.push({
+          field: `${formatStatusKeyLabel(statusKey)} status label`,
+          serverValue: nextVal || `${defaults[statusKey] ?? statusKey} (default)`,
+        });
+      }
     }
-    if (baseline.settings.defaultDeliveryFeeMinor !== latest.settings.defaultDeliveryFeeMinor) {
+
+    const prevPrefix = readOrdersNumberingPrefix(baseline);
+    const nextPrefix = readOrdersNumberingPrefix(latest);
+    if (prevPrefix !== nextPrefix) {
+      diffs.push({ field: "Order number prefix", serverValue: nextPrefix || "(none)" });
+    }
+    if (baseline.config.defaultDeliveryFeeMinor !== latest.config.defaultDeliveryFeeMinor) {
       diffs.push({
         field: "Default delivery fee (minor units)",
         serverValue: String(
-          latest.settings.defaultDeliveryFeeMinor ?? DEFAULT_ORDERS_SETTINGS.defaultDeliveryFeeMinor
+          latest.config.defaultDeliveryFeeMinor ?? DEFAULT_ORDERS_CONFIG.defaultDeliveryFeeMinor ?? 0
         ),
       });
     }
   }
 
-  if (latest.moduleKey === "inventory") {
-    if (baseline.settings.defaultLowStockThreshold !== latest.settings.defaultLowStockThreshold) {
-      diffs.push({
-        field: "Default low-stock threshold",
-        serverValue: String(
-          latest.settings.defaultLowStockThreshold ??
-            DEFAULT_INVENTORY_SETTINGS.defaultLowStockThreshold
-        ),
-      });
-    }
+  if (
+    latest.moduleKey === "inventory" &&
+    baseline.config.defaultLowStockThreshold !== latest.config.defaultLowStockThreshold
+  ) {
+    diffs.push({
+      field: "Default low-stock threshold",
+      serverValue: String(
+        latest.config.defaultLowStockThreshold ??
+          DEFAULT_INVENTORY_CONFIG.defaultLowStockThreshold ??
+          10
+      ),
+    });
   }
 
   return diffs;

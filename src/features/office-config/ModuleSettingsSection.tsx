@@ -34,7 +34,7 @@ export function ModuleSettingsSection({
             value={draft.numberPrefix}
             placeholder="ORD-"
             disabled={disabled}
-            error={fieldErrors["settings.numberPrefix"]}
+            error={fieldErrors["config.numbering.prefix"]}
             hint="Letters, numbers, hyphens, or underscores (max 16 chars)."
             onChange={(e) => onChange({ numberPrefix: e.target.value })}
           />
@@ -43,7 +43,7 @@ export function ModuleSettingsSection({
             value={draft.defaultDeliveryFeeInput}
             placeholder="0.00"
             disabled={disabled}
-            error={fieldErrors["settings.defaultDeliveryFeeMinor"]}
+            error={fieldErrors["config.defaultDeliveryFeeMinor"]}
             hint="Enter 0 for free delivery by default."
             onChange={(e) => onChange({ defaultDeliveryFeeInput: e.target.value })}
           />
@@ -67,7 +67,7 @@ export function ModuleSettingsSection({
             value={draft.defaultLowStockThreshold}
             placeholder="10"
             disabled={disabled}
-            error={fieldErrors["settings.defaultLowStockThreshold"]}
+            error={fieldErrors["config.defaultLowStockThreshold"]}
             hint="Variants at or below this quantity are flagged as low stock."
             onChange={(e) => onChange({ defaultLowStockThreshold: e.target.value })}
           />

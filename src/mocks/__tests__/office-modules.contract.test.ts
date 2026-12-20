@@ -3,6 +3,7 @@ import { api, isApiError } from "@/api";
 import {
   ACTIVE_OFFICE_MODULE_KEYS,
   ApiErrorSchema,
+  OfficeConfigSettingsDtoSchema,
   OfficeModuleDtoSchema,
   OfficeModulesDtoSchema,
 } from "@/contracts";
@@ -21,6 +22,7 @@ describe("Office Modules MSW contract", () => {
         await api.office.modules.listOfficeModules(SEED_IDS.tenant.sst, SEED_IDS.office.chittagong)
       );
       expect(initial.allowModuleToggle).toBe(true);
+      expect(initial.officeAdminRoleManagement).toBe(false);
       expect(initial.modules.map((m) => m.moduleKey)).toEqual([...ACTIVE_OFFICE_MODULE_KEYS]);
       expect(initial.modules.every((m) => m.granted && m.enabled)).toBe(true);
 
@@ -64,6 +66,31 @@ describe("Office Modules MSW contract", () => {
         (e) => e.officeId === SEED_IDS.office.chittagong
       );
       expect(chittagongEnabled?.modules).toContain("suppliers");
+    });
+
+    it("reads and updates officeAdminRoleManagement via config/settings and reflects it on GET modules", async () => {
+      const store = getStore();
+      store.setCurrentUser(SEED_IDS.user.rafiq);
+
+      const initial = OfficeConfigSettingsDtoSchema.parse(
+        await api.office.modules.getConfigSettings(SEED_IDS.tenant.sst, SEED_IDS.office.chittagong)
+      );
+      expect(initial.officeAdminRoleManagement).toBe(false);
+
+      const updated = OfficeConfigSettingsDtoSchema.parse(
+        await api.office.modules.updateConfigSettings(
+          SEED_IDS.tenant.sst,
+          SEED_IDS.office.chittagong,
+          { officeAdminRoleManagement: true }
+        )
+      );
+      expect(updated.officeAdminRoleManagement).toBe(true);
+
+      const modules = await api.office.modules.listOfficeModules(
+        SEED_IDS.tenant.sst,
+        SEED_IDS.office.chittagong
+      );
+      expect(modules.officeAdminRoleManagement).toBe(true);
     });
   });
 
@@ -258,6 +285,23 @@ describe("Office Modules MSW contract", () => {
       );
       expect(disableOfficeConfig.status).toBe(409);
       expect(ApiErrorSchema.parse(disableOfficeConfig.body).error.code).toBe("MODULE_HAS_DEPENDENTS");
+    });
+
+    it("returns 403 FORBIDDEN on config/settings when lacking office.settings.update", async () => {
+      const store = getStore();
+      store.setCurrentUser(SEED_IDS.user.nusrat);
+
+      await expect(
+        api.office.modules.getConfigSettings(SEED_IDS.tenant.sst, SEED_IDS.office.chittagong)
+      ).rejects.toSatisfy((err: unknown) => isApiError(err) && err.status === 403);
+
+      await expect(
+        api.office.modules.updateConfigSettings(
+          SEED_IDS.tenant.sst,
+          SEED_IDS.office.chittagong,
+          { officeAdminRoleManagement: true }
+        )
+      ).rejects.toSatisfy((err: unknown) => isApiError(err) && err.status === 403);
     });
   });
 });

@@ -224,5 +224,50 @@ describe("Office Roles MSW contract", () => {
         (err: unknown) => isApiError(err) && err.status === 404 && err.code === "MEMBER_NOT_FOUND"
       );
     });
+
+    it("returns 403 ROLE_MANAGEMENT_DISABLED when switch is off and actor lacks office.settings.update", async () => {
+      const store = getStore();
+      const { tenantId, officeId } = firstTenantAndOffice();
+      const roles = await api.office.roles.list(tenantId, officeId);
+      const custom = await api.office.roles.create(tenantId, officeId, {
+        key: "temp-role",
+        name: "Temp Role",
+        permissions: ["office.ops.file.read"],
+      });
+
+      // Switch to Nusrat (Office Staff — lacks office.settings.update) while switch is off.
+      store.setCurrentUser(SEED_IDS.user.nusrat);
+
+      const createRes = await rawRequest(`/tenants/${tenantId}/offices/${officeId}/roles`, {
+        method: "POST",
+        body: { key: "blocked-role", name: "Blocked Role", permissions: [] },
+      });
+      expect(createRes.status).toBe(403);
+      expect(ApiErrorSchema.parse(createRes.body).error.code).toBe("ROLE_MANAGEMENT_DISABLED");
+
+      const patchRes = await rawRequest(
+        `/tenants/${tenantId}/offices/${officeId}/roles/${custom.id}`,
+        {
+          method: "PATCH",
+          body: { name: "Blocked Rename" },
+        }
+      );
+      expect(patchRes.status).toBe(403);
+      expect(ApiErrorSchema.parse(patchRes.body).error.code).toBe("ROLE_MANAGEMENT_DISABLED");
+
+      const deleteRes = await rawRequest(
+        `/tenants/${tenantId}/offices/${officeId}/roles/${custom.id}`,
+        { method: "DELETE" }
+      );
+      expect(deleteRes.status).toBe(403);
+      expect(ApiErrorSchema.parse(deleteRes.body).error.code).toBe("ROLE_MANAGEMENT_DISABLED");
+
+      // Reading roles still succeeds even when switch is off and user lacks office_config.
+      const readRes = await rawRequest(`/tenants/${tenantId}/offices/${officeId}/roles`, {
+        method: "GET",
+      });
+      expect(readRes.status).toBe(200);
+      expect(RoleDtoSchema.array().parse(readRes.body).length).toBeGreaterThanOrEqual(roles.length);
+    });
   });
 });

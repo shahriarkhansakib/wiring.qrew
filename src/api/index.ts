@@ -82,6 +82,12 @@ export {
   useUpdateOfficeSettings,
 } from "./hooks/office-settings";
 export {
+  useOfficeDeliverySettings,
+  useOfficePaymentSettings,
+  useUpdateOfficeDeliverySettings,
+  useUpdateOfficePaymentSettings,
+} from "./hooks/office-admin-settings";
+export {
   useAssignOfficeMember,
   useAttachOfficeCustomRole,
   useCreateOfficeRole,
@@ -199,7 +205,9 @@ export {
 export {
   useDisableOfficeModule,
   useEnableOfficeModule,
+  useOfficeConfigSettings,
   useOfficeModules,
+  useUpdateOfficeConfigSettings,
 } from "./hooks/office-modules";
 export {
   useClearRenamedOfficeFields,
@@ -302,11 +310,13 @@ export {
   useOfficeEffectiveLabels,
   useOfficeModuleConfig,
   usePlatformFieldDefinitions,
+  usePlatformTenantLabels,
   useRetirePlatformFieldDefinition,
-  useTenantLabels,
+  useTenantVocabulary,
   useUpdateOfficeModuleConfig,
   useUpdatePlatformFieldDefinition,
-  useUpdateTenantLabels,
+  useUpdatePlatformTenantLabels,
+  useUpdatePlatformTenantVocabulary,
 } from "./hooks/module-config";
 export type { ModuleConfigContextMode } from "./endpoints/module-config";
 export { createQueryClient } from "./query-client";

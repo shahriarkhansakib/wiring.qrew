@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import { api, isApiError } from "@/api";
 import {
   ApiErrorSchema,
+  EffectiveOfficeLabelsDtoSchema,
   FieldDefinitionDtoSchema,
-  OfficeEffectiveLabelsDtoSchema,
   OfficeModuleConfigDtoSchema,
   TenantLabelsDtoSchema,
+  TenantVocabularyDtoSchema,
 } from "@/contracts";
 import { SEED_IDS } from "@/lib/seed-ids";
 import { rawRequest, setupMockApi } from "./helpers";
@@ -14,42 +15,44 @@ const getStore = setupMockApi();
 
 describe("Module Config & Labels MSW contract", () => {
   describe("happy paths", () => {
-    it("reads and updates tenant labels from platform side and resolves effective labels", async () => {
+    it("reads and updates per-module tenant labels from platform side (version starts at 0) and resolves effective labels", async () => {
       const store = getStore();
       store.setCurrentUser(SEED_IDS.user.sakib);
 
       const initial = TenantLabelsDtoSchema.parse(
-        await api.moduleConfig.getTenantLabels(SEED_IDS.tenant.sst, "platform")
+        await api.moduleConfig.getPlatformTenantLabels(SEED_IDS.tenant.sst)
       );
-      expect(initial.version).toBe(1);
-      expect(initial.effectiveLabels.office).toBe("office");
+      expect(initial.version).toBe(0);
+      expect(initial.updatedAt).toBeNull();
+      expect(initial.updatedBy).toBeNull();
+      expect(initial.labels).toEqual({});
 
       const updated = TenantLabelsDtoSchema.parse(
-        await api.moduleConfig.updateTenantLabels(
-          SEED_IDS.tenant.sst,
-          {
-            expectedVersion: 1,
-            labels: { office: "branch", offices: "branches", member: "agent", members: "agents" },
+        await api.moduleConfig.updatePlatformTenantLabels(SEED_IDS.tenant.sst, {
+          expectedVersion: 0,
+          labels: {
+            customers: { nav: "Clients", singular: "Client", plural: "Clients" },
+            orders: { nav: "Jobs" },
           },
-          "platform"
-        )
+        })
       );
-      expect(updated.version).toBe(2);
-      expect(updated.effectiveLabels.office).toBe("branch");
-      expect(updated.effectiveLabels.offices).toBe("branches");
+      expect(updated.version).toBe(1);
+      expect(updated.updatedAt).not.toBeNull();
+      expect(updated.updatedBy).toBe(SEED_IDS.user.sakib);
+      expect(updated.labels.customers?.nav).toBe("Clients");
 
-      const officeLabels = OfficeEffectiveLabelsDtoSchema.parse(
+      const officeLabels = EffectiveOfficeLabelsDtoSchema.parse(
         await api.moduleConfig.getOfficeEffectiveLabels(
           SEED_IDS.tenant.sst,
-          SEED_IDS.office.chittagong,
-          "office"
+          SEED_IDS.office.chittagong
         )
       );
-      expect(officeLabels.tenantLabels.offices).toBe("branches");
-      expect(officeLabels.moduleLabels.customers.navLabel).toBe("Customers");
+      expect(officeLabels.labels.customers.nav).toBe("Clients");
+      expect(officeLabels.labels.orders.nav).toBe("Jobs");
+      expect(officeLabels.labels.products.nav).toBe("Products");
     });
 
-    it("reads and updates orders, inventory, and customers module config in office & platform contexts", async () => {
+    it("reads and updates orders, inventory, and customers module config (office > tenant > defaults)", async () => {
       const store = getStore();
       store.setCurrentUser(SEED_IDS.user.sakib);
 
@@ -61,7 +64,10 @@ describe("Module Config & Labels MSW contract", () => {
           "office"
         )
       );
-      expect(ordersInitial.settings.numberPrefix).toBe("ORD-");
+      expect(ordersInitial.version).toBe(0);
+      expect(ordersInitial.config).toEqual({});
+      expect(ordersInitial.updatedAt).toBeNull();
+      expect(ordersInitial.updatedBy).toBeNull();
 
       const ordersUpdated = OfficeModuleConfigDtoSchema.parse(
         await api.moduleConfig.updateOfficeModuleConfig(
@@ -69,25 +75,44 @@ describe("Module Config & Labels MSW contract", () => {
           SEED_IDS.office.chittagong,
           "orders",
           {
-            expectedVersion: ordersInitial.version,
-            labels: {
-              navLabel: "Shipments",
-              singular: "Shipment",
-              plural: "Shipments",
-              statusLabels: { pending: "Queued", delivered: "Completed" },
+            expectedVersion: 0,
+            config: {
+              labels: {
+                nav: "Shipments",
+                singular: "Shipment",
+                plural: "Shipments",
+                "status.pending": "Queued",
+                "status.delivered": "Completed",
+              },
+              numbering: { prefix: "SHP-" },
+              defaultDeliveryFeeMinor: 12000,
             },
-            settings: { numberPrefix: "SHP-", defaultDeliveryFeeMinor: 12000 },
           },
           "platform"
         )
       );
-      expect(ordersUpdated.version).toBe(ordersInitial.version + 1);
-      expect(ordersUpdated.effectiveLabels.navLabel).toBe("Shipments");
-      expect(ordersUpdated.effectiveLabels.statusLabels.pending).toBe("Queued");
-      expect(ordersUpdated.settings).toEqual({
-        numberPrefix: "SHP-",
+      expect(ordersUpdated.version).toBe(1);
+      expect(ordersUpdated.updatedBy).toBe(SEED_IDS.user.sakib);
+      expect(ordersUpdated.config).toEqual({
+        labels: {
+          nav: "Shipments",
+          singular: "Shipment",
+          plural: "Shipments",
+          "status.pending": "Queued",
+          "status.delivered": "Completed",
+        },
+        numbering: { prefix: "SHP-" },
         defaultDeliveryFeeMinor: 12000,
       });
+
+      const effective = EffectiveOfficeLabelsDtoSchema.parse(
+        await api.moduleConfig.getOfficeEffectiveLabels(
+          SEED_IDS.tenant.sst,
+          SEED_IDS.office.chittagong
+        )
+      );
+      expect(effective.labels.orders.nav).toBe("Shipments");
+      expect(effective.labels.orders["status.pending"]).toBe("Queued");
 
       const inventoryUpdated = OfficeModuleConfigDtoSchema.parse(
         await api.moduleConfig.updateOfficeModuleConfig(
@@ -95,16 +120,17 @@ describe("Module Config & Labels MSW contract", () => {
           SEED_IDS.office.chittagong,
           "inventory",
           {
-            expectedVersion: 1,
-            settings: { defaultLowStockThreshold: 25 },
+            expectedVersion: 0,
+            config: { defaultLowStockThreshold: 25 },
           },
           "office"
         )
       );
-      expect(inventoryUpdated.settings).toEqual({ defaultLowStockThreshold: 25 });
+      expect(inventoryUpdated.version).toBe(1);
+      expect(inventoryUpdated.config).toEqual({ defaultLowStockThreshold: 25 });
     });
 
-    it("supports platform field-definition mirror CRUD", async () => {
+    it("supports platform field-definition mirror CRUD and mock-only tenant vocabulary", async () => {
       const store = getStore();
       store.setCurrentUser(SEED_IDS.user.sakib);
 
@@ -125,13 +151,6 @@ describe("Module Config & Labels MSW contract", () => {
       );
       expect(created.key).toBe("vip_tier");
 
-      const list = await api.moduleConfig.listPlatformFieldDefinitions(
-        SEED_IDS.tenant.sst,
-        SEED_IDS.office.chittagong,
-        "customer"
-      );
-      expect(list.some((f) => f.id === created.id)).toBe(true);
-
       const retired = FieldDefinitionDtoSchema.parse(
         await api.moduleConfig.retirePlatformFieldDefinition(
           SEED_IDS.tenant.sst,
@@ -140,32 +159,61 @@ describe("Module Config & Labels MSW contract", () => {
         )
       );
       expect(retired.retiredAt).not.toBeNull();
+
+      const vocabInitial = TenantVocabularyDtoSchema.parse(
+        await api.moduleConfig.getTenantVocabulary(SEED_IDS.tenant.sst, "platform")
+      );
+      expect(vocabInitial.version).toBe(0);
+      expect(vocabInitial.updatedAt).toBeNull();
+
+      const vocabUpdated = TenantVocabularyDtoSchema.parse(
+        await api.moduleConfig.updatePlatformTenantVocabulary(SEED_IDS.tenant.sst, {
+          expectedVersion: 0,
+          terms: { office: "branch", offices: "branches" },
+        })
+      );
+      expect(vocabUpdated.version).toBe(1);
+      expect(vocabUpdated.effectiveTerms.offices).toBe("branches");
     });
   });
 
   describe("edge cases", () => {
-    it("clears overrides back to inherited defaults when labels object is empty", async () => {
+    it("clears office overrides back to tenant/Qrew defaults when config is empty", async () => {
       const store = getStore();
       store.setCurrentUser(SEED_IDS.user.sakib);
+
+      await api.moduleConfig.updatePlatformTenantLabels(SEED_IDS.tenant.sst, {
+        expectedVersion: 0,
+        labels: { customers: { nav: "Accounts" } },
+      });
 
       await api.moduleConfig.updateOfficeModuleConfig(
         SEED_IDS.tenant.sst,
         SEED_IDS.office.chittagong,
         "customers",
-        { expectedVersion: 1, labels: { navLabel: "Clients", singular: "Client", plural: "Clients" } },
+        { expectedVersion: 0, config: { labels: { nav: "Clients" } } },
         "office"
       );
 
-      const reset = OfficeModuleConfigDtoSchema.parse(
-        await api.moduleConfig.updateOfficeModuleConfig(
-          SEED_IDS.tenant.sst,
-          SEED_IDS.office.chittagong,
-          "customers",
-          { expectedVersion: 2, labels: {} },
-          "office"
-        )
+      let effective = await api.moduleConfig.getOfficeEffectiveLabels(
+        SEED_IDS.tenant.sst,
+        SEED_IDS.office.chittagong
       );
-      expect(reset.effectiveLabels.navLabel).toBe("Customers");
+      expect(effective.labels.customers.nav).toBe("Clients");
+
+      await api.moduleConfig.updateOfficeModuleConfig(
+        SEED_IDS.tenant.sst,
+        SEED_IDS.office.chittagong,
+        "customers",
+        { expectedVersion: 1, config: {} },
+        "office"
+      );
+
+      effective = await api.moduleConfig.getOfficeEffectiveLabels(
+        SEED_IDS.tenant.sst,
+        SEED_IDS.office.chittagong
+      );
+      expect(effective.labels.customers.nav).toBe("Accounts");
     });
   });
 
@@ -178,7 +226,7 @@ describe("Module Config & Labels MSW contract", () => {
         SEED_IDS.tenant.sst,
         SEED_IDS.office.chittagong,
         "inventory",
-        { expectedVersion: 1, settings: { defaultLowStockThreshold: 15 } },
+        { expectedVersion: 0, config: { defaultLowStockThreshold: 15 } },
         "office"
       );
 
@@ -187,15 +235,23 @@ describe("Module Config & Labels MSW contract", () => {
           SEED_IDS.tenant.sst,
           SEED_IDS.office.chittagong,
           "inventory",
-          { expectedVersion: 1, settings: { defaultLowStockThreshold: 30 } },
+          { expectedVersion: 0, config: { defaultLowStockThreshold: 30 } },
           "office"
         )
       ).rejects.toMatchObject({ status: 409, code: "CONFIG_VERSION_CONFLICT" });
     });
 
-    it("returns 400 on malformed JSON, 404 on unknown module, 422 on invalid settings, and 403 for non-platform user", async () => {
+    it("returns 404 on removed label GET routes, 400 on bad JSON, 404 on unknown module, 422 on invalid config, and 403 for non-platform user", async () => {
       const store = getStore();
       store.setCurrentUser(SEED_IDS.user.sakib);
+
+      const removedTenantLabelsRes = await rawRequest(`/tenants/${SEED_IDS.tenant.sst}/labels`);
+      expect(removedTenantLabelsRes.status).toBe(404);
+
+      const removedPlatformOfficeLabelsRes = await rawRequest(
+        `/platform/tenants/${SEED_IDS.tenant.sst}/offices/${SEED_IDS.office.chittagong}/labels`
+      );
+      expect(removedPlatformOfficeLabelsRes.status).toBe(404);
 
       const badJsonRes = await rawRequest(
         `/tenants/${SEED_IDS.tenant.sst}/offices/${SEED_IDS.office.chittagong}/modules/orders/config`,
@@ -215,7 +271,10 @@ describe("Module Config & Labels MSW contract", () => {
           SEED_IDS.tenant.sst,
           SEED_IDS.office.chittagong,
           "orders",
-          { expectedVersion: 1, settings: { numberPrefix: "BAD PREFIX!", defaultDeliveryFeeMinor: -5 } },
+          {
+            expectedVersion: 0,
+            config: { numbering: { prefix: "BAD PREFIX!" }, defaultDeliveryFeeMinor: -5 },
+          },
           "office"
         );
         expect.unreachable("Should fail validation");
@@ -228,7 +287,7 @@ describe("Module Config & Labels MSW contract", () => {
 
       store.setCurrentUser(SEED_IDS.user.rafiq);
       await expect(
-        api.moduleConfig.getTenantLabels(SEED_IDS.tenant.sst, "platform")
+        api.moduleConfig.getPlatformTenantLabels(SEED_IDS.tenant.sst)
       ).rejects.toMatchObject({ status: 403, code: "FORBIDDEN" });
     });
   });

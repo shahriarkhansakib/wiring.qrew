@@ -5,17 +5,16 @@ import {
   CreateOfficeCustomRoleRequestSchema,
   UpdateCustomRoleRequestSchema,
   UpdateOfficeAssignmentRequestSchema,
-  type AttachedRoleDto,
 } from "@/contracts";
-import type { RoleDefinition } from "@/lib/types";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
 import {
+  buildAssignmentCustomRoles,
   buildOfficeAssignmentDto,
   parseUuidParam,
+  requireOfficeRoleWriteAllowed,
   resolveTenantAndOffice,
-  toAttachedRoleDto,
   toOfficeRoleDto,
   validateRolePermissionKeys,
 } from "../office-role-mappers";
@@ -30,18 +29,6 @@ const MEMBER_CUSTOM_ROLES_PATH =
   "*/api/v1/tenants/:tenantId/offices/:officeId/members/:assignmentId/custom-roles";
 const MEMBER_CUSTOM_ROLE_PATH =
   "*/api/v1/tenants/:tenantId/offices/:officeId/members/:assignmentId/custom-roles/:roleId";
-
-function buildAssignmentCustomRoles(
-  roles: readonly RoleDefinition[],
-  customRoleIds: readonly string[] | undefined
-): AttachedRoleDto[] {
-  if (!customRoleIds?.length) return [];
-  const byId = new Map(roles.map((r) => [r.id, r] as const));
-  return customRoleIds
-    .map((id) => byId.get(id))
-    .filter((r): r is RoleDefinition => Boolean(r && !r.isSystem))
-    .map(toAttachedRoleDto);
-}
 
 export const officeRoleHandlers = [
   http.get(ROLES_PATH, ({ params }) => {
@@ -63,6 +50,9 @@ export const officeRoleHandlers = [
     const resolved = resolveTenantAndOffice(db, params);
     if ("response" in resolved) return resolved.response;
     const { officeRecord } = resolved;
+
+    const writeDenied = requireOfficeRoleWriteAllowed(db, resolved.tenantId, officeRecord.id);
+    if (writeDenied) return writeDenied;
 
     const json = await parseJsonBody(request);
     if ("response" in json) return json.response;
@@ -111,6 +101,9 @@ export const officeRoleHandlers = [
     if ("response" in resolved) return resolved.response;
     const { officeRecord } = resolved;
 
+    const writeDenied = requireOfficeRoleWriteAllowed(db, resolved.tenantId, officeRecord.id);
+    if (writeDenied) return writeDenied;
+
     const roleIdRes = parseUuidParam(params.roleId, "roleId", "role id");
     if ("response" in roleIdRes) return roleIdRes.response;
 
@@ -154,6 +147,9 @@ export const officeRoleHandlers = [
     const resolved = resolveTenantAndOffice(db, params);
     if ("response" in resolved) return resolved.response;
     const { officeRecord } = resolved;
+
+    const writeDenied = requireOfficeRoleWriteAllowed(db, resolved.tenantId, officeRecord.id);
+    if (writeDenied) return writeDenied;
 
     const roleIdRes = parseUuidParam(params.roleId, "roleId", "role id");
     if ("response" in roleIdRes) return roleIdRes.response;

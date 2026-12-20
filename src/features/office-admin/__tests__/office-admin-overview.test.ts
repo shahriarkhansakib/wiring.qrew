@@ -49,56 +49,52 @@ function makeSnapshot(
   };
 }
 
-describe("OfficeAdminOverviewView office_config gating", () => {
-  it("links to Office Config Roles only when office_config and roles are both enabled", () => {
-    const qc = new QueryClient({
-      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+describe("OfficeAdminOverviewView links without office_config", () => {
+  describe("happy paths", () => {
+    it("links to Office Admin Roles and Staffs Management without requiring office_config", () => {
+      const qc = new QueryClient({
+        defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+      });
+      qc.setQueryData(officeKeys.roles.list(OFFICE_ID), []);
+      qc.setQueryData(officeKeys.roles.members(OFFICE_ID), []);
+      qc.setQueryData(officeKeys.settings.delivery(OFFICE_ID), {
+        officeId: OFFICE_ID,
+        currency: "BDT",
+        webOrders: { enabled: true, feeType: "flat", flatFeeMinor: 6000, freeAboveMinor: null },
+        staffOrders: { enabled: false, feeType: "disabled", flatFeeMinor: 0, freeAboveMinor: null },
+        updatedAt: new Date().toISOString(),
+      });
+      qc.setQueryData(officeKeys.settings.payment(OFFICE_ID), {
+        officeId: OFFICE_ID,
+        cashOnDeliveryEnabled: true,
+        cashOnDeliveryInstructions: "",
+        onlinePaymentsEnabled: false,
+        updatedAt: new Date().toISOString(),
+      });
+
+      activeSnapshot = makeSnapshot(
+        ["office.role.read", "office.member.read"],
+        ["members"]
+      );
+      const html = renderToStaticMarkup(
+        React.createElement(
+          QueryClientProvider,
+          { client: qc },
+          React.createElement(
+            AccessProvider,
+            null,
+            React.createElement(OfficeAdminOverviewView, {
+              tenantId: TENANT_ID,
+              officeId: OFFICE_ID,
+              tenantSlug: "sst",
+              officeSlug: "chittagong-port-hub",
+            })
+          )
+        )
+      );
+      expect(html).toContain('href="/office-admin/sst/chittagong-port-hub/roles"');
+      expect(html).toContain('href="/office-admin/sst/chittagong-port-hub/staffs-management"');
+      expect(html).not.toContain("/office-config/");
     });
-    qc.setQueryData(officeKeys.roles.list(OFFICE_ID), []);
-    qc.setQueryData(officeKeys.roles.members(OFFICE_ID), []);
-
-    activeSnapshot = makeSnapshot(
-      ["office.role.read", "office.member.read", "office.settings.update"],
-      ["office_config", "roles"]
-    );
-    const withConfig = renderToStaticMarkup(
-      React.createElement(
-        QueryClientProvider,
-        { client: qc },
-        React.createElement(
-          AccessProvider,
-          null,
-          React.createElement(OfficeAdminOverviewView, {
-            tenantId: TENANT_ID,
-            officeId: OFFICE_ID,
-            tenantSlug: "sst",
-            officeSlug: "chittagong-port-hub",
-          })
-        )
-      )
-    );
-    expect(withConfig).toContain('href="/office-config/sst/chittagong-port-hub/roles"');
-
-    activeSnapshot = makeSnapshot(
-      ["office.role.read", "office.member.read", "office.settings.update"],
-      ["roles"]
-    );
-    const withoutConfig = renderToStaticMarkup(
-      React.createElement(
-        QueryClientProvider,
-        { client: qc },
-        React.createElement(
-          AccessProvider,
-          null,
-          React.createElement(OfficeAdminOverviewView, {
-            tenantId: TENANT_ID,
-            officeId: OFFICE_ID,
-            tenantSlug: "sst",
-            officeSlug: "chittagong-port-hub",
-          })
-        )
-      )
-    );
-    expect(withoutConfig).not.toContain("/office-config/");
   });
 });

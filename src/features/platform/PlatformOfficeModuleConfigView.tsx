@@ -5,9 +5,8 @@ import Link from "next/link";
 import { useTenantOffices, useTenants } from "@/api";
 import { useCan } from "@/components/providers/AccessProvider";
 import { Alert, EmptyState, PageHeader, Skeleton, Stack } from "@/components/ui";
-import { OfficeModuleKeySchema } from "@/contracts";
+import { MODULE_LABEL_DEFAULTS, OfficeModuleKeySchema } from "@/contracts";
 import { OfficeModuleConfigView } from "@/features/office-config";
-import { DEFAULT_MODULE_LABELS } from "@/lib/module-labels";
 import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import { useTerms } from "@/lib/terms";
@@ -43,7 +42,7 @@ export function PlatformOfficeModuleConfigView({
   );
 
   const moduleTitle = parsedModule.success
-    ? DEFAULT_MODULE_LABELS[parsedModule.data].navLabel
+    ? (MODULE_LABEL_DEFAULTS[parsedModule.data] as Readonly<Record<string, string>>).nav
     : moduleKey;
 
   const breadcrumbs = (

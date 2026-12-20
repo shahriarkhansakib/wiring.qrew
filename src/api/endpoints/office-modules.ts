@@ -1,9 +1,12 @@
 import {
+  OfficeConfigSettingsDtoSchema,
   OfficeModuleDtoSchema,
   OfficeModulesDtoSchema,
+  type OfficeConfigSettingsDto,
   type OfficeModuleDto,
   type OfficeModuleKey,
   type OfficeModulesDto,
+  type UpdateOfficeConfigSettingsRequest,
 } from "@/contracts";
 import { apiFetch } from "../client";
 
@@ -13,6 +16,10 @@ function enc(id: string): string {
 
 function modulesBase(tenantId: string, officeId: string): string {
   return `/tenants/${enc(tenantId)}/offices/${enc(officeId)}/modules`;
+}
+
+function configSettingsPath(tenantId: string, officeId: string): string {
+  return `/tenants/${enc(tenantId)}/offices/${enc(officeId)}/config/settings`;
 }
 
 /** Office Modules API endpoints (Issue #202). */
@@ -50,6 +57,31 @@ export const officeModulesApi = {
     return apiFetch(`${modulesBase(tenantId, officeId)}/${enc(moduleKey)}`, {
       method: "DELETE",
       schema: null,
+    });
+  },
+
+  /** GET /api/v1/tenants/{tenantId}/offices/{officeId}/config/settings */
+  getConfigSettings(
+    tenantId: string,
+    officeId: string,
+    signal?: AbortSignal
+  ): Promise<OfficeConfigSettingsDto> {
+    return apiFetch(configSettingsPath(tenantId, officeId), {
+      schema: OfficeConfigSettingsDtoSchema,
+      signal,
+    });
+  },
+
+  /** PATCH /api/v1/tenants/{tenantId}/offices/{officeId}/config/settings */
+  updateConfigSettings(
+    tenantId: string,
+    officeId: string,
+    body: UpdateOfficeConfigSettingsRequest
+  ): Promise<OfficeConfigSettingsDto> {
+    return apiFetch(configSettingsPath(tenantId, officeId), {
+      method: "PATCH",
+      body,
+      schema: OfficeConfigSettingsDtoSchema,
     });
   },
 };

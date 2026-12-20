@@ -1,107 +1,319 @@
 // @upstream shahriarkhansakib/Qrew#94
+// Mirrors packages/contracts/src/module-config.ts from shahriarkhansakib/Qrew (PR #97).
 import { z } from "zod";
-import { CustomFieldEntitySchema } from "../qrew1/commerce";
+import { MAX_STOCK } from "../qrew1/commerce-products";
 import { UuidV7Schema } from "../qrew1/common";
-import { OfficeModuleKeySchema } from "../qrew1/modules";
+import {
+  ACTIVE_OFFICE_MODULE_KEYS,
+  type OfficeModuleKey,
+  OfficeModuleKeySchema,
+} from "../qrew1/modules";
 
-export const LabelStringSchema = z.string().trim().min(1).max(60);
+export const LabelValueSchema = z.string().trim().min(1).max(80);
 
-export const TenantLabelsInputSchema = z.strictObject({
-  tenant: LabelStringSchema.optional(),
-  tenants: LabelStringSchema.optional(),
-  office: LabelStringSchema.optional(),
-  offices: LabelStringSchema.optional(),
-  member: LabelStringSchema.optional(),
-  members: LabelStringSchema.optional(),
-});
-export type TenantLabelsInput = z.infer<typeof TenantLabelsInputSchema>;
+/**
+ * Default English labels per active module.
+ * Office labels override tenant labels, which override these defaults.
+ */
+export const MODULE_LABEL_DEFAULTS = {
+  orders: {
+    nav: "Orders",
+    singular: "Order",
+    plural: "Orders",
+    "status.pending": "Pending",
+    "status.confirmed": "Confirmed",
+    "status.shipped": "Shipped",
+    "status.delivered": "Delivered",
+    "status.cancelled": "Cancelled",
+  },
+  products: {
+    nav: "Products",
+    singular: "Product",
+    plural: "Products",
+  },
+  inventory: {
+    nav: "Inventory",
+    singular: "Stock Item",
+    plural: "Inventory",
+  },
+  customers: {
+    nav: "Customers",
+    singular: "Customer",
+    plural: "Customers",
+  },
+  suppliers: {
+    nav: "Suppliers",
+    singular: "Supplier",
+    plural: "Suppliers",
+  },
+  channels: {
+    nav: "Channels",
+    singular: "Channel",
+    plural: "Channels",
+  },
+  ops_files: {
+    nav: "Files",
+    singular: "File",
+    plural: "Files",
+  },
+  workspace_tasks: {
+    nav: "Tasks",
+    singular: "Task",
+    plural: "Tasks",
+  },
+  office_config: { nav: "Office Config" },
+  roles: { nav: "Roles" },
+  members: { nav: "Members" },
+  custom_fields: { nav: "Custom Fields" },
+  settings: { nav: "Settings" },
+  theme: { nav: "Theme" },
+  invoice_templates: { nav: "Invoice Templates" },
+  dashboard_config: { nav: "Dashboard" },
+} as const satisfies Record<OfficeModuleKey, Readonly<Record<string, string>>>;
 
-export const ResolvedTenantLabelsSchema = z.object({
-  tenant: z.string(),
-  tenants: z.string(),
-  office: z.string(),
-  offices: z.string(),
-  member: z.string(),
-  members: z.string(),
-});
-export type ResolvedTenantLabels = z.infer<typeof ResolvedTenantLabelsSchema>;
+function buildLabelsSchema<TKeys extends readonly string[]>(keys: TKeys) {
+  const shape: Record<string, z.ZodOptional<typeof LabelValueSchema>> = {};
+  for (const key of keys) {
+    shape[key] = LabelValueSchema.optional();
+  }
+  return z.strictObject(shape);
+}
 
-export const TenantLabelsDtoSchema = z.object({
-  tenantId: UuidV7Schema,
-  version: z.number().int().min(1),
-  labels: TenantLabelsInputSchema,
-  effectiveLabels: ResolvedTenantLabelsSchema,
-  updatedAt: z.string(),
-});
-export type TenantLabelsDto = z.infer<typeof TenantLabelsDtoSchema>;
+const OrdersLabelsSchema = buildLabelsSchema(
+  Object.keys(MODULE_LABEL_DEFAULTS.orders) as Array<keyof typeof MODULE_LABEL_DEFAULTS.orders>
+);
+const ProductsLabelsSchema = buildLabelsSchema(
+  Object.keys(MODULE_LABEL_DEFAULTS.products) as Array<keyof typeof MODULE_LABEL_DEFAULTS.products>
+);
+const InventoryLabelsSchema = buildLabelsSchema(
+  Object.keys(MODULE_LABEL_DEFAULTS.inventory) as Array<
+    keyof typeof MODULE_LABEL_DEFAULTS.inventory
+  >
+);
+const CustomersLabelsSchema = buildLabelsSchema(
+  Object.keys(MODULE_LABEL_DEFAULTS.customers) as Array<
+    keyof typeof MODULE_LABEL_DEFAULTS.customers
+  >
+);
+const SuppliersLabelsSchema = buildLabelsSchema(
+  Object.keys(MODULE_LABEL_DEFAULTS.suppliers) as Array<
+    keyof typeof MODULE_LABEL_DEFAULTS.suppliers
+  >
+);
+const ChannelsLabelsSchema = buildLabelsSchema(
+  Object.keys(MODULE_LABEL_DEFAULTS.channels) as Array<keyof typeof MODULE_LABEL_DEFAULTS.channels>
+);
+const OpsFilesLabelsSchema = buildLabelsSchema(
+  Object.keys(MODULE_LABEL_DEFAULTS.ops_files) as Array<
+    keyof typeof MODULE_LABEL_DEFAULTS.ops_files
+  >
+);
+const WorkspaceTasksLabelsSchema = buildLabelsSchema(
+  Object.keys(MODULE_LABEL_DEFAULTS.workspace_tasks) as Array<
+    keyof typeof MODULE_LABEL_DEFAULTS.workspace_tasks
+  >
+);
+const NavOnlyLabelsSchema = buildLabelsSchema(["nav"] as const);
 
-export const UpdateTenantLabelsRequestSchema = z.strictObject({
-  expectedVersion: z.number().int().min(1),
-  labels: TenantLabelsInputSchema,
-});
-export type UpdateTenantLabelsRequest = z.infer<typeof UpdateTenantLabelsRequestSchema>;
+export const MODULE_LABELS_SCHEMAS = {
+  orders: OrdersLabelsSchema,
+  products: ProductsLabelsSchema,
+  inventory: InventoryLabelsSchema,
+  customers: CustomersLabelsSchema,
+  suppliers: SuppliersLabelsSchema,
+  channels: ChannelsLabelsSchema,
+  ops_files: OpsFilesLabelsSchema,
+  workspace_tasks: WorkspaceTasksLabelsSchema,
+  office_config: NavOnlyLabelsSchema,
+  roles: NavOnlyLabelsSchema,
+  members: NavOnlyLabelsSchema,
+  custom_fields: NavOnlyLabelsSchema,
+  settings: NavOnlyLabelsSchema,
+  theme: NavOnlyLabelsSchema,
+  invoice_templates: NavOnlyLabelsSchema,
+  dashboard_config: NavOnlyLabelsSchema,
+} as const satisfies Record<OfficeModuleKey, z.ZodType>;
 
-export const ModuleLabelsInputSchema = z.strictObject({
-  navLabel: LabelStringSchema.optional(),
-  singular: LabelStringSchema.optional(),
-  plural: LabelStringSchema.optional(),
-  statusLabels: z.record(z.string().min(1).max(40), LabelStringSchema).optional(),
-});
-export type ModuleLabelsInput = z.infer<typeof ModuleLabelsInputSchema>;
-
-export const ResolvedModuleLabelsSchema = z.object({
-  navLabel: z.string(),
-  singular: z.string(),
-  plural: z.string(),
-  statusLabels: z.record(z.string(), z.string()),
-});
-export type ResolvedModuleLabels = z.infer<typeof ResolvedModuleLabelsSchema>;
-
-export const OrdersModuleSettingsSchema = z.strictObject({
-  numberPrefix: z
+/**
+ * Numbering settings for a module.
+ * Designed so the shared numbering service (#96) can add `format` / `resetPeriod`
+ * without breaking existing `prefix` configs.
+ */
+export const ModuleNumberingConfigSchema = z.strictObject({
+  prefix: z
     .string()
     .trim()
-    .min(1)
     .max(16)
-    .regex(/^[A-Za-z0-9_-]+$/, "Prefix may only contain letters, numbers, hyphens, and underscores"),
-  defaultDeliveryFeeMinor: z.number().int().min(0).max(1_000_000_000),
+    .regex(/^[A-Za-z0-9_-]*$/, "Prefix may contain letters, numbers, hyphens, or underscores")
+    .optional(),
 });
-export type OrdersModuleSettings = z.infer<typeof OrdersModuleSettingsSchema>;
+export type ModuleNumberingConfig = z.infer<typeof ModuleNumberingConfigSchema>;
 
-export const InventoryModuleSettingsSchema = z.strictObject({
-  defaultLowStockThreshold: z.number().int().min(0).max(1_000_000),
+/** Format a sequential record number using an office's module numbering config. */
+export function formatModuleNumber(seq: number, numbering?: { readonly prefix?: string }): string {
+  const prefix = numbering?.prefix;
+  if (!prefix) {
+    return `#${seq}`;
+  }
+  if (
+    prefix.endsWith("-") ||
+    prefix.endsWith("_") ||
+    prefix.endsWith("/") ||
+    prefix.endsWith("#")
+  ) {
+    return `${prefix}${seq}`;
+  }
+  return `${prefix}-${seq}`;
+}
+
+export const OrdersModuleConfigSchema = z.strictObject({
+  labels: OrdersLabelsSchema.optional(),
+  numbering: ModuleNumberingConfigSchema.optional(),
+  defaultDeliveryFeeMinor: z.number().int().min(0).max(1_000_000_000).optional(),
 });
-export type InventoryModuleSettings = z.infer<typeof InventoryModuleSettingsSchema>;
+export type OrdersModuleConfig = z.infer<typeof OrdersModuleConfigSchema>;
+
+export const InventoryModuleConfigSchema = z.strictObject({
+  labels: InventoryLabelsSchema.optional(),
+  defaultLowStockThreshold: z.number().int().min(0).max(MAX_STOCK).optional(),
+});
+export type InventoryModuleConfig = z.infer<typeof InventoryModuleConfigSchema>;
+
+export const ProductsModuleConfigSchema = z.strictObject({
+  labels: ProductsLabelsSchema.optional(),
+});
+export const CustomersModuleConfigSchema = z.strictObject({
+  labels: CustomersLabelsSchema.optional(),
+});
+export const SuppliersModuleConfigSchema = z.strictObject({
+  labels: SuppliersLabelsSchema.optional(),
+});
+export const ChannelsModuleConfigSchema = z.strictObject({
+  labels: ChannelsLabelsSchema.optional(),
+});
+export const OpsFilesModuleConfigSchema = z.strictObject({
+  labels: OpsFilesLabelsSchema.optional(),
+});
+export const WorkspaceTasksModuleConfigSchema = z.strictObject({
+  labels: WorkspaceTasksLabelsSchema.optional(),
+});
+export const NavOnlyModuleConfigSchema = z.strictObject({
+  labels: NavOnlyLabelsSchema.optional(),
+});
+
+/** Per-module strict config schemas (reject unknown keys). */
+export const MODULE_CONFIG_SCHEMAS: Readonly<Record<OfficeModuleKey, z.ZodType>> = {
+  orders: OrdersModuleConfigSchema,
+  inventory: InventoryModuleConfigSchema,
+  products: ProductsModuleConfigSchema,
+  customers: CustomersModuleConfigSchema,
+  suppliers: SuppliersModuleConfigSchema,
+  channels: ChannelsModuleConfigSchema,
+  ops_files: OpsFilesModuleConfigSchema,
+  workspace_tasks: WorkspaceTasksModuleConfigSchema,
+  office_config: NavOnlyModuleConfigSchema,
+  roles: NavOnlyModuleConfigSchema,
+  members: NavOnlyModuleConfigSchema,
+  custom_fields: NavOnlyModuleConfigSchema,
+  settings: NavOnlyModuleConfigSchema,
+  theme: NavOnlyModuleConfigSchema,
+  invoice_templates: NavOnlyModuleConfigSchema,
+  dashboard_config: NavOnlyModuleConfigSchema,
+};
+
+export function parseModuleConfig(moduleKey: "orders", raw: unknown): OrdersModuleConfig;
+export function parseModuleConfig(moduleKey: "inventory", raw: unknown): InventoryModuleConfig;
+export function parseModuleConfig(
+  moduleKey: OfficeModuleKey,
+  raw: unknown
+): Record<string, unknown>;
+export function parseModuleConfig(
+  moduleKey: OfficeModuleKey,
+  raw: unknown
+): Record<string, unknown> {
+  return MODULE_CONFIG_SCHEMAS[moduleKey].parse(raw) as Record<string, unknown>;
+}
+
+export const TenantLabelsMapSchema = z.strictObject({
+  orders: OrdersLabelsSchema.optional(),
+  products: ProductsLabelsSchema.optional(),
+  inventory: InventoryLabelsSchema.optional(),
+  customers: CustomersLabelsSchema.optional(),
+  suppliers: SuppliersLabelsSchema.optional(),
+  channels: ChannelsLabelsSchema.optional(),
+  ops_files: OpsFilesLabelsSchema.optional(),
+  workspace_tasks: WorkspaceTasksLabelsSchema.optional(),
+  office_config: NavOnlyLabelsSchema.optional(),
+  roles: NavOnlyLabelsSchema.optional(),
+  members: NavOnlyLabelsSchema.optional(),
+  custom_fields: NavOnlyLabelsSchema.optional(),
+  settings: NavOnlyLabelsSchema.optional(),
+  theme: NavOnlyLabelsSchema.optional(),
+  invoice_templates: NavOnlyLabelsSchema.optional(),
+  dashboard_config: NavOnlyLabelsSchema.optional(),
+});
+export type TenantLabelsMap = z.infer<typeof TenantLabelsMapSchema>;
+
+/** Merge labels with precedence: office -> tenant -> Qrew defaults. */
+export function resolveEffectiveOfficeLabels(input: {
+  readonly tenantLabels: Readonly<
+    Record<string, Readonly<Record<string, string | undefined>> | undefined>
+  >;
+  readonly officeLabelsByModule: Readonly<
+    Record<string, Readonly<Record<string, string | undefined>> | undefined>
+  >;
+}): Record<OfficeModuleKey, Record<string, string>> {
+  const result = {} as Record<OfficeModuleKey, Record<string, string>>;
+  for (const moduleKey of ACTIVE_OFFICE_MODULE_KEYS) {
+    const defaults = MODULE_LABEL_DEFAULTS[moduleKey];
+    const tenant = input.tenantLabels[moduleKey] ?? {};
+    const office = input.officeLabelsByModule[moduleKey] ?? {};
+    const merged: Record<string, string> = {};
+    for (const [labelKey, defaultValue] of Object.entries(defaults)) {
+      const officeVal = office[labelKey];
+      const tenantVal = tenant[labelKey];
+      merged[labelKey] = officeVal ?? tenantVal ?? defaultValue;
+    }
+    result[moduleKey] = merged;
+  }
+  return result;
+}
 
 export const OfficeModuleConfigDtoSchema = z.object({
   tenantId: UuidV7Schema,
   officeId: UuidV7Schema,
   moduleKey: OfficeModuleKeySchema,
-  version: z.number().int().min(1),
-  labels: ModuleLabelsInputSchema,
-  effectiveLabels: ResolvedModuleLabelsSchema,
-  settings: z.record(z.string(), z.unknown()),
-  customFieldEntities: z.array(CustomFieldEntitySchema),
-  updatedAt: z.string(),
+  config: z.record(z.string(), z.unknown()),
+  version: z.number().int().min(0),
+  updatedAt: z.string().nullable(),
+  updatedBy: UuidV7Schema.nullable(),
 });
 export type OfficeModuleConfigDto = z.infer<typeof OfficeModuleConfigDtoSchema>;
 
-export const UpdateOfficeModuleConfigRequestSchema = z
-  .strictObject({
-    expectedVersion: z.number().int().min(1),
-    labels: ModuleLabelsInputSchema.optional(),
-    settings: z.record(z.string(), z.unknown()).optional(),
-  })
-  .refine(
-    (body) => body.labels !== undefined || body.settings !== undefined,
-    "Provide labels or settings to update"
-  );
+export const UpdateOfficeModuleConfigRequestSchema = z.strictObject({
+  expectedVersion: z.number().int().min(0),
+  config: z.record(z.string(), z.unknown()),
+});
 export type UpdateOfficeModuleConfigRequest = z.infer<typeof UpdateOfficeModuleConfigRequestSchema>;
 
-export const OfficeEffectiveLabelsDtoSchema = z.object({
+export const TenantLabelsDtoSchema = z.object({
+  tenantId: UuidV7Schema,
+  labels: TenantLabelsMapSchema,
+  version: z.number().int().min(0),
+  updatedAt: z.string().nullable(),
+  updatedBy: UuidV7Schema.nullable(),
+});
+export type TenantLabelsDto = z.infer<typeof TenantLabelsDtoSchema>;
+
+export const UpdateTenantLabelsRequestSchema = z.strictObject({
+  expectedVersion: z.number().int().min(0),
+  labels: TenantLabelsMapSchema,
+});
+export type UpdateTenantLabelsRequest = z.infer<typeof UpdateTenantLabelsRequestSchema>;
+
+export const EffectiveOfficeLabelsDtoSchema = z.object({
   tenantId: UuidV7Schema,
   officeId: UuidV7Schema,
-  tenantLabels: ResolvedTenantLabelsSchema,
-  moduleLabels: z.record(OfficeModuleKeySchema, ResolvedModuleLabelsSchema),
+  labels: z.record(OfficeModuleKeySchema, z.record(z.string(), z.string())),
 });
-export type OfficeEffectiveLabelsDto = z.infer<typeof OfficeEffectiveLabelsDtoSchema>;
+export type EffectiveOfficeLabelsDto = z.infer<typeof EffectiveOfficeLabelsDtoSchema>;

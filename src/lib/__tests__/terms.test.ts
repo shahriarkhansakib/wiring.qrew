@@ -1,7 +1,7 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { resolveEffectiveModuleLabels } from "../module-labels";
+import { resolveEffectiveOfficeLabels } from "@/contracts";
 import { SEED_IDS } from "../seed-ids";
 import { TermsContext } from "../terms-context";
 import {
@@ -77,7 +77,7 @@ describe("terms dictionary and helpers", () => {
       function ProviderProbe() {
         const t = useTerms();
         const cust = useModuleLabel("customers");
-        return React.createElement("span", null, `${t.Offices}|${cust.navLabel}`);
+        return React.createElement("span", null, `${t.Offices}|${cust.nav}`);
       }
 
       const html = renderToStaticMarkup(
@@ -93,10 +93,9 @@ describe("terms dictionary and helpers", () => {
               }),
               moduleLabels: {
                 customers: {
-                  navLabel: "Clients",
+                  nav: "Clients",
                   singular: "Client",
                   plural: "Clients",
-                  statusLabels: {},
                 },
               },
               effectiveLabelsDto: null,
@@ -107,9 +106,14 @@ describe("terms dictionary and helpers", () => {
       );
       expect(html).toContain("Branches|Clients");
 
-      const resolved = resolveEffectiveModuleLabels("customers", { navLabel: "Clients" });
-      expect(resolved.navLabel).toBe("Clients");
-      expect(resolved.singular).toBe("Customer");
+      const resolved = resolveEffectiveOfficeLabels({
+        tenantLabels: { customers: { nav: "Accounts" }, orders: { nav: "Jobs" } },
+        officeLabelsByModule: { customers: { nav: "Clients" } },
+      });
+      expect(resolved.customers.nav).toBe("Clients");
+      expect(resolved.customers.singular).toBe("Customer");
+      expect(resolved.orders.nav).toBe("Jobs");
+      expect(SEED_IDS.tenant.sst).toBeTruthy();
     });
   });
 

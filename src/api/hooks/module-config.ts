@@ -6,35 +6,25 @@ import type {
   UpdateFieldDefinitionRequest,
   UpdateOfficeModuleConfigRequest,
   UpdateTenantLabelsRequest,
+  UpdateTenantVocabularyRequest,
 } from "@/contracts";
 import { moduleConfigApi, type ModuleConfigContextMode } from "../endpoints/module-config";
 import { officeKeys, queryKeys } from "../query-keys";
 
-export function useTenantLabels(
-  tenantId: string,
-  context: "tenant" | "platform" = "tenant",
-  options?: { enabled?: boolean }
-) {
+export function usePlatformTenantLabels(tenantId: string, options?: { enabled?: boolean }) {
   return useQuery({
-    queryKey:
-      context === "platform"
-        ? queryKeys.platform.tenants.labels(tenantId)
-        : queryKeys.tenant.labels(tenantId),
-    queryFn: ({ signal }) => moduleConfigApi.getTenantLabels(tenantId, context, signal),
+    queryKey: queryKeys.platform.tenants.labels(tenantId),
+    queryFn: ({ signal }) => moduleConfigApi.getPlatformTenantLabels(tenantId, signal),
     enabled: Boolean(tenantId) && (options?.enabled ?? true),
   });
 }
 
-export function useUpdateTenantLabels(
-  tenantId: string,
-  context: "tenant" | "platform" = "platform"
-) {
+export function useUpdatePlatformTenantLabels(tenantId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: UpdateTenantLabelsRequest) =>
-      moduleConfigApi.updateTenantLabels(tenantId, body, context),
+      moduleConfigApi.updatePlatformTenantLabels(tenantId, body),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: queryKeys.tenant.labels(tenantId) });
       void qc.invalidateQueries({ queryKey: queryKeys.platform.tenants.labels(tenantId) });
       void qc.invalidateQueries({ queryKey: ["tenants", tenantId, "offices"] });
       void qc.invalidateQueries({ queryKey: ["platform", "tenants", tenantId, "offices"] });
@@ -45,16 +35,11 @@ export function useUpdateTenantLabels(
 export function useOfficeEffectiveLabels(
   tenantId: string,
   officeId: string,
-  context: ModuleConfigContextMode = "office",
   options?: { enabled?: boolean }
 ) {
   return useQuery({
-    queryKey:
-      context === "platform"
-        ? queryKeys.platform.tenants.officeLabels(tenantId, officeId)
-        : officeKeys.modules.labels(tenantId, officeId),
-    queryFn: ({ signal }) =>
-      moduleConfigApi.getOfficeEffectiveLabels(tenantId, officeId, context, signal),
+    queryKey: officeKeys.modules.labels(tenantId, officeId),
+    queryFn: ({ signal }) => moduleConfigApi.getOfficeEffectiveLabels(tenantId, officeId, signal),
     enabled: Boolean(tenantId && officeId) && (options?.enabled ?? true),
   });
 }
@@ -96,9 +81,6 @@ export function useUpdateOfficeModuleConfig(
       });
       void qc.invalidateQueries({
         queryKey: officeKeys.modules.labels(tenantId, officeId),
-      });
-      void qc.invalidateQueries({
-        queryKey: queryKeys.platform.tenants.officeLabels(tenantId, officeId),
       });
     },
   });
@@ -162,6 +144,33 @@ export function useRetirePlatformFieldDefinition(tenantId: string, officeId: str
       void qc.invalidateQueries({
         queryKey: ["commerce", tenantId, officeId, "field-definitions"],
       });
+    },
+  });
+}
+
+export function useTenantVocabulary(
+  tenantId: string,
+  context: "tenant" | "platform" = "tenant",
+  options?: { enabled?: boolean }
+) {
+  return useQuery({
+    queryKey:
+      context === "platform"
+        ? queryKeys.platform.tenants.terms(tenantId)
+        : queryKeys.tenant.terms(tenantId),
+    queryFn: ({ signal }) => moduleConfigApi.getTenantVocabulary(tenantId, context, signal),
+    enabled: Boolean(tenantId) && (options?.enabled ?? true),
+  });
+}
+
+export function useUpdatePlatformTenantVocabulary(tenantId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: UpdateTenantVocabularyRequest) =>
+      moduleConfigApi.updatePlatformTenantVocabulary(tenantId, body),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: queryKeys.platform.tenants.terms(tenantId) });
+      void qc.invalidateQueries({ queryKey: queryKeys.tenant.terms(tenantId) });
     },
   });
 }

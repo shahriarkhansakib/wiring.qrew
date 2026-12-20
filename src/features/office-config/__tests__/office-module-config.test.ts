@@ -15,8 +15,8 @@ import { can as evaluateCan, type CanOptions } from "@/lib/access";
 import { SEED_IDS } from "@/lib/seed-ids";
 import { OfficeModuleConfigView } from "../OfficeModuleConfigView";
 import {
+  buildConfigPayload,
   buildDraftFromConfig,
-  buildLabelsPayload,
   diffModuleConfig,
   mapModuleConfigApiError,
 } from "../module-config-helpers";
@@ -67,23 +67,10 @@ function makeOrdersConfig(overrides: Partial<OfficeModuleConfigDto> = {}): Offic
     tenantId: TENANT_ID,
     officeId: OFFICE_ID,
     moduleKey: "orders",
-    version: 1,
-    labels: {},
-    effectiveLabels: {
-      navLabel: "Orders",
-      singular: "Order",
-      plural: "Orders",
-      statusLabels: {
-        pending: "Pending",
-        confirmed: "Confirmed",
-        shipped: "Shipped",
-        delivered: "Delivered",
-        cancelled: "Cancelled",
-      },
-    },
-    settings: { numberPrefix: "ORD-", defaultDeliveryFeeMinor: 5000 },
-    customFieldEntities: [],
-    updatedAt: "2026-03-01T10:00:00.000Z",
+    config: { numbering: { prefix: "ORD-" }, defaultDeliveryFeeMinor: 5000 },
+    version: 0,
+    updatedAt: null,
+    updatedBy: null,
     ...overrides,
   };
 }
@@ -130,6 +117,7 @@ describe("OfficeModuleConfigView & helpers", () => {
       expect(html).toContain("Status labels");
       expect(html).toContain("Order number prefix");
       expect(html).toContain("Default delivery fee (BDT)");
+      expect(html).toContain("Version 0");
       expect(html).toContain("Save Changes");
     });
 
@@ -142,17 +130,10 @@ describe("OfficeModuleConfigView & helpers", () => {
           tenantId: TENANT_ID,
           officeId: OFFICE_ID,
           moduleKey: "products",
-          version: 1,
-          labels: {},
-          effectiveLabels: {
-            navLabel: "Products",
-            singular: "Product",
-            plural: "Products",
-            statusLabels: {},
-          },
-          settings: {},
-          customFieldEntities: ["product", "variant"],
-          updatedAt: "2026-03-01T10:00:00.000Z",
+          config: {},
+          version: 0,
+          updatedAt: null,
+          updatedBy: null,
         } satisfies OfficeModuleConfigDto
       );
       qc.setQueryData(
@@ -178,12 +159,17 @@ describe("OfficeModuleConfigView & helpers", () => {
   });
 
   describe("edge cases", () => {
-    it("computes human-readable 409 conflict diffs and builds clean label payloads", () => {
-      const baseline = makeOrdersConfig({ version: 1 });
+    it("computes human-readable 409 conflict diffs and builds unified config payloads", () => {
+      const baseline = makeOrdersConfig({ version: 0 });
       const latest = makeOrdersConfig({
-        version: 2,
-        labels: { navLabel: "Shipments", statusLabels: { pending: "Queued" } },
-        settings: { numberPrefix: "SHP-", defaultDeliveryFeeMinor: 8000 },
+        version: 1,
+        config: {
+          labels: { nav: "Shipments", "status.pending": "Queued" },
+          numbering: { prefix: "SHP-" },
+          defaultDeliveryFeeMinor: 8000,
+        },
+        updatedAt: "2026-03-01T10:00:00.000Z",
+        updatedBy: SEED_IDS.user.sakib,
       });
 
       const diffs = diffModuleConfig(baseline, latest);
@@ -196,9 +182,12 @@ describe("OfficeModuleConfigView & helpers", () => {
 
       const draft = buildDraftFromConfig(latest, 2);
       expect(draft.defaultDeliveryFeeInput).toBe("80.00");
-      expect(buildLabelsPayload("orders", draft)).toEqual({
-        navLabel: "Shipments",
-        statusLabels: { pending: "Queued" },
+      expect(
+        buildConfigPayload("orders", draft, { deliveryFeeMinor: 8000 })
+      ).toEqual({
+        labels: { nav: "Shipments", "status.pending": "Queued" },
+        numbering: { prefix: "SHP-" },
+        defaultDeliveryFeeMinor: 8000,
       });
     });
   });
@@ -222,11 +211,11 @@ describe("OfficeModuleConfigView & helpers", () => {
         status: 422,
         code: "VALIDATION_ERROR",
         message: "Invalid input",
-        details: [{ field: "settings.numberPrefix", message: "Invalid prefix" }],
+        details: [{ field: "config.numbering.prefix", message: "Invalid prefix" }],
       });
       expect(mapModuleConfigApiError(apiErr, "Fallback")).toEqual({
         formError: null,
-        fieldErrors: { "settings.numberPrefix": "Invalid prefix" },
+        fieldErrors: { "config.numbering.prefix": "Invalid prefix" },
       });
       expect(mapModuleConfigApiError(new Error("boom"), "Fallback")).toEqual({
         formError: "Fallback",

@@ -1,18 +1,21 @@
 import {
   CreateFieldDefinitionRequestSchema,
+  EffectiveOfficeLabelsDtoSchema,
   FieldDefinitionDtoSchema,
-  OfficeEffectiveLabelsDtoSchema,
   OfficeModuleConfigDtoSchema,
   TenantLabelsDtoSchema,
+  TenantVocabularyDtoSchema,
   UpdateFieldDefinitionRequestSchema,
   UpdateOfficeModuleConfigRequestSchema,
   UpdateTenantLabelsRequestSchema,
+  UpdateTenantVocabularyRequestSchema,
   type CreateFieldDefinitionRequest,
   type CustomFieldEntity,
   type OfficeModuleKey,
   type UpdateFieldDefinitionRequest,
   type UpdateOfficeModuleConfigRequest,
   type UpdateTenantLabelsRequest,
+  type UpdateTenantVocabularyRequest,
 } from "@/contracts";
 import { z } from "zod";
 import { apiFetch } from "../client";
@@ -20,23 +23,6 @@ import { apiFetch } from "../client";
 const FieldDefinitionListSchema = z.array(FieldDefinitionDtoSchema);
 
 export type ModuleConfigContextMode = "office" | "platform";
-
-function tenantLabelsPath(tenantId: string, context: "tenant" | "platform"): string {
-  const tid = encodeURIComponent(tenantId);
-  return context === "platform" ? `/platform/tenants/${tid}/labels` : `/tenants/${tid}/labels`;
-}
-
-function officeLabelsPath(
-  tenantId: string,
-  officeId: string,
-  context: ModuleConfigContextMode
-): string {
-  const tid = encodeURIComponent(tenantId);
-  const oid = encodeURIComponent(officeId);
-  return context === "platform"
-    ? `/platform/tenants/${tid}/offices/${oid}/labels`
-    : `/tenants/${tid}/offices/${oid}/labels`;
-}
 
 function officeModuleConfigPath(
   tenantId: string,
@@ -57,39 +43,29 @@ function platformFieldsBase(tenantId: string, officeId: string): string {
 }
 
 export const moduleConfigApi = {
-  getTenantLabels: (
-    tenantId: string,
-    context: "tenant" | "platform" = "tenant",
-    signal?: AbortSignal
-  ) =>
-    apiFetch(tenantLabelsPath(tenantId, context), {
+  getPlatformTenantLabels: (tenantId: string, signal?: AbortSignal) =>
+    apiFetch(`/platform/tenants/${encodeURIComponent(tenantId)}/labels`, {
       schema: TenantLabelsDtoSchema,
       signal,
     }),
 
-  updateTenantLabels: (
-    tenantId: string,
-    body: UpdateTenantLabelsRequest,
-    context: "tenant" | "platform" = "platform"
-  ) => {
+  updatePlatformTenantLabels: (tenantId: string, body: UpdateTenantLabelsRequest) => {
     const parsed = UpdateTenantLabelsRequestSchema.parse(body);
-    return apiFetch(tenantLabelsPath(tenantId, context), {
+    return apiFetch(`/platform/tenants/${encodeURIComponent(tenantId)}/labels`, {
       method: "PUT",
       body: parsed,
       schema: TenantLabelsDtoSchema,
     });
   },
 
-  getOfficeEffectiveLabels: (
-    tenantId: string,
-    officeId: string,
-    context: ModuleConfigContextMode = "office",
-    signal?: AbortSignal
-  ) =>
-    apiFetch(officeLabelsPath(tenantId, officeId, context), {
-      schema: OfficeEffectiveLabelsDtoSchema,
-      signal,
-    }),
+  getOfficeEffectiveLabels: (tenantId: string, officeId: string, signal?: AbortSignal) =>
+    apiFetch(
+      `/tenants/${encodeURIComponent(tenantId)}/offices/${encodeURIComponent(officeId)}/labels`,
+      {
+        schema: EffectiveOfficeLabelsDtoSchema,
+        signal,
+      }
+    ),
 
   getOfficeModuleConfig: (
     tenantId: string,
@@ -158,11 +134,32 @@ export const moduleConfigApi = {
   },
 
   retirePlatformFieldDefinition: (tenantId: string, officeId: string, fieldId: string) =>
+    apiFetch(`${platformFieldsBase(tenantId, officeId)}/${encodeURIComponent(fieldId)}/retire`, {
+      method: "POST",
+      schema: FieldDefinitionDtoSchema,
+    }),
+
+  getTenantVocabulary: (
+    tenantId: string,
+    context: "tenant" | "platform" = "tenant",
+    signal?: AbortSignal
+  ) =>
     apiFetch(
-      `${platformFieldsBase(tenantId, officeId)}/${encodeURIComponent(fieldId)}/retire`,
+      context === "platform"
+        ? `/platform/tenants/${encodeURIComponent(tenantId)}/terms`
+        : `/tenants/${encodeURIComponent(tenantId)}/terms`,
       {
-        method: "POST",
-        schema: FieldDefinitionDtoSchema,
+        schema: TenantVocabularyDtoSchema,
+        signal,
       }
     ),
+
+  updatePlatformTenantVocabulary: (tenantId: string, body: UpdateTenantVocabularyRequest) => {
+    const parsed = UpdateTenantVocabularyRequestSchema.parse(body);
+    return apiFetch(`/platform/tenants/${encodeURIComponent(tenantId)}/terms`, {
+      method: "PUT",
+      body: parsed,
+      schema: TenantVocabularyDtoSchema,
+    });
+  },
 };

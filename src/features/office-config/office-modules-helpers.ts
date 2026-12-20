@@ -4,8 +4,8 @@ import {
   type OfficeModuleKey,
   type OfficeModuleStateDto,
   type ReservedOfficeModuleKey,
-  type ResolvedModuleLabels,
 } from "@/contracts";
+import { getModuleLabelEntry } from "@/lib/module-labels";
 import type { TermsDictionary } from "@/lib/terms";
 
 export interface OfficeModuleCatalogEntry {
@@ -25,12 +25,13 @@ export interface ReservedModuleCatalogEntry {
 
 export function getOfficeModuleCatalog(
   terms: TermsDictionary,
-  moduleLabels?: Readonly<Partial<Record<OfficeModuleKey, ResolvedModuleLabels>>>
+  moduleLabels?: Readonly<Partial<Record<OfficeModuleKey, Readonly<Record<string, string>>>>>
 ): readonly OfficeModuleCatalogEntry[] {
   const labelFor = (key: OfficeModuleKey, fallback: string) =>
-    moduleLabels?.[key]?.navLabel ?? fallback;
-  const customersLabel = labelFor("customers", "Customers");
-  const customersPluralLower = (moduleLabels?.customers?.plural ?? "customers").toLowerCase();
+    moduleLabels?.[key]?.nav ?? fallback;
+  const customersEntry = getModuleLabelEntry(moduleLabels, "customers");
+  const customersLabel = customersEntry.nav;
+  const customersPluralLower = customersEntry.plural.toLowerCase();
   const productsLabel = labelFor("products", "Products");
   const inventoryLabel = labelFor("inventory", "Inventory");
   const ordersLabel = labelFor("orders", "Orders");

@@ -41,6 +41,8 @@ export const officeKeys = {
     detail: (officeId: string) => ["offices", officeId, "settings", "detail"] as const,
     commerce: (tenantId: string, officeId: string) =>
       ["tenants", tenantId, "offices", officeId, "commerce", "settings"] as const,
+    delivery: (officeId: string) => ["offices", officeId, "settings", "delivery"] as const,
+    payment: (officeId: string) => ["offices", officeId, "settings", "payment"] as const,
   },
   modules: {
     all: (tenantId: string, officeId: string) =>
@@ -49,6 +51,8 @@ export const officeKeys = {
       ["tenants", tenantId, "offices", officeId, "modules", moduleKey, "config"] as const,
     labels: (tenantId: string, officeId: string) =>
       ["tenants", tenantId, "offices", officeId, "labels"] as const,
+    configSettings: (tenantId: string, officeId: string) =>
+      ["tenants", tenantId, "offices", officeId, "config", "settings"] as const,
   },
   roles: {
     all: (officeId: string) => ["offices", officeId, "roles"] as const,
@@ -147,8 +151,7 @@ export const queryKeys = {
       labels: (tenantId: string) => ["platform", "tenants", tenantId, "labels"] as const,
       officeModules: (tenantId: string, officeId: string) =>
         ["platform", "tenants", tenantId, "offices", officeId, "modules"] as const,
-      officeLabels: (tenantId: string, officeId: string) =>
-        ["platform", "tenants", tenantId, "offices", officeId, "labels"] as const,
+      terms: (tenantId: string) => ["platform", "tenants", tenantId, "terms"] as const,
       officeModuleConfig: (tenantId: string, officeId: string, moduleKey: string) =>
         ["platform", "tenants", tenantId, "offices", officeId, "modules", moduleKey, "config"] as const,
       officeFieldDefinitions: (tenantId: string, officeId: string, entity?: CustomFieldEntity) =>
@@ -254,6 +257,6 @@ export const queryKeys = {
       all: (tenantId: string) => ["tenants", tenantId, "settings"] as const,
       detail: (tenantId: string) => ["tenants", tenantId, "settings", "detail"] as const,
     },
-    labels: (tenantId: string) => ["tenants", tenantId, "labels"] as const,
+    terms: (tenantId: string) => ["tenants", tenantId, "terms"] as const,
   },
 };

@@ -1,12 +1,12 @@
 import { assetPath } from "@/lib/asset-path";
 import { API_MODE } from "@/api/config";
-import type { OfficeEffectiveLabelsDto, OfficeModuleKey } from "@/contracts";
+import type { EffectiveOfficeLabelsDto, OfficeModuleKey } from "@/contracts";
+import { MODULE_LABEL_DEFAULTS } from "@/contracts";
 import { isViewUnderConstruction } from "./build-coverage";
 import type { DataStore } from "./data-store";
 import { defaultOfficeView } from "./http-route-availability";
 import {
   CONFIGURABLE_FEATURE_MODULES,
-  DEFAULT_MODULE_LABELS,
   MODULE_CONFIG_VIEW_BY_KEY,
 } from "./module-labels";
 import { getRoutePolicy, type RouteAccessPolicy } from "./route-policies";
@@ -71,7 +71,7 @@ export interface WorkspaceRuntimeContext {
   dept: Department | null;
   /** Effective tenant/office labels resolved by TermsProvider (falls back to static defaults). */
   termsDict?: TermsDictionary;
-  effectiveLabels?: OfficeEffectiveLabelsDto | null;
+  effectiveLabels?: EffectiveOfficeLabelsDto | null;
 }
 
 export function buildWorkspaceContext(
@@ -374,7 +374,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
   const { store, workspace, view, tenantId, officeId, deptId, userId, tenant, office, dept } = ctx;
   const { tenantSlug, officeSlug } = ctx;
   const activeTerms = ctx.termsDict ?? terms;
-  const activeModuleLabels = ctx.effectiveLabels?.moduleLabels ?? DEFAULT_MODULE_LABELS;
+  const activeModuleLabels = ctx.effectiveLabels?.labels;
   const tenantDomain = getTenantDomain(store, tenantId);
   const tenantInitial = tenant ? tenant.name.charAt(0).toUpperCase() : "T";
 
@@ -601,7 +601,8 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
     const moduleConfigItems: SidebarNavItem[] = CONFIGURABLE_FEATURE_MODULES.map((moduleKey, idx) => {
       const configView = MODULE_CONFIG_VIEW_BY_KEY[moduleKey] ?? `${moduleKey}-config`;
       const effectiveLabel =
-        activeModuleLabels[moduleKey]?.navLabel ?? DEFAULT_MODULE_LABELS[moduleKey].navLabel;
+        activeModuleLabels?.[moduleKey]?.nav ??
+        (MODULE_LABEL_DEFAULTS[moduleKey] as Readonly<Record<string, string>>).nav;
       const isAliasActive =
         (moduleKey === "customers" && (view === "customers-config" || view === "clients-config")) ||
         (moduleKey === "ops_files" && (view === "ops-files-config" || view === "files-config"));
@@ -709,7 +710,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           },
           {
             enabled: pages.customers.enabled,
-            label: ctx.effectiveLabels?.moduleLabels.customers?.navLabel ?? pages.customers.sidebarLabel,
+            label: ctx.effectiveLabels?.labels.customers?.nav ?? pages.customers.sidebarLabel,
             href: routes.office(tenantSlug, officeSlug, "clients"),
             icon: "users",
             active: view === "clients" || view === "customers",
@@ -717,28 +718,28 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           },
           {
             enabled: pages.products.enabled,
-            label: ctx.effectiveLabels?.moduleLabels.products?.navLabel ?? pages.products.sidebarLabel,
+            label: ctx.effectiveLabels?.labels.products?.nav ?? pages.products.sidebarLabel,
             href: routes.office(tenantSlug, officeSlug, "products"),
             icon: "layers",
             active: view === "products",
           },
           {
             enabled: pages.inventory.enabled,
-            label: ctx.effectiveLabels?.moduleLabels.inventory?.navLabel ?? pages.inventory.sidebarLabel,
+            label: ctx.effectiveLabels?.labels.inventory?.nav ?? pages.inventory.sidebarLabel,
             href: routes.office(tenantSlug, officeSlug, "inventory"),
             icon: "archive",
             active: view === "inventory",
           },
           {
             enabled: false,
-            label: ctx.effectiveLabels?.moduleLabels.suppliers?.navLabel ?? pages.suppliers.sidebarLabel,
+            label: ctx.effectiveLabels?.labels.suppliers?.nav ?? pages.suppliers.sidebarLabel,
             href: routes.office(tenantSlug, officeSlug, "suppliers"),
             icon: "building",
             active: view === "suppliers",
           },
           {
             enabled: pages.orders.enabled,
-            label: ctx.effectiveLabels?.moduleLabels.orders?.navLabel ?? pages.orders.sidebarLabel,
+            label: ctx.effectiveLabels?.labels.orders?.nav ?? pages.orders.sidebarLabel,
             href: routes.office(tenantSlug, officeSlug, "orders"),
             icon: "invoice",
             active: view === "orders",
@@ -762,7 +763,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           },
           {
             enabled: pages.customers.enabled,
-            label: ctx.effectiveLabels?.moduleLabels.customers?.navLabel ?? pages.customers.sidebarLabel,
+            label: ctx.effectiveLabels?.labels.customers?.nav ?? pages.customers.sidebarLabel,
             href: routes.office(tenantSlug, officeSlug, "clients"),
             icon: "users",
             active: view === "clients" || view === "customers",
@@ -770,7 +771,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           },
           {
             enabled: pages.files.enabled,
-            label: ctx.effectiveLabels?.moduleLabels.ops_files?.navLabel ?? pages.files.sidebarLabel,
+            label: ctx.effectiveLabels?.labels.ops_files?.nav ?? pages.files.sidebarLabel,
             href: routes.office(tenantSlug, officeSlug, "files"),
             icon: "file",
             active: view === "files",
@@ -861,6 +862,19 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           active: view === "overview",
         },
         {
+          label: "Staffs Management",
+          href: routes.officeAdmin(tenantSlug, officeSlug, "staffs-management"),
+          icon: "users",
+          active: view === "staffs-management" || view === "staff",
+          dividerBefore: true,
+        },
+        {
+          label: "Roles",
+          href: routes.officeAdmin(tenantSlug, officeSlug, "roles"),
+          icon: "shield",
+          active: view === "roles" || view === "roles-permissions",
+        },
+        {
           label: "Invoice",
           href: routes.officeAdmin(tenantSlug, officeSlug, "invoice"),
           icon: "invoice",
@@ -868,11 +882,17 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           dividerBefore: true,
         },
         {
-          label: "Staffs Management",
-          href: routes.officeAdmin(tenantSlug, officeSlug, "staffs-management"),
-          icon: "users",
-          active: view === "staffs-management" || view === "staff",
+          label: "Delivery Settings",
+          href: routes.officeAdmin(tenantSlug, officeSlug, "delivery-settings"),
+          icon: "mapPin",
+          active: view === "delivery-settings",
           dividerBefore: true,
+        },
+        {
+          label: "Payment Settings",
+          href: routes.officeAdmin(tenantSlug, officeSlug, "payment-settings"),
+          icon: "dollar",
+          active: view === "payment-settings",
         },
       ],
       footerAction: {

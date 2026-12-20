@@ -2,7 +2,14 @@
 
 import React from "react";
 import Link from "next/link";
-import { API_MODE, isApiError, useOfficeMembers, useOfficeRoles } from "@/api";
+import {
+  API_MODE,
+  isApiError,
+  useOfficeDeliverySettings,
+  useOfficeMembers,
+  useOfficePaymentSettings,
+  useOfficeRoles,
+} from "@/api";
 import { useAccess } from "@/components/providers/AccessProvider";
 import {
   Alert,
@@ -54,17 +61,41 @@ export function OfficeAdminOverviewView({
     canReadMembers ? tenantId : "",
     canReadMembers ? officeId : ""
   );
+  const deliveryQuery = useOfficeDeliverySettings(isMock ? officeId : "");
+  const paymentQuery = useOfficePaymentSettings(isMock ? officeId : "");
 
   const isLoading =
-    (canReadRoles && rolesQuery.isPending) || (canReadMembers && membersQuery.isPending);
+    (canReadRoles && rolesQuery.isPending) ||
+    (canReadMembers && membersQuery.isPending) ||
+    (isMock && (deliveryQuery.isPending || paymentQuery.isPending));
 
-  const rolesHref = routes.officeConfig(
+  const rolesHref = routes.officeAdmin(
     tenantSlug as TenantSlug,
     officeSlug as OfficeSlug,
     "roles"
   );
-  const canOpenRolesConfig = evaluateRoutePolicy(
-    getRoutePolicy("office-config", "roles"),
+  const staffHref = routes.officeAdmin(
+    tenantSlug as TenantSlug,
+    officeSlug as OfficeSlug,
+    "staffs-management"
+  );
+  const deliveryHref = routes.officeAdmin(
+    tenantSlug as TenantSlug,
+    officeSlug as OfficeSlug,
+    "delivery-settings"
+  );
+  const paymentHref = routes.officeAdmin(
+    tenantSlug as TenantSlug,
+    officeSlug as OfficeSlug,
+    "payment-settings"
+  );
+  const canOpenAdminRoles = evaluateRoutePolicy(
+    getRoutePolicy("office-admin", "roles"),
+    snapshot,
+    { tenantId, officeId }
+  ).allowed;
+  const canOpenAdminStaff = evaluateRoutePolicy(
+    getRoutePolicy("office-admin", "staffs-management"),
     snapshot,
     { tenantId, officeId }
   ).allowed;
@@ -162,12 +193,12 @@ export function OfficeAdminOverviewView({
       ) : (
         <Grid columns={{ base: 1, sm: 2, lg: 3 }} gap="4">
           {hasRoles ? (
-            canOpenRolesConfig ? (
+            canOpenAdminRoles ? (
               <Link href={rolesHref} className={styles.tileLink}>
                 <StatCard
                   label={`${t.Office} Roles`}
                   value={rolesQuery.data!.length}
-                  hint={`Manage ${t.office} roles and permissions`}
+                  hint={`View or manage ${t.office} roles`}
                   icon={<QrewIcon name="shield" size={16} />}
                 />
               </Link>
@@ -175,15 +206,15 @@ export function OfficeAdminOverviewView({
               <StatCard
                 label={`${t.Office} Roles`}
                 value={rolesQuery.data!.length}
-                hint={`Manage ${t.office} roles and permissions`}
+                hint={`View or manage ${t.office} roles`}
                 icon={<QrewIcon name="shield" size={16} />}
               />
             )
           ) : null}
 
           {hasMembers ? (
-            canOpenRolesConfig ? (
-              <Link href={rolesHref} className={styles.tileLink}>
+            canOpenAdminStaff ? (
+              <Link href={staffHref} className={styles.tileLink}>
                 <StatCard
                   label={`Assigned ${t.Members}`}
                   value={activeMembers}
@@ -202,19 +233,43 @@ export function OfficeAdminOverviewView({
           ) : null}
 
           {isMock ? (
-            <Card className={styles.statusCard}>
-              <CardContent className={styles.statusCardBody}>
-                <Stack gap="2">
-                  <div className={styles.statusHeader}>
-                    <strong className={styles.statusTitle}>Delivery &amp; Payment</strong>
-                    <Badge variant="warning">Not set</Badge>
-                  </div>
-                  <p className={styles.statusDesc}>
-                    Delivery zones and payment gateway settings are not configured yet.
-                  </p>
-                </Stack>
-              </CardContent>
-            </Card>
+            <>
+              <Link href={deliveryHref} className={styles.tileLink}>
+                <Card className={styles.statusCard}>
+                  <CardContent className={styles.statusCardBody}>
+                    <Stack gap="2">
+                      <div className={styles.statusHeader}>
+                        <strong className={styles.statusTitle}>Delivery Settings</strong>
+                        <Badge variant={deliveryQuery.data?.webOrders.enabled ? "success" : "neutral"}>
+                          {deliveryQuery.data?.webOrders.enabled ? "Active" : "No fee"}
+                        </Badge>
+                      </div>
+                      <p className={styles.statusDesc}>
+                        Configure delivery fee rules for web and staff orders.
+                      </p>
+                    </Stack>
+                  </CardContent>
+                </Card>
+              </Link>
+
+              <Link href={paymentHref} className={styles.tileLink}>
+                <Card className={styles.statusCard}>
+                  <CardContent className={styles.statusCardBody}>
+                    <Stack gap="2">
+                      <div className={styles.statusHeader}>
+                        <strong className={styles.statusTitle}>Payment Settings</strong>
+                        <Badge variant={paymentQuery.data?.cashOnDeliveryEnabled ? "success" : "warning"}>
+                          {paymentQuery.data?.cashOnDeliveryEnabled ? "COD on" : "COD off"}
+                        </Badge>
+                      </div>
+                      <p className={styles.statusDesc}>
+                        Cash on delivery is active; online gateways coming later.
+                      </p>
+                    </Stack>
+                  </CardContent>
+                </Card>
+              </Link>
+            </>
           ) : null}
         </Grid>
       )}

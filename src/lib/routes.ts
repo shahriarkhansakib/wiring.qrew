@@ -99,6 +99,10 @@ export const WORKSPACE_BLANK_TITLES: Record<string, Record<string, string>> = {
   },
   "office-admin": {
     overview: "Overview",
+    roles: "Roles",
+    "roles-permissions": "Roles",
+    "delivery-settings": "Delivery Settings",
+    "payment-settings": "Payment Settings",
     invoice: "Invoice",
     "staffs-management": "Staffs Management",
     staff: "Staffs Management",
@@ -194,11 +198,7 @@ export const routes = {
     `/platform/tenants/${encodeURIComponent(tenantSlug)}/offices/${encodeURIComponent(
       officeSlug
     )}/config`,
-  platformOfficeModuleConfig: (
-    tenantSlug: TenantSlug = DEFAULT_CONTEXT_SLUGS.tenant,
-    officeSlug: OfficeSlug = DEFAULT_CONTEXT_SLUGS.office,
-    moduleKey: string = "orders"
-  ) => `/platform/tenants/${encodeURIComponent(tenantSlug)}/offices/${encodeURIComponent(officeSlug)}/config/${encodeURIComponent(moduleKey)}`,
+  platformOfficeModuleConfig: (tenantSlug: TenantSlug = DEFAULT_CONTEXT_SLUGS.tenant, officeSlug: OfficeSlug = DEFAULT_CONTEXT_SLUGS.office, moduleKey: string = "orders") => `/platform/tenants/${encodeURIComponent(tenantSlug)}/offices/${encodeURIComponent(officeSlug)}/config/${encodeURIComponent(moduleKey)}`,
   superAdmin: (view: string = "overview") => `/super-admin/${encodeURIComponent(view)}`,
   tenant: (tenantSlug: TenantSlug = DEFAULT_CONTEXT_SLUGS.tenant, view: string = "overview") =>
     `/tenant/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(view)}`,

@@ -314,9 +314,15 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
           } satisfies PlatformTenantModulesDto);
           qc.setQueryData(queryKeys.platform.tenants.labels(TENANT_ID), {
             tenantId: TENANT_ID,
-            version: 1,
-            labels: { office: "branch", offices: "branches" },
-            effectiveLabels: {
+            labels: { customers: { nav: "Clients", singular: "Client", plural: "Clients" } },
+            version: 0,
+            updatedAt: null,
+            updatedBy: null,
+          });
+          qc.setQueryData(queryKeys.platform.tenants.terms(TENANT_ID), {
+            tenantId: TENANT_ID,
+            terms: { office: "branch", offices: "branches" },
+            effectiveTerms: {
               tenant: "tenant",
               tenants: "tenants",
               office: "branch",
@@ -324,7 +330,9 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
               member: "member",
               members: "members",
             },
-            updatedAt: "2026-03-01T10:00:00.000Z",
+            version: 0,
+            updatedAt: null,
+            updatedBy: null,
           });
         }
       );
@@ -366,17 +374,10 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
               tenantId: TENANT_ID,
               officeId: OFFICE_ID,
               moduleKey: "orders",
-              version: 1,
-              labels: {},
-              effectiveLabels: {
-                navLabel: "Orders",
-                singular: "Order",
-                plural: "Orders",
-                statusLabels: { pending: "Pending" },
-              },
-              settings: { numberPrefix: "ORD-", defaultDeliveryFeeMinor: 5000 },
-              customFieldEntities: [],
-              updatedAt: "2026-03-01T10:00:00.000Z",
+              config: { numbering: { prefix: "ORD-" }, defaultDeliveryFeeMinor: 5000 },
+              version: 0,
+              updatedAt: null,
+              updatedBy: null,
             }
           );
         }

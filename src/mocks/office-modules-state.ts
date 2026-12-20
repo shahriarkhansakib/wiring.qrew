@@ -1,6 +1,7 @@
 import {
   ACTIVE_OFFICE_MODULE_KEYS,
   OFFICE_MODULE_DEPENDENCIES,
+  type OfficeConfigSettingsDto,
   type OfficeModuleDto,
   type OfficeModuleKey,
   type OfficeModulesDto,
@@ -11,6 +12,12 @@ import {
 } from "@/contracts";
 import type { DataStore } from "@/lib/data-store";
 import { SEED_IDS } from "@/lib/seed-ids";
+import {
+  validateModuleDependencySet,
+  type ModuleStateMutationResult,
+} from "./office-modules-deps";
+
+export type { ModuleStateMutationResult };
 
 interface TenantModuleState {
   allowModuleToggle: boolean;
@@ -20,22 +27,13 @@ interface TenantModuleState {
 interface OfficeModuleState {
   granted: OfficeModuleKey[];
   enabled: OfficeModuleDto[];
+  officeAdminRoleManagement: boolean;
 }
 
 interface StoreModuleState {
   tenants: Map<string, TenantModuleState>;
   offices: Map<string, OfficeModuleState>;
 }
-
-export type ModuleStateMutationResult<T> =
-  | { ok: true; data: T }
-  | {
-      ok: false;
-      status: 409;
-      code: "MODULE_DEPENDENCY_MISSING" | "MODULE_HAS_DEPENDENTS" | "MODULE_NOT_GRANTED_TO_TENANT";
-      message: string;
-      details: Array<{ field: string; message: string }>;
-    };
 
 const SEEDED_TENANT_IDS = new Set<string>(Object.values(SEED_IDS.tenant));
 const SEEDED_OFFICE_IDS = new Set<string>(Object.values(SEED_IDS.office));
@@ -90,44 +88,11 @@ function getOrSeedOfficeState(
         enabledAt: "2026-03-01T10:00:00.000Z",
         enabledBy: null,
       })),
+      officeAdminRoleManagement: false,
     };
     offices.set(key, entry);
   }
   return entry;
-}
-
-function validateModuleDependencySet(
-  nextSet: ReadonlySet<OfficeModuleKey>,
-  prevSet: ReadonlySet<OfficeModuleKey>,
-  levelLabel: string
-): ModuleStateMutationResult<void> {
-  // Check newly added or retained modules for missing dependencies.
-  for (const mod of nextSet) {
-    const missing = OFFICE_MODULE_DEPENDENCIES[mod].filter((dep) => !nextSet.has(dep));
-    if (missing.length > 0) {
-      const removedDep = missing.find((dep) => prevSet.has(dep));
-      if (removedDep) {
-        const dependents = [...nextSet].filter((candidate) =>
-          OFFICE_MODULE_DEPENDENCIES[candidate].includes(removedDep)
-        );
-        return {
-          ok: false,
-          status: 409,
-          code: "MODULE_HAS_DEPENDENTS",
-          message: `Cannot remove "${removedDep}" at ${levelLabel} while dependent modules are present: ${dependents.join(", ")}`,
-          details: dependents.map((dep) => ({ field: "dependents", message: dep })),
-        };
-      }
-      return {
-        ok: false,
-        status: 409,
-        code: "MODULE_DEPENDENCY_MISSING",
-        message: `Cannot enable "${mod}" at ${levelLabel} without required modules: ${missing.join(", ")}`,
-        details: missing.map((dep) => ({ field: "missingDependencies", message: dep })),
-      };
-    }
-  }
-  return { ok: true, data: undefined };
 }
 
 /**
@@ -144,6 +109,7 @@ export function getOfficeModulesView(
   const enabledByKey = new Map(officeState.enabled.map((m) => [m.moduleKey, m] as const));
   return {
     allowModuleToggle: tenantState.allowModuleToggle,
+    officeAdminRoleManagement: officeState.officeAdminRoleManagement,
     modules: ACTIVE_OFFICE_MODULE_KEYS.map((moduleKey) => {
       const record = enabledByKey.get(moduleKey);
       return {
@@ -158,9 +124,13 @@ export function getOfficeModulesView(
 }
 
 /** The list answered under `?mock_empty=1`: every module present, none granted or enabled. */
-export function getEmptyOfficeModulesView(allowModuleToggle: boolean): OfficeModulesDto {
+export function getEmptyOfficeModulesView(
+  allowModuleToggle: boolean,
+  officeAdminRoleManagement = false
+): OfficeModulesDto {
   return {
     allowModuleToggle,
+    officeAdminRoleManagement,
     modules: ACTIVE_OFFICE_MODULE_KEYS.map((moduleKey) => ({
       moduleKey,
       granted: false,
@@ -169,6 +139,25 @@ export function getEmptyOfficeModulesView(allowModuleToggle: boolean): OfficeMod
       enabledBy: null,
     })),
   };
+}
+
+export function getOfficeAdminRoleManagement(
+  db: DataStore,
+  tenantId: string,
+  officeId: string
+): boolean {
+  return getOrSeedOfficeState(db, tenantId, officeId).officeAdminRoleManagement;
+}
+
+export function setOfficeAdminRoleManagement(
+  db: DataStore,
+  tenantId: string,
+  officeId: string,
+  enabled: boolean
+): OfficeConfigSettingsDto {
+  const state = getOrSeedOfficeState(db, tenantId, officeId);
+  state.officeAdminRoleManagement = enabled;
+  return { officeAdminRoleManagement: state.officeAdminRoleManagement };
 }
 
 export function getEnabledOfficeModuleKeys(

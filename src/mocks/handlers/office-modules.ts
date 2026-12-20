@@ -1,8 +1,12 @@
 import { HttpResponse, http } from "msw";
-import { OfficeModuleKeySchema, type PermissionKey } from "@/contracts";
+import {
+  OfficeModuleKeySchema,
+  UpdateOfficeConfigSettingsRequestSchema,
+  type PermissionKey,
+} from "@/contracts";
 import { can } from "@/lib/access";
 import { getMockDb, notifyMockDbChanged } from "../db";
-import { errorResponse } from "../http";
+import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
 import {
   disableOfficeModuleState,
@@ -10,16 +14,20 @@ import {
   getEnabledModuleDependents,
   getEnabledOfficeModuleKeys,
   getMissingModuleDependencies,
+  getOfficeAdminRoleManagement,
   isOfficeModuleGranted,
   isTenantModuleToggleAllowed,
   getEmptyOfficeModulesView,
   getOfficeModulesView,
+  setOfficeAdminRoleManagement,
 } from "../office-modules-state";
 import { resolveTenantAndOffice } from "../office-role-mappers";
+import { parseJsonBody } from "../office-state";
 import { buildAccessSnapshot } from "./access";
 
 const MODULES_PATH = "*/api/v1/tenants/:tenantId/offices/:officeId/modules";
 const MODULE_PATH = `${MODULES_PATH}/:moduleKey`;
+const CONFIG_SETTINGS_PATH = "*/api/v1/tenants/:tenantId/offices/:officeId/config/settings";
 
 function requireModulePermission(
   db: ReturnType<typeof getMockDb>,
@@ -30,6 +38,29 @@ function requireModulePermission(
   const check = can(snapshot, permission, { type: "tenant", tenantId });
   if (!check.allowed) {
     return errorResponse(403, "FORBIDDEN", "You do not have permission to manage office modules");
+  }
+  return null;
+}
+
+function requireConfigSettingsPermission(
+  db: ReturnType<typeof getMockDb>,
+  tenantId: string,
+  officeId: string
+) {
+  const snapshot = buildAccessSnapshot(db);
+  const check = can(
+    snapshot,
+    "office.settings.update",
+    { type: "office", tenantId, officeId },
+    undefined,
+    { requiredModule: "office_config" }
+  );
+  if (!check.allowed) {
+    return errorResponse(
+      403,
+      "FORBIDDEN",
+      "You do not have permission to manage office configuration settings"
+    );
   }
   return null;
 }
@@ -145,5 +176,46 @@ export const officeModuleHandlers = [
     disableOfficeModuleState(db, resolved.tenantId, resolved.officeRecord.id, parsedKey.data);
     notifyMockDbChanged();
     return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.get(CONFIG_SETTINGS_PATH, ({ params }) => {
+    const db = getMockDb();
+    const resolved = resolveTenantAndOffice(db, params);
+    if ("response" in resolved) return resolved.response;
+
+    const denied = requireConfigSettingsPermission(db, resolved.tenantId, resolved.officeRecord.id);
+    if (denied) return denied;
+
+    return HttpResponse.json({
+      officeAdminRoleManagement: getOfficeAdminRoleManagement(
+        db,
+        resolved.tenantId,
+        resolved.officeRecord.id
+      ),
+    });
+  }),
+
+  http.patch(CONFIG_SETTINGS_PATH, async ({ params, request }) => {
+    const db = getMockDb();
+    const resolved = resolveTenantAndOffice(db, params);
+    if ("response" in resolved) return resolved.response;
+
+    const denied = requireConfigSettingsPermission(db, resolved.tenantId, resolved.officeRecord.id);
+    if (denied) return denied;
+
+    const json = await parseJsonBody(request);
+    if ("response" in json) return json.response;
+
+    const parsedBody = UpdateOfficeConfigSettingsRequestSchema.safeParse(json.body);
+    if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
+
+    const dto = setOfficeAdminRoleManagement(
+      db,
+      resolved.tenantId,
+      resolved.officeRecord.id,
+      parsedBody.data.officeAdminRoleManagement
+    );
+    notifyMockDbChanged();
+    return HttpResponse.json(dto);
   }),
 ];

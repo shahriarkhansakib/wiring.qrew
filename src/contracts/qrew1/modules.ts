@@ -1,6 +1,6 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/modules.ts
-// Commit: dcbd7e2a587a76dbd3f221b115054423530b485b
+// Commit: f5fe68f57acb7d7a564a6be0596a590b06f30e63
 // Whole file copied verbatim. The one change from the source: relative imports drop
 // the .js suffix (./common.js -> ./common).
 import { z } from 'zod';
@@ -143,4 +143,16 @@ export const UpdatePlatformOfficeModulesRequestSchema = z.strictObject({
 });
 export type UpdatePlatformOfficeModulesRequest = z.infer<
   typeof UpdatePlatformOfficeModulesRequestSchema
+>;
+
+export const OfficeConfigSettingsDtoSchema = z.object({
+  officeAdminRoleManagement: z.boolean(),
+});
+export type OfficeConfigSettingsDto = z.infer<typeof OfficeConfigSettingsDtoSchema>;
+
+export const UpdateOfficeConfigSettingsRequestSchema = z.strictObject({
+  officeAdminRoleManagement: z.boolean(),
+});
+export type UpdateOfficeConfigSettingsRequest = z.infer<
+  typeof UpdateOfficeConfigSettingsRequestSchema
 >;

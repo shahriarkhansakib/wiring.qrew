@@ -1939,6 +1939,175 @@
         }
       }
     },
+    "/api/v1/offices/{officeId}/delivery-settings": {
+      "get": {
+        "operationId": "getOfficeDeliverySettings",
+        "summary": "Get office delivery fee rules for web and staff orders",
+        "tags": [
+          "office-settings",
+          "proposed"
+        ],
+        "x-qrew-source": "proposed",
+        "x-qrew-permission": "office.settings.read (not enforced yet, #3)",
+        "parameters": [
+          {
+            "name": "officeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeDeliverySettingsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (FORBIDDEN)",
+            "x-qrew-error-codes": [
+              "FORBIDDEN"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (OFFICE_NOT_FOUND)",
+            "x-qrew-error-codes": [
+              "OFFICE_NOT_FOUND"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (VALIDATION_ERROR)",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateOfficeDeliverySettings",
+        "summary": "Update office delivery fee rules for web and staff orders",
+        "tags": [
+          "office-settings",
+          "proposed"
+        ],
+        "x-qrew-source": "proposed",
+        "x-qrew-permission": "office.settings.update (not enforced yet, #3)",
+        "parameters": [
+          {
+            "name": "officeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOfficeDeliverySettingsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeDeliverySettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request (VALIDATION_ERROR) — Malformed JSON body",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (FORBIDDEN)",
+            "x-qrew-error-codes": [
+              "FORBIDDEN"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (OFFICE_NOT_FOUND)",
+            "x-qrew-error-codes": [
+              "OFFICE_NOT_FOUND"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (VALIDATION_ERROR)",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/offices/{officeId}/ecommerce/media/presign": {
       "post": {
         "operationId": "presignEcommerceMedia",
@@ -6217,6 +6386,175 @@
         }
       }
     },
+    "/api/v1/offices/{officeId}/payment-settings": {
+      "get": {
+        "operationId": "getOfficePaymentSettings",
+        "summary": "Get office payment settings (Cash on Delivery and online methods status)",
+        "tags": [
+          "office-settings",
+          "proposed"
+        ],
+        "x-qrew-source": "proposed",
+        "x-qrew-permission": "office.settings.read (not enforced yet, #3)",
+        "parameters": [
+          {
+            "name": "officeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficePaymentSettingsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (FORBIDDEN)",
+            "x-qrew-error-codes": [
+              "FORBIDDEN"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (OFFICE_NOT_FOUND)",
+            "x-qrew-error-codes": [
+              "OFFICE_NOT_FOUND"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (VALIDATION_ERROR)",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateOfficePaymentSettings",
+        "summary": "Update office Cash on Delivery payment settings",
+        "tags": [
+          "office-settings",
+          "proposed"
+        ],
+        "x-qrew-source": "proposed",
+        "x-qrew-permission": "office.settings.update (not enforced yet, #3)",
+        "parameters": [
+          {
+            "name": "officeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOfficePaymentSettingsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficePaymentSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request (VALIDATION_ERROR) — Malformed JSON body",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (FORBIDDEN)",
+            "x-qrew-error-codes": [
+              "FORBIDDEN"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (OFFICE_NOT_FOUND)",
+            "x-qrew-error-codes": [
+              "OFFICE_NOT_FOUND"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (VALIDATION_ERROR)",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/offices/{officeId}/requisitions": {
       "get": {
         "operationId": "listOfficeRequisitions",
@@ -9413,7 +9751,7 @@
     "/api/v1/platform/tenants/{tenantId}/labels": {
       "get": {
         "operationId": "getPlatformTenantLabels",
-        "summary": "Get tenant-wide vocabulary labels (platform admin)",
+        "summary": "Get tenant-wide per-module label overrides (platform admin)",
         "tags": [
           "module-config",
           "proposed"
@@ -9498,7 +9836,7 @@
       },
       "put": {
         "operationId": "updatePlatformTenantLabels",
-        "summary": "Update tenant-wide vocabulary labels (platform admin)",
+        "summary": "Replace tenant-wide per-module label overrides (platform admin)",
         "tags": [
           "module-config",
           "proposed"
@@ -10624,103 +10962,6 @@
         }
       }
     },
-    "/api/v1/platform/tenants/{tenantId}/offices/{officeId}/labels": {
-      "get": {
-        "operationId": "getPlatformOfficeEffectiveLabels",
-        "summary": "Get effective tenant and module labels for an office (platform admin)",
-        "tags": [
-          "module-config",
-          "proposed"
-        ],
-        "x-qrew-source": "proposed",
-        "x-qrew-permission": "platform.office.module.read",
-        "parameters": [
-          {
-            "name": "tenantId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-            }
-          },
-          {
-            "name": "officeId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OfficeEffectiveLabelsDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized (UNAUTHORIZED)",
-            "x-qrew-error-codes": [
-              "UNAUTHORIZED"
-            ],
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden (FORBIDDEN)",
-            "x-qrew-error-codes": [
-              "FORBIDDEN"
-            ],
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found (TENANT_NOT_FOUND, OFFICE_NOT_FOUND)",
-            "x-qrew-error-codes": [
-              "TENANT_NOT_FOUND",
-              "OFFICE_NOT_FOUND"
-            ],
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity (VALIDATION_ERROR)",
-            "x-qrew-error-codes": [
-              "VALIDATION_ERROR"
-            ],
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/platform/tenants/{tenantId}/offices/{officeId}/modules": {
       "get": {
         "operationId": "getPlatformOfficeModules",
@@ -11076,7 +11317,7 @@
       },
       "put": {
         "operationId": "updatePlatformOfficeModuleConfig",
-        "summary": "Update per-module configuration for an office (platform admin)",
+        "summary": "Replace per-module configuration for an office (platform admin)",
         "tags": [
           "module-config",
           "proposed"
@@ -11318,6 +11559,214 @@
             "description": "Not Found (TENANT_NOT_FOUND)",
             "x-qrew-error-codes": [
               "TENANT_NOT_FOUND"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (VALIDATION_ERROR)",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/platform/tenants/{tenantId}/terms": {
+      "get": {
+        "operationId": "getPlatformTenantVocabulary",
+        "summary": "Get tenant/office/member vocabulary overrides (platform admin, mock-only)",
+        "tags": [
+          "module-config",
+          "proposed"
+        ],
+        "x-qrew-source": "proposed",
+        "x-qrew-permission": "platform.tenant.module.read",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantVocabularyDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (UNAUTHORIZED)",
+            "x-qrew-error-codes": [
+              "UNAUTHORIZED"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (FORBIDDEN)",
+            "x-qrew-error-codes": [
+              "FORBIDDEN"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (TENANT_NOT_FOUND)",
+            "x-qrew-error-codes": [
+              "TENANT_NOT_FOUND"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (VALIDATION_ERROR)",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updatePlatformTenantVocabulary",
+        "summary": "Update tenant/office/member vocabulary overrides (platform admin, mock-only)",
+        "tags": [
+          "module-config",
+          "proposed"
+        ],
+        "x-qrew-source": "proposed",
+        "x-qrew-permission": "platform.tenant.module.update",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTenantVocabularyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantVocabularyDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request (VALIDATION_ERROR)",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (UNAUTHORIZED)",
+            "x-qrew-error-codes": [
+              "UNAUTHORIZED"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (FORBIDDEN)",
+            "x-qrew-error-codes": [
+              "FORBIDDEN"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (TENANT_NOT_FOUND)",
+            "x-qrew-error-codes": [
+              "TENANT_NOT_FOUND"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (CONFIG_VERSION_CONFLICT)",
+            "x-qrew-error-codes": [
+              "CONFIG_VERSION_CONFLICT"
             ],
             "content": {
               "application/json": {
@@ -15056,214 +15505,6 @@
             "description": "Conflict (INVITATION_NOT_PENDING)",
             "x-qrew-error-codes": [
               "INVITATION_NOT_PENDING"
-            ],
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity (VALIDATION_ERROR)",
-            "x-qrew-error-codes": [
-              "VALIDATION_ERROR"
-            ],
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/tenants/{tenantId}/labels": {
-      "get": {
-        "operationId": "getTenantLabels",
-        "summary": "Get tenant-wide vocabulary labels",
-        "tags": [
-          "module-config",
-          "proposed"
-        ],
-        "x-qrew-source": "proposed",
-        "x-qrew-permission": "tenant.settings.read",
-        "parameters": [
-          {
-            "name": "tenantId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TenantLabelsDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized (UNAUTHORIZED)",
-            "x-qrew-error-codes": [
-              "UNAUTHORIZED"
-            ],
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden (FORBIDDEN)",
-            "x-qrew-error-codes": [
-              "FORBIDDEN"
-            ],
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found (TENANT_NOT_FOUND)",
-            "x-qrew-error-codes": [
-              "TENANT_NOT_FOUND"
-            ],
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity (VALIDATION_ERROR)",
-            "x-qrew-error-codes": [
-              "VALIDATION_ERROR"
-            ],
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "operationId": "updateTenantLabels",
-        "summary": "Update tenant-wide vocabulary labels",
-        "tags": [
-          "module-config",
-          "proposed"
-        ],
-        "x-qrew-source": "proposed",
-        "x-qrew-permission": "tenant.settings.update",
-        "parameters": [
-          {
-            "name": "tenantId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateTenantLabelsRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TenantLabelsDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request (VALIDATION_ERROR)",
-            "x-qrew-error-codes": [
-              "VALIDATION_ERROR"
-            ],
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized (UNAUTHORIZED)",
-            "x-qrew-error-codes": [
-              "UNAUTHORIZED"
-            ],
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden (FORBIDDEN)",
-            "x-qrew-error-codes": [
-              "FORBIDDEN"
-            ],
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found (TENANT_NOT_FOUND)",
-            "x-qrew-error-codes": [
-              "TENANT_NOT_FOUND"
-            ],
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict (CONFIG_VERSION_CONFLICT)",
-            "x-qrew-error-codes": [
-              "CONFIG_VERSION_CONFLICT"
             ],
             "content": {
               "application/json": {
@@ -20421,6 +20662,222 @@
         }
       }
     },
+    "/api/v1/tenants/{tenantId}/offices/{officeId}/config/settings": {
+      "get": {
+        "operationId": "getOfficeConfigSettings",
+        "summary": "Read Office Configuration Center settings for an office",
+        "tags": [
+          "office-roles",
+          "qrew1"
+        ],
+        "x-qrew-source": "qrew1",
+        "x-qrew-permission": "office.settings.update",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          {
+            "name": "officeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeConfigSettingsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (UNAUTHORIZED)",
+            "x-qrew-error-codes": [
+              "UNAUTHORIZED"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (FORBIDDEN)",
+            "x-qrew-error-codes": [
+              "FORBIDDEN"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (TENANT_NOT_FOUND, OFFICE_NOT_FOUND)",
+            "x-qrew-error-codes": [
+              "TENANT_NOT_FOUND",
+              "OFFICE_NOT_FOUND"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (VALIDATION_ERROR)",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateOfficeConfigSettings",
+        "summary": "Update Office Configuration Center settings for an office",
+        "tags": [
+          "office-roles",
+          "qrew1"
+        ],
+        "x-qrew-source": "qrew1",
+        "x-qrew-permission": "office.settings.update",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          {
+            "name": "officeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOfficeConfigSettingsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeConfigSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request (INVALID_JSON, VALIDATION_ERROR)",
+            "x-qrew-error-codes": [
+              "INVALID_JSON",
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (UNAUTHORIZED)",
+            "x-qrew-error-codes": [
+              "UNAUTHORIZED"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (FORBIDDEN)",
+            "x-qrew-error-codes": [
+              "FORBIDDEN"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (TENANT_NOT_FOUND, OFFICE_NOT_FOUND)",
+            "x-qrew-error-codes": [
+              "TENANT_NOT_FOUND",
+              "OFFICE_NOT_FOUND"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (VALIDATION_ERROR)",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tenants/{tenantId}/offices/{officeId}/field-definitions": {
       "get": {
         "operationId": "listOfficeFieldDefinitions",
@@ -20986,7 +21443,7 @@
     "/api/v1/tenants/{tenantId}/offices/{officeId}/labels": {
       "get": {
         "operationId": "getOfficeEffectiveLabels",
-        "summary": "Get effective tenant and module labels for an office",
+        "summary": "Get effective module labels for an office (office > tenant > Qrew defaults)",
         "tags": [
           "module-config",
           "proposed"
@@ -21019,7 +21476,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OfficeEffectiveLabelsDto"
+                  "$ref": "#/components/schemas/EffectiveOfficeLabelsDto"
                 }
               }
             }
@@ -22401,7 +22858,7 @@
       },
       "put": {
         "operationId": "updateOfficeModuleConfig",
-        "summary": "Update per-module configuration for an office",
+        "summary": "Replace per-module configuration for an office",
         "tags": [
           "module-config",
           "proposed"
@@ -22801,9 +23258,10 @@
             }
           },
           "403": {
-            "description": "Forbidden (FORBIDDEN)",
+            "description": "Forbidden (FORBIDDEN, ROLE_MANAGEMENT_DISABLED)",
             "x-qrew-error-codes": [
-              "FORBIDDEN"
+              "FORBIDDEN",
+              "ROLE_MANAGEMENT_DISABLED"
             ],
             "content": {
               "application/json": {
@@ -22944,9 +23402,10 @@
             }
           },
           "403": {
-            "description": "Forbidden (FORBIDDEN)",
+            "description": "Forbidden (FORBIDDEN, ROLE_MANAGEMENT_DISABLED)",
             "x-qrew-error-codes": [
-              "FORBIDDEN"
+              "FORBIDDEN",
+              "ROLE_MANAGEMENT_DISABLED"
             ],
             "content": {
               "application/json": {
@@ -23072,9 +23531,10 @@
             }
           },
           "403": {
-            "description": "Forbidden (FORBIDDEN)",
+            "description": "Forbidden (FORBIDDEN, ROLE_MANAGEMENT_DISABLED)",
             "x-qrew-error-codes": [
-              "FORBIDDEN"
+              "FORBIDDEN",
+              "ROLE_MANAGEMENT_DISABLED"
             ],
             "content": {
               "application/json": {
@@ -23982,6 +24442,93 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TenantSummaryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (UNAUTHORIZED)",
+            "x-qrew-error-codes": [
+              "UNAUTHORIZED"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (FORBIDDEN)",
+            "x-qrew-error-codes": [
+              "FORBIDDEN"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (TENANT_NOT_FOUND)",
+            "x-qrew-error-codes": [
+              "TENANT_NOT_FOUND"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (VALIDATION_ERROR)",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenants/{tenantId}/terms": {
+      "get": {
+        "operationId": "getTenantVocabulary",
+        "summary": "Get tenant/office/member vocabulary overrides (mock-only)",
+        "tags": [
+          "module-config",
+          "proposed"
+        ],
+        "x-qrew-source": "proposed",
+        "x-qrew-permission": "tenant.settings.read",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantVocabularyDto"
                 }
               }
             }
@@ -27358,6 +27905,76 @@
           "createdAt",
           "updatedAt",
           "archivedAt"
+        ],
+        "additionalProperties": false
+      },
+      "EffectiveOfficeLabelsDto": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "officeId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "labels": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "customers",
+                "orders",
+                "inventory",
+                "products",
+                "suppliers",
+                "channels",
+                "ops_files",
+                "workspace_tasks",
+                "office_config",
+                "roles",
+                "members",
+                "custom_fields",
+                "settings",
+                "theme",
+                "invoice_templates",
+                "dashboard_config"
+              ]
+            },
+            "additionalProperties": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "customers",
+              "orders",
+              "inventory",
+              "products",
+              "suppliers",
+              "channels",
+              "ops_files",
+              "workspace_tasks",
+              "office_config",
+              "roles",
+              "members",
+              "custom_fields",
+              "settings",
+              "theme",
+              "invoice_templates",
+              "dashboard_config"
+            ]
+          }
+        },
+        "required": [
+          "tenantId",
+          "officeId",
+          "labels"
         ],
         "additionalProperties": false
       },
@@ -30872,6 +31489,18 @@
           "effectiveFacility",
           "changedPages",
           "renamedFieldsByPage"
+        ],
+        "additionalProperties": false
+      },
+      "OfficeConfigSettingsDto": {
+        "type": "object",
+        "properties": {
+          "officeAdminRoleManagement": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "officeAdminRoleManagement"
         ],
         "additionalProperties": false
       },
@@ -35346,6 +35975,112 @@
         ],
         "additionalProperties": false
       },
+      "OfficeDeliverySettingsDto": {
+        "type": "object",
+        "properties": {
+          "officeId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "webOrders": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "feeType": {
+                "type": "string",
+                "enum": [
+                  "flat",
+                  "free_above",
+                  "disabled"
+                ]
+              },
+              "flatFeeMinor": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000
+              },
+              "freeAboveMinor": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "enabled",
+              "feeType",
+              "flatFeeMinor",
+              "freeAboveMinor"
+            ],
+            "additionalProperties": false
+          },
+          "staffOrders": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "feeType": {
+                "type": "string",
+                "enum": [
+                  "flat",
+                  "free_above",
+                  "disabled"
+                ]
+              },
+              "flatFeeMinor": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000
+              },
+              "freeAboveMinor": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "enabled",
+              "feeType",
+              "flatFeeMinor",
+              "freeAboveMinor"
+            ],
+            "additionalProperties": false
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "officeId",
+          "currency",
+          "webOrders",
+          "staffOrders",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
       "OfficeDto": {
         "type": "object",
         "properties": {
@@ -35381,130 +36116,6 @@
           "slug",
           "status",
           "createdAt"
-        ],
-        "additionalProperties": false
-      },
-      "OfficeEffectiveLabelsDto": {
-        "type": "object",
-        "properties": {
-          "tenantId": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-          },
-          "officeId": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-          },
-          "tenantLabels": {
-            "type": "object",
-            "properties": {
-              "tenant": {
-                "type": "string"
-              },
-              "tenants": {
-                "type": "string"
-              },
-              "office": {
-                "type": "string"
-              },
-              "offices": {
-                "type": "string"
-              },
-              "member": {
-                "type": "string"
-              },
-              "members": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "tenant",
-              "tenants",
-              "office",
-              "offices",
-              "member",
-              "members"
-            ],
-            "additionalProperties": false
-          },
-          "moduleLabels": {
-            "type": "object",
-            "propertyNames": {
-              "type": "string",
-              "enum": [
-                "customers",
-                "orders",
-                "inventory",
-                "products",
-                "suppliers",
-                "channels",
-                "ops_files",
-                "workspace_tasks",
-                "office_config",
-                "roles",
-                "members",
-                "custom_fields",
-                "settings",
-                "theme",
-                "invoice_templates",
-                "dashboard_config"
-              ]
-            },
-            "additionalProperties": {
-              "type": "object",
-              "properties": {
-                "navLabel": {
-                  "type": "string"
-                },
-                "singular": {
-                  "type": "string"
-                },
-                "plural": {
-                  "type": "string"
-                },
-                "statusLabels": {
-                  "type": "object",
-                  "propertyNames": {
-                    "type": "string"
-                  },
-                  "additionalProperties": {
-                    "type": "string"
-                  }
-                }
-              },
-              "required": [
-                "navLabel",
-                "singular",
-                "plural",
-                "statusLabels"
-              ],
-              "additionalProperties": false
-            },
-            "required": [
-              "customers",
-              "orders",
-              "inventory",
-              "products",
-              "suppliers",
-              "channels",
-              "ops_files",
-              "workspace_tasks",
-              "office_config",
-              "roles",
-              "members",
-              "custom_fields",
-              "settings",
-              "theme",
-              "invoice_templates",
-              "dashboard_config"
-            ]
-          }
-        },
-        "required": [
-          "tenantId",
-          "officeId",
-          "tenantLabels",
-          "moduleLabels"
         ],
         "additionalProperties": false
       },
@@ -35915,107 +36526,44 @@
               "dashboard_config"
             ]
           },
-          "version": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 9007199254740991
-          },
-          "labels": {
-            "type": "object",
-            "properties": {
-              "navLabel": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 60
-              },
-              "singular": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 60
-              },
-              "plural": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 60
-              },
-              "statusLabels": {
-                "type": "object",
-                "propertyNames": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 40
-                },
-                "additionalProperties": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 60
-                }
-              }
-            },
-            "additionalProperties": false
-          },
-          "effectiveLabels": {
-            "type": "object",
-            "properties": {
-              "navLabel": {
-                "type": "string"
-              },
-              "singular": {
-                "type": "string"
-              },
-              "plural": {
-                "type": "string"
-              },
-              "statusLabels": {
-                "type": "object",
-                "propertyNames": {
-                  "type": "string"
-                },
-                "additionalProperties": {
-                  "type": "string"
-                }
-              }
-            },
-            "required": [
-              "navLabel",
-              "singular",
-              "plural",
-              "statusLabels"
-            ],
-            "additionalProperties": false
-          },
-          "settings": {
+          "config": {
             "type": "object",
             "propertyNames": {
               "type": "string"
             },
             "additionalProperties": {}
           },
-          "customFieldEntities": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "product",
-                "variant",
-                "customer"
-              ]
-            }
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "updatedAt": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedBy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "tenantId",
           "officeId",
           "moduleKey",
+          "config",
           "version",
-          "labels",
-          "effectiveLabels",
-          "settings",
-          "customFieldEntities",
-          "updatedAt"
+          "updatedAt",
+          "updatedBy"
         ],
         "additionalProperties": false
       },
@@ -36069,6 +36617,9 @@
         "type": "object",
         "properties": {
           "allowModuleToggle": {
+            "type": "boolean"
+          },
+          "officeAdminRoleManagement": {
             "type": "boolean"
           },
           "modules": {
@@ -36134,7 +36685,40 @@
         },
         "required": [
           "allowModuleToggle",
+          "officeAdminRoleManagement",
           "modules"
+        ],
+        "additionalProperties": false
+      },
+      "OfficePaymentSettingsDto": {
+        "type": "object",
+        "properties": {
+          "officeId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "cashOnDeliveryEnabled": {
+            "type": "boolean"
+          },
+          "cashOnDeliveryInstructions": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "onlinePaymentsEnabled": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "officeId",
+          "cashOnDeliveryEnabled",
+          "cashOnDeliveryInstructions",
+          "onlinePaymentsEnabled",
+          "updatedAt"
         ],
         "additionalProperties": false
       },
@@ -47362,89 +47946,322 @@
             "type": "string",
             "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
           },
-          "version": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 9007199254740991
-          },
           "labels": {
             "type": "object",
             "properties": {
-              "tenant": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 60
+              "orders": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "singular": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "plural": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "status.pending": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "status.confirmed": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "status.shipped": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "status.delivered": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "status.cancelled": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
               },
-              "tenants": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 60
+              "products": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "singular": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "plural": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
               },
-              "office": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 60
+              "inventory": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "singular": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "plural": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
               },
-              "offices": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 60
+              "customers": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "singular": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "plural": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
               },
-              "member": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 60
+              "suppliers": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "singular": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "plural": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
+              "channels": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "singular": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "plural": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
+              "ops_files": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "singular": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "plural": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
+              "workspace_tasks": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "singular": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "plural": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
+              "office_config": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
+              "roles": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
               },
               "members": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 60
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
+              "custom_fields": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
+              "settings": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
+              "theme": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
+              "invoice_templates": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
+              "dashboard_config": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
               }
             },
             "additionalProperties": false
           },
-          "effectiveLabels": {
-            "type": "object",
-            "properties": {
-              "tenant": {
-                "type": "string"
-              },
-              "tenants": {
-                "type": "string"
-              },
-              "office": {
-                "type": "string"
-              },
-              "offices": {
-                "type": "string"
-              },
-              "member": {
-                "type": "string"
-              },
-              "members": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "tenant",
-              "tenants",
-              "office",
-              "offices",
-              "member",
-              "members"
-            ],
-            "additionalProperties": false
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "updatedAt": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedBy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "tenantId",
-          "version",
           "labels",
-          "effectiveLabels",
-          "updatedAt"
+          "version",
+          "updatedAt",
+          "updatedBy"
         ],
         "additionalProperties": false
       },
@@ -48219,6 +49036,114 @@
           "effectiveFeatures",
           "overrideExpired",
           "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "TenantVocabularyDto": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "terms": {
+            "type": "object",
+            "properties": {
+              "tenant": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "tenants": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "office": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "offices": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "member": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "members": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            },
+            "additionalProperties": false
+          },
+          "effectiveTerms": {
+            "type": "object",
+            "properties": {
+              "tenant": {
+                "type": "string"
+              },
+              "tenants": {
+                "type": "string"
+              },
+              "office": {
+                "type": "string"
+              },
+              "offices": {
+                "type": "string"
+              },
+              "member": {
+                "type": "string"
+              },
+              "members": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "tenant",
+              "tenants",
+              "office",
+              "offices",
+              "member",
+              "members"
+            ],
+            "additionalProperties": false
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedBy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "tenantId",
+          "terms",
+          "effectiveTerms",
+          "version",
+          "updatedAt",
+          "updatedBy"
         ],
         "additionalProperties": false
       },
@@ -49410,6 +50335,108 @@
         },
         "additionalProperties": false
       },
+      "UpdateOfficeConfigSettingsRequest": {
+        "type": "object",
+        "properties": {
+          "officeAdminRoleManagement": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "officeAdminRoleManagement"
+        ],
+        "additionalProperties": false
+      },
+      "UpdateOfficeDeliverySettingsRequest": {
+        "type": "object",
+        "properties": {
+          "webOrders": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "feeType": {
+                "type": "string",
+                "enum": [
+                  "flat",
+                  "free_above",
+                  "disabled"
+                ]
+              },
+              "flatFeeMinor": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000
+              },
+              "freeAboveMinor": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "enabled",
+              "feeType",
+              "flatFeeMinor",
+              "freeAboveMinor"
+            ],
+            "additionalProperties": false
+          },
+          "staffOrders": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "feeType": {
+                "type": "string",
+                "enum": [
+                  "flat",
+                  "free_above",
+                  "disabled"
+                ]
+              },
+              "flatFeeMinor": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000
+              },
+              "freeAboveMinor": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "enabled",
+              "feeType",
+              "flatFeeMinor",
+              "freeAboveMinor"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "webOrders",
+          "staffOrders"
+        ],
+        "additionalProperties": false
+      },
       "UpdateOfficeFileRequest": {
         "type": "object",
         "properties": {
@@ -49454,44 +50481,10 @@
         "properties": {
           "expectedVersion": {
             "type": "integer",
-            "minimum": 1,
+            "minimum": 0,
             "maximum": 9007199254740991
           },
-          "labels": {
-            "type": "object",
-            "properties": {
-              "navLabel": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 60
-              },
-              "singular": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 60
-              },
-              "plural": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 60
-              },
-              "statusLabels": {
-                "type": "object",
-                "propertyNames": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 40
-                },
-                "additionalProperties": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 60
-                }
-              }
-            },
-            "additionalProperties": false
-          },
-          "settings": {
+          "config": {
             "type": "object",
             "propertyNames": {
               "type": "string"
@@ -49500,7 +50493,24 @@
           }
         },
         "required": [
-          "expectedVersion"
+          "expectedVersion",
+          "config"
+        ],
+        "additionalProperties": false
+      },
+      "UpdateOfficePaymentSettingsRequest": {
+        "type": "object",
+        "properties": {
+          "cashOnDeliveryEnabled": {
+            "type": "boolean"
+          },
+          "cashOnDeliveryInstructions": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "cashOnDeliveryEnabled"
         ],
         "additionalProperties": false
       },
@@ -50182,41 +51192,292 @@
         "properties": {
           "expectedVersion": {
             "type": "integer",
-            "minimum": 1,
+            "minimum": 0,
             "maximum": 9007199254740991
           },
           "labels": {
             "type": "object",
             "properties": {
-              "tenant": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 60
+              "orders": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "singular": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "plural": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "status.pending": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "status.confirmed": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "status.shipped": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "status.delivered": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "status.cancelled": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
               },
-              "tenants": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 60
+              "products": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "singular": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "plural": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
               },
-              "office": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 60
+              "inventory": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "singular": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "plural": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
               },
-              "offices": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 60
+              "customers": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "singular": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "plural": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
               },
-              "member": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 60
+              "suppliers": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "singular": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "plural": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
+              "channels": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "singular": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "plural": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
+              "ops_files": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "singular": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "plural": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
+              "workspace_tasks": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "singular": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "plural": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
+              "office_config": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
+              "roles": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
               },
               "members": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 60
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
+              "custom_fields": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
+              "settings": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
+              "theme": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
+              "invoice_templates": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
+              "dashboard_config": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
               }
             },
             "additionalProperties": false
@@ -50438,6 +51699,57 @@
           "featureAccessMode",
           "grantType",
           "customFeatures"
+        ],
+        "additionalProperties": false
+      },
+      "UpdateTenantVocabularyRequest": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "terms": {
+            "type": "object",
+            "properties": {
+              "tenant": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "tenants": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "office": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "offices": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "member": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "members": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "terms"
         ],
         "additionalProperties": false
       },

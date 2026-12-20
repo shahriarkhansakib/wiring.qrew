@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { API_MODE, useOfficeEffectiveLabels, useTenantLabels } from "@/api";
-import { DEFAULT_MODULE_LABELS } from "@/lib/module-labels";
+import { API_MODE, useOfficeEffectiveLabels, useTenantVocabulary } from "@/api";
+import { MODULE_LABEL_DEFAULTS } from "@/contracts";
 import {
   DEFAULT_EFFECTIVE_LABELS_CONTEXT,
   TermsContext,
@@ -39,40 +39,44 @@ export function TermsProvider({
 }) {
   const isMockOrHybrid = API_MODE !== "http";
   const inTenantOrOffice = Boolean(workspace && TENANT_OR_OFFICE_WORKSPACES.has(workspace));
-  const shouldFetchOffice = isMockOrHybrid && inTenantOrOffice && Boolean(tenantId && officeId);
-  const shouldFetchTenant =
-    isMockOrHybrid && inTenantOrOffice && Boolean(tenantId) && !officeId;
+  const shouldFetchOfficeLabels =
+    isMockOrHybrid && inTenantOrOffice && Boolean(tenantId && officeId);
+  const shouldFetchTenantTerms = isMockOrHybrid && inTenantOrOffice && Boolean(tenantId);
 
   const officeLabelsQuery = useOfficeEffectiveLabels(
-    shouldFetchOffice ? tenantId! : "",
-    shouldFetchOffice ? officeId! : "",
-    "office",
-    { enabled: shouldFetchOffice }
+    shouldFetchOfficeLabels ? tenantId! : "",
+    shouldFetchOfficeLabels ? officeId! : "",
+    { enabled: shouldFetchOfficeLabels }
   );
 
-  const tenantLabelsQuery = useTenantLabels(
-    shouldFetchTenant ? tenantId! : "",
+  const tenantTermsQuery = useTenantVocabulary(
+    shouldFetchTenantTerms ? tenantId! : "",
     "tenant",
-    { enabled: shouldFetchTenant }
+    { enabled: shouldFetchTenantTerms }
   );
 
   const value = useMemo<EffectiveLabelsContextValue>(() => {
-    if (shouldFetchOffice && officeLabelsQuery.data) {
-      return {
-        dictionary: buildTerms(officeLabelsQuery.data.tenantLabels),
-        moduleLabels: officeLabelsQuery.data.moduleLabels,
-        effectiveLabelsDto: officeLabelsQuery.data,
-      };
-    }
-    if (shouldFetchTenant && tenantLabelsQuery.data) {
-      return {
-        dictionary: buildTerms(tenantLabelsQuery.data.effectiveLabels),
-        moduleLabels: DEFAULT_MODULE_LABELS,
-        effectiveLabelsDto: null,
-      };
-    }
-    return DEFAULT_EFFECTIVE_LABELS_CONTEXT;
-  }, [shouldFetchOffice, officeLabelsQuery.data, shouldFetchTenant, tenantLabelsQuery.data]);
+    const dictionary =
+      shouldFetchTenantTerms && tenantTermsQuery.data
+        ? buildTerms(tenantTermsQuery.data.effectiveTerms)
+        : DEFAULT_EFFECTIVE_LABELS_CONTEXT.dictionary;
+
+    const moduleLabels =
+      shouldFetchOfficeLabels && officeLabelsQuery.data
+        ? officeLabelsQuery.data.labels
+        : MODULE_LABEL_DEFAULTS;
+
+    return {
+      dictionary,
+      moduleLabels,
+      effectiveLabelsDto: shouldFetchOfficeLabels ? (officeLabelsQuery.data ?? null) : null,
+    };
+  }, [
+    shouldFetchOfficeLabels,
+    officeLabelsQuery.data,
+    shouldFetchTenantTerms,
+    tenantTermsQuery.data,
+  ]);
 
   return <TermsContext.Provider value={value}>{children}</TermsContext.Provider>;
 }

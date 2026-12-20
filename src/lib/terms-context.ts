@@ -1,23 +1,23 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type {
-  OfficeEffectiveLabelsDto,
-  OfficeModuleKey,
-  ResolvedModuleLabels,
+import {
+  MODULE_LABEL_DEFAULTS,
+  type EffectiveOfficeLabelsDto,
+  type OfficeModuleKey,
 } from "@/contracts";
-import { DEFAULT_MODULE_LABELS } from "./module-labels";
+import { getModuleLabelEntry, type ResolvedModuleLabelEntry } from "./module-labels";
 import { buildTerms, terms, type TermOverrides, type TermsDictionary } from "./terms-core";
 
 export interface EffectiveLabelsContextValue {
   readonly dictionary: TermsDictionary;
-  readonly moduleLabels: Readonly<Partial<Record<OfficeModuleKey, ResolvedModuleLabels>>>;
-  readonly effectiveLabelsDto: OfficeEffectiveLabelsDto | null;
+  readonly moduleLabels: Readonly<Partial<Record<OfficeModuleKey, Readonly<Record<string, string>>>>>;
+  readonly effectiveLabelsDto: EffectiveOfficeLabelsDto | null;
 }
 
 export const DEFAULT_EFFECTIVE_LABELS_CONTEXT: EffectiveLabelsContextValue = {
   dictionary: terms,
-  moduleLabels: DEFAULT_MODULE_LABELS,
+  moduleLabels: MODULE_LABEL_DEFAULTS,
   effectiveLabelsDto: null,
 };
 
@@ -42,9 +42,9 @@ export function useTerms(overrides?: TermOverrides): TermsDictionary {
   });
 }
 
-export function useModuleLabel(moduleKey: OfficeModuleKey): ResolvedModuleLabels {
+export function useModuleLabel(moduleKey: OfficeModuleKey): ResolvedModuleLabelEntry {
   const ctx = useContext(TermsContext);
-  return ctx.moduleLabels[moduleKey] ?? DEFAULT_MODULE_LABELS[moduleKey];
+  return getModuleLabelEntry(ctx.moduleLabels, moduleKey);
 }
 
 export function useEffectiveLabels(): EffectiveLabelsContextValue {
