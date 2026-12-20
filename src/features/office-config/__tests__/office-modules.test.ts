@@ -11,6 +11,7 @@ import { filterSidebarItems } from "@/components/shell/sidebar-authz";
 import { AccessDenied } from "@/components/ui";
 import {
   ACTIVE_OFFICE_MODULE_KEYS,
+  RESERVED_OFFICE_MODULE_KEYS,
   type AccessScope,
   type AccessSnapshotDto,
   type OfficeModuleKey,
@@ -28,6 +29,7 @@ import {
   getMissingDependencies,
   getModulesPageDescription,
   getOfficeModuleCatalog,
+  getReservedModuleCatalog,
   groupModulesByGrant,
 } from "../office-modules-helpers";
 
@@ -495,6 +497,41 @@ describe("OfficeModulesView & atomic module route gating", () => {
         )
       );
       expect(modulesAllowedHtml).toContain("Modules content");
+    });
+
+    it("renders reserved modules under Coming later with no switches", () => {
+      activeSnapshot = makeSnapshot(["office.module.read"]);
+      const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      qc.setQueryData(
+        officeKeys.modules.all(TENANT_ID, OFFICE_ID),
+        makeModulesDto({ enabled: ["office_config"], allowModuleToggle: true })
+      );
+
+      const html = renderToStaticMarkup(
+        React.createElement(
+          QueryClientProvider,
+          { client: qc },
+          React.createElement(
+            AccessProvider,
+            null,
+            React.createElement(
+              UiFeedbackProvider,
+              null,
+              React.createElement(OfficeModulesView, {
+                tenantId: TENANT_ID,
+                officeId: OFFICE_ID,
+              })
+            )
+          )
+        )
+      );
+
+      expect(html).toContain("Coming later");
+      const reserved = getReservedModuleCatalog(buildTerms());
+      expect(reserved.map((r) => r.moduleKey)).toEqual([...RESERVED_OFFICE_MODULE_KEYS]);
+      for (const entry of reserved) {
+        expect(html).toContain(`data-testid="office-module-reserved-${entry.moduleKey}"`);
+      }
     });
   });
 });

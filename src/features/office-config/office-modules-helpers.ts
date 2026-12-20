@@ -1,7 +1,10 @@
 import {
   OFFICE_MODULE_DEPENDENCIES,
+  RESERVED_OFFICE_MODULE_DEPENDENCIES,
   type OfficeModuleKey,
   type OfficeModuleStateDto,
+  type ReservedOfficeModuleKey,
+  type ResolvedModuleLabels,
 } from "@/contracts";
 import type { TermsDictionary } from "@/lib/terms";
 
@@ -13,55 +16,77 @@ export interface OfficeModuleCatalogEntry {
   readonly dependsOn: readonly OfficeModuleKey[];
 }
 
-export function getOfficeModuleCatalog(terms: TermsDictionary): readonly OfficeModuleCatalogEntry[] {
+export interface ReservedModuleCatalogEntry {
+  readonly moduleKey: ReservedOfficeModuleKey;
+  readonly name: string;
+  readonly description: string;
+  readonly dependsOn: readonly string[];
+}
+
+export function getOfficeModuleCatalog(
+  terms: TermsDictionary,
+  moduleLabels?: Readonly<Partial<Record<OfficeModuleKey, ResolvedModuleLabels>>>
+): readonly OfficeModuleCatalogEntry[] {
+  const labelFor = (key: OfficeModuleKey, fallback: string) =>
+    moduleLabels?.[key]?.navLabel ?? fallback;
+  const customersLabel = labelFor("customers", "Customers");
+  const customersPluralLower = (moduleLabels?.customers?.plural ?? "customers").toLowerCase();
+  const productsLabel = labelFor("products", "Products");
+  const inventoryLabel = labelFor("inventory", "Inventory");
+  const ordersLabel = labelFor("orders", "Orders");
+  const suppliersLabel = labelFor("suppliers", "Suppliers");
+  const channelsLabel = labelFor("channels", "Channels");
+  const opsFilesLabel = labelFor("ops_files", "Operations Files");
+  const tasksLabel = labelFor("workspace_tasks", "Workspace Tasks");
+
   const entries: Omit<OfficeModuleCatalogEntry, "dependsOn">[] = [
     {
       moduleKey: "products",
-      name: "Products",
+      name: productsLabel,
       description: `Product catalog, variants, and product images for this ${terms.office}.`,
-      disableImpact: `Turning off Products hides product routes and requires dependent modules (Inventory, Orders, Suppliers, Channels) to be off in this ${terms.office}.`,
+      disableImpact: `Turning off ${productsLabel} hides product routes and requires dependent modules (${inventoryLabel}, ${ordersLabel}, ${suppliersLabel}, ${channelsLabel}) to be off in this ${terms.office}.`,
     },
     {
       moduleKey: "inventory",
-      name: "Inventory",
+      name: inventoryLabel,
       description: `Stock levels, low-stock alerts, and stock movements for this ${terms.office}.`,
-      disableImpact: `Turning off Inventory hides inventory routes and requires Orders to be off in this ${terms.office}.`,
+      disableImpact: `Turning off ${inventoryLabel} hides inventory routes and requires ${ordersLabel} to be off in this ${terms.office}.`,
     },
     {
       moduleKey: "customers",
-      name: "Customers",
-      description: `Customer directory and profiles for this ${terms.office}.`,
-      disableImpact: `Turning off Customers hides customer routes and requires Orders to be off in this ${terms.office}.`,
+      name: customersLabel,
+      description: `Directory and profiles for ${customersPluralLower} in this ${terms.office}.`,
+      disableImpact: `Turning off ${customersLabel} hides ${customersPluralLower} routes and requires ${ordersLabel} to be off in this ${terms.office}.`,
     },
     {
       moduleKey: "orders",
-      name: "Orders",
+      name: ordersLabel,
       description: `Order intake, fulfillment, and courier tracking for this ${terms.office}.`,
-      disableImpact: `Turning off Orders hides order routes and requires Channels to be off in this ${terms.office}.`,
+      disableImpact: `Turning off ${ordersLabel} hides order routes and requires ${channelsLabel} to be off in this ${terms.office}.`,
     },
     {
       moduleKey: "suppliers",
-      name: "Suppliers",
+      name: suppliersLabel,
       description: `Vendor and supplier records for this ${terms.office}.`,
-      disableImpact: `Turning off Suppliers hides supplier navigation and blocks supplier routes in this ${terms.office}.`,
+      disableImpact: `Turning off ${suppliersLabel} hides supplier navigation and blocks supplier routes in this ${terms.office}.`,
     },
     {
       moduleKey: "channels",
-      name: "Channels",
+      name: channelsLabel,
       description: `External sales channel connections and sync for this ${terms.office}.`,
-      disableImpact: `Turning off Channels hides sales-channel routes in this ${terms.office}.`,
+      disableImpact: `Turning off ${channelsLabel} hides sales-channel routes in this ${terms.office}.`,
     },
     {
       moduleKey: "ops_files",
-      name: "Operations Files",
+      name: opsFilesLabel,
       description: `Operational file tracking and stage workflows for this ${terms.office}.`,
-      disableImpact: `Turning off Operations Files hides file navigation and blocks file routes in this ${terms.office}.`,
+      disableImpact: `Turning off ${opsFilesLabel} hides file navigation and blocks file routes in this ${terms.office}.`,
     },
     {
       moduleKey: "workspace_tasks",
-      name: "Workspace Tasks",
+      name: tasksLabel,
       description: `Task queues and operational assignments for this ${terms.office}.`,
-      disableImpact: `Turning off Workspace Tasks hides task queue features in this ${terms.office}.`,
+      disableImpact: `Turning off ${tasksLabel} hides task queue features in this ${terms.office}.`,
     },
     {
       moduleKey: "office_config",
@@ -84,7 +109,7 @@ export function getOfficeModuleCatalog(terms: TermsDictionary): readonly OfficeM
     {
       moduleKey: "custom_fields",
       name: "Custom Fields",
-      description: `Custom field definitions for products, variants, and customers in this ${terms.office}.`,
+      description: `Custom field definitions for products, variants, and ${customersPluralLower} in this ${terms.office}.`,
       disableImpact: `Turning off Custom Fields hides custom field configuration in ${terms.Office} Config.`,
     },
     {
@@ -116,6 +141,47 @@ export function getOfficeModuleCatalog(terms: TermsDictionary): readonly OfficeM
   return entries.map((entry) => ({
     ...entry,
     dependsOn: OFFICE_MODULE_DEPENDENCIES[entry.moduleKey],
+  }));
+}
+
+export function getReservedModuleCatalog(
+  terms: TermsDictionary
+): readonly ReservedModuleCatalogEntry[] {
+  const entries: Array<Omit<ReservedModuleCatalogEntry, "dependsOn">> = [
+    {
+      moduleKey: "analytics",
+      name: "Analytics",
+      description: `Sales, stock, and fulfillment reporting for this ${terms.office}.`,
+    },
+    {
+      moduleKey: "reviews",
+      name: "Reviews",
+      description: `Product ratings and feedback moderation for this ${terms.office}.`,
+    },
+    {
+      moduleKey: "crm",
+      name: "CRM",
+      description: `Lead pipelines, follow-ups, and relationship tracking for this ${terms.office}.`,
+    },
+    {
+      moduleKey: "finances",
+      name: "Finances",
+      description: `Requisitions, wallets, and ledger accounting for this ${terms.office}.`,
+    },
+    {
+      moduleKey: "invoices",
+      name: "Invoices",
+      description: `Billing documents and payment collection for this ${terms.office}.`,
+    },
+    {
+      moduleKey: "expenses",
+      name: "Expenses",
+      description: `Operational expense tracking and approvals for this ${terms.office}.`,
+    },
+  ];
+  return entries.map((entry) => ({
+    ...entry,
+    dependsOn: RESERVED_OFFICE_MODULE_DEPENDENCIES[entry.moduleKey],
   }));
 }
 

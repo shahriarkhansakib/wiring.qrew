@@ -297,4 +297,16 @@ export {
   useUpdateTenantMemberStatus,
   useUpdateTenantWorkspaceOffice,
 } from "./hooks/tenant-workspace";
+export {
+  useCreatePlatformFieldDefinition,
+  useOfficeEffectiveLabels,
+  useOfficeModuleConfig,
+  usePlatformFieldDefinitions,
+  useRetirePlatformFieldDefinition,
+  useTenantLabels,
+  useUpdateOfficeModuleConfig,
+  useUpdatePlatformFieldDefinition,
+  useUpdateTenantLabels,
+} from "./hooks/module-config";
+export type { ModuleConfigContextMode } from "./endpoints/module-config";
 export { createQueryClient } from "./query-client";

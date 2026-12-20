@@ -63,7 +63,7 @@ describe("Office Config <-> Office dynamic integration", () => {
       officeId: SEED_IDS.office.chittagong,
     });
     const cfgLabels = getSidebarConfig(cfgCtx).items.map((item) => item.label);
-    expect(cfgLabels).toContain("Clients Config");
+    expect(cfgLabels).toContain("Customers");
   });
 
   it("persists custom fields, editable dropdown options, mode switching, and resets cleanly", () => {

@@ -76,7 +76,10 @@ export const WORKSPACE_BLANK_TITLES: Record<string, Record<string, string>> = {
     "inventory-config": "Inventory Config",
     "suppliers-config": "Suppliers Config",
     "orders-config": "Orders Config",
+    "channels-config": "Channels Config",
+    "ops-files-config": "Operations Files Config",
     "files-config": "Files Config",
+    "workspace-tasks-config": "Workspace Tasks Config",
     "financials-config": "Financials Config",
     "staffs-config": "Staffs Config",
     theme: "Theme",
@@ -191,6 +194,11 @@ export const routes = {
     `/platform/tenants/${encodeURIComponent(tenantSlug)}/offices/${encodeURIComponent(
       officeSlug
     )}/config`,
+  platformOfficeModuleConfig: (
+    tenantSlug: TenantSlug = DEFAULT_CONTEXT_SLUGS.tenant,
+    officeSlug: OfficeSlug = DEFAULT_CONTEXT_SLUGS.office,
+    moduleKey: string = "orders"
+  ) => `/platform/tenants/${encodeURIComponent(tenantSlug)}/offices/${encodeURIComponent(officeSlug)}/config/${encodeURIComponent(moduleKey)}`,
   superAdmin: (view: string = "overview") => `/super-admin/${encodeURIComponent(view)}`,
   tenant: (tenantSlug: TenantSlug = DEFAULT_CONTEXT_SLUGS.tenant, view: string = "overview") =>
     `/tenant/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(view)}`,
@@ -349,7 +357,7 @@ export function parseRouteFromPathname(
       if (segments[3] === "offices" && segments[4] && segments[5] === "config") {
         return {
           workspace: "platform",
-          view: "office-config",
+          view: segments[6] ? "office-module-config" : "office-config",
           tenantSlug: segments[2] as TenantSlug,
           officeSlug: segments[4] as OfficeSlug,
           isLanding: false,

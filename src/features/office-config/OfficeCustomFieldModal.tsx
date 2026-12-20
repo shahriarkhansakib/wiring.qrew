@@ -1,7 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { useCreateFieldDefinition, useUpdateFieldDefinition } from "@/api";
+import {
+  useCreateFieldDefinition,
+  useCreatePlatformFieldDefinition,
+  useUpdateFieldDefinition,
+  useUpdatePlatformFieldDefinition,
+  type ModuleConfigContextMode,
+} from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, Checkbox, Grid, Input, QrewIcon, Select, Stack } from "@/components/ui";
 import {
@@ -24,6 +30,7 @@ interface OfficeCustomFieldModalProps {
   readonly entity: CustomFieldEntity;
   readonly existingField?: FieldDefinitionDto;
   readonly nextSortOrder: number;
+  readonly context?: ModuleConfigContextMode;
   readonly onClose: () => void;
 }
 
@@ -33,12 +40,17 @@ export function OfficeCustomFieldModal({
   entity,
   existingField,
   nextSortOrder,
+  context = "office",
   onClose,
 }: OfficeCustomFieldModalProps) {
   const isEdit = Boolean(existingField);
   const { showToast } = useUiFeedback();
-  const createMutation = useCreateFieldDefinition(tenantId, officeId);
-  const updateMutation = useUpdateFieldDefinition(tenantId, officeId);
+  const officeCreateMutation = useCreateFieldDefinition(tenantId, officeId);
+  const officeUpdateMutation = useUpdateFieldDefinition(tenantId, officeId);
+  const platformCreateMutation = useCreatePlatformFieldDefinition(tenantId, officeId);
+  const platformUpdateMutation = useUpdatePlatformFieldDefinition(tenantId, officeId);
+  const createMutation = context === "platform" ? platformCreateMutation : officeCreateMutation;
+  const updateMutation = context === "platform" ? platformUpdateMutation : officeUpdateMutation;
 
   const [label, setLabel] = useState(existingField?.label ?? "");
   const [key, setKey] = useState(existingField?.key ?? "");

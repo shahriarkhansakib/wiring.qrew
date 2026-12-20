@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  API_MODE,
   isApiError,
   usePlatformOfficeModules,
   useTenantOffices,
@@ -23,8 +24,9 @@ import {
   Switch,
 } from "@/components/ui";
 import type { OfficeModuleKey } from "@/contracts";
+import { isConfigurableFeatureModule } from "@/lib/module-labels";
 import { routes } from "@/lib/routes";
-import type { TenantSlug } from "@/lib/slugs";
+import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import { useTerms } from "@/lib/terms";
 import {
   collectTransitiveDependents,
@@ -123,17 +125,7 @@ export function PlatformOfficeConfigView({
   );
 
   if (!canRead) {
-    return (
-      <Stack gap="5" className={styles.page}>
-        {breadcrumbs}
-        {header}
-        <Alert
-          variant="danger"
-          title="Access denied"
-          description={`You do not have permission to view module grants for this ${t.office}.`}
-        />
-      </Stack>
-    );
+    return <Stack gap="5" className={styles.page}>{breadcrumbs}{header}<Alert variant="danger" title="Access denied" description={`You do not have permission to view module grants for this ${t.office}.`} /></Stack>;
   }
 
   if (
@@ -141,14 +133,7 @@ export function PlatformOfficeConfigView({
     (Boolean(tenant) && officesQuery?.isPending) ||
     (Boolean(tenant) && Boolean(office) && modulesQuery.isLoading)
   ) {
-    return (
-      <Stack gap="5" className={styles.page} role="status" aria-live="polite" aria-busy="true">
-        {breadcrumbs}
-        {header}
-        <Skeleton height="84px" />
-        <Skeleton height="240px" />
-      </Stack>
-    );
+    return <Stack gap="5" className={styles.page} role="status" aria-live="polite" aria-busy="true">{breadcrumbs}{header}<Skeleton height="84px" /><Skeleton height="240px" /></Stack>;
   }
 
   if (tenantsQuery.isError) {
@@ -387,6 +372,11 @@ export function PlatformOfficeConfigView({
                           onCheckedChange={(checked) => handleToggleEnabled(item, checked)}
                         />
                       </div>
+                    ) : null}
+                    {API_MODE !== "http" && isGranted && isConfigurableFeatureModule(item.moduleKey) ? (
+                      <Link href={routes.platformOfficeModuleConfig(tenantSlug as TenantSlug, officeSlug as OfficeSlug, item.moduleKey)} className={styles.breadcrumbLink}>
+                        Configure
+                      </Link>
                     ) : null}
                   </div>
                 </div>

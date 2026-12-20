@@ -193,6 +193,7 @@ export function OfficeConfigDashboardView({
   }
 
   if (
+    !isMock &&
     canReadFields &&
     fieldsQuery.data &&
     evaluateRoutePolicy(getRoutePolicy("office-config", "fields"), snapshot, {

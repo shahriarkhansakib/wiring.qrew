@@ -1,0 +1,80 @@
+"use client";
+
+import React from "react";
+import { Grid, Input, Section } from "@/components/ui";
+import type { OfficeModuleKey } from "@/contracts";
+import type { ModuleConfigFormDraft } from "./module-config-helpers";
+
+interface ModuleSettingsSectionProps {
+  readonly moduleKey: OfficeModuleKey;
+  readonly currencyCode: string;
+  readonly draft: ModuleConfigFormDraft;
+  readonly disabled: boolean;
+  readonly fieldErrors: Record<string, string>;
+  readonly onChange: (patch: Partial<ModuleConfigFormDraft>) => void;
+}
+
+export function ModuleSettingsSection({
+  moduleKey,
+  currencyCode,
+  draft,
+  disabled,
+  fieldErrors,
+  onChange,
+}: ModuleSettingsSectionProps) {
+  if (moduleKey === "orders") {
+    return (
+      <Section
+        title="Orders Settings"
+        description="Defaults applied when new orders are created."
+      >
+        <Grid columns={{ base: 1, sm: 2 }} gap="4">
+          <Input
+            label="Order number prefix"
+            value={draft.numberPrefix}
+            placeholder="ORD-"
+            disabled={disabled}
+            error={fieldErrors["settings.numberPrefix"]}
+            hint="Letters, numbers, hyphens, or underscores (max 16 chars)."
+            onChange={(e) => onChange({ numberPrefix: e.target.value })}
+          />
+          <Input
+            label={`Default delivery fee (${currencyCode})`}
+            value={draft.defaultDeliveryFeeInput}
+            placeholder="0.00"
+            disabled={disabled}
+            error={fieldErrors["settings.defaultDeliveryFeeMinor"]}
+            hint="Enter 0 for free delivery by default."
+            onChange={(e) => onChange({ defaultDeliveryFeeInput: e.target.value })}
+          />
+        </Grid>
+      </Section>
+    );
+  }
+
+  if (moduleKey === "inventory") {
+    return (
+      <Section
+        title="Inventory Settings"
+        description="Default stock alert threshold when a variant does not specify its own."
+      >
+        <Grid columns={{ base: 1, sm: 2 }} gap="4">
+          <Input
+            label="Default low-stock threshold"
+            type="number"
+            min={0}
+            step={1}
+            value={draft.defaultLowStockThreshold}
+            placeholder="10"
+            disabled={disabled}
+            error={fieldErrors["settings.defaultLowStockThreshold"]}
+            hint="Variants at or below this quantity are flagged as low stock."
+            onChange={(e) => onChange({ defaultLowStockThreshold: e.target.value })}
+          />
+        </Grid>
+      </Section>
+    );
+  }
+
+  return null;
+}

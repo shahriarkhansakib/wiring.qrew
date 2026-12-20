@@ -43,7 +43,9 @@ export function SidebarNavSection({
   return (
     <nav className={styles.sidebarNav} id="sidebar-nav" onScroll={onClearTooltip}>
       <div className={styles.navSection}>
-        {items.map((item) => {
+        {items.map((item, idx) => {
+          const prevGroup = idx > 0 ? items[idx - 1]?.groupLabel : undefined;
+          const showGroupLabel = Boolean(item.groupLabel && item.groupLabel !== prevGroup);
           const tooltipParts = [item.label];
           if (item.badge !== undefined) tooltipParts.push(`(${item.badge})`);
           if (item.underConstruction) tooltipParts.push("— Under construction");
@@ -66,6 +68,9 @@ export function SidebarNavSection({
           return (
             <React.Fragment key={item.href}>
               {item.dividerBefore ? <div className={styles.navDivider} /> : null}
+              {showGroupLabel ? (
+                <div className={styles.navGroupLabel}>{item.groupLabel}</div>
+              ) : null}
               {item.disabledReason ? (
                 <Tooltip content={getDisabledTooltip(item.disabledReason)} placement="top">
                   <span

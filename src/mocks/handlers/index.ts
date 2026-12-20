@@ -11,6 +11,7 @@ import { commerceStockHandlers } from "./commerce-stock";
 import { controlHandlers } from "./controls";
 import { landingHandlers } from "./landing";
 import { memberHandlers } from "./member";
+import { moduleConfigHandlers } from "./module-config";
 import { notFoundHandlers } from "./not-found";
 import { officeConfigHandlers } from "./office-config";
 import { officeEcommerceHandlers } from "./office-ecommerce";
@@ -60,6 +61,7 @@ export const handlers = [
   ...officeConfigHandlers,
   ...officeInvoiceTemplateHandlers,
   ...officeModuleHandlers,
+  ...moduleConfigHandlers,
   ...officeEcommerceHandlers,
   ...commerceFieldDefinitionHandlers,
   ...commerceProductHandlers,

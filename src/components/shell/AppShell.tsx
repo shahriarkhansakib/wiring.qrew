@@ -12,6 +12,7 @@ import React, {
 } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useShellLayout } from "@/components/providers/ShellLayoutProvider";
+import { TermsProvider, useEffectiveLabels } from "@/components/providers/TermsProvider";
 import { parseRouteFromPathname, type ProfileRouteContext } from "@/lib/routes";
 import { RouteGuard } from "./RouteGuard";
 import { RouteNotFound } from "./RouteNotFound";
@@ -20,7 +21,11 @@ import { ShellError } from "./ShellError";
 import { RouteSuspenseFallback } from "./RouteSuspenseFallback";
 import { useShellData } from "./useShellData";
 import type { WorkspaceId } from "@/lib/types";
-import { buildWorkspaceContext, getSidebarConfig } from "@/lib/workspace-config";
+import {
+  buildWorkspaceContext,
+  getSidebarConfig,
+  type WorkspaceRuntimeContext,
+} from "@/lib/workspace-config";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 import { UnderConstructionBanner } from "./UnderConstructionBanner";
@@ -171,7 +176,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const routeIds = resolution?.found ? resolution.ids : null;
   const routeResolved = routeIds !== null;
 
-  const ctx = useMemo(
+  const baseCtx = useMemo(
     () => ({
       ...buildWorkspaceContext(
         store,
@@ -194,8 +199,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     [store, version, identity, parsed, fallbackContext, routeIds?.tenantId, routeIds?.officeId]
   );
 
-  const sidebarConfig = useMemo(() => getSidebarConfig(ctx), [ctx]);
-
   useEffect(() => {
     setShellFlags({
       workspace: parsed.workspace,
@@ -214,10 +217,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         window.sessionStorage.setItem(
           ACTIVE_CONTEXT_SESSION_KEY,
           JSON.stringify({
-            tenantId: ctx.tenantId,
-            officeId: ctx.officeId,
-            deptId: ctx.deptId,
-            userId: ctx.userId,
+            tenantId: baseCtx.tenantId,
+            officeId: baseCtx.officeId,
+            deptId: baseCtx.deptId,
+            userId: baseCtx.userId,
           })
         );
       } catch {}
@@ -225,10 +228,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [
     parsed.workspace,
     parsed.isProfile,
-    ctx.tenantId,
-    ctx.officeId,
-    ctx.deptId,
-    ctx.userId,
+    baseCtx.tenantId,
+    baseCtx.officeId,
+    baseCtx.deptId,
+    baseCtx.userId,
     setShellFlags,
     routeResolved,
   ]);
@@ -267,18 +270,82 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (!resolution) return <RouteSuspenseFallback />;
   if (!resolution.found) return <RouteNotFound missing={resolution.missing} />;
 
-  const guardOfficeId = routeIds?.officeId ?? ctx.officeId;
+  const guardOfficeId = routeIds?.officeId ?? baseCtx.officeId;
+  const guardTenantId = routeIds?.tenantId ?? baseCtx.tenantId;
+
+  return (
+    <TermsProvider
+      workspace={parsed.workspace}
+      tenantId={guardTenantId}
+      officeId={guardOfficeId}
+    >
+      <AppShellFrame
+        baseCtx={baseCtx}
+        parsed={parsed}
+        guardTenantId={guardTenantId}
+        guardOfficeId={guardOfficeId}
+        officeMode={guardOfficeId ? store.getOfficeWorkspaceConfig(guardOfficeId).mode : undefined}
+        shellCtxValue={shellCtxValue}
+        handleProfileQuery={handleProfileQuery}
+        mobileOpen={mobileOpen}
+        closeMobile={closeMobile}
+        toggleMobile={toggleMobile}
+        studioMode={studioMode}
+      >
+        {children}
+      </AppShellFrame>
+    </TermsProvider>
+  );
+}
+
+function AppShellFrame({
+  baseCtx,
+  parsed,
+  guardTenantId,
+  guardOfficeId,
+  officeMode,
+  shellCtxValue,
+  handleProfileQuery,
+  mobileOpen,
+  closeMobile,
+  toggleMobile,
+  studioMode,
+  children,
+}: {
+  baseCtx: WorkspaceRuntimeContext;
+  parsed: ReturnType<typeof parseRouteFromPathname>;
+  guardTenantId: string;
+  guardOfficeId: string;
+  officeMode: ReturnType<WorkspaceRuntimeContext["store"]["getOfficeWorkspaceConfig"]>["mode"] | undefined;
+  shellCtxValue: ShellContextValue;
+  handleProfileQuery: (next: ProfileQueryState) => void;
+  mobileOpen: boolean;
+  closeMobile: () => void;
+  toggleMobile: () => void;
+  studioMode: boolean;
+  children: React.ReactNode;
+}) {
+  const { dictionary, effectiveLabelsDto } = useEffectiveLabels();
+  const ctx = useMemo(
+    () => ({
+      ...baseCtx,
+      termsDict: dictionary,
+      effectiveLabels: effectiveLabelsDto,
+    }),
+    [baseCtx, dictionary, effectiveLabelsDto]
+  );
+  const sidebarConfig = useMemo(() => getSidebarConfig(ctx), [ctx]);
 
   return (
     <RouteGuard
       workspace={parsed.workspace}
       view={parsed.view}
       isProfile={parsed.isProfile}
-      tenantId={routeIds?.tenantId ?? ctx.tenantId}
+      tenantId={guardTenantId}
       officeId={guardOfficeId}
       tenantSlug={parsed.tenantSlug ?? ctx.tenantSlug}
       officeSlug={parsed.officeSlug ?? ctx.officeSlug}
-      officeMode={guardOfficeId ? store.getOfficeWorkspaceConfig(guardOfficeId).mode : undefined}
+      officeMode={officeMode}
       deptId={parsed.deptId ?? ctx.deptId}
       userId={parsed.userId ?? ctx.userId}
     >

@@ -7,6 +7,7 @@ import { commerceProductsApi } from "./commerce-products";
 import { commerceStockApi } from "./commerce-stock";
 import { landingApi } from "./landing";
 import { memberApi } from "./member";
+import { moduleConfigApi } from "./module-config";
 import { officeConfigApi } from "./office-config";
 import { officeEcommerceApi } from "./office-ecommerce";
 import { officeFilesApi } from "./office-files";
@@ -66,6 +67,7 @@ export const api = {
   },
   permissionCatalog: permissionCatalogApi,
   member: memberApi,
+  moduleConfig: moduleConfigApi,
   landing: landingApi,
   profile: profileApi,
   tenant: {

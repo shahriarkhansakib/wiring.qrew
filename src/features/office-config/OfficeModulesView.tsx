@@ -22,11 +22,12 @@ import {
   Switch,
 } from "@/components/ui";
 import type { OfficeModuleKey, OfficeModuleStateDto } from "@/contracts";
-import { useTerms } from "@/lib/terms";
+import { useEffectiveLabels, useTerms } from "@/lib/terms";
 import {
   formatModuleEnabledMeta,
   getEnabledDependents,
   getModulesPageDescription,
+  getReservedModuleCatalog,
   groupModulesByGrant,
   getMissingDependencies,
   getOfficeModuleCatalog,
@@ -41,6 +42,7 @@ interface OfficeModulesViewProps {
 
 export function OfficeModulesView({ tenantId, officeId }: OfficeModulesViewProps) {
   const t = useTerms();
+  const { moduleLabels } = useEffectiveLabels();
   const resolvedTenantId = tenantId ?? "";
   const { confirmDialog, showToast } = useUiFeedback();
   const [actionError, setActionError] = useState<string | null>(null);
@@ -58,7 +60,8 @@ export function OfficeModulesView({ tenantId, officeId }: OfficeModulesViewProps
   const enableMutation = useEnableOfficeModule(resolvedTenantId, officeId);
   const disableMutation = useDisableOfficeModule(resolvedTenantId, officeId);
 
-  const catalog = useMemo(() => getOfficeModuleCatalog(t), [t]);
+  const catalog = useMemo(() => getOfficeModuleCatalog(t, moduleLabels), [t, moduleLabels]);
+  const reservedCatalog = useMemo(() => getReservedModuleCatalog(t), [t]);
   const nameByKey = useMemo(() => {
     const map = new Map<OfficeModuleKey, string>();
     for (const entry of catalog) {
@@ -311,6 +314,26 @@ export function OfficeModulesView({ tenantId, officeId }: OfficeModulesViewProps
               </div>
             </Section>
           ) : null}
+
+          <Section title="Coming later">
+            <div className={styles.moduleList}>
+              {reservedCatalog.map((entry) => (
+                <div
+                  key={entry.moduleKey}
+                  className={`${styles.moduleRow} ${styles.moduleRowMuted}`}
+                  data-testid={`office-module-reserved-${entry.moduleKey}`}
+                >
+                  <div className={styles.moduleInfo}>
+                    <div className={styles.moduleTitleRow}>
+                      <span className={styles.moduleName}>{entry.name}</span>
+                      <Badge variant="neutral">Coming later</Badge>
+                    </div>
+                    <p className={styles.moduleDescription}>{entry.description}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Section>
         </>
       )}
     </Stack>

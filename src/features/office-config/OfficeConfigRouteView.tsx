@@ -5,10 +5,12 @@ import { useRouteResolution } from "@/components/shell/useRouteResolution";
 import { BlankTitledPage } from "@/components/ui/Badges";
 import { QrewFlowView } from "@/features/qrewflow";
 import { OFFICE_CONFIG_VIEW_TO_PAGE_ID } from "@/lib/office-sections-config";
+import { MODULE_KEY_BY_CONFIG_VIEW } from "@/lib/module-labels";
 import { getWorkspacePageTitle } from "@/lib/routes";
 import { InvoiceTemplatesView } from "./InvoiceTemplatesView";
 import { OfficeConfigDashboardView } from "./OfficeConfigDashboardView";
 import { OfficeCustomFieldsView } from "./OfficeCustomFieldsView";
+import { OfficeModuleConfigView } from "./OfficeModuleConfigView";
 import { OfficeModulesView } from "./OfficeModulesView";
 import { OfficeRolesPermissionsView } from "./OfficeRolesPermissionsView";
 import { OfficeSectionConfigView } from "./OfficeSectionConfigView";
@@ -61,6 +63,19 @@ export function OfficeConfigRouteView({
         key={officeId}
         officeId={officeId}
         tenantId={tenantId}
+      />
+    );
+  }
+
+  const moduleKey = MODULE_KEY_BY_CONFIG_VIEW[view];
+  if (moduleKey) {
+    return (
+      <OfficeModuleConfigView
+        key={`${officeId}_${moduleKey}`}
+        tenantId={tenantId}
+        officeId={officeId}
+        moduleKey={moduleKey}
+        context="office"
       />
     );
   }

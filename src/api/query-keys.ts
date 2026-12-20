@@ -45,6 +45,10 @@ export const officeKeys = {
   modules: {
     all: (tenantId: string, officeId: string) =>
       ["tenants", tenantId, "offices", officeId, "modules"] as const,
+    config: (tenantId: string, officeId: string, moduleKey: string) =>
+      ["tenants", tenantId, "offices", officeId, "modules", moduleKey, "config"] as const,
+    labels: (tenantId: string, officeId: string) =>
+      ["tenants", tenantId, "offices", officeId, "labels"] as const,
   },
   roles: {
     all: (officeId: string) => ["offices", officeId, "roles"] as const,
@@ -140,8 +144,15 @@ export const queryKeys = {
       offices: (tenantId: string, query: Partial<PaginationQuery> = {}) =>
         ["platform", "tenants", tenantId, "offices", query] as const,
       modules: (tenantId: string) => ["platform", "tenants", tenantId, "modules"] as const,
+      labels: (tenantId: string) => ["platform", "tenants", tenantId, "labels"] as const,
       officeModules: (tenantId: string, officeId: string) =>
         ["platform", "tenants", tenantId, "offices", officeId, "modules"] as const,
+      officeLabels: (tenantId: string, officeId: string) =>
+        ["platform", "tenants", tenantId, "offices", officeId, "labels"] as const,
+      officeModuleConfig: (tenantId: string, officeId: string, moduleKey: string) =>
+        ["platform", "tenants", tenantId, "offices", officeId, "modules", moduleKey, "config"] as const,
+      officeFieldDefinitions: (tenantId: string, officeId: string, entity?: CustomFieldEntity) =>
+        ["platform", "tenants", tenantId, "offices", officeId, "field-definitions", entity ?? "all"] as const,
     },
     subscriptionPlans: {
       all: ["platform", "subscription-plans"] as const,
@@ -243,5 +254,6 @@ export const queryKeys = {
       all: (tenantId: string) => ["tenants", tenantId, "settings"] as const,
       detail: (tenantId: string) => ["tenants", tenantId, "settings", "detail"] as const,
     },
+    labels: (tenantId: string) => ["tenants", tenantId, "labels"] as const,
   },
 };
