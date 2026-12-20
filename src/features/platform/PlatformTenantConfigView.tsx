@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  API_MODE,
   isApiError,
   usePlatformTenantModules,
   useTenants,
@@ -32,6 +33,8 @@ import {
   getPlatformModuleCatalog,
   type PlatformModuleCatalogItem,
 } from "./platform-module-catalog";
+import { PlatformTenantLabelsSection } from "./PlatformTenantLabelsSection";
+import { PlatformTenantPlanQuotaPanel } from "./PlatformTenantPlanQuotaPanel";
 import styles from "./PlatformModuleConfigView.module.css";
 
 interface PlatformTenantConfigViewProps {
@@ -289,6 +292,9 @@ export function PlatformTenantConfigView({ tenantSlug }: PlatformTenantConfigVie
           </div>
         </Stack>
       </Section>
+
+      {API_MODE !== "http" ? <PlatformTenantPlanQuotaPanel tenant={tenant} /> : null}
+      <PlatformTenantLabelsSection tenantId={tenant.id} canUpdate={canUpdate} />
 
       <Section title="Module Grants">
         <Stack gap="3">

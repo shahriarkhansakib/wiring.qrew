@@ -271,13 +271,13 @@ describe("route-policies", () => {
         grants: [{ scope: { type: "office", tenantId, officeId }, permissions: [...permissions] }],
         entitlements: [{ tenantId, officeId, modules: ["office_config"] }],
       });
-      for (const view of ["overview", "modules", "workflows", "qrewflow", "clients-config", "financials-config", "staffs-config"]) {
+      for (const view of ["overview", "modules", "workflows", "qrewflow", "financials-config", "staffs-config"]) {
         expect(
           evaluateRoutePolicy(getRoutePolicy("office-config", view), withOfficeConfigOnly, { tenantId, officeId }, NOW),
           `Expected ${view} to be allowed with office_config`
         ).toEqual({ allowed: true });
       }
-      for (const view of ["roles", "roles-permissions", "fields", "custom-fields", "theme", "invoice-templates", "dashboard-config", "products-config"]) {
+      for (const view of ["roles", "roles-permissions", "fields", "custom-fields", "theme", "invoice-templates", "dashboard-config", "products-config", "clients-config", "customers-config", "channels-config", "ops-files-config", "workspace-tasks-config"]) {
         expect(
           evaluateRoutePolicy(getRoutePolicy("office-config", view), withOfficeConfigOnly, { tenantId, officeId }, NOW),
           `Expected ${view} to require its sub-module in addition to office_config`

@@ -193,6 +193,7 @@ export function OfficeConfigDashboardView({
   }
 
   if (
+    false &&
     canReadFields &&
     fieldsQuery.data &&
     evaluateRoutePolicy(getRoutePolicy("office-config", "fields"), snapshot, {
@@ -200,7 +201,7 @@ export function OfficeConfigDashboardView({
       officeId,
     }).allowed
   ) {
-    const activeFields = fieldsQuery.data.filter((f) => !f.retiredAt).length;
+    const activeFields = (fieldsQuery.data ?? []).filter((f) => !f.retiredAt).length;
     tiles.push({
       id: "fields",
       title: "Custom Fields",

@@ -23,8 +23,9 @@ import {
   Switch,
 } from "@/components/ui";
 import type { OfficeModuleKey } from "@/contracts";
+import { isConfigurableFeatureModule } from "@/lib/module-labels";
 import { routes } from "@/lib/routes";
-import type { TenantSlug } from "@/lib/slugs";
+import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import { useTerms } from "@/lib/terms";
 import {
   collectTransitiveDependents,
@@ -387,6 +388,18 @@ export function PlatformOfficeConfigView({
                           onCheckedChange={(checked) => handleToggleEnabled(item, checked)}
                         />
                       </div>
+                    ) : null}
+                    {isGranted && isConfigurableFeatureModule(item.moduleKey) ? (
+                      <Link
+                        href={routes.platformOfficeModuleConfig(
+                          tenantSlug as TenantSlug,
+                          officeSlug as OfficeSlug,
+                          item.moduleKey
+                        )}
+                        className={styles.breadcrumbLink}
+                      >
+                        Configure
+                      </Link>
                     ) : null}
                   </div>
                 </div>

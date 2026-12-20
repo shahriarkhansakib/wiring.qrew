@@ -19,6 +19,7 @@ import { can as evaluateCan, type CanOptions } from "@/lib/access";
 import { SEED_IDS } from "@/lib/seed-ids";
 import { buildTerms } from "@/lib/terms";
 import { PlatformOfficeConfigView } from "../PlatformOfficeConfigView";
+import { PlatformOfficeModuleConfigView } from "../PlatformOfficeModuleConfigView";
 import { PlatformTenantConfigView } from "../PlatformTenantConfigView";
 import {
   collectTransitiveDependents,
@@ -292,6 +293,96 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
       expect(formatPlatformModuleApiError(officeConfigMissingErr, nameByKey, "Fallback")).toBe(
         "Missing required dependencies: Office Config."
       );
+    });
+
+    it("renders Tenant Labels, Plan & Quota panel, and Office Config module links regardless of office_config", () => {
+      const perms: PermissionKey[] = [
+        "platform.tenant.module.read",
+        "platform.tenant.module.update",
+        "platform.office.module.read",
+        "platform.office.module.update",
+      ];
+
+      const tenantHtml = renderView(
+        React.createElement(PlatformTenantConfigView, { tenantSlug: "sst" }),
+        perms,
+        (qc) => {
+          qc.setQueryData(queryKeys.platform.tenants.modules(TENANT_ID), {
+            tenantId: TENANT_ID,
+            allowModuleToggle: true,
+            granted: ["orders", "clients"],
+          } satisfies PlatformTenantModulesDto);
+          qc.setQueryData(queryKeys.platform.tenants.labels(TENANT_ID), {
+            tenantId: TENANT_ID,
+            labels: { clients: { nav: "Partners", singular: "Partner", plural: "Partners" } },
+            version: 0,
+            updatedAt: null,
+            updatedBy: null,
+          });
+          qc.setQueryData(queryKeys.platform.tenants.terms(TENANT_ID), {
+            tenantId: TENANT_ID,
+            terms: { office: "branch", offices: "branches" },
+            effectiveTerms: {
+              tenant: "tenant",
+              tenants: "tenants",
+              office: "branch",
+              offices: "branches",
+              member: "member",
+              members: "members",
+            },
+            version: 0,
+            updatedAt: null,
+            updatedBy: null,
+          });
+        }
+      );
+      expect(tenantHtml).toContain("Plan &amp; Quota");
+      expect(tenantHtml).toContain("Tenant Labels");
+      expect(tenantHtml).toContain("Save Labels");
+
+      const officeHtml = renderView(
+        React.createElement(PlatformOfficeConfigView, {
+          tenantSlug: "sst",
+          officeSlug: "chittagong-port-hub",
+        }),
+        perms,
+        (qc) => {
+          qc.setQueryData(queryKeys.platform.tenants.officeModules(TENANT_ID, OFFICE_ID), {
+            tenantId: TENANT_ID,
+            officeId: OFFICE_ID,
+            tenantGranted: ["orders", "clients"],
+            granted: ["orders"],
+            enabled: ["orders"],
+          } satisfies PlatformOfficeModulesDto);
+        }
+      );
+      expect(officeHtml).toContain(
+        "/platform/tenants/sst/offices/chittagong-port-hub/config/orders"
+      );
+
+      const modulePageHtml = renderView(
+        React.createElement(PlatformOfficeModuleConfigView, {
+          tenantSlug: "sst",
+          officeSlug: "chittagong-port-hub",
+          moduleKey: "orders",
+        }),
+        perms,
+        (qc) => {
+          qc.setQueryData(
+            queryKeys.platform.tenants.officeModuleConfig(TENANT_ID, OFFICE_ID, "orders"),
+            {
+              tenantId: TENANT_ID,
+              officeId: OFFICE_ID,
+              moduleKey: "orders",
+              config: { numbering: { prefix: "ORD-" }, defaultDeliveryFeeMinor: 5000 },
+              version: 0,
+              updatedAt: null,
+              updatedBy: null,
+            }
+          );
+        }
+      );
+      expect(modulePageHtml).toContain("Orders Configuration");
     });
   });
 });

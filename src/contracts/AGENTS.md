@@ -88,6 +88,7 @@ Proposed upstream in [Qrew#9](https://github.com/shahriarkhansakib/Qrew/issues/9
 | Profile, Personal Appearance & Two-Factor ([proposed/profile.ts](proposed/profile.ts)) | User profile (`GET/PATCH/DELETE /api/v1/profile`), password change (`POST /profile/password`), TOTP 2FA enrol/confirm/backup-codes/disable, and per-user Appearance preferences bounded by the tenant Theme Package (`GET/PUT /profile/appearance`, `POST .../reset`). | Proposed (`@upstream pending`, Issue #81). |
 | Tenant Settings API ([proposed/tenant-settings.ts](proposed/tenant-settings.ts)) | Organization profile, custom domain, and plan summary (`GET/PATCH /tenants/{tenantId}/settings`) with `.strict()` updates and minor-unit plan pricing. | Proposed (`@upstream pending`, Issue #74). |
 | Office Invoice Templates API ([proposed/office-invoice-templates.ts](proposed/office-invoice-templates.ts)) | Office-scoped invoice templates (`GET/POST /offices/{officeId}/invoice-templates`, `GET .../resources`, `PATCH/DELETE .../{templateId}`, `POST .../duplicate`, `POST .../set-default`, `POST .../archive`) with single-default-per-office, token-pool/DAG `422` validation, and issued-invoice `409` delete protection. | Proposed (`@upstream pending`, Issue #76). |
+| Per-Module Config & Labels API ([qrew1/module-config.ts](qrew1/module-config.ts)) | Adopted in Qrew#99 (`109f29e`). Mock-only `Tenant/Office/Member` vocabulary remains in [proposed/tenant-terms.ts](proposed/tenant-terms.ts) (`@upstream pending`). | Adopted (`qrew1`); vocabulary mock-only. |
 
 ## Endpoints
 

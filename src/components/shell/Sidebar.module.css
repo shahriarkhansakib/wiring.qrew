@@ -183,6 +183,8 @@
   flex-shrink: 0;
 }
 
+.navGroupLabel { padding: var(--space-1-5) var(--space-2-5) var(--space-0-5); font-size: var(--type-label-size); line-height: var(--type-label-lh); font-weight: var(--type-label-weight); letter-spacing: var(--type-label-tracking); text-transform: uppercase; color: var(--text-muted); }
+
 .navItem {
   display: flex;
   align-items: center;
@@ -519,6 +521,10 @@
   width: var(--space-6);
   margin: var(--space-1-5) auto;
   background-color: var(--border-default);
+}
+
+:is(.sidebar.collapsed, :global(html[data-sidebar-collapsed="true"]) .sidebar) .navGroupLabel {
+  display: none;
 }
 
 :is(.sidebar.collapsed, :global(html[data-sidebar-collapsed="true"]) .sidebar) .sidebarFooter {

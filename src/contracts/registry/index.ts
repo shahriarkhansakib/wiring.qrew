@@ -28,6 +28,7 @@ import {
   SUBSCRIPTION_PLANS_ENDPOINTS,
 } from "./platform-tenants-plans";
 import { MEMBER_ENDPOINTS, PROFILE_ENDPOINTS } from "./profile-member";
+import { MODULE_CONFIG_ENDPOINTS } from "./module-config";
 import {
   TENANT_ROLES_ENDPOINTS,
   TENANT_SETTINGS_ENDPOINTS,
@@ -43,6 +44,7 @@ export const DOMAIN_DESCRIPTIONS: Readonly<Record<string, string>> = {
   auth: "Sign in, sign up, and mock-mode demo credential presets.",
   landing: "Public platform and tenant landing pages.",
   member: "Member workspace context, shift checklist tasks, and activity feed.",
+  "module-config": "Tenant-wide vocabulary labels, per-office module configuration (labels, settings), and platform field-definition mirrors.",
   "office-config": "Published office page field configurations and renamed-field cleanup.",
   "office-ecommerce": "Office-scoped e-commerce products, media uploads, inventory, orders, reviews, customers, and suppliers.",
   "office-files": "Office files and QrewFlow stage advancement.",
@@ -82,6 +84,7 @@ export const API_ENDPOINTS: readonly EndpointDefinition[] = [
   ...OFFICE_SETTINGS_ENDPOINTS,
   ...OFFICE_ADMIN_SETTINGS_ENDPOINTS,
   ...OFFICE_CONFIG_ENDPOINTS,
+  ...MODULE_CONFIG_ENDPOINTS,
   ...OFFICE_INVOICE_TEMPLATES_ENDPOINTS,
   ...OFFICE_FILES_ENDPOINTS,
   ...OFFICE_FINANCIALS_ENDPOINTS,

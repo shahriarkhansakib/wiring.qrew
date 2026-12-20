@@ -117,22 +117,23 @@ describe("App Router paths & legacy hash mapping", () => {
       officeId: SEED_IDS.office.chittagong,
     });
     const ecomLabels = getSidebarConfig(ecomCtx).items.map((i) => i.label);
-    expect(ecomLabels).toEqual([
+    const expectedOfficeConfigLabels = [
       "Overview",
       "Workflows",
       "Invoice Templates",
       "Roles and Permissions",
-      "Fields",
       "Modules",
       "Theme",
-      "Dashboard Config",
-      "Customers Config",
-      "Products Config",
-      "Inventory Config",
-      "Suppliers Config",
-      "Orders Config",
-      "Staffs Config",
-    ]);
+      "Clients",
+      "Products",
+      "Inventory",
+      "Orders",
+      "Suppliers",
+      "Channels",
+      "Files",
+      "Tasks",
+    ];
+    expect(ecomLabels).toEqual(expectedOfficeConfigLabels);
     expect(ecomLabels).not.toContain("Customize fields");
     expect(ecomLabels).not.toContain("Plans and Entitlement");
 
@@ -141,20 +142,7 @@ describe("App Router paths & legacy hash mapping", () => {
       officeId: SEED_IDS.office.mongla,
     });
     const stdLabels = getSidebarConfig(stdCtx).items.map((i) => i.label);
-    expect(stdLabels).toEqual([
-      "Overview",
-      "Workflows",
-      "Invoice Templates",
-      "Roles and Permissions",
-      "Fields",
-      "Modules",
-      "Theme",
-      "Dashboard Config",
-      "Clients Config",
-      "Files Config",
-      "Financials Config",
-      "Staffs Config",
-    ]);
+    expect(stdLabels).toEqual(expectedOfficeConfigLabels);
 
     expect(getWorkspacePageTitle("office-config", "customers-config")).toBe("Customers Config");
     expect(getWorkspacePageTitle("office-config", "inventory-config")).toBe("Inventory Config");
