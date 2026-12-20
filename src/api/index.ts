@@ -87,7 +87,6 @@ export {
   useUpdateOfficeDeliverySettings,
   useUpdateOfficePaymentSettings,
 } from "./hooks/office-admin-settings";
-export { useOfficeTerms, useUpdateOfficeTerms } from "./hooks/office-terms";
 export {
   useAssignOfficeMember,
   useAttachOfficeCustomRole,
@@ -206,7 +205,9 @@ export {
 export {
   useDisableOfficeModule,
   useEnableOfficeModule,
+  useOfficeConfigSettings,
   useOfficeModules,
+  useUpdateOfficeConfigSettings,
 } from "./hooks/office-modules";
 export {
   useClearRenamedOfficeFields,

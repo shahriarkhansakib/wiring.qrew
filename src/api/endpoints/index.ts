@@ -17,7 +17,6 @@ import { officeModulesApi } from "./office-modules";
 import { officeRecordsApi } from "./office-records";
 import { officeRolesApi } from "./office-roles";
 import { officeSettingsApi } from "./office-settings";
-import { officeTermsApi } from "./office-terms";
 import { permissionCatalogApi } from "./permission-catalog";
 import { platformAccessApi } from "./platform-access";
 import { platformModulesApi } from "./platform-modules";
@@ -55,7 +54,6 @@ export const api = {
     modules: officeModulesApi,
     roles: officeRolesApi,
     settings: officeSettingsApi,
-    terms: officeTermsApi,
     files: officeFilesApi,
     ...officeFinancialsApi,
     ...officeRecordsApi,

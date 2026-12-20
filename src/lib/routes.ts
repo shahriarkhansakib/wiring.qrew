@@ -67,6 +67,8 @@ export const WORKSPACE_BLANK_TITLES: Record<string, Record<string, string>> = {
   },
   "office-config": {
     overview: "Overview",
+    "roles-permissions": "Roles and Permissions",
+    roles: "Roles and Permissions",
     "dashboard-config": "Dashboard Config",
     "customers-config": "Customers Config",
     "clients-config": "Clients Config",
@@ -77,8 +79,6 @@ export const WORKSPACE_BLANK_TITLES: Record<string, Record<string, string>> = {
     "files-config": "Files Config",
     "financials-config": "Financials Config",
     "staffs-config": "Staffs Config",
-    "labels-terms": "Labels and Terms",
-    terms: "Labels and Terms",
     theme: "Theme",
   },
   office: {
@@ -96,12 +96,10 @@ export const WORKSPACE_BLANK_TITLES: Record<string, Record<string, string>> = {
   },
   "office-admin": {
     overview: "Overview",
-    "roles-permissions": "Roles and Permissions",
-    roles: "Roles and Permissions",
+    roles: "Roles",
+    "roles-permissions": "Roles",
     "delivery-settings": "Delivery Settings",
-    delivery: "Delivery Settings",
     "payment-settings": "Payment Settings",
-    payment: "Payment Settings",
     invoice: "Invoice",
     "staffs-management": "Staffs Management",
     staff: "Staffs Management",

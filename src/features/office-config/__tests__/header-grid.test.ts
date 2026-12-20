@@ -54,7 +54,7 @@ describe("HeaderGrid layout helpers", () => {
 
       expect(getWorkspacePageTitle("office", "clients")).toBe("Clients");
       expect(getWorkspacePageTitle("office", "files")).toBe("Files");
-      expect(getWorkspacePageTitle("office-admin", "roles-permissions")).toBe(
+      expect(getWorkspacePageTitle("office-config", "roles-permissions")).toBe(
         "Roles and Permissions"
       );
       expect(getWorkspacePageTitle("platform", "tenants")).toBeNull();

@@ -43,11 +43,12 @@ export const officeKeys = {
       ["tenants", tenantId, "offices", officeId, "commerce", "settings"] as const,
     delivery: (officeId: string) => ["offices", officeId, "settings", "delivery"] as const,
     payment: (officeId: string) => ["offices", officeId, "settings", "payment"] as const,
-    terms: (officeId: string) => ["offices", officeId, "settings", "terms"] as const,
   },
   modules: {
     all: (tenantId: string, officeId: string) =>
       ["tenants", tenantId, "offices", officeId, "modules"] as const,
+    configSettings: (tenantId: string, officeId: string) =>
+      ["tenants", tenantId, "offices", officeId, "config", "settings"] as const,
   },
   roles: {
     all: (officeId: string) => ["offices", officeId, "roles"] as const,

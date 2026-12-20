@@ -240,7 +240,9 @@ describe("route-policies", () => {
       expect(checkConfig("overview")).toEqual({ allowed: false, reason: "not-entitled" });
       expect(checkConfig("modules")).toEqual({ allowed: false, reason: "not-entitled" });
       expect(checkConfig("fields")).toEqual({ allowed: false, reason: "not-entitled" });
-      expect(checkAdmin("roles")).toEqual({ allowed: false, reason: "not-entitled" });
+      expect(checkConfig("roles")).toEqual({ allowed: false, reason: "not-entitled" });
+      // Office Admin roles requires `office.role.read` and does not require `office_config`.
+      expect(checkAdmin("roles")).toEqual({ allowed: false, reason: "no-grant" });
     });
 
     it("gates every office-config view on office_config plus any sub-module", () => {

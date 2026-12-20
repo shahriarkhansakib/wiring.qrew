@@ -3,10 +3,8 @@ import {
   OfficeDeliverySettingsDtoSchema,
   OfficePaymentSettingsDtoSchema,
   OfficeRouteParamsSchema,
-  OfficeTermsDtoSchema,
   UpdateOfficeDeliverySettingsRequestSchema,
   UpdateOfficePaymentSettingsRequestSchema,
-  UpdateOfficeTermsRequestSchema,
 } from "../index";
 import { err, type EndpointDefinition } from "./types";
 
@@ -64,36 +62,6 @@ export const OFFICE_ADMIN_SETTINGS_ENDPOINTS: readonly EndpointDefinition[] = [
     params: OfficeRouteParamsSchema,
     body: UpdateOfficePaymentSettingsRequestSchema,
     response: { status: 200, schema: OfficePaymentSettingsDtoSchema },
-    errors: [
-      err(400, ["VALIDATION_ERROR"], "Malformed JSON body"),
-      err(403, ["FORBIDDEN"]),
-      err(404, ["OFFICE_NOT_FOUND"]),
-      err(422, ["VALIDATION_ERROR"]),
-    ],
-  },
-  {
-    method: "get",
-    path: "/api/v1/offices/{officeId}/terms",
-    operationId: "getOfficeTerms",
-    domain: "office-config",
-    source: "proposed",
-    summary: "Get per-office Labels & Terms overrides",
-    permission: `${OFFICE_PERMISSION_KEYS.settingsRead} (not enforced yet, #3)`,
-    params: OfficeRouteParamsSchema,
-    response: { status: 200, schema: OfficeTermsDtoSchema },
-    errors: [err(403, ["FORBIDDEN"]), err(404, ["OFFICE_NOT_FOUND"]), err(422, ["VALIDATION_ERROR"])],
-  },
-  {
-    method: "patch",
-    path: "/api/v1/offices/{officeId}/terms",
-    operationId: "updateOfficeTerms",
-    domain: "office-config",
-    source: "proposed",
-    summary: "Update per-office Labels & Terms overrides",
-    permission: `${OFFICE_PERMISSION_KEYS.settingsManage} (not enforced yet, #3)`,
-    params: OfficeRouteParamsSchema,
-    body: UpdateOfficeTermsRequestSchema,
-    response: { status: 200, schema: OfficeTermsDtoSchema },
     errors: [
       err(400, ["VALIDATION_ERROR"], "Malformed JSON body"),
       err(403, ["FORBIDDEN"]),

@@ -1935,6 +1935,175 @@
         }
       }
     },
+    "/api/v1/offices/{officeId}/delivery-settings": {
+      "get": {
+        "operationId": "getOfficeDeliverySettings",
+        "summary": "Get office delivery fee rules for web and staff orders",
+        "tags": [
+          "office-settings",
+          "proposed"
+        ],
+        "x-qrew-source": "proposed",
+        "x-qrew-permission": "office.settings.read (not enforced yet, #3)",
+        "parameters": [
+          {
+            "name": "officeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeDeliverySettingsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (FORBIDDEN)",
+            "x-qrew-error-codes": [
+              "FORBIDDEN"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (OFFICE_NOT_FOUND)",
+            "x-qrew-error-codes": [
+              "OFFICE_NOT_FOUND"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (VALIDATION_ERROR)",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateOfficeDeliverySettings",
+        "summary": "Update office delivery fee rules for web and staff orders",
+        "tags": [
+          "office-settings",
+          "proposed"
+        ],
+        "x-qrew-source": "proposed",
+        "x-qrew-permission": "office.settings.update (not enforced yet, #3)",
+        "parameters": [
+          {
+            "name": "officeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOfficeDeliverySettingsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeDeliverySettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request (VALIDATION_ERROR) — Malformed JSON body",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (FORBIDDEN)",
+            "x-qrew-error-codes": [
+              "FORBIDDEN"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (OFFICE_NOT_FOUND)",
+            "x-qrew-error-codes": [
+              "OFFICE_NOT_FOUND"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (VALIDATION_ERROR)",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/offices/{officeId}/ecommerce/media/presign": {
       "post": {
         "operationId": "presignEcommerceMedia",
@@ -6188,6 +6357,175 @@
             "description": "Conflict (OFFICE_RECORD_ARCHIVED)",
             "x-qrew-error-codes": [
               "OFFICE_RECORD_ARCHIVED"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (VALIDATION_ERROR)",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/offices/{officeId}/payment-settings": {
+      "get": {
+        "operationId": "getOfficePaymentSettings",
+        "summary": "Get office payment settings (Cash on Delivery and online methods status)",
+        "tags": [
+          "office-settings",
+          "proposed"
+        ],
+        "x-qrew-source": "proposed",
+        "x-qrew-permission": "office.settings.read (not enforced yet, #3)",
+        "parameters": [
+          {
+            "name": "officeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficePaymentSettingsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (FORBIDDEN)",
+            "x-qrew-error-codes": [
+              "FORBIDDEN"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (OFFICE_NOT_FOUND)",
+            "x-qrew-error-codes": [
+              "OFFICE_NOT_FOUND"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (VALIDATION_ERROR)",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateOfficePaymentSettings",
+        "summary": "Update office Cash on Delivery payment settings",
+        "tags": [
+          "office-settings",
+          "proposed"
+        ],
+        "x-qrew-source": "proposed",
+        "x-qrew-permission": "office.settings.update (not enforced yet, #3)",
+        "parameters": [
+          {
+            "name": "officeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOfficePaymentSettingsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficePaymentSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request (VALIDATION_ERROR) — Malformed JSON body",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (FORBIDDEN)",
+            "x-qrew-error-codes": [
+              "FORBIDDEN"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (OFFICE_NOT_FOUND)",
+            "x-qrew-error-codes": [
+              "OFFICE_NOT_FOUND"
             ],
             "content": {
               "application/json": {
@@ -19043,6 +19381,222 @@
         }
       }
     },
+    "/api/v1/tenants/{tenantId}/offices/{officeId}/config/settings": {
+      "get": {
+        "operationId": "getOfficeConfigSettings",
+        "summary": "Read Office Configuration Center settings for an office",
+        "tags": [
+          "office-roles",
+          "qrew1"
+        ],
+        "x-qrew-source": "qrew1",
+        "x-qrew-permission": "office.settings.update",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          {
+            "name": "officeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeConfigSettingsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (UNAUTHORIZED)",
+            "x-qrew-error-codes": [
+              "UNAUTHORIZED"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (FORBIDDEN)",
+            "x-qrew-error-codes": [
+              "FORBIDDEN"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (TENANT_NOT_FOUND, OFFICE_NOT_FOUND)",
+            "x-qrew-error-codes": [
+              "TENANT_NOT_FOUND",
+              "OFFICE_NOT_FOUND"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (VALIDATION_ERROR)",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateOfficeConfigSettings",
+        "summary": "Update Office Configuration Center settings for an office",
+        "tags": [
+          "office-roles",
+          "qrew1"
+        ],
+        "x-qrew-source": "qrew1",
+        "x-qrew-permission": "office.settings.update",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          },
+          {
+            "name": "officeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOfficeConfigSettingsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficeConfigSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request (INVALID_JSON, VALIDATION_ERROR)",
+            "x-qrew-error-codes": [
+              "INVALID_JSON",
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (UNAUTHORIZED)",
+            "x-qrew-error-codes": [
+              "UNAUTHORIZED"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden (FORBIDDEN)",
+            "x-qrew-error-codes": [
+              "FORBIDDEN"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found (TENANT_NOT_FOUND, OFFICE_NOT_FOUND)",
+            "x-qrew-error-codes": [
+              "TENANT_NOT_FOUND",
+              "OFFICE_NOT_FOUND"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity (VALIDATION_ERROR)",
+            "x-qrew-error-codes": [
+              "VALIDATION_ERROR"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tenants/{tenantId}/offices/{officeId}/field-definitions": {
       "get": {
         "operationId": "listOfficeFieldDefinitions",
@@ -21044,9 +21598,10 @@
             }
           },
           "403": {
-            "description": "Forbidden (FORBIDDEN)",
+            "description": "Forbidden (FORBIDDEN, ROLE_MANAGEMENT_DISABLED)",
             "x-qrew-error-codes": [
-              "FORBIDDEN"
+              "FORBIDDEN",
+              "ROLE_MANAGEMENT_DISABLED"
             ],
             "content": {
               "application/json": {
@@ -21187,9 +21742,10 @@
             }
           },
           "403": {
-            "description": "Forbidden (FORBIDDEN)",
+            "description": "Forbidden (FORBIDDEN, ROLE_MANAGEMENT_DISABLED)",
             "x-qrew-error-codes": [
-              "FORBIDDEN"
+              "FORBIDDEN",
+              "ROLE_MANAGEMENT_DISABLED"
             ],
             "content": {
               "application/json": {
@@ -21315,9 +21871,10 @@
             }
           },
           "403": {
-            "description": "Forbidden (FORBIDDEN)",
+            "description": "Forbidden (FORBIDDEN, ROLE_MANAGEMENT_DISABLED)",
             "x-qrew-error-codes": [
-              "FORBIDDEN"
+              "FORBIDDEN",
+              "ROLE_MANAGEMENT_DISABLED"
             ],
             "content": {
               "application/json": {
@@ -29118,6 +29675,18 @@
         ],
         "additionalProperties": false
       },
+      "OfficeConfigSettingsDto": {
+        "type": "object",
+        "properties": {
+          "officeAdminRoleManagement": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "officeAdminRoleManagement"
+        ],
+        "additionalProperties": false
+      },
       "OfficeConfigWorkspaceDto": {
         "type": "object",
         "properties": {
@@ -33589,6 +34158,112 @@
         ],
         "additionalProperties": false
       },
+      "OfficeDeliverySettingsDto": {
+        "type": "object",
+        "properties": {
+          "officeId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "webOrders": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "feeType": {
+                "type": "string",
+                "enum": [
+                  "flat",
+                  "free_above",
+                  "disabled"
+                ]
+              },
+              "flatFeeMinor": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000
+              },
+              "freeAboveMinor": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "enabled",
+              "feeType",
+              "flatFeeMinor",
+              "freeAboveMinor"
+            ],
+            "additionalProperties": false
+          },
+          "staffOrders": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "feeType": {
+                "type": "string",
+                "enum": [
+                  "flat",
+                  "free_above",
+                  "disabled"
+                ]
+              },
+              "flatFeeMinor": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000
+              },
+              "freeAboveMinor": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "enabled",
+              "feeType",
+              "flatFeeMinor",
+              "freeAboveMinor"
+            ],
+            "additionalProperties": false
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "officeId",
+          "currency",
+          "webOrders",
+          "staffOrders",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
       "OfficeDto": {
         "type": "object",
         "properties": {
@@ -34054,6 +34729,9 @@
           "allowModuleToggle": {
             "type": "boolean"
           },
+          "officeAdminRoleManagement": {
+            "type": "boolean"
+          },
           "modules": {
             "type": "array",
             "items": {
@@ -34117,7 +34795,40 @@
         },
         "required": [
           "allowModuleToggle",
+          "officeAdminRoleManagement",
           "modules"
+        ],
+        "additionalProperties": false
+      },
+      "OfficePaymentSettingsDto": {
+        "type": "object",
+        "properties": {
+          "officeId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "cashOnDeliveryEnabled": {
+            "type": "boolean"
+          },
+          "cashOnDeliveryInstructions": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "onlinePaymentsEnabled": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "officeId",
+          "cashOnDeliveryEnabled",
+          "cashOnDeliveryInstructions",
+          "onlinePaymentsEnabled",
+          "updatedAt"
         ],
         "additionalProperties": false
       },
@@ -47300,6 +48011,108 @@
         },
         "additionalProperties": false
       },
+      "UpdateOfficeConfigSettingsRequest": {
+        "type": "object",
+        "properties": {
+          "officeAdminRoleManagement": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "officeAdminRoleManagement"
+        ],
+        "additionalProperties": false
+      },
+      "UpdateOfficeDeliverySettingsRequest": {
+        "type": "object",
+        "properties": {
+          "webOrders": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "feeType": {
+                "type": "string",
+                "enum": [
+                  "flat",
+                  "free_above",
+                  "disabled"
+                ]
+              },
+              "flatFeeMinor": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000
+              },
+              "freeAboveMinor": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "enabled",
+              "feeType",
+              "flatFeeMinor",
+              "freeAboveMinor"
+            ],
+            "additionalProperties": false
+          },
+          "staffOrders": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "feeType": {
+                "type": "string",
+                "enum": [
+                  "flat",
+                  "free_above",
+                  "disabled"
+                ]
+              },
+              "flatFeeMinor": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000
+              },
+              "freeAboveMinor": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "enabled",
+              "feeType",
+              "flatFeeMinor",
+              "freeAboveMinor"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "webOrders",
+          "staffOrders"
+        ],
+        "additionalProperties": false
+      },
       "UpdateOfficeFileRequest": {
         "type": "object",
         "properties": {
@@ -47337,6 +48150,22 @@
             }
           }
         },
+        "additionalProperties": false
+      },
+      "UpdateOfficePaymentSettingsRequest": {
+        "type": "object",
+        "properties": {
+          "cashOnDeliveryEnabled": {
+            "type": "boolean"
+          },
+          "cashOnDeliveryInstructions": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "cashOnDeliveryEnabled"
+        ],
         "additionalProperties": false
       },
       "UpdateOfficeRequestInput": {

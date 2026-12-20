@@ -236,8 +236,36 @@ export const ROUTE_POLICIES: Readonly<
       "any"
     ),
     invoice: officePerm(["office.finance.invoice.read"]),
-    "staffs-management": officePerm([OFFICE_PERMISSION_KEYS.staffsManage, "office.member.add"], "any", mod("members")),
-    staff: officePerm([OFFICE_PERMISSION_KEYS.staffsManage, "office.member.add"], "any", mod("members")),
+    "staffs-management": officePerm(
+      [
+        OFFICE_PERMISSION_KEYS.staffsManage,
+        "office.member.add",
+        "office.member.read",
+        "office.member.assign_role",
+      ],
+      "any",
+      mod("members")
+    ),
+    staff: officePerm(
+      [
+        OFFICE_PERMISSION_KEYS.staffsManage,
+        "office.member.add",
+        "office.member.read",
+        "office.member.assign_role",
+      ],
+      "any",
+      mod("members")
+    ),
+    roles: officePerm(["office.role.read"], "any"),
+    "roles-permissions": officePerm(["office.role.read"], "any"),
+    "delivery-settings": officePerm(
+      [OFFICE_PERMISSION_KEYS.settingsManage, OFFICE_PERMISSION_KEYS.settingsRead],
+      "any"
+    ),
+    "payment-settings": officePerm(
+      [OFFICE_PERMISSION_KEYS.settingsManage, OFFICE_PERMISSION_KEYS.settingsRead],
+      "any"
+    ),
   },
   "office-config": {
     overview: officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config")),

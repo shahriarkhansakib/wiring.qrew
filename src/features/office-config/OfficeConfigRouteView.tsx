@@ -10,8 +10,8 @@ import { InvoiceTemplatesView } from "./InvoiceTemplatesView";
 import { OfficeConfigDashboardView } from "./OfficeConfigDashboardView";
 import { OfficeCustomFieldsView } from "./OfficeCustomFieldsView";
 import { OfficeModulesView } from "./OfficeModulesView";
+import { OfficeRolesPermissionsView } from "./OfficeRolesPermissionsView";
 import { OfficeSectionConfigView } from "./OfficeSectionConfigView";
-import { OfficeTermsView } from "./OfficeTermsView";
 import { OfficeThemeView } from "./OfficeThemeView";
 
 /** Route boundary of /office-config: slugs in, ids down. The shell shows "not found". */
@@ -46,14 +46,14 @@ export function OfficeConfigRouteView({
   if (view === "invoice-templates") {
     return <InvoiceTemplatesView key={officeId} officeId={officeId} tenantId={tenantId} />;
   }
+  if (view === "roles-permissions" || view === "roles") {
+    return <OfficeRolesPermissionsView key={officeId} officeId={officeId} tenantId={tenantId} />;
+  }
   if (view === "fields" || view === "custom-fields") {
     return <OfficeCustomFieldsView key={officeId} officeId={officeId} tenantId={tenantId} />;
   }
   if (view === "modules") {
     return <OfficeModulesView key={officeId} officeId={officeId} tenantId={tenantId} />;
-  }
-  if (view === "labels-terms" || view === "terms") {
-    return <OfficeTermsView key={officeId} officeId={officeId} tenantId={tenantId} />;
   }
   if (view === "theme") {
     return (

@@ -2,13 +2,12 @@
 
 import React from "react";
 import { Badge, Button, QrewIcon } from "@/components/ui";
-import type { OfficeAssignmentDto, RoleDto } from "@/contracts";
+import type { RoleDto } from "@/contracts";
 import { roleColorFromKey } from "./office-roles-helpers";
 import styles from "./OfficeRolesPermissionsView.module.css";
 
 interface OfficeRoleListRailProps {
   readonly roles: readonly RoleDto[];
-  readonly assignments: readonly OfficeAssignmentDto[];
   readonly selectedRoleId: string | null;
   readonly canCreate: boolean;
   readonly onSelectRole: (roleId: string) => void;
@@ -17,7 +16,6 @@ interface OfficeRoleListRailProps {
 
 export function OfficeRoleListRail({
   roles,
-  assignments,
   selectedRoleId,
   canCreate,
   onSelectRole,
@@ -28,11 +26,7 @@ export function OfficeRoleListRail({
 
   function renderRoleButton(role: RoleDto) {
     const active = role.id === selectedRoleId;
-    const memberCount = assignments.filter(
-      (a) =>
-        a.status === "active" &&
-        (a.roleId === role.id || a.customRoles.some((cr) => cr.id === role.id))
-    ).length;
+    const permCount = role.permissions.length;
 
     return (
       <Button
@@ -52,7 +46,9 @@ export function OfficeRoleListRail({
           />
           <span className={styles.roleMeta}>
             <span className={styles.roleName}>{role.name}</span>
-            <span className={styles.roleSub}>{memberCount} assigned</span>
+            <span className={styles.roleSub}>
+              {permCount} permission{permCount === 1 ? "" : "s"}
+            </span>
           </span>
         </span>
         {role.isSystem ? (

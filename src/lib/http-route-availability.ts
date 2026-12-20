@@ -13,8 +13,8 @@ export const HTTP_ALLOWED_VIEWS: Readonly<Partial<Record<WorkspaceId, readonly s
   // `clients` is only the commerce Customers screen (e-commerce offices); logistics Clients has
   // no Qrew endpoint. `customers` is accepted as an alias.
   office: ["dashboard", "overview", "products", "inventory", "orders", "customers", "clients"],
-  "office-config": ["overview", "fields", "custom-fields", "modules"],
-  "office-admin": ["overview", "roles", "roles-permissions"],
+  "office-config": ["overview", "roles", "roles-permissions", "fields", "custom-fields", "modules"],
+  "office-admin": ["overview", "staffs-management", "staff", "roles", "roles-permissions"],
 };
 
 /**

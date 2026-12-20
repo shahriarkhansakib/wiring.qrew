@@ -72,7 +72,12 @@ export function OfficeAdminOverviewView({
   const rolesHref = routes.officeAdmin(
     tenantSlug as TenantSlug,
     officeSlug as OfficeSlug,
-    "roles-permissions"
+    "roles"
+  );
+  const staffHref = routes.officeAdmin(
+    tenantSlug as TenantSlug,
+    officeSlug as OfficeSlug,
+    "staffs-management"
   );
   const deliveryHref = routes.officeAdmin(
     tenantSlug as TenantSlug,
@@ -84,8 +89,13 @@ export function OfficeAdminOverviewView({
     officeSlug as OfficeSlug,
     "payment-settings"
   );
-  const canOpenRolesConfig = evaluateRoutePolicy(
-    getRoutePolicy("office-config", "roles"),
+  const canOpenAdminRoles = evaluateRoutePolicy(
+    getRoutePolicy("office-admin", "roles"),
+    snapshot,
+    { tenantId, officeId }
+  ).allowed;
+  const canOpenAdminStaff = evaluateRoutePolicy(
+    getRoutePolicy("office-admin", "staffs-management"),
     snapshot,
     { tenantId, officeId }
   ).allowed;
@@ -183,12 +193,12 @@ export function OfficeAdminOverviewView({
       ) : (
         <Grid columns={{ base: 1, sm: 2, lg: 3 }} gap="4">
           {hasRoles ? (
-            canOpenRolesConfig ? (
+            canOpenAdminRoles ? (
               <Link href={rolesHref} className={styles.tileLink}>
                 <StatCard
                   label={`${t.Office} Roles`}
                   value={rolesQuery.data!.length}
-                  hint={`Manage ${t.office} roles and permissions`}
+                  hint={`View or manage ${t.office} roles`}
                   icon={<QrewIcon name="shield" size={16} />}
                 />
               </Link>
@@ -196,15 +206,15 @@ export function OfficeAdminOverviewView({
               <StatCard
                 label={`${t.Office} Roles`}
                 value={rolesQuery.data!.length}
-                hint={`Manage ${t.office} roles and permissions`}
+                hint={`View or manage ${t.office} roles`}
                 icon={<QrewIcon name="shield" size={16} />}
               />
             )
           ) : null}
 
           {hasMembers ? (
-            canOpenRolesConfig ? (
-              <Link href={rolesHref} className={styles.tileLink}>
+            canOpenAdminStaff ? (
+              <Link href={staffHref} className={styles.tileLink}>
                 <StatCard
                   label={`Assigned ${t.Members}`}
                   value={activeMembers}
