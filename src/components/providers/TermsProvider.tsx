@@ -43,8 +43,7 @@ export function TermsProvider({
   const inTenantWorkspace = Boolean(workspace && TENANT_WORKSPACES.has(workspace));
 
   const shouldFetchOfficeLabels = inOfficeWorkspace && Boolean(tenantId && officeId);
-  const shouldFetchTenantLabels =
-    (inTenantWorkspace || (inOfficeWorkspace && !officeId)) && Boolean(tenantId);
+  const shouldFetchTenantLabels = inTenantWorkspace && Boolean(tenantId);
 
   const officeLabelsQuery = useOfficeEffectiveLabels(
     shouldFetchOfficeLabels ? tenantId! : "",

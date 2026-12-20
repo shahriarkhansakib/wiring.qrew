@@ -470,6 +470,17 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
   }
 
   if (workspace === "tenant") {
+    const membersNavOverride = activeModuleLabels?.members?.nav;
+    const rolesNavOverride = activeModuleLabels?.roles?.nav;
+    const membersLabel =
+      membersNavOverride && membersNavOverride !== MODULE_LABEL_DEFAULTS.members.nav
+        ? membersNavOverride
+        : activeTerms.Members;
+    const rolesLabel =
+      rolesNavOverride && rolesNavOverride !== MODULE_LABEL_DEFAULTS.roles.nav
+        ? rolesNavOverride
+        : `${activeTerms.Tenant} Roles`;
+
     return {
       brandHome: "tenant",
       brandHref:
@@ -491,13 +502,13 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           dividerBefore: true,
         },
         {
-          label: activeTerms.Members,
+          label: membersLabel,
           href: routes.tenant(tenantSlug, "members"),
           icon: "users",
           active: view === "members",
           dividerBefore: true,
         },
-        { label: `${activeTerms.Tenant} Roles`, href: routes.tenant(tenantSlug, "roles"), icon: "roles", active: view === "roles" },
+        { label: rolesLabel, href: routes.tenant(tenantSlug, "roles"), icon: "roles", active: view === "roles" },
       ],
       footerAction: {
         label: `${activeTerms.Tenant} Super Admin →`,
