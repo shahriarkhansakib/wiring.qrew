@@ -31,10 +31,10 @@ export function getPlatformModuleCatalog(
       description: `Stock levels, low-stock alerts, and stock movements for this ${terms.office}.`,
     },
     {
-      moduleKey: "customers",
-      name: "Customers",
+      moduleKey: "clients",
+      name: "Clients",
       category: "feature",
-      description: `Customer directory and profiles for this ${terms.office}.`,
+      description: `Client directory and profiles for this ${terms.office}.`,
     },
     {
       moduleKey: "orders",

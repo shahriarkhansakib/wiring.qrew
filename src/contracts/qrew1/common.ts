@@ -1,6 +1,8 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/common.ts
-// Commit: ad3640d6c94681d2b0ce04253c4abf899c1dae35 (whole file, verbatim)
+// Commit: 109f29e0945502a6d3ebe1f865b168d39d5fb74b (refactor/95-clients-module, Qrew#99)
+// Whole file copied verbatim. The one change from the source: relative imports drop
+// the .js suffix.
 import { z } from 'zod';
 
 export const UuidSchema = z.string().uuid();
@@ -23,6 +25,8 @@ export const ApiErrorSchema = z.object({
     code: z.string(),
     message: z.string(),
     details: z.array(ApiErrorDetailSchema).optional(),
+    missingDependencies: z.array(z.string()).optional(),
+    dependents: z.array(z.string()).optional(),
     requestId: z.string(),
   }),
 });

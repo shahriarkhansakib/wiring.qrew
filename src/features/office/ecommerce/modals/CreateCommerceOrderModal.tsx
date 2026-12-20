@@ -284,7 +284,7 @@ export function CreateCommerceOrderModal({
                 onChange={(e) => setCustomerId(e.target.value)}
                 error={mappedOrderErrors.fieldErrors.customerId}
               />
-              <Can permission="office.crm.contact.create" scope={officeScope}>
+              <Can permission="office.client.create" scope={officeScope}>
                 <Button
                   type="button"
                   variant="secondary"

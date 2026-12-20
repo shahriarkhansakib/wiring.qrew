@@ -1,14 +1,14 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/modules.ts
-// Commit: f5fe68f57acb7d7a564a6be0596a590b06f30e63
+// Commit: 109f29e0945502a6d3ebe1f865b168d39d5fb74b (refactor/95-clients-module, Qrew#99)
 // Whole file copied verbatim. The one change from the source: relative imports drop
-// the .js suffix (./common.js -> ./common).
+// the .js suffix.
 import { z } from 'zod';
 import { UuidV7Schema } from './common';
 
 /** Active atomic office module keys (8 feature modules + 8 admin-panel/config modules). */
 export const ACTIVE_OFFICE_MODULE_KEYS = [
-  'customers',
+  'clients',
   'orders',
   'inventory',
   'products',
@@ -30,10 +30,14 @@ export const ACTIVE_OFFICE_MODULE_KEYS = [
 export const RESERVED_OFFICE_MODULE_KEYS = [
   'analytics',
   'reviews',
-  'crm',
   'finances',
   'invoices',
   'expenses',
+  'wallets',
+  'delivery',
+  'returns',
+  'promotions',
+  'quotations',
 ] as const;
 
 export const ALL_OFFICE_MODULE_KEYS = [
@@ -56,8 +60,8 @@ export const OFFICE_MODULE_DEPENDENCIES: Readonly<
 > = {
   products: [],
   inventory: ['products'],
-  customers: [],
-  orders: ['products', 'inventory', 'customers'],
+  clients: [],
+  orders: ['products', 'inventory', 'clients'],
   channels: ['products', 'orders'],
   suppliers: ['products'],
   ops_files: [],
@@ -78,10 +82,14 @@ export const RESERVED_OFFICE_MODULE_DEPENDENCIES: Readonly<
 > = {
   analytics: ['orders', 'inventory'],
   reviews: ['products'],
-  crm: ['customers'],
   finances: [],
-  invoices: ['orders', 'customers'],
+  invoices: ['orders', 'clients'],
   expenses: ['finances'],
+  wallets: [],
+  delivery: ['orders'],
+  returns: ['orders'],
+  promotions: ['orders'],
+  quotations: ['clients'],
 };
 
 /** Combined dependency map across active and reserved modules. */

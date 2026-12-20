@@ -36,17 +36,17 @@ describe("Platform Tenant & Office Modules MSW contract", () => {
 
       const updatedTenant = PlatformTenantModulesDtoSchema.parse(
         await api.platform.modules.updateTenantModules(tenant.id, {
-          granted: ["products", "inventory", "customers"],
+          granted: ["products", "inventory", "clients"],
           allowModuleToggle: true,
         })
       );
-      expect(updatedTenant.granted).toEqual(["products", "inventory", "customers"]);
+      expect(updatedTenant.granted).toEqual(["products", "inventory", "clients"]);
       expect(updatedTenant.allowModuleToggle).toBe(true);
 
       const initialOffice = PlatformOfficeModulesDtoSchema.parse(
         await api.platform.modules.getOfficeModules(tenant.id, office.id)
       );
-      expect(initialOffice.tenantGranted).toEqual(["products", "inventory", "customers"]);
+      expect(initialOffice.tenantGranted).toEqual(["products", "inventory", "clients"]);
       expect(initialOffice.granted).toEqual([]);
       expect(initialOffice.enabled).toEqual([]);
 
@@ -105,7 +105,7 @@ describe("Platform Tenant & Office Modules MSW contract", () => {
       const missingErr = ApiErrorSchema.parse(missingRes.body).error;
       expect(missingErr.code).toBe("MODULE_DEPENDENCY_MISSING");
       expect(missingErr.details?.map((d) => d.message)).toEqual(
-        expect.arrayContaining(["products", "inventory", "customers"])
+        expect.arrayContaining(["products", "inventory", "clients"])
       );
 
       await api.platform.modules.updateTenantModules(tenant.id, {

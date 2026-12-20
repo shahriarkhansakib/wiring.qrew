@@ -58,8 +58,8 @@ export const ACCESS_SEED: {
         description:
           "System role with full local office authority across clients, operational files, staff rosters, financials Maker/Checker, invoicing, workflows, and stock control.",
         permissions: [
-          "office.crm.contact.read", "office.crm.contact.update", "office.crm.contact.create",
-          "office.crm.contact.archive", "office.ops.file.read", "office.ops.file.update",
+          "office.client.read", "office.client.update", "office.client.create",
+          "office.client.archive", "office.ops.file.read", "office.ops.file.update",
           "office.ops.file.create", "office.ops.file.advance_stage", "office.ops.file.archive",
           "office.member.read", "office.member.add", "office.member.update",
           "office.finance.expense.read", "office.finance.wallet.read", "office.finance.expense.create",
@@ -85,7 +85,7 @@ export const ACCESS_SEED: {
         description:
           "System role supervising daily port workflows, shift rosters, checker fund approvals, invoice verification, and warehouse dispatches.",
         permissions: [
-          "office.crm.contact.read", "office.crm.contact.update", "office.crm.contact.create",
+          "office.client.read", "office.client.update", "office.client.create",
           "office.ops.file.read", "office.ops.file.update", "office.ops.file.create",
           "office.ops.file.advance_stage", "office.member.read", "office.member.add",
           "office.finance.expense.read", "office.finance.wallet.read", "office.finance.expense.create",
@@ -105,7 +105,7 @@ export const ACCESS_SEED: {
         description:
           "Baseline system role for branch operators: view assigned workspaces, open/advance case files, record expenses, request funds (Maker), and draft invoices.",
         permissions: [
-          "office.crm.contact.read", "office.ops.file.read", "office.ops.file.update",
+          "office.client.read", "office.ops.file.read", "office.ops.file.update",
           "office.ops.file.create", "office.ops.file.advance_stage", "office.member.read",
           "office.finance.expense.read", "office.finance.expense.create", "office.finance.requisition.create",
           "office.finance.invoice.read", "office.finance.invoice.create", "office.finance.invoice.update",
@@ -124,7 +124,7 @@ export const ACCESS_SEED: {
         description:
           "Custom Chittagong Port Office role for FinOps dual-custody approvals, staff wallet custody, invoice formula authoring, and warehouse cost auditing.",
         permissions: [
-          "office.crm.contact.read", "office.ops.file.read", "office.member.read",
+          "office.client.read", "office.ops.file.read", "office.member.read",
           "office.finance.expense.read", "office.finance.wallet.read", "office.finance.expense.create",
           "office.finance.requisition.approve", "office.finance.requisition.disburse", "office.finance.invoice.read",
           "office.finance.invoice.create", "office.finance.invoice.update", "office.finance.invoice_template.author_formula",

@@ -98,11 +98,11 @@ describe("Office Roles MSW contract", () => {
       const updated = RoleDtoSchema.parse(
         await api.office.roles.update(tenantId, officeId, created.id, {
           name: "Senior Customs Auditor",
-          permissions: ["office.ops.file.read", "office.crm.contact.read"],
+          permissions: ["office.ops.file.read", "office.client.read"],
         })
       );
       expect(updated.name).toBe("Senior Customs Auditor");
-      expect(updated.permissions).toEqual(["office.ops.file.read", "office.crm.contact.read"]);
+      expect(updated.permissions).toEqual(["office.ops.file.read", "office.client.read"]);
 
       const attached = await api.office.roles.attachCustomRole(
         tenantId,
