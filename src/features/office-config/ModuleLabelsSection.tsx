@@ -56,7 +56,6 @@ export function ModuleLabelsSection({
             onChange={(e) => onChange({ plural: e.target.value })}
           />
         </Grid>
-
       </Stack>
     </Section>
   );

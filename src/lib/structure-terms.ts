@@ -5,7 +5,8 @@ const KEYS: readonly StructureTermKey[] = ["tenant", "office", "member"];
 
 /**
  * Lowercases a plain capitalised word ("Branch" -> "branch") so it reads right mid-sentence.
- * Anything else ("HQ", "Back office") is kept as the admin typed it.
+ * Anything else ("HQ", "Back Office") is kept as the admin typed it, so it stays capitalised
+ * mid-sentence.
  */
 function toSentenceCase(value: string): string {
   return /^[A-Z][a-z]*$/.test(value) ? value.toLowerCase() : value;

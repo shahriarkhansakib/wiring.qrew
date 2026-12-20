@@ -23,13 +23,6 @@
   text-decoration: underline;
 }
 
-.subSectionLabel {
-  font-size: var(--type-sm-size);
-  line-height: var(--type-sm-lh);
-  font-weight: var(--weight-semibold);
-  color: var(--text-secondary);
-}
-
 .saveBar {
   display: flex;
   flex-wrap: wrap;
