@@ -7,6 +7,7 @@ import { commerceProductsApi } from "./commerce-products";
 import { commerceStockApi } from "./commerce-stock";
 import { landingApi } from "./landing";
 import { memberApi } from "./member";
+import { officeAdminSettingsApi } from "./office-admin-settings";
 import { officeConfigApi } from "./office-config";
 import { officeEcommerceApi } from "./office-ecommerce";
 import { officeFilesApi } from "./office-files";
@@ -46,6 +47,7 @@ export const api = {
     subscriptionPlans: subscriptionPlansApi,
   },
   office: {
+    adminSettings: officeAdminSettingsApi,
     config: officeConfigApi,
     ecommerce: officeEcommerceApi,
     invoiceTemplates: officeInvoiceTemplatesApi,

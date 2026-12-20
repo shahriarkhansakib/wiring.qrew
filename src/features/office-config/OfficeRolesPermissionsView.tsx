@@ -13,15 +13,14 @@ import {
   Section,
   Skeleton,
   Stack,
-  Tabs,
+  Switch,
 } from "@/components/ui";
-import { roleColorFromKey } from "./office-roles-helpers";
+import { getOfficeAdminRoleSwitchState, roleColorFromKey } from "./office-roles-helpers";
 import { OfficeRoleListRail } from "./OfficeRoleListRail";
 import { CreateOfficeRoleModalContent, EditOfficeRoleModalContent } from "./OfficeRoleModals";
 import { OfficeRolePermissionsPanel } from "./OfficeRolePermissionsPanel";
 import styles from "./OfficeRolesPermissionsView.module.css";
-import { OfficeRoleStaffPanel } from "./OfficeRoleStaffPanel";
-import { useOfficeRolesStudio, type OfficeRoleTab } from "./useOfficeRolesStudio";
+import { useOfficeRolesStudio } from "./useOfficeRolesStudio";
 import { useTerms } from "@/lib/terms";
 
 export function OfficeRolesPermissionsView({
@@ -36,12 +35,12 @@ export function OfficeRolesPermissionsView({
   const { openModal, closeModal } = useUiFeedback();
   const studio = useOfficeRolesStudio(resolvedTenantId, officeId);
 
-  if (studio.rolesQuery.isLoading || studio.membersQuery.isLoading || studio.catalogQuery.isLoading) {
+  if (studio.rolesQuery.isLoading || studio.catalogQuery.isLoading) {
     return (
       <Stack direction="vertical" gap="6">
         <PageHeader
           title={`${t.Office} Roles & Permissions`}
-          description={`Configure role-based access control and staff role assignments for this ${t.office}.`}
+          description={`Define role-based access control permissions for this ${t.office}.`}
         />
         <div className={styles.split}>
           <Skeleton height="320px" />
@@ -51,15 +50,14 @@ export function OfficeRolesPermissionsView({
     );
   }
 
-  const queryError =
-    studio.rolesQuery.error ?? studio.membersQuery.error ?? studio.catalogQuery.error;
-  if (studio.rolesQuery.isError || studio.membersQuery.isError || studio.catalogQuery.isError) {
+  const queryError = studio.rolesQuery.error ?? studio.catalogQuery.error;
+  if (studio.rolesQuery.isError || studio.catalogQuery.isError) {
     const isForbidden = isApiError(queryError) && queryError.status === 403;
     return (
       <Stack direction="vertical" gap="6">
         <PageHeader
           title={`${t.Office} Roles & Permissions`}
-          description={`Configure role-based access control and staff role assignments for this ${t.office}.`}
+          description={`Define role-based access control permissions for this ${t.office}.`}
         />
         <Alert
           variant="danger"
@@ -76,7 +74,6 @@ export function OfficeRolesPermissionsView({
                 variant="secondary"
                 onClick={() => {
                   void studio.rolesQuery.refetch();
-                  void studio.membersQuery.refetch();
                   void studio.catalogQuery.refetch();
                 }}
               >
@@ -119,17 +116,63 @@ export function OfficeRolesPermissionsView({
     });
   }
 
+  const switchState = getOfficeAdminRoleSwitchState({
+    enabled: studio.officeAdminRoleManagement,
+    canUpdate: studio.canToggleAdminRoleManagement,
+    isLoading: studio.configSettingsQuery.isLoading,
+    isUpdating: studio.isUpdatingConfigSettings,
+  });
+
   return (
     <Stack direction="vertical" gap="6">
       <PageHeader
         title={`${t.Office} Roles & Permissions`}
-        description={`Configure role-based access control and staff assignments for ${studio.officeName}.`}
+        description={`Define role-based access control permissions for ${studio.officeName}.`}
       />
 
       <Section
         variant="surface"
+        title={`${t.Office} Admin Delegation`}
+        description={`Control whether ${t.Office} Admin may create, edit, and delete custom roles for this ${t.office}.`}
+        actions={
+          <Badge variant={switchState.checked ? "success" : "neutral"}>
+            {switchState.badgeLabel}
+          </Badge>
+        }
+      >
+        <Stack direction="vertical" gap="3">
+          {studio.configSettingsError ? (
+            <Alert
+              variant="danger"
+              title="Unable to update setting"
+              description={studio.configSettingsError}
+            />
+          ) : null}
+          {studio.configSettingsQuery.isError ? (
+            <Alert
+              variant="warning"
+              title="Could not load delegation setting"
+              description={
+                isApiError(studio.configSettingsQuery.error)
+                  ? studio.configSettingsQuery.error.message
+                  : "Unable to read config settings."
+              }
+            />
+          ) : null}
+          <Switch
+            checked={switchState.checked}
+            disabled={switchState.disabled}
+            onCheckedChange={(next) => void studio.toggleAdminRoleManagement(next)}
+            label={`${t.Office} Admin may create and edit roles`}
+            description={`When off (default), ${t.Office} Admin can view roles read-only and assign roles to staff.`}
+          />
+        </Stack>
+      </Section>
+
+      <Section
+        variant="surface"
         title="Roles Studio"
-        description={`Built-in system roles are read-only while custom roles can be tailored and assigned to ${t.office} staff.`}
+        description={`Built-in system roles are read-only while custom roles can be tailored here. ${t.Member} role assignment lives in ${t.Office} Admin.`}
         actions={
           <Badge variant="neutral">
             {studio.roles.filter((r) => !r.isSystem).length} custom ·{" "}
@@ -154,7 +197,6 @@ export function OfficeRolesPermissionsView({
           <div className={styles.split}>
             <OfficeRoleListRail
               roles={studio.roles}
-              assignments={studio.assignments}
               selectedRoleId={studio.activeRole?.id ?? null}
               canCreate={studio.canCreate}
               onSelectRole={studio.setSelectedRoleId}
@@ -221,67 +263,20 @@ export function OfficeRolesPermissionsView({
                   <Alert variant="danger" title="Action failed" description={studio.actionError} />
                 ) : null}
 
-                <Tabs
-                  activeId={studio.activeTab}
-                  onChange={(id) => studio.setActiveTab(id as OfficeRoleTab)}
-                  items={[
-                    {
-                      id: "permissions",
-                      label: "Permissions",
-                      badge: studio.activeRole.permissions.length,
-                    },
-                    {
-                      id: "members",
-                      label: `Manage ${t.Members}`,
-                      badge: studio.roleAssignments.length,
-                    },
-                  ]}
+                <OfficeRolePermissionsPanel
+                  searchQuery={studio.searchQuery}
+                  filteredCategories={studio.filteredCategories}
+                  allVisiblePerms={studio.allVisiblePerms}
+                  allVisibleGranted={studio.allVisibleGranted}
+                  grantedSet={studio.grantedSet}
+                  isReadOnly={studio.isRoleReadOnly}
+                  isUpdating={studio.isMutating}
+                  permissionsError={studio.permissionsError}
+                  onSearchQueryChange={studio.setSearchQuery}
+                  onToggleAllVisible={() => void studio.toggleAllVisible()}
+                  onTogglePermission={(perm) => void studio.togglePermission(perm)}
+                  onToggleGroup={(perms, grantAll) => void studio.toggleGroup(perms, grantAll)}
                 />
-
-                {studio.activeTab === "permissions" ? (
-                  <OfficeRolePermissionsPanel
-                    searchQuery={studio.searchQuery}
-                    filteredCategories={studio.filteredCategories}
-                    allVisiblePerms={studio.allVisiblePerms}
-                    allVisibleGranted={studio.allVisibleGranted}
-                    grantedSet={studio.grantedSet}
-                    isReadOnly={studio.isRoleReadOnly}
-                    isUpdating={studio.isMutating}
-                    permissionsError={studio.permissionsError}
-                    onSearchQueryChange={studio.setSearchQuery}
-                    onToggleAllVisible={() => void studio.toggleAllVisible()}
-                    onTogglePermission={(perm) => void studio.togglePermission(perm)}
-                    onToggleGroup={(perms, grantAll) => void studio.toggleGroup(perms, grantAll)}
-                  />
-                ) : (
-                  <OfficeRoleStaffPanel
-                    officeName={studio.officeName}
-                    activeRole={studio.activeRole}
-                    allRoles={studio.roles}
-                    allAssignments={studio.assignments}
-                    roleAssignments={studio.roleAssignments}
-                    eligibleTenantMembers={studio.eligibleTenantMembers}
-                    selectedCandidateId={studio.resolvedCandidateId}
-                    canAddMember={studio.canAddMember}
-                    canAssignRole={studio.canAssignRole}
-                    canRemoveMember={studio.canRemoveMember}
-                    isMutating={studio.isMutating}
-                    onSelectedCandidateChange={studio.setSelectedCandidateId}
-                    onAssignCandidate={() => void studio.handleAssignCandidate()}
-                    onReassignMember={(assignmentId, roleId) =>
-                      void studio.handleReassignMember(assignmentId, roleId)
-                    }
-                    onRevokeAssignment={(assignmentId) =>
-                      void studio.handleRevokeAssignment(assignmentId)
-                    }
-                    onAttachCustomRole={(assignmentId, roleId) =>
-                      void studio.handleAttachCustomRole(assignmentId, roleId)
-                    }
-                    onDetachCustomRole={(assignmentId, roleId) =>
-                      void studio.handleDetachCustomRole(assignmentId, roleId)
-                    }
-                  />
-                )}
               </div>
             ) : null}
           </div>

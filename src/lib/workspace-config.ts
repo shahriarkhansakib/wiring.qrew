@@ -889,6 +889,19 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           active: view === "overview",
         },
         {
+          label: "Staffs Management",
+          href: routes.officeAdmin(tenantSlug, officeSlug, "staffs-management"),
+          icon: "users",
+          active: view === "staffs-management" || view === "staff",
+          dividerBefore: true,
+        },
+        {
+          label: "Roles",
+          href: routes.officeAdmin(tenantSlug, officeSlug, "roles"),
+          icon: "shield",
+          active: view === "roles" || view === "roles-permissions",
+        },
+        {
           label: "Invoice",
           href: routes.officeAdmin(tenantSlug, officeSlug, "invoice"),
           icon: "invoice",
@@ -896,11 +909,17 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           dividerBefore: true,
         },
         {
-          label: "Staffs Management",
-          href: routes.officeAdmin(tenantSlug, officeSlug, "staffs-management"),
-          icon: "users",
-          active: view === "staffs-management" || view === "staff",
+          label: "Delivery Settings",
+          href: routes.officeAdmin(tenantSlug, officeSlug, "delivery-settings"),
+          icon: "mapPin",
+          active: view === "delivery-settings",
           dividerBefore: true,
+        },
+        {
+          label: "Payment Settings",
+          href: routes.officeAdmin(tenantSlug, officeSlug, "payment-settings"),
+          icon: "dollar",
+          active: view === "payment-settings",
         },
       ],
       footerAction: {

@@ -225,6 +225,8 @@ describe("route-policies", () => {
         evaluateRoutePolicy(getRoutePolicy("office", view), snapshot, { tenantId, officeId, officeMode }, NOW);
       const checkConfig = (view: string) =>
         evaluateRoutePolicy(getRoutePolicy("office-config", view), snapshot, { tenantId, officeId }, NOW);
+      const checkAdmin = (view: string) =>
+        evaluateRoutePolicy(getRoutePolicy("office-admin", view), snapshot, { tenantId, officeId }, NOW);
 
       expect(checkOffice("products", "ecommerce")).toEqual({ allowed: true });
       expect(checkOffice("orders", "ecommerce")).toEqual({ allowed: false, reason: "not-entitled" });
@@ -239,6 +241,8 @@ describe("route-policies", () => {
       expect(checkConfig("modules")).toEqual({ allowed: false, reason: "not-entitled" });
       expect(checkConfig("fields")).toEqual({ allowed: false, reason: "not-entitled" });
       expect(checkConfig("roles")).toEqual({ allowed: false, reason: "not-entitled" });
+      // Office Admin roles requires `office.role.read` and does not require `office_config`.
+      expect(checkAdmin("roles")).toEqual({ allowed: false, reason: "no-grant" });
     });
 
     it("gates every office-config view on office_config plus any sub-module", () => {

@@ -22,6 +22,7 @@ import { officeRecordHandlers } from "./office-records";
 import { officeRequisitionHandlers } from "./office-requisitions";
 import { officeRoleHandlers } from "./office-roles";
 import { officeSettingsHandlers } from "./office-settings";
+import { officeAdminSettingsHandlers } from "./office-admin-settings";
 import { platformAccessHandlers } from "./platform-access";
 import { platformModuleHandlers } from "./platform-modules";
 import { permissionCatalogHandlers } from "./permission-catalog";
@@ -57,6 +58,7 @@ export const handlers = [
   ...officeRecordHandlers,
   ...officeRoleHandlers,
   ...officeSettingsHandlers,
+  ...officeAdminSettingsHandlers,
   ...officeConfigHandlers,
   ...officeInvoiceTemplateHandlers,
   ...officeModuleHandlers,

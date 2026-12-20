@@ -96,6 +96,10 @@ export const WORKSPACE_BLANK_TITLES: Record<string, Record<string, string>> = {
   },
   "office-admin": {
     overview: "Overview",
+    roles: "Roles",
+    "roles-permissions": "Roles",
+    "delivery-settings": "Delivery Settings",
+    "payment-settings": "Payment Settings",
     invoice: "Invoice",
     "staffs-management": "Staffs Management",
     staff: "Staffs Management",

@@ -5,6 +5,10 @@ import { useRouteResolution } from "@/components/shell/useRouteResolution";
 import { BlankTitledPage } from "@/components/ui/Badges";
 import { getWorkspacePageTitle } from "@/lib/routes";
 import { OfficeAdminOverviewView } from "./OfficeAdminOverviewView";
+import { OfficeAdminRolesView } from "./OfficeAdminRolesView";
+import { OfficeAdminStaffView } from "./OfficeAdminStaffView";
+import { OfficeDeliverySettingsView } from "./OfficeDeliverySettingsView";
+import { OfficePaymentSettingsView } from "./OfficePaymentSettingsView";
 
 /** Route boundary of /office-admin: slugs in, ids down. The shell shows "not found". */
 export function OfficeAdminRouteView({
@@ -31,6 +35,18 @@ export function OfficeAdminRouteView({
         officeSlug={officeSlug}
       />
     );
+  }
+  if (view === "staffs-management" || view === "staff") {
+    return <OfficeAdminStaffView key={officeId} officeId={officeId} tenantId={tenantId} />;
+  }
+  if (view === "roles-permissions" || view === "roles") {
+    return <OfficeAdminRolesView key={officeId} officeId={officeId} tenantId={tenantId} />;
+  }
+  if (view === "delivery-settings") {
+    return <OfficeDeliverySettingsView key={officeId} officeId={officeId} tenantId={tenantId} />;
+  }
+  if (view === "payment-settings") {
+    return <OfficePaymentSettingsView key={officeId} officeId={officeId} tenantId={tenantId} />;
   }
 
   return <BlankTitledPage title={getWorkspacePageTitle("office-admin", view) || "Overview"} />;

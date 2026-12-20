@@ -3,16 +3,12 @@
 import { useMemo, useState } from "react";
 import {
   isApiError,
-  useAssignOfficeMember,
-  useAttachOfficeCustomRole,
   useDeleteOfficeRole,
-  useDetachOfficeCustomRole,
-  useOfficeMembers,
+  useMyOffices,
+  useOfficeConfigSettings,
   useOfficeRoles,
   usePermissionCatalog,
-  useTenantMembers,
-  useMyOffices,
-  useUpdateOfficeAssignment,
+  useUpdateOfficeConfigSettings,
   useUpdateOfficeRole,
 } from "@/api";
 import { useCan } from "@/components/providers/AccessProvider";
@@ -26,8 +22,6 @@ import {
 } from "./office-roles-helpers";
 import { useTerms } from "@/lib/terms";
 
-export type OfficeRoleTab = "permissions" | "members";
-
 export function useOfficeRolesStudio(tenantId: string, officeId: string) {
   const terms = useTerms();
   const { showToast, confirmDialog } = useUiFeedback();
@@ -40,53 +34,34 @@ export function useOfficeRolesStudio(tenantId: string, officeId: string) {
   const canUpdate = useCan("office.role.update", officeScope).allowed;
   const canGrantPermissions = useCan("office.role.grant_permission", officeScope).allowed;
   const canDelete = useCan("office.role.delete", officeScope).allowed;
-  const canAddMember = useCan("office.member.add", officeScope).allowed;
-  const canAssignRole = useCan("office.member.assign_role", officeScope).allowed;
-  const canRemoveMember = useCan("office.member.remove", officeScope).allowed;
+  const canToggleAdminRoleManagement = useCan("office.settings.update", officeScope, {
+    requiredModule: "office_config",
+  }).allowed;
 
   const rolesQuery = useOfficeRoles(tenantId, officeId);
-  const membersQuery = useOfficeMembers(tenantId, officeId);
-  const tenantMembersQuery = useTenantMembers(tenantId);
   const tenantOfficesQuery = useMyOffices(tenantId);
   const catalogQuery = usePermissionCatalog();
+  const configSettingsQuery = useOfficeConfigSettings(
+    canToggleAdminRoleManagement ? tenantId : "",
+    canToggleAdminRoleManagement ? officeId : ""
+  );
 
   const updateRole = useUpdateOfficeRole(tenantId, officeId);
   const deleteRole = useDeleteOfficeRole(tenantId, officeId);
-  const assignMember = useAssignOfficeMember(tenantId, officeId);
-  const updateAssignment = useUpdateOfficeAssignment(tenantId, officeId);
-  const attachCustomRole = useAttachOfficeCustomRole(tenantId, officeId);
-  const detachCustomRole = useDetachOfficeCustomRole(tenantId, officeId);
+  const updateConfigSettings = useUpdateOfficeConfigSettings(tenantId, officeId);
 
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<OfficeRoleTab>("permissions");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCandidateId, setSelectedCandidateId] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
   const [permissionsError, setPermissionsError] = useState<string | null>(null);
+  const [configSettingsError, setConfigSettingsError] = useState<string | null>(null);
 
   const roles = useMemo(() => rolesQuery.data ?? [], [rolesQuery.data]);
-  const assignments = useMemo(
-    () => (membersQuery.data ?? []).filter((a) => a.status === "active"),
-    [membersQuery.data]
-  );
 
   const officeName = useMemo(() => {
-    const fromAssignment = assignments[0]?.officeName;
-    if (fromAssignment) return fromAssignment;
     const fromList = (tenantOfficesQuery.data ?? []).find((o) => o.id === officeId)?.name;
     return fromList ?? officeId;
-  }, [assignments, tenantOfficesQuery.data, officeId]);
-
-  const eligibleTenantMembers = useMemo(() => {
-    const assignedUserIds = new Set(assignments.map((a) => a.userId).filter(Boolean));
-    const assignedMembershipIds = new Set(assignments.map((a) => a.membershipId));
-    return (tenantMembersQuery.data ?? []).filter(
-      (tm) =>
-        tm.status === "active" &&
-        !assignedMembershipIds.has(tm.id) &&
-        !(tm.userId && assignedUserIds.has(tm.userId))
-    );
-  }, [assignments, tenantMembersQuery.data]);
+  }, [tenantOfficesQuery.data, officeId]);
 
   const activeRole = useMemo(
     () => roles.find((r) => r.id === selectedRoleId) ?? roles[0] ?? null,
@@ -120,30 +95,7 @@ export function useOfficeRolesStudio(tenantId: string, officeId: string) {
     [allVisiblePerms, grantedSet]
   );
 
-  const roleAssignments = useMemo(() => {
-    if (!activeRole) return [];
-    return assignments.filter(
-      (a) =>
-        a.roleId === activeRole.id ||
-        a.customRoles.some((cr) => cr.id === activeRole.id)
-    );
-  }, [assignments, activeRole]);
-
-  const resolvedCandidateId = useMemo(
-    () =>
-      eligibleTenantMembers.some((tm) => tm.id === selectedCandidateId)
-        ? selectedCandidateId
-        : (eligibleTenantMembers[0]?.id ?? ""),
-    [eligibleTenantMembers, selectedCandidateId]
-  );
-
-  const isMutating =
-    updateRole.isPending ||
-    deleteRole.isPending ||
-    assignMember.isPending ||
-    updateAssignment.isPending ||
-    attachCustomRole.isPending ||
-    detachCustomRole.isPending;
+  const isMutating = updateRole.isPending || deleteRole.isPending;
 
   function reportError(error: unknown, fallback: string) {
     const mapped = mapOfficeRoleApiError(error, fallback);
@@ -213,104 +165,60 @@ export function useOfficeRolesStudio(tenantId: string, officeId: string) {
     });
   }
 
-  async function handleAssignCandidate() {
-    if (!activeRole || !resolvedCandidateId || !canAddMember) return;
-    setActionError(null);
+  async function toggleAdminRoleManagement(nextEnabled: boolean) {
+    if (!canToggleAdminRoleManagement) return;
+    setConfigSettingsError(null);
     try {
-      await assignMember.mutateAsync({
-        membershipId: resolvedCandidateId,
-        roleId: activeRole.id,
-      });
-      showToast(`Assigned ${terms.member} to ${activeRole.name}`, "success");
+      await updateConfigSettings.mutateAsync({ officeAdminRoleManagement: nextEnabled });
+      showToast(
+        nextEnabled
+          ? `${terms.Office} Admin role management enabled`
+          : `${terms.Office} Admin role management disabled`,
+        "success"
+      );
     } catch (error) {
-      reportError(error, `Could not assign ${terms.member}.`);
-    }
-  }
-
-  async function handleReassignMember(assignmentId: string, roleId: string) {
-    setActionError(null);
-    try {
-      await updateAssignment.mutateAsync({ assignmentId, body: { roleId } });
-      showToast(`Updated staff ${terms.member} role.`, "success");
-    } catch (error) {
-      reportError(error, `Could not update ${terms.member} role.`);
-    }
-  }
-
-  async function handleRevokeAssignment(assignmentId: string) {
-    setActionError(null);
-    try {
-      await updateAssignment.mutateAsync({ assignmentId, body: { status: "revoked" } });
-      showToast(`Removed staff ${terms.member} from ${terms.office}.`, "success");
-    } catch (error) {
-      reportError(error, `Could not remove staff ${terms.member}.`);
-    }
-  }
-
-  async function handleAttachCustomRole(assignmentId: string, roleId: string) {
-    setActionError(null);
-    try {
-      await attachCustomRole.mutateAsync({ assignmentId, body: { roleId } });
-      showToast(`Attached custom role to staff ${terms.member}.`, "success");
-    } catch (error) {
-      reportError(error, "Could not attach custom role.");
-    }
-  }
-
-  async function handleDetachCustomRole(assignmentId: string, roleId: string) {
-    setActionError(null);
-    try {
-      await detachCustomRole.mutateAsync({ assignmentId, roleId });
-      showToast(`Detached custom role from staff ${terms.member}.`, "success");
-    } catch (error) {
-      reportError(error, "Could not detach custom role.");
+      const msg = isApiError(error)
+        ? error.message
+        : "Unable to update role management setting.";
+      setConfigSettingsError(msg);
+      showToast(msg, "danger");
     }
   }
 
   return {
     rolesQuery,
-    membersQuery,
     catalogQuery,
+    configSettingsQuery,
     officeName,
     roles,
-    assignments,
-    eligibleTenantMembers,
     activeRole,
-    activeTab,
     searchQuery,
     filteredCategories,
     allVisiblePerms,
     allVisibleGranted,
     grantedSet,
-    roleAssignments,
-    resolvedCandidateId,
     actionError,
     permissionsError,
+    configSettingsError,
     isRoleReadOnly,
     canCreate,
     canUpdate,
     canGrantPermissions,
     canDelete,
-    canAddMember,
-    canAssignRole,
-    canRemoveMember,
+    canToggleAdminRoleManagement,
+    officeAdminRoleManagement: configSettingsQuery.data?.officeAdminRoleManagement ?? false,
+    isUpdatingConfigSettings: updateConfigSettings.isPending,
     isMutating,
     setSelectedRoleId: (roleId: string | null) => {
       setActionError(null);
       setPermissionsError(null);
       setSelectedRoleId(roleId);
     },
-    setActiveTab,
     setSearchQuery,
-    setSelectedCandidateId,
     togglePermission,
     toggleGroup,
     toggleAllVisible,
     handleDeleteRole,
-    handleAssignCandidate,
-    handleReassignMember,
-    handleRevokeAssignment,
-    handleAttachCustomRole,
-    handleDetachCustomRole,
+    toggleAdminRoleManagement,
   };
 }

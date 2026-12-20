@@ -1,6 +1,6 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/commerce.ts
-// Commit: ee256a27cdd26c47973a8c04cb0a697746c69335
+// Commit: f5fe68f57acb7d7a564a6be0596a590b06f30e63
 // Whole file copied verbatim. The one change from the source: relative imports drop
 // the .js suffix (./common.js -> ./common, ./modules.js -> ./modules).
 import { z } from 'zod';
@@ -31,6 +31,8 @@ export type OfficeModuleStateDto = z.infer<typeof OfficeModuleStateDtoSchema>;
 export const OfficeModulesDtoSchema = z.object({
   /** `tenants.allow_module_toggle`: when false, enabling or disabling answers 403 MODULE_TOGGLE_DISABLED. */
   allowModuleToggle: z.boolean(),
+  /** `offices.office_admin_role_management`: when false, only Office Config (`office.settings.update`) may write office roles. */
+  officeAdminRoleManagement: z.boolean(),
   /** One entry per active module key, so clients need no catalog of their own. */
   modules: z.array(OfficeModuleStateDtoSchema),
 });

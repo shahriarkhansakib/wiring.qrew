@@ -14,7 +14,7 @@ export const HTTP_ALLOWED_VIEWS: Readonly<Partial<Record<WorkspaceId, readonly s
   // no Qrew endpoint. `customers` is accepted as an alias.
   office: ["dashboard", "overview", "products", "inventory", "orders", "customers", "clients"],
   "office-config": ["overview", "roles", "roles-permissions", "fields", "custom-fields", "modules"],
-  "office-admin": ["overview"],
+  "office-admin": ["overview", "staffs-management", "staff", "roles", "roles-permissions"],
 };
 
 /**
