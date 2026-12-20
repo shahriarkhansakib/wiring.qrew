@@ -44,7 +44,7 @@ function makeSnapshot(permissions: string[], officeId: string, tenantId: string)
         permissions,
       },
     ],
-    entitlements: [],
+    entitlements: [{ tenantId, officeId, modules: ["office_config", "theme"] }],
     issuedAt: now.toISOString(),
     expiresAt,
   };

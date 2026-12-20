@@ -52,7 +52,13 @@ function makeSnapshot(permissions: readonly PermissionKey[]): AccessSnapshotDto 
         permissions: [...permissions],
       },
     ],
-    entitlements: [],
+    entitlements: [
+      {
+        tenantId: TENANT_ID,
+        officeId: OFFICE_ID,
+        modules: ["office_config"],
+      },
+    ],
   };
 }
 
@@ -104,5 +110,45 @@ describe("TenantOfficesView Configure menu gating", () => {
 
     const missingHtml = renderOfficesView(null);
     expect(missingHtml).not.toContain("Configure Facility Specs");
+  });
+
+  it("hides Configure Facility Specs when office_config module is missing", () => {
+    activeSnapshot = {
+      ...makeSnapshot(["office.settings.update"]),
+      entitlements: [{ tenantId: TENANT_ID, officeId: OFFICE_ID, modules: [] }],
+    };
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    qc.setQueryData(queryKeys.tenant.offices.list(TENANT_ID), [
+      {
+        id: OFFICE_ID,
+        tenantId: TENANT_ID,
+        name: "Chittagong Store",
+        slug: "chittagong-store",
+        status: "active",
+        createdAt: "2026-03-01T10:00:00.000Z",
+      },
+    ]);
+    qc.setQueryData(queryKeys.account.portal("sst"), {
+      id: TENANT_ID,
+      name: "SST",
+      slug: "sst",
+      status: "active",
+    });
+    const html = renderToStaticMarkup(
+      React.createElement(
+        QueryClientProvider,
+        { client: qc },
+        React.createElement(
+          AccessProvider,
+          null,
+          React.createElement(
+            UiFeedbackProvider,
+            null,
+            React.createElement(TenantOfficesView, { tenantId: TENANT_ID, tenantSlug: "sst" })
+          )
+        )
+      )
+    );
+    expect(html).not.toContain("Configure Facility Specs");
   });
 });

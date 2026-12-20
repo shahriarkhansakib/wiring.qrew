@@ -232,11 +232,64 @@ describe("route-policies", () => {
       // E-commerce Customers needs `customers`, logistics Clients does not.
       expect(checkOffice("clients", "ecommerce")).toEqual({ allowed: false, reason: "not-entitled" });
       expect(checkOffice("clients", "standard")).toEqual({ allowed: true });
-      // Core pages remain accessible even when modules are missing.
+      // Core office pages remain accessible even when modules are missing.
       expect(checkOffice("dashboard", "ecommerce")).toEqual({ allowed: true });
-      expect(checkConfig("overview")).toEqual({ allowed: true });
+      // Every office-config route requires `office_config` (plus its sub-module when applicable).
+      expect(checkConfig("overview")).toEqual({ allowed: false, reason: "not-entitled" });
+      expect(checkConfig("modules")).toEqual({ allowed: false, reason: "not-entitled" });
       expect(checkConfig("fields")).toEqual({ allowed: false, reason: "not-entitled" });
       expect(checkConfig("roles")).toEqual({ allowed: false, reason: "not-entitled" });
+    });
+
+    it("gates every office-config view on office_config plus any sub-module", () => {
+      const tenantId = SEED_IDS.tenant.sst;
+      const officeId = SEED_IDS.office.chittagong;
+      const permissions = [
+        "office.settings.update",
+        "office.custom_field.read",
+        "office.module.read",
+        "office.automation.workflow.read",
+        "office.finance.invoice_template.read",
+      ] as const;
+
+      const withoutOfficeConfig = makeSnapshot({
+        grants: [{ scope: { type: "office", tenantId, officeId }, permissions: [...permissions] }],
+        entitlements: [{ tenantId, officeId, modules: ["roles", "products", "custom_fields"] }],
+      });
+      for (const view of Object.keys(ROUTE_POLICIES["office-config"] ?? {})) {
+        expect(
+          evaluateRoutePolicy(getRoutePolicy("office-config", view), withoutOfficeConfig, { tenantId, officeId }, NOW),
+          `Expected ${view} to be not-entitled without office_config`
+        ).toEqual({ allowed: false, reason: "not-entitled" });
+      }
+
+      const withOfficeConfigOnly = makeSnapshot({
+        grants: [{ scope: { type: "office", tenantId, officeId }, permissions: [...permissions] }],
+        entitlements: [{ tenantId, officeId, modules: ["office_config"] }],
+      });
+      for (const view of ["overview", "modules", "workflows", "qrewflow", "clients-config", "financials-config", "staffs-config"]) {
+        expect(
+          evaluateRoutePolicy(getRoutePolicy("office-config", view), withOfficeConfigOnly, { tenantId, officeId }, NOW),
+          `Expected ${view} to be allowed with office_config`
+        ).toEqual({ allowed: true });
+      }
+      for (const view of ["roles", "roles-permissions", "fields", "custom-fields", "theme", "invoice-templates", "dashboard-config", "products-config"]) {
+        expect(
+          evaluateRoutePolicy(getRoutePolicy("office-config", view), withOfficeConfigOnly, { tenantId, officeId }, NOW),
+          `Expected ${view} to require its sub-module in addition to office_config`
+        ).toEqual({ allowed: false, reason: "not-entitled" });
+      }
+
+      const withAllConfigModules = makeSnapshot({
+        grants: [{ scope: { type: "office", tenantId, officeId }, permissions: [...permissions] }],
+        entitlements: [{ tenantId, officeId, modules: ["office_config", "roles", "custom_fields", "theme", "invoice_templates", "dashboard_config", "products"] }],
+      });
+      expect(
+        evaluateRoutePolicy(getRoutePolicy("office-config", "roles"), withAllConfigModules, { tenantId, officeId }, NOW)
+      ).toEqual({ allowed: true });
+      expect(
+        evaluateRoutePolicy(getRoutePolicy("office-config", "products-config"), withAllConfigModules, { tenantId, officeId }, NOW)
+      ).toEqual({ allowed: true });
     });
 
     it("lets office staff pass each atomic route when its own module is enabled", () => {

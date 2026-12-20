@@ -251,6 +251,13 @@ describe("Office Modules MSW contract", () => {
       );
       expect(enableOrders.status).toBe(409);
       expect(ApiErrorSchema.parse(enableOrders.body).error.code).toBe("MODULE_DEPENDENCY_MISSING");
+
+      const disableOfficeConfig = await rawRequest(
+        `/tenants/${SEED_IDS.tenant.sst}/offices/${SEED_IDS.office.chittagong}/modules/office_config`,
+        { method: "DELETE" }
+      );
+      expect(disableOfficeConfig.status).toBe(409);
+      expect(ApiErrorSchema.parse(disableOfficeConfig.body).error.code).toBe("MODULE_HAS_DEPENDENTS");
     });
   });
 });

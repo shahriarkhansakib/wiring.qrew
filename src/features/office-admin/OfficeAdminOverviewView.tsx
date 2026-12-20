@@ -18,6 +18,7 @@ import {
   Stack,
   StatCard,
 } from "@/components/ui";
+import { evaluateRoutePolicy, getRoutePolicy } from "@/lib/route-policies";
 import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import { useTerms } from "@/lib/terms";
@@ -36,7 +37,7 @@ export function OfficeAdminOverviewView({
 }) {
   const t = useTerms();
   const isMock = API_MODE !== "http";
-  const { can } = useAccess();
+  const { can, snapshot } = useAccess();
   const scope = { type: "office" as const, tenantId, officeId };
 
   const canReadRoles =
@@ -62,6 +63,11 @@ export function OfficeAdminOverviewView({
     officeSlug as OfficeSlug,
     "roles"
   );
+  const canOpenRolesConfig = evaluateRoutePolicy(
+    getRoutePolicy("office-config", "roles"),
+    snapshot,
+    { tenantId, officeId }
+  ).allowed;
 
   if (!canReadRoles && !canReadMembers && !isMock) {
     return (
@@ -156,25 +162,43 @@ export function OfficeAdminOverviewView({
       ) : (
         <Grid columns={{ base: 1, sm: 2, lg: 3 }} gap="4">
           {hasRoles ? (
-            <Link href={rolesHref} className={styles.tileLink}>
+            canOpenRolesConfig ? (
+              <Link href={rolesHref} className={styles.tileLink}>
+                <StatCard
+                  label={`${t.Office} Roles`}
+                  value={rolesQuery.data!.length}
+                  hint={`Manage ${t.office} roles and permissions`}
+                  icon={<QrewIcon name="shield" size={16} />}
+                />
+              </Link>
+            ) : (
               <StatCard
                 label={`${t.Office} Roles`}
                 value={rolesQuery.data!.length}
                 hint={`Manage ${t.office} roles and permissions`}
                 icon={<QrewIcon name="shield" size={16} />}
               />
-            </Link>
+            )
           ) : null}
 
           {hasMembers ? (
-            <Link href={rolesHref} className={styles.tileLink}>
+            canOpenRolesConfig ? (
+              <Link href={rolesHref} className={styles.tileLink}>
+                <StatCard
+                  label={`Assigned ${t.Members}`}
+                  value={activeMembers}
+                  hint={`Active staff assignments in this ${t.office}`}
+                  icon={<QrewIcon name="users" size={16} />}
+                />
+              </Link>
+            ) : (
               <StatCard
                 label={`Assigned ${t.Members}`}
                 value={activeMembers}
                 hint={`Active staff assignments in this ${t.office}`}
                 icon={<QrewIcon name="users" size={16} />}
               />
-            </Link>
+            )
           ) : null}
 
           {isMock ? (

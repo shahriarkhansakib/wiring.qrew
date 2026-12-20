@@ -64,6 +64,12 @@ export function getOfficeModuleCatalog(terms: TermsDictionary): readonly OfficeM
       disableImpact: `Turning off Workspace Tasks hides task queue features in this ${terms.office}.`,
     },
     {
+      moduleKey: "office_config",
+      name: `${terms.Office} Config`,
+      description: `Configuration center for ${terms.office} roles, custom fields, templates, and theme defaults.`,
+      disableImpact: `Turning off ${terms.Office} Config hides the entire ${terms.Office} Configuration Center and requires dependent modules (Roles & Permissions, Custom Fields, Theme, Invoice Templates, Dashboard Config) to be off in this ${terms.office}.`,
+    },
+    {
       moduleKey: "roles",
       name: "Roles & Permissions",
       description: `Custom role studio and permission assignment for this ${terms.office}.`,

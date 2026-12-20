@@ -7,8 +7,8 @@ export type AccessCheckResult =
   | { allowed: false; reason: AccessCheckReason };
 
 export interface CanOptions {
-  /** Override the office module this check needs (`null` disables module gating). */
-  requiredModule?: string | null;
+  /** Override the office module(s) this check needs (`null` disables module gating). */
+  requiredModule?: string | readonly string[] | null;
 }
 
 const PERMISSION_MODULE_PREFIXES: ReadonlyArray<readonly [string, OfficeModuleKey]> = [
@@ -146,12 +146,15 @@ export function can(
     options?.requiredModule !== undefined ? options.requiredModule : moduleFor(permission);
 
   if (requiredModule) {
-    const isEntitled = snapshot.entitlements.some(
-      (entitlement) =>
-        "officeId" in scope &&
-        eqId(entitlement.tenantId, scope.tenantId) &&
-        eqId(entitlement.officeId, scope.officeId) &&
-        entitlement.modules.includes(requiredModule)
+    const requiredModules = Array.isArray(requiredModule) ? requiredModule : [requiredModule];
+    const isEntitled = requiredModules.every((modKey) =>
+      snapshot.entitlements.some(
+        (entitlement) =>
+          "officeId" in scope &&
+          eqId(entitlement.tenantId, scope.tenantId) &&
+          eqId(entitlement.officeId, scope.officeId) &&
+          entitlement.modules.includes(modKey)
+      )
     );
     if (!isEntitled) {
       return { allowed: false, reason: "not-entitled" };

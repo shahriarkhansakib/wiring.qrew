@@ -35,8 +35,8 @@
   - Routes: `/platform/tenants/[tenantSlug]/config` (`platform.tenant.module.read` / `.update`) and `/platform/tenants/[tenantSlug]/offices/[officeSlug]/config` (`platform.office.module.read` / `.update`).
   - Endpoints: `GET/PUT /api/v1/platform/tenants/{tenantId}/modules` and `GET/PUT /api/v1/platform/tenants/{tenantId}/offices/{officeId}/modules` (`src/contracts/qrew1/modules.ts`, `src/api/hooks/platform-modules.ts`).
   - Rules:
-    - Tenant Config lists all 15 active modules from `OFFICE_MODULE_DEPENDENCIES`, manages tenant-level `granted` modules and `allowModuleToggle`, and shows display-only summary/quota text.
-    - Office Config lists only `tenantGranted` modules; granting an office module enables it by default, and admin overrides can toggle `enabled` independently of `allowModuleToggle`.
+    - Tenant Config lists all 16 active modules (including `office_config` under `"Admin page"`) from `OFFICE_MODULE_DEPENDENCIES` with both `Requires:` and `Required by:` hints, manages tenant-level `granted` modules and `allowModuleToggle`, and shows display-only summary/quota text.
+    - Office Config lists only `tenantGranted` modules (with category badges and `Requires:` / `Required by:` hints); granting an office module enables it by default, and admin overrides can toggle `enabled` independently of `allowModuleToggle`.
     - Dependency violations return `409 MODULE_DEPENDENCY_MISSING` or `409 MODULE_HAS_DEPENDENTS`; revoking a tenant module cascades to all offices in that tenant.
 
 ## What
