@@ -7,6 +7,8 @@ import {
   buildOpenApiDocument,
   checkOpenApi,
   DEFAULT_OUTPUT_REL,
+  extractMockRoutes,
+  findUnregisteredMockRoutes,
   generateOpenApi,
   loadContractsAndRegistry,
   serializeOpenApiDocument,
@@ -38,37 +40,6 @@ const EXPECTED_DOMAINS = [
   "tenant-settings",
   "office-roles",
 ];
-
-function extractMockRoutes(rootDir) {
-  const handlerFiles = [
-    ...fs
-      .readdirSync(path.join(rootDir, "src/mocks/handlers"))
-      .filter((f) => f.endsWith(".ts") && !["controls.ts", "index.ts", "not-found.ts"].includes(f))
-      .map((f) => path.join(rootDir, "src/mocks/handlers", f)),
-    path.join(rootDir, "src/mocks/office-ecommerce-crm-handlers.ts"),
-  ];
-
-  const routes = new Set();
-  for (const file of handlerFiles) {
-    const src = fs.readFileSync(file, "utf8");
-    const consts = new Map();
-    for (const m of src.matchAll(/^const\s+([A-Z0-9_]+)\s*=\s*"([^"]+)";/gm)) {
-      consts.set(m[1], m[2]);
-    }
-    for (const m of src.matchAll(
-      /\bhttp\.(get|post|put|patch|delete)\(\s*(?:"([^"]+)"|`([^`]+)`|([A-Z0-9_]+))\s*,/g,
-    )) {
-      const method = m[1].toLowerCase();
-      let raw = m[2] ?? m[3] ?? consts.get(m[4]) ?? "";
-      raw = raw.replace(/\$\{([A-Z0-9_]+)\}/g, (_, k) => consts.get(k) ?? "");
-      raw = raw.replace(/^\*/, "");
-      if (!raw.startsWith("/api/v1/")) continue;
-      const openApiPath = raw.replace(/:([a-zA-Z0-9_]+)/g, "{$1}");
-      routes.add(`${method} ${openApiPath}`);
-    }
-  }
-  return routes;
-}
 
 let tempDir;
 
@@ -119,18 +90,8 @@ describe("generate-openapi", () => {
       const loaded = await loadContractsAndRegistry(REPO_ROOT);
       const doc = buildOpenApiDocument(loaded.endpoints, loaded);
 
-      const docRoutes = new Set();
-      for (const [routePath, methods] of Object.entries(doc.paths)) {
-        for (const method of Object.keys(methods)) {
-          docRoutes.add(`${method} ${routePath}`);
-        }
-      }
-
-      const mockRoutes = extractMockRoutes(REPO_ROOT);
-      expect(mockRoutes.size).toBeGreaterThan(100);
-      for (const route of mockRoutes) {
-        expect(docRoutes.has(route), `Missing route in OpenAPI registry: ${route}`).toBe(true);
-      }
+      expect(extractMockRoutes(REPO_ROOT).size).toBeGreaterThan(100);
+      expect(findUnregisteredMockRoutes(doc, REPO_ROOT)).toEqual([]);
     });
 
     it("produces byte-identical output across repeated runs and passes checkOpenApi", async () => {
@@ -155,6 +116,25 @@ describe("generate-openapi", () => {
   });
 
   describe("edge cases", () => {
+    it("finds mock routes in handlers/ and in *-handlers.ts files, and lists every unregistered one", () => {
+      const handlersDir = path.join(tempDir, "src/mocks/handlers");
+      fs.mkdirSync(handlersDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(handlersDir, "items.ts"),
+        'const BASE = "*/api/v1/items";\nhttp.get(BASE, () => {});\nhttp.post(`${BASE}/:itemId/archive`, () => {});\n',
+      );
+      fs.writeFileSync(
+        path.join(tempDir, "src/mocks/extra-handlers.ts"),
+        'http.delete("*/api/v1/items/:itemId", () => {});\n',
+      );
+      const doc = { paths: { "/api/v1/items": { get: {} } } };
+
+      expect(findUnregisteredMockRoutes(doc, tempDir)).toEqual([
+        "delete /api/v1/items/{itemId}",
+        "post /api/v1/items/{itemId}/archive",
+      ]);
+    });
+
     it("emits 204 responses with no content when schema is null", () => {
       const doc = buildOpenApiDocument([
         {

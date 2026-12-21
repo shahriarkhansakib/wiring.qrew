@@ -43,6 +43,12 @@ Add these to the **page** URL (handlers read `window.location.search` on each re
 
 403 comes only from `mock_error` (plus requisition self-approval in [`handlers/office-requisitions.ts`](handlers/office-requisitions.ts)): permissions and own-wallet scope are not enforced by the mock; the backend must enforce every permission key and scope rule in [`src/contracts/AGENTS.md`](../contracts/AGENTS.md) (#3).
 
+## Adding a route
+
+Register every new `/api/v1` handler route in `src/contracts/registry/`, then run
+`pnpm spec:openapi` and commit `public/spec/openapi.json`. `pnpm spec:openapi:check` lists every
+mock route that is not registered.
+
 ## Files
 
 | File | What |

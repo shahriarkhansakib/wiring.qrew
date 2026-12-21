@@ -5,7 +5,8 @@
  *
  * Usage:
  *   node scripts/generate-openapi.mjs           write public/spec/openapi.json
- *   node scripts/generate-openapi.mjs --check   exit non-zero if generated output differs
+ *   node scripts/generate-openapi.mjs --check   exit non-zero if generated output differs or a
+ *                                               mock route is missing from the registry
  */
 import fs from "node:fs";
 import { registerHooks } from "node:module";
@@ -521,12 +522,68 @@ export async function generateOpenApi({
   };
 }
 
+const NON_ROUTE_HANDLER_FILES = new Set(["controls.ts", "index.ts", "not-found.ts"]);
+
+/** Every `/api/v1` route the mock backend answers, as `method /api/v1/path/{param}`. */
+export function extractMockRoutes(rootDir = DEFAULT_ROOT) {
+  const list = (dir, keep) => {
+    const full = path.join(rootDir, dir);
+    if (!fs.existsSync(full)) return [];
+    return fs
+      .readdirSync(full)
+      .filter(keep)
+      .map((f) => path.join(full, f));
+  };
+  const handlerFiles = [
+    ...list("src/mocks/handlers", (f) => f.endsWith(".ts") && !NON_ROUTE_HANDLER_FILES.has(f)),
+    ...list("src/mocks", (f) => f.endsWith("-handlers.ts")),
+  ];
+
+  const routes = new Set();
+  for (const file of handlerFiles) {
+    const src = fs.readFileSync(file, "utf8");
+    const consts = new Map();
+    for (const m of src.matchAll(/^const\s+([A-Z0-9_]+)\s*=\s*"([^"]+)";/gm)) {
+      consts.set(m[1], m[2]);
+    }
+    for (const m of src.matchAll(
+      /\bhttp\.(get|post|put|patch|delete)\(\s*(?:"([^"]+)"|`([^`]+)`|([A-Z0-9_]+))\s*,/g,
+    )) {
+      let raw = m[2] ?? m[3] ?? consts.get(m[4]) ?? "";
+      raw = raw.replace(/\$\{([A-Z0-9_]+)\}/g, (_, k) => consts.get(k) ?? "");
+      raw = raw.replace(/^\*/, "");
+      if (!raw.startsWith("/api/v1/")) continue;
+      routes.add(`${m[1]} ${raw.replace(/:([a-zA-Z0-9_]+)/g, "{$1}")}`);
+    }
+  }
+  return routes;
+}
+
+/** Mock routes that no `src/contracts/registry/` entry describes, sorted. */
+export function findUnregisteredMockRoutes(doc, rootDir = DEFAULT_ROOT) {
+  return [...extractMockRoutes(rootDir)]
+    .filter((route) => {
+      const [method, routePath] = route.split(" ");
+      return !doc.paths[routePath]?.[method];
+    })
+    .sort();
+}
+
 export async function checkOpenApi({
   rootDir = DEFAULT_ROOT,
   outputPath = DEFAULT_OUTPUT_REL,
 } = {}) {
   const loaded = await loadContractsAndRegistry(rootDir);
   const doc = buildOpenApiDocument(loaded.endpoints, loaded);
+  const unregistered = findUnregisteredMockRoutes(doc, rootDir);
+  if (unregistered.length > 0) {
+    return {
+      ok: false,
+      reason: `${unregistered.length} mock route(s) missing from src/contracts/registry/:\n${unregistered
+        .map((route) => `    ${route}`)
+        .join("\n")}\n  Register them there, then run \`pnpm spec:openapi\`.`,
+    };
+  }
   const expected = serializeOpenApiDocument(doc);
   const fullPath = path.isAbsolute(outputPath) ? outputPath : path.join(rootDir, outputPath);
 

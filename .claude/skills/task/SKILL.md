@@ -152,6 +152,21 @@ restate the plan:
   boxes to the human who checks them, and never tick "I can explain every line": it is the human
   reviewer's statement.
 
+### Then watch CI once
+
+```sh
+gh pr checks <pr> --watch
+```
+
+- Green: go to step 9.
+- Red: read only the failed step's log. If your diff caused it, fix the cause, re-run that check
+  locally, push, and watch again. **At most two fix rounds**; then stop and report what is left.
+- Red for another reason (also red on `main`, network or runner trouble): don't change code for it.
+  Report it.
+- Never make CI pass by weakening it: no skipped or loosened test, no raised baseline or budget, no
+  edited workflow.
+- Don't act on review comments here. The owner sends those separately.
+
 ## 9. Report
 
 The PR URL, the check results, the review findings and what you did about them, anything left open,
