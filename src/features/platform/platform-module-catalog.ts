@@ -67,6 +67,24 @@ export function getPlatformModuleCatalog(
       description: `Task queues and operational assignments for this ${terms.office}.`,
     },
     {
+      moduleKey: "wallets",
+      name: "Wallets",
+      category: "feature",
+      description: `${terms.Member} wallets, requisitions and balances for this ${terms.office}.`,
+    },
+    {
+      moduleKey: "expenses",
+      name: "Expenses",
+      category: "feature",
+      description: `Expenses paid from wallets and expense categories for this ${terms.office}.`,
+    },
+    {
+      moduleKey: "finances",
+      name: "Finances",
+      category: "feature",
+      description: `Client ledger, payments and client credit for this ${terms.office}.`,
+    },
+    {
       moduleKey: "office_config",
       name: `${terms.Office} Config`,
       category: "admin",

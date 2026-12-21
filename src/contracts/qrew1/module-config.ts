@@ -1,8 +1,8 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/module-config.ts
-// Commit: 724249a2a216d91a7dfda2faa446d334ad4e9030 (feat/100-structure-words, Qrew#100)
+// Commit: 542b594a2d8ba6b3099d565c2226d16a902ea16d
 // Whole file copied verbatim. The one change from the source: relative imports drop
-// the .js suffix (e.g. ./modules.js -> ./modules).
+// the .js suffix.
 import { z } from 'zod';
 import { MAX_STOCK } from './commerce-products';
 import { UuidV7Schema } from './common';
@@ -11,6 +11,12 @@ import {
   type OfficeModuleKey,
   OfficeModuleKeySchema,
 } from './modules';
+import {
+  NumberFormatSchema,
+  NumberResetPeriodSchema,
+  numberResetProblem,
+  parseNumberFormat,
+} from './numbering';
 
 export const LabelValueSchema = z.string().trim().min(1).max(80);
 
@@ -44,6 +50,11 @@ export const MODULE_LABEL_DEFAULTS = {
     singular: 'Client',
     plural: 'Clients',
   },
+  finances: {
+    nav: 'Finances',
+    singular: 'Ledger',
+    plural: 'Ledgers',
+  },
   suppliers: {
     nav: 'Suppliers',
     singular: 'Supplier',
@@ -72,6 +83,8 @@ export const MODULE_LABEL_DEFAULTS = {
   theme: { nav: 'Theme' },
   invoice_templates: { nav: 'Invoice Templates' },
   dashboard_config: { nav: 'Dashboard' },
+  wallets: { nav: 'Wallets', singular: 'Wallet', plural: 'Wallets' },
+  expenses: { nav: 'Expenses', singular: 'Expense', plural: 'Expenses' },
 } as const satisfies Record<OfficeModuleKey, Readonly<Record<string, string>>>;
 
 function buildLabelsSchema<TKeys extends readonly string[]>(keys: TKeys) {
@@ -96,6 +109,9 @@ const InventoryLabelsSchema = buildLabelsSchema(
 const ClientsLabelsSchema = buildLabelsSchema(
   Object.keys(MODULE_LABEL_DEFAULTS.clients) as Array<keyof typeof MODULE_LABEL_DEFAULTS.clients>,
 );
+const FinancesLabelsSchema = buildLabelsSchema(
+  Object.keys(MODULE_LABEL_DEFAULTS.finances) as Array<keyof typeof MODULE_LABEL_DEFAULTS.finances>,
+);
 const SuppliersLabelsSchema = buildLabelsSchema(
   Object.keys(MODULE_LABEL_DEFAULTS.suppliers) as Array<
     keyof typeof MODULE_LABEL_DEFAULTS.suppliers
@@ -114,6 +130,12 @@ const WorkspaceTasksLabelsSchema = buildLabelsSchema(
     keyof typeof MODULE_LABEL_DEFAULTS.workspace_tasks
   >,
 );
+const WalletsLabelsSchema = buildLabelsSchema(
+  Object.keys(MODULE_LABEL_DEFAULTS.wallets) as Array<keyof typeof MODULE_LABEL_DEFAULTS.wallets>,
+);
+const ExpensesLabelsSchema = buildLabelsSchema(
+  Object.keys(MODULE_LABEL_DEFAULTS.expenses) as Array<keyof typeof MODULE_LABEL_DEFAULTS.expenses>,
+);
 const NavOnlyLabelsSchema = buildLabelsSchema(['nav'] as const);
 
 export const MODULE_LABELS_SCHEMAS = {
@@ -121,6 +143,7 @@ export const MODULE_LABELS_SCHEMAS = {
   products: ProductsLabelsSchema,
   inventory: InventoryLabelsSchema,
   clients: ClientsLabelsSchema,
+  finances: FinancesLabelsSchema,
   suppliers: SuppliersLabelsSchema,
   channels: ChannelsLabelsSchema,
   ops_files: OpsFilesLabelsSchema,
@@ -133,21 +156,35 @@ export const MODULE_LABELS_SCHEMAS = {
   theme: NavOnlyLabelsSchema,
   invoice_templates: NavOnlyLabelsSchema,
   dashboard_config: NavOnlyLabelsSchema,
+  wallets: WalletsLabelsSchema,
+  expenses: ExpensesLabelsSchema,
 } as const satisfies Record<OfficeModuleKey, z.ZodType>;
 
 /**
- * Numbering settings for a module.
- * Designed so the shared numbering service (#96) can add `format` / `resetPeriod`
- * without breaking existing `prefix` configs.
+ * Numbering settings for a module. `prefix` alone keeps the legacy `PREFIX-1001` style;
+ * `format` (tokens, see `numbering.ts`) and `resetPeriod` use the shared numbering service.
  */
-export const ModuleNumberingConfigSchema = z.strictObject({
-  prefix: z
-    .string()
-    .trim()
-    .max(16)
-    .regex(/^[A-Za-z0-9_-]*$/, 'Prefix may contain letters, numbers, hyphens, or underscores')
-    .optional(),
-});
+export const ModuleNumberingConfigSchema = z
+  .strictObject({
+    prefix: z
+      .string()
+      .trim()
+      .max(16)
+      .regex(/^[A-Za-z0-9_-]*$/, 'Prefix may contain letters, numbers, hyphens, or underscores')
+      .optional(),
+    format: NumberFormatSchema.optional(),
+    resetPeriod: NumberResetPeriodSchema.optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (!value.format || !value.resetPeriod) {
+      return;
+    }
+    const parsed = parseNumberFormat(value.format);
+    const problem = parsed.ok ? numberResetProblem(parsed.parts, value.resetPeriod) : null;
+    if (problem) {
+      ctx.addIssue({ code: 'custom', path: ['resetPeriod'], message: problem });
+    }
+  });
 export type ModuleNumberingConfig = z.infer<typeof ModuleNumberingConfigSchema>;
 
 /** Format a sequential record number using an office's module numbering config. */
@@ -186,6 +223,11 @@ export const ProductsModuleConfigSchema = z.strictObject({
 export const ClientsModuleConfigSchema = z.strictObject({
   labels: ClientsLabelsSchema.optional(),
 });
+export const FinancesModuleConfigSchema = z.strictObject({
+  labels: FinancesLabelsSchema.optional(),
+  /** Money-receipt numbers (scope `payments`); the default format is `MR-{SEQ:4}`. */
+  numbering: ModuleNumberingConfigSchema.optional(),
+});
 export const SuppliersModuleConfigSchema = z.strictObject({
   labels: SuppliersLabelsSchema.optional(),
 });
@@ -194,9 +236,21 @@ export const ChannelsModuleConfigSchema = z.strictObject({
 });
 export const OpsFilesModuleConfigSchema = z.strictObject({
   labels: OpsFilesLabelsSchema.optional(),
+  numbering: ModuleNumberingConfigSchema.optional(),
 });
+export type OpsFilesModuleConfig = z.infer<typeof OpsFilesModuleConfigSchema>;
 export const WorkspaceTasksModuleConfigSchema = z.strictObject({
   labels: WorkspaceTasksLabelsSchema.optional(),
+});
+/** `numbering` formats requisition numbers (default `REQ-{SEQ:4}`). */
+export const WalletsModuleConfigSchema = z.strictObject({
+  labels: WalletsLabelsSchema.optional(),
+  numbering: ModuleNumberingConfigSchema.optional(),
+});
+/** `numbering` formats expense numbers (default `EXP-{SEQ:4}`). */
+export const ExpensesModuleConfigSchema = z.strictObject({
+  labels: ExpensesLabelsSchema.optional(),
+  numbering: ModuleNumberingConfigSchema.optional(),
 });
 export const NavOnlyModuleConfigSchema = z.strictObject({
   labels: NavOnlyLabelsSchema.optional(),
@@ -208,6 +262,7 @@ export const MODULE_CONFIG_SCHEMAS: Readonly<Record<OfficeModuleKey, z.ZodType>>
   inventory: InventoryModuleConfigSchema,
   products: ProductsModuleConfigSchema,
   clients: ClientsModuleConfigSchema,
+  finances: FinancesModuleConfigSchema,
   suppliers: SuppliersModuleConfigSchema,
   channels: ChannelsModuleConfigSchema,
   ops_files: OpsFilesModuleConfigSchema,
@@ -220,10 +275,13 @@ export const MODULE_CONFIG_SCHEMAS: Readonly<Record<OfficeModuleKey, z.ZodType>>
   theme: NavOnlyModuleConfigSchema,
   invoice_templates: NavOnlyModuleConfigSchema,
   dashboard_config: NavOnlyModuleConfigSchema,
+  wallets: WalletsModuleConfigSchema,
+  expenses: ExpensesModuleConfigSchema,
 };
 
 export function parseModuleConfig(moduleKey: 'orders', raw: unknown): OrdersModuleConfig;
 export function parseModuleConfig(moduleKey: 'inventory', raw: unknown): InventoryModuleConfig;
+export function parseModuleConfig(moduleKey: 'ops_files', raw: unknown): OpsFilesModuleConfig;
 export function parseModuleConfig(
   moduleKey: OfficeModuleKey,
   raw: unknown,
@@ -240,6 +298,7 @@ export const TenantLabelsMapSchema = z.strictObject({
   products: ProductsLabelsSchema.optional(),
   inventory: InventoryLabelsSchema.optional(),
   clients: ClientsLabelsSchema.optional(),
+  finances: FinancesLabelsSchema.optional(),
   suppliers: SuppliersLabelsSchema.optional(),
   channels: ChannelsLabelsSchema.optional(),
   ops_files: OpsFilesLabelsSchema.optional(),
@@ -252,6 +311,8 @@ export const TenantLabelsMapSchema = z.strictObject({
   theme: NavOnlyLabelsSchema.optional(),
   invoice_templates: NavOnlyLabelsSchema.optional(),
   dashboard_config: NavOnlyLabelsSchema.optional(),
+  wallets: WalletsLabelsSchema.optional(),
+  expenses: ExpensesLabelsSchema.optional(),
 });
 export type TenantLabelsMap = z.infer<typeof TenantLabelsMapSchema>;
 

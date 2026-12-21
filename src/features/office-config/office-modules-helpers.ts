@@ -39,6 +39,9 @@ export function getOfficeModuleCatalog(
   const channelsLabel = labelFor("channels", "Channels");
   const opsFilesLabel = labelFor("ops_files", "Operations Files");
   const tasksLabel = labelFor("workspace_tasks", "Workspace Tasks");
+  const walletsLabel = labelFor("wallets", "Wallets");
+  const expensesLabel = labelFor("expenses", "Expenses");
+  const financesLabel = labelFor("finances", "Finances");
 
   const entries: Omit<OfficeModuleCatalogEntry, "dependsOn">[] = [
     {
@@ -57,7 +60,7 @@ export function getOfficeModuleCatalog(
       moduleKey: "clients",
       name: clientsLabel,
       description: `Directory and profiles for ${clientsPluralLower} in this ${terms.office}.`,
-      disableImpact: `Turning off ${clientsLabel} hides ${clientsPluralLower} routes and requires ${ordersLabel} to be off in this ${terms.office}.`,
+      disableImpact: `Turning off ${clientsLabel} hides ${clientsPluralLower} routes and requires ${ordersLabel} and ${financesLabel} to be off in this ${terms.office}.`,
     },
     {
       moduleKey: "orders",
@@ -88,6 +91,24 @@ export function getOfficeModuleCatalog(
       name: tasksLabel,
       description: `Task queues and operational assignments for this ${terms.office}.`,
       disableImpact: `Turning off ${tasksLabel} hides task queue features in this ${terms.office}.`,
+    },
+    {
+      moduleKey: "wallets",
+      name: walletsLabel,
+      description: `${terms.Member} wallets, requisitions and balances for this ${terms.office}.`,
+      disableImpact: `Turning off ${walletsLabel} hides wallet and requisition features and requires ${expensesLabel} to be off in this ${terms.office}.`,
+    },
+    {
+      moduleKey: "expenses",
+      name: expensesLabel,
+      description: `Expenses paid from wallets and expense categories for this ${terms.office}.`,
+      disableImpact: `Turning off ${expensesLabel} hides expense features in this ${terms.office}.`,
+    },
+    {
+      moduleKey: "finances",
+      name: financesLabel,
+      description: `Client ledger, payments and client credit for this ${terms.office}.`,
+      disableImpact: `Turning off ${financesLabel} hides client ledger features in this ${terms.office}.`,
     },
     {
       moduleKey: "office_config",
@@ -160,24 +181,9 @@ export function getReservedModuleCatalog(
       description: `Product ratings and feedback moderation for this ${terms.office}.`,
     },
     {
-      moduleKey: "finances",
-      name: "Finances",
-      description: `Requisitions, wallets, and ledger accounting for this ${terms.office}.`,
-    },
-    {
       moduleKey: "invoices",
       name: "Invoices",
       description: `Billing documents and payment collection for this ${terms.office}.`,
-    },
-    {
-      moduleKey: "expenses",
-      name: "Expenses",
-      description: `Operational expense tracking and approvals for this ${terms.office}.`,
-    },
-    {
-      moduleKey: "wallets",
-      name: "Wallets",
-      description: `Staff petty-cash wallets and balances for this ${terms.office}.`,
     },
     {
       moduleKey: "delivery",

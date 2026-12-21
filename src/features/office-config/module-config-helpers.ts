@@ -89,7 +89,12 @@ export function buildDraftFromConfig(
 export function buildConfigPayload(
   moduleKey: OfficeModuleKey,
   draft: ModuleConfigFormDraft,
-  extra?: { readonly deliveryFeeMinor?: number; readonly lowStockThreshold?: number }
+  extra?: {
+    readonly deliveryFeeMinor?: number;
+    readonly lowStockThreshold?: number;
+    /** `config.numbering` as loaded: the page edits only `prefix`, so the rest is sent back. */
+    readonly storedNumbering?: unknown;
+  }
 ): Record<string, unknown> {
   const labels: Record<string, string> = {};
   const nav = draft.navLabel.trim();
@@ -111,11 +116,19 @@ export function buildConfigPayload(
     config.labels = labels;
   }
 
+  const stored = extra?.storedNumbering;
+  const numbering: Record<string, unknown> =
+    stored && typeof stored === "object" && !Array.isArray(stored) ? { ...stored } : {};
   if (moduleKey === "orders") {
     const trimmedPrefix = draft.numberPrefix.trim();
-    if (trimmedPrefix) {
-      config.numbering = { prefix: trimmedPrefix };
-    }
+    if (trimmedPrefix) numbering.prefix = trimmedPrefix;
+    else delete numbering.prefix;
+  }
+  if (Object.keys(numbering).length > 0) {
+    config.numbering = numbering;
+  }
+
+  if (moduleKey === "orders") {
     if (extra?.deliveryFeeMinor !== undefined) {
       config.defaultDeliveryFeeMinor = extra.deliveryFeeMinor;
     }

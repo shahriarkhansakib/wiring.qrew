@@ -11,6 +11,11 @@ export * from "./qrew1/commerce-stock";
 export * from "./qrew1/common";
 export * from "./qrew1/platform";
 export * from "./qrew1/tenancy";
+export * from "./qrew1/files";
+export * from "./qrew1/finances";
+export * from "./qrew1/numbering";
+// `./qrew1/wallets` is not exported yet: it shares `RequisitionStatus` with
+// `./proposed/office-financials`, which #244 removes.
 
 // Proposed additions to qrew1 (written here first).
 export * from "./proposed/account-hub";

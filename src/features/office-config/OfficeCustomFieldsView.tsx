@@ -25,7 +25,7 @@ import type { CustomFieldEntity, FieldDefinitionDto } from "@/contracts";
 import { CustomFieldsForm } from "@/features/office";
 import { useTerms } from "@/lib/terms";
 import { OfficeCustomFieldModal } from "./OfficeCustomFieldModal";
-import { CUSTOM_FIELD_ENTITY_TABS } from "./office-custom-fields-helpers";
+import { getCustomFieldEntityTabs, isReadOnlyCustomFieldEntity } from "./office-custom-fields-helpers";
 import styles from "./OfficeCustomFieldsView.module.css";
 
 interface OfficeCustomFieldsViewProps {
@@ -37,7 +37,7 @@ export function OfficeCustomFieldsView({ tenantId, officeId }: OfficeCustomField
   const t = useTerms();
   const resolvedTenantId = tenantId ?? "";
   const { openModal, closeModal, confirmDialog, showToast } = useUiFeedback();
-  const [activeEntity, setActiveEntity] = useState<CustomFieldEntity>("product");
+  const [selectedEntity, setActiveEntity] = useState<CustomFieldEntity>("product");
   const [previewValues, setPreviewValues] = useState<Record<string, unknown>>({});
 
   const officeScope = useMemo(
@@ -46,8 +46,13 @@ export function OfficeCustomFieldsView({ tenantId, officeId }: OfficeCustomField
   );
 
   const canRead = useCan("office.custom_field.read", officeScope).allowed;
-  const canUpdate = useCan("office.custom_field.update", officeScope).allowed;
-  const canRetire = useCan("office.custom_field.retire", officeScope).allowed;
+  const fileFieldsQuery = useCommerceFieldDefinitions(resolvedTenantId, officeId, "file");
+  const entityTabs = getCustomFieldEntityTabs((fileFieldsQuery.data?.length ?? 0) > 0);
+  // Another office may have no file fields, so the selected tab can disappear.
+  const activeEntity = entityTabs.some((tab) => tab.id === selectedEntity) ? selectedEntity : "product";
+  const isReadOnly = isReadOnlyCustomFieldEntity(activeEntity);
+  const canUpdate = useCan("office.custom_field.update", officeScope).allowed && !isReadOnly;
+  const canRetire = useCan("office.custom_field.retire", officeScope).allowed && !isReadOnly;
 
   const fieldsQuery = useCommerceFieldDefinitions(resolvedTenantId, officeId, activeEntity);
   const updateMutation = useUpdateFieldDefinition(resolvedTenantId, officeId);
@@ -63,7 +68,7 @@ export function OfficeCustomFieldsView({ tenantId, officeId }: OfficeCustomField
 
   function openAddModal() {
     openModal({
-      title: `Add ${CUSTOM_FIELD_ENTITY_TABS.find((tab) => tab.id === activeEntity)?.label ?? ""} Field`,
+      title: `Add ${entityTabs.find((tab) => tab.id === activeEntity)?.label ?? ""} Field`,
       content: (
         <OfficeCustomFieldModal
           tenantId={resolvedTenantId}
@@ -136,14 +141,16 @@ export function OfficeCustomFieldsView({ tenantId, officeId }: OfficeCustomField
   const header = (
     <PageHeader
       title={`${t.Office} Custom Fields`}
-      description={`Define custom attributes for products, variants, and customers in this ${t.office}.`}
+      description={`Custom attributes for ${entityTabs.map((tab) => tab.label.toLowerCase()).join(", ")} in this ${t.office}.`}
       actions={
-        <Can permission="office.custom_field.create" scope={officeScope}>
-          <Button variant="primary" size="sm" onClick={openAddModal}>
-            <QrewIcon name="plus" size={14} />
-            Add Field
-          </Button>
-        </Can>
+        isReadOnly ? null : (
+          <Can permission="office.custom_field.create" scope={officeScope}>
+            <Button variant="primary" size="sm" onClick={openAddModal}>
+              <QrewIcon name="plus" size={14} />
+              Add Field
+            </Button>
+          </Can>
+        )
       }
     />
   );
@@ -166,7 +173,7 @@ export function OfficeCustomFieldsView({ tenantId, officeId }: OfficeCustomField
       {header}
 
       <Tabs
-        items={[...CUSTOM_FIELD_ENTITY_TABS]}
+        items={[...entityTabs]}
         activeId={activeEntity}
         onChange={(id) => {
           setActiveEntity(id as CustomFieldEntity);
@@ -208,11 +215,13 @@ export function OfficeCustomFieldsView({ tenantId, officeId }: OfficeCustomField
                 title="No custom fields defined"
                 description="Add a custom field to capture extra attributes on this entity."
                 action={
-                  <Can permission="office.custom_field.create" scope={officeScope}>
-                    <Button variant="primary" size="sm" onClick={openAddModal}>
-                      Add Field
-                    </Button>
-                  </Can>
+                  isReadOnly ? undefined : (
+                    <Can permission="office.custom_field.create" scope={officeScope}>
+                      <Button variant="primary" size="sm" onClick={openAddModal}>
+                        Add Field
+                      </Button>
+                    </Can>
+                  )
                 }
               />
             ) : (

@@ -234,6 +234,25 @@ describe("access engine (scopeCovers & can)", () => {
       });
     });
 
+    it("needs the wallets, expenses or finances module for their permission keys", () => {
+      const office = { type: "office" as const, tenantId: SEED_IDS.tenant.sst, officeId: SEED_IDS.office.chittagong };
+      const keys = [
+        "office.wallet.read",
+        "office.requisition.approve",
+        "office.expense.create",
+        "office.expense_category.read",
+        "office.finance.ledger.read",
+        "office.finance.payment_methods.manage",
+      ];
+      const snapshot = makeSnapshot({
+        grants: [{ scope: office, permissions: keys }],
+        entitlements: [{ tenantId: office.tenantId, officeId: office.officeId, modules: [] }],
+      });
+      for (const key of keys) {
+        expect(can(snapshot, key, office, BEFORE_EXPIRY)).toEqual({ allowed: false, reason: "not-entitled" });
+      }
+    });
+
     it("never allows lower scopes to cover parent scopes or mismatched member scopes", () => {
       expect(
         scopeCovers(
