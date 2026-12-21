@@ -1033,6 +1033,12 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           active: view === "ui-components/table" || view === "table",
         },
         {
+          label: "Invoice Document",
+          href: routes.docs("ui-components/invoice-document"),
+          icon: "file",
+          active: view === "ui-components/invoice-document" || view === "invoice-document",
+        },
+        {
           label: "Database Schema",
           href: routes.docs("database-schema"),
           icon: "layers",

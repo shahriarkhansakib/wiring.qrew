@@ -156,6 +156,7 @@ describe("App Router paths & legacy hash mapping", () => {
     expect(sidebar.items.map((item) => ({ label: item.label, href: item.href, active: item.active }))).toEqual([
       { label: "Design System", href: "/docs/ui-components/design-system", active: false },
       { label: "DataTable", href: "/docs/ui-components/table", active: false },
+      { label: "Invoice Document", href: "/docs/ui-components/invoice-document", active: false },
       { label: "Database Schema", href: "/docs/database-schema", active: true },
     ]);
   });

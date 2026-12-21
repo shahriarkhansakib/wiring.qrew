@@ -22,6 +22,17 @@ export function DedicatedPagesSection() {
       />
 
       <UiComponentsTableView embedded maxRows={4} />
+
+      <SectionHeading
+        id="invoice-document-demo-heading"
+        title="Invoice Document Editor"
+        info="Shared document editor for invoice templates and invoices with live decimal formulas, header grid, and capability gating."
+        rightSlot={
+          <Link href={routes.docs("ui-components/invoice-document")} className={styles.dedicatedLink}>
+            Open full page →
+          </Link>
+        }
+      />
     </section>
   );
 }
