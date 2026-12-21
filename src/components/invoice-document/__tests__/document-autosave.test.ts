@@ -107,13 +107,13 @@ describe("createDocumentAutosaver", () => {
   });
 
   describe("error cases", () => {
-    it("stops on a stale lockVersion and never saves over the other draft", async () => {
+    it.each(["STALE_LOCK_VERSION", "INVOICE_VERSION_CONFLICT"])("stops on %s and never saves over the other draft", async (code) => {
       const { calls, save } = controlledSave();
       const autosaver = createDocumentAutosaver({ lockVersion: 0, save });
 
       autosaver.schedule("a");
       await wait();
-      calls[0]!.fail({ code: "STALE_LOCK_VERSION" });
+      calls[0]!.fail({ code });
       await settle();
       expect(autosaver.getSnapshot()).toMatchObject({ status: "conflict", dirty: true });
 

@@ -40,8 +40,14 @@ export interface DocumentAutosaver<TPayload, TResult extends { lockVersion: numb
 
 export const AUTOSAVE_DELAY_MS = 800;
 
+/** Templates and invoices name their stale-draft `409` differently. */
+const CONFLICT_CODES: ReadonlySet<unknown> = new Set([
+  "STALE_LOCK_VERSION",
+  "INVOICE_VERSION_CONFLICT",
+]);
+
 const isStaleLock = (error: unknown): boolean =>
-  (error as { code?: unknown } | null)?.code === "STALE_LOCK_VERSION";
+  CONFLICT_CODES.has((error as { code?: unknown } | null)?.code);
 
 export function createDocumentAutosaver<TPayload, TResult extends { lockVersion: number }>(
   options: DocumentAutosaverOptions<TPayload, TResult>,
