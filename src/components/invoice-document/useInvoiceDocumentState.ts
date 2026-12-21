@@ -73,22 +73,18 @@ export function useInvoiceDocumentState(
   );
 
   const handleUndo = useCallback(() => {
-    setHistory((prev) => {
-      if (!canUndo(prev)) return prev;
-      const next = undoHistory(prev);
-      onChange(next.present);
-      return next;
-    });
-  }, [onChange]);
+    if (!canUndo(history)) return;
+    const next = undoHistory(history);
+    setHistory(next);
+    onChange(next.present);
+  }, [history, onChange]);
 
   const handleRedo = useCallback(() => {
-    setHistory((prev) => {
-      if (!canRedo(prev)) return prev;
-      const next = redoHistory(prev);
-      onChange(next.present);
-      return next;
-    });
-  }, [onChange]);
+    if (!canRedo(history)) return;
+    const next = redoHistory(history);
+    setHistory(next);
+    onChange(next.present);
+  }, [history, onChange]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

@@ -45,9 +45,10 @@ export const READ_ONLY_CAPABILITIES: InvoiceDocumentCapabilities = {
   values: false,
 };
 
+/** An invoice, not a template: `rows` (add template rows, lock) belongs to the template builder. */
 export const INVOICE_EDITOR_CAPABILITIES: InvoiceDocumentCapabilities = {
   headerFields: false,
-  rows: true,
+  rows: false,
   reservedRows: true,
   oneOffRows: true,
   arrange: true,
