@@ -21,7 +21,6 @@ export const SMOKE_ROUTES = [
   { path: "/platform/tenants", expectsSidebarOnDesktop: true },
   { path: "/office-config/sst/chittagong-store/overview", expectsSidebarOnDesktop: true },
   { path: "/docs/ui-components/design-system", expectsSidebarOnDesktop: true },
-  { path: "/docs/api-contracts", expectsSidebarOnDesktop: true },
   { path: "/docs/database-schema", expectsSidebarOnDesktop: true },
   { path: "/profile", expectsSidebarOnDesktop: false },
 ];

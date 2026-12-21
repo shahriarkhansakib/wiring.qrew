@@ -136,7 +136,7 @@ describe("under-construction sidebar badge and page banner", () => {
         renderToStaticMarkup(
           React.createElement(UnderConstructionBanner, {
             workspace: "docs",
-            view: "api-contracts",
+            view: "database-schema",
           })
         )
       ).toBe("");

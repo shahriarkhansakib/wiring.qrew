@@ -417,11 +417,15 @@ Rules the backend applies (the prototype implements them in `src/lib/slugs.ts`,
 5. Run `pnpm typecheck`, `pnpm check:contracts`, and `pnpm test`: the contract tests in `src/mocks/__tests__/` fail when
    a mock no longer matches.
 
-## OpenAPI 3.1 Specification
+## No API spec or endpoint registry here
 
-The typed endpoint registry in [`registry/`](registry) maps every `/api/v1/*` route to its HTTP method, Zod 4 `params` / `query` / `body` / `response` schemas, status codes (`200` / `201` / `204` / error codes referencing `ApiErrorSchema`), `qrew1` vs `proposed` source tag, and permission key.
+Never add an OpenAPI file, an endpoint registry or a spec generator to this repository
+(`pnpm check:contracts` fails if the old ones come back). Qrew generates its spec from its real
+routes at `/api/openapi.json`; a second, hand-kept copy only cost merge conflicts and failed CI.
+A new endpoint needs exactly three things here:
 
-- **Generate spec:** `pnpm spec:openapi` runs `scripts/generate-openapi.mjs` using Zod 4's native `z.toJSONSchema()` (`draft-2020-12`) and writes the deterministic OpenAPI `3.1.0` artifact to [`public/spec/openapi.json`](../../public/spec/openapi.json) (served at `/spec/openapi.json` and mounted interactively via Scalar at `/docs/api-contracts`; gated to 404 when `NEXT_PUBLIC_API_MODE=http`).
-- **Drift check (run in CI):** `pnpm spec:openapi:check` fails if `public/spec/openapi.json` is missing or out of date with `src/contracts/`.
-- **Adding new endpoints:** Register new routes under `src/contracts/registry/` and run `pnpm spec:openapi` in the same PR. Do not hand-edit `public/spec/openapi.json`.
+1. its Zod schemas in `qrew1/` (copied) or `proposed/`;
+2. its typed call in `src/api/endpoints/`, with a hook;
+3. its mock handler with a contract test in `src/mocks/__tests__/`.
+
 - **Workspace enum note:** `ProfileWorkspaceSchema` (`proposed/profile.ts`) uses `"docs"` (replacing `"ui-components"`).

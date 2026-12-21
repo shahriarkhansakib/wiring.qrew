@@ -83,6 +83,15 @@ describe("check-contracts", () => {
   });
 
   describe("error cases", () => {
+    it("rejects the removed endpoint registry and OpenAPI spec", () => {
+      write("src/contracts/registry/finances.ts");
+      write("public/spec/openapi.json", "{}\n");
+      expect(check()).toEqual([
+        expect.stringContaining("public/spec was removed on purpose"),
+        expect.stringContaining("src/contracts/registry was removed on purpose"),
+      ]);
+    });
+
     it("fails on a proposed contract with no @upstream header", () => {
       proposed("// PROPOSED ADDITION\nexport {};\n");
       expect(check()).toEqual([expect.stringContaining("src/contracts/proposed/plans.ts")]);

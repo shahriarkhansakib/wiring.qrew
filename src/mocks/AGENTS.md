@@ -43,6 +43,12 @@ Add these to the **page** URL (handlers read `window.location.search` on each re
 
 403 comes only from `mock_error` (plus requisition self-approval in [`handlers/office-requisitions.ts`](handlers/office-requisitions.ts)): permissions and own-wallet scope are not enforced by the mock; the backend must enforce every permission key and scope rule in [`src/contracts/AGENTS.md`](../contracts/AGENTS.md) (#3).
 
+## Adding a route
+
+A new route needs its Zod schemas, the handler and a contract test in `__tests__/`
+(`pnpm check:contracts` enforces the test). There is no endpoint registry or OpenAPI file to update:
+see "No API spec or endpoint registry here" in `src/contracts/AGENTS.md`.
+
 ## Files
 
 | File | What |

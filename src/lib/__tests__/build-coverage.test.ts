@@ -92,7 +92,7 @@ describe("build-coverage", () => {
       expect(isViewUnderConstruction("super-admin", "profile", false)).toBe(false);
       expect(isViewUnderConstruction("landing", "overview")).toBe(false);
       expect(isViewUnderConstruction("tenant-landing", "overview")).toBe(false);
-      expect(isViewUnderConstruction("docs", "api-contracts")).toBe(false);
+      expect(isViewUnderConstruction("docs", "database-schema")).toBe(false);
       expect(isViewUnderConstruction("docs", "ui-components/design-system")).toBe(false);
     });
 

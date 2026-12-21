@@ -1,9 +1,5 @@
 import type { NextConfig } from "next";
-import {
-  buildAuthAliasRedirects,
-  buildBackendRewrites,
-  buildDocsGateRewrites,
-} from "./src/api/config";
+import { buildAuthAliasRedirects, buildBackendRewrites } from "./src/api/config";
 
 /**
  * Static export for GitHub Pages is opt-in via STATIC_EXPORT=true so local
@@ -13,7 +9,6 @@ import {
 const isStaticExport = process.env.STATIC_EXPORT === "true";
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || undefined;
 const backendRewrites = buildBackendRewrites(process.env.QREW_BACKEND_ORIGIN);
-const docsGateRewrites = buildDocsGateRewrites(process.env.NEXT_PUBLIC_API_MODE);
 
 const nextConfig: NextConfig = {
   // Cache Components and partial prefetching enable PPR, which `output: "export"`
@@ -82,17 +77,10 @@ const nextConfig: NextConfig = {
             },
           ];
         },
-        ...(docsGateRewrites.length > 0 || backendRewrites.length > 0
+        ...(backendRewrites.length > 0
           ? {
               async rewrites() {
-                if (docsGateRewrites.length === 0) {
-                  return backendRewrites;
-                }
-                return {
-                  beforeFiles: docsGateRewrites,
-                  afterFiles: backendRewrites,
-                  fallback: [],
-                };
+                return backendRewrites;
               },
             }
           : {}),
