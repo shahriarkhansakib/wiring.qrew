@@ -85,7 +85,8 @@ export function CreateCommerceOrderModal({
   const [variantSearch, setVariantSearch] = useState("");
   const [lines, setLines] = useState<OrderDraftLine[]>([]);
   const [discountInput, setDiscountInput] = useState("0");
-  const [deliveryFeeInput, setDeliveryFeeInput] = useState("0");
+  /** Blank means the office default, which Qrew adds when the order is created. */
+  const [deliveryFeeInput, setDeliveryFeeInput] = useState("");
   const [shippingAddress, setShippingAddress] = useState("");
   const [note, setNote] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
@@ -126,6 +127,7 @@ export function CreateCommerceOrderModal({
   const parsedDiscount = parseMajorInput(discountInput || "0", currency ?? "");
   const parsedDeliveryFee = parseMajorInput(deliveryFeeInput || "0", currency ?? "");
   const discountMinor = parsedDiscount.ok ? parsedDiscount.minor : 0;
+  const usesDefaultDeliveryFee = deliveryFeeInput.trim() === "";
   const deliveryFeeMinor = parsedDeliveryFee.ok ? parsedDeliveryFee.minor : 0;
 
   const estimate = useMemo(
@@ -216,7 +218,7 @@ export function CreateCommerceOrderModal({
           shippingAddress: shippingAddress.trim() || null,
           note: note.trim() || null,
           discountMinor: parsedDiscount.minor,
-          deliveryFeeMinor: parsedDeliveryFee.minor,
+          ...(usesDefaultDeliveryFee ? {} : { deliveryFeeMinor: parsedDeliveryFee.minor }),
         },
       });
       showToast(
@@ -334,6 +336,7 @@ export function CreateCommerceOrderModal({
             />
             <Input
               label={currency ? `Delivery fee (${currency})` : "Delivery fee"}
+              placeholder="Uses the default"
               value={deliveryFeeInput}
               onChange={(e) => setDeliveryFeeInput(e.target.value)}
               error={
@@ -376,10 +379,14 @@ export function CreateCommerceOrderModal({
               </div>
               <div className={styles.orderSummaryRow}>
                 <span>Delivery fee</span>
-                <span>{formatMoneyOrNeutral(deliveryFeeMinor, currency)}</span>
+                <span>
+                  {usesDefaultDeliveryFee
+                    ? "Default, added on save"
+                    : formatMoneyOrNeutral(deliveryFeeMinor, currency)}
+                </span>
               </div>
               <div className={styles.orderSummaryTotal}>
-                <span>Estimated total</span>
+                <span>{usesDefaultDeliveryFee ? "Estimated total before delivery" : "Estimated total"}</span>
                 <span>{formatMoneyOrNeutral(estimate.totalMinor, currency)}</span>
               </div>
             </Stack>

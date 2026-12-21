@@ -14,6 +14,7 @@ export interface VariantDraftRow {
   readonly sku: string;
   readonly skuEdited?: boolean;
   readonly priceMajor: string;
+  /** Blank means the office default, which Qrew fills in. */
   readonly lowStockThreshold: string;
   readonly initialStock: string;
   readonly fields: Record<string, unknown>;
@@ -81,7 +82,7 @@ export function generateVariantRows(
               sku: autoSku,
               skuEdited: false,
               priceMajor: "0",
-              lowStockThreshold: "0",
+              lowStockThreshold: "",
               initialStock: "0",
               fields: {},
             },
@@ -119,7 +120,7 @@ export function generateVariantRows(
       sku: autoSku,
       skuEdited: false,
       priceMajor: "0",
-      lowStockThreshold: "0",
+      lowStockThreshold: "",
       initialStock: "0",
       fields: {},
     };
@@ -357,4 +358,14 @@ export function mapCommerceApiErrors(
     fieldErrors,
     isUnauthorized: false,
   };
+}
+
+/** A blank threshold is left out of the request, so Qrew applies the office default. */
+export function parseLowStockInput(
+  input: string
+): { readonly ok: true; readonly value: number | undefined } | { readonly ok: false } {
+  const trimmed = input.trim();
+  if (trimmed === "") return { ok: true, value: undefined };
+  const value = Number(trimmed);
+  return Number.isInteger(value) && value >= 0 ? { ok: true, value } : { ok: false };
 }

@@ -4,6 +4,7 @@ import type { AccessSnapshotDto, ProductDetailDto } from "@/contracts";
 import { can } from "@/lib/access";
 import {
   generateVariantRows,
+  parseLowStockInput,
   mapCommerceApiErrors,
   summarizeProductDetail,
 } from "../commerce-products-helpers";
@@ -283,6 +284,28 @@ describe("Commerce products helpers", () => {
         can(snapshot, "office.commerce.product.create", { type: "office", tenantId, officeId })
           .allowed
       ).toBe(false);
+    });
+  });
+});
+
+describe("low-stock threshold input", () => {
+  describe("happy paths", () => {
+    it("reads a whole number, 0 included", () => {
+      expect(parseLowStockInput("4")).toEqual({ ok: true, value: 4 });
+      expect(parseLowStockInput("0")).toEqual({ ok: true, value: 0 });
+    });
+  });
+
+  describe("edge cases", () => {
+    it("leaves a blank out, and new rows start blank, so the office default applies", () => {
+      expect(parseLowStockInput("  ")).toEqual({ ok: true, value: undefined });
+      expect(generateVariantRows("Tee", [], []).rows[0]?.lowStockThreshold).toBe("");
+    });
+  });
+
+  describe("error cases", () => {
+    it("refuses a negative number, a fraction and text", () => {
+      for (const input of ["-1", "1.5", "abc"]) expect(parseLowStockInput(input).ok).toBe(false);
     });
   });
 });
