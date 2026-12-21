@@ -6,6 +6,7 @@ import { commerceProductImagesApi } from "./commerce-product-images";
 import { commerceProductsApi } from "./commerce-products";
 import { commerceStockApi } from "./commerce-stock";
 import { financesApi } from "./finances";
+import { invoicesApi } from "./invoices";
 import { landingApi } from "./landing";
 import { memberApi } from "./member";
 import { moduleConfigApi } from "./module-config";
@@ -36,6 +37,7 @@ import { workflowsApi } from "./workflows";
 /** Typed endpoint functions, grouped the way the `/api/v1` paths are. */
 export const api = {
   auth: authApi,
+  invoices: invoicesApi,
   account: accountApi,
   commerce: {
     ...commerceProductsApi,

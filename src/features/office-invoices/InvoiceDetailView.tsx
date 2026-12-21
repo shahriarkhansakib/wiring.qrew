@@ -1,0 +1,102 @@
+"use client";
+
+import Link from "next/link";
+import React, { useState } from "react";
+import { isApiError, useInvoice, useInvoiceTemplateChoices, useMyOffices } from "@/api";
+import { InvoicePaper, type InvoicePaperMeta } from "@/components/invoice-paper";
+import { Alert, Badge, Button, EmptyState, PageHeader, Skeleton, Stack } from "@/components/ui";
+import { routes } from "@/lib/routes";
+import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
+import { invoiceNumber, STATUS_LABELS, STATUS_VARIANTS } from "./invoice-helpers";
+import { InvoiceDraftEditor } from "./InvoiceDraftEditor";
+import styles from "./OfficeInvoices.module.css";
+import { useInvoiceAccess } from "./useInvoiceAccess";
+
+interface InvoiceDetailViewProps {
+  readonly tenantId: string;
+  readonly officeId: string;
+  readonly tenantSlug: string;
+  readonly officeSlug: string;
+  readonly invoiceId: string;
+}
+
+export function InvoiceDetailView({
+  tenantId,
+  officeId,
+  tenantSlug,
+  officeSlug,
+  invoiceId,
+}: InvoiceDetailViewProps) {
+  const access = useInvoiceAccess(tenantId, officeId);
+  const query = useInvoice(tenantId, officeId, invoiceId, { enabled: access.read });
+  const offices = useMyOffices(tenantId);
+  const templates = useInvoiceTemplateChoices(tenantId, officeId, { enabled: access.create });
+  const [revision, setRevision] = useState(0);
+
+  const back = <Link href={routes.office(tenantSlug as TenantSlug, officeSlug as OfficeSlug, "invoices")}>Back to the list</Link>;
+  const error = query.error;
+  const status = isApiError(error) ? error.status : null;
+
+  if (!access.read || status === 403) {
+    return <Alert variant="danger" title="Access denied" description="You do not have permission to view this invoice." />;
+  }
+  if (query.isLoading) return <Skeleton height="320px" />;
+  // An id that is not a UUIDv7 answers 422; to the person it is the same "no such invoice".
+  if (status === 404 || status === 422) {
+    return <EmptyState icon="invoice" title="Invoice not found" description="It may not exist in this list." action={back} />;
+  }
+  const invoice = query.data;
+  if (!invoice) {
+    return (
+      <Alert
+        variant="danger"
+        title="Could not load this invoice"
+        description={error?.message}
+        action={
+          <Button size="sm" variant="secondary" onClick={() => void query.refetch()}>
+            Retry
+          </Button>
+        }
+      />
+    );
+  }
+
+  const paperMeta: InvoicePaperMeta = {
+    officeName: offices.data?.find((o) => o.id === officeId)?.name ?? "",
+    templateName: templates.data?.items.find((t) => t.id === invoice.templateId)?.name ?? "",
+    invoiceNumber: invoiceNumber(invoice),
+    status: invoice.status,
+    revision: invoice.revisionNo,
+    voidReason: invoice.voidReason,
+  };
+
+  return (
+    <Stack gap="4" className={styles.page}>
+      <PageHeader
+        title={invoiceNumber(invoice)}
+        description={invoice.billedTo ?? "No recipient yet"}
+        actions={
+          <>
+            <Badge variant={STATUS_VARIANTS[invoice.status]}>{STATUS_LABELS[invoice.status]}</Badge>
+            {back}
+          </>
+        }
+      />
+      {invoice.status === "draft" && access.update ? (
+        <InvoiceDraftEditor
+          key={`${invoice.id}-${revision}`}
+          tenantId={tenantId}
+          officeId={officeId}
+          invoice={invoice}
+          access={access}
+          paperMeta={paperMeta}
+          onReload={() => void query.refetch().then(() => setRevision((r) => r + 1))}
+        />
+      ) : invoice.computed ? (
+        <InvoicePaper invoice={invoice.computed} meta={paperMeta} />
+      ) : (
+        <Alert variant="warning" title="This invoice has formula errors and cannot be shown yet" />
+      )}
+    </Stack>
+  );
+}

@@ -1,0 +1,193 @@
+import { describe, expect, it } from "vitest";
+import { api, isApiError } from "@/api";
+import type { InvoiceDto, UpdateInvoiceRequest } from "@/contracts/qrew1/invoices";
+import { SEED_IDS } from "@/lib/seed-ids";
+import { uuidV7 } from "@/lib/uuid-v7";
+import { setMockControls } from "../inject";
+import { getInvoicesState } from "../invoices-state";
+import { SEED_DOC_IDS as D, SEED_TEMPLATE_IDS } from "../invoices-seed";
+import { setupMockApi } from "./helpers";
+
+const T = SEED_IDS.tenant.sst;
+const O = SEED_IDS.office.chittagong;
+
+function body(invoice: InvoiceDto, patch: Partial<UpdateInvoiceRequest> = {}): UpdateInvoiceRequest {
+  return {
+    lockVersion: invoice.lockVersion,
+    document: structuredClone(invoice.document),
+    headerValues: invoice.headerValues,
+    clientId: invoice.clientId,
+    recipientName: invoice.recipientName,
+    issueDate: invoice.issueDate,
+    dueDate: invoice.dueDate,
+    paymentTerms: invoice.paymentTerms,
+    exchangeRate: invoice.exchangeRate,
+    ...patch,
+  };
+}
+
+async function failure(run: () => Promise<unknown>) {
+  try {
+    await run();
+  } catch (error) {
+    if (isApiError(error)) return { status: error.status, code: error.code };
+    throw error;
+  }
+  throw new Error("Expected the request to fail");
+}
+
+const create = () =>
+  api.invoices.create(T, O, { templateId: SEED_TEMPLATE_IDS.service, recipientName: "Rupsha Exports" });
+
+describe("invoice mock contracts", () => {
+  const getDb = setupMockApi();
+  const state = () => getInvoicesState({ db: getDb(), tenantId: T, officeId: O });
+
+  describe("happy paths", () => {
+    it("lists templates and invoices, with search, status, sort and paging", async () => {
+      const templates = await api.invoices.listTemplates(T, O);
+      expect(templates.items.map((t) => t.latestVersionNo)).toEqual([2, 0]);
+
+      const all = await api.invoices.list(T, O, { sort: "number", order: "asc" });
+      expect(all.meta.totalItems).toBe(3);
+      const issued = await api.invoices.list(T, O, { status: "issued" });
+      expect(issued.items.map((i) => i.billedTo)).toEqual(["Pashur Shipping"]);
+      const found = await api.invoices.list(T, O, { search: "rupsha", pageSize: 1 });
+      expect(found.meta.totalItems).toBe(1);
+    });
+
+    it("creates, fills quantities, inserts a reserved row, adds a one-off row and keeps the total", async () => {
+      const created = await create();
+      expect(created.templateVersionNo).toBe(2);
+      expect(created.status).toBe("draft");
+
+      const next = body(created);
+      const section = next.document.sections[0]!;
+      section.rows[0]!.cells[D.quantity] = "3";
+      section.rows.push({ ...next.document.reservedRows[0]!, id: uuidV7() });
+      section.rows.push({
+        id: uuidV7(),
+        origin: "template",
+        locked: true,
+        cells: { [D.description]: "Stationery", [D.quantity]: "2", [D.rate]: "100" },
+        formula: null,
+      });
+      const preview = await api.invoices.preview(T, O, created.id, next);
+      const saved = await api.invoices.update(T, O, created.id, next);
+
+      // (3 x 2500 + 500 + 800 + 200) + 15% VAT = 10350.00
+      expect(saved.totalMinor).toBe(1_035_000);
+      expect(preview.computed?.totalMinor).toBe(1_035_000);
+      expect(saved.document.sections[0]!.rows.map((r) => [r.origin, r.locked])).toEqual([
+        ["template", false],
+        ["template", true],
+        ["reserved", false],
+        ["custom", false],
+      ]);
+      expect(saved.lockVersion).toBe(created.lockVersion + 1);
+      expect((await api.invoices.get(T, O, created.id)).totalMinor).toBe(1_035_000);
+    });
+
+    it("previews and applies a newer template version, keeping one-off rows", async () => {
+      const draft = state().invoices.find((i) => i.templateVersionNo === 1)!;
+      draft.document.sections[0]!.rows[0]!.cells[D.quantity] = "4";
+      draft.document.sections[0]!.rows.push({
+        id: uuidV7(),
+        origin: "custom",
+        locked: false,
+        cells: { [D.description]: "Stationery" },
+        formula: null,
+      });
+
+      const upgrade = await api.invoices.getTemplateUpgrade(T, O, draft.id);
+      expect(upgrade.versionNo).toBe(2);
+      const lost = upgrade.differences.find((d) => d.kind === "removed" && d.target === "row");
+      expect(lost?.before).toContain("Qty: 4");
+
+      const applied = await api.invoices.applyTemplateUpgrade(T, O, draft.id, { lockVersion: 0 });
+      expect(applied.templateVersionNo).toBe(2);
+      expect(applied.document.sections[0]!.rows.at(-1)?.cells[D.description]).toBe("Stationery");
+    });
+  });
+
+  describe("edge cases", () => {
+    it("moving a row changes no total", async () => {
+      const created = await create();
+      const next = body(created);
+      next.document.sections[0]!.rows.reverse();
+      const saved = await api.invoices.update(T, O, created.id, next);
+      expect(saved.totalMinor).toBe(created.totalMinor);
+    });
+
+    it("saves a draft with a formula error and reports it", async () => {
+      const created = await create();
+      const next = body(created);
+      next.document.grandTotal.formula = `{{$tok:${uuidV7()}}}`;
+      const saved = await api.invoices.update(T, O, created.id, next);
+      expect(saved.computed).toBeNull();
+      expect(saved.problems.length).toBeGreaterThan(0);
+    });
+
+    it("returns an empty list and no templates when asked to", async () => {
+      setMockControls({ empty: true });
+      expect((await api.invoices.list(T, O)).items).toEqual([]);
+      expect((await api.invoices.listTemplates(T, O)).items).toEqual([]);
+    });
+  });
+
+  describe("error cases", () => {
+    it("rejects unpublished templates, unknown clients, both recipients and unknown invoices", async () => {
+      expect(
+        await failure(() => api.invoices.create(T, O, { templateId: SEED_TEMPLATE_IDS.draftOnly })),
+      ).toEqual({ status: 409, code: "INVOICE_TEMPLATE_NOT_PUBLISHED" });
+      expect(
+        await failure(() =>
+          api.invoices.create(T, O, { templateId: SEED_TEMPLATE_IDS.service, clientId: uuidV7() }),
+        ),
+      ).toEqual({ status: 404, code: "CUSTOMER_NOT_FOUND" });
+      expect(
+        await failure(() =>
+          api.invoices.create(T, O, {
+            templateId: SEED_TEMPLATE_IDS.service,
+            clientId: uuidV7(),
+            recipientName: "Both",
+          }),
+        ),
+      ).toEqual({ status: 422, code: "VALIDATION_ERROR" });
+      expect(await failure(() => api.invoices.get(T, O, uuidV7()))).toEqual({
+        status: 404,
+        code: "INVOICE_NOT_FOUND",
+      });
+    });
+
+    it("rejects a locked row change, a stale lock version and a non-draft", async () => {
+      const created = await create();
+      const locked = body(created);
+      locked.document.sections[0]!.rows[1]!.cells[D.rate] = "1";
+      expect(await failure(() => api.invoices.update(T, O, created.id, locked))).toEqual({
+        status: 422,
+        code: "INVOICE_ROW_LOCKED",
+      });
+      expect(
+        await failure(() => api.invoices.update(T, O, created.id, body(created, { lockVersion: 9 }))),
+      ).toEqual({ status: 409, code: "INVOICE_VERSION_CONFLICT" });
+      const issued = (await api.invoices.list(T, O, { status: "issued" })).items[0]!;
+      const full = await api.invoices.get(T, O, issued.id);
+      expect(await failure(() => api.invoices.update(T, O, issued.id, body(full)))).toEqual({
+        status: 409,
+        code: "INVOICE_NOT_DRAFT",
+      });
+    });
+
+    it("has nothing to upgrade on the latest version", async () => {
+      const created = await create();
+      expect(await failure(() => api.invoices.getTemplateUpgrade(T, O, created.id))).toEqual({
+        status: 409,
+        code: "CONFLICT",
+      });
+      expect(
+        await failure(() => api.invoices.applyTemplateUpgrade(T, O, created.id, { lockVersion: 0 })),
+      ).toEqual({ status: 409, code: "CONFLICT" });
+    });
+  });
+});

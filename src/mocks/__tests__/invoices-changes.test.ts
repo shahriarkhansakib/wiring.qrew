@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { uuidV7 } from "@/lib/uuid-v7";
+import { classifyInvoiceChanges } from "../invoices-changes";
+import { SEED_DOC_IDS as D, serviceTemplateDocument } from "../invoices-seed";
+
+const stored = serviceTemplateDocument(1);
+const edit = (change: (doc: ReturnType<typeof serviceTemplateDocument>) => void) => {
+  const doc = structuredClone(stored);
+  change(doc);
+  return classifyInvoiceChanges(stored, doc);
+};
+
+describe("classifyInvoiceChanges", () => {
+  describe("happy paths", () => {
+    it("needs no extra key for values", () => {
+      expect(edit((d) => (d.sections[0]!.rows[0]!.cells[D.quantity] = "5")).keys).toEqual([]);
+    });
+
+    it.each([
+      ["office.invoice.rows.reserved", (d: typeof stored) => d.sections[0]!.rows.push({ ...d.reservedRows[0]!, id: uuidV7() })],
+      ["office.invoice.rows.arrange", (d: typeof stored) => d.sections[0]!.rows.reverse()],
+      ["office.invoice.structure.formulas", (d: typeof stored) => (d.constants[0]!.value = "0.2")],
+      ["office.invoice.structure.sections", (d: typeof stored) => (d.sections[0]!.title = "Other")],
+      ["office.invoice.structure.columns", (d: typeof stored) => (d.columns[1]!.label = "Item")],
+    ])("needs %s", (key, change) => {
+      expect(edit(change).keys).toEqual([key]);
+    });
+  });
+
+  describe("edge cases", () => {
+    it("treats a claimed reserved row that matches nothing as one-off", () => {
+      const result = edit((d) =>
+        d.sections[0]!.rows.push({ id: uuidV7(), origin: "reserved", locked: true, cells: { [D.rate]: "9" }, formula: null }),
+      );
+      expect(result.keys).toEqual(["office.invoice.rows.custom"]);
+      expect(result.document.sections[0]!.rows.at(-1)).toMatchObject({ origin: "custom", locked: false });
+    });
+
+    it("keeps the stored catalog", () => {
+      expect(edit((d) => (d.reservedRows = [])).document.reservedRows).toEqual(stored.reservedRows);
+    });
+  });
+
+  describe("error cases", () => {
+    it("reports a changed locked row, whatever the client claims", () => {
+      const result = edit((d) => {
+        d.sections[0]!.rows[1]!.locked = false;
+        d.sections[0]!.rows[1]!.cells[D.rate] = "0";
+      });
+      expect(result.lockedRowId).toBe(D.serviceFee);
+      expect(result.document.sections[0]!.rows[1]!.locked).toBe(true);
+    });
+
+    it("needs rows.custom to remove a template row", () => {
+      expect(edit((d) => d.sections[0]!.rows.shift()).keys).toEqual(["office.invoice.rows.custom"]);
+    });
+  });
+});

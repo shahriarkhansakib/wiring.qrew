@@ -24,6 +24,7 @@ import type {
   ProfileContextQuery,
   SubscriptionPlanListQuery,
 } from "@/contracts";
+import type { ListInvoicesQuery } from "@/contracts/qrew1/invoices";
 
 /**
  * Every TanStack Query key in the app. Keys are arrays that start with the resource path,
@@ -291,6 +292,18 @@ export const queryKeys = {
       detail: (tenantId: string) => ["tenants", tenantId, "settings", "detail"] as const,
     },
     labels: (tenantId: string) => ["tenants", tenantId, "labels"] as const,
+  },
+  invoices: {
+    lists: (tenantId: string, officeId: string) =>
+      ["tenants", tenantId, "offices", officeId, "invoices", "list"] as const,
+    list: (tenantId: string, officeId: string, query: Partial<ListInvoicesQuery> = {}) =>
+      ["tenants", tenantId, "offices", officeId, "invoices", "list", query] as const,
+    detail: (tenantId: string, officeId: string, invoiceId: string) =>
+      ["tenants", tenantId, "offices", officeId, "invoices", "detail", invoiceId] as const,
+    upgrade: (tenantId: string, officeId: string, invoiceId: string, lockVersion: number) =>
+      ["tenants", tenantId, "offices", officeId, "invoices", "upgrade", invoiceId, lockVersion] as const,
+    templates: (tenantId: string, officeId: string) =>
+      ["tenants", tenantId, "offices", officeId, "invoices", "templates"] as const,
   },
   finances: {
     all: (tenantId: string, officeId: string) =>

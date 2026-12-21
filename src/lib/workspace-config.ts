@@ -702,6 +702,10 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
     const isEcommerceOffice = wsConfig.mode === "ecommerce";
     const pages = wsConfig.pages;
 
+    const invoicesHref = routes.office(tenantSlug, officeSlug, "invoices");
+    const invoicesLabel = activeModuleLabels?.invoices?.nav ?? "Invoices";
+    const invoicesItem = { enabled: true, label: invoicesLabel, href: invoicesHref, icon: "invoice" as const, active: view === "invoices" };
+
     const rawOfficeItems: Array<SidebarNavItem & { enabled: boolean }> = isEcommerceOffice
       ? [
           {
@@ -772,6 +776,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
             icon: "dollar",
             active: view === "finances",
           },
+          invoicesItem,
           {
             enabled: pages.staffs.enabled,
             label: activeTerms.Members,
@@ -818,6 +823,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
             icon: "dollar",
             active: view === "finances",
           },
+          invoicesItem,
           {
             enabled: pages.staffs.enabled,
             label: activeTerms.Members,
@@ -908,13 +914,6 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           href: routes.officeAdmin(tenantSlug, officeSlug, "roles"),
           icon: "shield",
           active: view === "roles" || view === "roles-permissions",
-        },
-        {
-          label: "Invoice",
-          href: routes.officeAdmin(tenantSlug, officeSlug, "invoice"),
-          icon: "invoice",
-          active: view === "invoice",
-          dividerBefore: true,
         },
         {
           label: "Delivery Settings",
