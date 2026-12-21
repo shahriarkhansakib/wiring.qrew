@@ -4,7 +4,8 @@
  *   - every file in `src/contracts/qrew1/` matches its SHA-256 in `src/contracts/qrew1/manifest.json`;
  *   - every file in `src/contracts/proposed/` names its upstream qrew1 issue in an `@upstream`
  *     header (`pending` while no issue exists yet);
- *   - every mock handler file that serves `/api/v1` has a contract test.
+ *   - every mock handler file that serves `/api/v1` has a contract test;
+ *   - the removed OpenAPI spec, its registry and its generator have not come back.
  * Run with `--update-qrew1` after an intentional verbatim re-sync from `qrew1`.
  */
 import crypto from "node:crypto";
@@ -18,6 +19,13 @@ const QREW1_MANIFEST = `${QREW1_DIR}/manifest.json`;
 const PROPOSED_DIR = "src/contracts/proposed";
 const HANDLERS_DIR = "src/mocks/handlers";
 const TESTS_DIR = "src/mocks/__tests__";
+/** Removed on purpose: Qrew generates its spec from its real routes at `/api/openapi.json`. */
+export const REMOVED_PATHS = [
+  "public/spec",
+  "scripts/generate-openapi.mjs",
+  "scripts/generate-openapi.test.mjs",
+  "src/contracts/registry",
+];
 /** Handler files that serve no endpoint of their own. */
 export const EXEMPT_HANDLERS = ["controls", "index", "not-found"];
 
@@ -129,6 +137,15 @@ export function servesApi(text) {
 export function checkContracts({ rootDir = DEFAULT_ROOT } = {}) {
   const problems = [...checkQrew1Manifest(rootDir)];
 
+  for (const rel of REMOVED_PATHS) {
+    if (fs.existsSync(path.join(rootDir, rel))) {
+      problems.push(
+        `${rel} was removed on purpose; delete it (in a merge conflict, accept the deletion). ` +
+          "Qrew's `/api/openapi.json` is the only API spec.",
+      );
+    }
+  }
+
   for (const file of sourceFiles(rootDir, PROPOSED_DIR)) {
     const rel = `${PROPOSED_DIR}/${file}`;
     if (!hasUpstreamHeader(read(rootDir, rel))) {
@@ -167,6 +184,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exit(1);
   }
   console.log(
-    "✓ qrew1 manifest matches, proposed contracts name their upstream issue, and every handler has a contract test",
+    "✓ qrew1 manifest matches, proposed contracts name their upstream issue, every handler has a contract test, and there is no local API spec",
   );
 }

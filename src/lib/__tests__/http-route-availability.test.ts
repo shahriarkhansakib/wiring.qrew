@@ -183,7 +183,7 @@ describe("http-route-availability", () => {
         ["super-admin", "overview"],
         ["department", "overview"],
         ["member", "overview"],
-        ["docs", "api-contracts"],
+        ["docs", "database-schema"],
         ["office", "brand-new-view"],
       ];
       for (const [workspace, view] of denied) {

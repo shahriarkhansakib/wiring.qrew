@@ -19,14 +19,11 @@
     "agents:check": "node scripts/sync-agent-config.mjs --check && node scripts/check-feature-docs.mjs",
     "check:size": "node scripts/file-size-budget.mjs",
     "check:contracts": "node scripts/check-contracts.mjs",
-    "spec:openapi": "node scripts/generate-openapi.mjs",
-    "spec:openapi:check": "node scripts/generate-openapi.mjs --check",
     "schema:check": "node scripts/check-schema-sql.mjs && node scripts/generate-schema-jsonb-manifest.mjs --check",
     "schema:jsonb": "node scripts/generate-schema-jsonb-manifest.mjs",
     "schema:erd": "node scripts/build-schema-erd.mjs"
   },
   "dependencies": {
-    "@scalar/api-reference-react": "^0.9.104",
     "@tanstack/react-query": "5.108.4",
     "@xyflow/react": "13.0.3",
     "lucide-react": "1.78.0",

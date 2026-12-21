@@ -1,6 +1,6 @@
 # `qrew1` E-commerce v1 Planned Database Schema
 
-`docs/schema/qrew1.sql` is the conceptual pre-migration PostgreSQL DDL specification for the **`qrew1` E-commerce v1** backend launch. It is designed and reviewed in `wiring.qrew` alongside the Zod contracts (`src/contracts/`) and OpenAPI spec (`public/spec/openapi.json`) before backend migrations are written.
+`docs/schema/qrew1.sql` is the conceptual pre-migration PostgreSQL DDL specification for the **`qrew1` E-commerce v1** backend launch. It is designed and reviewed in `wiring.qrew` alongside the Zod contracts (`src/contracts/`) before backend migrations are written.
 
 ## Schema Lifecycle
 

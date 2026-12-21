@@ -1025,17 +1025,11 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           active: view === "ui-components/table" || view === "table",
         },
         {
-          label: "API Contracts",
-          href: routes.docs("api-contracts"),
-          icon: "file",
-          active: view === "api-contracts",
-          dividerBefore: true,
-        },
-        {
           label: "Database Schema",
           href: routes.docs("database-schema"),
           icon: "layers",
           active: view === "database-schema",
+          dividerBefore: true,
         },
       ],
       footerAction: null,
