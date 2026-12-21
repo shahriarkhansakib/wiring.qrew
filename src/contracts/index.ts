@@ -16,8 +16,7 @@ export * from "./qrew1/files";
 // `./proposed/office-invoice-templates`, which #252 removes. Import it by path until then.
 export * from "./qrew1/finances";
 export * from "./qrew1/numbering";
-// `./qrew1/wallets` is not exported yet: it shares `RequisitionStatus` with
-// `./proposed/office-financials`, which #244 removes.
+export * from "./qrew1/wallets";
 
 // Proposed additions to qrew1 (written here first).
 export * from "./proposed/account-hub";
@@ -38,7 +37,6 @@ export {
 export * from "./proposed/subscription-plans";
 export * from "./proposed/office-common";
 export * from "./proposed/office-files";
-export * from "./proposed/office-financials";
 export * from "./proposed/office-records";
 export * from "./proposed/office-settings";
 export * from "./proposed/office-admin-settings";

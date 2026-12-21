@@ -748,6 +748,17 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
             active: view === "orders",
           },
           {
+            enabled: pages.financials.enabled,
+            label: pages.financials.sidebarLabel,
+            href: routes.office(tenantSlug, officeSlug, "financials"),
+            icon: "dollar",
+            active:
+              view === "financials" ||
+              view === "wallets" ||
+              view === "requisitions" ||
+              view === "expenses",
+          },
+          {
             enabled: true,
             label: activeModuleLabels?.finances?.nav ?? "Finances",
             href: routes.office(tenantSlug, officeSlug, "finances"),

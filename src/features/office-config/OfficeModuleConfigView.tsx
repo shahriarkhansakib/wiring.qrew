@@ -28,6 +28,7 @@ import {
   type ModuleConfigFormDraft,
 } from "./module-config-helpers";
 import { ModuleCustomFieldsSection } from "./ModuleCustomFieldsSection";
+import { ExpenseCategoriesSection } from "./ExpenseCategoriesSection";
 import { ModuleLabelsSection } from "./ModuleLabelsSection";
 import { ModuleConfigSaveBar } from "./ModuleConfigSaveBar";
 import { ModuleSettingsSection } from "./ModuleSettingsSection";
@@ -55,21 +56,14 @@ export function OfficeModuleConfigView({
   const { showToast } = useUiFeedback();
 
   const scope = useMemo(
-    () =>
-      context === "platform"
-        ? ({ type: "platform" } as const)
-        : ({ type: "office" as const, tenantId, officeId }),
+    () => (context === "platform" ? ({ type: "platform" } as const) : ({ type: "office" as const, tenantId, officeId })),
     [context, tenantId, officeId]
   );
 
-  const canRead = useCan(
-    context === "platform" ? "platform.office.module.read" : "office.settings.update",
-    scope
-  ).allowed;
-  const canUpdate = useCan(
-    context === "platform" ? "platform.office.module.update" : "office.settings.update",
-    scope
-  ).allowed;
+  const canReadSettings = useCan(context === "platform" ? "platform.office.module.read" : "office.settings.update", scope).allowed;
+  const canReadExpenseCategories = useCan("office.expense_category.read", scope).allowed;
+  const canRead = canReadSettings || (context === "office" && moduleKey === "expenses" && canReadExpenseCategories);
+  const canUpdate = useCan(context === "platform" ? "platform.office.module.update" : "office.settings.update", scope).allowed;
   const canManageMethodsPerm = useCan("office.finance.payment_methods.manage", scope).allowed;
   const canReadLedgerPerm = useCan("office.finance.ledger.read", scope).allowed;
   const canManagePaymentMethods =
@@ -79,9 +73,7 @@ export function OfficeModuleConfigView({
     moduleKey === "finances" &&
     (canManagePaymentMethods || canReadLedgerPerm);
 
-  const configQuery = useOfficeModuleConfig(tenantId, officeId, moduleKey, context, {
-    enabled: canRead,
-  });
+  const configQuery = useOfficeModuleConfig(tenantId, officeId, moduleKey, context, { enabled: canReadSettings });
   const settingsQuery = useCommerceOfficeSettings(
     context === "office" && moduleKey === "orders" ? tenantId : "",
     context === "office" && moduleKey === "orders" ? officeId : ""
@@ -156,6 +148,16 @@ export function OfficeModuleConfigView({
           title="Access denied"
           description={`You do not have permission to view ${effectiveNavLabel} configuration for this ${t.office}.`}
         />
+      </Stack>
+    );
+  }
+
+  if (!canReadSettings && context === "office" && moduleKey === "expenses") {
+    return (
+      <Stack gap="5" className={styles.page}>
+        {headerPrefix}
+        {pageHeader}
+        <ExpenseCategoriesSection tenantId={tenantId} officeId={officeId} />
       </Stack>
     );
   }
@@ -386,13 +388,10 @@ export function OfficeModuleConfigView({
       ) : null}
 
       {customFieldEntities.length > 0 ? (
-        <ModuleCustomFieldsSection
-          tenantId={tenantId}
-          officeId={officeId}
-          entities={customFieldEntities}
-          context={context}
-          singularLabel={effectiveSingular}
-        />
+        <ModuleCustomFieldsSection tenantId={tenantId} officeId={officeId} entities={customFieldEntities} context={context} singularLabel={effectiveSingular} />
+      ) : null}
+      {context === "office" && moduleKey === "expenses" ? (
+        <ExpenseCategoriesSection tenantId={tenantId} officeId={officeId} />
       ) : null}
     </Stack>
   );
