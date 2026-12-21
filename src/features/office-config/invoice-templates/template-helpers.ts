@@ -207,6 +207,13 @@ export function describeProblemPlace(
   }
 }
 
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/gi;
+
+/** A server problem names things by id: put the names back, or say the item is gone. */
+export function problemMessage(message: string, labels: Readonly<Record<string, string>>): string {
+  return message.replace(UUID, (id) => labels[id] ?? "a deleted item");
+}
+
 /** The editor's `data-location` for a problem; `null` when it has no single place on screen. */
 export function problemAnchor(location: InvoiceProblemLocation): string | null {
   switch (location.kind) {

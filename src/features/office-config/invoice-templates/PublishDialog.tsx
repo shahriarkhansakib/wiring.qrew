@@ -2,16 +2,11 @@
 
 import React, { useState } from "react";
 import { isApiError, useInvoiceTemplateVersion, usePublishInvoiceTemplate } from "@/api";
-import {
-  buildTokenLabels,
-  formatDocumentError,
-  type AutosaveStatus,
-} from "@/components/invoice-document";
+import { buildTokenLabels, type AutosaveStatus } from "@/components/invoice-document";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, Modal, Skeleton, Stack, Textarea } from "@/components/ui";
 import type { InvoiceDocument, InvoiceProblem, InvoiceTemplateDto } from "@/contracts";
-import type { DocumentError } from "@/lib/formula";
-import { describeProblemPlace, diffTemplateDocuments } from "./template-helpers";
+import { describeProblemPlace, diffTemplateDocuments, problemMessage } from "./template-helpers";
 import styles from "./InvoiceTemplates.module.css";
 
 interface PublishDialogProps {
@@ -124,7 +119,7 @@ export function PublishDialog({
                     onClick={() => onJump(problem)}
                   >
                     <strong>{describeProblemPlace(problem.location, document)}:</strong>{" "}
-                    {formatDocumentError(problem as DocumentError, labels)}
+                    {problemMessage(problem.message, labels)}
                   </Button>
                 </li>
               ))}

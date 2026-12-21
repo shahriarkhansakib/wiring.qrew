@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { useMyOffices } from "@/api";
+import { useMyOffices, useTenantWorkspaceOffices } from "@/api";
 import type { ClientFieldOption } from "@/components/invoice-document";
 import { InvoicePaper } from "@/components/invoice-paper";
 import { Alert, Stack } from "@/components/ui";
@@ -28,8 +28,11 @@ export function TemplatePaper({
   clientFields,
   paymentTerms,
 }: TemplatePaperProps) {
-  const offices = useMyOffices(tenantId);
-  const officeName = offices.data?.find((office) => office.id === officeId)?.name ?? "";
+  const mine = useMyOffices(tenantId);
+  const own = mine.data?.find((office) => office.id === officeId);
+  // Someone configuring an office they are not assigned to (a platform administrator).
+  const all = useTenantWorkspaceOffices(mine.data && !own ? tenantId : "");
+  const officeName = own?.name ?? all.data?.find((office) => office.id === officeId)?.name ?? "";
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
   const preview = useMemo(
     () => buildPreviewInvoice(document, { currency, today, clientFields, paymentTerms }),

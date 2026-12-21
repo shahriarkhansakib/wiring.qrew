@@ -9,6 +9,7 @@ import {
   diffTemplateDocuments,
   numberingDetailErrors,
   problemAnchor,
+  problemMessage,
   templateCapabilities,
   templateFieldErrors,
   toNumberingRequest,
@@ -100,6 +101,14 @@ describe("invoice template builder helpers", () => {
       expect(describeProblemPlace(location, document)).toBe("AS PER PORT TARIFF, charge Vat");
       expect(problemAnchor(location)).toBe(`charge:${section.id}:${section.charges[0]!.id}`);
       expect(problemAnchor({ kind: "document" })).toBeNull();
+    });
+
+    it("names the items in a problem, or says one is gone", () => {
+      const known = "01960000-0000-7000-8000-000000000001";
+      const gone = "01960000-0000-7000-8000-000000000002";
+      expect(problemMessage(`Unknown token '${gone}' in ${known}`, { [known]: "Rate" })).toBe(
+        "Unknown token 'a deleted item' in Rate",
+      );
     });
 
     it("explains why a preview cannot be computed", () => {
