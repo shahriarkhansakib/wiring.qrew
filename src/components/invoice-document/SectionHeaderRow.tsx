@@ -78,9 +78,11 @@ export function SectionHeaderRow({
             ) : null}
             {capabilities.sections ? (
               <>
-                <Button size="sm" variant="outline" onClick={() => onAddCharge(section.id)}>
-                  + Charge
-                </Button>
+                {capabilities.formulas ? (
+                  <Button size="sm" variant="outline" onClick={() => onAddCharge(section.id)}>
+                    + Charge
+                  </Button>
+                ) : null}
                 {capabilities.arrange && sectionCount > 1 ? (
                   <DropdownMenu
                     align="right"

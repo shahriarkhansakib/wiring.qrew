@@ -7,7 +7,7 @@ import {
   isApiError,
   useCommerceFieldDefinitions,
   useOfficeConfigWorkspace,
-  useOfficeInvoiceTemplates,
+  useInvoiceTemplates,
   useOfficeModules,
   useOfficeRoles,
 } from "@/api";
@@ -79,19 +79,22 @@ export function OfficeConfigDashboardView({
     canReadSettings ? tenantId : "",
     canReadSettings ? officeId : ""
   );
-  const templatesQuery = useOfficeInvoiceTemplates(isMock && canReadTemplates ? officeId : "");
+  const templatesQuery = useInvoiceTemplates(
+    canReadTemplates ? tenantId : "",
+    canReadTemplates ? officeId : ""
+  );
   const workspaceQuery = useOfficeConfigWorkspace(isMock && canReadSettings ? officeId : "");
 
   const isLoading =
     (canReadSettings && (modulesQuery.isPending || rolesQuery.isPending)) ||
     (canReadFields && fieldsQuery.isPending) ||
-    (isMock && canReadTemplates && templatesQuery.isPending) ||
+    (canReadTemplates && templatesQuery.isPending) ||
     (isMock && canReadSettings && workspaceQuery.isPending);
 
   const bTenant = tenantSlug as TenantSlug;
   const bOffice = officeSlug as OfficeSlug;
 
-  if (!canReadSettings && !canReadFields && !(isMock && canReadTemplates)) {
+  if (!canReadSettings && !canReadFields && !(canReadTemplates)) {
     return (
       <Stack gap="5" className={styles.page}>
         <PageHeader
@@ -128,7 +131,7 @@ export function OfficeConfigDashboardView({
   const firstError =
     (canReadSettings ? modulesQuery.error ?? rolesQuery.error : null) ??
     (canReadFields ? fieldsQuery.error : null) ??
-    (isMock && canReadTemplates ? templatesQuery.error : null) ??
+    (canReadTemplates ? templatesQuery.error : null) ??
     (isMock && canReadSettings ? workspaceQuery.error : null);
 
   if (firstError) {
@@ -154,7 +157,7 @@ export function OfficeConfigDashboardView({
                     void rolesQuery.refetch();
                   }
                   if (canReadFields) void fieldsQuery.refetch();
-                  if (isMock && canReadTemplates) void templatesQuery.refetch();
+                  if (canReadTemplates) void templatesQuery.refetch();
                   if (isMock && canReadSettings) void workspaceQuery.refetch();
                 }}
               >
@@ -238,7 +241,6 @@ export function OfficeConfigDashboardView({
   }
 
   if (
-    isMock &&
     canReadTemplates &&
     templatesQuery.data &&
     evaluateRoutePolicy(getRoutePolicy("office-config", "invoice-templates"), snapshot, {
@@ -246,7 +248,7 @@ export function OfficeConfigDashboardView({
       officeId,
     }).allowed
   ) {
-    const templateCount = templatesQuery.data.filter((tpl) => tpl.status === "Active").length;
+    const templateCount = templatesQuery.data.items.filter((tpl) => tpl.status === "active").length;
     tiles.push({
       id: "invoice-templates",
       title: "Invoice Templates",

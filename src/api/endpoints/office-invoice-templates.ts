@@ -1,78 +1,114 @@
-import { z } from "zod";
 import {
+  InvoiceNumberPreviewDtoSchema,
   InvoiceTemplateDtoSchema,
-  InvoiceTemplateResourcesDtoSchema,
-  type ArchiveInvoiceTemplateRequest,
+  InvoiceTemplateListDtoSchema,
+  InvoiceTemplateVersionDtoSchema,
+  InvoiceTemplateVersionListDtoSchema,
   type CreateInvoiceTemplateRequest,
+  type PublishInvoiceTemplateRequest,
+  type UpdateInvoiceNumberingRequest,
+  type UpdateInvoiceTemplateDraftRequest,
   type UpdateInvoiceTemplateRequest,
 } from "@/contracts";
 import { apiFetch } from "../client";
 
+const base = (tenantId: string, officeId: string) =>
+  `/tenants/${encodeURIComponent(tenantId)}/offices/${encodeURIComponent(officeId)}/invoice-templates`;
+
+const item = (tenantId: string, officeId: string, templateId: string) =>
+  `${base(tenantId, officeId)}/${encodeURIComponent(templateId)}`;
+
 export const officeInvoiceTemplatesApi = {
-  list(officeId: string, signal?: AbortSignal) {
-    return apiFetch(`/offices/${encodeURIComponent(officeId)}/invoice-templates`, {
-      schema: z.array(InvoiceTemplateDtoSchema),
-      signal,
-    });
+  list(tenantId: string, officeId: string, signal?: AbortSignal) {
+    return apiFetch(base(tenantId, officeId), { schema: InvoiceTemplateListDtoSchema, signal });
   },
-  resources(officeId: string, signal?: AbortSignal) {
-    return apiFetch(`/offices/${encodeURIComponent(officeId)}/invoice-templates/resources`, {
-      schema: InvoiceTemplateResourcesDtoSchema,
-      signal,
-    });
+  get(tenantId: string, officeId: string, templateId: string, signal?: AbortSignal) {
+    return apiFetch(item(tenantId, officeId, templateId), { schema: InvoiceTemplateDtoSchema, signal });
   },
-  create(officeId: string, body: CreateInvoiceTemplateRequest) {
-    return apiFetch(`/offices/${encodeURIComponent(officeId)}/invoice-templates`, {
+  create(tenantId: string, officeId: string, body: CreateInvoiceTemplateRequest) {
+    return apiFetch(base(tenantId, officeId), {
       method: "POST",
       body,
       schema: InvoiceTemplateDtoSchema,
     });
   },
-  update(officeId: string, templateId: string, body: UpdateInvoiceTemplateRequest) {
-    return apiFetch(
-      `/offices/${encodeURIComponent(officeId)}/invoice-templates/${encodeURIComponent(templateId)}`,
-      {
-        method: "PATCH",
-        body,
-        schema: InvoiceTemplateDtoSchema,
-      }
-    );
+  update(tenantId: string, officeId: string, templateId: string, body: UpdateInvoiceTemplateRequest) {
+    return apiFetch(item(tenantId, officeId, templateId), {
+      method: "PATCH",
+      body,
+      schema: InvoiceTemplateDtoSchema,
+    });
   },
-  duplicate(officeId: string, templateId: string) {
-    return apiFetch(
-      `/offices/${encodeURIComponent(officeId)}/invoice-templates/${encodeURIComponent(templateId)}/duplicate`,
-      {
-        method: "POST",
-        schema: InvoiceTemplateDtoSchema,
-      }
-    );
+  saveDraft(
+    tenantId: string,
+    officeId: string,
+    templateId: string,
+    body: UpdateInvoiceTemplateDraftRequest,
+  ) {
+    return apiFetch(`${item(tenantId, officeId, templateId)}/draft`, {
+      method: "PUT",
+      body,
+      schema: InvoiceTemplateDtoSchema,
+    });
   },
-  setDefault(officeId: string, templateId: string) {
-    return apiFetch(
-      `/offices/${encodeURIComponent(officeId)}/invoice-templates/${encodeURIComponent(templateId)}/set-default`,
-      {
-        method: "POST",
-        schema: InvoiceTemplateDtoSchema,
-      }
-    );
+  publish(
+    tenantId: string,
+    officeId: string,
+    templateId: string,
+    body: PublishInvoiceTemplateRequest,
+  ) {
+    return apiFetch(`${item(tenantId, officeId, templateId)}/publish`, {
+      method: "POST",
+      body,
+      schema: InvoiceTemplateVersionDtoSchema,
+    });
   },
-  archive(officeId: string, templateId: string, body: ArchiveInvoiceTemplateRequest) {
-    return apiFetch(
-      `/offices/${encodeURIComponent(officeId)}/invoice-templates/${encodeURIComponent(templateId)}/archive`,
-      {
-        method: "POST",
-        body,
-        schema: InvoiceTemplateDtoSchema,
-      }
-    );
+  versions(tenantId: string, officeId: string, templateId: string, signal?: AbortSignal) {
+    return apiFetch(`${item(tenantId, officeId, templateId)}/versions`, {
+      schema: InvoiceTemplateVersionListDtoSchema,
+      signal,
+    });
   },
-  delete(officeId: string, templateId: string) {
-    return apiFetch(
-      `/offices/${encodeURIComponent(officeId)}/invoice-templates/${encodeURIComponent(templateId)}`,
-      {
-        method: "DELETE",
-        schema: null,
-      }
-    );
+  version(
+    tenantId: string,
+    officeId: string,
+    templateId: string,
+    versionNo: number,
+    signal?: AbortSignal,
+  ) {
+    return apiFetch(`${item(tenantId, officeId, templateId)}/versions/${versionNo}`, {
+      schema: InvoiceTemplateVersionDtoSchema,
+      signal,
+    });
+  },
+  saveNumbering(
+    tenantId: string,
+    officeId: string,
+    templateId: string,
+    body: UpdateInvoiceNumberingRequest,
+  ) {
+    return apiFetch(`${item(tenantId, officeId, templateId)}/numbering`, {
+      method: "PUT",
+      body,
+      schema: InvoiceTemplateDtoSchema,
+    });
+  },
+  previewNumbers(tenantId: string, officeId: string, templateId: string, signal?: AbortSignal) {
+    return apiFetch(`${item(tenantId, officeId, templateId)}/numbering/preview`, {
+      schema: InvoiceNumberPreviewDtoSchema,
+      signal,
+    });
+  },
+  archive(tenantId: string, officeId: string, templateId: string) {
+    return apiFetch(`${item(tenantId, officeId, templateId)}/archive`, {
+      method: "POST",
+      schema: InvoiceTemplateDtoSchema,
+    });
+  },
+  restore(tenantId: string, officeId: string, templateId: string) {
+    return apiFetch(`${item(tenantId, officeId, templateId)}/restore`, {
+      method: "POST",
+      schema: InvoiceTemplateDtoSchema,
+    });
   },
 };

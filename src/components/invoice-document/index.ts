@@ -15,3 +15,13 @@ export * from "./ops/document-ops";
 export * from "./ops/formula-helpers";
 export * from "./ops/header-ops";
 export * from "./ops/history";
+export {
+  createDocumentAutosaver,
+  useDocumentAutosave,
+  AUTOSAVE_DELAY_MS,
+  type AutosaveSnapshot,
+  type AutosaveStatus,
+  type DocumentAutosaver,
+  type DocumentAutosaverOptions,
+  type UseDocumentAutosaveOptions,
+} from "./useDocumentAutosave";

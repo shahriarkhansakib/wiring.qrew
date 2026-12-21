@@ -138,6 +138,7 @@ export function DocumentTable({
               return (
                 <th
                   key={col.id}
+                  data-location={`column:${col.id}`}
                   style={{
                     "--local-col-width": col.width ? `${col.width}px` : "auto",
                   }}
@@ -270,7 +271,7 @@ export function DocumentTable({
             </tr>
           ) : null}
 
-          <tr className={styles.grandTotalRow}>
+          <tr className={styles.grandTotalRow} data-location="grandTotal">
             <td colSpan={Math.max(1, amountColIndex)} className={styles.alignRight}>
               {capabilities.sections ? (
                 <Input

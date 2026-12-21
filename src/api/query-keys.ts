@@ -63,10 +63,18 @@ export const officeKeys = {
     members: (officeId: string) => ["offices", officeId, "roles", "members"] as const,
   },
   invoiceTemplates: {
-    all: (officeId: string) => ["offices", officeId, "invoice-templates"] as const,
-    list: (officeId: string) => ["offices", officeId, "invoice-templates", "list"] as const,
-    resources: (officeId: string) =>
-      ["offices", officeId, "invoice-templates", "resources"] as const,
+    all: (tenantId: string, officeId: string) =>
+      ["tenants", tenantId, "offices", officeId, "invoice-templates"] as const,
+    list: (tenantId: string, officeId: string) =>
+      ["tenants", tenantId, "offices", officeId, "invoice-templates", "list"] as const,
+    detail: (tenantId: string, officeId: string, templateId: string) =>
+      ["tenants", tenantId, "offices", officeId, "invoice-templates", templateId] as const,
+    versions: (tenantId: string, officeId: string, templateId: string) =>
+      ["tenants", tenantId, "offices", officeId, "invoice-templates", templateId, "versions"] as const,
+    version: (tenantId: string, officeId: string, templateId: string, versionNo: number) =>
+      ["tenants", tenantId, "offices", officeId, "invoice-templates", templateId, "versions", versionNo] as const,
+    numberPreview: (tenantId: string, officeId: string, templateId: string) =>
+      ["tenants", tenantId, "offices", officeId, "invoice-templates", templateId, "numbering"] as const,
   },
   files: {
     all: (officeId: string) => ["offices", officeId, "files"] as const,
