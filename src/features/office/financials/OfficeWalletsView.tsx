@@ -247,7 +247,7 @@ export function OfficeWalletsView({
           <DataTable
             ariaLabel={`${terms.Office} wallets`}
             enableToolbar
-            searchPlaceholder="Search staff wallets..."
+            searchPlaceholder="Search this page..."
             columns={walletColumns}
             rows={walletsQuery.data?.items ?? []}
             rowKey={(row) => row.id}

@@ -4,7 +4,11 @@ import React from "react";
 import { Alert, Button, Input, Modal, Select, Textarea } from "@/components/ui";
 import type { CurrencyCode, FileDto, RequisitionDto } from "@/contracts";
 import { formatMoneyOrNeutral } from "@/lib/money";
-import { extractApiErrors } from "../office-ui-helpers";
+import {
+  buildLinkedFileOptions,
+  extractApiErrors,
+  type SelectedFileOption,
+} from "../office-ui-helpers";
 import styles from "../office-views.module.css";
 
 interface CreateRequisitionModalProps {
@@ -15,7 +19,7 @@ interface CreateRequisitionModalProps {
   onPurposeChange: (val: string) => void;
   amountInput: string;
   onAmountInputChange: (val: string) => void;
-  fileId: string;
+  selectedFile: SelectedFileOption | null;
   onFileIdChange: (val: string) => void;
   files: readonly FileDto[];
   canReadFiles: boolean;
@@ -36,7 +40,7 @@ export function CreateRequisitionModal({
   onPurposeChange,
   amountInput,
   onAmountInputChange,
-  fileId,
+  selectedFile,
   onFileIdChange,
   files,
   canReadFiles,
@@ -103,15 +107,9 @@ export function CreateRequisitionModal({
             />
             <Select
               label="Linked File (Optional)"
-              value={fileId}
+              value={selectedFile?.id ?? ""}
               error={createErr.fieldErrors.fileId}
-              options={[
-                { value: "", label: "None" },
-                ...files.map((f) => ({
-                  value: f.id,
-                  label: `${f.displayNumber} — ${f.title}`,
-                })),
-              ]}
+              options={buildLinkedFileOptions(files, selectedFile)}
               onChange={(e) => onFileIdChange(e.target.value)}
             />
           </>

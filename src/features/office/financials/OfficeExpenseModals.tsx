@@ -10,7 +10,11 @@ import type {
   FileDto,
 } from "@/contracts";
 import { formatMoneyOrNeutral } from "@/lib/money";
-import { extractApiErrors } from "../office-ui-helpers";
+import {
+  buildLinkedFileOptions,
+  extractApiErrors,
+  type SelectedFileOption,
+} from "../office-ui-helpers";
 import styles from "../office-views.module.css";
 
 interface CreateExpenseModalProps {
@@ -29,7 +33,7 @@ interface CreateExpenseModalProps {
   spentOn: string;
   onSpentOnChange: (val: string) => void;
   todayIso: string;
-  fileId: string;
+  selectedFile: SelectedFileOption | null;
   onFileIdChange: (val: string) => void;
   files: readonly FileDto[];
   canReadFiles: boolean;
@@ -61,7 +65,7 @@ export function CreateExpenseModal({
   spentOn,
   onSpentOnChange,
   todayIso,
-  fileId,
+  selectedFile,
   onFileIdChange,
   files,
   canReadFiles,
@@ -162,15 +166,9 @@ export function CreateExpenseModal({
             />
             <Select
               label="Linked File (Optional)"
-              value={fileId}
+              value={selectedFile?.id ?? ""}
               error={err.fieldErrors.fileId}
-              options={[
-                { value: "", label: "None" },
-                ...files.map((f) => ({
-                  value: f.id,
-                  label: `${f.displayNumber} — ${f.title}`,
-                })),
-              ]}
+              options={buildLinkedFileOptions(files, selectedFile)}
               onChange={(e) => onFileIdChange(e.target.value)}
             />
           </>

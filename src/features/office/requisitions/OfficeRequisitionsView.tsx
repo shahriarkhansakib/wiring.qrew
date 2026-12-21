@@ -28,7 +28,9 @@ import {
   OfficeQueryErrorAlert,
   ServerPaginationBar,
   extractApiErrors,
+  resolveSelectedFileOption,
   type MoneyConfirmState,
+  type SelectedFileOption,
 } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
 import { buildRequisitionColumns } from "./office-requisition-columns";
@@ -67,7 +69,7 @@ export function OfficeRequisitionsView({
 
   const [purpose, setPurpose] = useState("");
   const [amountInput, setAmountInput] = useState("");
-  const [fileId, setFileId] = useState("");
+  const [selectedFile, setSelectedFile] = useState<SelectedFileOption | null>(null);
   const [amountError, setAmountError] = useState<string | null>(null);
 
   const [approvedAmountInput, setApprovedAmountInput] = useState("");
@@ -123,6 +125,14 @@ export function OfficeRequisitionsView({
     return map;
   }, [filesQuery.data]);
 
+  const handleFileIdChange = (nextId: string) =>
+    setSelectedFile((prev) => resolveSelectedFileOption(nextId, filesQuery.data?.items ?? [], prev));
+
+  const handleCloseCreate = () => {
+    setCreateOpen(false);
+    setFileSearch("");
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setAmountError(null);
@@ -136,11 +146,12 @@ export function OfficeRequisitionsView({
       await createMutation.mutateAsync({
         purpose: purpose.trim(),
         amountMinor: parsed.minor,
-        ...(fileId ? { fileId } : {}),
+        ...(selectedFile?.id ? { fileId: selectedFile.id } : {}),
       });
       setPurpose("");
       setAmountInput("");
-      setFileId("");
+      setSelectedFile(null);
+      setFileSearch("");
       setCreateOpen(false);
     } catch {
       // surfaced via createMutation.error
@@ -307,7 +318,7 @@ export function OfficeRequisitionsView({
           <DataTable
             ariaLabel={`${terms.Office} requisitions`}
             enableToolbar
-            searchPlaceholder="Search requisitions..."
+            searchPlaceholder="Search this page..."
             columns={columns}
             rows={reqQuery.data?.items ?? []}
             rowKey={(row) => row.id}
@@ -327,14 +338,14 @@ export function OfficeRequisitionsView({
       {canCreate ? (
         <CreateRequisitionModal
           open={createOpen}
-          onClose={() => setCreateOpen(false)}
+          onClose={handleCloseCreate}
           onSubmit={handleCreate}
           purpose={purpose}
           onPurposeChange={setPurpose}
           amountInput={amountInput}
           onAmountInputChange={setAmountInput}
-          fileId={fileId}
-          onFileIdChange={setFileId}
+          selectedFile={selectedFile}
+          onFileIdChange={handleFileIdChange}
           files={filesQuery.data?.items ?? []}
           canReadFiles={canReadFiles}
           fileSearch={fileSearch}

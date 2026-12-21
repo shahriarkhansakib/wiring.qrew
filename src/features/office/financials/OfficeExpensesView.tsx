@@ -22,7 +22,13 @@ import {
 import type { CurrencyCode, ExpenseDto } from "@/contracts";
 import { parseMajorInput } from "@/lib/money";
 import { useTerms } from "@/lib/terms";
-import { OfficeQueryErrorAlert, ServerPaginationBar, extractApiErrors } from "../office-ui-helpers";
+import {
+  OfficeQueryErrorAlert,
+  ServerPaginationBar,
+  extractApiErrors,
+  resolveSelectedFileOption,
+  type SelectedFileOption,
+} from "../office-ui-helpers";
 import styles from "../office-views.module.css";
 import { buildExpenseColumns } from "./office-expense-columns";
 import { CreateExpenseModal, VoidExpenseModal } from "./OfficeExpenseModals";
@@ -64,7 +70,7 @@ export function OfficeExpensesView({
   const [description, setDescription] = useState("");
   const [amountInput, setAmountInput] = useState("");
   const [spentOn, setSpentOn] = useState(todayIso);
-  const [fileId, setFileId] = useState("");
+  const [selectedFile, setSelectedFile] = useState<SelectedFileOption | null>(null);
   const [clientId, setClientId] = useState("");
   const [amountError, setAmountError] = useState<string | null>(null);
   const [spentOnError, setSpentOnError] = useState<string | null>(null);
@@ -120,6 +126,14 @@ export function OfficeExpensesView({
     return map;
   }, [customersQuery.data]);
 
+  const handleFileIdChange = (nextId: string) =>
+    setSelectedFile((prev) => resolveSelectedFileOption(nextId, filesQuery.data?.items ?? [], prev));
+
+  const handleCloseCreate = () => {
+    setCreateOpen(false);
+    setFileSearch("");
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setAmountError(null);
@@ -142,14 +156,15 @@ export function OfficeExpensesView({
         amountMinor: parsed.minor,
         description: description.trim(),
         spentOn,
-        ...(fileId ? { fileId } : {}),
+        ...(selectedFile?.id ? { fileId: selectedFile.id } : {}),
         ...(clientId ? { clientId } : {}),
       });
       setCategoryId("");
       setDescription("");
       setAmountInput("");
       setSpentOn(todayCalendarDate());
-      setFileId("");
+      setSelectedFile(null);
+      setFileSearch("");
       setClientId("");
       setCreateOpen(false);
     } catch {
@@ -247,7 +262,7 @@ export function OfficeExpensesView({
           <DataTable
             ariaLabel={`${terms.Office} expenses`}
             enableToolbar
-            searchPlaceholder="Search expenses..."
+            searchPlaceholder="Search this page..."
             columns={columns}
             rows={expensesQuery.data?.items ?? []}
             rowKey={(row) => row.id}
@@ -267,7 +282,7 @@ export function OfficeExpensesView({
       {canCreate ? (
         <CreateExpenseModal
           open={createOpen}
-          onClose={() => setCreateOpen(false)}
+          onClose={handleCloseCreate}
           onSubmit={handleCreate}
           officeCurrency={officeCurrency}
           currencyReady={currencyReady}
@@ -281,8 +296,8 @@ export function OfficeExpensesView({
           spentOn={spentOn}
           onSpentOnChange={setSpentOn}
           todayIso={todayIso}
-          fileId={fileId}
-          onFileIdChange={setFileId}
+          selectedFile={selectedFile}
+          onFileIdChange={handleFileIdChange}
           files={filesQuery.data?.items ?? []}
           canReadFiles={canReadFiles}
           fileSearch={fileSearch}

@@ -130,7 +130,7 @@ export function OfficeWalletStatementDrawer({
           <DataTable
             ariaLabel="Wallet statement transactions"
             enableToolbar
-            searchPlaceholder="Search statement entries..."
+            searchPlaceholder="Search this page..."
             columns={txnColumns}
             rows={[...items]}
             rowKey={(row) => row.id}

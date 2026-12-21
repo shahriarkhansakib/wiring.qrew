@@ -283,3 +283,40 @@ export function ServerPaginationBar({
     </div>
   );
 }
+
+export interface SelectedFileOption {
+  id: string;
+  label: string;
+}
+
+export function resolveSelectedFileOption(
+  nextId: string,
+  files: readonly { id: string; displayNumber: string; title: string }[],
+  previous: SelectedFileOption | null
+): SelectedFileOption | null {
+  if (!nextId) return null;
+  const match = files.find((f) => f.id === nextId);
+  if (match) {
+    return { id: match.id, label: `${match.displayNumber} — ${match.title}` };
+  }
+  return previous?.id === nextId ? previous : { id: nextId, label: nextId };
+}
+
+export function buildLinkedFileOptions(
+  files: readonly { id: string; displayNumber: string; title: string }[],
+  selectedFile: SelectedFileOption | null
+): { value: string; label: string }[] {
+  const options = files.map((f) => ({
+    value: f.id,
+    label: `${f.displayNumber} — ${f.title}`,
+  }));
+  const hasSelected =
+    Boolean(selectedFile?.id) && files.some((f) => f.id === selectedFile?.id);
+  return [
+    { value: "", label: "None" },
+    ...(selectedFile?.id && !hasSelected
+      ? [{ value: selectedFile.id, label: selectedFile.label }]
+      : []),
+    ...options,
+  ];
+}
