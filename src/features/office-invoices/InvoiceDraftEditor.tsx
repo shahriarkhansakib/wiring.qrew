@@ -17,11 +17,22 @@ import {
   typedHeaderValues,
   withServerRowFlags,
 } from "./draft-state";
-import { toCapabilities, toDraft, toSaveError, type InvoiceDraft } from "./invoice-helpers";
+import {
+  invoiceNumber,
+  safePdfFilename,
+  toCapabilities,
+  toDraft,
+  toSaveError,
+  type InvoiceDraft,
+} from "./invoice-helpers";
 import { InvoiceRecipientFields } from "./InvoiceRecipientFields";
+import { IssueInvoiceModal } from "./IssueInvoiceModal";
 import styles from "./OfficeInvoices.module.css";
+import { PdfExportAction } from "./PdfExportAction";
 import { TemplateUpgradeNotice } from "./TemplateUpgradeNotice";
 import type { useInvoiceAccess } from "./useInvoiceAccess";
+import { VoidInvoiceModal } from "./VoidInvoiceModal";
+import type { DocumentError } from "@/lib/formula";
 
 interface InvoiceDraftEditorProps {
   readonly tenantId: string;
@@ -32,6 +43,7 @@ interface InvoiceDraftEditorProps {
   /** Fetches the draft again and remounts the editor with it. */
   /** Resolves `false` when the draft could not be fetched. */
   readonly onReload: () => Promise<boolean>;
+  readonly onPrint: () => void;
 }
 
 export function InvoiceDraftEditor({
@@ -41,12 +53,17 @@ export function InvoiceDraftEditor({
   access,
   paperMeta,
   onReload,
+  onPrint,
 }: InvoiceDraftEditorProps) {
   const { showToast } = useUiFeedback();
   const update = useUpdateInvoice(tenantId, officeId, invoice.id);
   const [saved, setSaved] = useState(invoice);
   const [draft, setDraft] = useState<InvoiceDraft>(() => toDraft(invoice));
   const [tab, setTab] = useState<"edit" | "preview">("edit");
+  const [issueOpen, setIssueOpen] = useState(false);
+  const [voidOpen, setVoidOpen] = useState(false);
+  const [highlightedProblem, setHighlightedProblem] = useState<DocumentError | null>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
   /** Set when the person chose to drop their edits, so leaving does not report them as lost. */
   const discarding = useRef(false);
 
@@ -68,10 +85,31 @@ export function InvoiceDraftEditor({
   });
 
   const change = (patch: Partial<InvoiceDraft>) => {
+    setHighlightedProblem(null);
     const next = { ...draft, ...patch };
     setDraft(next);
     autosave.schedule(toPayload(next));
     if (patch.document && addsReservedRow(draft.document, patch.document)) void autosave.flush();
+  };
+
+  const flushAndOpen = async (openModal: () => void, actionLabel: string) => {
+    const ok = await autosave.flush();
+    if (!ok) {
+      showToast(`Save your pending changes before ${actionLabel}.`, "danger");
+      return;
+    }
+    openModal();
+  };
+
+  const handleDraftPrint = async () => {
+    if (autosave.dirty) {
+      const ok = await autosave.flush();
+      if (!ok) {
+        showToast("Save your pending changes before printing.", "danger");
+        return;
+      }
+    }
+    requestAnimationFrame(() => onPrint());
   };
 
   const capabilities = useMemo(() => toCapabilities(access), [access]);
@@ -82,11 +120,14 @@ export function InvoiceDraftEditor({
     [draft, saved, hasUnsavedEdits],
   );
   const failure = autosave.status === "failed" ? toSaveError(autosave.error) : null;
-  const rowErrors = failure?.lockedRowIds.map((rowId) => ({
-    code: "TYPE_MISMATCH" as const,
-    message: "This row is locked, so its values cannot change.",
-    location: { kind: "row" as const, sectionId: null, rowId },
-  }));
+  const rowErrors: DocumentError[] = [
+    ...(failure?.lockedRowIds.map((rowId) => ({
+      code: "TYPE_MISMATCH" as const,
+      message: "This row is locked, so its values cannot change.",
+      location: { kind: "row" as const, sectionId: null, rowId },
+    })) ?? []),
+    ...(highlightedProblem ? [highlightedProblem] : []),
+  ];
 
   const statusText =
     autosave.status === "conflict"
@@ -150,22 +191,60 @@ export function InvoiceDraftEditor({
         onApplied={() => void onReload()}
       />
 
-      <div className={styles.statusBar}>
+      <div className={`${styles.statusBar} ${styles.noPrint}`}>
         <span role="status">{statusText}</span>
-        <span className={styles.total}>
-          {computed ? formatMoney(computed.totalMinor, computed.currency) : "Total unavailable"}
-        </span>
+        <div className={styles.actionGroup}>
+          <span className={styles.total}>
+            {computed ? formatMoney(computed.totalMinor, computed.currency) : "Total unavailable"}
+          </span>
+          {computed && (
+            <Button type="button" size="sm" variant="secondary" onClick={() => void handleDraftPrint()}>
+              Print
+            </Button>
+          )}
+          {computed && access.exportPdf && (
+            <PdfExportAction
+              tenantId={tenantId}
+              officeId={officeId}
+              invoiceId={invoice.id}
+              fallbackFilename={safePdfFilename(invoiceNumber(saved))}
+              pdfWarnings={saved.pdfWarnings}
+              onPrint={() => void handleDraftPrint()}
+            />
+          )}
+          {access.voidInvoice && (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => void flushAndOpen(() => setVoidOpen(true), "voiding")}
+            >
+              Void
+            </Button>
+          )}
+          {access.issue && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => void flushAndOpen(() => setIssueOpen(true), "issuing")}
+            >
+              Issue invoice
+            </Button>
+          )}
+        </div>
       </div>
 
-      <Tabs
-        ariaLabel="Invoice views"
-        activeId={tab}
-        onChange={(id) => setTab(id === "preview" ? "preview" : "edit")}
-        items={[
-          { id: "edit", label: "Edit" },
-          { id: "preview", label: "Preview" },
-        ]}
-      />
+      <div className={styles.noPrint}>
+        <Tabs
+          ariaLabel="Invoice views"
+          activeId={tab}
+          onChange={(id) => setTab(id === "preview" ? "preview" : "edit")}
+          items={[
+            { id: "edit", label: "Edit" },
+            { id: "preview", label: "Preview" },
+          ]}
+        />
+      </div>
 
       {tab === "preview" ? (
         computed ? (
@@ -175,54 +254,117 @@ export function InvoiceDraftEditor({
         )
       ) : (
         <>
-          <Stack gap="3" className={styles.panel}>
-            <InvoiceRecipientFields
-              tenantId={tenantId}
-              officeId={officeId}
-              clientsEnabled={access.clients}
-              value={{ clientId: draft.clientId, recipientName: draft.recipientName }}
-              clientName={saved.billedTo}
-              clientError={failure?.fields.clientId}
-              nameError={failure?.fields.recipientName}
-              onChange={change}
-            />
-            <div className={styles.formGrid}>
-              <Input
-                type="date"
-                label="Due date"
-                value={draft.dueDate ?? ""}
-                error={failure?.fields.dueDate}
-                onChange={(e) => change({ dueDate: e.target.value || null })}
-              />
-              <Input
-                label="Payment terms"
-                value={draft.paymentTerms ?? ""}
-                maxLength={500}
-                error={failure?.fields.paymentTerms}
-                onChange={(e) => change({ paymentTerms: e.target.value })}
-              />
-              <Input
-                label="Exchange rate"
-                value={draft.exchangeRate ?? ""}
-                inputMode="decimal"
-                error={failure?.fields.exchangeRate}
-                onChange={(e) => change({ exchangeRate: e.target.value })}
-              />
-            </div>
-          </Stack>
+          <div className={styles.noPrint}>
+            <Stack gap="4">
+              <Stack gap="3" className={styles.panel}>
+                <InvoiceRecipientFields
+                  tenantId={tenantId}
+                  officeId={officeId}
+                  clientsEnabled={access.clients}
+                  value={{ clientId: draft.clientId, recipientName: draft.recipientName }}
+                  clientName={saved.billedTo}
+                  clientError={failure?.fields.clientId}
+                  nameError={failure?.fields.recipientName}
+                  onChange={change}
+                />
+                <div className={styles.formGrid}>
+                  <Input
+                    type="date"
+                    label="Due date"
+                    value={draft.dueDate ?? ""}
+                    error={failure?.fields.dueDate}
+                    onChange={(e) => change({ dueDate: e.target.value || null })}
+                  />
+                  <Input
+                    label="Payment terms"
+                    value={draft.paymentTerms ?? ""}
+                    maxLength={500}
+                    error={failure?.fields.paymentTerms}
+                    onChange={(e) => change({ paymentTerms: e.target.value })}
+                  />
+                  <Input
+                    label="Exchange rate"
+                    value={draft.exchangeRate ?? ""}
+                    inputMode="decimal"
+                    error={failure?.fields.exchangeRate}
+                    onChange={(e) => change({ exchangeRate: e.target.value })}
+                  />
+                </div>
+              </Stack>
 
-          <InvoiceDocumentEditor
-            document={draft.document}
-            onChange={(document) => change({ document })}
-            values={values}
-            onChangeValues={(next) =>
-              change({ headerValues: typedHeaderValues(draft.document, next.headerValues ?? {}) })
-            }
-            errors={rowErrors}
-            capabilities={capabilities}
-          />
+              <div ref={editorRef}>
+                <InvoiceDocumentEditor
+                  document={draft.document}
+                  onChange={(document) => change({ document })}
+                  values={values}
+                  onChangeValues={(next) =>
+                    change({ headerValues: typedHeaderValues(draft.document, next.headerValues ?? {}) })
+                  }
+                  errors={rowErrors}
+                  capabilities={capabilities}
+                />
+              </div>
+            </Stack>
+          </div>
+          {computed && (
+            <div className={styles.printOnly}>
+              <InvoicePaper invoice={computed} meta={paperMeta} />
+            </div>
+          )}
         </>
       )}
+
+      <IssueInvoiceModal
+        open={issueOpen}
+        onClose={() => setIssueOpen(false)}
+        tenantId={tenantId}
+        officeId={officeId}
+        invoiceId={invoice.id}
+        lockVersion={autosave.getLockVersion()}
+        recipientName={draft.recipientName ?? saved.billedTo}
+        dueDate={draft.dueDate}
+        currency={saved.currency}
+        computed={computed}
+        problems={saved.problems}
+        onIssued={() => {
+          discarding.current = true;
+          void onReload();
+        }}
+        onJumpToProblem={(problem) => {
+          setTab("edit");
+          setHighlightedProblem({
+            code: problem.code as DocumentError["code"],
+            message: problem.message,
+            location: problem.location as DocumentError["location"],
+          });
+          setTimeout(() => {
+            editorRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }, 50);
+        }}
+        onReload={() => {
+          discarding.current = true;
+          void onReload();
+        }}
+      />
+
+      <VoidInvoiceModal
+        open={voidOpen}
+        onClose={() => setVoidOpen(false)}
+        tenantId={tenantId}
+        officeId={officeId}
+        invoiceId={invoice.id}
+        invoiceNumber={invoiceNumber(saved)}
+        status={saved.status}
+        lockVersion={autosave.getLockVersion()}
+        onVoided={() => {
+          discarding.current = true;
+          void onReload();
+        }}
+        onReload={() => {
+          discarding.current = true;
+          void onReload();
+        }}
+      />
     </Stack>
   );
 }

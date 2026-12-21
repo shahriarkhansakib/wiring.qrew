@@ -244,4 +244,264 @@ describe("invoice mock contracts", () => {
       ).toEqual({ status: 409, code: "CONFLICT" });
     });
   });
+
+  describe("invoice lifecycle (issue, revise, void, history, pdf)", () => {
+    beforeEach(() => denied.clear());
+
+  describe("happy paths", () => {
+    it("issues a draft, revises a quantity with a reason, reads revision 0 unchanged, downloads PDF, and voids", async () => {
+      const customer = (await api.commerce.listCustomers(T, O)).items[0]!;
+      const draft = await api.invoices.create(T, O, {
+        templateId: SEED_TEMPLATE_IDS.service,
+        clientId: customer.id,
+      });
+
+      const issued = await api.invoices.issue(T, O, draft.id, { lockVersion: draft.lockVersion });
+      expect(issued.status).toBe("issued");
+      expect(issued.issuedNumber).toBeTruthy();
+      expect(issued.revisionNo).toBe(0);
+      expect(issued.computed).not.toBeNull();
+
+      const nextDoc = structuredClone(issued.document);
+      nextDoc.sections[0]!.rows[0]!.cells[D.quantity] = "4";
+      const preview = await api.invoices.previewRevision(T, O, issued.id, {
+        lockVersion: issued.lockVersion,
+        refreshHeader: false,
+        document: nextDoc,
+        headerValues: issued.headerValues,
+        recipientName: null,
+        dueDate: issued.dueDate,
+        paymentTerms: issued.paymentTerms,
+        exchangeRate: issued.exchangeRate,
+      });
+      expect(preview.differences.length).toBeGreaterThan(0);
+      expect(preview.computed?.totalMinor).not.toBe(issued.totalMinor);
+
+      const revised = await api.invoices.createRevision(T, O, issued.id, {
+        lockVersion: issued.lockVersion,
+        refreshHeader: false,
+        document: nextDoc,
+        headerValues: issued.headerValues,
+        recipientName: null,
+        dueDate: issued.dueDate,
+        paymentTerms: issued.paymentTerms,
+        exchangeRate: issued.exchangeRate,
+        reason: "Updated quantity",
+      });
+      expect(revised.revisionNo).toBe(1);
+
+      const revisions = await api.invoices.listRevisions(T, O, issued.id);
+      expect(revisions.items.map((r) => r.revisionNo)).toEqual([0, 1]);
+      const members = await api.office.roles.listMembers(T, O);
+      const authorMembershipIds = new Set(members.map((m) => m.membershipId));
+      expect(revisions.items[0]!.authorId).toBeTruthy();
+      expect(authorMembershipIds.has(revisions.items[0]!.authorId!)).toBe(true);
+      expect(revisions.items[1]!.authorId).toBe(revisions.items[0]!.authorId);
+
+      const rev0 = await api.invoices.getRevision(T, O, issued.id, 0);
+      expect(rev0.totalMinor).toBe(issued.totalMinor);
+
+      const pdf = await api.invoices.exportPdf(T, O, issued.id, { revision: 0 });
+      expect(pdf.contentType).toBe("application/pdf");
+      expect(pdf.filename).toContain(".pdf");
+      expect(pdf.blob.size).toBeGreaterThan(0);
+
+      const voided = await api.invoices.void(T, O, issued.id, {
+        lockVersion: revised.lockVersion,
+        reason: "Cancelled by client",
+      });
+      expect(voided.status).toBe("void");
+      expect(voided.voidReason).toBe("Cancelled by client");
+    });
+  });
+
+  describe("edge cases", () => {
+    it("keeps client snapshot frozen on rename until refreshHeader is true, and flags Bangla pdfWarnings", async () => {
+      const customer = await api.commerce.createCustomer(T, O, {
+        name: "Padma Trading",
+        phone: null,
+        email: null,
+        fields: {},
+      });
+      const draft = await api.invoices.create(T, O, {
+        templateId: SEED_TEMPLATE_IDS.service,
+        clientId: customer.id,
+      });
+      const issued = await api.invoices.issue(T, O, draft.id, { lockVersion: draft.lockVersion });
+      expect(issued.billedTo).toBe("Padma Trading");
+
+      await api.commerce.updateCustomer(T, O, customer.id, { name: "মেঘনা ট্রেডার্স" });
+      const fetched = await api.invoices.get(T, O, issued.id);
+      expect(fetched.billedTo).toBe("Padma Trading");
+      expect(fetched.pdfWarnings).toEqual([]);
+
+      const refreshed = await api.invoices.createRevision(T, O, issued.id, {
+        lockVersion: issued.lockVersion,
+        refreshHeader: true,
+        document: issued.document,
+        headerValues: issued.headerValues,
+        recipientName: null,
+        dueDate: issued.dueDate,
+        paymentTerms: issued.paymentTerms,
+        exchangeRate: issued.exchangeRate,
+        reason: "Refresh client name",
+      });
+      expect(refreshed.billedTo).toBe("মেঘনা ট্রেডার্স");
+      expect(refreshed.pdfWarnings).toContain("Billed to");
+    });
+
+    it("voids a draft with formula errors and refuses PDF export with INVOICE_NOT_PRINTABLE", async () => {
+      const draft = await api.invoices.create(T, O, {
+        templateId: SEED_TEMPLATE_IDS.service,
+        recipientName: "Broken Draft",
+      });
+      const broken = structuredClone(draft.document);
+      broken.grandTotal.formula = "= 1 / 0";
+      const updated = await api.invoices.update(T, O, draft.id, {
+        lockVersion: draft.lockVersion,
+        document: broken,
+        headerValues: draft.headerValues,
+        clientId: draft.clientId,
+        recipientName: draft.recipientName,
+        issueDate: draft.issueDate,
+        dueDate: draft.dueDate,
+        paymentTerms: draft.paymentTerms,
+        exchangeRate: draft.exchangeRate,
+      });
+      expect(updated.computed).toBeNull();
+
+      const voided = await api.invoices.void(T, O, draft.id, {
+        lockVersion: updated.lockVersion,
+        reason: "Discarded broken draft",
+      });
+      expect(voided.status).toBe("void");
+      expect(await failure(() => api.invoices.exportPdf(T, O, draft.id))).toEqual({
+        status: 409,
+        code: "INVOICE_NOT_PRINTABLE",
+      });
+    });
+  });
+
+  describe("error cases", () => {
+    it("rejects issuing with formula errors, negative total, future date, or non-draft", async () => {
+      const draft = await api.invoices.create(T, O, {
+        templateId: SEED_TEMPLATE_IDS.service,
+        recipientName: "Error Check",
+      });
+      expect(
+        await failure(() =>
+          api.invoices.issue(T, O, draft.id, { lockVersion: draft.lockVersion, issueDate: "2099-01-01" }),
+        ),
+      ).toEqual({ status: 422, code: "VALIDATION_ERROR" });
+
+      const negDoc = structuredClone(draft.document);
+      negDoc.sections[0]!.rows[0]!.cells[D.quantity] = "1";
+      negDoc.sections[0]!.rows[0]!.cells[D.rate] = "-50000";
+      const savedNeg = await api.invoices.update(T, O, draft.id, {
+        lockVersion: draft.lockVersion,
+        document: negDoc,
+        headerValues: draft.headerValues,
+        clientId: null,
+        recipientName: "Error Check",
+        issueDate: null,
+        dueDate: draft.dueDate,
+        paymentTerms: draft.paymentTerms,
+        exchangeRate: draft.exchangeRate,
+      });
+      expect(
+        await failure(() => api.invoices.issue(T, O, draft.id, { lockVersion: savedNeg.lockVersion })),
+      ).toEqual({ status: 422, code: "INVOICE_NEGATIVE_TOTAL" });
+
+      const errDoc = structuredClone(draft.document);
+      errDoc.grandTotal.formula = "= 1 / 0";
+      const savedErr = await api.invoices.update(T, O, draft.id, {
+        lockVersion: savedNeg.lockVersion,
+        document: errDoc,
+        headerValues: draft.headerValues,
+        clientId: null,
+        recipientName: "Error Check",
+        issueDate: null,
+        dueDate: draft.dueDate,
+        paymentTerms: draft.paymentTerms,
+        exchangeRate: draft.exchangeRate,
+      });
+      expect(
+        await failure(() => api.invoices.issue(T, O, draft.id, { lockVersion: savedErr.lockVersion })),
+      ).toEqual({ status: 422, code: "INVOICE_FORMULA_ERROR" });
+
+      const issued = (await api.invoices.list(T, O, { status: "issued" })).items[0]!;
+      const fullIssued = await api.invoices.get(T, O, issued.id);
+      expect(
+        await failure(() => api.invoices.issue(T, O, issued.id, { lockVersion: fullIssued.lockVersion })),
+      ).toEqual({ status: 409, code: "INVOICE_NOT_DRAFT" });
+    });
+
+    it("rejects no-op revisions, values-only structural edits, locked rows, and double void", async () => {
+      const draft = await create();
+      const full = await api.invoices.issue(T, O, draft.id, { lockVersion: draft.lockVersion });
+
+      expect(
+        await failure(() =>
+          api.invoices.createRevision(T, O, full.id, {
+            lockVersion: full.lockVersion,
+            refreshHeader: false,
+            document: full.document,
+            headerValues: full.headerValues,
+            recipientName: full.recipientName,
+            dueDate: full.dueDate,
+            paymentTerms: full.paymentTerms,
+            exchangeRate: full.exchangeRate,
+            reason: "No changes",
+          }),
+        ),
+      ).toEqual({ status: 409, code: "INVOICE_REVISION_NO_CHANGES" });
+
+      denied.add("office.invoice.general.revise.structure");
+      const structDoc = structuredClone(full.document);
+      structDoc.sections[0]!.title = "Renamed";
+      expect(
+        await failure(() =>
+          api.invoices.previewRevision(T, O, full.id, {
+            lockVersion: full.lockVersion,
+            refreshHeader: false,
+            document: structDoc,
+            headerValues: full.headerValues,
+            recipientName: full.recipientName,
+            dueDate: full.dueDate,
+            paymentTerms: full.paymentTerms,
+            exchangeRate: full.exchangeRate,
+          }),
+        ),
+      ).toEqual({ status: 403, code: "FORBIDDEN" });
+      denied.clear();
+
+      const lockedDoc = structuredClone(full.document);
+      lockedDoc.sections[0]!.rows[1]!.cells[D.rate] = "999";
+      expect(
+        await failure(() =>
+          api.invoices.previewRevision(T, O, full.id, {
+            lockVersion: full.lockVersion,
+            refreshHeader: false,
+            document: lockedDoc,
+            headerValues: full.headerValues,
+            recipientName: full.recipientName,
+            dueDate: full.dueDate,
+            paymentTerms: full.paymentTerms,
+            exchangeRate: full.exchangeRate,
+          }),
+        ),
+      ).toEqual({ status: 422, code: "INVOICE_ROW_LOCKED" });
+
+      const voided = await api.invoices.void(T, O, full.id, {
+        lockVersion: full.lockVersion,
+        reason: "Void once",
+      });
+      expect(
+        await failure(() =>
+          api.invoices.void(T, O, full.id, { lockVersion: voided.lockVersion, reason: "Void twice" }),
+        ),
+      ).toEqual({ status: 409, code: "INVOICE_ALREADY_VOID" });
+    });
+  });
+  });
 });

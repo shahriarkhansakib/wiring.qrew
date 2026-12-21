@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   useCommerceOfficeSettings,
   useFinanceBalances,
@@ -53,10 +54,15 @@ export function OfficeFinancesView({ tenantId, officeId }: OfficeFinancesViewPro
   const canRecord = useCan("office.finance.ledger.record_payment", scope).allowed;
   const canVoid = useCan("office.finance.ledger.void_payment", scope).allowed;
 
+  const searchParams = useSearchParams();
+  const initialClientId = searchParams.get("clientId");
+  const initialClientName = searchParams.get("clientName");
   const [selectedClient, setSelectedClient] = useState<{
     id: string;
     name: string;
-  } | null>(null);
+  } | null>(
+    initialClientId ? { id: initialClientId, name: initialClientName || "Client" } : null,
+  );
   const [activeTab, setActiveTab] = useState<"balances" | "payments">("balances");
 
   const [search, setSearch] = useState("");

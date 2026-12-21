@@ -18,7 +18,21 @@ import {
   getInvoiceTemplateState,
   type MockInvoiceTemplate,
 } from "./invoice-template-state";
+import { detectPdfWarnings } from "./invoices-pdf";
+import { resolveActorMembershipId, type FrozenClient } from "./invoices-revisions";
 import { nowIso, resolveOffice } from "./office-state";
+
+export interface StoredInvoiceRevision {
+  id: string;
+  invoiceId: string;
+  revisionNo: number;
+  document: InvoiceDocument;
+  computedSnapshot: ComputedInvoice;
+  totalMinor: number;
+  reason: string | null;
+  authorId: string | null;
+  createdAt: string;
+}
 
 export interface StoredInvoice {
   id: string;
@@ -36,6 +50,13 @@ export interface StoredInvoice {
   paymentTerms: string | null;
   exchangeRate: string | null;
   lockVersion: number;
+  revisionNo: number;
+  computedSnapshot: ComputedInvoice | null;
+  totalMinor: number;
+  voidReason: string | null;
+  voidedAt: string | null;
+  voidedBy: string | null;
+  revisions: StoredInvoiceRevision[];
   createdAt: string;
   updatedAt: string;
 }
@@ -43,6 +64,7 @@ export interface StoredInvoice {
 export interface OfficeInvoicesState {
   invoices: StoredInvoice[];
   draftSeq: number;
+  issuedSeq: number;
 }
 
 export interface InvoiceContext {
@@ -82,7 +104,7 @@ function seedState(context: InvoiceContext): OfficeInvoicesState {
     (t) => t.isDefault && t.latestVersionNo > 0,
   );
   const version = template && templateVersion(context, template.id, template.latestVersionNo);
-  if (!template || !version) return { invoices: [], draftSeq: 0 };
+  if (!template || !version) return { invoices: [], draftSeq: 0, issuedSeq: 1 };
 
   const client = getCommerceOfficeState(context.db, context.tenantId, context.officeId).customers.find(
     (c) => c.status === "active",
@@ -91,24 +113,54 @@ function seedState(context: InvoiceContext): OfficeInvoicesState {
     seq: number,
     status: InvoiceStatus,
     recipient: { clientId: string | null; recipientName: string | null },
-  ): StoredInvoice => ({
-    id: uuidV7(Date.parse(at) + seq),
-    templateId: template.id,
-    templateVersionNo: version.versionNo,
-    status,
-    draftNumber: draftNumber(template.code, seq),
-    issuedNumber: status === "issued" ? `${template.code}-2026-${String(seq).padStart(4, "0")}` : null,
-    ...recipient,
-    document: structuredClone(version.document),
-    headerValues: {},
-    issueDate: status === "issued" ? "2026-03-02" : null,
-    dueDate: "2026-03-16",
-    paymentTerms: "Payable within 15 days",
-    exchangeRate: null,
-    lockVersion: 0,
-    createdAt: at,
-    updatedAt: at,
-  });
+  ): StoredInvoice => {
+    const base: StoredInvoice = {
+      id: uuidV7(Date.parse(at) + seq),
+      templateId: template.id,
+      templateVersionNo: version.versionNo,
+      status,
+      draftNumber: draftNumber(template.code, seq),
+      issuedNumber: status === "issued" ? `${template.code}-2026-${String(seq).padStart(4, "0")}` : null,
+      ...recipient,
+      document: structuredClone(version.document),
+      headerValues: {},
+      issueDate: status === "issued" ? "2026-03-02" : null,
+      dueDate: "2026-03-16",
+      paymentTerms: "Payable within 15 days",
+      exchangeRate: null,
+      lockVersion: 0,
+      revisionNo: 0,
+      computedSnapshot: null,
+      totalMinor: 0,
+      voidReason: null,
+      voidedAt: null,
+      voidedBy: null,
+      revisions: [],
+      createdAt: at,
+      updatedAt: at,
+    };
+    if (status === "issued") {
+      const { computed } = computeInvoice(context, base);
+      if (computed) {
+        base.computedSnapshot = computed;
+        base.totalMinor = computed.totalMinor;
+        base.revisions = [
+          {
+            id: uuidV7(Date.parse(at) + seq + 100),
+            invoiceId: base.id,
+            revisionNo: 0,
+            document: structuredClone(base.document),
+            computedSnapshot: computed,
+            totalMinor: computed.totalMinor,
+            reason: null,
+            authorId: resolveActorMembershipId(context),
+            createdAt: at,
+          },
+        ];
+      }
+    }
+    return base;
+  };
   const named = (name: string) => ({ clientId: null, recipientName: name });
   return {
     invoices: [
@@ -117,6 +169,7 @@ function seedState(context: InvoiceContext): OfficeInvoicesState {
       invoice(1, "issued", named("Pashur Shipping")),
     ],
     draftSeq: 3,
+    issuedSeq: 2,
   };
 }
 
@@ -140,12 +193,21 @@ export function billedTo(context: InvoiceContext, invoice: StoredInvoice): strin
   return invoice.recipientName;
 }
 
-/** `client` header cells read the live client while the invoice is a draft. */
-function clientCellValues(context: InvoiceContext, invoice: StoredInvoice): Record<string, string> {
+/** `client` header cells read the live client while the invoice is a draft or when refreshed. */
+function clientCellValues(
+  context: InvoiceContext,
+  invoice: StoredInvoice,
+  frozen?: FrozenClient,
+): Record<string, string> {
   const client = invoice.clientId ? findClient(context, invoice.clientId) : undefined;
+  const activeFrozen = invoice.clientId ? frozen : undefined;
   const values: Record<string, string> = {};
   for (const cell of invoice.document.header.cells) {
     if (cell.source.kind !== "client") continue;
+    if (activeFrozen && Object.hasOwn(activeFrozen.cells, cell.id)) {
+      values[cell.id] = activeFrozen.cells[cell.id];
+      continue;
+    }
     const { field } = cell.source;
     let value: unknown;
     if (field === "name") value = client?.name ?? invoice.recipientName;
@@ -164,6 +226,7 @@ function toProblem(error: DocumentError): InvoiceProblem {
 export function computeInvoice(
   context: InvoiceContext,
   invoice: StoredInvoice,
+  frozen?: FrozenClient,
 ): { computed: ComputedInvoice | null; problems: InvoiceProblem[] } {
   const currency = officeCurrency(context);
   const invoiceFields = {
@@ -174,20 +237,23 @@ export function computeInvoice(
     ...(invoice.exchangeRate ? { exchange_rate: invoice.exchangeRate } : {}),
   };
   const result = computeDocument(invoice.document, {
-    headerValues: { ...invoice.headerValues, ...clientCellValues(context, invoice) },
+    headerValues: { ...invoice.headerValues, ...clientCellValues(context, invoice, frozen) },
     invoiceFields,
     minorDigits: currencyExponent(currency),
   });
-  const problems = validateDocument(invoice.document, { kind: "general" }).map(toProblem);
+  const problems = validateDocument(invoice.document, { kind: "general" })
+    .filter(({ location }) => !("sectionId" in location && location.sectionId === null))
+    .map(toProblem);
   if (!result.ok) {
     if (!problems.some((p) => p.code === result.error.code)) problems.push(toProblem(result.error));
     return { computed: null, problems };
   }
+  const activeFrozen = invoice.clientId ? frozen : undefined;
   return {
     computed: {
       ...result.value,
       currency,
-      billedTo: billedTo(context, invoice),
+      billedTo: activeFrozen ? activeFrozen.billedTo : billedTo(context, invoice),
       issueDate: invoice.issueDate,
       dueDate: invoice.dueDate,
       paymentTerms: invoice.paymentTerms,
@@ -197,7 +263,24 @@ export function computeInvoice(
   };
 }
 
+export function invoiceRenderMeta(context: InvoiceContext, invoice: StoredInvoice) {
+  const officeName = context.db.getOfficeById(context.officeId)?.name ?? "";
+  const templateName =
+    getInvoiceTemplateState(context.db, context.officeId).templates.find(
+      (t) => t.id === invoice.templateId,
+    )?.name ?? "";
+  return {
+    officeName,
+    templateName,
+    number: invoice.issuedNumber ?? invoice.draftNumber,
+    paymentTerms: invoice.paymentTerms,
+    voidReason: invoice.voidReason,
+  };
+}
+
 export function toListItem(context: InvoiceContext, invoice: StoredInvoice): InvoiceListItemDto {
+  const isSnapshot = invoice.status !== "draft";
+  const computed = isSnapshot ? invoice.computedSnapshot : computeInvoice(context, invoice).computed;
   return {
     id: invoice.id,
     kind: "general",
@@ -207,18 +290,25 @@ export function toListItem(context: InvoiceContext, invoice: StoredInvoice): Inv
     issuedNumber: invoice.issuedNumber,
     clientId: invoice.clientId,
     recipientName: invoice.recipientName,
-    billedTo: billedTo(context, invoice),
-    totalMinor: computeInvoice(context, invoice).computed?.totalMinor ?? 0,
+    billedTo: isSnapshot ? (invoice.computedSnapshot?.billedTo ?? billedTo(context, invoice)) : billedTo(context, invoice),
+    totalMinor: computed?.totalMinor ?? invoice.totalMinor,
     currency: officeCurrency(context),
     issueDate: invoice.issueDate,
     dueDate: invoice.dueDate,
-    revisionNo: 0,
+    revisionNo: invoice.revisionNo,
     createdAt: invoice.createdAt,
     updatedAt: invoice.updatedAt,
   };
 }
 
 export function toInvoiceDto(context: InvoiceContext, invoice: StoredInvoice): InvoiceDto {
+  const isSnapshot = invoice.status !== "draft";
+  const result = isSnapshot
+    ? { computed: invoice.computedSnapshot, problems: [] as InvoiceProblem[] }
+    : computeInvoice(context, invoice);
+  const pdfWarnings = result.computed
+    ? detectPdfWarnings(result.computed, invoiceRenderMeta(context, invoice))
+    : [];
   return {
     ...toListItem(context, invoice),
     templateVersionId:
@@ -226,14 +316,14 @@ export function toInvoiceDto(context: InvoiceContext, invoice: StoredInvoice): I
     templateVersionNo: invoice.templateVersionNo,
     document: invoice.document,
     headerValues: invoice.headerValues,
-    ...computeInvoice(context, invoice),
+    ...result,
     paymentTerms: invoice.paymentTerms,
     exchangeRate: invoice.exchangeRate,
     lockVersion: invoice.lockVersion,
-    voidReason: null,
-    voidedAt: null,
-    voidedBy: null,
-    pdfWarnings: [],
+    voidReason: invoice.voidReason,
+    voidedAt: invoice.voidedAt,
+    voidedBy: invoice.voidedBy,
+    pdfWarnings,
   };
 }
 
@@ -262,6 +352,13 @@ export function newDraft(
     paymentTerms: template.defaultPaymentTerms,
     exchangeRate: null,
     lockVersion: 0,
+    revisionNo: 0,
+    computedSnapshot: null,
+    totalMinor: 0,
+    voidReason: null,
+    voidedAt: null,
+    voidedBy: null,
+    revisions: [],
     createdAt: nowIso(),
     updatedAt: nowIso(),
   };

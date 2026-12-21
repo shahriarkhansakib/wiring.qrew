@@ -14,6 +14,7 @@ import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
 import { classifyInvoiceChanges } from "../invoices-changes";
+import { createInvoiceLifecycleHandlers } from "../invoices-lifecycle-handlers";
 import {
   computeInvoice,
   findClient,
@@ -251,6 +252,15 @@ export const invoiceHandlers = [
     Object.assign(invoice, upgrade.next, { lockVersion: invoice.lockVersion + 1, updatedAt: nowIso() });
     notifyMockDbChanged();
     return HttpResponse.json(toInvoiceDto(context, invoice));
+  }),
+
+  ...createInvoiceLifecycleHandlers({
+    invoicePath: INVOICE,
+    resolveInvoice,
+    allowed,
+    forbidden,
+    notDraft,
+    staleLock,
   }),
 ];
 
