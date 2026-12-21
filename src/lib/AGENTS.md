@@ -14,6 +14,14 @@ Callers outside `src/lib/` (`StoreProvider`, `src/mocks/`, `src/api/`, and scree
 
 `STORAGE_KEY = "qrew_platform_state_v6"` and the `PlatformStateData` JSON shape in `localStorage` stay unchanged so existing browser sessions never re-seed unnecessarily.
 
+## Formula engine (`formula/`)
+
+`formula/` is Qrew's `packages/formula/src` (without tests), copied verbatim and hash-locked by
+`formula/manifest.json` (`pnpm check:contracts`). Never edit it by hand: copy the files again from
+Qrew, then run `node scripts/check-contracts.mjs --update-formula`. Current source: Qrew `bc2aea5`.
+Invoice totals always come from it (`computeDocument`, decimal arithmetic), never from
+floating-point code or `dag-formula-engine.ts`.
+
 ## Domain → module map
 
 Every domain owns its store functions (`src/lib/store/`), seed data (`src/lib/seed/`), and types (`src/lib/types/`). Each future API contract domain under `src/contracts/` maps onto a store domain module in this table (the screen-to-domain guide):

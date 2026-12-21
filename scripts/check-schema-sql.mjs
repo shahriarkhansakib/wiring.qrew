@@ -677,7 +677,7 @@ export function validateSqlSchema(sql, { rootDir = null, contracts = null } = {}
 
 /** Loads `src/contracts/index.ts` using Node 22 TypeScript resolution hooks. */
 export async function loadContractsModule(rootDir = DEFAULT_ROOT) {
-  const { registerTsHooks } = await import("./generate-openapi.mjs");
+  const { registerTsHooks } = await import("./ts-hooks.mjs");
   registerTsHooks();
   const contractsUrl = pathToFileURL(path.join(rootDir, "src/contracts/index.ts")).href;
   return import(contractsUrl);

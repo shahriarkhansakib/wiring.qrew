@@ -40,7 +40,12 @@ describe("NumberFormatField & helpers", () => {
         "INV-{SEQ:4}",
         { allowFileNo: true, fileNo: "FILE-0007", seq: 3, now: FIXED_DATE }
       );
-      expect(preview).toEqual({ ok: true, preview: "FILE-0007-03", usingDefault: false });
+      expect(preview).toEqual({
+        ok: true,
+        preview: "FILE-0007-03",
+        usingDefault: false,
+        prefixUnused: false,
+      });
     });
 
     it("inserts tokens at cursor selection and previews EXP-{YYYY}-{SEQ:4} with yearly reset", () => {
@@ -58,26 +63,54 @@ describe("NumberFormatField & helpers", () => {
         ok: true,
         preview: "EXP-2026-0001",
         usingDefault: false,
+        prefixUnused: false,
       });
     });
   });
 
   describe("edge cases", () => {
-    it("falls back to default format (or {PREFIX}-{SEQ:4} with prefix) when format is cleared", () => {
+    it("falls back to default format when cleared, using prefixFallbackFormat only when configured", () => {
       const blank: NumberFormatValue = { format: "", prefix: "", resetPeriod: "never" };
       expect(validateNumberFormatValue(blank, "REQ-{SEQ:4}")).toEqual({});
       expect(previewNextNumber(blank, "REQ-{SEQ:4}", { now: FIXED_DATE })).toEqual({
         ok: true,
         preview: "REQ-0001",
         usingDefault: true,
+        prefixUnused: false,
       });
 
-      const withPrefix: NumberFormatValue = { format: "", prefix: "HQ", resetPeriod: "never" };
+      const withPrefix: NumberFormatValue = { format: "", prefix: "ABC", resetPeriod: "never" };
+      // Files uses {PREFIX}-{SEQ:4} when only prefix is set
+      expect(
+        previewNextNumber(withPrefix, "FILE-{SEQ:4}", {
+          prefixFallbackFormat: "{PREFIX}-{SEQ:4}",
+          now: FIXED_DATE,
+        })
+      ).toEqual({
+        ok: true,
+        preview: "ABC-0001",
+        usingDefault: true,
+        prefixUnused: false,
+      });
+
+      // Wallets / expenses / finances keep their default and warn that {PREFIX} is needed
       expect(previewNextNumber(withPrefix, "REQ-{SEQ:4}", { now: FIXED_DATE })).toEqual({
         ok: true,
-        preview: "HQ-0001",
+        preview: "REQ-0001",
         usingDefault: true,
+        prefixUnused: true,
       });
+
+      const html = renderToStaticMarkup(
+        React.createElement(NumberFormatField, {
+          value: withPrefix,
+          defaultFormat: "REQ-{SEQ:4}",
+          sampleDate: FIXED_DATE,
+          onChange: () => undefined,
+        })
+      );
+      expect(html).toContain("REQ-0001");
+      expect(html).toContain("Add {PREFIX} to the format to include this prefix.");
     });
 
     it("appends token when no selection is provided and disables controls when read-only", () => {

@@ -21,8 +21,8 @@ const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 export const EXCEPTIONS_FILE = "file-size-exceptions.json";
 export const BUDGETS = { ".ts": 400, ".tsx": 400, ".css": 600 };
 export const CEILING_STEP = 50;
-/** Tests, the portable theme engine and the schemas mirrored from qrew1. */
-const EXEMPT = [/(^|\/)__tests__\//, /^src\/theme\//, /^src\/contracts\/qrew1\//];
+/** Tests, the portable theme engine and the files copied from Qrew. */
+const EXEMPT = [/(^|\/)__tests__\//, /^src\/theme\//, /^src\/contracts\/qrew1\//, /^src\/lib\/formula\//];
 
 export function countLines(text) {
   if (text === "") return 0;

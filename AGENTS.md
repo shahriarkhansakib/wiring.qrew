@@ -5,7 +5,7 @@
   - `src/app/` — Next.js App Router layouts, landing pages, and workspace routes.
   - `src/components/` — Shell (`AppShell`, `Sidebar`, `Topbar`, `PersonaModal`), providers (`StoreProvider`, `QrewThemeProvider`, `ShellLayoutProvider`, `UiFeedbackProvider`), theme UI, and shared UI primitives.
   - `src/features/` — Workspace-specific feature views and modals (`landing`, `platform`, `super-admin`, `tenant`, `office-config`, `department`, `member`, `ui-components`, `profile`).
-  - `src/lib/` — Client data store, seed data, routes, workspace config, theme config, theme governance, and DAG formula engine.
+  - `src/lib/` — Client data store, seed data, routes, workspace config, theme config, theme governance, DAG formula engine and the copied invoice formula engine (`formula/`).
   - `src/styles/` — Shared design tokens bridge, shell, component, and workspace stylesheets.
   - `src/contracts/` — Zod API contracts: copied verbatim from qrew1 `@qrew/contracts`, plus marked proposed additions; see [`src/contracts/AGENTS.md`](src/contracts/AGENTS.md).
   - `src/api/` — Typed `/api/v1` client, `ApiError` and TanStack Query hooks that screens use; see [`src/api/AGENTS.md`](src/api/AGENTS.md).
@@ -42,7 +42,7 @@ Qrew is a multi-tenant B2B SaaS platform (`Platform → Tenant → Office → De
   - `pnpm test` — Vitest unit tests (`src/**/*.test.ts`)
   - `pnpm test:scripts` — tests for the repository scripts in `scripts/`
   - `pnpm check:size` — file size budget against `file-size-exceptions.json` (`--write` updates it)
-  - `pnpm check:contracts` — SHA-256 integrity manifest lock on `src/contracts/qrew1/`, `@upstream` header on every proposed contract, and a contract test for every mock handler
+  - `pnpm check:contracts` — SHA-256 integrity manifest lock on `src/contracts/qrew1/` and `src/lib/formula/`, `@upstream` header on every proposed contract, a contract test for every mock handler, and no API spec or endpoint registry (Qrew's own `/api/openapi.json` is the only one)
   - `pnpm build` — production build
   - `pnpm agents:sync` / `pnpm agents:check` — regenerate / check the Claude Code files (see "Agent configuration"); the check also requires every feature folder's `AGENTS.md`
 - Don't run `next build` locally: CI builds every PR. Run it only when the change touches routing, config or `next.config.ts` (`pre-pr-check` skill), or when asked.

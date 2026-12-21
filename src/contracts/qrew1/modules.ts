@@ -1,6 +1,6 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/modules.ts
-// Commit: 542b594a2d8ba6b3099d565c2226d16a902ea16d
+// Commit: bc2aea51007b34ef449c073bc5f224f744c87fa1 (Qrew#130)
 // Whole file copied verbatim. The one change from the source: relative imports drop
 // the .js suffix.
 import { z } from 'zod';
@@ -27,13 +27,13 @@ export const ACTIVE_OFFICE_MODULE_KEYS = [
   'dashboard_config',
   'wallets',
   'expenses',
+  'invoices',
 ] as const;
 
 /** Reserved module keys that cannot be granted yet. */
 export const RESERVED_OFFICE_MODULE_KEYS = [
   'analytics',
   'reviews',
-  'invoices',
   'delivery',
   'returns',
   'promotions',
@@ -73,10 +73,11 @@ export const OFFICE_MODULE_DEPENDENCIES: Readonly<
   custom_fields: ['office_config'],
   settings: [],
   theme: ['office_config'],
-  invoice_templates: ['office_config'],
+  invoice_templates: ['office_config', 'invoices'],
   dashboard_config: ['office_config'],
   wallets: [],
   expenses: ['wallets'],
+  invoices: [],
 };
 
 /** Required dependencies for reserved office modules (ADR-0008). */
@@ -85,7 +86,6 @@ export const RESERVED_OFFICE_MODULE_DEPENDENCIES: Readonly<
 > = {
   analytics: ['orders', 'inventory'],
   reviews: ['products'],
-  invoices: ['orders', 'clients'],
   delivery: ['orders'],
   returns: ['orders'],
   promotions: ['orders'],

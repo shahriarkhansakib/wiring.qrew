@@ -103,7 +103,12 @@ export function validateNumberFormatValue(
 }
 
 export type NumberPreviewResult =
-  | { readonly ok: true; readonly preview: string; readonly usingDefault: boolean }
+  | {
+      readonly ok: true;
+      readonly preview: string;
+      readonly usingDefault: boolean;
+      readonly prefixUnused: boolean;
+    }
   | { readonly ok: false; readonly error: string };
 
 export function previewNextNumber(
@@ -111,6 +116,7 @@ export function previewNextNumber(
   defaultFormat: string,
   options?: {
     readonly allowFileNo?: boolean;
+    readonly prefixFallbackFormat?: string;
     readonly seq?: number;
     readonly now?: Date;
     readonly fileNo?: string;
@@ -120,8 +126,8 @@ export function previewNextNumber(
   const trimmedPrefix = value.prefix.trim();
   const usingDefault = trimmedFormat.length === 0;
   const effectiveFormat = usingDefault
-    ? trimmedPrefix
-      ? "{PREFIX}-{SEQ:4}"
+    ? trimmedPrefix && options?.prefixFallbackFormat
+      ? options.prefixFallbackFormat
       : defaultFormat
     : trimmedFormat;
 
@@ -143,5 +149,7 @@ export function previewNextNumber(
     prefix: trimmedPrefix || undefined,
     fileNo: options?.fileNo ?? "FILE-0001",
   });
-  return { ok: true, preview, usingDefault };
+  const prefixUnused =
+    trimmedPrefix.length > 0 && !parsed.parts.some((part) => part.kind === "prefix");
+  return { ok: true, preview, usingDefault, prefixUnused };
 }

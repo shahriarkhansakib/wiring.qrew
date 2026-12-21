@@ -64,7 +64,7 @@ export function OfficeConfigDashboardView({
     can("office.custom_field.read", scope).allowed ||
     can("platform.office.manage", scope).allowed;
   const canReadTemplates =
-    can("office.finance.invoice_template.read", scope).allowed ||
+    can("office.invoice_template.read", scope).allowed ||
     can("platform.office.manage", scope).allowed;
 
   const modulesQuery = useOfficeModules(

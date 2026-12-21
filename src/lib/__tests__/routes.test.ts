@@ -40,11 +40,6 @@ describe("App Router paths & legacy hash mapping", () => {
       view: "ui-components/design-system",
     });
 
-    expect(parseRouteFromPathname("/docs/api-contracts")).toMatchObject({
-      workspace: "docs",
-      view: "api-contracts",
-    });
-
     expect(parseRouteFromPathname("/docs/database-schema")).toMatchObject({
       workspace: "docs",
       view: "database-schema",
@@ -64,7 +59,7 @@ describe("App Router paths & legacy hash mapping", () => {
   it("maps legacy hash URLs to idiomatic App Router routes", () => {
     expect(mapHashToPath("#landing")).toBe(routes.landing());
     expect(mapHashToPath("#docs")).toBe(routes.docs("ui-components/design-system"));
-    expect(mapHashToPath("#docs/api-contracts")).toBe(routes.docs("api-contracts"));
+    expect(mapHashToPath("#docs/database-schema")).toBe(routes.docs("database-schema"));
     expect(mapHashToPath("#ui-components")).toBe(routes.docs("ui-components/design-system"));
     expect(mapHashToPath("#ui-components/table")).toBe(routes.docs("ui-components/table"));
     expect(mapHashToPath("#platform/tenants")).toBe(routes.platform("tenants"));
@@ -129,6 +124,7 @@ describe("App Router paths & legacy hash mapping", () => {
       "Inventory",
       "Orders",
       "Finances",
+      "Invoices",
       "Suppliers",
       "Channels",
       "Files",
@@ -152,16 +148,15 @@ describe("App Router paths & legacy hash mapping", () => {
     expect(getWorkspacePageTitle("office-config", "staffs-config")).toBe("Staffs Config");
   });
 
-  it("builds the unified /docs sidebar with Design System, DataTable, API Contracts, and Database Schema", () => {
+  it("builds the unified /docs sidebar with Design System, DataTable and Database Schema", () => {
     const store = new DataStore();
-    const docsCtx = buildWorkspaceContext(store, "docs", "api-contracts", {});
+    const docsCtx = buildWorkspaceContext(store, "docs", "database-schema", {});
     const sidebar = getSidebarConfig(docsCtx);
     expect(sidebar.brandBadge).toBe("Docs");
     expect(sidebar.items.map((item) => ({ label: item.label, href: item.href, active: item.active }))).toEqual([
       { label: "Design System", href: "/docs/ui-components/design-system", active: false },
       { label: "DataTable", href: "/docs/ui-components/table", active: false },
-      { label: "API Contracts", href: "/docs/api-contracts", active: true },
-      { label: "Database Schema", href: "/docs/database-schema", active: false },
+      { label: "Database Schema", href: "/docs/database-schema", active: true },
     ]);
   });
 });

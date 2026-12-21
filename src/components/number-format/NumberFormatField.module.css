@@ -62,7 +62,8 @@
   overflow-wrap: anywhere;
 }
 
-.previewFallback {
+.previewFallback,
+.previewHint {
   font-size: var(--type-sm-size);
   line-height: var(--type-sm-lh);
   color: var(--text-muted);

@@ -37,6 +37,7 @@ export function ModuleNumberingSection({
           resetPeriod: draft.numberingResetPeriod,
         }}
         defaultFormat={meta.defaultFormat}
+        prefixFallbackFormat={meta.prefixFallbackFormat}
         allowFileNo={false}
         disabled={disabled}
         errors={{

@@ -11,11 +11,17 @@ import { rawRequest, setupMockApi } from "./helpers";
 
 const getStore = setupMockApi();
 
-function firstOfficeId(): string {
+function firstTenantAndOffice(): { tenantId: string; officeId: string } {
   const store = getStore();
-  const office = store.getTenants().flatMap((t) => store.getOfficesByTenant(t.id))[0];
+  const tenant = store.getTenants()[0];
+  if (!tenant) throw new Error("Expected at least one seeded tenant");
+  const office = store.getOfficesByTenant(tenant.id)[0];
   if (!office) throw new Error("Expected at least one seeded office");
-  return office.id;
+  return { tenantId: tenant.id, officeId: office.id };
+}
+
+function firstOfficeId(): string {
+  return firstTenantAndOffice().officeId;
 }
 
 function clearMoneyRecords(officeId: string) {
@@ -45,7 +51,7 @@ describe("Office Settings MSW contract", () => {
     });
 
     it("changes currency while the office has no money records and stamps new records", async () => {
-      const officeId = firstOfficeId();
+      const { tenantId, officeId } = firstTenantAndOffice();
       clearMoneyRecords(officeId);
 
       const updated = OfficeSettingsDtoSchema.parse(
@@ -56,17 +62,19 @@ describe("Office Settings MSW contract", () => {
       const refetched = OfficeSettingsDtoSchema.parse(await api.office.settings.get(officeId));
       expect(refetched.currency).toBe("BDT");
 
-      const req = await api.office.requisitions.create(officeId, {
+      const req = await api.office.requisitions.create(tenantId, officeId, {
         purpose: "Local courier",
         amountMinor: 5000,
       });
-      expect(req.currency).toBe("BDT");
+      expect(req.requestedAmountMinor).toBe(5000);
 
-      const exp = await api.office.expenses.create(officeId, {
+      const cats = await api.office.expenseCategories.list(tenantId, officeId);
+      const exp = await api.office.expenses.create(tenantId, officeId, {
+        categoryId: cats.items[0].id,
         amountMinor: 2000,
         description: "Stamp duty",
       });
-      expect(exp.currency).toBe("BDT");
+      expect(exp.amountMinor).toBe(2000);
     });
   });
 
@@ -92,7 +100,7 @@ describe("Office Settings MSW contract", () => {
 
   describe("error cases", () => {
     it("returns 409 OFFICE_CURRENCY_LOCKED when changing currency after any money record exists", async () => {
-      const officeId = firstOfficeId();
+      const { tenantId, officeId } = firstTenantAndOffice();
       const state = clearMoneyRecords(officeId);
 
       // 1. Non-zero wallet balance locks currency
@@ -108,7 +116,10 @@ describe("Office Settings MSW contract", () => {
 
       // 2. Requisition alone locks currency
       clearMoneyRecords(officeId);
-      await api.office.requisitions.create(officeId, { purpose: "Lock test", amountMinor: 1000 });
+      await api.office.requisitions.create(tenantId, officeId, {
+        purpose: "Lock test",
+        amountMinor: 1000,
+      });
       const lockedByReq = await rawRequest(`/offices/${officeId}/settings`, {
         method: "PATCH",
         body: { currency: "BDT" },
@@ -120,11 +131,13 @@ describe("Office Settings MSW contract", () => {
 
       // 3. Expense / ledger transaction locks currency (even if wallet balance later returns to 0)
       clearMoneyRecords(officeId);
-      const exp = await api.office.expenses.create(officeId, {
+      const cats = await api.office.expenseCategories.list(tenantId, officeId);
+      const exp = await api.office.expenses.create(tenantId, officeId, {
+        categoryId: cats.items[0].id,
         amountMinor: 1000,
         description: "Lock test expense",
       });
-      await api.office.expenses.archive(officeId, exp.id, { archived: true });
+      await api.office.expenses.void(tenantId, officeId, exp.id, { reason: "Void lock test" });
       const lockedByExpAndTxn = await rawRequest(`/offices/${officeId}/settings`, {
         method: "PATCH",
         body: { currency: "BDT" },

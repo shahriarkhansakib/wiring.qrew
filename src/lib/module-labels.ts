@@ -13,6 +13,7 @@ export const CONFIGURABLE_FEATURE_MODULES: readonly OfficeModuleKey[] = [
   "inventory",
   "orders",
   "finances",
+  "invoices",
   "suppliers",
   "channels",
   "ops_files",
@@ -28,6 +29,7 @@ export const MODULE_CONFIG_VIEW_BY_KEY: Readonly<Partial<Record<OfficeModuleKey,
   inventory: "inventory-config",
   orders: "orders-config",
   finances: "finances-config",
+  invoices: "invoices-config",
   suppliers: "suppliers-config",
   channels: "channels-config",
   ops_files: "ops-files-config",
@@ -44,6 +46,7 @@ export const MODULE_KEY_BY_CONFIG_VIEW: Readonly<Record<string, OfficeModuleKey>
   "inventory-config": "inventory",
   "orders-config": "orders",
   "finances-config": "finances",
+  "invoices-config": "invoices",
   "suppliers-config": "suppliers",
   "channels-config": "channels",
   "ops-files-config": "ops_files",
@@ -56,6 +59,7 @@ export const MODULE_KEY_BY_CONFIG_VIEW: Readonly<Record<string, OfficeModuleKey>
 export interface ModuleNumberingMeta {
   readonly defaultFormat: string;
   readonly sectionTitle: string;
+  readonly prefixFallbackFormat?: string;
 }
 
 /** Shared number-format editor defaults per module (orders keeps its prefix-only field). */
@@ -65,7 +69,11 @@ export const MODULE_NUMBERING_DEFAULTS: Readonly<
   wallets: { defaultFormat: "REQ-{SEQ:4}", sectionTitle: "Requisition Numbering" },
   expenses: { defaultFormat: "EXP-{SEQ:4}", sectionTitle: "Expense Numbering" },
   finances: { defaultFormat: "MR-{SEQ:4}", sectionTitle: "Money Receipt Numbering" },
-  ops_files: { defaultFormat: "FILE-{SEQ:4}", sectionTitle: "File Numbering" },
+  ops_files: {
+    defaultFormat: "FILE-{SEQ:4}",
+    sectionTitle: "File Numbering",
+    prefixFallbackFormat: "{PREFIX}-{SEQ:4}",
+  },
 };
 
 /** Custom field entities owned by each module's config page. */

@@ -59,10 +59,6 @@ export const officeSettingsHandlers = [
     const now = nowIso();
     state.currency = nextCurrency;
     state.settingsUpdatedAt = now;
-    for (const wallet of state.wallets) {
-      wallet.currency = nextCurrency;
-      wallet.updatedAt = now;
-    }
     for (const staff of state.staffs) {
       staff.currency = nextCurrency;
       staff.updatedAt = now;

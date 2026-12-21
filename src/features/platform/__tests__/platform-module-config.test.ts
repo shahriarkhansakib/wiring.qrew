@@ -141,7 +141,7 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
 
       expect(html).toContain("SST Logistics");
       expect(html).toContain("Allow tenant to toggle modules");
-      expect(html).toContain("3 of 19 modules granted");
+      expect(html).toContain("3 of 20 modules granted");
       expect(html).toContain('data-testid="platform-tenant-module-office_config"');
       expect(html).toContain("Admin page");
       expect(html).toContain(
@@ -214,7 +214,7 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
 
       expect(html).toContain("No modules granted yet");
       expect(html).toContain("Read-only access");
-      expect(html).toContain("0 of 19 modules granted");
+      expect(html).toContain("0 of 20 modules granted");
     });
 
     it("shows Tenant Config link on Office Config when the tenant has zero granted modules", () => {

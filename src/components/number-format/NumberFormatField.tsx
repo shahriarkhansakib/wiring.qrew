@@ -20,6 +20,7 @@ export interface NumberFormatFieldProps {
   readonly defaultFormat: string;
   readonly onChange: (next: NumberFormatValue) => void;
   readonly allowFileNo?: boolean;
+  readonly prefixFallbackFormat?: string;
   readonly disabled?: boolean;
   readonly errors?: NumberFormatErrors;
   readonly sampleSeq?: number;
@@ -32,6 +33,7 @@ export function NumberFormatField({
   defaultFormat,
   onChange,
   allowFileNo = false,
+  prefixFallbackFormat,
   disabled = false,
   errors,
   sampleSeq = 1,
@@ -56,11 +58,12 @@ export function NumberFormatField({
     () =>
       previewNextNumber(value, defaultFormat, {
         allowFileNo,
+        prefixFallbackFormat,
         seq: sampleSeq,
         now: sampleDate,
         fileNo: sampleFileNo,
       }),
-    [value, defaultFormat, allowFileNo, sampleSeq, sampleDate, sampleFileNo]
+    [value, defaultFormat, allowFileNo, prefixFallbackFormat, sampleSeq, sampleDate, sampleFileNo]
   );
 
   function captureSelection(el: HTMLInputElement) {
@@ -156,7 +159,14 @@ export function NumberFormatField({
             ) : null}
           </div>
           {preview.ok ? (
-            <code className={styles.previewValue}>{preview.preview}</code>
+            <>
+              <code className={styles.previewValue}>{preview.preview}</code>
+              {preview.prefixUnused ? (
+                <span className={styles.previewHint}>
+                  Add {"{PREFIX}"} to the format to include this prefix.
+                </span>
+              ) : null}
+            </>
           ) : (
             <span className={styles.previewFallback}>Fix format or reset period to preview</span>
           )}

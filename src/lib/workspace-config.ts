@@ -603,6 +603,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
       wallets: "archive",
       expenses: "invoice",
       finances: "invoice",
+      invoices: "invoice",
       office_config: "settings",
       roles: "shield",
       members: "users",
@@ -745,6 +746,17 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
             href: routes.office(tenantSlug, officeSlug, "orders"),
             icon: "invoice",
             active: view === "orders",
+          },
+          {
+            enabled: pages.financials.enabled,
+            label: pages.financials.sidebarLabel,
+            href: routes.office(tenantSlug, officeSlug, "financials"),
+            icon: "dollar",
+            active:
+              view === "financials" ||
+              view === "wallets" ||
+              view === "requisitions" ||
+              view === "expenses",
           },
           {
             enabled: true,
@@ -1014,17 +1026,11 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           active: view === "ui-components/table" || view === "table",
         },
         {
-          label: "API Contracts",
-          href: routes.docs("api-contracts"),
-          icon: "file",
-          active: view === "api-contracts",
-          dividerBefore: true,
-        },
-        {
           label: "Database Schema",
           href: routes.docs("database-schema"),
           icon: "layers",
           active: view === "database-schema",
+          dividerBefore: true,
         },
       ],
       footerAction: null,
