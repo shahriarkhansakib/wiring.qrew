@@ -23,6 +23,7 @@ import { renderedErrorTargets } from "../commerce-field-definitions-helpers";
 import {
   generateVariantRows,
   mapCommerceApiErrors,
+  parseLowStockInput,
   type OptionAxisDraft,
   type VariantDraftRow,
 } from "../commerce-products-helpers";
@@ -122,8 +123,8 @@ export function CreateCommerceProductModal({
       if (!parsedPrice.ok) {
         nextFieldErrors[`variants.${index}.priceMinor`] = parsedPrice.message;
       }
-      const lowStock = Number.parseInt(row.lowStockThreshold || "0", 10);
-      if (Number.isNaN(lowStock) || lowStock < 0) {
+      const lowStock = parseLowStockInput(row.lowStockThreshold);
+      if (!lowStock.ok) {
         nextFieldErrors[`variants.${index}.lowStockThreshold`] = "Must be 0 or greater";
       }
       const initialStock = Number.parseInt(row.initialStock || "0", 10);
@@ -137,7 +138,7 @@ export function CreateCommerceProductModal({
         sku: row.sku.trim(),
         options: row.options,
         priceMinor: parsedPrice.ok ? parsedPrice.minor : 0,
-        lowStockThreshold: Number.isNaN(lowStock) ? 0 : lowStock,
+        lowStockThreshold: lowStock.ok ? lowStock.value : undefined,
         initialStock: Number.isNaN(initialStock) ? 0 : initialStock,
         fields: row.fields,
       };
@@ -331,6 +332,7 @@ export function CreateCommerceProductModal({
                           label="Low-stock threshold"
                           type="number"
                           min={0}
+                          placeholder="Uses the default"
                           value={row.lowStockThreshold}
                           error={fieldErrors[`variants.${index}.lowStockThreshold`]}
                           onChange={(e) =>
