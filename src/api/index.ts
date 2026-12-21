@@ -319,3 +319,17 @@ export {
 } from "./hooks/module-config";
 export type { ModuleConfigContextMode } from "./endpoints/module-config";
 export { createQueryClient } from "./query-client";
+export {
+  useAdjustLedger,
+  useArchivePaymentMethod,
+  useClientLedger,
+  useCreatePaymentMethod,
+  useFinanceBalances,
+  useFinancePayments,
+  useFinanceSummary,
+  usePaymentMethods,
+  useRecordPayment,
+  useRenamePaymentMethod,
+  useReorderPaymentMethods,
+  useVoidPayment,
+} from "./hooks/finances";

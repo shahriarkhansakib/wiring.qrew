@@ -29,8 +29,10 @@ import {
 } from "./module-config-helpers";
 import { ModuleCustomFieldsSection } from "./ModuleCustomFieldsSection";
 import { ModuleLabelsSection } from "./ModuleLabelsSection";
+import { ModuleConfigSaveBar } from "./ModuleConfigSaveBar";
 import { ModuleSettingsSection } from "./ModuleSettingsSection";
 import { ModuleStatusSection } from "./ModuleStatusSection";
+import { PaymentMethodsSection } from "./PaymentMethodsSection";
 import styles from "./OfficeModuleConfigView.module.css";
 
 interface OfficeModuleConfigViewProps {
@@ -68,6 +70,14 @@ export function OfficeModuleConfigView({
     context === "platform" ? "platform.office.module.update" : "office.settings.update",
     scope
   ).allowed;
+  const canManageMethodsPerm = useCan("office.finance.payment_methods.manage", scope).allowed;
+  const canReadLedgerPerm = useCan("office.finance.ledger.read", scope).allowed;
+  const canManagePaymentMethods =
+    context === "office" && moduleKey === "finances" && canManageMethodsPerm;
+  const canReadPaymentMethods =
+    context === "office" &&
+    moduleKey === "finances" &&
+    (canManagePaymentMethods || canReadLedgerPerm);
 
   const configQuery = useOfficeModuleConfig(tenantId, officeId, moduleKey, context, {
     enabled: canRead,
@@ -86,7 +96,9 @@ export function OfficeModuleConfigView({
     version: number;
     draft: ModuleConfigFormDraft;
   } | null>(null);
-  const [activeTab, setActiveTab] = useState<"general" | "status">("general");
+  const [activeTab, setActiveTab] = useState<"general" | "status" | "payment-methods">(
+    moduleKey === "finances" && !canRead && canReadPaymentMethods ? "payment-methods" : "general"
+  );
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [conflictDiffs, setConflictDiffs] = useState<ModuleConfigDiffItem[] | null>(null);
@@ -134,7 +146,7 @@ export function OfficeModuleConfigView({
     />
   );
 
-  if (!canRead) {
+  if (!canRead && !canReadPaymentMethods) {
     return (
       <Stack gap="5" className={styles.page}>
         {headerPrefix}
@@ -148,7 +160,7 @@ export function OfficeModuleConfigView({
     );
   }
 
-  if (configQuery.isLoading || !serverConfig || !activeDraft) {
+  if (canRead && (configQuery.isLoading || !serverConfig || !activeDraft)) {
     if (configQuery.isError) {
       const err = configQuery.error;
       const isForbidden = isApiError(err) && err.status === 403;
@@ -159,23 +171,12 @@ export function OfficeModuleConfigView({
           <Alert
             variant={isForbidden ? "warning" : "danger"}
             title={isForbidden ? "Access denied" : "Unable to load module configuration"}
-            description={
-              isApiError(err)
-                ? err.message
-                : "An unexpected error occurred while loading module configuration."
-            }
-            action={
-              isForbidden ? undefined : (
-                <Button size="sm" variant="secondary" onClick={() => void configQuery.refetch()}>
-                  Retry
-                </Button>
-              )
-            }
+            description={isApiError(err) ? err.message : "An unexpected error occurred while loading module configuration."}
+            action={isForbidden ? undefined : <Button size="sm" variant="secondary" onClick={() => void configQuery.refetch()}>Retry</Button>}
           />
         </Stack>
       );
     }
-
     return (
       <Stack gap="5" className={styles.page} role="status" aria-live="polite" aria-busy="true">
         {headerPrefix}
@@ -260,13 +261,14 @@ export function OfficeModuleConfigView({
   }
 
   const hasStatusTab = moduleKey === "orders";
+  const hasPaymentMethodsTab = context === "office" && moduleKey === "finances" && canReadPaymentMethods;
 
   return (
     <Stack gap="5" className={styles.page}>
       {headerPrefix}
       {pageHeader}
 
-      {!canUpdate ? (
+      {canRead && !canUpdate ? (
         <Alert
           variant="info"
           title="Read-only access"
@@ -298,72 +300,69 @@ export function OfficeModuleConfigView({
             { id: "status", label: "Status" },
           ]}
         />
+      ) : hasPaymentMethodsTab && canRead ? (
+        <Tabs
+          ariaLabel={`${effectiveNavLabel} configuration sections`}
+          activeId={activeTab === "payment-methods" ? "payment-methods" : "general"}
+          onChange={(id) =>
+            setActiveTab(id === "payment-methods" ? "payment-methods" : "general")
+          }
+          items={[
+            { id: "general", label: "Labels & Settings" },
+            { id: "payment-methods", label: "Payment methods" },
+          ]}
+        />
       ) : null}
 
-      <form onSubmit={(e) => void handleSave(e)}>
-        <Stack gap="5">
-          {!hasStatusTab || activeTab === "general" ? (
-            <>
-              <ModuleLabelsSection
+      {hasPaymentMethodsTab && (!canRead || activeTab === "payment-methods") ? (
+        <PaymentMethodsSection
+          tenantId={tenantId}
+          officeId={officeId}
+          canManage={canManagePaymentMethods}
+        />
+      ) : activeDraft && serverConfig ? (
+        <form onSubmit={(e) => void handleSave(e)}>
+          <Stack gap="5">
+            {!hasStatusTab || activeTab === "general" ? (
+              <>
+                <ModuleLabelsSection
+                  moduleKey={moduleKey}
+                  draft={activeDraft}
+                  disabled={!canUpdate || updateMutation.isPending}
+                  fieldErrors={fieldErrors}
+                  onChange={updateDraft}
+                />
+
+                <ModuleSettingsSection
+                  moduleKey={moduleKey}
+                  currencyCode={currencyCode}
+                  draft={activeDraft}
+                  disabled={!canUpdate || updateMutation.isPending}
+                  fieldErrors={fieldErrors}
+                  onChange={updateDraft}
+                />
+              </>
+            ) : (
+              <ModuleStatusSection
                 moduleKey={moduleKey}
                 draft={activeDraft}
                 disabled={!canUpdate || updateMutation.isPending}
                 fieldErrors={fieldErrors}
                 onChange={updateDraft}
               />
+            )}
 
-              <ModuleSettingsSection
-                moduleKey={moduleKey}
-                currencyCode={currencyCode}
-                draft={activeDraft}
-                disabled={!canUpdate || updateMutation.isPending}
-                fieldErrors={fieldErrors}
-                onChange={updateDraft}
+            {canUpdate ? (
+              <ModuleConfigSaveBar
+                isDirty={isDirty}
+                version={serverConfig.version}
+                isPending={updateMutation.isPending}
+                onReset={handleReset}
               />
-            </>
-          ) : (
-            <ModuleStatusSection
-              moduleKey={moduleKey}
-              draft={activeDraft}
-              disabled={!canUpdate || updateMutation.isPending}
-              fieldErrors={fieldErrors}
-              onChange={updateDraft}
-            />
-          )}
-
-          {canUpdate ? (
-            <div className={styles.saveBar}>
-              <span className={styles.saveMeta}>
-                {isDirty
-                  ? `Unsaved changes (version ${serverConfig.version})`
-                  : serverConfig.version === 0
-                    ? "Using defaults · Version 0"
-                    : `Up to date · Version ${serverConfig.version}`}
-              </span>
-              <div className={styles.saveActions}>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={!isDirty || updateMutation.isPending}
-                  onClick={handleReset}
-                >
-                  Reset
-                </Button>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="sm"
-                  disabled={!isDirty || updateMutation.isPending}
-                  loading={updateMutation.isPending}
-                >
-                  Save Changes
-                </Button>
-              </div>
-            </div>
-          ) : null}
-        </Stack>
-      </form>
+            ) : null}
+          </Stack>
+        </form>
+      ) : null}
 
       {customFieldEntities.length > 0 ? (
         <ModuleCustomFieldsSection
