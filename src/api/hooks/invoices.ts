@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   CreateInvoiceRequest,
   InvoiceDto,
@@ -63,6 +63,7 @@ export function useInvoiceTemplateUpgrade(
     queryFn: ({ signal }) => api.invoices.getTemplateUpgrade(tenantId, officeId, invoiceId, signal),
     enabled: Boolean(tenantId && officeId && invoiceId) && (options?.enabled ?? true),
     retry: false,
+    placeholderData: keepPreviousData,
   });
 }
 

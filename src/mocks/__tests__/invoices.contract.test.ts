@@ -1,12 +1,24 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api, isApiError } from "@/api";
 import type { InvoiceDto, UpdateInvoiceRequest } from "@/contracts/qrew1/invoices";
 import { SEED_IDS } from "@/lib/seed-ids";
 import { uuidV7 } from "@/lib/uuid-v7";
 import { setMockControls } from "../inject";
+import { disableOfficeModuleState } from "../office-modules-state";
 import { getInvoicesState } from "../invoices-state";
 import { SEED_DOC_IDS as D, SEED_TEMPLATE_IDS } from "../invoices-seed";
 import { setupMockApi } from "./helpers";
+
+/** Keys the signed-in person lacks in this test. */
+const denied = vi.hoisted(() => new Set<string>());
+vi.mock("@/lib/access", async (original) => {
+  const actual = await original<typeof import("@/lib/access")>();
+  return {
+    ...actual,
+    can: (...args: Parameters<typeof actual.can>) =>
+      denied.has(args[1]) ? { allowed: false, reason: "no-permission" } : actual.can(...args),
+  };
+});
 
 const T = SEED_IDS.tenant.sst;
 const O = SEED_IDS.office.chittagong;
@@ -136,6 +148,25 @@ describe("invoice mock contracts", () => {
   });
 
   describe("error cases", () => {
+    beforeEach(() => denied.clear());
+
+    it("answers 403 for a missing key and saves nothing", async () => {
+      const created = await create();
+      const next = body(created);
+      next.document.sections[0]!.title = "Other";
+      denied.add("office.invoice.structure.sections");
+      expect(await failure(() => api.invoices.update(T, O, created.id, next))).toEqual({
+        status: 403,
+        code: "FORBIDDEN",
+      });
+      expect((await api.invoices.get(T, O, created.id)).lockVersion).toBe(created.lockVersion);
+    });
+
+    it("answers 403 for templates when the module is off", async () => {
+      disableOfficeModuleState(getDb(), T, O, "invoice_templates");
+      expect((await failure(() => api.invoices.listTemplates(T, O))).status).toBe(403);
+    });
+
     it("rejects unpublished templates, unknown clients, both recipients and unknown invoices", async () => {
       expect(
         await failure(() => api.invoices.create(T, O, { templateId: SEED_TEMPLATE_IDS.draftOnly })),

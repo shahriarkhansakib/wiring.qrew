@@ -13,7 +13,7 @@ interface TemplateUpgradeNoticeProps {
   readonly invoice: InvoiceDto;
   /** Unsaved edits would be lost, so applying waits for them. */
   readonly hasUnsavedEdits: boolean;
-  readonly onApplied: (saved: InvoiceDto) => void;
+  readonly onApplied: () => void;
 }
 
 const KIND_LABELS: Record<InvoiceDifference["kind"], string> = {
@@ -73,12 +73,12 @@ export function TemplateUpgradeNotice({
               </Button>
               <Button
                 variant="primary"
-                disabled={hasUnsavedEdits || apply.isPending}
+                disabled={hasUnsavedEdits || apply.isPending || upgrade.isPlaceholderData}
                 onClick={() =>
                   apply.mutate(invoice.lockVersion, {
-                    onSuccess: (saved) => {
+                    onSuccess: () => {
                       setOpen(false);
-                      onApplied(saved);
+                      onApplied();
                     },
                   })
                 }

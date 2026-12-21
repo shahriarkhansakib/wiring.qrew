@@ -20,6 +20,8 @@ interface InvoiceRecipientFieldsProps {
   readonly clientName?: string | null;
   readonly clientError?: string;
   readonly nameError?: string;
+  /** A new invoice forgets the other choice on switching; a saved draft keeps its recipient. */
+  readonly clearOnSwitch?: boolean;
 }
 
 /** A client or a typed recipient, never both. */
@@ -32,6 +34,7 @@ export function InvoiceRecipientFields({
   clientName,
   clientError,
   nameError,
+  clearOnSwitch = false,
 }: InvoiceRecipientFieldsProps) {
   const [mode, setMode] = useState<"client" | "typed">(value.recipientName ? "typed" : "client");
   const [search, setSearch] = useState("");
@@ -50,6 +53,11 @@ export function InvoiceRecipientFields({
     options.unshift({ value: value.clientId, label: clientName ?? "Selected client" });
   }
 
+  // Without client access the client cannot be changed, or silently replaced by typing a name.
+  if (!clientsEnabled && value.clientId) {
+    return <Input label="Recipient" value={clientName ?? ""} readOnly />;
+  }
+
   return (
     <Stack gap="3">
       {clientsEnabled ? (
@@ -57,8 +65,10 @@ export function InvoiceRecipientFields({
           ariaLabel="Recipient kind"
           activeId={mode}
           onChange={(next) => {
-            setMode(next === "typed" ? "typed" : "client");
-            onChange({ clientId: null, recipientName: null });
+            const picked = next === "typed" ? "typed" : "client";
+            if (picked === mode) return;
+            setMode(picked);
+            if (clearOnSwitch) onChange({ clientId: null, recipientName: null });
           }}
           items={[
             { id: "client", label: "Client" },

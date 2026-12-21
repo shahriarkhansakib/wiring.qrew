@@ -25,9 +25,10 @@ export interface InvoiceChanges {
 
 const json = (value: unknown) => JSON.stringify(value);
 
-function sameCells(a: InvoiceRow["cells"], b: InvoiceRow["cells"]): boolean {
-  const ids = new Set([...Object.keys(a), ...Object.keys(b)]);
-  return [...ids].every((id) => (a[id] ?? "") === (b[id] ?? ""));
+/** Values in a removed column go with the column; only the ones in `columns` are compared. */
+function sameCells(a: InvoiceRow["cells"], b: InvoiceRow["cells"], columns: ReadonlySet<string>): boolean {
+  const ids = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((id) => columns.has(id));
+  return ids.every((id) => (a[id] ?? "") === (b[id] ?? ""));
 }
 
 /** A new row counts as reserved when it matches a catalog row; blank catalog cells may be filled. */
@@ -57,13 +58,19 @@ export function classifyInvoiceChanges(
     stored.sections.flatMap((s) => s.rows.map((row) => [row.id, { row, sectionId: s.id }] as const)),
   );
   const keptIds = new Set<string>();
+  const columnIds = new Set(submitted.columns.map((c) => c.id));
+  const inColumns = (row: InvoiceRow): InvoiceRow => ({
+    ...row,
+    cells: Object.fromEntries(Object.entries(row.cells).filter(([id]) => columnIds.has(id))),
+  });
+  const catalogRows = stored.reservedRows.map(inColumns);
 
   const sections = submitted.sections.map((section) => ({
     ...section,
     rows: section.rows.map((row): InvoiceRow => {
       const previous = storedRows.get(row.id);
       if (!previous) {
-        const catalog = row.origin === "reserved" ? findCatalogRow(row, stored.reservedRows) : undefined;
+        const catalog = row.origin === "reserved" ? findCatalogRow(row, catalogRows) : undefined;
         keys.add(catalog ? "office.invoice.rows.reserved" : "office.invoice.rows.custom");
         return { ...row, origin: catalog ? "reserved" : "custom", locked: catalog?.locked ?? false };
       }
@@ -71,7 +78,7 @@ export function classifyInvoiceChanges(
       const { origin, locked } = previous.row;
       if (previous.sectionId !== section.id) keys.add("office.invoice.rows.arrange");
       if (row.formula !== previous.row.formula) keys.add("office.invoice.structure.formulas");
-      if (!sameCells(previous.row.cells, row.cells)) {
+      if (!sameCells(previous.row.cells, row.cells, columnIds)) {
         if (locked) lockedRowId = row.id;
         else if (origin === "custom") keys.add("office.invoice.rows.custom");
       }
@@ -144,6 +151,6 @@ export function classifyInvoiceChanges(
   return {
     keys: [...keys],
     lockedRowId,
-    document: { ...submitted, sections, reservedRows: stored.reservedRows },
+    document: { ...submitted, sections, reservedRows: catalogRows },
   };
 }

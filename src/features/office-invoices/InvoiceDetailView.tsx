@@ -59,10 +59,11 @@ export function InvoiceDetailView({
     };
   }, [access.read, invoiceId, refetch]);
   const reload = () =>
-    void refetch().then((result) => {
-      if (!result.isSuccess) return;
+    refetch().then((result) => {
+      if (!result.isSuccess) return false;
       setFreshId(invoiceId);
       setRevision((r) => r + 1);
+      return true;
     });
 
   const back = <Link href={routes.office(tenantSlug as TenantSlug, officeSlug as OfficeSlug, "invoices")}>Back to the list</Link>;
@@ -85,7 +86,7 @@ export function InvoiceDetailView({
         title="Could not load this invoice"
         description={error?.message}
         action={
-          <Button size="sm" variant="secondary" onClick={reload}>
+          <Button size="sm" variant="secondary" onClick={() => void reload()}>
             Retry
           </Button>
         }

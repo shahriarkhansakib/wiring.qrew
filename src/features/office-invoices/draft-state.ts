@@ -39,6 +39,15 @@ export function withServerRowFlags(local: InvoiceDocument, saved: InvoiceDocumen
   return changed ? { ...local, sections } : local;
 }
 
+/**
+ * Qrew tells a reserved row from a one-off one by matching the catalog, so an inserted row is
+ * saved at once, before its values are edited.
+ */
+export function addsReservedRow(before: InvoiceDocument, after: InvoiceDocument): boolean {
+  const known = new Set(before.sections.flatMap((s) => s.rows.map((r) => r.id)));
+  return after.sections.some((s) => s.rows.some((r) => r.origin === "reserved" && !known.has(r.id)));
+}
+
 /** What the editor computes with: typed values, plus the client cells the server resolved. */
 export function toEditorValues(draft: InvoiceDraft, saved: InvoiceDto): InvoiceDocumentValues {
   const headerValues = { ...draft.headerValues };

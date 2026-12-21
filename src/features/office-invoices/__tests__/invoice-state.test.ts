@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/api";
 import type { InvoiceDocument, InvoiceDto } from "@/contracts/qrew1/invoices";
-import { currentComputed, toPayload, typedHeaderValues, withServerRowFlags } from "../draft-state";
+import { addsReservedRow, currentComputed, toPayload, typedHeaderValues, withServerRowFlags } from "../draft-state";
 import { creatableTemplates, toCapabilities, toDraft, toSaveError } from "../invoice-helpers";
 
 const D = { clientName: "c", poNumber: "po", quantity: "q", rate: "r" };
@@ -122,6 +122,14 @@ describe("invoice editor state", () => {
       expect(typedHeaderValues(saved.document, { [D.poNumber]: "PO-1", [D.clientName]: "x" })).toEqual({
         [D.poNumber]: "PO-1",
       });
+    });
+
+    it("notices an inserted reserved row, not other edits", () => {
+      const before = document();
+      const after = document();
+      expect(addsReservedRow(before, after)).toBe(false);
+      after.sections[0]!.rows.push({ id: "new", origin: "reserved", locked: false, cells: {}, formula: null });
+      expect(addsReservedRow(before, after)).toBe(true);
     });
 
     it("takes only the server's row flags, keeping the object when they match", () => {

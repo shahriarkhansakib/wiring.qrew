@@ -54,6 +54,9 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
   const [sort, setSort] = useState<ListInvoicesQuery["sort"]>("created");
   const [order, setOrder] = useState<ListInvoicesQuery["order"]>("desc");
   const [page, setPage] = useState(1);
+  const [templateId, setTemplateId] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [creating, setCreating] = useState(false);
 
   const invoices = useInvoices(
@@ -66,6 +69,9 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
       order,
       ...(search.trim() ? { search: search.trim() } : {}),
       ...(status ? { status } : {}),
+      ...(templateId ? { templateId } : {}),
+      ...(from ? { from } : {}),
+      ...(to ? { to } : {}),
     },
     { enabled: access.read },
   );
@@ -115,7 +121,7 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
   ];
 
   const meta = invoices.data?.meta;
-  const filtered = Boolean(search.trim() || status);
+  const filtered = Boolean(search.trim() || status || templateId || from || to);
 
   return (
     <Stack gap="5" className={styles.page}>
@@ -152,6 +158,40 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
           ]}
           onChange={(e) => {
             setStatus(e.target.value as typeof status);
+            setPage(1);
+          }}
+        />
+        {templates.data ? (
+          <Select
+            label="Template"
+            value={templateId}
+            options={[
+              { value: "", label: "All" },
+              ...templates.data.items.map((t) => ({ value: t.id, label: t.name })),
+            ]}
+            onChange={(e) => {
+              setTemplateId(e.target.value);
+              setPage(1);
+            }}
+          />
+        ) : null}
+        <Input
+          type="date"
+          label="Issued from"
+          value={from}
+          max={to || undefined}
+          onChange={(e) => {
+            setFrom(e.target.value);
+            setPage(1);
+          }}
+        />
+        <Input
+          type="date"
+          label="Issued to"
+          value={to}
+          min={from || undefined}
+          onChange={(e) => {
+            setTo(e.target.value);
             setPage(1);
           }}
         />

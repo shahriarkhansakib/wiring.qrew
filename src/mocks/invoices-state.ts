@@ -14,6 +14,7 @@ import { computeDocument, validateDocument, type DocumentError } from "@/lib/for
 import { currencyExponent } from "@/lib/money";
 import { uuidV7 } from "@/lib/uuid-v7";
 import { getCommerceOfficeState } from "./commerce-products-state";
+import { todayDateString } from "./finances-state";
 import { SEED_DOC_IDS, SEED_TEMPLATE_IDS, id, serviceTemplateDocument } from "./invoices-seed";
 import { nowIso, resolveOffice } from "./office-state";
 
@@ -301,7 +302,7 @@ export function newDraft(
     document: structuredClone(template.versions[versionNo - 1]!.document),
     headerValues: {},
     issueDate: null,
-    dueDate: template.defaultDueDays === null ? null : due.toISOString().slice(0, 10),
+    dueDate: template.defaultDueDays === null ? null : todayDateString(due),
     paymentTerms: template.defaultPaymentTerms,
     exchangeRate: null,
     lockVersion: 0,

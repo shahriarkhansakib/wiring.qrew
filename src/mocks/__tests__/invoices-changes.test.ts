@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { InvoiceDocumentSchema } from "@/contracts/qrew1/invoices";
 import { uuidV7 } from "@/lib/uuid-v7";
 import { classifyInvoiceChanges } from "../invoices-changes";
 import { SEED_DOC_IDS as D, serviceTemplateDocument } from "../invoices-seed";
@@ -34,6 +35,17 @@ describe("classifyInvoiceChanges", () => {
       );
       expect(result.keys).toEqual(["office.invoice.rows.custom"]);
       expect(result.document.sections[0]!.rows.at(-1)).toMatchObject({ origin: "custom", locked: false });
+    });
+
+    it("lets a column go with its values, locked rows and the catalog included", () => {
+      const result = edit((d) => {
+        d.columns = d.columns.filter((c) => c.id !== D.description);
+        for (const row of [...d.sections[0]!.rows, ...d.reservedRows]) delete row.cells[D.description];
+      });
+      expect(result.lockedRowId).toBeNull();
+      expect(result.keys).toEqual(["office.invoice.structure.columns"]);
+      expect(result.document.reservedRows.every((r) => !(D.description in r.cells))).toBe(true);
+      expect(InvoiceDocumentSchema.safeParse(result.document).success).toBe(true);
     });
 
     it("keeps the stored catalog", () => {

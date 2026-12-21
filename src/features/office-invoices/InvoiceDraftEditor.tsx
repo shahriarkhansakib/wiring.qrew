@@ -10,6 +10,7 @@ import { Alert, Button, Input, Stack, Tabs } from "@/components/ui";
 import type { InvoiceDto } from "@/contracts/qrew1/invoices";
 import { formatMoney } from "@/lib/money";
 import {
+  addsReservedRow,
   currentComputed,
   toEditorValues,
   toPayload,
@@ -29,7 +30,8 @@ interface InvoiceDraftEditorProps {
   readonly access: ReturnType<typeof useInvoiceAccess>;
   readonly paperMeta: InvoicePaperMeta;
   /** Fetches the draft again and remounts the editor with it. */
-  readonly onReload: () => void;
+  /** Resolves `false` when the draft could not be fetched. */
+  readonly onReload: () => Promise<boolean>;
 }
 
 export function InvoiceDraftEditor({
@@ -69,6 +71,7 @@ export function InvoiceDraftEditor({
     const next = { ...draft, ...patch };
     setDraft(next);
     autosave.schedule(toPayload(next));
+    if (patch.document && addsReservedRow(draft.document, patch.document)) void autosave.flush();
   };
 
   const capabilities = useMemo(() => toCapabilities(access), [access]);
@@ -107,7 +110,11 @@ export function InvoiceDraftEditor({
               variant="secondary"
               onClick={() => {
                 discarding.current = true;
-                onReload();
+                void onReload().then((ok) => {
+                  if (ok) return;
+                  discarding.current = false;
+                  showToast("Could not reload this invoice.", "danger");
+                });
               }}
             >
               Reload
@@ -140,7 +147,7 @@ export function InvoiceDraftEditor({
         officeId={officeId}
         invoice={saved}
         hasUnsavedEdits={hasUnsavedEdits}
-        onApplied={onReload}
+        onApplied={() => void onReload()}
       />
 
       <div className={styles.statusBar}>

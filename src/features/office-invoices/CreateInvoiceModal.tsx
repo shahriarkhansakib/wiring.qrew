@@ -125,6 +125,7 @@ export function CreateInvoiceModal({
             officeId={officeId}
             clientsEnabled={clientsEnabled}
             value={recipient}
+            clearOnSwitch
             onChange={setRecipient}
             clientError={fieldError("clientId")}
             nameError={fieldError("recipientName")}
