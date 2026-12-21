@@ -3,6 +3,7 @@ import type { InvoiceDocumentCapabilities } from "@/components/invoice-document"
 import type {
   InvoiceDto,
   InvoiceListItemDto,
+  InvoiceProblem,
   InvoiceStatus,
   InvoiceTemplateListItemDto,
   UpdateInvoiceRequest,
@@ -10,6 +11,8 @@ import type {
 
 export interface InvoicePermissions {
   update: boolean;
+  reviseValues?: boolean;
+  reviseStructure?: boolean;
   rowsReserved: boolean;
   rowsCustom: boolean;
   rowsArrange: boolean;
@@ -33,6 +36,74 @@ export function toCapabilities(can: InvoicePermissions): InvoiceDocumentCapabili
     headerFields: can.update && can.sections,
     columns: can.update && can.columns,
   };
+}
+
+/**
+ * Capabilities while revising an issued invoice: `values` from `revise.values`; every other
+ * capability requires `revise.values`, `revise.structure`, AND its own key. `rows` and
+ * `reservedCatalog` stay `false`.
+ */
+export function toRevisionCapabilities(can: InvoicePermissions): InvoiceDocumentCapabilities {
+  const values = Boolean(can.reviseValues);
+  const structure = values && Boolean(can.reviseStructure);
+  return {
+    values,
+    rows: false,
+    reservedRows: structure && can.rowsReserved,
+    reservedCatalog: false,
+    oneOffRows: structure && can.rowsCustom,
+    arrange: structure && can.rowsArrange,
+    formulas: structure && can.formulas,
+    constants: structure && can.formulas,
+    sections: structure && can.sections,
+    headerFields: structure && can.sections,
+    columns: structure && can.columns,
+  };
+}
+
+export function todayIsoDate(now: Date = new Date()): string {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function problemLocationSummary(problem: InvoiceProblem): string {
+  const loc = problem.location;
+  switch (loc.kind) {
+    case "row":
+      return "Line item";
+    case "charge":
+      return "Section charge";
+    case "subtotal":
+      return "Section subtotal";
+    case "column":
+      return "Column formula";
+    case "constant":
+      return "Constant";
+    case "header":
+      return "Header cell";
+    case "grandTotal":
+      return "Grand total";
+    default:
+      return "Document";
+  }
+}
+
+export function safePdfFilename(number: string): string {
+  return `${number.replace(/[\\/:*?"<>|\x00-\x1f]/g, "-")}.pdf`;
+}
+
+export function triggerBlobDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.style.display = "none";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 /** The editable part of a draft: everything a save sends except the lock version. */

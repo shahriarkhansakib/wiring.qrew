@@ -3,9 +3,14 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   CreateInvoiceRequest,
+  CreateInvoiceRevisionRequest,
   InvoiceDto,
+  InvoicePdfQuery,
+  IssueInvoiceRequest,
   ListInvoicesQuery,
+  PreviewInvoiceRevisionRequest,
   UpdateInvoiceRequest,
+  VoidInvoiceRequest,
 } from "@/contracts/qrew1/invoices";
 import { api } from "../endpoints";
 import { queryKeys } from "../query-keys";
@@ -90,5 +95,82 @@ export function useApplyTemplateUpgrade(tenantId: string, officeId: string, invo
     mutationFn: (lockVersion: number) =>
       api.invoices.applyTemplateUpgrade(tenantId, officeId, invoiceId, { lockVersion }),
     onSuccess: store,
+  });
+}
+
+function useInvalidateInvoiceLifecycle(tenantId: string, officeId: string, invoiceId: string) {
+  const qc = useQueryClient();
+  const store = useStoreInvoice(tenantId, officeId);
+  return (saved: InvoiceDto) => {
+    store(saved);
+    void qc.invalidateQueries({ queryKey: queryKeys.invoices.revisions(tenantId, officeId, invoiceId) });
+    void qc.invalidateQueries({ queryKey: queryKeys.finances.all(tenantId, officeId) });
+  };
+}
+
+export function useIssueInvoice(tenantId: string, officeId: string, invoiceId: string) {
+  const onSuccess = useInvalidateInvoiceLifecycle(tenantId, officeId, invoiceId);
+  return useMutation({
+    mutationFn: (body: IssueInvoiceRequest) => api.invoices.issue(tenantId, officeId, invoiceId, body),
+    onSuccess,
+  });
+}
+
+export function useVoidInvoice(tenantId: string, officeId: string, invoiceId: string) {
+  const onSuccess = useInvalidateInvoiceLifecycle(tenantId, officeId, invoiceId);
+  return useMutation({
+    mutationFn: (body: VoidInvoiceRequest) => api.invoices.void(tenantId, officeId, invoiceId, body),
+    onSuccess,
+  });
+}
+
+export function usePreviewInvoiceRevision(tenantId: string, officeId: string, invoiceId: string) {
+  return useMutation({
+    mutationFn: (body: PreviewInvoiceRevisionRequest) =>
+      api.invoices.previewRevision(tenantId, officeId, invoiceId, body),
+  });
+}
+
+export function useCreateInvoiceRevision(tenantId: string, officeId: string, invoiceId: string) {
+  const onSuccess = useInvalidateInvoiceLifecycle(tenantId, officeId, invoiceId);
+  return useMutation({
+    mutationFn: (body: CreateInvoiceRevisionRequest) =>
+      api.invoices.createRevision(tenantId, officeId, invoiceId, body),
+    onSuccess,
+  });
+}
+
+export function useInvoiceRevisions(
+  tenantId: string,
+  officeId: string,
+  invoiceId: string,
+  options?: { enabled?: boolean },
+) {
+  return useQuery({
+    queryKey: queryKeys.invoices.revisions(tenantId, officeId, invoiceId),
+    queryFn: ({ signal }) => api.invoices.listRevisions(tenantId, officeId, invoiceId, signal),
+    enabled: Boolean(tenantId && officeId && invoiceId) && (options?.enabled ?? true),
+  });
+}
+
+export function useInvoiceRevision(
+  tenantId: string,
+  officeId: string,
+  invoiceId: string,
+  revisionNo: number | null,
+  options?: { enabled?: boolean },
+) {
+  const hasRevision = typeof revisionNo === "number" && revisionNo >= 0;
+  return useQuery({
+    queryKey: queryKeys.invoices.revision(tenantId, officeId, invoiceId, revisionNo ?? -1),
+    queryFn: ({ signal }) => api.invoices.getRevision(tenantId, officeId, invoiceId, revisionNo!, signal),
+    enabled: Boolean(tenantId && officeId && invoiceId && hasRevision) && (options?.enabled ?? true),
+  });
+}
+
+export function useDownloadInvoicePdf(tenantId: string, officeId: string, invoiceId: string) {
+  return useMutation({
+    mutationFn: (query: InvoicePdfQuery = {}) =>
+      api.invoices.exportPdf(tenantId, officeId, invoiceId, query),
   });
 }

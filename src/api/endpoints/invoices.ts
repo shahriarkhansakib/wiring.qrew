@@ -2,13 +2,21 @@ import {
   InvoiceDtoSchema,
   InvoiceListDtoSchema,
   InvoicePreviewDtoSchema,
+  InvoiceRevisionDtoSchema,
+  InvoiceRevisionListDtoSchema,
+  InvoiceRevisionPreviewDtoSchema,
   InvoiceTemplateUpgradeDtoSchema,
   type ApplyInvoiceTemplateUpgradeRequest,
   type CreateInvoiceRequest,
+  type CreateInvoiceRevisionRequest,
+  type InvoicePdfQuery,
+  type IssueInvoiceRequest,
   type ListInvoicesQuery,
+  type PreviewInvoiceRevisionRequest,
   type UpdateInvoiceRequest,
+  type VoidInvoiceRequest,
 } from "@/contracts/qrew1/invoices";
-import { apiFetch } from "../client";
+import { apiFetch, apiFetchBinary } from "../client";
 
 function officeBase(tenantId: string, officeId: string): string {
   return `/tenants/${encodeURIComponent(tenantId)}/offices/${encodeURIComponent(officeId)}`;
@@ -67,6 +75,75 @@ export const invoicesApi = {
       method: "POST",
       body,
       schema: InvoiceDtoSchema,
+    });
+  },
+  issue(tenantId: string, officeId: string, invoiceId: string, body: IssueInvoiceRequest) {
+    return apiFetch(`${invoicePath(tenantId, officeId, invoiceId)}/issue`, {
+      method: "POST",
+      body,
+      schema: InvoiceDtoSchema,
+    });
+  },
+  void(tenantId: string, officeId: string, invoiceId: string, body: VoidInvoiceRequest) {
+    return apiFetch(`${invoicePath(tenantId, officeId, invoiceId)}/void`, {
+      method: "POST",
+      body,
+      schema: InvoiceDtoSchema,
+    });
+  },
+  previewRevision(
+    tenantId: string,
+    officeId: string,
+    invoiceId: string,
+    body: PreviewInvoiceRevisionRequest,
+  ) {
+    return apiFetch(`${invoicePath(tenantId, officeId, invoiceId)}/revisions/preview`, {
+      method: "POST",
+      body,
+      schema: InvoiceRevisionPreviewDtoSchema,
+    });
+  },
+  createRevision(
+    tenantId: string,
+    officeId: string,
+    invoiceId: string,
+    body: CreateInvoiceRevisionRequest,
+  ) {
+    return apiFetch(`${invoicePath(tenantId, officeId, invoiceId)}/revisions`, {
+      method: "POST",
+      body,
+      schema: InvoiceDtoSchema,
+    });
+  },
+  listRevisions(tenantId: string, officeId: string, invoiceId: string, signal?: AbortSignal) {
+    return apiFetch(`${invoicePath(tenantId, officeId, invoiceId)}/revisions`, {
+      schema: InvoiceRevisionListDtoSchema,
+      signal,
+    });
+  },
+  getRevision(
+    tenantId: string,
+    officeId: string,
+    invoiceId: string,
+    revisionNo: number,
+    signal?: AbortSignal,
+  ) {
+    return apiFetch(
+      `${invoicePath(tenantId, officeId, invoiceId)}/revisions/${encodeURIComponent(String(revisionNo))}`,
+      { schema: InvoiceRevisionDtoSchema, signal },
+    );
+  },
+  exportPdf(
+    tenantId: string,
+    officeId: string,
+    invoiceId: string,
+    query: InvoicePdfQuery = {},
+    signal?: AbortSignal,
+  ) {
+    return apiFetchBinary(`${invoicePath(tenantId, officeId, invoiceId)}/pdf`, {
+      accept: "application/pdf",
+      query: query.revision !== undefined ? { revision: query.revision } : undefined,
+      signal,
     });
   },
 };

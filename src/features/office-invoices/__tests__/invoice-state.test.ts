@@ -2,7 +2,16 @@ import { describe, expect, it } from "vitest";
 import { ApiError } from "@/api";
 import type { InvoiceDocument, InvoiceDto } from "@/contracts/qrew1/invoices";
 import { addsReservedRow, currentComputed, toPayload, typedHeaderValues, withServerRowFlags } from "../draft-state";
-import { creatableTemplates, toCapabilities, toDraft, toSaveError } from "../invoice-helpers";
+import {
+  creatableTemplates,
+  problemLocationSummary,
+  safePdfFilename,
+  toCapabilities,
+  toDraft,
+  toRevisionCapabilities,
+  toSaveError,
+  todayIsoDate,
+} from "../invoice-helpers";
 
 const D = { clientName: "c", poNumber: "po", quantity: "q", rate: "r" };
 const column = (id: string, formula: string | null, role: "amount" | null) => ({
@@ -165,6 +174,46 @@ describe("invoice editor state", () => {
       const view = toSaveError(new ApiError({ status: 403, code: "FORBIDDEN", message: "You need a key" }));
       expect(view.title).toBe("You cannot make this change");
       expect(view.description).toBe("You need a key");
+    });
+  });
+
+  describe("revision capabilities and lifecycle helpers", () => {
+    it("gates revision structure on revise.values + revise.structure + own key", () => {
+      const valuesOnly = toRevisionCapabilities({
+        ...ALL,
+        reviseValues: true,
+        reviseStructure: false,
+      });
+      expect(valuesOnly.values).toBe(true);
+      expect(valuesOnly.rows).toBe(false);
+      expect(valuesOnly.reservedCatalog).toBe(false);
+      expect(valuesOnly.oneOffRows).toBe(false);
+      expect(valuesOnly.sections).toBe(false);
+
+      const withStructure = toRevisionCapabilities({
+        ...ALL,
+        reviseValues: true,
+        reviseStructure: true,
+        columns: false,
+      });
+      expect(withStructure.values).toBe(true);
+      expect(withStructure.oneOffRows).toBe(true);
+      expect(withStructure.sections).toBe(true);
+      expect(withStructure.columns).toBe(false);
+      expect(withStructure.rows).toBe(false);
+      expect(withStructure.reservedCatalog).toBe(false);
+    });
+
+    it("formats todayIsoDate, safePdfFilename, and problemLocationSummary", () => {
+      expect(todayIsoDate(new Date(2026, 2, 5))).toBe("2026-03-05");
+      expect(safePdfFilename("INV/2026:01")).toBe("INV-2026-01.pdf");
+      expect(
+        problemLocationSummary({
+          code: "DIVIDE_BY_ZERO",
+          message: "Division by zero",
+          location: { kind: "grandTotal" },
+        }),
+      ).toBe("Grand total");
     });
   });
 });

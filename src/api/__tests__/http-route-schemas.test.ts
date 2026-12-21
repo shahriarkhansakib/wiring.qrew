@@ -9,6 +9,7 @@ import { commerceOrdersApi } from "../endpoints/commerce-orders";
 import { commerceProductsApi } from "../endpoints/commerce-products";
 import { commerceStockApi } from "../endpoints/commerce-stock";
 import { financesApi } from "../endpoints/finances";
+import { invoicesApi } from "../endpoints/invoices";
 import { moduleConfigApi } from "../endpoints/module-config";
 import { officeFinancialsApi } from "../endpoints/office-financials";
 import { officeModulesApi } from "../endpoints/office-modules";
@@ -179,6 +180,19 @@ const ROUTES: readonly [api: object, fn: string, args: unknown[], route: string,
   [financesApi, "renamePaymentMethod", ["T", "O", "M", body], `PATCH ${office}/finances/payment-methods/M`, { one: "PaymentMethodDtoSchema" }],
   [financesApi, "reorderPaymentMethods", ["T", "O", body], `POST ${office}/finances/payment-methods/reorder`, { one: "PaymentMethodListDtoSchema" }],
   [financesApi, "archivePaymentMethod", ["T", "O", "M"], `POST ${office}/finances/payment-methods/M/archive`, { one: "PaymentMethodDtoSchema" }],
+  [invoicesApi, "list", ["T", "O"], `GET ${office}/invoices`, { one: "InvoiceListDtoSchema" }],
+  [invoicesApi, "create", ["T", "O", body], `POST ${office}/invoices`, { one: "InvoiceDtoSchema" }],
+  [invoicesApi, "get", ["T", "O", "I"], `GET ${office}/invoices/I`, { one: "InvoiceDtoSchema" }],
+  [invoicesApi, "update", ["T", "O", "I", body], `PUT ${office}/invoices/I`, { one: "InvoiceDtoSchema" }],
+  [invoicesApi, "preview", ["T", "O", "I", body], `POST ${office}/invoices/I/preview`, { one: "InvoicePreviewDtoSchema" }],
+  [invoicesApi, "getTemplateUpgrade", ["T", "O", "I"], `GET ${office}/invoices/I/template-upgrade`, { one: "InvoiceTemplateUpgradeDtoSchema" }],
+  [invoicesApi, "applyTemplateUpgrade", ["T", "O", "I", body], `POST ${office}/invoices/I/template-upgrade`, { one: "InvoiceDtoSchema" }],
+  [invoicesApi, "issue", ["T", "O", "I", body], `POST ${office}/invoices/I/issue`, { one: "InvoiceDtoSchema" }],
+  [invoicesApi, "void", ["T", "O", "I", body], `POST ${office}/invoices/I/void`, { one: "InvoiceDtoSchema" }],
+  [invoicesApi, "previewRevision", ["T", "O", "I", body], `POST ${office}/invoices/I/revisions/preview`, { one: "InvoiceRevisionPreviewDtoSchema" }],
+  [invoicesApi, "createRevision", ["T", "O", "I", body], `POST ${office}/invoices/I/revisions`, { one: "InvoiceDtoSchema" }],
+  [invoicesApi, "listRevisions", ["T", "O", "I"], `GET ${office}/invoices/I/revisions`, { one: "InvoiceRevisionListDtoSchema" }],
+  [invoicesApi, "getRevision", ["T", "O", "I", 0], `GET ${office}/invoices/I/revisions/0`, { one: "InvoiceRevisionDtoSchema" }],
   [opsFilesApi, "listFiles", ["T", "O"], `GET ${office}/files`, { one: "FileListDtoSchema" }],
   [opsFilesApi, "createFile", ["T", "O", body], `POST ${office}/files`, { one: "FileDtoSchema" }],
   [opsFilesApi, "getFile", ["T", "O", "F"], `GET ${office}/files/F`, { one: "FileDtoSchema" }],
@@ -202,6 +216,8 @@ const NOT_IN_HTTP = new Map<object, string[]>([
   [authApi, ["getDemoPresets", "signInEmail", "signOut", "resendVerificationEmail", "requestPasswordReset", "resetPassword", "updateUser", "changePassword", "enableTwoFactor", "verifyTwoFactorTotp", "verifyTwoFactorBackupCode", "disableTwoFactor"]],
   [platformTenantsApi, ["create", "update", "archive", "delete", "createOffice"]],
   [officeSettingsApi, ["get", "update"]],
+  // Binary PDF download uses `apiFetchBinary` instead of `apiFetch`.
+  [invoicesApi, ["exportPdf"]],
 ]);
 
 function assertSchema(actual: z.ZodType | null, expected: Expected): void {

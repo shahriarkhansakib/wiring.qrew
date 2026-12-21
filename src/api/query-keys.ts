@@ -310,6 +310,10 @@ export const queryKeys = {
       ["tenants", tenantId, "offices", officeId, "invoices", "detail", invoiceId] as const,
     upgrade: (tenantId: string, officeId: string, invoiceId: string, lockVersion: number) =>
       ["tenants", tenantId, "offices", officeId, "invoices", "upgrade", invoiceId, lockVersion] as const,
+    revisions: (tenantId: string, officeId: string, invoiceId: string) =>
+      ["tenants", tenantId, "offices", officeId, "invoices", "revisions", invoiceId] as const,
+    revision: (tenantId: string, officeId: string, invoiceId: string, revisionNo: number) =>
+      ["tenants", tenantId, "offices", officeId, "invoices", "revisions", invoiceId, revisionNo] as const,
   },
   finances: {
     all: (tenantId: string, officeId: string) =>

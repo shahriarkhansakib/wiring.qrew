@@ -206,10 +206,17 @@ export {
 export {
   useApplyTemplateUpgrade,
   useCreateInvoice,
+  useCreateInvoiceRevision,
+  useDownloadInvoicePdf,
   useInvoice,
+  useInvoiceRevision,
+  useInvoiceRevisions,
   useInvoiceTemplateUpgrade,
   useInvoices,
+  useIssueInvoice,
+  usePreviewInvoiceRevision,
   useUpdateInvoice,
+  useVoidInvoice,
 } from "./hooks/invoices";
 export {
   useArchiveInvoiceTemplate,
