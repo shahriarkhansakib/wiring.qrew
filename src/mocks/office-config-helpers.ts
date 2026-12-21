@@ -120,10 +120,6 @@ export function syncOfficeCurrency(
 ): void {
   state.currency = nextCurrency;
   state.settingsUpdatedAt = timestamp;
-  for (const wallet of state.wallets) {
-    wallet.currency = nextCurrency;
-    wallet.updatedAt = timestamp;
-  }
   for (const staff of state.staffs) {
     staff.currency = nextCurrency;
     staff.updatedAt = timestamp;

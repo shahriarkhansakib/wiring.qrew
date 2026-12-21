@@ -2,328 +2,286 @@ import { describe, expect, it } from "vitest";
 import { api } from "@/api";
 import {
   ApiErrorSchema,
-  OFFICE_ERROR_CODES,
-  OfficeExpenseDtoSchema,
-  OfficeRequisitionDtoSchema,
-  OfficeSettingsDtoSchema,
-  PaginatedOfficeWalletTransactionsResponseSchema,
-  PaginatedOfficeWalletsResponseSchema,
-  TransitionRequisitionResponseSchema,
+  ExpenseCategoryDtoSchema,
+  ExpenseCategoryListDtoSchema,
+  ExpenseDtoSchema,
+  ExpenseTotalsDtoSchema,
+  FileListDtoSchema,
+  RequisitionDtoSchema,
+  WalletDtoSchema,
+  WalletListDtoSchema,
+  WalletStatementDtoSchema,
+  WalletTransactionDtoSchema,
 } from "@/contracts";
-import { resolveOffice } from "../office-state";
-import { TEST_API_BASE_URL, rawRequest, setupMockApi } from "./helpers";
+import { newUuidV7, resolveOffice } from "../office-state";
+import { rawRequest, setupMockApi } from "./helpers";
 
 const getStore = setupMockApi();
 
-function firstOfficeId(): string {
+function firstTenantAndOffice(): { tenantId: string; officeId: string } {
   const store = getStore();
-  const office = store.getTenants().flatMap((t) => store.getOfficesByTenant(t.id))[0];
+  const tenant = store.getTenants()[0];
+  if (!tenant) throw new Error("Expected at least one seeded tenant");
+  const office = store.getOfficesByTenant(tenant.id)[0];
   if (!office) throw new Error("Expected at least one seeded office");
-  return office.id;
+  return { tenantId: tenant.id, officeId: office.id };
 }
 
 describe("Office Financials MSW contract", () => {
   describe("happy paths", () => {
-    it("supports pending -> approved -> disbursed with atomic credit ledger entry and wallet balance increase", async () => {
-      const officeId = firstOfficeId();
-      const walletsBefore = PaginatedOfficeWalletsResponseSchema.parse(
-        await api.office.wallets.list(officeId)
-      );
-      const reqList = await api.office.requisitions.list(officeId);
-      const pending = reqList.items[0];
-      const requesterWalletBefore = walletsBefore.items.find(
-        (w) => w.userId === pending.requestedByUserId
-      )!;
-
-      const updatedAmount = OfficeRequisitionDtoSchema.parse(
-        await api.office.requisitions.updateAmount(officeId, pending.id, { amountMinor: 30000 })
-      );
-      expect(updatedAmount.amountMinor).toBe(30000);
-
-      const approved = TransitionRequisitionResponseSchema.parse(
-        await api.office.requisitions.transition(officeId, pending.id, { action: "approve" })
-      );
-      expect(approved.requisition.status).toBe("approved");
-      expect(approved.requisition.decidedBy).not.toBeNull();
-      expect(approved.requisition.decidedAt).not.toBeNull();
-      expect(approved.ledgerTransaction).toBeNull();
-
-      const disbursed = TransitionRequisitionResponseSchema.parse(
-        await api.office.requisitions.transition(officeId, pending.id, { action: "disburse" })
-      );
-      expect(disbursed.requisition.status).toBe("disbursed");
-      expect(disbursed.ledgerTransaction?.type).toBe("credit");
-      expect(disbursed.ledgerTransaction?.referenceType).toBe("requisition");
-      expect(disbursed.ledgerTransaction?.amountMinor).toBe(30000);
-      expect(disbursed.ledgerTransaction?.balanceAfterMinor).toBe(
-        requesterWalletBefore.balanceMinor + 30000
+    it("auto-creates wallet on first requisition, records expense with category, and voids with reversing entry", async () => {
+      const { tenantId, officeId } = firstTenantAndOffice();
+      const resolved = resolveOffice(getStore(), { officeId });
+      if ("response" in resolved) throw new Error("Expected office state");
+      const actor = resolved.state.staffs[1] ?? resolved.state.staffs[0];
+      // Clear actor's wallet to verify auto-creation on first requisition
+      resolved.state.wallets = resolved.state.wallets.filter(
+        (w) => w.ownerMembershipId.toLowerCase() !== actor.userId.toLowerCase()
       );
 
-      const txns = PaginatedOfficeWalletTransactionsResponseSchema.parse(
-        await api.office.wallets.listTransactions(officeId, requesterWalletBefore.id)
+      const files = FileListDtoSchema.parse(
+        await api.office.opsFiles.list(tenantId, officeId)
       );
-      expect(txns.items[0]?.id).toBe(disbursed.ledgerTransaction?.id);
-    });
-
-    it("allows wallets to go negative on expense creation and creates expense_reversal credit on archive", async () => {
-      const officeId = firstOfficeId();
-      const walletsBefore = await api.office.wallets.list(officeId);
-      const actorWallet = walletsBefore.items[1] ?? walletsBefore.items[0];
-      const hugeExpenseAmount = actorWallet.balanceMinor + 150000;
-
-      const settings = OfficeSettingsDtoSchema.parse(await api.office.settings.get(officeId));
-      const files = await api.office.files.list(officeId);
       const targetFile = files.items[0];
 
-      const expense = OfficeExpenseDtoSchema.parse(
-        await api.office.expenses.create(officeId, {
-          fileId: targetFile.id,
-          amountMinor: hugeExpenseAmount,
-          description: "Emergency port crane hire",
+      const req = RequisitionDtoSchema.parse(
+        await api.office.requisitions.create(tenantId, officeId, {
+          purpose: "Terminal handling",
+          amountMinor: 500000,
+          fileId: targetFile?.id,
         })
       );
-      expect(expense.currency).toBe(settings.currency);
-      expect(expense.amountMinor).toBe(hugeExpenseAmount);
+      expect(req.number).toMatch(/^REQ-/);
 
-      const walletsAfterDebit = await api.office.wallets.list(officeId);
-      const debitedWallet = walletsAfterDebit.items.find((w) => w.id === actorWallet.id)!;
-      expect(debitedWallet.balanceMinor).toBe(-150000);
-
-      const fileAfterDebit = await api.office.files.get(officeId, targetFile.id);
-      expect(fileAfterDebit.totalExpensesMinor).toBe(
-        targetFile.totalExpensesMinor + hugeExpenseAmount
+      const walletsAfterReq = WalletListDtoSchema.parse(
+        await api.office.wallets.list(tenantId, officeId)
       );
+      const actorWallet = walletsAfterReq.items.find((w) => w.id === req.walletId)!;
+      expect(actorWallet).toBeDefined();
 
-      const archived = OfficeExpenseDtoSchema.parse(
-        await api.office.expenses.archive(officeId, expense.id, { archived: true })
+      const cats = ExpenseCategoryListDtoSchema.parse(
+        await api.office.expenseCategories.list(tenantId, officeId)
       );
-      expect(archived.lifecycleStatus).toBe("archived");
+      const cat = cats.items[0];
 
-      const txns = await api.office.wallets.listTransactions(officeId, actorWallet.id);
-      expect(txns.items[0]?.referenceType).toBe("expense_reversal");
-      expect(txns.items[0]?.type).toBe("credit");
-      expect(txns.items[1]?.referenceType).toBe("expense");
-      expect(txns.items[1]?.type).toBe("debit");
-
-      const walletsAfterReversal = await api.office.wallets.list(officeId);
-      const restoredWallet = walletsAfterReversal.items.find((w) => w.id === actorWallet.id)!;
-      expect(restoredWallet.balanceMinor).toBe(actorWallet.balanceMinor);
-
-      const fileAfterArchive = await api.office.files.get(officeId, targetFile.id);
-      expect(fileAfterArchive.totalExpensesMinor).toBe(targetFile.totalExpensesMinor);
-
-      // Un-archiving re-applies the debit, reduces wallet (negative allowed), and restores file total
-      const unarchived = OfficeExpenseDtoSchema.parse(
-        await api.office.expenses.archive(officeId, expense.id, { archived: false })
+      const exp = ExpenseDtoSchema.parse(
+        await api.office.expenses.create(tenantId, officeId, {
+          categoryId: cat.id,
+          amountMinor: 150000,
+          description: "Emergency crane hire",
+          fileId: targetFile?.id,
+        })
       );
-      expect(unarchived.lifecycleStatus).toBe("active");
+      expect(exp.number).toMatch(/^EXP-/);
+      expect(exp.status).toBe("recorded");
 
-      const txnsAfterUnarchive = await api.office.wallets.listTransactions(officeId, actorWallet.id);
-      expect(txnsAfterUnarchive.items[0]?.referenceType).toBe("expense");
-      expect(txnsAfterUnarchive.items[0]?.referenceId).toBe(expense.id);
-      expect(txnsAfterUnarchive.items[0]?.type).toBe("debit");
-      expect(txnsAfterUnarchive.items[0]?.amountMinor).toBe(hugeExpenseAmount);
-
-      const walletAfterUnarchive = (await api.office.wallets.list(officeId)).items.find(
-        (w) => w.id === actorWallet.id
-      )!;
-      expect(walletAfterUnarchive.balanceMinor).toBe(-150000);
-
-      const fileAfterUnarchive = await api.office.files.get(officeId, targetFile.id);
-      expect(fileAfterUnarchive.totalExpensesMinor).toBe(
-        targetFile.totalExpensesMinor + hugeExpenseAmount
+      const stmtAfterDebit = WalletStatementDtoSchema.parse(
+        await api.office.wallets.statement(tenantId, officeId, actorWallet.id)
       );
+      expect(stmtAfterDebit.balanceMinor).toBe(-150000);
+      expect(stmtAfterDebit.items[0]?.kind).toBe("expense");
+      expect(stmtAfterDebit.items[0]?.balanceAfterMinor).toBe(-150000);
+
+      if (targetFile) {
+        const totals = ExpenseTotalsDtoSchema.parse(
+          await api.office.expenses.totals(tenantId, officeId, { fileId: targetFile.id })
+        );
+        expect(totals.categories.find((c) => c.categoryId === cat.id)?.totalMinor).toBe(150000);
+      }
+
+      const voided = ExpenseDtoSchema.parse(
+        await api.office.expenses.void(tenantId, officeId, exp.id, {
+          reason: "Entered twice",
+        })
+      );
+      expect(voided.status).toBe("voided");
+      expect(voided.voidReason).toBe("Entered twice");
+
+      const stmtAfterVoid = WalletStatementDtoSchema.parse(
+        await api.office.wallets.statement(tenantId, officeId, actorWallet.id)
+      );
+      expect(stmtAfterVoid.balanceMinor).toBe(0);
+      expect(stmtAfterVoid.items[0]?.kind).toBe("expense_void");
     });
 
-    it("populates decidedBy, decidedAt, and rejectionReason when rejecting", async () => {
-      const officeId = firstOfficeId();
-      const settings = OfficeSettingsDtoSchema.parse(await api.office.settings.get(officeId));
-      const created = OfficeRequisitionDtoSchema.parse(
-        await api.office.requisitions.create(officeId, {
-          purpose: "Unplanned travel",
-          amountMinor: 12000,
+    it("supports wallet creation, settlements (return/reimbursement), adjustments, and expense category lifecycle", async () => {
+      const { tenantId, officeId } = firstTenantAndOffice();
+      const newOwnerId = newUuidV7();
+      const createdWallet = WalletDtoSchema.parse(
+        await api.office.wallets.create(tenantId, officeId, {
+          ownerMembershipId: newOwnerId,
+          name: "Courier Wallet",
         })
       );
-      expect(created.currency).toBe(settings.currency);
+      expect(createdWallet.balanceMinor).toBe(0);
 
-      const rejected = TransitionRequisitionResponseSchema.parse(
-        await api.office.requisitions.transition(officeId, created.id, {
-          action: "reject",
-          rejectionReason: "Out of quarterly budget",
+      const retTxn = WalletTransactionDtoSchema.parse(
+        await api.office.wallets.settle(tenantId, officeId, createdWallet.id, {
+          kind: "return",
+          amountMinor: 2500,
+          note: "Cash returned",
         })
       );
-      expect(rejected.requisition.status).toBe("rejected");
-      expect(rejected.requisition.rejectionReason).toBe("Out of quarterly budget");
-      expect(rejected.requisition.decidedBy).not.toBeNull();
-      expect(rejected.ledgerTransaction).toBeNull();
+      expect(retTxn.balanceAfterMinor).toBe(-2500);
+
+      const reimbTxn = WalletTransactionDtoSchema.parse(
+        await api.office.wallets.settle(tenantId, officeId, createdWallet.id, {
+          kind: "reimbursement",
+          amountMinor: 5000,
+        })
+      );
+      expect(reimbTxn.balanceAfterMinor).toBe(2500);
+
+      const adjTxn = WalletTransactionDtoSchema.parse(
+        await api.office.wallets.adjust(tenantId, officeId, createdWallet.id, {
+          amountMinor: -500,
+          reason: "Rounding correction",
+        })
+      );
+      expect(adjTxn.balanceAfterMinor).toBe(2000);
+
+      const cat = ExpenseCategoryDtoSchema.parse(
+        await api.office.expenseCategories.create(tenantId, officeId, {
+          name: "Toll Fees",
+          token: "toll",
+        })
+      );
+      expect(cat.token).toBe("TOLL");
+
+      const updatedCat = ExpenseCategoryDtoSchema.parse(
+        await api.office.expenseCategories.update(tenantId, officeId, cat.id, {
+          name: "Bridge Tolls",
+        })
+      );
+      expect(updatedCat.name).toBe("Bridge Tolls");
+
+      const archivedCat = ExpenseCategoryDtoSchema.parse(
+        await api.office.expenseCategories.archive(tenantId, officeId, cat.id)
+      );
+      expect(archivedCat.status).toBe("archived");
     });
   });
 
   describe("edge cases", () => {
-    it("allows a wallet balance to go negative after creating an unlinked expense", async () => {
-      const officeId = firstOfficeId();
-      const wallets = await api.office.wallets.list(officeId);
-      const actorWallet = wallets.items[1] ?? wallets.items[0];
+    it("keeps old expenses visible after their category is archived", async () => {
+      const { tenantId, officeId } = firstTenantAndOffice();
+      const cat = await api.office.expenseCategories.create(tenantId, officeId, {
+        name: "Parking",
+        token: "PARKING",
+      });
+      const exp = await api.office.expenses.create(tenantId, officeId, {
+        categoryId: cat.id,
+        amountMinor: 1200,
+        description: "Port gate parking",
+      });
+      await api.office.expenseCategories.archive(tenantId, officeId, cat.id);
 
-      const expense = OfficeExpenseDtoSchema.parse(
-        await api.office.expenses.create(officeId, {
-          amountMinor: actorWallet.balanceMinor + 25000,
-          description: "After-hours tugboat fee",
-        })
-      );
-      expect(expense.currency).toBe(actorWallet.currency);
+      const list = await api.office.expenses.list(tenantId, officeId);
+      expect(list.items.some((e) => e.id === exp.id && e.categoryToken === "PARKING")).toBe(true);
+    });
 
-      const updatedWallet = (await api.office.wallets.list(officeId)).items.find(
-        (w) => w.id === actorWallet.id
-      )!;
-      expect(updatedWallet.balanceMinor).toBe(-25000);
+    it("reaches older expenses and wallet statement entries beyond page 1 when > 25 exist", async () => {
+      const { tenantId, officeId } = firstTenantAndOffice();
+      const cats = await api.office.expenseCategories.list(tenantId, officeId);
+      const activeCat = cats.items[0];
+
+      let lastExpenseWalletId = "";
+      for (let i = 0; i < 27; i += 1) {
+        const created = await api.office.expenses.create(tenantId, officeId, {
+          categoryId: activeCat.id,
+          amountMinor: 500 + i,
+          description: `Paged expense ${i + 1}`,
+        });
+        lastExpenseWalletId = created.walletId;
+      }
+
+      const expPage1 = await api.office.expenses.list(tenantId, officeId, {
+        page: 1,
+        pageSize: 25,
+      });
+      const expPage2 = await api.office.expenses.list(tenantId, officeId, {
+        page: 2,
+        pageSize: 25,
+      });
+      expect(expPage1.items).toHaveLength(25);
+      expect(expPage1.meta.totalPages).toBeGreaterThanOrEqual(2);
+      expect(expPage2.items.length).toBeGreaterThanOrEqual(2);
+
+      const stmtPage1 = await api.office.wallets.statement(tenantId, officeId, lastExpenseWalletId, {
+        page: 1,
+        pageSize: 25,
+      });
+      const stmtPage2 = await api.office.wallets.statement(tenantId, officeId, lastExpenseWalletId, {
+        page: 2,
+        pageSize: 25,
+      });
+      expect(stmtPage1.items).toHaveLength(25);
+      expect(stmtPage1.meta.totalPages).toBeGreaterThanOrEqual(2);
+      expect(stmtPage2.items.length).toBeGreaterThanOrEqual(2);
     });
   });
 
   describe("error cases", () => {
-    it("enforces 409 REQUISITION_INVALID_TRANSITION, 403 self-approval, and 422 currency/reason rules", async () => {
-      const officeId = firstOfficeId();
-      const pending = (await api.office.requisitions.list(officeId)).items[0];
+    it("returns 422 for future spentOn, 409 for archived category or duplicate token, and 409 for double void", async () => {
+      const { tenantId, officeId } = firstTenantAndOffice();
+      const cats = await api.office.expenseCategories.list(tenantId, officeId);
+      const activeCat = cats.items[0];
 
-      // pending -> disburse is invalid
-      const badTransition = await rawRequest(
-        `/offices/${officeId}/requisitions/${pending.id}/transition`,
-        { method: "POST", body: { action: "disburse" } }
-      );
-      expect(badTransition.status).toBe(409);
-      expect(ApiErrorSchema.parse(badTransition.body).error.code).toBe(
-        OFFICE_ERROR_CODES.requisitionInvalidTransition
-      );
+      const futureRes = await rawRequest(`/tenants/${tenantId}/offices/${officeId}/expenses`, {
+        method: "POST",
+        body: {
+          categoryId: activeCat.id,
+          amountMinor: 1000,
+          description: "Future expense",
+          spentOn: "2099-01-01",
+        },
+      });
+      expect(futureRes.status).toBe(422);
+      expect(ApiErrorSchema.parse(futureRes.body).error.code).toBe("VALIDATION_ERROR");
 
-      // reject without rejectionReason -> 422
-      const missingReason = await rawRequest(
-        `/offices/${officeId}/requisitions/${pending.id}/transition`,
-        { method: "POST", body: { action: "reject", rejectionReason: "   " } }
-      );
-      expect(missingReason.status).toBe(422);
-
-      // self-approval -> 403 FORBIDDEN
-      const selfApproveRes = await fetch(
-        `${TEST_API_BASE_URL}/offices/${officeId}/requisitions/${pending.id}/transition`,
+      const dupTokenRes = await rawRequest(
+        `/tenants/${tenantId}/offices/${officeId}/expense-categories`,
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-mock-actor-user-id": pending.requestedByUserId,
-          },
-          body: JSON.stringify({ action: "approve" }),
+          body: { name: "Dup", token: activeCat.token },
         }
       );
-      expect(selfApproveRes.status).toBe(403);
-      expect(ApiErrorSchema.parse(await selfApproveRes.json()).error.code).toBe("FORBIDDEN");
+      expect(dupTokenRes.status).toBe(409);
+      expect(ApiErrorSchema.parse(dupTokenRes.body).error.code).toBe("CATEGORY_TOKEN_TAKEN");
 
-      // client-supplied currency in create payloads -> 422 VALIDATION_ERROR (.strict())
-      const settings = await api.office.settings.get(officeId);
-      const file = (await api.office.files.list(officeId)).items[0];
+      const archivedCat = await api.office.expenseCategories.create(tenantId, officeId, {
+        name: "Temp",
+        token: "TEMP_CAT",
+      });
+      await api.office.expenseCategories.archive(tenantId, officeId, archivedCat.id);
 
-      const expenseWithCurrency = await rawRequest(`/offices/${officeId}/expenses`, {
+      const archivedExpRes = await rawRequest(`/tenants/${tenantId}/offices/${officeId}/expenses`, {
         method: "POST",
         body: {
-          fileId: file.id,
-          currency: settings.currency,
+          categoryId: archivedCat.id,
           amountMinor: 1000,
-          description: "Client-supplied currency",
+          description: "Blocked",
         },
       });
-      expect(expenseWithCurrency.status).toBe(422);
-      expect(ApiErrorSchema.parse(expenseWithCurrency.body).error.code).toBe(
-        OFFICE_ERROR_CODES.validationError
-      );
+      expect(archivedExpRes.status).toBe(409);
+      expect(ApiErrorSchema.parse(archivedExpRes.body).error.code).toBe("CATEGORY_ARCHIVED");
 
-      const reqWithCurrency = await rawRequest(`/offices/${officeId}/requisitions`, {
-        method: "POST",
-        body: {
-          purpose: "Client-supplied currency",
-          currency: settings.currency,
-          amountMinor: 1000,
-        },
+      const exp = await api.office.expenses.create(tenantId, officeId, {
+        categoryId: activeCat.id,
+        amountMinor: 1000,
+        description: "To void",
       });
-      expect(reqWithCurrency.status).toBe(422);
-      expect(ApiErrorSchema.parse(reqWithCurrency.body).error.code).toBe(
-        OFFICE_ERROR_CODES.validationError
+      await api.office.expenses.void(tenantId, officeId, exp.id, { reason: "Mistake" });
+
+      const doubleVoidRes = await rawRequest(
+        `/tenants/${tenantId}/offices/${officeId}/expenses/${exp.id}/void`,
+        {
+          method: "POST",
+          body: { reason: "Again" },
+        }
       );
-
-      const fileWithCurrency = await rawRequest(`/offices/${officeId}/files`, {
-        method: "POST",
-        body: {
-          fileCode: "FILE-CURR",
-          title: "Client-supplied currency",
-          currency: settings.currency,
-        },
-      });
-      expect(fileWithCurrency.status).toBe(422);
-      expect(ApiErrorSchema.parse(fileWithCurrency.body).error.code).toBe(
-        OFFICE_ERROR_CODES.validationError
-      );
-    });
-
-    it("enforces backend equality assertions when state has a forced currency mismatch", async () => {
-      const officeId = firstOfficeId();
-      const resolved = resolveOffice(getStore(), { officeId });
-      if ("response" in resolved) throw new Error("Expected resolved office state");
-      const { state } = resolved;
-
-      const mismatchCurrency = state.currency === "USD" ? "EUR" : "USD";
-      const file = state.files[0];
-      file.currency = mismatchCurrency;
-
-      const expenseMismatch = await rawRequest(`/offices/${officeId}/expenses`, {
-        method: "POST",
-        body: {
-          fileId: file.id,
-          amountMinor: 1000,
-          description: "Forced file currency mismatch",
-        },
-      });
-      expect(expenseMismatch.status).toBe(422);
-      const expenseErr = ApiErrorSchema.parse(expenseMismatch.body);
-      expect(expenseErr.error.details?.[0]?.field).toBe("currency");
-
-      // Restore file currency and force wallet mismatch on disbursement
-      file.currency = state.currency;
-      const req = state.requisitions[0];
-      await api.office.requisitions.transition(officeId, req.id, { action: "approve" });
-      const requesterWallet = state.wallets.find(
-        (w) => w.userId.toLowerCase() === req.requestedByUserId.toLowerCase()
-      )!;
-      requesterWallet.currency = mismatchCurrency;
-
-      const disburseMismatch = await rawRequest(
-        `/offices/${officeId}/requisitions/${req.id}/transition`,
-        { method: "POST", body: { action: "disburse" } }
-      );
-      expect(disburseMismatch.status).toBe(422);
-      const disburseErr = ApiErrorSchema.parse(disburseMismatch.body);
-      expect(disburseErr.error.details?.[0]?.field).toBe("currency");
-    });
-
-    it("returns 404 OFFICE_WALLET_NOT_FOUND when creating an expense for an actor with no wallet", async () => {
-      const officeId = firstOfficeId();
-      const walletsBefore = await api.office.wallets.list(officeId);
-
-      const res = await fetch(`${TEST_API_BASE_URL}/offices/${officeId}/expenses`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-mock-actor-user-id": "0195a1b2-3c4d-7e8f-9a0b-999999999999",
-        },
-        body: JSON.stringify({
-          amountMinor: 1000,
-          description: "Actor without office wallet",
-        }),
-      });
-      expect(res.status).toBe(404);
-      expect(ApiErrorSchema.parse(await res.json()).error.code).toBe(
-        OFFICE_ERROR_CODES.walletNotFound
-      );
-
-      const walletsAfter = await api.office.wallets.list(officeId);
-      expect(walletsAfter.items[0]?.balanceMinor).toBe(walletsBefore.items[0]?.balanceMinor);
+      expect(doubleVoidRes.status).toBe(409);
+      expect(ApiErrorSchema.parse(doubleVoidRes.body).error.code).toBe("EXPENSE_ALREADY_VOIDED");
     });
   });
 });

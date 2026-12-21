@@ -17,6 +17,8 @@ export const CONFIGURABLE_FEATURE_MODULES: readonly OfficeModuleKey[] = [
   "channels",
   "ops_files",
   "workspace_tasks",
+  "wallets",
+  "expenses",
 ];
 
 /** Canonical `/office-config/<t>/<o>/<view>` slug for each configurable module. */
@@ -30,6 +32,8 @@ export const MODULE_CONFIG_VIEW_BY_KEY: Readonly<Partial<Record<OfficeModuleKey,
   channels: "channels-config",
   ops_files: "ops-files-config",
   workspace_tasks: "workspace-tasks-config",
+  wallets: "wallets-config",
+  expenses: "expenses-config",
 };
 
 /** Maps `/office-config/<t>/<o>/<view>` (including legacy aliases) to `OfficeModuleKey`. */
@@ -45,6 +49,8 @@ export const MODULE_KEY_BY_CONFIG_VIEW: Readonly<Record<string, OfficeModuleKey>
   "ops-files-config": "ops_files",
   "files-config": "ops_files",
   "workspace-tasks-config": "workspace_tasks",
+  "wallets-config": "wallets",
+  "expenses-config": "expenses",
 };
 
 /** Custom field entities owned by each module's config page. */

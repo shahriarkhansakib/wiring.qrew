@@ -219,6 +219,9 @@ export const ROUTE_POLICIES: Readonly<
       ],
       "any"
     ),
+    wallets: officePerm([OFFICE_PERMISSION_KEYS.walletsRead], "all", mod("wallets")),
+    requisitions: officePerm([OFFICE_PERMISSION_KEYS.requisitionsRead], "all", mod("wallets")),
+    expenses: officePerm([OFFICE_PERMISSION_KEYS.expensesRead], "all", mod("expenses")),
     staffs: officePerm([OFFICE_PERMISSION_KEYS.staffsRead]),
     staff: officePerm([OFFICE_PERMISSION_KEYS.staffsRead]),
     products: officePerm([OFFICE_PERMISSION_KEYS.ecommerceProductsRead]),
@@ -289,6 +292,8 @@ export const ROUTE_POLICIES: Readonly<
     "ops-files-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "ops_files")),
     "files-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "ops_files")),
     "workspace-tasks-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "workspace_tasks")),
+    "wallets-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "wallets")),
+    "expenses-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, OFFICE_PERMISSION_KEYS.expenseCategoriesRead, OFFICE_PERMISSION_KEYS.expenseCategoriesManage, "platform.office.manage"], "any", mod("office_config", "expenses")),
     "financials-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config")),
     "staffs-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config")),
     workflows: officePerm(["office.automation.workflow.read", "platform.office.manage"], "any", mod("office_config")),

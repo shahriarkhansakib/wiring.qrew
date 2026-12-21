@@ -3,123 +3,275 @@
 import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
-  ArchiveOfficeExpenseRequest,
-  CreateOfficeExpenseRequest,
-  CreateOfficeRequisitionRequest,
-  ListOfficeExpensesQuery,
-  ListOfficeRequisitionsQuery,
-  ListOfficeWalletTransactionsQuery,
-  ListOfficeWalletsQuery,
-  TransitionOfficeRequisitionRequest,
-  UpdateOfficeRequisitionAmountRequest,
+  AdjustWalletRequest,
+  ApproveRequisitionRequest,
+  CreateExpenseCategoryRequest,
+  CreateExpenseRequest,
+  CreateRequisitionRequest,
+  CreateWalletRequest,
+  ExpenseTotalsQuery,
+  ListExpensesQuery,
+  ListFilesQuery,
+  ListRequisitionsQuery,
+  PaginationQuery,
+  RejectRequisitionRequest,
+  SettleWalletRequest,
+  UpdateExpenseCategoryRequest,
+  VoidExpenseRequest,
 } from "@/contracts";
 import { api } from "../endpoints";
 import { officeKeys } from "../query-keys";
 
-function useInvalidateFinancials(officeId: string) {
+function useInvalidateFinancials(tenantId: string, officeId: string) {
   const queryClient = useQueryClient();
   return useCallback(
     () =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: officeKeys.requisitions.all(officeId) }),
-        queryClient.invalidateQueries({ queryKey: officeKeys.expenses.all(officeId) }),
-        queryClient.invalidateQueries({ queryKey: officeKeys.wallets.all(officeId) }),
+        queryClient.invalidateQueries({ queryKey: officeKeys.requisitions.all(tenantId, officeId) }),
+        queryClient.invalidateQueries({ queryKey: officeKeys.expenses.all(tenantId, officeId) }),
+        queryClient.invalidateQueries({
+          queryKey: officeKeys.expenseCategories.all(tenantId, officeId),
+        }),
+        queryClient.invalidateQueries({ queryKey: officeKeys.wallets.all(tenantId, officeId) }),
         queryClient.invalidateQueries({ queryKey: officeKeys.staffs.all(officeId) }),
-        queryClient.invalidateQueries({ queryKey: officeKeys.files.all(officeId) }),
       ]),
-    [officeId, queryClient]
+    [tenantId, officeId, queryClient]
   );
 }
 
-export function useOfficeRequisitions(
+// ---------- Wallets ----------
+
+export function useOfficeWallets(
+  tenantId: string,
   officeId: string,
-  query: Partial<ListOfficeRequisitionsQuery> = {}
+  query: Partial<PaginationQuery> = {},
+  options: { enabled?: boolean } = {}
 ) {
   return useQuery({
-    queryKey: officeKeys.requisitions.list(officeId, query),
-    queryFn: ({ signal }) => api.office.requisitions.list(officeId, query, signal),
-    enabled: Boolean(officeId),
+    queryKey: officeKeys.wallets.list(tenantId, officeId, query),
+    queryFn: ({ signal }) => api.office.wallets.list(tenantId, officeId, query, signal),
+    enabled: Boolean(tenantId && officeId) && (options.enabled ?? true),
   });
 }
 
-export function useCreateOfficeRequisition(officeId: string) {
-  const invalidate = useInvalidateFinancials(officeId);
-  return useMutation({
-    mutationFn: (body: CreateOfficeRequisitionRequest) =>
-      api.office.requisitions.create(officeId, body),
-    onSettled: invalidate,
-  });
-}
-
-export function useUpdateOfficeRequisitionAmount(officeId: string) {
-  const invalidate = useInvalidateFinancials(officeId);
-  return useMutation({
-    mutationFn: ({
-      requisitionId,
-      body,
-    }: {
-      requisitionId: string;
-      body: UpdateOfficeRequisitionAmountRequest;
-    }) => api.office.requisitions.updateAmount(officeId, requisitionId, body),
-    onSettled: invalidate,
-  });
-}
-
-export function useTransitionOfficeRequisition(officeId: string) {
-  const invalidate = useInvalidateFinancials(officeId);
-  return useMutation({
-    mutationFn: ({
-      requisitionId,
-      body,
-    }: {
-      requisitionId: string;
-      body: TransitionOfficeRequisitionRequest;
-    }) => api.office.requisitions.transition(officeId, requisitionId, body),
-    onSettled: invalidate,
-  });
-}
-
-export function useOfficeExpenses(officeId: string, query: Partial<ListOfficeExpensesQuery> = {}) {
-  return useQuery({
-    queryKey: officeKeys.expenses.list(officeId, query),
-    queryFn: ({ signal }) => api.office.expenses.list(officeId, query, signal),
-    enabled: Boolean(officeId),
-  });
-}
-
-export function useCreateOfficeExpense(officeId: string) {
-  const invalidate = useInvalidateFinancials(officeId);
-  return useMutation({
-    mutationFn: (body: CreateOfficeExpenseRequest) => api.office.expenses.create(officeId, body),
-    onSettled: invalidate,
-  });
-}
-
-export function useArchiveOfficeExpense(officeId: string) {
-  const invalidate = useInvalidateFinancials(officeId);
-  return useMutation({
-    mutationFn: ({ expenseId, body }: { expenseId: string; body: ArchiveOfficeExpenseRequest }) =>
-      api.office.expenses.archive(officeId, expenseId, body),
-    onSettled: invalidate,
-  });
-}
-
-export function useOfficeWallets(officeId: string, query: Partial<ListOfficeWalletsQuery> = {}) {
-  return useQuery({
-    queryKey: officeKeys.wallets.list(officeId, query),
-    queryFn: ({ signal }) => api.office.wallets.list(officeId, query, signal),
-    enabled: Boolean(officeId),
-  });
-}
-
-export function useOfficeWalletTransactions(
+export function useOfficeWallet(
+  tenantId: string,
   officeId: string,
   walletId: string,
-  query: Partial<ListOfficeWalletTransactionsQuery> = {}
+  options: { enabled?: boolean } = {}
 ) {
   return useQuery({
-    queryKey: officeKeys.wallets.transactions(officeId, walletId, query),
-    queryFn: ({ signal }) => api.office.wallets.listTransactions(officeId, walletId, query, signal),
-    enabled: Boolean(officeId && walletId),
+    queryKey: officeKeys.wallets.detail(tenantId, officeId, walletId),
+    queryFn: ({ signal }) => api.office.wallets.get(tenantId, officeId, walletId, signal),
+    enabled: Boolean(tenantId && officeId && walletId) && (options.enabled ?? true),
+  });
+}
+
+export function useCreateOfficeWallet(tenantId: string, officeId: string) {
+  const invalidate = useInvalidateFinancials(tenantId, officeId);
+  return useMutation({
+    mutationFn: (body: CreateWalletRequest) => api.office.wallets.create(tenantId, officeId, body),
+    onSettled: invalidate,
+  });
+}
+
+export function useOfficeWalletStatement(
+  tenantId: string,
+  officeId: string,
+  walletId: string,
+  query: Partial<PaginationQuery> = {},
+  options: { enabled?: boolean } = {}
+) {
+  return useQuery({
+    queryKey: officeKeys.wallets.statement(tenantId, officeId, walletId, query),
+    queryFn: ({ signal }) =>
+      api.office.wallets.statement(tenantId, officeId, walletId, query, signal),
+    enabled: Boolean(tenantId && officeId && walletId) && (options.enabled ?? true),
+  });
+}
+
+export function useSettleOfficeWallet(tenantId: string, officeId: string) {
+  const invalidate = useInvalidateFinancials(tenantId, officeId);
+  return useMutation({
+    mutationFn: ({ walletId, body }: { walletId: string; body: SettleWalletRequest }) =>
+      api.office.wallets.settle(tenantId, officeId, walletId, body),
+    onSettled: invalidate,
+  });
+}
+
+export function useAdjustOfficeWallet(tenantId: string, officeId: string) {
+  const invalidate = useInvalidateFinancials(tenantId, officeId);
+  return useMutation({
+    mutationFn: ({ walletId, body }: { walletId: string; body: AdjustWalletRequest }) =>
+      api.office.wallets.adjust(tenantId, officeId, walletId, body),
+    onSettled: invalidate,
+  });
+}
+
+// ---------- Requisitions ----------
+
+export function useOfficeRequisitions(
+  tenantId: string,
+  officeId: string,
+  query: Partial<ListRequisitionsQuery> = {},
+  options: { enabled?: boolean } = {}
+) {
+  return useQuery({
+    queryKey: officeKeys.requisitions.list(tenantId, officeId, query),
+    queryFn: ({ signal }) => api.office.requisitions.list(tenantId, officeId, query, signal),
+    enabled: Boolean(tenantId && officeId) && (options.enabled ?? true),
+  });
+}
+
+export function useCreateOfficeRequisition(tenantId: string, officeId: string) {
+  const invalidate = useInvalidateFinancials(tenantId, officeId);
+  return useMutation({
+    mutationFn: (body: CreateRequisitionRequest) =>
+      api.office.requisitions.create(tenantId, officeId, body),
+    onSettled: invalidate,
+  });
+}
+
+export function useApproveOfficeRequisition(tenantId: string, officeId: string) {
+  const invalidate = useInvalidateFinancials(tenantId, officeId);
+  return useMutation({
+    mutationFn: ({
+      requisitionId,
+      body = {},
+    }: {
+      requisitionId: string;
+      body?: ApproveRequisitionRequest;
+    }) => api.office.requisitions.approve(tenantId, officeId, requisitionId, body),
+    onSettled: invalidate,
+  });
+}
+
+export function useRejectOfficeRequisition(tenantId: string, officeId: string) {
+  const invalidate = useInvalidateFinancials(tenantId, officeId);
+  return useMutation({
+    mutationFn: ({
+      requisitionId,
+      body,
+    }: {
+      requisitionId: string;
+      body: RejectRequisitionRequest;
+    }) => api.office.requisitions.reject(tenantId, officeId, requisitionId, body),
+    onSettled: invalidate,
+  });
+}
+
+export function useDisburseOfficeRequisition(tenantId: string, officeId: string) {
+  const invalidate = useInvalidateFinancials(tenantId, officeId);
+  return useMutation({
+    mutationFn: (requisitionId: string) =>
+      api.office.requisitions.disburse(tenantId, officeId, requisitionId),
+    onSettled: invalidate,
+  });
+}
+
+// ---------- Expense Categories ----------
+
+export function useExpenseCategories(
+  tenantId: string,
+  officeId: string,
+  options: { enabled?: boolean } = {}
+) {
+  return useQuery({
+    queryKey: officeKeys.expenseCategories.list(tenantId, officeId),
+    queryFn: ({ signal }) => api.office.expenseCategories.list(tenantId, officeId, signal),
+    enabled: Boolean(tenantId && officeId) && (options.enabled ?? true),
+  });
+}
+
+export function useCreateExpenseCategory(tenantId: string, officeId: string) {
+  const invalidate = useInvalidateFinancials(tenantId, officeId);
+  return useMutation({
+    mutationFn: (body: CreateExpenseCategoryRequest) =>
+      api.office.expenseCategories.create(tenantId, officeId, body),
+    onSettled: invalidate,
+  });
+}
+
+export function useUpdateExpenseCategory(tenantId: string, officeId: string) {
+  const invalidate = useInvalidateFinancials(tenantId, officeId);
+  return useMutation({
+    mutationFn: ({
+      categoryId,
+      body,
+    }: {
+      categoryId: string;
+      body: UpdateExpenseCategoryRequest;
+    }) => api.office.expenseCategories.update(tenantId, officeId, categoryId, body),
+    onSettled: invalidate,
+  });
+}
+
+export function useArchiveExpenseCategory(tenantId: string, officeId: string) {
+  const invalidate = useInvalidateFinancials(tenantId, officeId);
+  return useMutation({
+    mutationFn: (categoryId: string) =>
+      api.office.expenseCategories.archive(tenantId, officeId, categoryId),
+    onSettled: invalidate,
+  });
+}
+
+// ---------- Expenses ----------
+
+export function useOfficeExpenses(
+  tenantId: string,
+  officeId: string,
+  query: Partial<ListExpensesQuery> = {},
+  options: { enabled?: boolean } = {}
+) {
+  return useQuery({
+    queryKey: officeKeys.expenses.list(tenantId, officeId, query),
+    queryFn: ({ signal }) => api.office.expenses.list(tenantId, officeId, query, signal),
+    enabled: Boolean(tenantId && officeId) && (options.enabled ?? true),
+  });
+}
+
+export function useCreateOfficeExpense(tenantId: string, officeId: string) {
+  const invalidate = useInvalidateFinancials(tenantId, officeId);
+  return useMutation({
+    mutationFn: (body: CreateExpenseRequest) =>
+      api.office.expenses.create(tenantId, officeId, body),
+    onSettled: invalidate,
+  });
+}
+
+export function useVoidOfficeExpense(tenantId: string, officeId: string) {
+  const invalidate = useInvalidateFinancials(tenantId, officeId);
+  return useMutation({
+    mutationFn: ({ expenseId, body }: { expenseId: string; body: VoidExpenseRequest }) =>
+      api.office.expenses.void(tenantId, officeId, expenseId, body),
+    onSettled: invalidate,
+  });
+}
+
+export function useExpenseTotals(
+  tenantId: string,
+  officeId: string,
+  query: ExpenseTotalsQuery,
+  options: { enabled?: boolean } = {}
+) {
+  return useQuery({
+    queryKey: officeKeys.expenses.totals(tenantId, officeId, query),
+    queryFn: ({ signal }) => api.office.expenses.totals(tenantId, officeId, query, signal),
+    enabled: Boolean(tenantId && officeId && query.fileId) && (options.enabled ?? true),
+  });
+}
+
+// ---------- Qrew Ops Files (read-only picker for Requisitions / Expenses) ----------
+
+export function useQrewOfficeFiles(
+  tenantId: string,
+  officeId: string,
+  query: Partial<ListFilesQuery> = {},
+  options: { enabled?: boolean } = {}
+) {
+  return useQuery({
+    queryKey: officeKeys.opsFiles.list(tenantId, officeId, query),
+    queryFn: ({ signal }) => api.office.opsFiles.list(tenantId, officeId, query, signal),
+    enabled: Boolean(tenantId && officeId) && (options.enabled ?? true),
   });
 }

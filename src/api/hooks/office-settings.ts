@@ -39,10 +39,14 @@ export function useUpdateOfficeSettings(officeId: string) {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: officeKeys.settings.all(officeId) }),
         queryClient.invalidateQueries({ queryKey: officeKeys.files.all(officeId) }),
-        queryClient.invalidateQueries({ queryKey: officeKeys.wallets.all(officeId) }),
         queryClient.invalidateQueries({ queryKey: officeKeys.staffs.all(officeId) }),
-        queryClient.invalidateQueries({ queryKey: officeKeys.requisitions.all(officeId) }),
-        queryClient.invalidateQueries({ queryKey: officeKeys.expenses.all(officeId) }),
+        queryClient.invalidateQueries({
+          predicate: (q) =>
+            Array.isArray(q.queryKey) &&
+            q.queryKey[0] === "tenants" &&
+            q.queryKey[2] === "offices" &&
+            q.queryKey[3] === officeId,
+        }),
       ]),
   });
 }

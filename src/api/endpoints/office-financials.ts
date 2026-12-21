@@ -1,161 +1,355 @@
 import {
-  OfficeExpenseDtoSchema,
-  OfficeRequisitionDtoSchema,
-  PaginatedOfficeExpensesResponseSchema,
-  PaginatedOfficeRequisitionsResponseSchema,
-  PaginatedOfficeWalletTransactionsResponseSchema,
-  PaginatedOfficeWalletsResponseSchema,
-  TransitionRequisitionResponseSchema,
-  type ArchiveOfficeExpenseRequest,
-  type CreateOfficeExpenseRequest,
-  type CreateOfficeRequisitionRequest,
-  type ListOfficeExpensesQuery,
-  type ListOfficeRequisitionsQuery,
-  type ListOfficeWalletTransactionsQuery,
-  type ListOfficeWalletsQuery,
-  type OfficeExpenseDto,
-  type OfficeRequisitionDto,
-  type PaginatedOfficeExpensesResponse,
-  type PaginatedOfficeRequisitionsResponse,
-  type PaginatedOfficeWalletTransactionsResponse,
-  type PaginatedOfficeWalletsResponse,
-  type TransitionOfficeRequisitionRequest,
-  type TransitionRequisitionResponse,
-  type UpdateOfficeRequisitionAmountRequest,
+  ExpenseCategoryDtoSchema,
+  ExpenseCategoryListDtoSchema,
+  ExpenseDtoSchema,
+  ExpenseListDtoSchema,
+  ExpenseTotalsDtoSchema,
+  FileListDtoSchema,
+  RequisitionDtoSchema,
+  RequisitionListDtoSchema,
+  WalletDtoSchema,
+  WalletListDtoSchema,
+  WalletStatementDtoSchema,
+  WalletTransactionDtoSchema,
+  type AdjustWalletRequest,
+  type ApproveRequisitionRequest,
+  type CreateExpenseCategoryRequest,
+  type CreateExpenseRequest,
+  type CreateRequisitionRequest,
+  type CreateWalletRequest,
+  type ExpenseCategoryDto,
+  type ExpenseCategoryListDto,
+  type ExpenseDto,
+  type ExpenseListDto,
+  type ExpenseTotalsDto,
+  type ExpenseTotalsQuery,
+  type FileListDto,
+  type ListExpensesQuery,
+  type ListFilesQuery,
+  type ListRequisitionsQuery,
+  type PaginationQuery,
+  type RejectRequisitionRequest,
+  type RequisitionDto,
+  type RequisitionListDto,
+  type SettleWalletRequest,
+  type UpdateExpenseCategoryRequest,
+  type VoidExpenseRequest,
+  type WalletDto,
+  type WalletListDto,
+  type WalletStatementDto,
+  type WalletTransactionDto,
 } from "@/contracts";
 import { apiFetch } from "../client";
 
-function officeBase(officeId: string): string {
-  return `/offices/${encodeURIComponent(officeId)}`;
+function officeBase(tenantId: string, officeId: string): string {
+  return `/tenants/${encodeURIComponent(tenantId)}/offices/${encodeURIComponent(officeId)}`;
 }
 
-/** Office Financials API endpoints: Requisitions, Expenses, Wallets & Ledger Transactions (Issue #43). */
+/** Qrew Wallets, Requisitions, Expense Categories & Expenses API endpoints (Qrew #110). */
 export const officeFinancialsApi = {
-  requisitions: {
-    /** GET /api/v1/offices/{officeId}/requisitions */
+  wallets: {
+    /** GET /api/v1/tenants/{tenantId}/offices/{officeId}/wallets */
     list(
+      tenantId: string,
       officeId: string,
-      query: Partial<ListOfficeRequisitionsQuery> = {},
+      query: Partial<PaginationQuery> = {},
       signal?: AbortSignal
-    ): Promise<PaginatedOfficeRequisitionsResponse> {
-      return apiFetch(`${officeBase(officeId)}/requisitions`, {
+    ): Promise<WalletListDto> {
+      return apiFetch(`${officeBase(tenantId, officeId)}/wallets`, {
         query: { ...query },
-        schema: PaginatedOfficeRequisitionsResponseSchema,
+        schema: WalletListDtoSchema,
         signal,
       });
     },
 
-    /** POST /api/v1/offices/{officeId}/requisitions -> 201 */
-    create(officeId: string, body: CreateOfficeRequisitionRequest): Promise<OfficeRequisitionDto> {
-      return apiFetch(`${officeBase(officeId)}/requisitions`, {
-        method: "POST",
-        body,
-        schema: OfficeRequisitionDtoSchema,
-      });
-    },
-
-    /** PATCH /api/v1/offices/{officeId}/requisitions/{requisitionId}/amount */
-    updateAmount(
+    /** GET /api/v1/tenants/{tenantId}/offices/{officeId}/wallets/{walletId} */
+    get(
+      tenantId: string,
       officeId: string,
-      requisitionId: string,
-      body: UpdateOfficeRequisitionAmountRequest
-    ): Promise<OfficeRequisitionDto> {
+      walletId: string,
+      signal?: AbortSignal
+    ): Promise<WalletDto> {
       return apiFetch(
-        `${officeBase(officeId)}/requisitions/${encodeURIComponent(requisitionId)}/amount`,
+        `${officeBase(tenantId, officeId)}/wallets/${encodeURIComponent(walletId)}`,
         {
-          method: "PATCH",
-          body,
-          schema: OfficeRequisitionDtoSchema,
+          schema: WalletDtoSchema,
+          signal,
         }
       );
     },
 
-    /** POST /api/v1/offices/{officeId}/requisitions/{requisitionId}/transition */
-    transition(
+    /** POST /api/v1/tenants/{tenantId}/offices/{officeId}/wallets -> 201 */
+    create(tenantId: string, officeId: string, body: CreateWalletRequest): Promise<WalletDto> {
+      return apiFetch(`${officeBase(tenantId, officeId)}/wallets`, {
+        method: "POST",
+        body,
+        schema: WalletDtoSchema,
+      });
+    },
+
+    /** GET /api/v1/tenants/{tenantId}/offices/{officeId}/wallets/{walletId}/statement */
+    statement(
+      tenantId: string,
       officeId: string,
-      requisitionId: string,
-      body: TransitionOfficeRequisitionRequest
-    ): Promise<TransitionRequisitionResponse> {
+      walletId: string,
+      query: Partial<PaginationQuery> = {},
+      signal?: AbortSignal
+    ): Promise<WalletStatementDto> {
       return apiFetch(
-        `${officeBase(officeId)}/requisitions/${encodeURIComponent(requisitionId)}/transition`,
+        `${officeBase(tenantId, officeId)}/wallets/${encodeURIComponent(walletId)}/statement`,
+        {
+          query: { ...query },
+          schema: WalletStatementDtoSchema,
+          signal,
+        }
+      );
+    },
+
+    /** POST /api/v1/tenants/{tenantId}/offices/{officeId}/wallets/{walletId}/settlements -> 201 */
+    settle(
+      tenantId: string,
+      officeId: string,
+      walletId: string,
+      body: SettleWalletRequest
+    ): Promise<WalletTransactionDto> {
+      return apiFetch(
+        `${officeBase(tenantId, officeId)}/wallets/${encodeURIComponent(walletId)}/settlements`,
         {
           method: "POST",
           body,
-          schema: TransitionRequisitionResponseSchema,
+          schema: WalletTransactionDtoSchema,
+        }
+      );
+    },
+
+    /** POST /api/v1/tenants/{tenantId}/offices/{officeId}/wallets/{walletId}/adjustments -> 201 */
+    adjust(
+      tenantId: string,
+      officeId: string,
+      walletId: string,
+      body: AdjustWalletRequest
+    ): Promise<WalletTransactionDto> {
+      return apiFetch(
+        `${officeBase(tenantId, officeId)}/wallets/${encodeURIComponent(walletId)}/adjustments`,
+        {
+          method: "POST",
+          body,
+          schema: WalletTransactionDtoSchema,
+        }
+      );
+    },
+  },
+
+  requisitions: {
+    /** GET /api/v1/tenants/{tenantId}/offices/{officeId}/requisitions */
+    list(
+      tenantId: string,
+      officeId: string,
+      query: Partial<ListRequisitionsQuery> = {},
+      signal?: AbortSignal
+    ): Promise<RequisitionListDto> {
+      return apiFetch(`${officeBase(tenantId, officeId)}/requisitions`, {
+        query: { ...query },
+        schema: RequisitionListDtoSchema,
+        signal,
+      });
+    },
+
+    /** POST /api/v1/tenants/{tenantId}/offices/{officeId}/requisitions -> 201 */
+    create(
+      tenantId: string,
+      officeId: string,
+      body: CreateRequisitionRequest
+    ): Promise<RequisitionDto> {
+      return apiFetch(`${officeBase(tenantId, officeId)}/requisitions`, {
+        method: "POST",
+        body,
+        schema: RequisitionDtoSchema,
+      });
+    },
+
+    /** POST /api/v1/tenants/{tenantId}/offices/{officeId}/requisitions/{requisitionId}/approve */
+    approve(
+      tenantId: string,
+      officeId: string,
+      requisitionId: string,
+      body: ApproveRequisitionRequest = {}
+    ): Promise<RequisitionDto> {
+      return apiFetch(
+        `${officeBase(tenantId, officeId)}/requisitions/${encodeURIComponent(requisitionId)}/approve`,
+        {
+          method: "POST",
+          body,
+          schema: RequisitionDtoSchema,
+        }
+      );
+    },
+
+    /** POST /api/v1/tenants/{tenantId}/offices/{officeId}/requisitions/{requisitionId}/reject */
+    reject(
+      tenantId: string,
+      officeId: string,
+      requisitionId: string,
+      body: RejectRequisitionRequest
+    ): Promise<RequisitionDto> {
+      return apiFetch(
+        `${officeBase(tenantId, officeId)}/requisitions/${encodeURIComponent(requisitionId)}/reject`,
+        {
+          method: "POST",
+          body,
+          schema: RequisitionDtoSchema,
+        }
+      );
+    },
+
+    /** POST /api/v1/tenants/{tenantId}/offices/{officeId}/requisitions/{requisitionId}/disburse */
+    disburse(
+      tenantId: string,
+      officeId: string,
+      requisitionId: string
+    ): Promise<RequisitionDto> {
+      return apiFetch(
+        `${officeBase(tenantId, officeId)}/requisitions/${encodeURIComponent(requisitionId)}/disburse`,
+        {
+          method: "POST",
+          schema: RequisitionDtoSchema,
+        }
+      );
+    },
+  },
+
+  expenseCategories: {
+    /** GET /api/v1/tenants/{tenantId}/offices/{officeId}/expense-categories */
+    list(
+      tenantId: string,
+      officeId: string,
+      signal?: AbortSignal
+    ): Promise<ExpenseCategoryListDto> {
+      return apiFetch(`${officeBase(tenantId, officeId)}/expense-categories`, {
+        schema: ExpenseCategoryListDtoSchema,
+        signal,
+      });
+    },
+
+    /** POST /api/v1/tenants/{tenantId}/offices/{officeId}/expense-categories -> 201 */
+    create(
+      tenantId: string,
+      officeId: string,
+      body: CreateExpenseCategoryRequest
+    ): Promise<ExpenseCategoryDto> {
+      return apiFetch(`${officeBase(tenantId, officeId)}/expense-categories`, {
+        method: "POST",
+        body,
+        schema: ExpenseCategoryDtoSchema,
+      });
+    },
+
+    /** PATCH /api/v1/tenants/{tenantId}/offices/{officeId}/expense-categories/{categoryId} */
+    update(
+      tenantId: string,
+      officeId: string,
+      categoryId: string,
+      body: UpdateExpenseCategoryRequest
+    ): Promise<ExpenseCategoryDto> {
+      return apiFetch(
+        `${officeBase(tenantId, officeId)}/expense-categories/${encodeURIComponent(categoryId)}`,
+        {
+          method: "PATCH",
+          body,
+          schema: ExpenseCategoryDtoSchema,
+        }
+      );
+    },
+
+    /** POST /api/v1/tenants/{tenantId}/offices/{officeId}/expense-categories/{categoryId}/archive */
+    archive(
+      tenantId: string,
+      officeId: string,
+      categoryId: string
+    ): Promise<ExpenseCategoryDto> {
+      return apiFetch(
+        `${officeBase(tenantId, officeId)}/expense-categories/${encodeURIComponent(categoryId)}/archive`,
+        {
+          method: "POST",
+          schema: ExpenseCategoryDtoSchema,
         }
       );
     },
   },
 
   expenses: {
-    /** GET /api/v1/offices/{officeId}/expenses */
+    /** GET /api/v1/tenants/{tenantId}/offices/{officeId}/expenses */
     list(
+      tenantId: string,
       officeId: string,
-      query: Partial<ListOfficeExpensesQuery> = {},
+      query: Partial<ListExpensesQuery> = {},
       signal?: AbortSignal
-    ): Promise<PaginatedOfficeExpensesResponse> {
-      return apiFetch(`${officeBase(officeId)}/expenses`, {
+    ): Promise<ExpenseListDto> {
+      return apiFetch(`${officeBase(tenantId, officeId)}/expenses`, {
         query: { ...query },
-        schema: PaginatedOfficeExpensesResponseSchema,
+        schema: ExpenseListDtoSchema,
         signal,
       });
     },
 
-    /** POST /api/v1/offices/{officeId}/expenses -> 201 */
-    create(officeId: string, body: CreateOfficeExpenseRequest): Promise<OfficeExpenseDto> {
-      return apiFetch(`${officeBase(officeId)}/expenses`, {
+    /** POST /api/v1/tenants/{tenantId}/offices/{officeId}/expenses -> 201 */
+    create(
+      tenantId: string,
+      officeId: string,
+      body: CreateExpenseRequest
+    ): Promise<ExpenseDto> {
+      return apiFetch(`${officeBase(tenantId, officeId)}/expenses`, {
         method: "POST",
         body,
-        schema: OfficeExpenseDtoSchema,
+        schema: ExpenseDtoSchema,
       });
     },
 
-    /** POST /api/v1/offices/{officeId}/expenses/{expenseId}/archive */
-    archive(
+    /** POST /api/v1/tenants/{tenantId}/offices/{officeId}/expenses/{expenseId}/void */
+    void(
+      tenantId: string,
       officeId: string,
       expenseId: string,
-      body: ArchiveOfficeExpenseRequest
-    ): Promise<OfficeExpenseDto> {
+      body: VoidExpenseRequest
+    ): Promise<ExpenseDto> {
       return apiFetch(
-        `${officeBase(officeId)}/expenses/${encodeURIComponent(expenseId)}/archive`,
+        `${officeBase(tenantId, officeId)}/expenses/${encodeURIComponent(expenseId)}/void`,
         {
           method: "POST",
           body,
-          schema: OfficeExpenseDtoSchema,
+          schema: ExpenseDtoSchema,
         }
       );
     },
-  },
 
-  wallets: {
-    /** GET /api/v1/offices/{officeId}/wallets */
-    list(
+    /** GET /api/v1/tenants/{tenantId}/offices/{officeId}/expenses/totals */
+    totals(
+      tenantId: string,
       officeId: string,
-      query: Partial<ListOfficeWalletsQuery> = {},
+      query: ExpenseTotalsQuery,
       signal?: AbortSignal
-    ): Promise<PaginatedOfficeWalletsResponse> {
-      return apiFetch(`${officeBase(officeId)}/wallets`, {
+    ): Promise<ExpenseTotalsDto> {
+      return apiFetch(`${officeBase(tenantId, officeId)}/expenses/totals`, {
         query: { ...query },
-        schema: PaginatedOfficeWalletsResponseSchema,
+        schema: ExpenseTotalsDtoSchema,
         signal,
       });
     },
+  },
 
-    /** GET /api/v1/offices/{officeId}/wallets/{walletId}/transactions */
-    listTransactions(
+  opsFiles: {
+    /** GET /api/v1/tenants/{tenantId}/offices/{officeId}/files (Qrew #112) */
+    list(
+      tenantId: string,
       officeId: string,
-      walletId: string,
-      query: Partial<ListOfficeWalletTransactionsQuery> = {},
+      query: Partial<ListFilesQuery> = {},
       signal?: AbortSignal
-    ): Promise<PaginatedOfficeWalletTransactionsResponse> {
-      return apiFetch(
-        `${officeBase(officeId)}/wallets/${encodeURIComponent(walletId)}/transactions`,
-        {
-          query: { ...query },
-          schema: PaginatedOfficeWalletTransactionsResponseSchema,
-          signal,
-        }
-      );
+    ): Promise<FileListDto> {
+      return apiFetch(`${officeBase(tenantId, officeId)}/files`, {
+        query: { ...query },
+        schema: FileListDtoSchema,
+        signal,
+      });
     },
   },
 };

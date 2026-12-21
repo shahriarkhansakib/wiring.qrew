@@ -128,6 +128,8 @@ describe("App Router paths & legacy hash mapping", () => {
       "Channels",
       "Files",
       "Tasks",
+      "Wallets",
+      "Expenses",
     ];
     expect(ecomLabels).toEqual(expectedOfficeConfigLabels);
     expect(ecomLabels).not.toContain("Customize fields");

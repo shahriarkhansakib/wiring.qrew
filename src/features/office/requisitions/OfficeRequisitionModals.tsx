@@ -2,10 +2,14 @@
 
 import React from "react";
 import { Alert, Button, Input, Modal, Select, Textarea } from "@/components/ui";
-import type { CurrencyCode, OfficeFileDto, OfficeRequisitionDto } from "@/contracts";
-import { OfficeQueryErrorAlert, extractApiErrors } from "../office-ui-helpers";
+import type { CurrencyCode, FileDto, RequisitionDto } from "@/contracts";
+import { formatMoneyOrNeutral } from "@/lib/money";
+import {
+  buildLinkedFileOptions,
+  extractApiErrors,
+  type SelectedFileOption,
+} from "../office-ui-helpers";
 import styles from "../office-views.module.css";
-import { useTerms } from "@/lib/terms";
 
 interface CreateRequisitionModalProps {
   open: boolean;
@@ -15,14 +19,14 @@ interface CreateRequisitionModalProps {
   onPurposeChange: (val: string) => void;
   amountInput: string;
   onAmountInputChange: (val: string) => void;
-  fileId: string;
+  selectedFile: SelectedFileOption | null;
   onFileIdChange: (val: string) => void;
-  files: readonly OfficeFileDto[];
+  files: readonly FileDto[];
+  canReadFiles: boolean;
+  fileSearch: string;
+  onFileSearchChange: (val: string) => void;
   officeCurrency: CurrencyCode | undefined;
   currencyReady: boolean;
-  settingsError: unknown;
-  isSettingsError: boolean;
-  onRetrySettings: () => void;
   amountError: string | null;
   createError: unknown;
   isPending: boolean;
@@ -36,19 +40,18 @@ export function CreateRequisitionModal({
   onPurposeChange,
   amountInput,
   onAmountInputChange,
-  fileId,
+  selectedFile,
   onFileIdChange,
   files,
+  canReadFiles,
+  fileSearch,
+  onFileSearchChange,
   officeCurrency,
   currencyReady,
-  settingsError,
-  isSettingsError,
-  onRetrySettings,
   amountError,
   createError,
   isPending,
 }: CreateRequisitionModalProps) {
-  const terms = useTerms();
   const createErr = extractApiErrors(createError);
 
   return (
@@ -74,27 +77,19 @@ export function CreateRequisitionModal({
       }
     >
       <form id="create-requisition-form" className={styles.formGrid} onSubmit={onSubmit}>
-        {isSettingsError ? (
-          <OfficeQueryErrorAlert
-            title={`Failed to load ${terms.office} settings`}
-            error={settingsError}
-            onRetry={onRetrySettings}
-          />
-        ) : null}
         {createErr.formError ? (
           <Alert variant="danger" title="Submission failed" description={createErr.formError} />
         ) : null}
         <Input
           label="Purpose"
           required
-          disabled={!currencyReady}
           value={purpose}
           error={createErr.fieldErrors.purpose}
           onChange={(e) => onPurposeChange(e.target.value)}
           placeholder="Port clearance fees"
         />
         <Input
-          label={`Amount (${officeCurrency ?? "Loading..."})`}
+          label={officeCurrency ? `Amount (${officeCurrency})` : "Amount"}
           required
           disabled={!currencyReady}
           value={amountInput}
@@ -102,18 +97,105 @@ export function CreateRequisitionModal({
           onChange={(e) => onAmountInputChange(e.target.value)}
           placeholder="250.00"
         />
-        <Select
-          label="Linked File (Optional)"
+        {canReadFiles ? (
+          <>
+            <Input
+              label="Search Files (Optional)"
+              value={fileSearch}
+              onChange={(e) => onFileSearchChange(e.target.value)}
+              placeholder="Search by file number or title"
+            />
+            <Select
+              label="Linked File (Optional)"
+              value={selectedFile?.id ?? ""}
+              error={createErr.fieldErrors.fileId}
+              options={buildLinkedFileOptions(files, selectedFile)}
+              onChange={(e) => onFileIdChange(e.target.value)}
+            />
+          </>
+        ) : null}
+      </form>
+    </Modal>
+  );
+}
+
+interface ApproveRequisitionModalProps {
+  target: RequisitionDto | null;
+  officeCurrency: CurrencyCode | undefined;
+  currencyReady: boolean;
+  approvedAmountInput: string;
+  onApprovedAmountChange: (val: string) => void;
+  note: string;
+  onNoteChange: (val: string) => void;
+  amountError: string | null;
+  approveError: unknown;
+  onClose: () => void;
+  onSubmit: (e: React.FormEvent) => void;
+  isPending: boolean;
+}
+
+export function ApproveRequisitionModal({
+  target,
+  officeCurrency,
+  currencyReady,
+  approvedAmountInput,
+  onApprovedAmountChange,
+  note,
+  onNoteChange,
+  amountError,
+  approveError,
+  onClose,
+  onSubmit,
+  isPending,
+}: ApproveRequisitionModalProps) {
+  const err = extractApiErrors(approveError);
+
+  return (
+    <Modal
+      open={Boolean(target)}
+      onClose={onClose}
+      title={`Approve ${target?.number ?? ""}`}
+      footer={
+        <div className={styles.modalFooter}>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="approve-requisition-form"
+            variant="primary"
+            disabled={!currencyReady}
+            loading={isPending}
+          >
+            Confirm Approve
+          </Button>
+        </div>
+      }
+    >
+      <form id="approve-requisition-form" className={styles.formGrid} onSubmit={onSubmit}>
+        {err.formError ? (
+          <Alert variant="danger" title="Approval failed" description={err.formError} />
+        ) : null}
+        {target ? (
+          <p className={styles.muted}>
+            Requested: {formatMoneyOrNeutral(target.requestedAmountMinor, officeCurrency)} —{" "}
+            {target.purpose}
+          </p>
+        ) : null}
+        <Input
+          label={officeCurrency ? `Approved Amount (${officeCurrency}, Optional)` : "Approved Amount (Optional)"}
           disabled={!currencyReady}
-          value={fileId}
-          options={[
-            { value: "", label: "None" },
-            ...files.map((f) => ({
-              value: f.id,
-              label: `${f.fileCode} — ${f.title}`,
-            })),
-          ]}
-          onChange={(e) => onFileIdChange(e.target.value)}
+          value={approvedAmountInput}
+          error={amountError ?? err.fieldErrors.approvedAmountMinor}
+          onChange={(e) => onApprovedAmountChange(e.target.value)}
+          placeholder="Leave blank to approve full requested amount"
+        />
+        <Textarea
+          label="Note (Optional)"
+          value={note}
+          error={err.fieldErrors.note}
+          onChange={(e) => onNoteChange(e.target.value)}
+          placeholder="Approval note"
         />
       </form>
     </Modal>
@@ -121,9 +203,10 @@ export function CreateRequisitionModal({
 }
 
 interface RejectRequisitionModalProps {
-  target: OfficeRequisitionDto | null;
+  target: RequisitionDto | null;
   rejectionReason: string;
   onReasonChange: (val: string) => void;
+  rejectError: unknown;
   onClose: () => void;
   onConfirm: () => void;
   isPending: boolean;
@@ -133,15 +216,18 @@ export function RejectRequisitionModal({
   target,
   rejectionReason,
   onReasonChange,
+  rejectError,
   onClose,
   onConfirm,
   isPending,
 }: RejectRequisitionModalProps) {
+  const err = extractApiErrors(rejectError);
+
   return (
     <Modal
       open={Boolean(target)}
       onClose={onClose}
-      title={`Reject ${target?.requisitionNo ?? ""}`}
+      title={`Reject ${target?.number ?? ""}`}
       footer={
         <div className={styles.modalFooter}>
           <Button variant="secondary" onClick={onClose}>
@@ -158,13 +244,19 @@ export function RejectRequisitionModal({
         </div>
       }
     >
-      <Textarea
-        label="Rejection Reason"
-        required
-        value={rejectionReason}
-        onChange={(e) => onReasonChange(e.target.value)}
-        placeholder="Explain why this requisition is rejected"
-      />
+      <div className={styles.formGrid}>
+        {err.formError ? (
+          <Alert variant="danger" title="Rejection failed" description={err.formError} />
+        ) : null}
+        <Textarea
+          label="Rejection Reason"
+          required
+          value={rejectionReason}
+          error={err.fieldErrors.reason}
+          onChange={(e) => onReasonChange(e.target.value)}
+          placeholder="Explain why this requisition is rejected"
+        />
+      </div>
     </Modal>
   );
 }
