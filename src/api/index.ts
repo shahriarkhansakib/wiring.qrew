@@ -204,6 +204,14 @@ export {
   type PlanTenantsState,
 } from "./hooks/subscription-plans";
 export {
+  useApplyTemplateUpgrade,
+  useCreateInvoice,
+  useInvoice,
+  useInvoiceTemplateUpgrade,
+  useInvoices,
+  useUpdateInvoice,
+} from "./hooks/invoices";
+export {
   useArchiveInvoiceTemplate,
   useCreateInvoiceTemplate,
   useInvoiceNumberPreview,

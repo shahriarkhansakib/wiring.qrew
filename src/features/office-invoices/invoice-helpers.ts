@@ -1,0 +1,109 @@
+import { isApiError } from "@/api";
+import type { InvoiceDocumentCapabilities } from "@/components/invoice-document";
+import type {
+  InvoiceDto,
+  InvoiceListItemDto,
+  InvoiceStatus,
+  InvoiceTemplateListItemDto,
+  UpdateInvoiceRequest,
+} from "@/contracts/qrew1/invoices";
+
+export interface InvoicePermissions {
+  update: boolean;
+  rowsReserved: boolean;
+  rowsCustom: boolean;
+  rowsArrange: boolean;
+  formulas: boolean;
+  sections: boolean;
+  columns: boolean;
+}
+
+/** The editor's capabilities from Qrew's keys (`values` is `general.update`; `rows` is template-only). */
+export function toCapabilities(can: InvoicePermissions): InvoiceDocumentCapabilities {
+  return {
+    values: can.update,
+    rows: false,
+    reservedRows: can.update && can.rowsReserved,
+    reservedCatalog: false,
+    oneOffRows: can.update && can.rowsCustom,
+    arrange: can.update && can.rowsArrange,
+    formulas: can.update && can.formulas,
+    constants: can.update && can.formulas,
+    sections: can.update && can.sections,
+    headerFields: can.update && can.sections,
+    columns: can.update && can.columns,
+  };
+}
+
+/** The editable part of a draft: everything a save sends except the lock version. */
+export type InvoiceDraft = Omit<UpdateInvoiceRequest, "lockVersion">;
+
+export function toDraft(invoice: InvoiceDto): InvoiceDraft {
+  return {
+    document: invoice.document,
+    headerValues: invoice.headerValues,
+    clientId: invoice.clientId,
+    recipientName: invoice.recipientName,
+    issueDate: invoice.issueDate,
+    dueDate: invoice.dueDate,
+    paymentTerms: invoice.paymentTerms,
+    exchangeRate: invoice.exchangeRate,
+  };
+}
+
+export interface SaveErrorView {
+  title: string;
+  description?: string;
+  /** Messages for the inputs beside them, by request field. */
+  fields: Partial<Record<"dueDate" | "paymentTerms" | "exchangeRate" | "recipientName" | "clientId", string>>;
+  /** Locked rows the server refused to change. */
+  lockedRowIds: string[];
+}
+
+const FIELD_NAMES = ["dueDate", "paymentTerms", "exchangeRate", "recipientName", "clientId"] as const;
+
+export function toSaveError(error: unknown): SaveErrorView {
+  if (!isApiError(error)) {
+    return { title: "Could not save", description: "Try again.", fields: {}, lockedRowIds: [] };
+  }
+  const fields: SaveErrorView["fields"] = {};
+  const lockedRowIds: string[] = [];
+  const rest: string[] = [];
+  for (const detail of error.details) {
+    const field = FIELD_NAMES.find((name) => name === detail.field);
+    if (field) fields[field] = detail.message;
+    else if (detail.field?.startsWith("rows.")) lockedRowIds.push(detail.field.slice(5));
+    else rest.push(detail.field ? `${detail.field}: ${detail.message}` : detail.message);
+  }
+  return {
+    title: error.status === 403 ? "You cannot make this change" : "Could not save",
+    description: [error.message, ...rest].join(" · "),
+    fields,
+    lockedRowIds,
+  };
+}
+
+export function invoiceNumber(invoice: Pick<InvoiceListItemDto, "issuedNumber" | "draftNumber">): string {
+  return invoice.issuedNumber ?? invoice.draftNumber;
+}
+
+export const STATUS_LABELS: Record<InvoiceStatus, string> = {
+  draft: "Draft",
+  issued: "Issued",
+  void: "Void",
+};
+
+export const STATUS_VARIANTS = {
+  draft: "neutral",
+  issued: "success",
+  void: "danger",
+} as const;
+
+/** Only active, published templates can start an invoice; the default comes first. */
+export function creatableTemplates(
+  items: readonly InvoiceTemplateListItemDto[],
+): InvoiceTemplateListItemDto[] {
+  return items
+    .filter((t) => t.status === "active" && t.latestVersionNo > 0)
+    .sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || a.name.localeCompare(b.name));
+}

@@ -213,6 +213,7 @@ export const ROUTE_POLICIES: Readonly<
     clients: officePerm([OFFICE_PERMISSION_KEYS.clientsRead], "all", ({ officeMode }) => (officeMode === "standard" ? null : "clients")),
     files: officePerm([OFFICE_PERMISSION_KEYS.filesRead]),
     finances: officePerm(["office.finance.ledger.read"], "all", mod("finances")),
+    invoices: officePerm(["office.invoice.read"], "all", mod("invoices")),
     financials: officePerm(
       [
         OFFICE_PERMISSION_KEYS.expensesRead,
@@ -243,7 +244,6 @@ export const ROUTE_POLICIES: Readonly<
       ],
       "any"
     ),
-    invoice: officePerm(["office.invoice.read"]),
     "staffs-management": officePerm(
       [
         OFFICE_PERMISSION_KEYS.staffsManage,

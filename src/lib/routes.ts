@@ -93,6 +93,7 @@ export const WORKSPACE_BLANK_TITLES: Record<string, Record<string, string>> = {
     clients: "Clients",
     files: "Files",
     finances: "Finances",
+    invoices: "Invoices",
     financials: "Financials", wallets: "Wallets", requisitions: "Requisitions", expenses: "Expenses",
     staffs: "Staffs",
     staff: "Staffs",
@@ -107,7 +108,6 @@ export const WORKSPACE_BLANK_TITLES: Record<string, Record<string, string>> = {
     "roles-permissions": "Roles",
     "delivery-settings": "Delivery Settings",
     "payment-settings": "Payment Settings",
-    invoice: "Invoice",
     "staffs-management": "Staffs Management",
     staff: "Staffs Management",
   },
@@ -228,6 +228,8 @@ export const routes = {
     )}/${encodeURIComponent(view)}`,
   officeFile: (t: string, o: string, fileId: string) =>
     `/office/${encodeURIComponent(t)}/${encodeURIComponent(o)}/files/${encodeURIComponent(fileId)}`,
+  officeInvoice: (t: string, o: string, invoiceId: string) =>
+    `/office/${encodeURIComponent(t)}/${encodeURIComponent(o)}/invoices/${encodeURIComponent(invoiceId)}`,
   officeAdmin: (
     tenantSlug: TenantSlug = DEFAULT_CONTEXT_SLUGS.tenant,
     officeSlug: OfficeSlug = DEFAULT_CONTEXT_SLUGS.office,
@@ -663,7 +665,6 @@ export function mapHashToPath(
     pathPart === "office-admin-departments" ||
     pathPart === "office-admin-roles" ||
     pathPart === "office-admin-activity" ||
-    pathPart === "office-admin-invoice" ||
     pathPart === "office-admin-staffs-management"
   ) {
     let view = "overview";
@@ -671,8 +672,6 @@ export function mapHashToPath(
       view = pathPart.replace("office-admin/", "") || "overview";
     } else if (pathPart === "office-admin-staff" || pathPart === "office-admin-staffs-management") {
       view = "staffs-management";
-    } else if (pathPart === "office-admin-invoice") {
-      view = "invoice";
     }
     return routes.officeAdmin(tenantSlug, officeSlug, view);
   }

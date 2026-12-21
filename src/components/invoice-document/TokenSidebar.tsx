@@ -211,7 +211,7 @@ export function TokenSidebar({
           </>
         ) : (
           <div className={styles.group}>
-            {capabilities.reservedRows ? (
+            {capabilities.reservedRows && capabilities.reservedCatalog !== false ? (
               <div className={styles.constantForm}>
                 <Input
                   size="sm"
@@ -278,7 +278,7 @@ export function TokenSidebar({
                             Insert
                           </Button>
                         ) : null}
-                        {capabilities.reservedRows ? (
+                        {capabilities.reservedRows && capabilities.reservedCatalog !== false ? (
                           <Button
                             size="sm"
                             variant="ghost"

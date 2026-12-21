@@ -18,6 +18,7 @@ const HTTP_ALLOWED_ENDPOINT_FILES = [
   "commerce-products.ts",
   "commerce-stock.ts",
   "finances.ts",
+  "invoices.ts",
   "office-roles.ts",
   "office-settings.ts",
   "ops-files.ts",
