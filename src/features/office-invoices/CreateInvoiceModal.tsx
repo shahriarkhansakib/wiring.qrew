@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
-import { isApiError, useCreateInvoice, useInvoiceTemplateChoices } from "@/api";
+import { isApiError, useCreateInvoice, useInvoiceTemplates } from "@/api";
 import { Alert, Button, EmptyState, Modal, Select, Skeleton, Stack } from "@/components/ui";
 import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
@@ -32,7 +32,7 @@ export function CreateInvoiceModal({
 }: CreateInvoiceModalProps) {
   const router = useRouter();
   const terms = useTerms();
-  const templates = useInvoiceTemplateChoices(tenantId, officeId);
+  const templates = useInvoiceTemplates(tenantId, officeId);
   const create = useCreateInvoice(tenantId, officeId);
   const [picked, setPicked] = useState<string | null>(null);
   const [recipient, setRecipient] = useState<Recipient>({ clientId: null, recipientName: null });

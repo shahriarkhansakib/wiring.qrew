@@ -23,7 +23,6 @@ import type {
   Department,
   DepartmentMember,
   DepartmentMemberWithUser,
-  InvoiceTemplate,
   MemberActivity,
   MemberTask,
   Office,
@@ -224,25 +223,6 @@ export class DataStore {
   }
   getOperationalFileById(fileId: string): OperationalFile | null { return officeConfig.getOperationalFileById(this.ctx, fileId); }
   getPremadeDeliverables(): PremadeDeliverable[] { return officeConfig.getPremadeDeliverables(this.ctx); }
-  getInvoiceTemplates(officeId: string | null = null): InvoiceTemplate[] {
-    return officeConfig.getInvoiceTemplates(this.ctx, officeId);
-  }
-  getInvoiceTemplateById(templateId: string): InvoiceTemplate | null {
-    return officeConfig.getInvoiceTemplateById(this.ctx, templateId);
-  }
-  createInvoiceTemplate(officeId: string, templateData: Partial<InvoiceTemplate>): InvoiceTemplate {
-    return officeConfig.createInvoiceTemplate(this.ctx, officeId, templateData);
-  }
-  updateInvoiceTemplate(id: string, templateData: Partial<InvoiceTemplate>): InvoiceTemplate {
-    return officeConfig.updateInvoiceTemplate(this.ctx, id, templateData);
-  }
-  duplicateInvoiceTemplate(id: string): InvoiceTemplate { return officeConfig.duplicateInvoiceTemplate(this.ctx, id); }
-  deleteInvoiceTemplate(id: string): boolean { return officeConfig.deleteInvoiceTemplate(this.ctx, id); }
-  archiveInvoiceTemplate(id: string): InvoiceTemplate { return officeConfig.archiveInvoiceTemplate(this.ctx, id); }
-  unarchiveInvoiceTemplate(id: string): InvoiceTemplate { return officeConfig.unarchiveInvoiceTemplate(this.ctx, id); }
-  setDefaultInvoiceTemplate(officeId: string, id: string): void {
-    officeConfig.setDefaultInvoiceTemplate(this.ctx, officeId, id);
-  }
 
   // --- Departments, Department Members & Tasks (organisation) ---
   getDepartments(officeId: string | null = null): Department[] { return organisation.getDepartments(this.ctx, officeId); }

@@ -207,7 +207,6 @@ export {
   useApplyTemplateUpgrade,
   useCreateInvoice,
   useInvoice,
-  useInvoiceTemplateChoices,
   useInvoiceTemplateUpgrade,
   useInvoices,
   useUpdateInvoice,
@@ -215,11 +214,15 @@ export {
 export {
   useArchiveInvoiceTemplate,
   useCreateInvoiceTemplate,
-  useDeleteInvoiceTemplate,
-  useDuplicateInvoiceTemplate,
-  useOfficeInvoiceTemplateResources,
-  useOfficeInvoiceTemplates,
-  useSetDefaultInvoiceTemplate,
+  useInvoiceNumberPreview,
+  useInvoiceTemplate,
+  useInvoiceTemplates,
+  useInvoiceTemplateVersion,
+  useInvoiceTemplateVersions,
+  usePublishInvoiceTemplate,
+  useRestoreInvoiceTemplate,
+  useSaveInvoiceNumbering,
+  useSaveInvoiceTemplateDraft,
   useUpdateInvoiceTemplate,
 } from "./hooks/office-invoice-templates";
 export {

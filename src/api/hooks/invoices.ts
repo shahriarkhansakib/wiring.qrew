@@ -38,18 +38,6 @@ export function useInvoice(
   });
 }
 
-export function useInvoiceTemplateChoices(
-  tenantId: string,
-  officeId: string,
-  options?: { enabled?: boolean },
-) {
-  return useQuery({
-    queryKey: queryKeys.invoices.templates(tenantId, officeId),
-    queryFn: ({ signal }) => api.invoices.listTemplates(tenantId, officeId, signal),
-    enabled: Boolean(tenantId && officeId) && (options?.enabled ?? true),
-  });
-}
-
 /** `lockVersion` is part of the key: a save may move the draft behind or onto a new version. */
 export function useInvoiceTemplateUpgrade(
   tenantId: string,

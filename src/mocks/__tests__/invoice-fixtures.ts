@@ -1,6 +1,8 @@
-import type { InvoiceDocument } from "@/contracts/qrew1/invoices";
+import { DEFAULT_INVOICE_NUMBERING, type InvoiceDocument } from "@/contracts/qrew1/invoices";
+import type { DataStore } from "@/lib/data-store";
+import { getInvoiceTemplateState } from "../invoice-template-state";
 
-/** Fictional published templates for the mock. Ids are fixed so versions share rows and columns. */
+/** A fictional two-version template for tests. Ids are fixed so versions share rows and columns. */
 
 export const id = (n: number) => `0195b000-0000-7000-8000-${String(n).padStart(12, "0")}`;
 
@@ -106,4 +108,43 @@ export function serviceTemplateDocument(versionNo: 1 | 2): InvoiceDocument {
     ],
     grandTotal: { id: d.total, label: "Total", formula: null },
   };
+}
+
+/** Publishes the next version of a template in the mock, creating the template on first use. */
+export function publishTemplate(db: DataStore, officeId: string, templateId: string): void {
+  const state = getInvoiceTemplateState(db, officeId);
+  const at = "2026-03-01T10:00:00.000Z";
+  let template = state.templates.find((t) => t.id === templateId);
+  if (!template) {
+    template = {
+      id: templateId,
+      kind: "general",
+      name: templateId === SEED_TEMPLATE_IDS.service ? "Service invoice" : "Unpublished layout",
+      code: templateId === SEED_TEMPLATE_IDS.service ? "SRV" : "NEW",
+      description: "",
+      status: "active",
+      isDefault: false,
+      latestVersionNo: 0,
+      lockVersion: 0,
+      createdAt: at,
+      updatedAt: at,
+      document: serviceTemplateDocument(1),
+      numbering: structuredClone(DEFAULT_INVOICE_NUMBERING),
+      defaultPaymentTerms: "Payable within 15 days",
+      defaultDueDays: 15,
+    };
+    state.templates.push(template);
+    if (templateId === SEED_TEMPLATE_IDS.draftOnly) return;
+  }
+  const versionNo = template.latestVersionNo + 1;
+  template.latestVersionNo = versionNo;
+  state.versions.push({
+    id: id(200 + versionNo),
+    templateId,
+    versionNo,
+    note: null,
+    publishedBy: null,
+    publishedAt: at,
+    document: serviceTemplateDocument(versionNo === 1 ? 1 : 2),
+  });
 }

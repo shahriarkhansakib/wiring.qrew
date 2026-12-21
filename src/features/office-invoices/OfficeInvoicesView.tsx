@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
-import { isApiError, useInvoices, useInvoiceTemplateChoices } from "@/api";
+import { isApiError, useInvoices, useInvoiceTemplates } from "@/api";
 import {
   Alert,
   Badge,
@@ -76,7 +76,7 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
     { enabled: access.read },
   );
   // Names only: the list carries template ids, and listing templates needs the create key.
-  const templates = useInvoiceTemplateChoices(tenantId, officeId, { enabled: access.create });
+  const templates = useInvoiceTemplates(access.create ? tenantId : "", officeId);
   const templateName = (id: string) => templates.data?.items.find((t) => t.id === id)?.name ?? "—";
 
   const forbidden = !access.read || (isApiError(invoices.error) && invoices.error.status === 403);

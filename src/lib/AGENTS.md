@@ -20,7 +20,7 @@ Callers outside `src/lib/` (`StoreProvider`, `src/mocks/`, `src/api/`, and scree
 `formula/manifest.json` (`pnpm check:contracts`). Never edit it by hand: copy the files again from
 Qrew, then run `node scripts/check-contracts.mjs --update-formula`. Current source: Qrew `bc2aea5`.
 Invoice totals always come from it (`computeDocument`, decimal arithmetic), never from
-floating-point code or `dag-formula-engine.ts`.
+floating-point code.
 
 ## Domain → module map
 

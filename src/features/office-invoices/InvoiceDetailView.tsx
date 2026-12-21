@@ -5,7 +5,7 @@ import React, { useEffect, useState } from "react";
 import {
   isApiError,
   useInvoice,
-  useInvoiceTemplateChoices,
+  useInvoiceTemplates,
   useMyOffices,
   useTenantWorkspaceOffices,
 } from "@/api";
@@ -41,7 +41,7 @@ export function InvoiceDetailView({
   // Someone who is not assigned here (the organization's admin) reads the name from the full list.
   const all = useTenantWorkspaceOffices(mine.data && !myOffice ? tenantId : "");
   const officeName = (myOffice ?? all.data?.find((o) => o.id === officeId))?.name ?? "";
-  const templates = useInvoiceTemplateChoices(tenantId, officeId, { enabled: access.create });
+  const templates = useInvoiceTemplates(access.create ? tenantId : "", officeId);
   const [revision, setRevision] = useState(0);
   // The editor is seeded only from a fetch made after any just-left editor finished saving.
   const [freshId, setFreshId] = useState<string | null>(null);

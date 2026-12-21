@@ -19,13 +19,14 @@ import {
   findClient,
   getInvoicesState,
   newDraft,
+  templateVersion,
   toInvoiceDto,
   toListItem,
-  toTemplateListItem,
   type InvoiceContext,
   type StoredInvoice,
 } from "../invoices-state";
 import { upgradeInvoiceDocument } from "../invoices-upgrade";
+import { getInvoiceTemplateState } from "../invoice-template-state";
 import { resolveTenantAndOffice } from "../office-role-mappers";
 import { nowIso, paginate, parseJsonBody, searchParams } from "../office-state";
 import { buildAccessSnapshot } from "./access";
@@ -132,22 +133,6 @@ function applyUpdate(
 }
 
 export const invoiceHandlers = [
-  http.get(`${OFFICE}/invoice-templates`, ({ params }) => {
-    const resolved = resolve(params, "office.invoice.general.create");
-    if ("response" in resolved) return resolved.response;
-    const { context } = resolved;
-    const hasModule = buildAccessSnapshot(context.db).entitlements.some(
-      (e) => e.officeId === context.officeId && e.modules.includes("invoice_templates"),
-    );
-    if (!hasModule) {
-      return errorResponse(403, "MODULE_NOT_ENABLED", "Invoice templates are not enabled here");
-    }
-    const items = currentMockControls().empty
-      ? []
-      : getInvoicesState(context).templates.map(toTemplateListItem);
-    return HttpResponse.json({ items });
-  }),
-
   http.get(INVOICES, ({ params, request }) => {
     const resolved = resolve(params, "office.invoice.read");
     if ("response" in resolved) return resolved.response;
@@ -181,11 +166,13 @@ export const invoiceHandlers = [
     const body = CreateInvoiceRequestSchema.safeParse(json.body);
     if (!body.success) return validationErrorResponse(body.error);
     const { context } = resolved;
-    const template = getInvoicesState(context).templates.find((t) => t.id === body.data.templateId);
+    const template = getInvoiceTemplateState(context.db, context.officeId).templates.find(
+      (t) => t.id === body.data.templateId,
+    );
     if (!template) {
       return errorResponse(404, "INVOICE_TEMPLATE_NOT_FOUND", "Template not found");
     }
-    if (template.versions.length === 0 || template.status !== "active") {
+    if (template.latestVersionNo === 0 || template.status !== "active") {
       return errorResponse(409, "INVOICE_TEMPLATE_NOT_PUBLISHED", "This template has no published version");
     }
     if (body.data.clientId) {
@@ -269,9 +256,11 @@ export const invoiceHandlers = [
 
 function buildUpgrade(context: InvoiceContext, invoice: StoredInvoice) {
   if (invoice.status !== "draft") return { response: notDraft() };
-  const template = getInvoicesState(context).templates.find((t) => t.id === invoice.templateId);
-  const versionNo = template?.versions.length ?? 0;
-  const version = template?.versions[versionNo - 1];
+  const template = getInvoiceTemplateState(context.db, context.officeId).templates.find(
+    (t) => t.id === invoice.templateId,
+  );
+  const versionNo = template?.latestVersionNo ?? 0;
+  const version = templateVersion(context, invoice.templateId, versionNo);
   if (!version || versionNo <= invoice.templateVersionNo) {
     return { response: errorResponse(409, "CONFLICT", "This invoice already uses the latest version") };
   }

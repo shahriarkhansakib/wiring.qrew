@@ -17,5 +17,5 @@
 Staff bill clients from the office's published templates, changing only what their permissions allow.
 
 ## Data
-- `@/api` hooks over `src/contracts/qrew1/invoices.ts` (`/api/v1/tenants/{tenantId}/offices/{officeId}/invoices`, `.../preview`, `.../template-upgrade`, `.../invoice-templates`), plus commerce customers for the picker and `my-offices` for the office name. The mock follows Qrew#126 (`src/mocks/handlers/invoices.ts`).
+- `@/api` hooks over `src/contracts/qrew1/invoices.ts` (`/api/v1/tenants/{tenantId}/offices/{officeId}/invoices`, `.../preview`, `.../template-upgrade`), the template list from `useInvoiceTemplates`, plus commerce customers for the picker and `my-offices` for the office name. The mock follows Qrew#126 (`src/mocks/handlers/invoices.ts`).
 - Permissions: `office.invoice.read`, `.general.create`, `.general.update`, `.rows.reserved`, `.rows.custom`, `.rows.arrange`, `.structure.formulas`, `.structure.sections`, `.structure.columns`; module `invoices`.

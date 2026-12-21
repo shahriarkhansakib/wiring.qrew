@@ -2,7 +2,6 @@ import {
   InvoiceDtoSchema,
   InvoiceListDtoSchema,
   InvoicePreviewDtoSchema,
-  InvoiceTemplateListDtoSchema,
   InvoiceTemplateUpgradeDtoSchema,
   type ApplyInvoiceTemplateUpgradeRequest,
   type CreateInvoiceRequest,
@@ -68,13 +67,6 @@ export const invoicesApi = {
       method: "POST",
       body,
       schema: InvoiceDtoSchema,
-    });
-  },
-  /** GET /api/v1/tenants/{tenantId}/offices/{officeId}/invoice-templates */
-  listTemplates(tenantId: string, officeId: string, signal?: AbortSignal) {
-    return apiFetch(`${officeBase(tenantId, officeId)}/invoice-templates`, {
-      schema: InvoiceTemplateListDtoSchema,
-      signal,
     });
   },
 };

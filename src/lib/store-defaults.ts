@@ -23,7 +23,6 @@ export const EMPTY_DATA: PlatformStateData = {
   auditLogs: [],
   operationalFiles: [],
   premadeDeliverables: [],
-  invoiceTemplates: [],
   subscriptionPlans: [],
 };
 

@@ -22,6 +22,8 @@ export interface NumberFormatFieldProps {
   readonly allowFileNo?: boolean;
   readonly prefixFallbackFormat?: string;
   readonly disabled?: boolean;
+  /** The caller fixes `value.prefix` (an invoice template's code), so there is nothing to type. */
+  readonly hidePrefix?: boolean;
   readonly errors?: NumberFormatErrors;
   readonly sampleSeq?: number;
   readonly sampleDate?: Date;
@@ -35,6 +37,7 @@ export function NumberFormatField({
   allowFileNo = false,
   prefixFallbackFormat,
   disabled = false,
+  hidePrefix = false,
   errors,
   sampleSeq = 1,
   sampleDate,
@@ -140,16 +143,18 @@ export function NumberFormatField({
       </div>
 
       <Grid columns={{ base: 1, sm: 2 }} gap="4" align="start">
-        <Input
-          label="Prefix (for {PREFIX})"
-          value={value.prefix}
-          placeholder="Optional"
-          maxLength={16}
-          disabled={disabled}
-          error={prefixError}
-          hint="Letters, numbers, hyphens, or underscores (max 16 chars)."
-          onChange={(e) => onChange({ ...value, prefix: e.target.value })}
-        />
+        {hidePrefix ? null : (
+          <Input
+            label="Prefix (for {PREFIX})"
+            value={value.prefix}
+            placeholder="Optional"
+            maxLength={16}
+            disabled={disabled}
+            error={prefixError}
+            hint="Letters, numbers, hyphens, or underscores (max 16 chars)."
+            onChange={(e) => onChange({ ...value, prefix: e.target.value })}
+          />
+        )}
 
         <div className={styles.previewBox} aria-live="polite">
           <div className={styles.previewHeader}>

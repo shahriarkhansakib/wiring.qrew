@@ -115,6 +115,7 @@ export const DocumentRowItem = React.memo(function DocumentRowItem({
 
   return (
     <tr
+      data-location={`row:${sectionId}:${row.id}`}
       draggable={capabilities.arrange}
       onDragStart={() => onDragStartRow(sectionId, row.id)}
       onDragEnd={onDragEndRow}

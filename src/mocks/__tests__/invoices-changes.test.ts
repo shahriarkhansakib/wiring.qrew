@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { InvoiceDocumentSchema } from "@/contracts/qrew1/invoices";
 import { uuidV7 } from "@/lib/uuid-v7";
 import { classifyInvoiceChanges } from "../invoices-changes";
-import { SEED_DOC_IDS as D, serviceTemplateDocument } from "../invoices-seed";
+import { SEED_DOC_IDS as D, serviceTemplateDocument } from "./invoice-fixtures";
 
 const stored = serviceTemplateDocument(1);
 const edit = (change: (doc: ReturnType<typeof serviceTemplateDocument>) => void) => {

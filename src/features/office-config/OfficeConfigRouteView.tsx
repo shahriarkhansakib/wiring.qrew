@@ -7,7 +7,7 @@ import { QrewFlowView } from "@/features/qrewflow";
 import { OFFICE_CONFIG_VIEW_TO_PAGE_ID } from "@/lib/office-sections-config";
 import { MODULE_KEY_BY_CONFIG_VIEW } from "@/lib/module-labels";
 import { getWorkspacePageTitle } from "@/lib/routes";
-import { InvoiceTemplatesView } from "./InvoiceTemplatesView";
+import { InvoiceTemplatesView } from "./invoice-templates/InvoiceTemplatesView";
 import { OfficeConfigDashboardView } from "./OfficeConfigDashboardView";
 import { OfficeCustomFieldsView } from "./OfficeCustomFieldsView";
 import { OfficeModuleConfigView } from "./OfficeModuleConfigView";

@@ -4,10 +4,9 @@ import type { InvoiceDto, UpdateInvoiceRequest } from "@/contracts/qrew1/invoice
 import { SEED_IDS } from "@/lib/seed-ids";
 import { uuidV7 } from "@/lib/uuid-v7";
 import { setMockControls } from "../inject";
-import { disableOfficeModuleState } from "../office-modules-state";
 import { getInvoicesState } from "../invoices-state";
-import { SEED_DOC_IDS as D, SEED_TEMPLATE_IDS } from "../invoices-seed";
 import { setupMockApi } from "./helpers";
+import { publishTemplate, SEED_DOC_IDS as D, SEED_TEMPLATE_IDS, serviceTemplateDocument } from "./invoice-fixtures";
 
 /** Keys the signed-in person lacks in this test. */
 const denied = vi.hoisted(() => new Set<string>());
@@ -54,18 +53,46 @@ const create = () =>
 describe("invoice mock contracts", () => {
   const getDb = setupMockApi();
   const state = () => getInvoicesState({ db: getDb(), tenantId: T, officeId: O });
+  const publish = (templateId: string) => publishTemplate(getDb(), O, templateId);
+
+  beforeEach(() => {
+    publish(SEED_TEMPLATE_IDS.service);
+    publish(SEED_TEMPLATE_IDS.service);
+    publish(SEED_TEMPLATE_IDS.draftOnly);
+  });
 
   describe("happy paths", () => {
-    it("lists templates and invoices, with search, status, sort and paging", async () => {
-      const templates = await api.invoices.listTemplates(T, O);
-      expect(templates.items.map((t) => t.latestVersionNo)).toEqual([2, 0]);
-
+    it("lists seeded invoices with search, status, sort and paging", async () => {
       const all = await api.invoices.list(T, O, { sort: "number", order: "asc" });
       expect(all.meta.totalItems).toBe(3);
       const issued = await api.invoices.list(T, O, { status: "issued" });
       expect(issued.items.map((i) => i.billedTo)).toEqual(["Pashur Shipping"]);
       const found = await api.invoices.list(T, O, { search: "rupsha", pageSize: 1 });
       expect(found.meta.totalItems).toBe(1);
+    });
+
+    it("invoices from a template published through the builder's API, then offers its next version", async () => {
+      const made = await api.office.invoiceTemplates.create(T, O, {
+        kind: "general",
+        name: "Built here",
+        code: "BLT",
+      });
+      const first = await api.office.invoiceTemplates.publish(T, O, made.id, {
+        lockVersion: made.lockVersion,
+      });
+      const invoice = await api.invoices.create(T, O, { templateId: made.id });
+      expect(invoice.draftNumber).toMatch(/^DRAFT-BLT-/);
+      expect(invoice.templateVersionNo).toBe(1);
+
+      const template = await api.office.invoiceTemplates.get(T, O, made.id);
+      template.document.grandTotal.label = "Amount due";
+      const saved = await api.office.invoiceTemplates.saveDraft(T, O, made.id, {
+        lockVersion: template.lockVersion,
+        document: template.document,
+      });
+      await api.office.invoiceTemplates.publish(T, O, made.id, { lockVersion: saved.lockVersion });
+      expect(first.templateId).toBe(made.id);
+      expect((await api.invoices.getTemplateUpgrade(T, O, invoice.id)).versionNo).toBe(2);
     });
 
     it("creates, fills quantities, inserts a reserved row, adds a one-off row and keeps the total", async () => {
@@ -101,7 +128,9 @@ describe("invoice mock contracts", () => {
     });
 
     it("previews and applies a newer template version, keeping one-off rows", async () => {
-      const draft = state().invoices.find((i) => i.templateVersionNo === 1)!;
+      const created = await create();
+      const draft = state().invoices.find((i) => i.id === created.id)!;
+      Object.assign(draft, { templateVersionNo: 1, document: serviceTemplateDocument(1) });
       draft.document.sections[0]!.rows[0]!.cells[D.quantity] = "4";
       draft.document.sections[0]!.rows.push({
         id: uuidV7(),
@@ -140,10 +169,9 @@ describe("invoice mock contracts", () => {
       expect(saved.problems.length).toBeGreaterThan(0);
     });
 
-    it("returns an empty list and no templates when asked to", async () => {
+    it("returns an empty list when asked to", async () => {
       setMockControls({ empty: true });
       expect((await api.invoices.list(T, O)).items).toEqual([]);
-      expect((await api.invoices.listTemplates(T, O)).items).toEqual([]);
     });
   });
 
@@ -160,11 +188,6 @@ describe("invoice mock contracts", () => {
         code: "FORBIDDEN",
       });
       expect((await api.invoices.get(T, O, created.id)).lockVersion).toBe(created.lockVersion);
-    });
-
-    it("answers 403 for templates when the module is off", async () => {
-      disableOfficeModuleState(getDb(), T, O, "invoice_templates");
-      expect((await failure(() => api.invoices.listTemplates(T, O))).status).toBe(403);
     });
 
     it("rejects unpublished templates, unknown clients, both recipients and unknown invoices", async () => {
