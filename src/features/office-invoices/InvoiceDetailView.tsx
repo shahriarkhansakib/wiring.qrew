@@ -43,17 +43,27 @@ export function InvoiceDetailView({
   const officeName = (myOffice ?? all.data?.find((o) => o.id === officeId))?.name ?? "";
   const templates = useInvoiceTemplateChoices(tenantId, officeId, { enabled: access.create });
   const [revision, setRevision] = useState(0);
-  // An editor left a moment ago may still be saving; opening before it lands would conflict.
-  const [savedId, setSavedId] = useState<string | null>(null);
+  // The editor is seeded only from a fetch made after any just-left editor finished saving.
+  const [freshId, setFreshId] = useState<string | null>(null);
+  const { refetch } = query;
   useEffect(() => {
+    if (!access.read) return;
     let current = true;
-    void whenDocumentSaved(invoiceId).then(() => {
-      if (current) setSavedId(invoiceId);
-    });
+    void whenDocumentSaved(invoiceId)
+      .then(() => refetch())
+      .then((result) => {
+        if (current && result.isSuccess) setFreshId(invoiceId);
+      });
     return () => {
       current = false;
     };
-  }, [invoiceId]);
+  }, [access.read, invoiceId, refetch]);
+  const reload = () =>
+    void refetch().then((result) => {
+      if (!result.isSuccess) return;
+      setFreshId(invoiceId);
+      setRevision((r) => r + 1);
+    });
 
   const back = <Link href={routes.office(tenantSlug as TenantSlug, officeSlug as OfficeSlug, "invoices")}>Back to the list</Link>;
   const error = query.error;
@@ -62,20 +72,20 @@ export function InvoiceDetailView({
   if (!access.read || status === 403) {
     return <Alert variant="danger" title="Access denied" description="You do not have permission to view this invoice." />;
   }
-  if (query.isLoading || savedId !== invoiceId) return <Skeleton height="320px" />;
+  if (query.isLoading || (freshId !== invoiceId && !error)) return <Skeleton height="320px" />;
   // An id that is not a UUIDv7 answers 422; to the person it is the same "no such invoice".
   if (status === 404 || status === 422) {
     return <EmptyState icon="invoice" title="Invoice not found" description="It may not exist in this list." action={back} />;
   }
   const invoice = query.data;
-  if (!invoice) {
+  if (!invoice || freshId !== invoiceId) {
     return (
       <Alert
         variant="danger"
         title="Could not load this invoice"
         description={error?.message}
         action={
-          <Button size="sm" variant="secondary" onClick={() => void query.refetch()}>
+          <Button size="sm" variant="secondary" onClick={reload}>
             Retry
           </Button>
         }
@@ -112,7 +122,7 @@ export function InvoiceDetailView({
           invoice={invoice}
           access={access}
           paperMeta={paperMeta}
-          onReload={() => void query.refetch().then(() => setRevision((r) => r + 1))}
+          onReload={reload}
         />
       ) : invoice.computed ? (
         <InvoicePaper invoice={invoice.computed} meta={paperMeta} />
