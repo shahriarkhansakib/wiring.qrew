@@ -128,6 +128,7 @@ describe("App Router paths & legacy hash mapping", () => {
       "Products",
       "Inventory",
       "Orders",
+      "Finances",
       "Suppliers",
       "Channels",
       "Files",

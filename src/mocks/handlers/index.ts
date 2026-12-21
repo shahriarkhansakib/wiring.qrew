@@ -9,6 +9,7 @@ import { commerceProductImageHandlers } from "./commerce-product-images";
 import { commerceProductHandlers } from "./commerce-products";
 import { commerceStockHandlers } from "./commerce-stock";
 import { controlHandlers } from "./controls";
+import { financesHandlers } from "./finances";
 import { landingHandlers } from "./landing";
 import { memberHandlers } from "./member";
 import { moduleConfigHandlers } from "./module-config";
@@ -56,6 +57,7 @@ export const handlers = [
   ...officeFileHandlers,
   ...officeRequisitionHandlers,
   ...officeFinancialHandlers,
+  ...financesHandlers,
   ...officeRecordHandlers,
   ...officeRoleHandlers,
   ...officeSettingsHandlers,
