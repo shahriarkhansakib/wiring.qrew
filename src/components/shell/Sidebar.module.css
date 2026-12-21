@@ -594,3 +594,7 @@
   .sidebar, .brandInfo, .sidebarToggleBtn, .navItem, .navLabel, .navBadge, .navUnderConstructionBadge, .footerActionLink, .footerActionLabel, .sidebarUserMeta { transition: none; }
   .sidebarCollapsedTooltip { animation: none; }
 }
+
+@media print {
+  .sidebar { display: none; }
+}

@@ -323,3 +323,9 @@
     animation: none;
   }
 }
+
+@media print {
+  .chatbot {
+    display: none;
+  }
+}

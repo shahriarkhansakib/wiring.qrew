@@ -130,6 +130,20 @@
 
   --transition-fast: var(--motion-duration-fast) var(--motion-ease-emphasized);
   --transition-normal: var(--motion-duration-base) var(--motion-ease-emphasized);
+
+  /* Fixed print-paper palette (always dark ink on white, regardless of active theme mode) */
+  --print-paper-bg: #ffffff;
+  --print-paper-subtle: #f8fafc;
+  --print-paper-ink: #0f172a;
+  --print-paper-muted: #475569;
+  --print-paper-border: #cbd5e1;
+  --print-paper-border-strong: #334155;
+  --print-paper-draft-bg: #f1f5f9;
+  --print-paper-draft-ink: #334155;
+  --print-paper-void-bg: #fef2f2;
+  --print-paper-void-ink: #b91c1c;
+  --print-paper-void-border: #fca5a5;
+  --print-page-margin: 12mm;
 }
 
 @media (pointer: coarse) {
@@ -165,5 +179,17 @@
   a {
     color: inherit;
     text-decoration: none;
+  }
+}
+
+@media print {
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+    background-color: var(--print-paper-bg);
+    color: var(--print-paper-ink);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 }

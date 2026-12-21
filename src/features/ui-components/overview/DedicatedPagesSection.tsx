@@ -33,6 +33,17 @@ export function DedicatedPagesSection() {
           </Link>
         }
       />
+
+      <SectionHeading
+        id="invoice-paper-demo-heading"
+        title="Invoice Paper (Print & Preview)"
+        info="Read-only computed invoice view with A4 print styles, repeated table headings, and dark-mode print isolation."
+        rightSlot={
+          <Link href={routes.docs("ui-components/invoice-paper")} className={styles.dedicatedLink}>
+            Open Invoice Paper gallery →
+          </Link>
+        }
+      />
     </section>
   );
 }

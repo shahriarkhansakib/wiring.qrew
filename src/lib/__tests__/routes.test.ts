@@ -148,7 +148,7 @@ describe("App Router paths & legacy hash mapping", () => {
     expect(getWorkspacePageTitle("office-config", "staffs-config")).toBe("Staffs Config");
   });
 
-  it("builds the unified /docs sidebar with Design System, DataTable and Database Schema", () => {
+  it("builds the unified /docs sidebar with Design System, DataTable, Invoice Document, Invoice Paper and Database Schema", () => {
     const store = new DataStore();
     const docsCtx = buildWorkspaceContext(store, "docs", "database-schema", {});
     const sidebar = getSidebarConfig(docsCtx);
@@ -157,6 +157,7 @@ describe("App Router paths & legacy hash mapping", () => {
       { label: "Design System", href: "/docs/ui-components/design-system", active: false },
       { label: "DataTable", href: "/docs/ui-components/table", active: false },
       { label: "Invoice Document", href: "/docs/ui-components/invoice-document", active: false },
+      { label: "Invoice Paper", href: "/docs/ui-components/invoice-paper", active: false },
       { label: "Database Schema", href: "/docs/database-schema", active: true },
     ]);
   });

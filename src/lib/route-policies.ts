@@ -101,6 +101,8 @@ export const ROUTE_POLICIES: Readonly<
     "design-system": AUTHENTICATED_POLICY,
     "ui-components/table": AUTHENTICATED_POLICY,
     table: AUTHENTICATED_POLICY,
+    "ui-components/invoice-paper": AUTHENTICATED_POLICY,
+    "invoice-paper": AUTHENTICATED_POLICY,
     "database-schema": AUTHENTICATED_POLICY,
   },
   platform: {
