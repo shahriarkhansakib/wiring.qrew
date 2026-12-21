@@ -3,6 +3,7 @@ import { ApiError } from "@/api";
 import type { InvoiceDocument, InvoiceDto } from "@/contracts/qrew1/invoices";
 import { addsReservedRow, currentComputed, toPayload, typedHeaderValues, withServerRowFlags } from "../draft-state";
 import {
+  buildAuthorNameMap,
   creatableTemplates,
   problemLocationSummary,
   safePdfFilename,
@@ -214,6 +215,35 @@ describe("invoice editor state", () => {
           location: { kind: "grandTotal" },
         }),
       ).toBe("Grand total");
+    });
+
+    it("resolves revision author names by membershipId only when office.member.read is allowed", () => {
+      const members = [
+        {
+          id: "019a0000-0000-7000-8000-000000000001",
+          tenantId: "019a0000-0000-7000-8000-000000000010",
+          officeId: "019a0000-0000-7000-8000-000000000020",
+          officeName: "Chittagong",
+          officeSlug: "chittagong",
+          membershipId: "019a0000-0000-7000-8000-000000000099",
+          userId: "019a0000-0000-7000-8000-000000000050",
+          userName: "Ayesha Rahman",
+          userEmail: "ayesha@qrew.demo",
+          roleId: "019a0000-0000-7000-8000-000000000030",
+          roleKey: "office_manager",
+          roleName: "Office Manager",
+          customRoles: [],
+          status: "active" as const,
+          createdAt: "2026-03-01T00:00:00.000Z",
+        },
+      ];
+      const map = buildAuthorNameMap(members, true);
+      expect(map.get("019a0000-0000-7000-8000-000000000099")).toBe("Ayesha Rahman");
+      // Assignment id alone must not match; org owners outside the office have no entry.
+      expect(map.get("019a0000-0000-7000-8000-000000000001")).toBeUndefined();
+      expect(map.get("019a0000-0000-7000-8000-000000000777")).toBeUndefined();
+      // Without permission, no names are exposed.
+      expect(buildAuthorNameMap(members, false).size).toBe(0);
     });
   });
 });

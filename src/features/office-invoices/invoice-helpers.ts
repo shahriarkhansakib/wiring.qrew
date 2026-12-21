@@ -1,5 +1,6 @@
 import { isApiError } from "@/api";
 import type { InvoiceDocumentCapabilities } from "@/components/invoice-document";
+import type { OfficeAssignmentDto } from "@/contracts";
 import type {
   InvoiceDto,
   InvoiceListItemDto,
@@ -104,6 +105,19 @@ export function triggerBlobDownload(blob: Blob, filename: string): void {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Revision `authorId` is the tenant membership id; non-office authors (e.g. org owner) have no name here. */
+export function buildAuthorNameMap(
+  members: readonly OfficeAssignmentDto[] | undefined,
+  canReadMembers: boolean,
+): Map<string, string> {
+  const map = new Map<string, string>();
+  if (!canReadMembers || !members) return map;
+  for (const assignment of members) {
+    map.set(assignment.membershipId, assignment.userName);
+  }
+  return map;
 }
 
 /** The editable part of a draft: everything a save sends except the lock version. */

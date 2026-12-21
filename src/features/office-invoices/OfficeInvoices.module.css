@@ -162,8 +162,16 @@
   width: 100%;
 }
 
+.printOnly {
+  display: none;
+}
+
 @media print {
   .noPrint {
     display: none;
+  }
+
+  .printOnly {
+    display: block;
   }
 }

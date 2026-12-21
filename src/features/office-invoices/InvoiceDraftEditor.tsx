@@ -101,6 +101,17 @@ export function InvoiceDraftEditor({
     openModal();
   };
 
+  const handleDraftPrint = async () => {
+    if (autosave.dirty) {
+      const ok = await autosave.flush();
+      if (!ok) {
+        showToast("Save your pending changes before printing.", "danger");
+        return;
+      }
+    }
+    requestAnimationFrame(() => onPrint());
+  };
+
   const capabilities = useMemo(() => toCapabilities(access), [access]);
   const values = useMemo(() => toEditorValues(draft, saved), [draft, saved]);
   const hasUnsavedEdits = autosave.dirty || autosave.status === "failed";
@@ -187,7 +198,7 @@ export function InvoiceDraftEditor({
             {computed ? formatMoney(computed.totalMinor, computed.currency) : "Total unavailable"}
           </span>
           {computed && (
-            <Button type="button" size="sm" variant="secondary" onClick={onPrint}>
+            <Button type="button" size="sm" variant="secondary" onClick={() => void handleDraftPrint()}>
               Print
             </Button>
           )}
@@ -198,7 +209,7 @@ export function InvoiceDraftEditor({
               invoiceId={invoice.id}
               fallbackFilename={safePdfFilename(invoiceNumber(saved))}
               pdfWarnings={saved.pdfWarnings}
-              onPrint={onPrint}
+              onPrint={() => void handleDraftPrint()}
             />
           )}
           {access.voidInvoice && (
@@ -243,54 +254,63 @@ export function InvoiceDraftEditor({
         )
       ) : (
         <>
-          <Stack gap="3" className={styles.panel}>
-            <InvoiceRecipientFields
-              tenantId={tenantId}
-              officeId={officeId}
-              clientsEnabled={access.clients}
-              value={{ clientId: draft.clientId, recipientName: draft.recipientName }}
-              clientName={saved.billedTo}
-              clientError={failure?.fields.clientId}
-              nameError={failure?.fields.recipientName}
-              onChange={change}
-            />
-            <div className={styles.formGrid}>
-              <Input
-                type="date"
-                label="Due date"
-                value={draft.dueDate ?? ""}
-                error={failure?.fields.dueDate}
-                onChange={(e) => change({ dueDate: e.target.value || null })}
-              />
-              <Input
-                label="Payment terms"
-                value={draft.paymentTerms ?? ""}
-                maxLength={500}
-                error={failure?.fields.paymentTerms}
-                onChange={(e) => change({ paymentTerms: e.target.value })}
-              />
-              <Input
-                label="Exchange rate"
-                value={draft.exchangeRate ?? ""}
-                inputMode="decimal"
-                error={failure?.fields.exchangeRate}
-                onChange={(e) => change({ exchangeRate: e.target.value })}
-              />
-            </div>
-          </Stack>
+          <div className={styles.noPrint}>
+            <Stack gap="4">
+              <Stack gap="3" className={styles.panel}>
+                <InvoiceRecipientFields
+                  tenantId={tenantId}
+                  officeId={officeId}
+                  clientsEnabled={access.clients}
+                  value={{ clientId: draft.clientId, recipientName: draft.recipientName }}
+                  clientName={saved.billedTo}
+                  clientError={failure?.fields.clientId}
+                  nameError={failure?.fields.recipientName}
+                  onChange={change}
+                />
+                <div className={styles.formGrid}>
+                  <Input
+                    type="date"
+                    label="Due date"
+                    value={draft.dueDate ?? ""}
+                    error={failure?.fields.dueDate}
+                    onChange={(e) => change({ dueDate: e.target.value || null })}
+                  />
+                  <Input
+                    label="Payment terms"
+                    value={draft.paymentTerms ?? ""}
+                    maxLength={500}
+                    error={failure?.fields.paymentTerms}
+                    onChange={(e) => change({ paymentTerms: e.target.value })}
+                  />
+                  <Input
+                    label="Exchange rate"
+                    value={draft.exchangeRate ?? ""}
+                    inputMode="decimal"
+                    error={failure?.fields.exchangeRate}
+                    onChange={(e) => change({ exchangeRate: e.target.value })}
+                  />
+                </div>
+              </Stack>
 
-          <div ref={editorRef}>
-            <InvoiceDocumentEditor
-              document={draft.document}
-              onChange={(document) => change({ document })}
-              values={values}
-              onChangeValues={(next) =>
-                change({ headerValues: typedHeaderValues(draft.document, next.headerValues ?? {}) })
-              }
-              errors={rowErrors}
-              capabilities={capabilities}
-            />
+              <div ref={editorRef}>
+                <InvoiceDocumentEditor
+                  document={draft.document}
+                  onChange={(document) => change({ document })}
+                  values={values}
+                  onChangeValues={(next) =>
+                    change({ headerValues: typedHeaderValues(draft.document, next.headerValues ?? {}) })
+                  }
+                  errors={rowErrors}
+                  capabilities={capabilities}
+                />
+              </div>
+            </Stack>
           </div>
+          {computed && (
+            <div className={styles.printOnly}>
+              <InvoicePaper invoice={computed} meta={paperMeta} />
+            </div>
+          )}
         </>
       )}
 

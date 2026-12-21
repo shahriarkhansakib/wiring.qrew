@@ -22,6 +22,7 @@ import {
   frozenClient,
   negativeTotalResponse,
   postInvoiceToLedger,
+  resolveActorMembershipId,
   takeIssuedNumber,
 } from "./invoices-revisions";
 import {
@@ -118,6 +119,7 @@ export function createInvoiceLifecycleHandlers(deps: InvoiceLifecycleDeps) {
       if (finalResult.computed.totalMinor < 0) return negativeTotalResponse();
 
       const now = nowIso();
+      const actorId = resolveActorMembershipId(context);
       Object.assign(invoice, {
         status: "issued",
         issuedNumber,
@@ -135,7 +137,7 @@ export function createInvoiceLifecycleHandlers(deps: InvoiceLifecycleDeps) {
         computedSnapshot: finalResult.computed,
         totalMinor: finalResult.computed.totalMinor,
         reason: null,
-        authorId: null,
+        authorId: actorId,
         createdAt: now,
       });
       postInvoiceToLedger(context, {
@@ -165,11 +167,12 @@ export function createInvoiceLifecycleHandlers(deps: InvoiceLifecycleDeps) {
       const wasIssued = invoice.status === "issued";
       const snapshot = invoice.computedSnapshot ?? computeInvoice(context, invoice).computed;
       const now = nowIso();
+      const actorId = resolveActorMembershipId(context);
       Object.assign(invoice, {
         status: "void",
         voidReason: body.data.reason,
         voidedAt: now,
-        voidedBy: null,
+        voidedBy: actorId,
         computedSnapshot: snapshot,
         totalMinor: snapshot?.totalMinor ?? invoice.totalMinor,
         lockVersion: invoice.lockVersion + 1,
@@ -262,7 +265,7 @@ export function createInvoiceLifecycleHandlers(deps: InvoiceLifecycleDeps) {
         computedSnapshot: result.computed,
         totalMinor: result.computed.totalMinor,
         reason: body.data.reason,
-        authorId: null,
+        authorId: resolveActorMembershipId(context),
         createdAt: now,
       });
       if (result.computed.totalMinor !== previousTotalMinor) {

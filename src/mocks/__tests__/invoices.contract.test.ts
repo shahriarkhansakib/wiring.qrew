@@ -292,6 +292,11 @@ describe("invoice mock contracts", () => {
 
       const revisions = await api.invoices.listRevisions(T, O, issued.id);
       expect(revisions.items.map((r) => r.revisionNo)).toEqual([0, 1]);
+      const members = await api.office.roles.listMembers(T, O);
+      const authorMembershipIds = new Set(members.map((m) => m.membershipId));
+      expect(revisions.items[0]!.authorId).toBeTruthy();
+      expect(authorMembershipIds.has(revisions.items[0]!.authorId!)).toBe(true);
+      expect(revisions.items[1]!.authorId).toBe(revisions.items[0]!.authorId);
 
       const rev0 = await api.invoices.getRevision(T, O, issued.id, 0);
       expect(rev0.totalMinor).toBe(issued.totalMinor);

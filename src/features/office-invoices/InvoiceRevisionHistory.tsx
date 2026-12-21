@@ -6,7 +6,7 @@ import { InvoicePaper, type InvoicePaperMeta } from "@/components/invoice-paper"
 import { Alert, Badge, Button, Skeleton, Stack } from "@/components/ui";
 import type { InvoiceDto } from "@/contracts/qrew1/invoices";
 import { formatMoney } from "@/lib/money";
-import { invoiceNumber, safePdfFilename } from "./invoice-helpers";
+import { buildAuthorNameMap, invoiceNumber, safePdfFilename } from "./invoice-helpers";
 import styles from "./OfficeInvoices.module.css";
 import { PdfExportAction } from "./PdfExportAction";
 
@@ -40,14 +40,10 @@ export function InvoiceRevisionHistory({
     selectedRevisionNo,
   );
 
-  const authorNames = useMemo(() => {
-    const map = new Map<string, string>();
-    if (!canReadMembers || !membersQuery.data) return map;
-    for (const assignment of membersQuery.data) {
-      map.set(assignment.id, assignment.userName);
-    }
-    return map;
-  }, [canReadMembers, membersQuery.data]);
+  const authorNames = useMemo(
+    () => buildAuthorNameMap(membersQuery.data, canReadMembers),
+    [canReadMembers, membersQuery.data],
+  );
 
   if (selectedRevisionNo !== null) {
     if (selectedQuery.isLoading) return <Skeleton height="240px" />;
@@ -90,15 +86,20 @@ export function InvoiceRevisionHistory({
               Print
             </Button>
             {canExportPdf && (
-              <PdfExportAction
-                tenantId={tenantId}
-                officeId={officeId}
-                invoiceId={invoice.id}
-                fallbackFilename={`${safePdfFilename(invoiceNumber(invoice)).replace(/\.pdf$/, "")}-rev-${rev.revisionNo}.pdf`}
-                pdfWarnings={[]}
-                revisionNo={rev.revisionNo}
-                onPrint={onPrint}
-              />
+              <>
+                <PdfExportAction
+                  tenantId={tenantId}
+                  officeId={officeId}
+                  invoiceId={invoice.id}
+                  fallbackFilename={`${safePdfFilename(invoiceNumber(invoice)).replace(/\.pdf$/, "")}-rev-${rev.revisionNo}.pdf`}
+                  pdfWarnings={[]}
+                  revisionNo={rev.revisionNo}
+                  onPrint={onPrint}
+                />
+                <span className={styles.hintText}>
+                  Print is safer than PDF for non-Latin text.
+                </span>
+              </>
             )}
           </div>
         </div>

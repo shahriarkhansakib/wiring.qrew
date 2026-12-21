@@ -19,7 +19,7 @@ import {
   type MockInvoiceTemplate,
 } from "./invoice-template-state";
 import { detectPdfWarnings } from "./invoices-pdf";
-import type { FrozenClient } from "./invoices-revisions";
+import { resolveActorMembershipId, type FrozenClient } from "./invoices-revisions";
 import { nowIso, resolveOffice } from "./office-state";
 
 export interface StoredInvoiceRevision {
@@ -153,7 +153,7 @@ function seedState(context: InvoiceContext): OfficeInvoicesState {
             computedSnapshot: computed,
             totalMinor: computed.totalMinor,
             reason: null,
-            authorId: null,
+            authorId: resolveActorMembershipId(context),
             createdAt: at,
           },
         ];

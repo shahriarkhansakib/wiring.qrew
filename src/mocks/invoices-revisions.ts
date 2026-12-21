@@ -267,6 +267,28 @@ export function applyRevisionRequest(
   };
 }
 
+export function resolveActorMembershipId(context: InvoiceContext): string | null {
+  const current = context.db.getCurrentUser();
+  const membership = context.db.data.tenantMembers.find(
+    (m) => m.tenantId === context.tenantId && m.userId === current.id && m.status === "Active",
+  );
+  if (membership) return membership.id;
+
+  const staff = context.db.data.officeStaff.find(
+    (s) => s.officeId === context.officeId && s.userId === current.id && s.status !== "Revoked",
+  );
+  if (staff) return staff.id;
+
+  const fallbackStaff = context.db.data.officeStaff.find(
+    (s) => s.officeId === context.officeId && s.status !== "Revoked",
+  );
+  if (!fallbackStaff) return null;
+  const fallbackMembership = context.db.data.tenantMembers.find(
+    (m) => m.tenantId === context.tenantId && m.userId === fallbackStaff.userId,
+  );
+  return fallbackMembership?.id ?? fallbackStaff.id;
+}
+
 export function takeIssuedNumber(
   context: InvoiceContext,
   template: MockInvoiceTemplate,
