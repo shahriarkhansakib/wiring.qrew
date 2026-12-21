@@ -1,270 +1,228 @@
 import { HttpResponse, http } from "msw";
 import {
-  ArchiveOfficeExpenseRequestSchema,
-  OFFICE_ERROR_CODES as CODES,
-  CreateOfficeExpenseRequestSchema,
-  ListOfficeExpensesQuerySchema,
-  ListOfficeWalletTransactionsQuerySchema,
-  ListOfficeWalletsQuerySchema,
-  OfficeExpenseRouteParamsSchema,
-  OfficeWalletRouteParamsSchema,
-  type OfficeExpenseDto,
-  type OfficeWalletDto,
+  AdjustWalletRequestSchema,
+  CreateWalletRequestSchema,
+  ListFilesQuerySchema,
+  PaginationQuerySchema,
+  SettleWalletRequestSchema,
+  type FileDto,
+  type WalletDto,
 } from "@/contracts";
-import { getMockDb, notifyMockDbChanged } from "../db";
+import { notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
+import { officeExpenseHandlers } from "../office-expenses-handlers";
+import {
+  parseUuidParam,
+  postWalletEntry,
+  resolveTenantOfficeState,
+} from "../office-financials-helpers";
 import {
   newUuidV7,
   nowIso,
   paginate,
   parseJsonBody,
   resolveActor,
-  resolveOffice,
   searchParams,
-  type OfficeMockState,
 } from "../office-state";
 
-const OFFICE_BASE = "*/api/v1/offices/:officeId";
-
-function syncStaffBalance(
-  staffs: { userId: string; walletBalanceMinor: number; updatedAt: string }[],
-  userId: string,
-  balanceMinor: number,
-  updatedAt: string
-) {
-  const staff = staffs.find((s) => s.userId.toLowerCase() === userId.toLowerCase());
-  if (staff) {
-    staff.walletBalanceMinor = balanceMinor;
-    staff.updatedAt = updatedAt;
-  }
-}
-
-/**
- * Applies a debit ("expense") or credit ("expense_reversal") effect for an expense against the
- * spender's wallet, ledger, and any linked file's `totalExpensesMinor`.
- */
-function applyExpenseLedgerEffect(
-  state: OfficeMockState,
-  wallet: OfficeWalletDto,
-  expense: OfficeExpenseDto,
-  mode: "apply" | "reverse",
-  occurredAt: string
-) {
-  const isReverse = mode === "reverse";
-  wallet.balanceMinor += isReverse ? expense.amountMinor : -expense.amountMinor;
-  wallet.updatedAt = occurredAt;
-  syncStaffBalance(state.staffs, wallet.userId, wallet.balanceMinor, occurredAt);
-
-  state.transactions.unshift({
-    id: newUuidV7(),
-    officeId: state.officeId,
-    walletId: wallet.id,
-    userId: wallet.userId,
-    type: isReverse ? "credit" : "debit",
-    currency: expense.currency,
-    amountMinor: expense.amountMinor,
-    balanceAfterMinor: wallet.balanceMinor,
-    description: isReverse
-      ? `Reversal for archived expense ${expense.recordNo}`
-      : `Expense ${expense.recordNo}: ${expense.description}`,
-    referenceType: isReverse ? "expense_reversal" : "expense",
-    referenceId: expense.id,
-    occurredAt,
-  });
-
-  if (expense.fileId) {
-    const file = state.files.find((f) => f.id.toLowerCase() === expense.fileId!.toLowerCase());
-    if (file) {
-      file.totalExpensesMinor = isReverse
-        ? Math.max(0, file.totalExpensesMinor - expense.amountMinor)
-        : file.totalExpensesMinor + expense.amountMinor;
-      file.updatedAt = occurredAt;
-    }
-  }
-}
+const BASE = "*/api/v1/tenants/:tenantId/offices/:officeId";
 
 export const officeFinancialHandlers = [
-
-  http.get(`${OFFICE_BASE}/expenses`, ({ params, request }) => {
-    const resolved = resolveOffice(getMockDb(), params);
-    if ("response" in resolved) return resolved.response;
-
-    const parsedQuery = ListOfficeExpensesQuerySchema.safeParse(searchParams(request));
-    if (!parsedQuery.success) return validationErrorResponse(parsedQuery.error);
-
-    const { lifecycleStatus, fileId, spentByUserId, search, page, pageSize } = parsedQuery.data;
-    let items = currentMockControls().empty ? [] : [...resolved.state.expenses];
-    if (lifecycleStatus) items = items.filter((e) => e.lifecycleStatus === lifecycleStatus);
-    if (fileId) items = items.filter((e) => e.fileId?.toLowerCase() === fileId.toLowerCase());
-    if (spentByUserId) {
-      items = items.filter((e) => e.spentByUserId.toLowerCase() === spentByUserId.toLowerCase());
-    }
-    if (search) {
-      const q = search.toLowerCase();
-      items = items.filter(
-        (e) =>
-          e.recordNo.toLowerCase().includes(q) ||
-          e.description.toLowerCase().includes(q) ||
-          e.spentByName.toLowerCase().includes(q)
-      );
-    }
-    return HttpResponse.json(paginate(items, { page, pageSize }));
-  }),
-
-  http.post(`${OFFICE_BASE}/expenses`, async ({ params, request }) => {
-    const resolved = resolveOffice(getMockDb(), params);
+  http.post(`${BASE}/wallets`, async ({ params, request }) => {
+    const resolved = resolveTenantOfficeState(params);
     if ("response" in resolved) return resolved.response;
 
     const json = await parseJsonBody(request);
     if ("response" in json) return json.response;
 
-    const parsedBody = CreateOfficeExpenseRequestSchema.safeParse(json.body);
+    const parsedBody = CreateWalletRequestSchema.safeParse(json.body);
     if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
 
     const { state } = resolved;
-    let file = null;
-    if (parsedBody.data.fileId) {
-      file = state.files.find((f) => f.id.toLowerCase() === parsedBody.data.fileId!.toLowerCase());
-      if (!file) return errorResponse(404, CODES.fileNotFound, "Office file not found");
-      if (state.currency !== file.currency) {
-        return errorResponse(422, CODES.validationError, "Request validation failed", [
-          {
-            field: "currency",
-            message: `Office currency (${state.currency}) does not match file currency (${file.currency})`,
-          },
-        ]);
-      }
-    }
-
-    const actor = resolveActor(request, state);
-    const wallet: OfficeWalletDto | undefined = state.wallets.find(
-      (w) => w.userId.toLowerCase() === actor.userId.toLowerCase()
+    const staff = state.staffs.find(
+      (s) => s.userId.toLowerCase() === parsedBody.data.ownerMembershipId.toLowerCase()
     );
-    if (!wallet) return errorResponse(404, CODES.walletNotFound, "Staff wallet not found");
-    if (state.currency !== wallet.currency) {
-      return errorResponse(422, CODES.validationError, "Request validation failed", [
-        {
-          field: "currency",
-          message: `Office currency (${state.currency}) does not match wallet currency (${wallet.currency})`,
-        },
-      ]);
+    const existing = state.wallets.find(
+      (w) =>
+        w.ownerMembershipId.toLowerCase() === parsedBody.data.ownerMembershipId.toLowerCase()
+    );
+    if (existing) {
+      return errorResponse(409, "WALLET_EXISTS", "This member already has a wallet in this office");
     }
 
-    const now = nowIso();
-    const expense: OfficeExpenseDto = {
+    const wallet: WalletDto = {
       id: newUuidV7(),
-      officeId: state.officeId,
-      recordNo: `EXP-${String(state.seq.exp++).padStart(3, "0")}`,
-      spentByUserId: wallet.userId,
-      spentByName: wallet.staffName,
-      fileId: file?.id ?? null,
-      fileLabel: file?.fileCode ?? null,
-      currency: state.currency,
-      amountMinor: parsedBody.data.amountMinor,
-      description: parsedBody.data.description,
-      lifecycleStatus: "active",
-      fields: parsedBody.data.fields ?? {},
-      spentAt: parsedBody.data.spentAt ?? now,
-      createdAt: now,
+      ownerMembershipId: parsedBody.data.ownerMembershipId,
+      name: parsedBody.data.name ?? staff?.name ?? "Staff Wallet",
+      balanceMinor: 0,
+      createdAt: nowIso(),
     };
-    state.expenses.unshift(expense);
-    applyExpenseLedgerEffect(state, wallet, expense, "apply", now);
-
+    state.wallets.unshift(wallet);
     notifyMockDbChanged();
-    return HttpResponse.json(expense, { status: 201 });
+    return HttpResponse.json(wallet, { status: 201 });
   }),
 
-  http.post(`${OFFICE_BASE}/expenses/:expenseId/archive`, async ({ params, request }) => {
-    const resolved = resolveOffice(getMockDb(), params);
+  http.get(`${BASE}/wallets`, ({ params, request }) => {
+    const resolved = resolveTenantOfficeState(params);
     if ("response" in resolved) return resolved.response;
 
-    const parsedParams = OfficeExpenseRouteParamsSchema.safeParse({
-      officeId: params.officeId,
-      expenseId: params.expenseId,
-    });
-    if (!parsedParams.success) return validationErrorResponse(parsedParams.error);
-
-    const expense = resolved.state.expenses.find(
-      (e) => e.id.toLowerCase() === parsedParams.data.expenseId.toLowerCase()
-    );
-    if (!expense) return errorResponse(404, CODES.expenseNotFound, "Expense not found");
-
-    const json = await parseJsonBody(request);
-    if ("response" in json) return json.response;
-
-    const parsedBody = ArchiveOfficeExpenseRequestSchema.safeParse(json.body);
-    if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
-
-    const nextStatus = parsedBody.data.archived ? "archived" : "active";
-    if (expense.lifecycleStatus !== nextStatus) {
-      const wallet = resolved.state.wallets.find(
-        (w) => w.userId.toLowerCase() === expense.spentByUserId.toLowerCase()
-      );
-      if (!wallet) return errorResponse(404, CODES.walletNotFound, "Staff wallet not found");
-
-      applyExpenseLedgerEffect(
-        resolved.state,
-        wallet,
-        expense,
-        nextStatus === "archived" ? "reverse" : "apply",
-        nowIso()
-      );
-    }
-
-    expense.lifecycleStatus = nextStatus;
-    notifyMockDbChanged();
-    return HttpResponse.json(expense);
-  }),
-
-  http.get(`${OFFICE_BASE}/wallets`, ({ params, request }) => {
-    const resolved = resolveOffice(getMockDb(), params);
-    if ("response" in resolved) return resolved.response;
-
-    const parsedQuery = ListOfficeWalletsQuerySchema.safeParse(searchParams(request));
+    const parsedQuery = PaginationQuerySchema.safeParse(searchParams(request));
     if (!parsedQuery.success) return validationErrorResponse(parsedQuery.error);
 
-    const { staffStatus, search, page, pageSize } = parsedQuery.data;
-    let items = currentMockControls().empty ? [] : [...resolved.state.wallets];
-    if (staffStatus) items = items.filter((w) => w.staffStatus === staffStatus);
-    if (search) {
-      const q = search.toLowerCase();
-      items = items.filter(
-        (w) => w.staffName.toLowerCase().includes(q) || w.staffEmail.toLowerCase().includes(q)
-      );
-    }
-    return HttpResponse.json(paginate(items, { page, pageSize }));
+    const items = currentMockControls().empty ? [] : [...resolved.state.wallets];
+    return HttpResponse.json(paginate(items, parsedQuery.data));
   }),
 
-  http.get(`${OFFICE_BASE}/wallets/:walletId/transactions`, ({ params, request }) => {
-    const resolved = resolveOffice(getMockDb(), params);
+  http.get(`${BASE}/wallets/:walletId`, ({ params }) => {
+    const resolved = resolveTenantOfficeState(params);
     if ("response" in resolved) return resolved.response;
 
-    const parsedParams = OfficeWalletRouteParamsSchema.safeParse({
-      officeId: params.officeId,
-      walletId: params.walletId,
-    });
-    if (!parsedParams.success) return validationErrorResponse(parsedParams.error);
+    const parsedId = parseUuidParam(params.walletId, "walletId");
+    if ("response" in parsedId) return parsedId.response;
 
     const wallet = resolved.state.wallets.find(
-      (w) => w.id.toLowerCase() === parsedParams.data.walletId.toLowerCase()
+      (w) => w.id.toLowerCase() === parsedId.id.toLowerCase()
     );
-    if (!wallet) return errorResponse(404, CODES.walletNotFound, "Staff wallet not found");
+    if (!wallet) return errorResponse(404, "WALLET_NOT_FOUND", "Wallet not found");
+    return HttpResponse.json(wallet);
+  }),
 
-    const parsedQuery = ListOfficeWalletTransactionsQuerySchema.safeParse(searchParams(request));
+  http.get(`${BASE}/wallets/:walletId/statement`, ({ params, request }) => {
+    const resolved = resolveTenantOfficeState(params);
+    if ("response" in resolved) return resolved.response;
+
+    const parsedId = parseUuidParam(params.walletId, "walletId");
+    if ("response" in parsedId) return parsedId.response;
+
+    const wallet = resolved.state.wallets.find(
+      (w) => w.id.toLowerCase() === parsedId.id.toLowerCase()
+    );
+    if (!wallet) return errorResponse(404, "WALLET_NOT_FOUND", "Wallet not found");
+
+    const parsedQuery = PaginationQuerySchema.safeParse(searchParams(request));
     if (!parsedQuery.success) return validationErrorResponse(parsedQuery.error);
 
-    const { type, search, page, pageSize } = parsedQuery.data;
-    let items = currentMockControls().empty
+    const items = currentMockControls().empty
       ? []
       : resolved.state.transactions.filter(
           (t) => t.walletId.toLowerCase() === wallet.id.toLowerCase()
         );
-    if (type) items = items.filter((t) => t.type === type);
+    return HttpResponse.json({
+      ...paginate(items, parsedQuery.data),
+      balanceMinor: wallet.balanceMinor,
+    });
+  }),
+
+  http.post(`${BASE}/wallets/:walletId/settlements`, async ({ params, request }) => {
+    const resolved = resolveTenantOfficeState(params);
+    if ("response" in resolved) return resolved.response;
+
+    const parsedId = parseUuidParam(params.walletId, "walletId");
+    if ("response" in parsedId) return parsedId.response;
+
+    const wallet = resolved.state.wallets.find(
+      (w) => w.id.toLowerCase() === parsedId.id.toLowerCase()
+    );
+    if (!wallet) return errorResponse(404, "WALLET_NOT_FOUND", "Wallet not found");
+
+    const json = await parseJsonBody(request);
+    if ("response" in json) return json.response;
+
+    const parsedBody = SettleWalletRequestSchema.safeParse(json.body);
+    if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
+
+    const actor = resolveActor(request, resolved.state);
+    const signedAmount =
+      parsedBody.data.kind === "return"
+        ? -parsedBody.data.amountMinor
+        : parsedBody.data.amountMinor;
+
+    const txn = postWalletEntry(resolved.state, wallet, {
+      kind: parsedBody.data.kind,
+      amountMinor: signedAmount,
+      note: parsedBody.data.note ?? null,
+      performedBy: actor.userId,
+      createdAt: nowIso(),
+    });
+    notifyMockDbChanged();
+    return HttpResponse.json(txn, { status: 201 });
+  }),
+
+  http.post(`${BASE}/wallets/:walletId/adjustments`, async ({ params, request }) => {
+    const resolved = resolveTenantOfficeState(params);
+    if ("response" in resolved) return resolved.response;
+
+    const parsedId = parseUuidParam(params.walletId, "walletId");
+    if ("response" in parsedId) return parsedId.response;
+
+    const wallet = resolved.state.wallets.find(
+      (w) => w.id.toLowerCase() === parsedId.id.toLowerCase()
+    );
+    if (!wallet) return errorResponse(404, "WALLET_NOT_FOUND", "Wallet not found");
+
+    const json = await parseJsonBody(request);
+    if ("response" in json) return json.response;
+
+    const parsedBody = AdjustWalletRequestSchema.safeParse(json.body);
+    if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
+
+    const actor = resolveActor(request, resolved.state);
+    const txn = postWalletEntry(resolved.state, wallet, {
+      kind: "adjustment",
+      amountMinor: parsedBody.data.amountMinor,
+      reason: parsedBody.data.reason,
+      performedBy: actor.userId,
+      createdAt: nowIso(),
+    });
+    notifyMockDbChanged();
+    return HttpResponse.json(txn, { status: 201 });
+  }),
+
+  ...officeExpenseHandlers,
+
+  http.get(`${BASE}/files`, ({ params, request }) => {
+    const resolved = resolveTenantOfficeState(params);
+    if ("response" in resolved) return resolved.response;
+
+    const parsedQuery = ListFilesQuerySchema.safeParse(searchParams(request));
+    if (!parsedQuery.success) return validationErrorResponse(parsedQuery.error);
+
+    const { search, clientId, page, pageSize } = parsedQuery.data;
+    let files = currentMockControls().empty
+      ? []
+      : resolved.state.files.filter((f) => f.lifecycleStatus === "active");
+    if (clientId) {
+      files = files.filter((f) => f.clientId?.toLowerCase() === clientId.toLowerCase());
+    }
     if (search) {
       const q = search.toLowerCase();
-      items = items.filter((t) => t.description.toLowerCase().includes(q));
+      files = files.filter(
+        (f) => f.fileCode.toLowerCase().includes(q) || f.title.toLowerCase().includes(q)
+      );
     }
-    return HttpResponse.json(paginate(items, { page, pageSize }));
+
+    const mapped: FileDto[] = files.map((f, index) => ({
+      id: f.id,
+      tenantId: resolved.tenantId,
+      officeId: resolved.officeRecord.id,
+      number: index + 1,
+      displayNumber: f.fileCode,
+      title: f.title,
+      clientId: f.clientId,
+      clientName: f.clientName,
+      stageId: newUuidV7(),
+      stageName: f.stageLabel,
+      lifecycle: f.isTerminalStage ? "completed" : "open",
+      fields: f.fields,
+      createdBy: null,
+      completedAt: f.isTerminalStage ? f.updatedAt : null,
+      cancelledAt: null,
+      archivedAt: f.archivedAt,
+      createdAt: f.createdAt,
+      updatedAt: f.updatedAt,
+    }));
+
+    return HttpResponse.json(paginate(mapped, { page, pageSize }));
   }),
 ];

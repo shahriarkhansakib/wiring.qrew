@@ -9,6 +9,7 @@ import { commerceOrdersApi } from "../endpoints/commerce-orders";
 import { commerceProductsApi } from "../endpoints/commerce-products";
 import { commerceStockApi } from "../endpoints/commerce-stock";
 import { moduleConfigApi } from "../endpoints/module-config";
+import { officeFinancialsApi } from "../endpoints/office-financials";
 import { officeModulesApi } from "../endpoints/office-modules";
 import { officeRolesApi } from "../endpoints/office-roles";
 import { officeSettingsApi } from "../endpoints/office-settings";
@@ -143,6 +144,27 @@ const ROUTES: readonly [api: object, fn: string, args: unknown[], route: string,
   [commerceOrdersApi, "createOrder", ["T", "O", body, "key"], `POST ${commerce}/orders`, { one: "OrderDetailDtoSchema" }],
   [commerceOrdersApi, "updateOrderStatus", ["T", "O", "R", body], `POST ${commerce}/orders/R/status`, { one: "OrderDetailDtoSchema" }],
   [commerceOrdersApi, "cancelOrder", ["T", "O", "R", body], `POST ${commerce}/orders/R/cancel`, { one: "OrderDetailDtoSchema" }],
+
+  [officeFinancialsApi.wallets, "list", ["T", "O"], `GET ${office}/wallets`, { one: "WalletListDtoSchema" }],
+  [officeFinancialsApi.wallets, "get", ["T", "O", "W"], `GET ${office}/wallets/W`, { one: "WalletDtoSchema" }],
+  [officeFinancialsApi.wallets, "create", ["T", "O", body], `POST ${office}/wallets`, { one: "WalletDtoSchema" }],
+  [officeFinancialsApi.wallets, "statement", ["T", "O", "W"], `GET ${office}/wallets/W/statement`, { one: "WalletStatementDtoSchema" }],
+  [officeFinancialsApi.wallets, "settle", ["T", "O", "W", body], `POST ${office}/wallets/W/settlements`, { one: "WalletTransactionDtoSchema" }],
+  [officeFinancialsApi.wallets, "adjust", ["T", "O", "W", body], `POST ${office}/wallets/W/adjustments`, { one: "WalletTransactionDtoSchema" }],
+  [officeFinancialsApi.requisitions, "list", ["T", "O"], `GET ${office}/requisitions`, { one: "RequisitionListDtoSchema" }],
+  [officeFinancialsApi.requisitions, "create", ["T", "O", body], `POST ${office}/requisitions`, { one: "RequisitionDtoSchema" }],
+  [officeFinancialsApi.requisitions, "approve", ["T", "O", "R", body], `POST ${office}/requisitions/R/approve`, { one: "RequisitionDtoSchema" }],
+  [officeFinancialsApi.requisitions, "reject", ["T", "O", "R", body], `POST ${office}/requisitions/R/reject`, { one: "RequisitionDtoSchema" }],
+  [officeFinancialsApi.requisitions, "disburse", ["T", "O", "R"], `POST ${office}/requisitions/R/disburse`, { one: "RequisitionDtoSchema" }],
+  [officeFinancialsApi.expenseCategories, "list", ["T", "O"], `GET ${office}/expense-categories`, { one: "ExpenseCategoryListDtoSchema" }],
+  [officeFinancialsApi.expenseCategories, "create", ["T", "O", body], `POST ${office}/expense-categories`, { one: "ExpenseCategoryDtoSchema" }],
+  [officeFinancialsApi.expenseCategories, "update", ["T", "O", "C", body], `PATCH ${office}/expense-categories/C`, { one: "ExpenseCategoryDtoSchema" }],
+  [officeFinancialsApi.expenseCategories, "archive", ["T", "O", "C"], `POST ${office}/expense-categories/C/archive`, { one: "ExpenseCategoryDtoSchema" }],
+  [officeFinancialsApi.expenses, "list", ["T", "O"], `GET ${office}/expenses`, { one: "ExpenseListDtoSchema" }],
+  [officeFinancialsApi.expenses, "create", ["T", "O", body], `POST ${office}/expenses`, { one: "ExpenseDtoSchema" }],
+  [officeFinancialsApi.expenses, "void", ["T", "O", "E", body], `POST ${office}/expenses/E/void`, { one: "ExpenseDtoSchema" }],
+  [officeFinancialsApi.expenses, "totals", ["T", "O", { fileId: "F" }], `GET ${office}/expenses/totals`, { one: "ExpenseTotalsDtoSchema" }],
+  [officeFinancialsApi.opsFiles, "list", ["T", "O"], `GET ${office}/files`, { one: "FileListDtoSchema" }],
 ];
 
 /** Never called on `/api/v1` in `http` mode: mock-only, or Better Auth's `/api/auth/*`. */

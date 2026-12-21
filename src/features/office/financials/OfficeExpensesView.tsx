@@ -1,131 +1,194 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
-  useArchiveOfficeExpense,
+  useCommerceCustomers,
+  useCommerceOfficeSettings,
   useCreateOfficeExpense,
+  useExpenseCategories,
   useOfficeExpenses,
-  useOfficeFiles,
-  useOfficeSettings,
+  useQrewOfficeFiles,
+  useVoidOfficeExpense,
 } from "@/api";
+import { useCan } from "@/components/providers/AccessProvider";
 import {
   Alert,
   Badge,
   Button,
   DataTable,
-  Input,
-  Modal,
   SegmentedPills,
-  Select,
   type DataTableColumn,
 } from "@/components/ui";
-import type { CurrencyCode, OfficeExpenseDto, OfficeRecordLifecycleStatus } from "@/contracts";
+import type { CurrencyCode, ExpenseDto } from "@/contracts";
 import { formatMoney, parseMajorInput } from "@/lib/money";
-import {
-  MoneyActionConfirmDialog,
-  OfficeQueryErrorAlert,
-  extractApiErrors,
-  type MoneyConfirmState,
-} from "../office-ui-helpers";
-import styles from "../office-views.module.css";
 import { useTerms } from "@/lib/terms";
+import { OfficeQueryErrorAlert, extractApiErrors } from "../office-ui-helpers";
+import styles from "../office-views.module.css";
+import { CreateExpenseModal, VoidExpenseModal } from "./OfficeExpenseModals";
+
+type ExpenseStatusFilter = "all" | "recorded" | "voided";
+
+function todayCalendarDate(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function shortId(id: string | null): string {
+  return id ? id.slice(0, 8) : "—";
+}
 
 export function OfficeExpensesView({
+  tenantId,
   officeId,
-  initialLifecycleStatus = "active",
 }: {
+  tenantId: string;
   officeId: string;
-  initialLifecycleStatus?: OfficeRecordLifecycleStatus;
 }) {
   const terms = useTerms();
-  const [lifecycleStatus, setLifecycleStatus] =
-    useState<OfficeRecordLifecycleStatus>(initialLifecycleStatus);
+  const scope = useMemo(() => ({ type: "office" as const, tenantId, officeId }), [tenantId, officeId]);
+
+  const canRead = useCan("office.expense.read", scope).allowed;
+  const canCreate = useCan("office.expense.create", scope).allowed;
+  const canVoid = useCan("office.expense.void", scope).allowed;
+  const canReadCategories = useCan("office.expense_category.read", scope).allowed;
+  const canReadFiles = useCan("office.ops.file.read", scope).allowed;
+  const canReadClients = useCan("office.client.read", scope).allowed;
+
+  const todayIso = todayCalendarDate();
+  const [statusFilter, setStatusFilter] = useState<ExpenseStatusFilter>("all");
   const [createOpen, setCreateOpen] = useState(false);
-  const [confirmTarget, setConfirmTarget] = useState<OfficeExpenseDto | null>(null);
+  const [voidTarget, setVoidTarget] = useState<ExpenseDto | null>(null);
+  const [voidReason, setVoidReason] = useState("");
+
+  const [categoryId, setCategoryId] = useState("");
   const [description, setDescription] = useState("");
   const [amountInput, setAmountInput] = useState("");
+  const [spentOn, setSpentOn] = useState(todayIso);
   const [fileId, setFileId] = useState("");
+  const [clientId, setClientId] = useState("");
   const [amountError, setAmountError] = useState<string | null>(null);
+  const [spentOnError, setSpentOnError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [pendingExpenseId, setPendingExpenseId] = useState<string | null>(null);
 
-  const expensesQuery = useOfficeExpenses(officeId, { lifecycleStatus });
-  const settingsQuery = useOfficeSettings(officeId);
-  const filesQuery = useOfficeFiles(officeId, { lifecycleStatus: "active" });
-  const createMutation = useCreateOfficeExpense(officeId);
-  const archiveMutation = useArchiveOfficeExpense(officeId);
+  const expensesQuery = useOfficeExpenses(
+    tenantId,
+    officeId,
+    statusFilter === "all" ? {} : { status: statusFilter },
+    { enabled: canRead }
+  );
+  const settingsQuery = useCommerceOfficeSettings(tenantId, officeId);
+  const categoriesQuery = useExpenseCategories(tenantId, officeId, {
+    enabled: canReadCategories,
+  });
+  const filesQuery = useQrewOfficeFiles(tenantId, officeId, {}, { enabled: canReadFiles });
+  const customersQuery = useCommerceCustomers(
+    canReadClients ? tenantId : "",
+    canReadClients ? officeId : "",
+    { pageSize: 100 }
+  );
+  const createMutation = useCreateOfficeExpense(tenantId, officeId);
+  const voidMutation = useVoidOfficeExpense(tenantId, officeId);
 
-  const officeCurrency: CurrencyCode | undefined = settingsQuery.data?.currency;
-  const currencyReady = Boolean(officeCurrency) && !settingsQuery.isError;
+  const officeCurrency: CurrencyCode = (settingsQuery.data?.currency as CurrencyCode) ?? "USD";
+
+  const fileLabelById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const f of filesQuery.data?.items ?? []) {
+      map.set(f.id.toLowerCase(), `${f.displayNumber} — ${f.title}`);
+    }
+    return map;
+  }, [filesQuery.data]);
+
+  const clientNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const c of customersQuery.data?.items ?? []) {
+      map.set(c.id.toLowerCase(), c.name);
+    }
+    return map;
+  }, [customersQuery.data]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!officeCurrency) return;
     setAmountError(null);
+    setSpentOnError(null);
+
     const parsed = parseMajorInput(amountInput, officeCurrency);
     if (!parsed.ok || parsed.minor <= 0) {
       setAmountError("Enter a valid positive amount.");
       return;
     }
+    if (spentOn > todayCalendarDate()) {
+      setSpentOnError("Spent-on date cannot be in the future.");
+      return;
+    }
+
     try {
       await createMutation.mutateAsync({
-        description: description.trim(),
+        categoryId,
         amountMinor: parsed.minor,
-        fileId: fileId || null,
+        description: description.trim(),
+        spentOn,
+        ...(fileId ? { fileId } : {}),
+        ...(clientId ? { clientId } : {}),
       });
+      setCategoryId("");
       setDescription("");
       setAmountInput("");
+      setSpentOn(todayCalendarDate());
       setFileId("");
+      setClientId("");
       setCreateOpen(false);
     } catch {
       // surfaced via createMutation.error
     }
   };
 
-  const handleConfirmArchiveToggle = async () => {
-    if (!confirmTarget) return;
+  const handleConfirmVoid = async () => {
+    if (!voidTarget) return;
     setActionError(null);
-    setPendingExpenseId(confirmTarget.id);
     try {
-      await archiveMutation.mutateAsync({
-        expenseId: confirmTarget.id,
-        body: { archived: confirmTarget.lifecycleStatus !== "archived" },
+      await voidMutation.mutateAsync({
+        expenseId: voidTarget.id,
+        body: { reason: voidReason.trim() },
       });
-      setConfirmTarget(null);
+      setVoidTarget(null);
+      setVoidReason("");
     } catch (err) {
-      setActionError(extractApiErrors(err).formError ?? "Unable to update expense.");
-    } finally {
-      setPendingExpenseId(null);
+      setActionError(extractApiErrors(err).formError ?? "Unable to void expense.");
     }
   };
 
-  const columns: DataTableColumn<OfficeExpenseDto>[] = [
+  const columns: DataTableColumn<ExpenseDto>[] = [
     {
-      key: "recordNo",
-      header: "Record #",
+      key: "number",
+      header: "Number",
       sortable: true,
       filterable: true,
-      filterValue: (row) => row.recordNo,
-      sortValue: (row) => row.recordNo,
-      render: (row, ctx) => <span className={styles.mono}>{ctx.highlight(row.recordNo)}</span>,
+      filterValue: (row) => row.number,
+      sortValue: (row) => row.number,
+      render: (row, ctx) => <span className={styles.mono}>{ctx.highlight(row.number)}</span>,
     },
     {
-      key: "spentByName",
-      header: "Spent By",
+      key: "categoryName",
+      header: "Category",
       sortable: true,
       filterable: true,
-      filterValue: (row) => row.spentByName,
-      sortValue: (row) => row.spentByName,
-      render: (row, ctx) => ctx.highlight(row.spentByName),
+      filterValue: (row) => `${row.categoryName} EXP_${row.categoryToken}`,
+      sortValue: (row) => row.categoryName,
+      render: (row, ctx) => (
+        <div className={styles.actionsRow}>
+          <span>{ctx.highlight(row.categoryName)}</span>
+          <Badge variant="mono">{`EXP_${row.categoryToken}`}</Badge>
+        </div>
+      ),
     },
     {
-      key: "fileLabel",
-      header: "File",
+      key: "spentOn",
+      header: "Spent On",
       sortable: true,
       filterable: true,
-      filterValue: (row) => row.fileLabel ?? "",
-      sortValue: (row) => row.fileLabel ?? "",
-      render: (row, ctx) => (row.fileLabel ? ctx.highlight(row.fileLabel) : "—"),
+      filterValue: (row) => row.spentOn,
+      sortValue: (row) => row.spentOn,
+      render: (row, ctx) => <span className={styles.mono}>{ctx.highlight(row.spentOn)}</span>,
     },
     {
       key: "description",
@@ -134,7 +197,41 @@ export function OfficeExpensesView({
       filterable: true,
       filterValue: (row) => row.description,
       sortValue: (row) => row.description,
-      render: (row, ctx) => ctx.highlight(row.description),
+      render: (row, ctx) => (
+        <div>
+          <div>{ctx.highlight(row.description)}</div>
+          {row.status === "voided" && row.voidReason ? (
+            <div className={styles.muted}>Voided: &ldquo;{row.voidReason}&rdquo;</div>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      key: "fileId",
+      header: "File / Client",
+      sortable: true,
+      filterable: true,
+      filterValue: (row) =>
+        [
+          row.fileId ? (fileLabelById.get(row.fileId.toLowerCase()) ?? row.fileId) : "",
+          row.clientId ? (clientNameById.get(row.clientId.toLowerCase()) ?? row.clientId) : "",
+        ].join(" "),
+      sortValue: (row) => row.fileId ?? row.clientId ?? "",
+      render: (row, ctx) => {
+        const fileText = row.fileId
+          ? (fileLabelById.get(row.fileId.toLowerCase()) ?? shortId(row.fileId))
+          : null;
+        const clientText = row.clientId
+          ? (clientNameById.get(row.clientId.toLowerCase()) ?? shortId(row.clientId))
+          : null;
+        if (!fileText && !clientText) return "—";
+        return (
+          <div>
+            {fileText ? <div>{ctx.highlight(fileText)}</div> : null}
+            {clientText ? <div className={styles.muted}>{ctx.highlight(clientText)}</div> : null}
+          </div>
+        );
+      },
     },
     {
       key: "amountMinor",
@@ -143,21 +240,19 @@ export function OfficeExpensesView({
       sortable: true,
       filterable: true,
       sortType: "number",
-      filterValue: (row) => formatMoney(row.amountMinor, row.currency),
+      filterValue: (row) => formatMoney(row.amountMinor, officeCurrency),
       sortValue: (row) => row.amountMinor,
-      render: (row, ctx) => ctx.highlight(formatMoney(row.amountMinor, row.currency)),
+      render: (row, ctx) => ctx.highlight(formatMoney(row.amountMinor, officeCurrency)),
     },
     {
-      key: "lifecycleStatus",
+      key: "status",
       header: "Status",
       sortable: true,
       filterable: true,
-      filterValue: (row) => row.lifecycleStatus,
-      sortValue: (row) => row.lifecycleStatus,
+      filterValue: (row) => row.status,
+      sortValue: (row) => row.status,
       render: (row) => (
-        <Badge variant={row.lifecycleStatus === "active" ? "success" : "neutral"}>
-          {row.lifecycleStatus}
-        </Badge>
+        <Badge variant={row.status === "recorded" ? "success" : "neutral"}>{row.status}</Badge>
       ),
     },
     {
@@ -165,41 +260,36 @@ export function OfficeExpensesView({
       header: "Actions",
       align: "right",
       hideable: false,
-      render: (row) => (
-        <div className={styles.actionsRow}>
-          {row.lifecycleStatus === "archived" ? (
-            <span className={styles.muted}>Reversed</span>
-          ) : null}
+      render: (row) =>
+        row.status === "recorded" && canVoid ? (
           <Button
             size="sm"
-            variant={row.lifecycleStatus === "archived" ? "secondary" : "danger-soft"}
-            loading={pendingExpenseId === row.id}
-            disabled={pendingExpenseId !== null}
-            onClick={() => setConfirmTarget(row)}
+            variant="danger-soft"
+            disabled={voidMutation.isPending}
+            onClick={() => {
+              setVoidTarget(row);
+              setVoidReason("");
+            }}
           >
-            {row.lifecycleStatus === "archived" ? "Unarchive" : "Void / Archive"}
+            Void
           </Button>
-        </div>
-      ),
+        ) : row.status === "voided" ? (
+          <span className={styles.muted}>Reversed</span>
+        ) : null,
     },
   ];
 
-  const createErr = extractApiErrors(createMutation.error);
-  const confirmState: MoneyConfirmState | null = confirmTarget
-    ? confirmTarget.lifecycleStatus === "archived"
-      ? {
-          title: `Restore ${confirmTarget.recordNo}`,
-          description: `Restore expense ${confirmTarget.recordNo} (${formatMoney(confirmTarget.amountMinor, confirmTarget.currency)}) for ${confirmTarget.spentByName}? This will debit ${formatMoney(confirmTarget.amountMinor, confirmTarget.currency)} from their wallet.`,
-          confirmLabel: "Confirm Restore",
-          variant: "default",
-        }
-      : {
-          title: `Void ${confirmTarget.recordNo}`,
-          description: `Void expense ${confirmTarget.recordNo} (${formatMoney(confirmTarget.amountMinor, confirmTarget.currency)}) for ${confirmTarget.spentByName}? This will credit ${formatMoney(confirmTarget.amountMinor, confirmTarget.currency)} back to their wallet.`,
-          confirmLabel: "Confirm Void",
-          variant: "danger",
-        }
-    : null;
+  if (!canRead) {
+    return (
+      <div className={styles.page}>
+        <Alert
+          variant="danger"
+          title="Access restricted"
+          description={`You do not have permission to view ${terms.office} expenses.`}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className={styles.page}>
@@ -207,32 +297,27 @@ export function OfficeExpensesView({
         <div className={styles.titleGroup}>
           <div className={styles.actionsRow}>
             <h1 className={styles.title}>Expenses</h1>
-            {officeCurrency ? <Badge variant="mono">{officeCurrency}</Badge> : null}
+            <Badge variant="mono">{officeCurrency}</Badge>
           </div>
           <p className={styles.subtitle}>
-            Record expenses against files and debit staff wallets automatically.
+            Record categorized expenses and debit staff wallets automatically.
           </p>
         </div>
-        <Button variant="primary" disabled={!currencyReady} onClick={() => setCreateOpen(true)}>
-          Record Expense
-        </Button>
+        {canCreate ? (
+          <Button variant="primary" onClick={() => setCreateOpen(true)}>
+            Record Expense
+          </Button>
+        ) : null}
       </div>
-
-      {settingsQuery.isError ? (
-        <OfficeQueryErrorAlert
-          title={`Failed to load ${terms.office} settings`}
-          error={settingsQuery.error}
-          onRetry={() => settingsQuery.refetch()}
-        />
-      ) : null}
 
       <div className={styles.toolbar}>
         <SegmentedPills
-          activeId={lifecycleStatus}
-          onChange={(v) => setLifecycleStatus(v as OfficeRecordLifecycleStatus)}
+          activeId={statusFilter}
+          onChange={(v) => setStatusFilter(v as ExpenseStatusFilter)}
           options={[
-            { id: "active", label: "Active" },
-            { id: "archived", label: "Archived" },
+            { id: "all", label: "All" },
+            { id: "recorded", label: "Recorded" },
+            { id: "voided", label: "Voided" },
           ]}
         />
       </div>
@@ -250,82 +335,51 @@ export function OfficeExpensesView({
           rows={expensesQuery.data?.items ?? []}
           rowKey={(row) => row.id}
           isLoading={expensesQuery.isPending}
-          emptyTitle={`No ${lifecycleStatus} expenses`}
+          emptyTitle="No expenses"
           emptyDescription="Recorded expenses will debit the spender's wallet."
         />
       )}
 
-      <Modal
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        title="Record Expense"
-        footer={
-          <div className={styles.modalFooter}>
-            <Button variant="secondary" onClick={() => setCreateOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              form="create-expense-form"
-              variant="primary"
-              disabled={!currencyReady}
-              loading={createMutation.isPending}
-            >
-              Save Expense
-            </Button>
-          </div>
-        }
-      >
-        <form id="create-expense-form" className={styles.formGrid} onSubmit={handleCreate}>
-          {settingsQuery.isError ? (
-            <OfficeQueryErrorAlert
-              title={`Failed to load ${terms.office} settings`}
-              error={settingsQuery.error}
-              onRetry={() => settingsQuery.refetch()}
-            />
-          ) : null}
-          {createErr.formError ? (
-            <Alert variant="danger" title="Save failed" description={createErr.formError} />
-          ) : null}
-          <Input
-            label="Description"
-            required
-            disabled={!currencyReady}
-            value={description}
-            error={createErr.fieldErrors.description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Customs documentation fee"
-          />
-          <Input
-            label={`Amount (${officeCurrency ?? "Loading..."})`}
-            required
-            disabled={!currencyReady}
-            value={amountInput}
-            error={amountError ?? createErr.fieldErrors.amountMinor ?? createErr.fieldErrors.currency}
-            onChange={(e) => setAmountInput(e.target.value)}
-            placeholder="120.00"
-          />
-          <Select
-            label="Linked File (Optional)"
-            disabled={!currencyReady}
-            value={fileId}
-            options={[
-              { value: "", label: "None" },
-              ...(filesQuery.data?.items ?? []).map((f) => ({
-                value: f.id,
-                label: `${f.fileCode} — ${f.title}`,
-              })),
-            ]}
-            onChange={(e) => setFileId(e.target.value)}
-          />
-        </form>
-      </Modal>
+      {canCreate ? (
+        <CreateExpenseModal
+          open={createOpen}
+          onClose={() => setCreateOpen(false)}
+          onSubmit={handleCreate}
+          officeCurrency={officeCurrency}
+          categoryId={categoryId}
+          onCategoryIdChange={setCategoryId}
+          categories={categoriesQuery.data?.items ?? []}
+          description={description}
+          onDescriptionChange={setDescription}
+          amountInput={amountInput}
+          onAmountInputChange={setAmountInput}
+          spentOn={spentOn}
+          onSpentOnChange={setSpentOn}
+          todayIso={todayIso}
+          fileId={fileId}
+          onFileIdChange={setFileId}
+          files={filesQuery.data?.items ?? []}
+          canReadFiles={canReadFiles}
+          clientId={clientId}
+          onClientIdChange={setClientId}
+          clients={customersQuery.data?.items ?? []}
+          canReadClients={canReadClients}
+          amountError={amountError}
+          spentOnError={spentOnError}
+          createError={createMutation.error}
+          isPending={createMutation.isPending}
+        />
+      ) : null}
 
-      <MoneyActionConfirmDialog
-        state={confirmState}
-        loading={pendingExpenseId !== null}
-        onClose={() => setConfirmTarget(null)}
-        onConfirm={() => void handleConfirmArchiveToggle()}
+      <VoidExpenseModal
+        target={voidTarget}
+        officeCurrency={officeCurrency}
+        reason={voidReason}
+        onReasonChange={setVoidReason}
+        voidError={voidMutation.error}
+        onClose={() => setVoidTarget(null)}
+        onConfirm={() => void handleConfirmVoid()}
+        isPending={voidMutation.isPending}
       />
     </div>
   );

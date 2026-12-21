@@ -26,9 +26,15 @@ describe("http-route-availability", () => {
         ["office", "inventory"],
         ["office", "orders"],
         ["office", "clients"],
+        ["office", "financials"],
+        ["office", "wallets"],
+        ["office", "requisitions"],
+        ["office", "expenses"],
         ["office-config", "overview"],
         ["office-config", "roles"],
         ["office-config", "roles-permissions"],
+        ["office-config", "wallets-config"],
+        ["office-config", "expenses-config"],
         ["office-admin", "overview"],
         ["office-admin", "staffs-management"],
         ["office-admin", "staff"],
@@ -163,7 +169,6 @@ describe("http-route-availability", () => {
     it("denies unlisted and newly added screens in http mode", () => {
       const denied: [WorkspaceId, string][] = [
         ["office", "files"],
-        ["office", "financials"],
         ["office", "staffs"],
         ["office-admin", "invoice"],
         ["office-admin", "delivery-settings"],

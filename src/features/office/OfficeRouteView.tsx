@@ -28,13 +28,13 @@ export function OfficeRouteView({
     case "files":
       return <OfficeFilesView officeId={officeId!} />;
     case "requisitions":
-      return <OfficeRequisitionsView officeId={officeId!} />;
+      return <OfficeRequisitionsView tenantId={tenantId!} officeId={officeId!} />;
     case "expenses":
-      return <OfficeExpensesView officeId={officeId!} />;
+      return <OfficeExpensesView tenantId={tenantId!} officeId={officeId!} />;
     case "wallets":
-      return <OfficeWalletsView officeId={officeId!} />;
+      return <OfficeWalletsView tenantId={tenantId!} officeId={officeId!} />;
     case "financials":
-      return <OfficeFinancialsView officeId={officeId!} />;
+      return <OfficeFinancialsView tenantId={tenantId!} officeId={officeId!} />;
     case "staff":
     case "staffs":
       return <OfficeStaffsView officeId={officeId!} />;
