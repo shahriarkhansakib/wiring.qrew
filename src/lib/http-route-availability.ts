@@ -30,6 +30,9 @@ export const HTTP_ALLOWED_VIEWS: Readonly<Partial<Record<WorkspaceId, readonly s
     "ops-files-config",
     "files-config",
     "workspace-tasks-config",
+    "wallets-config",
+    "expenses-config",
+    "finances-config",
   ],
   "office-admin": ["overview", "staffs-management", "staff", "roles", "roles-permissions"],
 };

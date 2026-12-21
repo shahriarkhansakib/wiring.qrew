@@ -6,7 +6,7 @@ import {
   type OrdersModuleConfig,
 } from "@/contracts";
 
-/** All 8 customer-facing feature modules that have a dedicated per-module config page. */
+/** All customer-facing feature modules that have a dedicated per-module config page. */
 export const CONFIGURABLE_FEATURE_MODULES: readonly OfficeModuleKey[] = [
   "clients",
   "products",
@@ -16,6 +16,9 @@ export const CONFIGURABLE_FEATURE_MODULES: readonly OfficeModuleKey[] = [
   "channels",
   "ops_files",
   "workspace_tasks",
+  "wallets",
+  "expenses",
+  "finances",
 ];
 
 /** Canonical `/office-config/<t>/<o>/<view>` slug for each configurable module. */
@@ -28,6 +31,9 @@ export const MODULE_CONFIG_VIEW_BY_KEY: Readonly<Partial<Record<OfficeModuleKey,
   channels: "channels-config",
   ops_files: "ops-files-config",
   workspace_tasks: "workspace-tasks-config",
+  wallets: "wallets-config",
+  expenses: "expenses-config",
+  finances: "finances-config",
 };
 
 /** Maps `/office-config/<t>/<o>/<view>` (including legacy aliases) to `OfficeModuleKey`. */
@@ -42,6 +48,24 @@ export const MODULE_KEY_BY_CONFIG_VIEW: Readonly<Record<string, OfficeModuleKey>
   "ops-files-config": "ops_files",
   "files-config": "ops_files",
   "workspace-tasks-config": "workspace_tasks",
+  "wallets-config": "wallets",
+  "expenses-config": "expenses",
+  "finances-config": "finances",
+};
+
+export interface ModuleNumberingMeta {
+  readonly defaultFormat: string;
+  readonly sectionTitle: string;
+}
+
+/** Shared number-format editor defaults per module (orders keeps its prefix-only field). */
+export const MODULE_NUMBERING_DEFAULTS: Readonly<
+  Partial<Record<OfficeModuleKey, ModuleNumberingMeta>>
+> = {
+  wallets: { defaultFormat: "REQ-{SEQ:4}", sectionTitle: "Requisition Numbering" },
+  expenses: { defaultFormat: "EXP-{SEQ:4}", sectionTitle: "Expense Numbering" },
+  finances: { defaultFormat: "MR-{SEQ:4}", sectionTitle: "Money Receipt Numbering" },
+  ops_files: { defaultFormat: "FILE-{SEQ:4}", sectionTitle: "File Numbering" },
 };
 
 /** Custom field entities owned by each module's config page. */
