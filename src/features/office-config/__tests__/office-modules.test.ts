@@ -167,7 +167,7 @@ async function renderModulesView(
 
 describe("OfficeModulesView & atomic module route gating", () => {
   describe("happy paths", () => {
-    it("renders all 16 atomic modules with dependency hints and audit metadata", async () => {
+    it("renders all 19 atomic modules with dependency hints and audit metadata", async () => {
       const seeded = makeModulesDto({ enabled: ["products", "orders"] });
       const products = seeded.modules.find((m) => m.moduleKey === "products")!;
       products.enabledBy = "019a0000-0000-7000-8000-000000000010";

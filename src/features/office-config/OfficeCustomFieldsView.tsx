@@ -37,7 +37,7 @@ export function OfficeCustomFieldsView({ tenantId, officeId }: OfficeCustomField
   const t = useTerms();
   const resolvedTenantId = tenantId ?? "";
   const { openModal, closeModal, confirmDialog, showToast } = useUiFeedback();
-  const [activeEntity, setActiveEntity] = useState<CustomFieldEntity>("product");
+  const [selectedEntity, setActiveEntity] = useState<CustomFieldEntity>("product");
   const [previewValues, setPreviewValues] = useState<Record<string, unknown>>({});
 
   const officeScope = useMemo(
@@ -46,6 +46,10 @@ export function OfficeCustomFieldsView({ tenantId, officeId }: OfficeCustomField
   );
 
   const canRead = useCan("office.custom_field.read", officeScope).allowed;
+  const fileFieldsQuery = useCommerceFieldDefinitions(resolvedTenantId, officeId, "file");
+  const entityTabs = getCustomFieldEntityTabs((fileFieldsQuery.data?.length ?? 0) > 0);
+  // Another office may have no file fields, so the selected tab can disappear.
+  const activeEntity = entityTabs.some((tab) => tab.id === selectedEntity) ? selectedEntity : "product";
   const isReadOnly = isReadOnlyCustomFieldEntity(activeEntity);
   const canUpdate = useCan("office.custom_field.update", officeScope).allowed && !isReadOnly;
   const canRetire = useCan("office.custom_field.retire", officeScope).allowed && !isReadOnly;
@@ -53,9 +57,6 @@ export function OfficeCustomFieldsView({ tenantId, officeId }: OfficeCustomField
   const fieldsQuery = useCommerceFieldDefinitions(resolvedTenantId, officeId, activeEntity);
   const updateMutation = useUpdateFieldDefinition(resolvedTenantId, officeId);
   const retireMutation = useRetireFieldDefinition(resolvedTenantId, officeId);
-
-  const fileFieldsQuery = useCommerceFieldDefinitions(resolvedTenantId, officeId, "file");
-  const entityTabs = getCustomFieldEntityTabs((fileFieldsQuery.data?.length ?? 0) > 0);
 
   const definitions = useMemo(
     () => (fieldsQuery.data ?? []).slice().sort((a, b) => a.sortOrder - b.sortOrder),
@@ -140,7 +141,7 @@ export function OfficeCustomFieldsView({ tenantId, officeId }: OfficeCustomField
   const header = (
     <PageHeader
       title={`${t.Office} Custom Fields`}
-      description={`Define custom attributes for products, variants, and customers in this ${t.office}.`}
+      description={`Custom attributes for ${entityTabs.map((tab) => tab.label.toLowerCase()).join(", ")} in this ${t.office}.`}
       actions={
         isReadOnly ? null : (
           <Can permission="office.custom_field.create" scope={officeScope}>

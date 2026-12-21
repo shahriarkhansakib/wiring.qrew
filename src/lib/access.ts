@@ -22,6 +22,12 @@ const PERMISSION_MODULE_PREFIXES: ReadonlyArray<readonly [string, OfficeModuleKe
   ["office.ops.file.", "ops_files"],
   ["office.custom_field.", "custom_fields"],
   ["office.finance.invoice_template.", "invoice_templates"],
+  ["office.wallet.", "wallets"],
+  ["office.requisition.", "wallets"],
+  ["office.expense.", "expenses"],
+  ["office.expense_category.", "expenses"],
+  ["office.finance.ledger.", "finances"],
+  ["office.finance.payment_methods.", "finances"],
 ];
 
 /** Maps an office permission key to the atomic module key it requires, or `null` for core permissions. */
