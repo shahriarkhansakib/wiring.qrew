@@ -25,6 +25,7 @@ export const HTTP_ALLOWED_VIEWS: Readonly<Partial<Record<WorkspaceId, readonly s
     "requisitions",
     "expenses",
     "finances",
+    "files",
   ],
   "office-config": [
     "overview",

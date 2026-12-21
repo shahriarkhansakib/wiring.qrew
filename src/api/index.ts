@@ -329,6 +329,24 @@ export {
   useUpdatePlatformTenantLabels,
 } from "./hooks/module-config";
 export type { ModuleConfigContextMode } from "./endpoints/module-config";
+export {
+  useArchiveOpsFile,
+  useCancelOpsFile,
+  useCompleteOpsFile,
+  useCreateOpsFile,
+  useCreateOpsFileStage,
+  useMoveOpsFileStage,
+  useOpsFile,
+  useOpsFileHistory,
+  useOpsFiles,
+  useOpsFileWorkflow,
+  useReorderOpsFileStages,
+  useReplaceOpsFileTransitions,
+  useRetireOpsFileStage,
+  useSetOpsFileStageRequiredFields,
+  useUpdateOpsFile,
+  useUpdateOpsFileStage,
+} from "./hooks/ops-files";
 export { createQueryClient } from "./query-client";
 export {
   useAdjustLedger,

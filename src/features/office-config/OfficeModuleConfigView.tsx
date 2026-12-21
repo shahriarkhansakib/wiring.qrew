@@ -29,6 +29,7 @@ import {
 } from "./module-config-helpers";
 import { ModuleCustomFieldsSection } from "./ModuleCustomFieldsSection";
 import { ExpenseCategoriesSection } from "./ExpenseCategoriesSection";
+import { FileWorkflowConfigSection } from "./FileWorkflowConfigSection";
 import { ModuleLabelsSection } from "./ModuleLabelsSection";
 import { ModuleConfigSaveBar } from "./ModuleConfigSaveBar";
 import { ModuleSettingsSection } from "./ModuleSettingsSection";
@@ -72,6 +73,8 @@ export function OfficeModuleConfigView({
     context === "office" &&
     moduleKey === "finances" &&
     (canManagePaymentMethods || canReadLedgerPerm);
+  const canConfigureFileStages = useCan("office.ops.file.stages.configure", scope).allowed;
+  const hasStagesTab = context === "office" && moduleKey === "ops_files" && canConfigureFileStages;
 
   const configQuery = useOfficeModuleConfig(tenantId, officeId, moduleKey, context, { enabled: canReadSettings });
   const settingsQuery = useCommerceOfficeSettings(
@@ -88,8 +91,12 @@ export function OfficeModuleConfigView({
     version: number;
     draft: ModuleConfigFormDraft;
   } | null>(null);
-  const [activeTab, setActiveTab] = useState<"general" | "status" | "payment-methods">(
-    moduleKey === "finances" && !canRead && canReadPaymentMethods ? "payment-methods" : "general"
+  const [activeTab, setActiveTab] = useState<"general" | "status" | "payment-methods" | "stages">(
+    moduleKey === "finances" && !canRead && canReadPaymentMethods
+      ? "payment-methods"
+      : moduleKey === "ops_files" && !canRead && hasStagesTab
+        ? "stages"
+        : "general"
   );
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -138,7 +145,7 @@ export function OfficeModuleConfigView({
     />
   );
 
-  if (!canRead && !canReadPaymentMethods) {
+  if (!canRead && !canReadPaymentMethods && !hasStagesTab) {
     return (
       <Stack gap="5" className={styles.page}>
         {headerPrefix}
@@ -302,6 +309,16 @@ export function OfficeModuleConfigView({
             { id: "status", label: "Status" },
           ]}
         />
+      ) : hasStagesTab && canRead ? (
+        <Tabs
+          ariaLabel={`${effectiveNavLabel} configuration sections`}
+          activeId={activeTab === "stages" ? "stages" : "general"}
+          onChange={(id) => setActiveTab(id === "stages" ? "stages" : "general")}
+          items={[
+            { id: "general", label: "Labels & Settings" },
+            { id: "stages", label: "Stages & Workflow" },
+          ]}
+        />
       ) : hasPaymentMethodsTab && canRead ? (
         <Tabs
           ariaLabel={`${effectiveNavLabel} configuration sections`}
@@ -316,7 +333,9 @@ export function OfficeModuleConfigView({
         />
       ) : null}
 
-      {hasPaymentMethodsTab && (!canRead || activeTab === "payment-methods") ? (
+      {hasStagesTab && (!canRead || activeTab === "stages") ? (
+        <FileWorkflowConfigSection tenantId={tenantId} officeId={officeId} />
+      ) : hasPaymentMethodsTab && (!canRead || activeTab === "payment-methods") ? (
         <PaymentMethodsSection
           tenantId={tenantId}
           officeId={officeId}

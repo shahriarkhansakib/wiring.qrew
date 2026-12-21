@@ -66,9 +66,11 @@ describe("build-coverage", () => {
       expect(isViewUnderConstruction("platform", "coverage")).toBe(false);
 
       expect(isViewLive("platform", "archive")).toBe(false);
-      expect(isViewLive("office", "files")).toBe(false);
+      expect(isViewLive("office", "files")).toBe(true);
+      expect(isViewLive("office", "staffs")).toBe(false);
       expect(isViewUnderConstruction("platform", "archive")).toBe(true);
-      expect(isViewUnderConstruction("office", "files")).toBe(true);
+      expect(isViewUnderConstruction("office", "files")).toBe(false);
+      expect(isViewUnderConstruction("office", "staffs")).toBe(true);
     });
   });
 

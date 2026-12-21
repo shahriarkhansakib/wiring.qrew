@@ -226,6 +226,8 @@ export const routes = {
     `/office/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(
       officeSlug
     )}/${encodeURIComponent(view)}`,
+  officeFile: (t: string, o: string, fileId: string) =>
+    `/office/${encodeURIComponent(t)}/${encodeURIComponent(o)}/files/${encodeURIComponent(fileId)}`,
   officeAdmin: (
     tenantSlug: TenantSlug = DEFAULT_CONTEXT_SLUGS.tenant,
     officeSlug: OfficeSlug = DEFAULT_CONTEXT_SLUGS.office,

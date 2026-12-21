@@ -10,13 +10,11 @@ import type {
 } from "@/contracts";
 import type { DataStore } from "@/lib/data-store";
 import { uuidV7 } from "@/lib/uuid-v7";
-import {
-  seedCommerceCustomers,
-  seedCustomerFieldDefinitions,
-} from "./commerce-customers-state";
+import { seedCommerceCustomers, seedCustomerFieldDefinitions } from "./commerce-customers-state";
 import { seedCommerceOrders, type OrderIdempotencyEntry } from "./commerce-orders-state";
 import { presentImages, type MockImageObject } from "./commerce-images-state";
 import { seedCommerceStockMovements } from "./commerce-stock-state";
+import { seedFileFieldDefinitions } from "./ops-files-seed-fields";
 
 export interface CommerceOfficeState {
   fieldDefinitions: FieldDefinitionDto[];
@@ -84,6 +82,7 @@ function seedOfficeCommerceState(
       updatedAt: now,
     },
     ...seedCustomerFieldDefinitions(tenantId, officeId, now),
+    ...seedFileFieldDefinitions(tenantId, officeId, now),
   ];
 
   const teeId = uuidV7();

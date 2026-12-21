@@ -69,10 +69,10 @@ describe("Qrew Phase 0 modules (#243)", () => {
       expect(buildConfigPayload("ops_files", ordersDraft({})).numbering).toBeUndefined();
     });
 
-    it("adds a read-only Files tab only when the office has file fields", () => {
+    it("adds an editable Files tab when the office has file fields", () => {
       expect(getCustomFieldEntityTabs(false).map((tab) => tab.id)).toEqual(["product", "variant", "customer"]);
       expect(getCustomFieldEntityTabs(true).map((tab) => tab.id)).toEqual([...CustomFieldEntitySchema.options]);
-      expect(isReadOnlyCustomFieldEntity("file")).toBe(true);
+      expect(isReadOnlyCustomFieldEntity("file")).toBe(false);
       expect(isReadOnlyCustomFieldEntity("customer")).toBe(false);
     });
   });

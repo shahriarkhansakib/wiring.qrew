@@ -214,6 +214,17 @@ export const queryKeys = {
     orderDetail: (tenantId: string, officeId: string, orderId: string) =>
       ["commerce", tenantId, officeId, "orders", "detail", orderId] as const,
   },
+  opsFiles: {
+    all: (tenantId: string, officeId: string) => ["ops-files", tenantId, officeId] as const,
+    list: (tenantId: string, officeId: string, query: Record<string, unknown> = {}) =>
+      ["ops-files", tenantId, officeId, "list", query] as const,
+    detail: (tenantId: string, officeId: string, fileId: string) =>
+      ["ops-files", tenantId, officeId, "detail", fileId] as const,
+    history: (tenantId: string, officeId: string, fileId: string) =>
+      ["ops-files", tenantId, officeId, "history", fileId] as const,
+    workflow: (tenantId: string, officeId: string) =>
+      ["ops-files", tenantId, officeId, "workflow"] as const,
+  },
   office: officeKeys,
   offices: {
     workflows: (officeId: string) => ["offices", officeId, "workflows"] as const,

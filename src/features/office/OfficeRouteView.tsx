@@ -27,7 +27,14 @@ export function OfficeRouteView({
 
   switch (view) {
     case "files":
-      return <OfficeFilesView officeId={officeId!} />;
+      return (
+        <OfficeFilesView
+          tenantId={tenantId!}
+          officeId={officeId!}
+          tenantSlug={tenantSlug}
+          officeSlug={officeSlug}
+        />
+      );
     case "requisitions":
       return <OfficeRequisitionsView tenantId={tenantId!} officeId={officeId!} />;
     case "expenses":

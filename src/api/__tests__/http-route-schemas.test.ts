@@ -14,6 +14,7 @@ import { officeFinancialsApi } from "../endpoints/office-financials";
 import { officeModulesApi } from "../endpoints/office-modules";
 import { officeRolesApi } from "../endpoints/office-roles";
 import { officeSettingsApi } from "../endpoints/office-settings";
+import { opsFilesApi } from "../endpoints/ops-files";
 import { permissionCatalogApi } from "../endpoints/permission-catalog";
 import { platformTenantsApi } from "../endpoints/platform-tenants";
 import { platformModulesApi } from "../endpoints/platform-modules";
@@ -178,6 +179,22 @@ const ROUTES: readonly [api: object, fn: string, args: unknown[], route: string,
   [financesApi, "renamePaymentMethod", ["T", "O", "M", body], `PATCH ${office}/finances/payment-methods/M`, { one: "PaymentMethodDtoSchema" }],
   [financesApi, "reorderPaymentMethods", ["T", "O", body], `POST ${office}/finances/payment-methods/reorder`, { one: "PaymentMethodListDtoSchema" }],
   [financesApi, "archivePaymentMethod", ["T", "O", "M"], `POST ${office}/finances/payment-methods/M/archive`, { one: "PaymentMethodDtoSchema" }],
+  [opsFilesApi, "listFiles", ["T", "O"], `GET ${office}/files`, { one: "FileListDtoSchema" }],
+  [opsFilesApi, "createFile", ["T", "O", body], `POST ${office}/files`, { one: "FileDtoSchema" }],
+  [opsFilesApi, "getFile", ["T", "O", "F"], `GET ${office}/files/F`, { one: "FileDtoSchema" }],
+  [opsFilesApi, "updateFile", ["T", "O", "F", body], `PATCH ${office}/files/F`, { one: "FileDtoSchema" }],
+  [opsFilesApi, "moveFileStage", ["T", "O", "F", body], `POST ${office}/files/F/move-stage`, { one: "FileDtoSchema" }],
+  [opsFilesApi, "completeFile", ["T", "O", "F"], `POST ${office}/files/F/complete`, { one: "FileDtoSchema" }],
+  [opsFilesApi, "cancelFile", ["T", "O", "F"], `POST ${office}/files/F/cancel`, { one: "FileDtoSchema" }],
+  [opsFilesApi, "archiveFile", ["T", "O", "F"], `POST ${office}/files/F/archive`, { one: "FileDtoSchema" }],
+  [opsFilesApi, "listFileHistory", ["T", "O", "F"], `GET ${office}/files/F/history`, { one: "FileStageHistoryListDtoSchema" }],
+  [opsFilesApi, "getWorkflow", ["T", "O"], `GET ${office}/modules/ops_files/workflow`, { one: "FileWorkflowDtoSchema" }],
+  [opsFilesApi, "createStage", ["T", "O", body], `POST ${office}/modules/ops_files/stages`, { one: "FileStageDtoSchema" }],
+  [opsFilesApi, "updateStage", ["T", "O", "S", body], `PATCH ${office}/modules/ops_files/stages/S`, { one: "FileStageDtoSchema" }],
+  [opsFilesApi, "reorderStages", ["T", "O", body], `PUT ${office}/modules/ops_files/stages/reorder`, { list: "FileStageDtoSchema" }],
+  [opsFilesApi, "retireStage", ["T", "O", "S"], `DELETE ${office}/modules/ops_files/stages/S`, { one: "FileStageDtoSchema" }],
+  [opsFilesApi, "replaceTransitions", ["T", "O", body], `PUT ${office}/modules/ops_files/transitions`, { list: "FileStageTransitionDtoSchema" }],
+  [opsFilesApi, "setStageRequiredFields", ["T", "O", "S", body], `PUT ${office}/modules/ops_files/stages/S/required-fields`, { list: "FileStageRequiredFieldDtoSchema" }],
 ];
 
 /** Never called on `/api/v1` in `http` mode: mock-only, or Better Auth's `/api/auth/*`. */
