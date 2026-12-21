@@ -141,7 +141,7 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
 
       expect(html).toContain("SST Logistics");
       expect(html).toContain("Allow tenant to toggle modules");
-      expect(html).toContain("3 of 16 modules granted");
+      expect(html).toContain("3 of 19 modules granted");
       expect(html).toContain('data-testid="platform-tenant-module-office_config"');
       expect(html).toContain("Admin page");
       expect(html).toContain(
@@ -214,7 +214,7 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
 
       expect(html).toContain("No modules granted yet");
       expect(html).toContain("Read-only access");
-      expect(html).toContain("0 of 16 modules granted");
+      expect(html).toContain("0 of 19 modules granted");
     });
 
     it("shows Tenant Config link on Office Config when the tenant has zero granted modules", () => {
@@ -255,6 +255,15 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
 
       expect(tenantHtml).toContain("Access denied");
       expect(officeHtml).toContain("Access denied");
+    });
+
+    it("lists wallets, expenses and finances in the module catalog with their dependencies", () => {
+      const deps = new Map(
+        getPlatformModuleCatalog(buildTerms()).map((item) => [item.moduleKey, item.dependsOn])
+      );
+      expect(deps.get("wallets")).toEqual([]);
+      expect(deps.get("expenses")).toEqual(["wallets"]);
+      expect(deps.get("finances")).toEqual(["clients"]);
     });
 
     it("formats 409 missingDependencies and dependents errors into readable messages", () => {

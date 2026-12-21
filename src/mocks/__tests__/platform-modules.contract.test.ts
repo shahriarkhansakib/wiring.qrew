@@ -131,6 +131,36 @@ describe("Platform Tenant & Office Modules MSW contract", () => {
       expect(rolesMissingErr.details?.map((d) => d.message)).toContain("office_config");
     });
 
+    it("refuses expenses without wallets and finances without clients", async () => {
+      const store = getStore();
+      store.setCurrentUser(SEED_IDS.user.sakib);
+      const tenant = store.createTenant({
+        name: "Phase Zero Co",
+        plan: "enterprise",
+        ownerName: "Owner",
+        ownerEmail: "owner@phase-zero.test",
+      });
+
+      for (const [granted, missing] of [
+        ["expenses", "wallets"],
+        ["finances", "clients"],
+      ] as const) {
+        const res = await rawRequest(`/platform/tenants/${tenant.id}/modules`, {
+          method: "PUT",
+          body: { granted: [granted] },
+        });
+        expect(res.status).toBe(409);
+        const error = ApiErrorSchema.parse(res.body).error;
+        expect(error.code).toBe("MODULE_DEPENDENCY_MISSING");
+        expect(error.details?.map((d) => d.message)).toContain(missing);
+      }
+
+      const updated = await api.platform.modules.updateTenantModules(tenant.id, {
+        granted: ["wallets", "expenses", "clients", "finances"],
+      });
+      expect(updated.granted).toEqual(["wallets", "expenses", "clients", "finances"]);
+    });
+
     it("returns 403 FORBIDDEN when a non-platform user calls platform module endpoints", async () => {
       const store = getStore();
       store.setCurrentUser(SEED_IDS.user.nusrat);

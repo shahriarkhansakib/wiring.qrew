@@ -13,11 +13,6 @@ export type PermissionKey = z.infer<typeof PermissionKeySchema>;
 
 /**
  * Keys proposed in shahriarkhansakib/Qrew#23 (post-launch) that Qrew does not enforce yet.
- * Qrew `a93569d` (#76) shipped all 35 previously proposed keys into `qrew-permissions.json`.
+ * Empty: Qrew now ships every previously proposed key into `qrew-permissions.json`.
  */
-export const PROPOSED_PERMISSION_KEYS: readonly PermissionKey[] = [
-  "platform.tenant.module.read",
-  "platform.tenant.module.update",
-  "platform.office.module.read",
-  "platform.office.module.update",
-];
+export const PROPOSED_PERMISSION_KEYS: readonly PermissionKey[] = [];

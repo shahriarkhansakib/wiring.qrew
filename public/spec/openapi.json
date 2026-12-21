@@ -10421,7 +10421,8 @@
               "enum": [
                 "product",
                 "variant",
-                "customer"
+                "customer",
+                "file"
               ]
             }
           }
@@ -10453,7 +10454,8 @@
                         "enum": [
                           "product",
                           "variant",
-                          "customer"
+                          "customer",
+                          "file"
                         ]
                       },
                       "key": {
@@ -11229,6 +11231,7 @@
               "type": "string",
               "enum": [
                 "clients",
+                "finances",
                 "orders",
                 "inventory",
                 "products",
@@ -11243,7 +11246,9 @@
                 "settings",
                 "theme",
                 "invoice_templates",
-                "dashboard_config"
+                "dashboard_config",
+                "wallets",
+                "expenses"
               ]
             }
           }
@@ -11351,6 +11356,7 @@
               "type": "string",
               "enum": [
                 "clients",
+                "finances",
                 "orders",
                 "inventory",
                 "products",
@@ -11365,7 +11371,9 @@
                 "settings",
                 "theme",
                 "invoice_templates",
-                "dashboard_config"
+                "dashboard_config",
+                "wallets",
+                "expenses"
               ]
             }
           }
@@ -20795,7 +20803,8 @@
               "enum": [
                 "product",
                 "variant",
-                "customer"
+                "customer",
+                "file"
               ]
             }
           }
@@ -20827,7 +20836,8 @@
                         "enum": [
                           "product",
                           "variant",
-                          "customer"
+                          "customer",
+                          "file"
                         ]
                       },
                       "key": {
@@ -22387,6 +22397,7 @@
               "type": "string",
               "enum": [
                 "clients",
+                "finances",
                 "orders",
                 "inventory",
                 "products",
@@ -22401,7 +22412,9 @@
                 "settings",
                 "theme",
                 "invoice_templates",
-                "dashboard_config"
+                "dashboard_config",
+                "wallets",
+                "expenses"
               ]
             }
           }
@@ -22521,6 +22534,7 @@
               "type": "string",
               "enum": [
                 "clients",
+                "finances",
                 "orders",
                 "inventory",
                 "products",
@@ -22535,7 +22549,9 @@
                 "settings",
                 "theme",
                 "invoice_templates",
-                "dashboard_config"
+                "dashboard_config",
+                "wallets",
+                "expenses"
               ]
             }
           }
@@ -22649,6 +22665,7 @@
               "type": "string",
               "enum": [
                 "clients",
+                "finances",
                 "orders",
                 "inventory",
                 "products",
@@ -22663,7 +22680,9 @@
                 "settings",
                 "theme",
                 "invoice_templates",
-                "dashboard_config"
+                "dashboard_config",
+                "wallets",
+                "expenses"
               ]
             }
           }
@@ -22771,6 +22790,7 @@
               "type": "string",
               "enum": [
                 "clients",
+                "finances",
                 "orders",
                 "inventory",
                 "products",
@@ -22785,7 +22805,9 @@
                 "settings",
                 "theme",
                 "invoice_templates",
-                "dashboard_config"
+                "dashboard_config",
+                "wallets",
+                "expenses"
               ]
             }
           }
@@ -25503,7 +25525,8 @@
             "enum": [
               "product",
               "variant",
-              "customer"
+              "customer",
+              "file"
             ]
           },
           "key": {
@@ -27726,6 +27749,7 @@
               "type": "string",
               "enum": [
                 "clients",
+                "finances",
                 "orders",
                 "inventory",
                 "products",
@@ -27740,7 +27764,9 @@
                 "settings",
                 "theme",
                 "invoice_templates",
-                "dashboard_config"
+                "dashboard_config",
+                "wallets",
+                "expenses"
               ]
             },
             "additionalProperties": {
@@ -27754,6 +27780,7 @@
             },
             "required": [
               "clients",
+              "finances",
               "orders",
               "inventory",
               "products",
@@ -27768,7 +27795,9 @@
               "settings",
               "theme",
               "invoice_templates",
-              "dashboard_config"
+              "dashboard_config",
+              "wallets",
+              "expenses"
             ]
           },
           "terms": {
@@ -27871,7 +27900,8 @@
             "enum": [
               "product",
               "variant",
-              "customer"
+              "customer",
+              "file"
             ]
           },
           "key": {
@@ -36382,6 +36412,7 @@
             "type": "string",
             "enum": [
               "clients",
+              "finances",
               "orders",
               "inventory",
               "products",
@@ -36396,7 +36427,9 @@
               "settings",
               "theme",
               "invoice_templates",
-              "dashboard_config"
+              "dashboard_config",
+              "wallets",
+              "expenses"
             ]
           },
           "config": {
@@ -36447,6 +36480,7 @@
             "type": "string",
             "enum": [
               "clients",
+              "finances",
               "orders",
               "inventory",
               "products",
@@ -36461,7 +36495,9 @@
               "settings",
               "theme",
               "invoice_templates",
-              "dashboard_config"
+              "dashboard_config",
+              "wallets",
+              "expenses"
             ]
           },
           "enabledAt": {
@@ -36504,6 +36540,7 @@
                   "type": "string",
                   "enum": [
                     "clients",
+                    "finances",
                     "orders",
                     "inventory",
                     "products",
@@ -36518,7 +36555,9 @@
                     "settings",
                     "theme",
                     "invoice_templates",
-                    "dashboard_config"
+                    "dashboard_config",
+                    "wallets",
+                    "expenses"
                   ]
                 },
                 "granted": {
@@ -39809,6 +39848,7 @@
               "type": "string",
               "enum": [
                 "clients",
+                "finances",
                 "orders",
                 "inventory",
                 "products",
@@ -39823,7 +39863,9 @@
                 "settings",
                 "theme",
                 "invoice_templates",
-                "dashboard_config"
+                "dashboard_config",
+                "wallets",
+                "expenses"
               ]
             }
           },
@@ -39833,6 +39875,7 @@
               "type": "string",
               "enum": [
                 "clients",
+                "finances",
                 "orders",
                 "inventory",
                 "products",
@@ -39847,7 +39890,9 @@
                 "settings",
                 "theme",
                 "invoice_templates",
-                "dashboard_config"
+                "dashboard_config",
+                "wallets",
+                "expenses"
               ]
             }
           },
@@ -39857,6 +39902,7 @@
               "type": "string",
               "enum": [
                 "clients",
+                "finances",
                 "orders",
                 "inventory",
                 "products",
@@ -39871,7 +39917,9 @@
                 "settings",
                 "theme",
                 "invoice_templates",
-                "dashboard_config"
+                "dashboard_config",
+                "wallets",
+                "expenses"
               ]
             }
           }
@@ -40299,6 +40347,7 @@
               "type": "string",
               "enum": [
                 "clients",
+                "finances",
                 "orders",
                 "inventory",
                 "products",
@@ -40313,7 +40362,9 @@
                 "settings",
                 "theme",
                 "invoice_templates",
-                "dashboard_config"
+                "dashboard_config",
+                "wallets",
+                "expenses"
               ]
             }
           }
@@ -47719,6 +47770,7 @@
               "type": "string",
               "enum": [
                 "clients",
+                "finances",
                 "orders",
                 "inventory",
                 "products",
@@ -47733,7 +47785,9 @@
                 "settings",
                 "theme",
                 "invoice_templates",
-                "dashboard_config"
+                "dashboard_config",
+                "wallets",
+                "expenses"
               ]
             },
             "additionalProperties": {
@@ -47747,6 +47801,7 @@
             },
             "required": [
               "clients",
+              "finances",
               "orders",
               "inventory",
               "products",
@@ -47761,7 +47816,9 @@
               "settings",
               "theme",
               "invoice_templates",
-              "dashboard_config"
+              "dashboard_config",
+              "wallets",
+              "expenses"
             ]
           },
           "terms": {
@@ -48076,6 +48133,27 @@
                 },
                 "additionalProperties": false
               },
+              "finances": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "singular": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "plural": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
               "suppliers": {
                 "type": "object",
                 "properties": {
@@ -48241,6 +48319,48 @@
                 "type": "object",
                 "properties": {
                   "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
+              "wallets": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "singular": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "plural": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
+              "expenses": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "singular": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "plural": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 80
@@ -50604,6 +50724,7 @@
               "type": "string",
               "enum": [
                 "clients",
+                "finances",
                 "orders",
                 "inventory",
                 "products",
@@ -50618,7 +50739,9 @@
                 "settings",
                 "theme",
                 "invoice_templates",
-                "dashboard_config"
+                "dashboard_config",
+                "wallets",
+                "expenses"
               ]
             }
           },
@@ -50628,6 +50751,7 @@
               "type": "string",
               "enum": [
                 "clients",
+                "finances",
                 "orders",
                 "inventory",
                 "products",
@@ -50642,7 +50766,9 @@
                 "settings",
                 "theme",
                 "invoice_templates",
-                "dashboard_config"
+                "dashboard_config",
+                "wallets",
+                "expenses"
               ]
             }
           }
@@ -50712,6 +50838,7 @@
               "type": "string",
               "enum": [
                 "clients",
+                "finances",
                 "orders",
                 "inventory",
                 "products",
@@ -50726,7 +50853,9 @@
                 "settings",
                 "theme",
                 "invoice_templates",
-                "dashboard_config"
+                "dashboard_config",
+                "wallets",
+                "expenses"
               ]
             }
           },
@@ -51284,6 +51413,27 @@
                 },
                 "additionalProperties": false
               },
+              "finances": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "singular": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "plural": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
               "suppliers": {
                 "type": "object",
                 "properties": {
@@ -51449,6 +51599,48 @@
                 "type": "object",
                 "properties": {
                   "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
+              "wallets": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "singular": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "plural": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "additionalProperties": false
+              },
+              "expenses": {
+                "type": "object",
+                "properties": {
+                  "nav": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "singular": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "plural": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 80

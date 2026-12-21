@@ -249,7 +249,7 @@ export function OfficeModuleConfigView({
         expectedVersion: serverConfig.version,
         config: buildConfigPayload(moduleKey, activeDraft, {
           deliveryFeeMinor,
-          lowStockThreshold,
+          lowStockThreshold, storedNumbering: serverConfig.config.numbering,
         }),
       });
       setDraftState({
