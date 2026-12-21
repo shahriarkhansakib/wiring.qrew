@@ -42,7 +42,7 @@ Qrew is a multi-tenant B2B SaaS platform (`Platform → Tenant → Office → De
   - `pnpm test` — Vitest unit tests (`src/**/*.test.ts`)
   - `pnpm test:scripts` — tests for the repository scripts in `scripts/`
   - `pnpm check:size` — file size budget against `file-size-exceptions.json` (`--write` updates it)
-  - `pnpm check:contracts` — SHA-256 integrity manifest lock on `src/contracts/qrew1/`, `@upstream` header on every proposed contract, and a contract test for every mock handler
+  - `pnpm check:contracts` — SHA-256 integrity manifest lock on `src/contracts/qrew1/`, `@upstream` header on every proposed contract, a contract test for every mock handler, and no API spec or endpoint registry (Qrew's own `/api/openapi.json` is the only one)
   - `pnpm build` — production build
   - `pnpm agents:sync` / `pnpm agents:check` — regenerate / check the Claude Code files (see "Agent configuration"); the check also requires every feature folder's `AGENTS.md`
 - Don't run `next build` locally: CI builds every PR. Run it only when the change touches routing, config or `next.config.ts` (`pre-pr-check` skill), or when asked.

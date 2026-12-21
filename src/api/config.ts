@@ -21,13 +21,6 @@ export function isDocsEnabled(mode: ApiMode = API_MODE): boolean {
   return mode !== "http";
 }
 
-export function buildDocsGateRewrites(rawApiMode: string | undefined): BackendRewrite[] {
-  if (isDocsEnabled(parseApiMode(rawApiMode))) {
-    return [];
-  }
-  return [{ source: "/spec/:path*", destination: "/api/docs/disabled" }];
-}
-
 export interface AppRedirect {
   source: string;
   destination: string;

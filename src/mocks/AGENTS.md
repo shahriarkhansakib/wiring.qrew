@@ -45,9 +45,9 @@ Add these to the **page** URL (handlers read `window.location.search` on each re
 
 ## Adding a route
 
-Register every new `/api/v1` handler route in `src/contracts/registry/`, then run
-`pnpm spec:openapi` and commit `public/spec/openapi.json`. `pnpm spec:openapi:check` lists every
-mock route that is not registered.
+A new route needs its Zod schemas, the handler and a contract test in `__tests__/`
+(`pnpm check:contracts` enforces the test). There is no endpoint registry or OpenAPI file to update:
+see "No API spec or endpoint registry here" in `src/contracts/AGENTS.md`.
 
 ## Files
 
