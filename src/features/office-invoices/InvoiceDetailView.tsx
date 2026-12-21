@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import React, { useState } from "react";
-import { isApiError, useInvoice, useInvoiceTemplateChoices, useMyOffices } from "@/api";
+import {
+  isApiError,
+  useInvoice,
+  useInvoiceTemplateChoices,
+  useMyOffices,
+  useTenantWorkspaceOffices,
+} from "@/api";
 import { InvoicePaper, type InvoicePaperMeta } from "@/components/invoice-paper";
 import { Alert, Badge, Button, EmptyState, PageHeader, Skeleton, Stack } from "@/components/ui";
 import { routes } from "@/lib/routes";
@@ -29,7 +35,11 @@ export function InvoiceDetailView({
 }: InvoiceDetailViewProps) {
   const access = useInvoiceAccess(tenantId, officeId);
   const query = useInvoice(tenantId, officeId, invoiceId, { enabled: access.read });
-  const offices = useMyOffices(tenantId);
+  const mine = useMyOffices(tenantId);
+  const myOffice = mine.data?.find((o) => o.id === officeId);
+  // Someone who is not assigned here (the organization's admin) reads the name from the full list.
+  const all = useTenantWorkspaceOffices(mine.data && !myOffice ? tenantId : "");
+  const officeName = (myOffice ?? all.data?.find((o) => o.id === officeId))?.name ?? "";
   const templates = useInvoiceTemplateChoices(tenantId, officeId, { enabled: access.create });
   const [revision, setRevision] = useState(0);
 
@@ -62,7 +72,7 @@ export function InvoiceDetailView({
   }
 
   const paperMeta: InvoicePaperMeta = {
-    officeName: offices.data?.find((o) => o.id === officeId)?.name ?? "",
+    officeName,
     templateName: templates.data?.items.find((t) => t.id === invoice.templateId)?.name ?? "",
     invoiceNumber: invoiceNumber(invoice),
     status: invoice.status,

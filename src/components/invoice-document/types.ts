@@ -17,6 +17,8 @@ export interface InvoiceDocumentCapabilities {
   columns: boolean;
   constants: boolean;
   values: boolean;
+  /** `false` on an invoice: the reserved catalog belongs to the template. Unset means `true`. */
+  reservedCatalog?: boolean;
 }
 
 export const ALL_CAPABILITIES: InvoiceDocumentCapabilities = {
@@ -49,6 +51,7 @@ export const READ_ONLY_CAPABILITIES: InvoiceDocumentCapabilities = {
 export const INVOICE_EDITOR_CAPABILITIES: InvoiceDocumentCapabilities = {
   headerFields: false,
   rows: false,
+  reservedCatalog: false,
   reservedRows: true,
   oneOffRows: true,
   arrange: true,

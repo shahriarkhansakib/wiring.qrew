@@ -24,6 +24,7 @@ export function toCapabilities(can: InvoicePermissions): InvoiceDocumentCapabili
     values: can.update,
     rows: false,
     reservedRows: can.update && can.rowsReserved,
+    reservedCatalog: false,
     oneOffRows: can.update && can.rowsCustom,
     arrange: can.update && can.rowsArrange,
     formulas: can.update && can.formulas,

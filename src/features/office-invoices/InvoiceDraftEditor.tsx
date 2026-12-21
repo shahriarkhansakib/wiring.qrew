@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { useUpdateInvoice } from "@/api";
 import { InvoiceDocumentEditor } from "@/components/invoice-document";
 import { useDocumentAutosave } from "@/components/invoice-document/useDocumentAutosave";
@@ -45,6 +45,8 @@ export function InvoiceDraftEditor({
   const [saved, setSaved] = useState(invoice);
   const [draft, setDraft] = useState<InvoiceDraft>(() => toDraft(invoice));
   const [tab, setTab] = useState<"edit" | "preview">("edit");
+  /** Set when the person chose to drop their edits, so leaving does not report them as lost. */
+  const discarding = useRef(false);
 
   const autosave = useDocumentAutosave<InvoiceDraft, InvoiceDto>({
     lockVersion: invoice.lockVersion,
@@ -57,7 +59,9 @@ export function InvoiceDraftEditor({
         return document === local.document ? local : { ...local, document };
       });
     },
-    onLeaveUnsaved: () => showToast("Your last invoice edits were not saved.", "danger"),
+    onLeaveUnsaved: () => {
+      if (!discarding.current) showToast("Your last invoice edits were not saved.", "danger");
+    },
   });
 
   const change = (patch: Partial<InvoiceDraft>) => {
@@ -97,7 +101,14 @@ export function InvoiceDraftEditor({
           title="Someone else changed this invoice"
           description="Autosave has stopped. Reloading replaces your unsaved edits with the latest version."
           action={
-            <Button size="sm" variant="secondary" onClick={onReload}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                discarding.current = true;
+                onReload();
+              }}
+            >
               Reload
             </Button>
           }

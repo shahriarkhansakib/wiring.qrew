@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useCommerceCustomers } from "@/api";
-import { Alert, Input, SegmentedPills, Select, Stack } from "@/components/ui";
+import { Alert, Input, Select, Stack, Tabs } from "@/components/ui";
 
 export interface Recipient {
   clientId: string | null;
@@ -53,13 +53,14 @@ export function InvoiceRecipientFields({
   return (
     <Stack gap="3">
       {clientsEnabled ? (
-        <SegmentedPills
+        <Tabs
+          ariaLabel="Recipient kind"
           activeId={mode}
           onChange={(next) => {
             setMode(next === "typed" ? "typed" : "client");
             onChange({ clientId: null, recipientName: null });
           }}
-          options={[
+          items={[
             { id: "client", label: "Client" },
             { id: "typed", label: "Typed recipient" },
           ]}
