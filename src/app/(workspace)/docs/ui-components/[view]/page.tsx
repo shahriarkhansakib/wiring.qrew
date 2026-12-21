@@ -1,11 +1,12 @@
 import React, { Suspense } from "react";
 import { RouteSuspenseFallback } from "@/components/shell/RouteSuspenseFallback";
 import { BlankTitledPage } from "@/components/ui/Badges";
+import { UiComponentsInvoiceDocumentView } from "@/features/ui-components/UiComponentsInvoiceDocumentView";
 import { UiComponentsOverviewView } from "@/features/ui-components/UiComponentsOverviewView";
 import { UiComponentsTableView } from "@/features/ui-components/UiComponentsTableView";
 
 export function generateStaticParams() {
-  return [{ view: "design-system" }, { view: "table" }];
+  return [{ view: "design-system" }, { view: "table" }, { view: "invoice-document" }];
 }
 
 async function DocsUiComponentsViewContent({
@@ -17,6 +18,9 @@ async function DocsUiComponentsViewContent({
 
   if (view === "table") {
     return <UiComponentsTableView />;
+  }
+  if (view === "invoice-document") {
+    return <UiComponentsInvoiceDocumentView />;
   }
   if (view === "design-system" || view === "overview") {
     return <UiComponentsOverviewView />;
