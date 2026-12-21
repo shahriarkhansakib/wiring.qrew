@@ -5,6 +5,7 @@ import { commerceOrdersApi } from "./commerce-orders";
 import { commerceProductImagesApi } from "./commerce-product-images";
 import { commerceProductsApi } from "./commerce-products";
 import { commerceStockApi } from "./commerce-stock";
+import { financesApi } from "./finances";
 import { landingApi } from "./landing";
 import { memberApi } from "./member";
 import { moduleConfigApi } from "./module-config";
@@ -43,6 +44,7 @@ export const api = {
     ...commerceStockApi,
     ...commerceOrdersApi,
   },
+  finances: financesApi,
   platform: {
     tenants: platformTenantsApi,
     modules: platformModulesApi,

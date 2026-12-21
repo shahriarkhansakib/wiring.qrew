@@ -4,9 +4,7 @@ import {
   FileDtoSchema,
   FileListDtoSchema,
   FileStageHistoryListDtoSchema,
-  PaymentListDtoSchema,
 } from "@/contracts";
-import { ExpenseListDtoSchema, RequisitionListDtoSchema } from "@/contracts/qrew1/wallets";
 import { setupMockApi } from "./helpers";
 
 const getStore = setupMockApi();
@@ -20,9 +18,9 @@ function firstTenantAndOffice(): { tenantId: string; officeId: string } {
   throw new Error("Expected at least one seeded tenant and office");
 }
 
-describe("Operational Files Lifecycle & Linked Records MSW contract", () => {
+describe("Operational Files Lifecycle & History MSW contract", () => {
   describe("happy paths", () => {
-    it("completes, cancels, archives, and reads stage history & linked records", async () => {
+    it("completes, cancels, archives, and reads stage history", async () => {
       const { tenantId, officeId } = firstTenantAndOffice();
       const list = FileListDtoSchema.parse(
         await api.opsFiles.listFiles(tenantId, officeId, { lifecycle: "open" })
@@ -31,15 +29,6 @@ describe("Operational Files Lifecycle & Linked Records MSW contract", () => {
 
       FileStageHistoryListDtoSchema.parse(
         await api.opsFiles.listFileHistory(tenantId, officeId, firstOpen.id)
-      );
-      ExpenseListDtoSchema.parse(
-        await api.opsFiles.listFileExpenses(tenantId, officeId, { fileId: firstOpen.id })
-      );
-      RequisitionListDtoSchema.parse(
-        await api.opsFiles.listFileRequisitions(tenantId, officeId, { fileId: firstOpen.id })
-      );
-      PaymentListDtoSchema.parse(
-        await api.opsFiles.listFilePayments(tenantId, officeId, { fileId: firstOpen.id })
       );
 
       const completed = FileDtoSchema.parse(

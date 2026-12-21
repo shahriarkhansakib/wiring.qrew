@@ -3,7 +3,9 @@
 import React from "react";
 import { Grid, Input, Section } from "@/components/ui";
 import type { OfficeModuleKey } from "@/contracts";
+import { MODULE_NUMBERING_DEFAULTS } from "@/lib/module-labels";
 import type { ModuleConfigFormDraft } from "./module-config-helpers";
+import { ModuleNumberingSection } from "./ModuleNumberingSection";
 
 interface ModuleSettingsSectionProps {
   readonly moduleKey: OfficeModuleKey;
@@ -73,6 +75,18 @@ export function ModuleSettingsSection({
           />
         </Grid>
       </Section>
+    );
+  }
+
+  if (MODULE_NUMBERING_DEFAULTS[moduleKey]) {
+    return (
+      <ModuleNumberingSection
+        moduleKey={moduleKey}
+        draft={draft}
+        disabled={disabled}
+        fieldErrors={fieldErrors}
+        onChange={onChange}
+      />
     );
   }
 

@@ -1,16 +1,16 @@
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import { ApiError, officeKeys, queryKeys } from "@/api";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { officeKeys, queryKeys } from "@/api";
 import type {
+  ExpenseDto,
   FileDto,
   FileWorkflowDto,
   OfficeClientDto,
-  OfficeExpenseDto,
-  OfficeRequisitionDto,
   OfficeStaffDto,
-  OfficeWalletDto,
+  RequisitionDto,
+  WalletDto,
 } from "@/contracts";
 import { OfficeFilesView } from "../files/OfficeFilesView";
 import { OfficeExpensesView } from "../financials/OfficeExpensesView";
@@ -20,11 +20,21 @@ import { OfficeClientsView } from "../records/OfficeClientsView";
 import { OfficeStaffsView } from "../records/OfficeStaffsView";
 import { OfficeRequisitionsView } from "../requisitions/OfficeRequisitionsView";
 
+const mockCan = vi.fn<(perm: string) => boolean>(() => true);
+vi.mock("@/components/providers/AccessProvider", () => ({
+  useCan: (perm: string) => ({ allowed: mockCan(perm) }),
+  Can: ({ permission, children }: { permission: string; children: React.ReactNode }) =>
+    mockCan(permission) ? children : null,
+}));
+
+const TENANT_ID = "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5a50";
 const OFFICE_ID = "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5a60";
 const USER_ID = "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5a61";
 const OTHER_USER_ID = "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5a99";
 const FILE_ID = "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5a62";
 const CLIENT_ID = "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5a63";
+const WALLET_ID = "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5a67";
+const CAT_ID = "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5a68";
 const META = { page: 1, pageSize: 25, totalItems: 1, totalPages: 1 };
 
 function renderWithQueryClient(queryClient: QueryClient, node: React.ReactElement): string {
@@ -34,6 +44,9 @@ function renderWithQueryClient(queryClient: QueryClient, node: React.ReactElemen
 }
 
 describe("Office UI views & confirm flow", () => {
+  beforeEach(() => {
+    mockCan.mockReturnValue(true);
+  });
   describe("happy paths", () => {
     it("renders shared MoneyActionConfirmDialog for disburse, void, and restore with amount and staff name", () => {
       const disburseHtml = renderToStaticMarkup(
@@ -130,8 +143,8 @@ describe("Office UI views & confirm flow", () => {
         React.createElement(OfficeFilesView, {
           tenantId,
           officeId: OFFICE_ID,
-          tenantSlug: "sst" as never,
-          officeSlug: "chittagong" as never,
+          tenantSlug: "sst",
+          officeSlug: "chittagong",
         })
       );
       expect(html).toContain("FILE-0101");
@@ -140,124 +153,115 @@ describe("Office UI views & confirm flow", () => {
       expect(html).toContain("In Progress");
     });
 
-    it("renders OfficeRequisitionsView with disbursed/rejected metadata and disables self-approval", () => {
-      const reqs: OfficeRequisitionDto[] = [
+    it("renders OfficeRequisitionsView with number, requested vs approved, and decision metadata", () => {
+      const reqs: RequisitionDto[] = [
         {
           id: "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5a65",
-          officeId: OFFICE_ID,
-          requisitionNo: "REQ-001",
-          requestedByUserId: USER_ID,
-          requestedByName: "Golam Moula",
+          number: "REQ-0001",
+          walletId: WALLET_ID,
           fileId: FILE_ID,
-          fileLabel: "FILE-UI-101",
+          requestedBy: USER_ID,
+          requestedAmountMinor: 500000,
+          approvedAmountMinor: 400000,
           purpose: "Port clearance",
-          currency: "USD",
-          amountMinor: 30000,
-          status: "pending",
-          decidedBy: null,
-          decidedByName: null,
-          decidedAt: null,
-          rejectionReason: null,
-          fields: {},
-          requestedAt: "2026-12-03T08:00:00.000Z",
+          status: "approved",
+          decisions: [
+            {
+              step: 1,
+              decision: "approve",
+              decidedBy: OTHER_USER_ID,
+              reason: "Partial approval",
+              createdAt: "2026-12-03T09:00:00.000Z",
+            },
+          ],
+          disbursedBy: null,
           disbursedAt: null,
-          updatedAt: "2026-12-03T08:00:00.000Z",
+          createdAt: "2026-12-03T08:00:00.000Z",
         },
         {
           id: "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5a75",
-          officeId: OFFICE_ID,
-          requisitionNo: "REQ-002",
-          requestedByUserId: OTHER_USER_ID,
-          requestedByName: "Finance Lead",
+          number: "REQ-0002",
+          walletId: WALLET_ID,
           fileId: null,
-          fileLabel: null,
+          requestedBy: OTHER_USER_ID,
+          requestedAmountMinor: 15000,
+          approvedAmountMinor: null,
           purpose: "Extra berth fee",
-          currency: "USD",
-          amountMinor: 15000,
           status: "rejected",
-          decidedBy: USER_ID,
-          decidedByName: "Golam Moula",
-          decidedAt: "2026-12-03T09:00:00.000Z",
-          rejectionReason: "Duplicate billing",
-          fields: {},
-          requestedAt: "2026-12-03T08:00:00.000Z",
+          decisions: [
+            {
+              step: 1,
+              decision: "reject",
+              decidedBy: USER_ID,
+              reason: "Duplicate billing",
+              createdAt: "2026-12-03T09:00:00.000Z",
+            },
+          ],
+          disbursedBy: null,
           disbursedAt: null,
-          updatedAt: "2026-12-03T09:00:00.000Z",
+          createdAt: "2026-12-03T08:00:00.000Z",
         },
       ];
 
       const qc = new QueryClient();
-      qc.setQueryData(officeKeys.config.detail(OFFICE_ID), {
-        officeId: OFFICE_ID,
-        pages: { files: [], customers: [], staffs: [] },
-      });
       qc.setQueryData(officeKeys.settings.detail(OFFICE_ID), {
         officeId: OFFICE_ID,
         currency: "USD",
         updatedAt: "2026-12-03T00:00:00.000Z",
       });
-      qc.setQueryData(officeKeys.requisitions.list(OFFICE_ID, {}), {
+      qc.setQueryData(officeKeys.requisitions.list(TENANT_ID, OFFICE_ID, { page: 1, pageSize: 25 }), {
         items: reqs,
         meta: { ...META, totalItems: 2 },
       });
-      qc.setQueryData(officeKeys.files.list(OFFICE_ID, { lifecycleStatus: "active" }), {
+      qc.setQueryData(officeKeys.opsFiles.list(TENANT_ID, OFFICE_ID, { pageSize: 100 }), {
         items: [],
         meta: { ...META, totalItems: 0, totalPages: 0 },
       });
-      qc.setQueryData(officeKeys.staffs.list(OFFICE_ID, {}), {
-        items: [],
-        meta: { ...META, totalItems: 0, totalPages: 0 },
-      });
+      qc.setQueryData(officeKeys.roles.members(OFFICE_ID), []);
 
       const html = renderWithQueryClient(
         qc,
         React.createElement(OfficeRequisitionsView, {
+          tenantId: TENANT_ID,
           officeId: OFFICE_ID,
-          currentActorUserId: USER_ID,
         })
       );
-      expect(html).toContain("pending");
+      expect(html).toContain("REQ-0001");
+      expect(html).toContain("$5,000");
+      expect(html).toContain("$4,000");
+      expect(html).toContain("approved");
       expect(html).toContain("rejected");
       expect(html).toContain("Duplicate billing");
-      expect(html).toContain("Requesters cannot approve their own requisition");
+      expect(html).toContain("Disburse");
+      expect(html).toContain("Reject");
     });
 
-    it("renders negative wallet balances, expenses with Void / Archive, clients, and staffs", () => {
-      const wallet: OfficeWalletDto = {
-        id: "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5a67",
-        officeId: OFFICE_ID,
-        userId: USER_ID,
-        staffName: "Golam Moula",
-        staffEmail: "golam@qrew.test",
-        officeRole: "Operations",
-        staffStatus: "active",
-        currency: "USD",
+    it("renders negative wallet balances, expenses with category token & Void, clients, and staffs", () => {
+      const wallet: WalletDto = {
+        id: WALLET_ID,
+        ownerMembershipId: USER_ID,
+        name: "Golam Moula",
         balanceMinor: -85000,
-        updatedAt: "2026-12-03T10:00:00.000Z",
+        createdAt: "2026-12-03T10:00:00.000Z",
       };
 
-      const activeExpense: OfficeExpenseDto = {
+      const activeExpense: ExpenseDto = {
         id: "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5a66",
-        officeId: OFFICE_ID,
-        recordNo: "EXP-001",
-        spentByUserId: USER_ID,
-        spentByName: "Golam Moula",
-        fileId: null,
-        fileLabel: null,
-        currency: "USD",
+        number: "EXP-0001",
+        walletId: WALLET_ID,
+        categoryId: CAT_ID,
+        categoryToken: "FUEL",
+        categoryName: "Fuel",
         amountMinor: 135000,
         description: "Overdraw port fee",
-        lifecycleStatus: "active",
-        fields: {},
-        spentAt: "2026-12-03T09:00:00.000Z",
+        spentOn: "2026-12-03",
+        fileId: null,
+        clientId: null,
+        status: "recorded",
+        voidReason: null,
+        voidedAt: null,
+        createdBy: USER_ID,
         createdAt: "2026-12-03T09:00:00.000Z",
-      };
-
-      const archivedExpense: OfficeExpenseDto = {
-        ...activeExpense,
-        id: "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5a88",
-        recordNo: "EXP-002",
-        lifecycleStatus: "archived",
       };
 
       const client: OfficeClientDto = {
@@ -298,44 +302,42 @@ describe("Office UI views & confirm flow", () => {
         currency: "USD",
         updatedAt: "2026-12-03T00:00:00.000Z",
       });
-      qc.setQueryData(officeKeys.wallets.list(OFFICE_ID, {}), { items: [wallet], meta: META });
-      qc.setQueryData(officeKeys.expenses.list(OFFICE_ID, { lifecycleStatus: "active" }), {
+      qc.setQueryData(officeKeys.wallets.list(TENANT_ID, OFFICE_ID, { page: 1, pageSize: 25 }), {
+        items: [wallet],
+        meta: META,
+      });
+      qc.setQueryData(officeKeys.expenses.list(TENANT_ID, OFFICE_ID, { page: 1, pageSize: 25 }), {
         items: [activeExpense],
         meta: META,
       });
-      qc.setQueryData(officeKeys.expenses.list(OFFICE_ID, { lifecycleStatus: "archived" }), {
-        items: [archivedExpense],
-        meta: META,
-      });
-      qc.setQueryData(officeKeys.files.list(OFFICE_ID, { lifecycleStatus: "active" }), {
+      qc.setQueryData(officeKeys.expenseCategories.list(TENANT_ID, OFFICE_ID), { items: [] });
+      qc.setQueryData(officeKeys.opsFiles.list(TENANT_ID, OFFICE_ID, { pageSize: 100 }), {
         items: [],
         meta: { ...META, totalItems: 0, totalPages: 0 },
       });
+      qc.setQueryData(officeKeys.roles.members(OFFICE_ID), []);
       qc.setQueryData(officeKeys.clients.list(OFFICE_ID, { lifecycleStatus: "active" }), {
         items: [client],
         meta: META,
       });
       qc.setQueryData(officeKeys.staffs.list(OFFICE_ID, {}), { items: [staff], meta: META });
 
-      expect(
-        renderWithQueryClient(qc, React.createElement(OfficeWalletsView, { officeId: OFFICE_ID }))
-      ).toContain("-$850");
-      const activeExpensesHtml = renderWithQueryClient(
+      const walletsHtml = renderWithQueryClient(
         qc,
-        React.createElement(OfficeExpensesView, { officeId: OFFICE_ID })
+        React.createElement(OfficeWalletsView, { tenantId: TENANT_ID, officeId: OFFICE_ID })
       );
-      expect(activeExpensesHtml).toContain("Overdraw port fee");
-      expect(activeExpensesHtml).toContain("Void / Archive");
+      expect(walletsHtml).toContain("-$850");
+      expect(walletsHtml).toContain("Settle");
+      expect(walletsHtml).toContain("Adjust");
 
-      const archivedExpensesHtml = renderWithQueryClient(
+      const expensesHtml = renderWithQueryClient(
         qc,
-        React.createElement(OfficeExpensesView, {
-          officeId: OFFICE_ID,
-          initialLifecycleStatus: "archived",
-        })
+        React.createElement(OfficeExpensesView, { tenantId: TENANT_ID, officeId: OFFICE_ID })
       );
-      expect(archivedExpensesHtml).toContain("Reversed");
-      expect(archivedExpensesHtml).toContain("Unarchive");
+      expect(expensesHtml).toContain("EXP-0001");
+      expect(expensesHtml).toContain("EXP_FUEL");
+      expect(expensesHtml).toContain("Overdraw port fee");
+      expect(expensesHtml).toContain("Void");
 
       expect(
         renderWithQueryClient(qc, React.createElement(OfficeClientsView, { officeId: OFFICE_ID }))
@@ -347,87 +349,65 @@ describe("Office UI views & confirm flow", () => {
   });
 
   describe("edge cases", () => {
-    it("disables create forms and avoids USD fallback while office settings are still loading", () => {
+    it("hides write actions when user lacks create/approve/reject/disburse/void/settle/adjust permissions", () => {
+      mockCan.mockImplementation((perm) => perm.endsWith(".read"));
       const qc = new QueryClient();
-      qc.setQueryData(officeKeys.requisitions.list(OFFICE_ID, {}), {
+      qc.setQueryData(officeKeys.requisitions.list(TENANT_ID, OFFICE_ID, { page: 1, pageSize: 25 }), {
         items: [],
         meta: { ...META, totalItems: 0, totalPages: 0 },
       });
-      qc.setQueryData(officeKeys.expenses.list(OFFICE_ID, { lifecycleStatus: "active" }), {
+      qc.setQueryData(officeKeys.expenses.list(TENANT_ID, OFFICE_ID, { page: 1, pageSize: 25 }), {
         items: [],
         meta: { ...META, totalItems: 0, totalPages: 0 },
       });
-      qc.setQueryData(officeKeys.files.list(OFFICE_ID, { lifecycleStatus: "active" }), {
-        items: [],
-        meta: { ...META, totalItems: 0, totalPages: 0 },
-      });
-      qc.setQueryData(officeKeys.staffs.list(OFFICE_ID, {}), {
+      qc.setQueryData(officeKeys.wallets.list(TENANT_ID, OFFICE_ID, { page: 1, pageSize: 25 }), {
         items: [],
         meta: { ...META, totalItems: 0, totalPages: 0 },
       });
 
       const reqHtml = renderWithQueryClient(
         qc,
-        React.createElement(OfficeRequisitionsView, { officeId: OFFICE_ID })
+        React.createElement(OfficeRequisitionsView, { tenantId: TENANT_ID, officeId: OFFICE_ID })
       );
-      expect(reqHtml).toContain("Amount (Loading...)");
-      expect(reqHtml).not.toContain("Amount (USD)");
-      expect(reqHtml).toMatch(/<button[^>]*disabled=""[^>]*>New Requisition<\/button>/);
+      expect(reqHtml).not.toContain(">New Requisition<");
 
       const expHtml = renderWithQueryClient(
         qc,
-        React.createElement(OfficeExpensesView, { officeId: OFFICE_ID })
+        React.createElement(OfficeExpensesView, { tenantId: TENANT_ID, officeId: OFFICE_ID })
       );
-      expect(expHtml).toContain("Amount (Loading...)");
-      expect(expHtml).not.toContain("Amount (USD)");
-      expect(expHtml).toMatch(/<button[^>]*disabled=""[^>]*>Record Expense<\/button>/);
+      expect(expHtml).not.toContain(">Record Expense<");
+
+      const walletHtml = renderWithQueryClient(
+        qc,
+        React.createElement(OfficeWalletsView, { tenantId: TENANT_ID, officeId: OFFICE_ID })
+      );
+      expect(walletHtml).not.toContain(">Create Wallet<");
     });
   });
 
   describe("error cases", () => {
-    it("surfaces settings fetch error with Retry and keeps create forms disabled", async () => {
-      const qc = new QueryClient({
-        defaultOptions: { queries: { retry: false, retryOnMount: false } },
-      });
-      const settingsErr = new ApiError({
-        status: 500,
-        code: "INTERNAL_ERROR",
-        message: "Settings service unavailable",
-      });
+    it("renders Access restricted when user lacks read permissions", () => {
+      mockCan.mockReturnValue(false);
+      const qc = new QueryClient();
 
-      await qc
-        .fetchQuery({
-          queryKey: officeKeys.settings.detail(OFFICE_ID),
-          queryFn: () => Promise.reject(settingsErr),
-          retry: false,
-        })
-        .catch(() => {});
-
-      qc.setQueryData(officeKeys.requisitions.list(OFFICE_ID, {}), {
-        items: [],
-        meta: { ...META, totalItems: 0, totalPages: 0 },
-      });
-      qc.setQueryData(officeKeys.expenses.list(OFFICE_ID, { lifecycleStatus: "active" }), {
-        items: [],
-        meta: { ...META, totalItems: 0, totalPages: 0 },
-      });
-
-      const reqHtml = renderWithQueryClient(
-        qc,
-        React.createElement(OfficeRequisitionsView, { officeId: OFFICE_ID })
-      );
-      expect(reqHtml).toContain("Failed to load office settings");
-      expect(reqHtml).toContain("Settings service unavailable");
-      expect(reqHtml).toContain("Retry");
-      expect(reqHtml).toMatch(/<button[^>]*disabled=""[^>]*>New Requisition<\/button>/);
-
-      const expHtml = renderWithQueryClient(
-        qc,
-        React.createElement(OfficeExpensesView, { officeId: OFFICE_ID })
-      );
-      expect(expHtml).toContain("Failed to load office settings");
-      expect(expHtml).toContain("Retry");
-      expect(expHtml).toMatch(/<button[^>]*disabled=""[^>]*>Record Expense<\/button>/);
+      expect(
+        renderWithQueryClient(
+          qc,
+          React.createElement(OfficeRequisitionsView, { tenantId: TENANT_ID, officeId: OFFICE_ID })
+        )
+      ).toContain("Access restricted");
+      expect(
+        renderWithQueryClient(
+          qc,
+          React.createElement(OfficeExpensesView, { tenantId: TENANT_ID, officeId: OFFICE_ID })
+        )
+      ).toContain("Access restricted");
+      expect(
+        renderWithQueryClient(
+          qc,
+          React.createElement(OfficeWalletsView, { tenantId: TENANT_ID, officeId: OFFICE_ID })
+        )
+      ).toContain("Access restricted");
     });
   });
 });

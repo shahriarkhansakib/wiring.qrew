@@ -76,10 +76,13 @@ export const WORKSPACE_BLANK_TITLES: Record<string, Record<string, string>> = {
     "inventory-config": "Inventory Config",
     "suppliers-config": "Suppliers Config",
     "orders-config": "Orders Config",
+    "finances-config": "Finances Config",
+    "invoices-config": "Invoices Config",
     "channels-config": "Channels Config",
     "ops-files-config": "Operations Files Config",
     "files-config": "Files Config",
     "workspace-tasks-config": "Workspace Tasks Config",
+    "wallets-config": "Wallets Config", "expenses-config": "Expenses Config",
     "financials-config": "Financials Config",
     "staffs-config": "Staffs Config",
     theme: "Theme",
@@ -89,7 +92,8 @@ export const WORKSPACE_BLANK_TITLES: Record<string, Record<string, string>> = {
     overview: "Dashboard",
     clients: "Clients",
     files: "Files",
-    financials: "Financials",
+    finances: "Finances",
+    financials: "Financials", wallets: "Wallets", requisitions: "Requisitions", expenses: "Expenses",
     staffs: "Staffs",
     staff: "Staffs",
     orders: "Orders",
@@ -725,11 +729,7 @@ export function mapHashToPath(
     view = "archive";
   } else if (pathPart === "platform-users") {
     view = "platform-access";
-  } else if (
-    pathPart === "roles-permissions" ||
-    pathPart === "platform-roles" ||
-    pathPart === "permission-access"
-  ) {
+  } else if (pathPart === "roles-permissions" || pathPart === "platform-roles" || pathPart === "permission-access") {
     view = "permission-access";
   } else if (pathPart === "template-defaults" || pathPart === "templates-defaults") {
     view = "template-defaults";

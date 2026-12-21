@@ -4,13 +4,12 @@ import type {
   FileStageHistoryEntryDto,
   FileStageRequiredFieldDto,
   FileStageTransitionDto,
-  PaymentDto,
 } from "@/contracts";
-import type { ExpenseDto, RequisitionDto } from "@/contracts/qrew1/wallets";
 import type { DataStore } from "@/lib/data-store";
 import { FILE_STAGE_COLOR_OPTIONS } from "@/lib/file-stage-colors";
 import { uuidV7 } from "@/lib/uuid-v7";
 import { getCommerceOfficeState } from "./commerce-products-state";
+import { resolveOffice } from "./office-state";
 
 export interface OpsFilesOfficeState {
   stages: FileStageDto[];
@@ -18,9 +17,6 @@ export interface OpsFilesOfficeState {
   requiredFields: FileStageRequiredFieldDto[];
   files: FileDto[];
   historyByFileId: Map<string, FileStageHistoryEntryDto[]>;
-  expenses: ExpenseDto[];
-  requisitions: RequisitionDto[];
-  payments: PaymentDto[];
   nextFileNumber: number;
 }
 
@@ -105,10 +101,12 @@ function seedOpsFilesState(
     { id: uuidV7(), stageId: readyId, fieldKey: "reference_code", createdAt: now },
   ];
 
-  const file1Id = uuidV7();
-  const file2Id = uuidV7();
-  const file3Id = uuidV7();
-  const file4Id = uuidV7();
+  const legacyResolved = resolveOffice(db, { officeId });
+  const legacyFiles = "state" in legacyResolved ? legacyResolved.state.files : [];
+  const file1Id = legacyFiles[0]?.id ?? uuidV7();
+  const file2Id = legacyFiles[1]?.id ?? uuidV7();
+  const file3Id = legacyFiles[2]?.id ?? uuidV7();
+  const file4Id = legacyFiles[3]?.id ?? uuidV7();
 
   const files: FileDto[] = [
     {
@@ -276,89 +274,12 @@ function seedOpsFilesState(
     ],
   ]);
 
-  const walletId = uuidV7();
-  const categoryId = uuidV7();
-  const methodId = uuidV7();
-
-  const expenses: ExpenseDto[] = [
-    {
-      id: uuidV7(),
-      number: "EXP-0001",
-      walletId,
-      categoryId,
-      categoryToken: "PORT",
-      categoryName: "Port & Customs Fees",
-      amountMinor: 12500,
-      description: "Terminal gate handling charge",
-      spentOn: "2026-03-03",
-      fileId: file1Id,
-      clientId: firstClient?.id ?? null,
-      status: "recorded",
-      voidReason: null,
-      voidedAt: null,
-      createdBy: null,
-      createdAt: "2026-03-03T12:00:00.000Z",
-    },
-  ];
-
-  const requisitions: RequisitionDto[] = [
-    {
-      id: uuidV7(),
-      number: "REQ-0001",
-      walletId,
-      fileId: file1Id,
-      requestedBy: null,
-      requestedAmountMinor: 25000,
-      approvedAmountMinor: 25000,
-      purpose: "Advance for customs duty & inspection",
-      status: "disbursed",
-      decisions: [
-        {
-          step: 1,
-          decision: "approve",
-          decidedBy: null,
-          reason: null,
-          createdAt: "2026-03-02T14:00:00.000Z",
-        },
-      ],
-      disbursedBy: null,
-      disbursedAt: "2026-03-02T15:00:00.000Z",
-      createdAt: "2026-03-02T10:00:00.000Z",
-    },
-  ];
-
-  const payments: PaymentDto[] = firstClient
-    ? [
-        {
-          id: uuidV7(),
-          clientId: firstClient.id,
-          number: "MR-0001",
-          fileId: file1Id,
-          amountMinor: 50000,
-          paidOn: "2026-03-03",
-          methodId,
-          methodName: "Bank transfer",
-          reference: "TXN-9012",
-          note: "Initial clearance retainer",
-          status: "recorded",
-          recordedBy: null,
-          createdAt: "2026-03-03T09:30:00.000Z",
-          voidedAt: null,
-          voidedBy: null,
-          voidReason: null,
-        },
-      ]
-    : [];
-
   return {
     stages,
     transitions,
     requiredFields,
     files,
     historyByFileId,
-    expenses,
-    requisitions,
-    payments,
     nextFileNumber: 5,
   };
 }

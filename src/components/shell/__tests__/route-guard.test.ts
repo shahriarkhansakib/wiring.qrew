@@ -154,7 +154,7 @@ describe("RouteGuard & persona gating", () => {
       expect(
         resolveHttpDisallowedViewRedirect(
           "office",
-          "financials",
+          "staffs",
           { tenantSlug: "test-shop", officeSlug: "main" },
           "http"
         )

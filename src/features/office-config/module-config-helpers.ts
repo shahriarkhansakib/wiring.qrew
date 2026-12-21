@@ -1,12 +1,17 @@
 import { isApiError } from "@/api";
+import { validateNumberFormatValue } from "@/components/number-format";
 import {
   MODULE_LABEL_DEFAULTS,
+  NUMBER_RESET_PERIODS,
+  type NumberResetPeriod,
   type OfficeModuleConfigDto,
   type OfficeModuleKey,
 } from "@/contracts";
+import { parseMajorInput } from "@/lib/money";
 import {
   DEFAULT_INVENTORY_CONFIG,
   DEFAULT_ORDERS_CONFIG,
+  MODULE_NUMBERING_DEFAULTS,
   ORDER_STATUS_KEYS,
 } from "@/lib/module-labels";
 
@@ -16,6 +21,9 @@ export interface ModuleConfigFormDraft {
   readonly plural: string;
   readonly statusLabels: Record<string, string>;
   readonly numberPrefix: string;
+  readonly numberingFormat: string;
+  readonly numberingPrefix: string;
+  readonly numberingResetPeriod: NumberResetPeriod;
   readonly defaultDeliveryFeeInput: string;
   readonly defaultLowStockThreshold: string;
 }
@@ -46,6 +54,27 @@ function readOrdersNumberingPrefix(dto: OfficeModuleConfigDto): string {
   return DEFAULT_ORDERS_CONFIG.numbering?.prefix ?? "ORD-";
 }
 
+function readModuleNumbering(dto: OfficeModuleConfigDto): {
+  readonly format: string;
+  readonly prefix: string;
+  readonly resetPeriod: NumberResetPeriod;
+} {
+  const raw = dto.config.numbering;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { format: "", prefix: "", resetPeriod: "never" };
+  }
+  const rec = raw as Record<string, unknown>;
+  const format = typeof rec.format === "string" ? rec.format : "";
+  const prefix = typeof rec.prefix === "string" ? rec.prefix : "";
+  const rawReset = rec.resetPeriod;
+  const resetPeriod: NumberResetPeriod =
+    typeof rawReset === "string" &&
+    (NUMBER_RESET_PERIODS as readonly string[]).includes(rawReset)
+      ? (rawReset as NumberResetPeriod)
+      : "never";
+  return { format, prefix, resetPeriod };
+}
+
 export function buildDraftFromConfig(
   dto: OfficeModuleConfigDto,
   currencyExponent: number = 2
@@ -59,6 +88,7 @@ export function buildDraftFromConfig(
   }
 
   const rawPrefix = readOrdersNumberingPrefix(dto);
+  const numbering = readModuleNumbering(dto);
   const rawFeeMinor =
     typeof dto.config.defaultDeliveryFeeMinor === "number"
       ? dto.config.defaultDeliveryFeeMinor
@@ -81,6 +111,9 @@ export function buildDraftFromConfig(
     plural: labels.plural ?? "",
     statusLabels,
     numberPrefix: rawPrefix,
+    numberingFormat: numbering.format,
+    numberingPrefix: numbering.prefix,
+    numberingResetPeriod: numbering.resetPeriod,
     defaultDeliveryFeeInput: feeMajor,
     defaultLowStockThreshold: String(rawThreshold),
   };
@@ -123,6 +156,18 @@ export function buildConfigPayload(
     const trimmedPrefix = draft.numberPrefix.trim();
     if (trimmedPrefix) numbering.prefix = trimmedPrefix;
     else delete numbering.prefix;
+  } else if (MODULE_NUMBERING_DEFAULTS[moduleKey]) {
+    const trimmedFormat = draft.numberingFormat.trim();
+    const trimmedPrefix = draft.numberingPrefix.trim();
+    if (trimmedFormat) numbering.format = trimmedFormat;
+    else delete numbering.format;
+    if (trimmedPrefix) numbering.prefix = trimmedPrefix;
+    else delete numbering.prefix;
+    if (draft.numberingResetPeriod !== "never") {
+      numbering.resetPeriod = draft.numberingResetPeriod;
+    } else {
+      delete numbering.resetPeriod;
+    }
   }
   if (Object.keys(numbering).length > 0) {
     config.numbering = numbering;
@@ -211,6 +256,30 @@ export function diffModuleConfig(
     });
   }
 
+  const numberingMeta = MODULE_NUMBERING_DEFAULTS[latest.moduleKey];
+  if (numberingMeta) {
+    const prevNum = readModuleNumbering(baseline);
+    const nextNum = readModuleNumbering(latest);
+    if (prevNum.format !== nextNum.format) {
+      diffs.push({
+        field: "Number format",
+        serverValue: nextNum.format || `${numberingMeta.defaultFormat} (default)`,
+      });
+    }
+    if (prevNum.prefix !== nextNum.prefix) {
+      diffs.push({
+        field: "Number prefix",
+        serverValue: nextNum.prefix || "(none)",
+      });
+    }
+    if (prevNum.resetPeriod !== nextNum.resetPeriod) {
+      diffs.push({
+        field: "Reset sequence",
+        serverValue: nextNum.resetPeriod,
+      });
+    }
+  }
+
   return diffs;
 }
 
@@ -234,4 +303,65 @@ export function mapModuleConfigApiError(
     };
   }
   return { formError: err.message || fallback, fieldErrors: {} };
+}
+
+export function validateModuleConfigDraft(
+  moduleKey: OfficeModuleKey,
+  draft: ModuleConfigFormDraft,
+  currencyCode: string
+): {
+  readonly fieldErrors: Record<string, string>;
+  readonly deliveryFeeMinor?: number;
+  readonly lowStockThreshold?: number;
+} {
+  const fieldErrors: Record<string, string> = {};
+  let deliveryFeeMinor: number | undefined;
+  let lowStockThreshold: number | undefined;
+
+  if (moduleKey === "orders") {
+    const parsedFee = parseMajorInput(draft.defaultDeliveryFeeInput, currencyCode);
+    if (!parsedFee.ok || parsedFee.minor < 0) {
+      fieldErrors["config.defaultDeliveryFeeMinor"] = parsedFee.ok
+        ? "Enter a valid non-negative delivery fee"
+        : parsedFee.message;
+    } else {
+      deliveryFeeMinor = parsedFee.minor;
+    }
+  } else if (moduleKey === "inventory") {
+    const parsedThreshold = Number(draft.defaultLowStockThreshold.trim());
+    if (
+      !Number.isInteger(parsedThreshold) ||
+      parsedThreshold < 0 ||
+      parsedThreshold > 1_000_000
+    ) {
+      fieldErrors["config.defaultLowStockThreshold"] =
+        "Enter a whole number between 0 and 1,000,000";
+    } else {
+      lowStockThreshold = parsedThreshold;
+    }
+  } else {
+    const numberingMeta = MODULE_NUMBERING_DEFAULTS[moduleKey];
+    if (numberingMeta) {
+      const numberingErrors = validateNumberFormatValue(
+        {
+          format: draft.numberingFormat,
+          prefix: draft.numberingPrefix,
+          resetPeriod: draft.numberingResetPeriod,
+        },
+        numberingMeta.defaultFormat,
+        { allowFileNo: false }
+      );
+      if (numberingErrors.format) {
+        fieldErrors["config.numbering.format"] = numberingErrors.format;
+      }
+      if (numberingErrors.prefix) {
+        fieldErrors["config.numbering.prefix"] = numberingErrors.prefix;
+      }
+      if (numberingErrors.resetPeriod) {
+        fieldErrors["config.numbering.resetPeriod"] = numberingErrors.resetPeriod;
+      }
+    }
+  }
+
+  return { fieldErrors, deliveryFeeMinor, lowStockThreshold };
 }

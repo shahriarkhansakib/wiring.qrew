@@ -261,14 +261,12 @@ export const opsFileHandlers = [
       }
     }
 
-    const mergedFields = parsed.data.fields
-      ? { ...file.fields, ...parsed.data.fields }
-      : { ...file.fields };
-    if (parsed.data.fields) {
+    const incomingFields = parsed.data.fields;
+    if (incomingFields) {
       const fieldErrors = validateCustomFieldValues(
         commerce.fieldDefinitions,
         "file",
-        mergedFields,
+        incomingFields,
         "fields",
         false
       );
@@ -276,6 +274,9 @@ export const opsFileHandlers = [
         return errorResponse(422, "VALIDATION_ERROR", "Request validation failed", fieldErrors);
       }
     }
+    const mergedFields = incomingFields
+      ? { ...file.fields, ...incomingFields }
+      : { ...file.fields };
 
     const updated: FileDto = {
       ...file,
@@ -334,12 +335,12 @@ export const opsFileHandlers = [
       );
     }
 
-    const nextFields = parsed.data.fields ? { ...file.fields, ...parsed.data.fields } : { ...file.fields };
-    if (parsed.data.fields) {
+    const incomingFields = parsed.data.fields;
+    if (incomingFields) {
       const fieldErrors = validateCustomFieldValues(
         commerce.fieldDefinitions,
         "file",
-        nextFields,
+        incomingFields,
         "fields",
         false
       );
@@ -347,6 +348,7 @@ export const opsFileHandlers = [
         return errorResponse(422, "VALIDATION_ERROR", "Request validation failed", fieldErrors);
       }
     }
+    const nextFields = incomingFields ? { ...file.fields, ...incomingFields } : { ...file.fields };
 
     const requiredKeys = state.requiredFields
       .filter((rf) => rf.stageId === targetStage.id)

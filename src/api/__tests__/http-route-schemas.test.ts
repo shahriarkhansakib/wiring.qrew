@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { z } from "zod";
 import * as contracts from "@/contracts";
-import * as walletsContracts from "@/contracts/qrew1/wallets";
 import { apiFetch } from "../client";
 import { accountApi } from "../endpoints/account";
 import { authApi } from "../endpoints/auth";
@@ -9,7 +8,9 @@ import { commerceCustomersApi } from "../endpoints/commerce-customers";
 import { commerceOrdersApi } from "../endpoints/commerce-orders";
 import { commerceProductsApi } from "../endpoints/commerce-products";
 import { commerceStockApi } from "../endpoints/commerce-stock";
+import { financesApi } from "../endpoints/finances";
 import { moduleConfigApi } from "../endpoints/module-config";
+import { officeFinancialsApi } from "../endpoints/office-financials";
 import { officeModulesApi } from "../endpoints/office-modules";
 import { officeRolesApi } from "../endpoints/office-roles";
 import { officeSettingsApi } from "../endpoints/office-settings";
@@ -145,6 +146,39 @@ const ROUTES: readonly [api: object, fn: string, args: unknown[], route: string,
   [commerceOrdersApi, "createOrder", ["T", "O", body, "key"], `POST ${commerce}/orders`, { one: "OrderDetailDtoSchema" }],
   [commerceOrdersApi, "updateOrderStatus", ["T", "O", "R", body], `POST ${commerce}/orders/R/status`, { one: "OrderDetailDtoSchema" }],
   [commerceOrdersApi, "cancelOrder", ["T", "O", "R", body], `POST ${commerce}/orders/R/cancel`, { one: "OrderDetailDtoSchema" }],
+
+  [officeFinancialsApi.wallets, "list", ["T", "O"], `GET ${office}/wallets`, { one: "WalletListDtoSchema" }],
+  [officeFinancialsApi.wallets, "get", ["T", "O", "W"], `GET ${office}/wallets/W`, { one: "WalletDtoSchema" }],
+  [officeFinancialsApi.wallets, "create", ["T", "O", body], `POST ${office}/wallets`, { one: "WalletDtoSchema" }],
+  [officeFinancialsApi.wallets, "statement", ["T", "O", "W"], `GET ${office}/wallets/W/statement`, { one: "WalletStatementDtoSchema" }],
+  [officeFinancialsApi.wallets, "settle", ["T", "O", "W", body], `POST ${office}/wallets/W/settlements`, { one: "WalletTransactionDtoSchema" }],
+  [officeFinancialsApi.wallets, "adjust", ["T", "O", "W", body], `POST ${office}/wallets/W/adjustments`, { one: "WalletTransactionDtoSchema" }],
+  [officeFinancialsApi.requisitions, "list", ["T", "O"], `GET ${office}/requisitions`, { one: "RequisitionListDtoSchema" }],
+  [officeFinancialsApi.requisitions, "create", ["T", "O", body], `POST ${office}/requisitions`, { one: "RequisitionDtoSchema" }],
+  [officeFinancialsApi.requisitions, "approve", ["T", "O", "R", body], `POST ${office}/requisitions/R/approve`, { one: "RequisitionDtoSchema" }],
+  [officeFinancialsApi.requisitions, "reject", ["T", "O", "R", body], `POST ${office}/requisitions/R/reject`, { one: "RequisitionDtoSchema" }],
+  [officeFinancialsApi.requisitions, "disburse", ["T", "O", "R"], `POST ${office}/requisitions/R/disburse`, { one: "RequisitionDtoSchema" }],
+  [officeFinancialsApi.expenseCategories, "list", ["T", "O"], `GET ${office}/expense-categories`, { one: "ExpenseCategoryListDtoSchema" }],
+  [officeFinancialsApi.expenseCategories, "create", ["T", "O", body], `POST ${office}/expense-categories`, { one: "ExpenseCategoryDtoSchema" }],
+  [officeFinancialsApi.expenseCategories, "update", ["T", "O", "C", body], `PATCH ${office}/expense-categories/C`, { one: "ExpenseCategoryDtoSchema" }],
+  [officeFinancialsApi.expenseCategories, "archive", ["T", "O", "C"], `POST ${office}/expense-categories/C/archive`, { one: "ExpenseCategoryDtoSchema" }],
+  [officeFinancialsApi.expenses, "list", ["T", "O"], `GET ${office}/expenses`, { one: "ExpenseListDtoSchema" }],
+  [officeFinancialsApi.expenses, "create", ["T", "O", body], `POST ${office}/expenses`, { one: "ExpenseDtoSchema" }],
+  [officeFinancialsApi.expenses, "void", ["T", "O", "E", body], `POST ${office}/expenses/E/void`, { one: "ExpenseDtoSchema" }],
+  [officeFinancialsApi.expenses, "totals", ["T", "O", { fileId: "F" }], `GET ${office}/expenses/totals`, { one: "ExpenseTotalsDtoSchema" }],
+  [officeFinancialsApi.opsFiles, "list", ["T", "O"], `GET ${office}/files`, { one: "FileListDtoSchema" }],
+  [financesApi, "getSummary", ["T", "O"], `GET ${office}/finances/summary`, { one: "FinanceSummaryDtoSchema" }],
+  [financesApi, "listBalances", ["T", "O"], `GET ${office}/finances/balances`, { one: "ClientBalanceListDtoSchema" }],
+  [financesApi, "getClientLedger", ["T", "O", "C"], `GET ${office}/finances/clients/C/ledger`, { one: "LedgerStatementDtoSchema" }],
+  [financesApi, "listPayments", ["T", "O"], `GET ${office}/finances/payments`, { one: "PaymentListDtoSchema" }],
+  [financesApi, "recordPayment", ["T", "O", "C", body], `POST ${office}/finances/clients/C/payments`, { one: "PaymentResultDtoSchema" }],
+  [financesApi, "voidPayment", ["T", "O", "P", body], `POST ${office}/finances/payments/P/void`, { one: "PaymentResultDtoSchema" }],
+  [financesApi, "adjustLedger", ["T", "O", "C", body], `POST ${office}/finances/clients/C/adjustments`, { one: "LedgerEntryDtoSchema" }],
+  [financesApi, "listPaymentMethods", ["T", "O"], `GET ${office}/finances/payment-methods`, { one: "PaymentMethodListDtoSchema" }],
+  [financesApi, "createPaymentMethod", ["T", "O", body], `POST ${office}/finances/payment-methods`, { one: "PaymentMethodDtoSchema" }],
+  [financesApi, "renamePaymentMethod", ["T", "O", "M", body], `PATCH ${office}/finances/payment-methods/M`, { one: "PaymentMethodDtoSchema" }],
+  [financesApi, "reorderPaymentMethods", ["T", "O", body], `POST ${office}/finances/payment-methods/reorder`, { one: "PaymentMethodListDtoSchema" }],
+  [financesApi, "archivePaymentMethod", ["T", "O", "M"], `POST ${office}/finances/payment-methods/M/archive`, { one: "PaymentMethodDtoSchema" }],
   [opsFilesApi, "listFiles", ["T", "O"], `GET ${office}/files`, { one: "FileListDtoSchema" }],
   [opsFilesApi, "createFile", ["T", "O", body], `POST ${office}/files`, { one: "FileDtoSchema" }],
   [opsFilesApi, "getFile", ["T", "O", "F"], `GET ${office}/files/F`, { one: "FileDtoSchema" }],
@@ -161,9 +195,6 @@ const ROUTES: readonly [api: object, fn: string, args: unknown[], route: string,
   [opsFilesApi, "retireStage", ["T", "O", "S"], `DELETE ${office}/modules/ops_files/stages/S`, { one: "FileStageDtoSchema" }],
   [opsFilesApi, "replaceTransitions", ["T", "O", body], `PUT ${office}/modules/ops_files/transitions`, { list: "FileStageTransitionDtoSchema" }],
   [opsFilesApi, "setStageRequiredFields", ["T", "O", "S", body], `PUT ${office}/modules/ops_files/stages/S/required-fields`, { list: "FileStageRequiredFieldDtoSchema" }],
-  [opsFilesApi, "listFileExpenses", ["T", "O"], `GET ${office}/expenses`, { one: "ExpenseListDtoSchema" }],
-  [opsFilesApi, "listFileRequisitions", ["T", "O"], `GET ${office}/requisitions`, { one: "RequisitionListDtoSchema" }],
-  [opsFilesApi, "listFilePayments", ["T", "O"], `GET ${office}/finances/payments`, { one: "PaymentListDtoSchema" }],
 ];
 
 /** Never called on `/api/v1` in `http` mode: mock-only, or Better Auth's `/api/auth/*`. */
@@ -178,10 +209,7 @@ function assertSchema(actual: z.ZodType | null, expected: Expected): void {
     expect(actual).toBeNull();
     return;
   }
-  const named = {
-    ...(contracts as unknown as Record<string, z.ZodType>),
-    ...(walletsContracts as unknown as Record<string, z.ZodType>),
-  };
+  const named = contracts as unknown as Record<string, z.ZodType>;
   if ("keys" in expected) {
     const { shape } = actual as z.ZodObject;
     expect(Object.keys(shape).sort()).toEqual([...expected.keys].sort());

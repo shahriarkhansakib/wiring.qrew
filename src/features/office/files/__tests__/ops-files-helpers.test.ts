@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import { ApiError } from "@/api";
 import type { FieldDefinitionDto, FileWorkflowDto } from "@/contracts";
 import {
+  formatLinkedRecordCountNote,
   getAllowedTargetStages,
   getFileLifecycleBadge,
   getRequiredFieldDefinitionsForStage,
   getRequiredFieldKeysForStage,
   isOpsFieldFilled,
   mapOpsFileApiError,
+  pickAllowedFieldValues,
 } from "../ops-files-helpers";
 
 const TENANT_ID = "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5a00";
@@ -112,6 +114,18 @@ describe("ops-files-helpers", () => {
         label: "Archived",
         variant: "neutral",
       });
+    });
+
+    it("filters custom fields to allowed keys and formats linked record count notes", () => {
+      expect(
+        pickAllowedFieldValues({ priority: "Express", retired_key: "old", reference_code: "R1" }, [
+          "reference_code",
+        ])
+      ).toEqual({ reference_code: "R1" });
+      expect(formatLinkedRecordCountNote(20, 35, "expenses")).toBe(
+        "Showing 20 of 35 linked expenses."
+      );
+      expect(formatLinkedRecordCountNote(10, 10, "expenses")).toBeNull();
     });
   });
 

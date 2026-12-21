@@ -56,9 +56,16 @@ describe("Qrew Phase 0 modules (#243)", () => {
         buildConfigPayload("orders", { ...ordersDraft(stored), numberPrefix: "" }, { storedNumbering: stored })
           .numbering
       ).toEqual({ format: "SO-{SEQ:4}" });
-      expect(
-        buildConfigPayload("ops_files", ordersDraft({}), { storedNumbering: { format: "F-{SEQ:4}" } }).numbering
-      ).toEqual({ format: "F-{SEQ:4}" });
+      const opsFilesDraft = buildDraftFromConfig({
+        tenantId: "019a0000-0000-7000-8000-000000000001",
+        officeId: "019a0000-0000-7000-8000-000000000002",
+        moduleKey: "ops_files",
+        config: { numbering: { format: "F-{SEQ:4}" } },
+        version: 1,
+        updatedAt: null,
+        updatedBy: null,
+      });
+      expect(buildConfigPayload("ops_files", opsFilesDraft).numbering).toEqual({ format: "F-{SEQ:4}" });
       expect(buildConfigPayload("ops_files", ordersDraft({})).numbering).toBeUndefined();
     });
 

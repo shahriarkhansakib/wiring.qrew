@@ -1,20 +1,23 @@
 import type {
   AuditLogQuery,
   CustomFieldEntity,
+  ExpenseTotalsQuery,
+  LedgerStatementQuery,
+  ListBalancesQuery,
   ListCustomersQuery,
+  ListPaymentsQuery,
   ListEcommerceOrdersQuery,
   ListEcommerceProductsQuery,
   ListEcommerceReviewsQuery,
   ListEcommerceSuppliersQuery,
+  ListExpensesQuery,
+  ListFilesQuery,
   ListOfficeClientsQuery,
-  ListOfficeExpensesQuery,
   ListOfficeFilesQuery,
-  ListOfficeRequisitionsQuery,
   ListOfficeStaffsQuery,
-  ListOfficeWalletTransactionsQuery,
-  ListOfficeWalletsQuery,
   ListOrdersQuery,
   ListProductsQuery,
+  ListRequisitionsQuery,
   ListEcommerceStockMovementsQuery,
   ListStockMovementsQuery,
   PaginationQuery,
@@ -72,25 +75,45 @@ export const officeKeys = {
     detail: (officeId: string, fileId: string) =>
       ["offices", officeId, "files", "detail", fileId] as const,
   },
+  opsFiles: {
+    all: (tenantId: string, officeId: string) =>
+      ["tenants", tenantId, "offices", officeId, "files"] as const,
+    list: (tenantId: string, officeId: string, query: Partial<ListFilesQuery> = {}) =>
+      ["tenants", tenantId, "offices", officeId, "files", "list", query] as const,
+  },
   requisitions: {
-    all: (officeId: string) => ["offices", officeId, "requisitions"] as const,
-    list: (officeId: string, query: Partial<ListOfficeRequisitionsQuery> = {}) =>
-      ["offices", officeId, "requisitions", "list", query] as const,
+    all: (tenantId: string, officeId: string) =>
+      ["tenants", tenantId, "offices", officeId, "requisitions"] as const,
+    list: (tenantId: string, officeId: string, query: Partial<ListRequisitionsQuery> = {}) =>
+      ["tenants", tenantId, "offices", officeId, "requisitions", "list", query] as const,
+  },
+  expenseCategories: {
+    all: (tenantId: string, officeId: string) =>
+      ["tenants", tenantId, "offices", officeId, "expense-categories"] as const,
+    list: (tenantId: string, officeId: string) =>
+      ["tenants", tenantId, "offices", officeId, "expense-categories", "list"] as const,
   },
   expenses: {
-    all: (officeId: string) => ["offices", officeId, "expenses"] as const,
-    list: (officeId: string, query: Partial<ListOfficeExpensesQuery> = {}) =>
-      ["offices", officeId, "expenses", "list", query] as const,
+    all: (tenantId: string, officeId: string) =>
+      ["tenants", tenantId, "offices", officeId, "expenses"] as const,
+    list: (tenantId: string, officeId: string, query: Partial<ListExpensesQuery> = {}) =>
+      ["tenants", tenantId, "offices", officeId, "expenses", "list", query] as const,
+    totals: (tenantId: string, officeId: string, query: ExpenseTotalsQuery) =>
+      ["tenants", tenantId, "offices", officeId, "expenses", "totals", query] as const,
   },
   wallets: {
-    all: (officeId: string) => ["offices", officeId, "wallets"] as const,
-    list: (officeId: string, query: Partial<ListOfficeWalletsQuery> = {}) =>
-      ["offices", officeId, "wallets", "list", query] as const,
-    transactions: (
+    all: (tenantId: string, officeId: string) =>
+      ["tenants", tenantId, "offices", officeId, "wallets"] as const,
+    list: (tenantId: string, officeId: string, query: Partial<PaginationQuery> = {}) =>
+      ["tenants", tenantId, "offices", officeId, "wallets", "list", query] as const,
+    detail: (tenantId: string, officeId: string, walletId: string) =>
+      ["tenants", tenantId, "offices", officeId, "wallets", "detail", walletId] as const,
+    statement: (
+      tenantId: string,
       officeId: string,
       walletId: string,
-      query: Partial<ListOfficeWalletTransactionsQuery> = {}
-    ) => ["offices", officeId, "wallets", walletId, "transactions", query] as const,
+      query: Partial<PaginationQuery> = {}
+    ) => ["tenants", tenantId, "offices", officeId, "wallets", walletId, "statement", query] as const,
   },
   clients: {
     all: (officeId: string) => ["offices", officeId, "clients"] as const,
@@ -201,12 +224,6 @@ export const queryKeys = {
       ["ops-files", tenantId, officeId, "history", fileId] as const,
     workflow: (tenantId: string, officeId: string) =>
       ["ops-files", tenantId, officeId, "workflow"] as const,
-    expenses: (tenantId: string, officeId: string, query: Record<string, unknown> = {}) =>
-      ["ops-files", tenantId, officeId, "expenses", query] as const,
-    requisitions: (tenantId: string, officeId: string, query: Record<string, unknown> = {}) =>
-      ["ops-files", tenantId, officeId, "requisitions", query] as const,
-    payments: (tenantId: string, officeId: string, query: Record<string, unknown> = {}) =>
-      ["ops-files", tenantId, officeId, "payments", query] as const,
   },
   office: officeKeys,
   offices: {
@@ -274,5 +291,24 @@ export const queryKeys = {
       detail: (tenantId: string) => ["tenants", tenantId, "settings", "detail"] as const,
     },
     labels: (tenantId: string) => ["tenants", tenantId, "labels"] as const,
+  },
+  finances: {
+    all: (tenantId: string, officeId: string) =>
+      ["tenants", tenantId, "offices", officeId, "finances"] as const,
+    summary: (tenantId: string, officeId: string) =>
+      ["tenants", tenantId, "offices", officeId, "finances", "summary"] as const,
+    balances: (tenantId: string, officeId: string, query: Partial<ListBalancesQuery> = {}) =>
+      ["tenants", tenantId, "offices", officeId, "finances", "balances", query] as const,
+    ledger: (
+      tenantId: string,
+      officeId: string,
+      clientId: string,
+      query: Partial<LedgerStatementQuery> = {}
+    ) =>
+      ["tenants", tenantId, "offices", officeId, "finances", "clients", clientId, "ledger", query] as const,
+    payments: (tenantId: string, officeId: string, query: Partial<ListPaymentsQuery> = {}) =>
+      ["tenants", tenantId, "offices", officeId, "finances", "payments", query] as const,
+    paymentMethods: (tenantId: string, officeId: string) =>
+      ["tenants", tenantId, "offices", officeId, "finances", "payment-methods"] as const,
   },
 };

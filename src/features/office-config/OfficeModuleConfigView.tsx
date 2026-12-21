@@ -16,7 +16,6 @@ import {
   type OfficeModuleConfigDto,
   type OfficeModuleKey,
 } from "@/contracts";
-import { parseMajorInput } from "@/lib/money";
 import { getModuleCustomFieldEntities, getModuleLabelEntry } from "@/lib/module-labels";
 import { useEffectiveLabels, useTerms } from "@/lib/terms";
 import {
@@ -24,15 +23,18 @@ import {
   buildDraftFromConfig,
   diffModuleConfig,
   mapModuleConfigApiError,
+  validateModuleConfigDraft,
   type ModuleConfigDiffItem,
   type ModuleConfigFormDraft,
 } from "./module-config-helpers";
-import { FileWorkflowConfigSection } from "./FileWorkflowConfigSection";
-import { ModuleConfigSaveBar } from "./ModuleConfigSaveBar";
 import { ModuleCustomFieldsSection } from "./ModuleCustomFieldsSection";
+import { ExpenseCategoriesSection } from "./ExpenseCategoriesSection";
+import { FileWorkflowConfigSection } from "./FileWorkflowConfigSection";
 import { ModuleLabelsSection } from "./ModuleLabelsSection";
+import { ModuleConfigSaveBar } from "./ModuleConfigSaveBar";
 import { ModuleSettingsSection } from "./ModuleSettingsSection";
 import { ModuleStatusSection } from "./ModuleStatusSection";
+import { PaymentMethodsSection } from "./PaymentMethodsSection";
 import styles from "./OfficeModuleConfigView.module.css";
 
 interface OfficeModuleConfigViewProps {
@@ -55,30 +57,26 @@ export function OfficeModuleConfigView({
   const { showToast } = useUiFeedback();
 
   const scope = useMemo(
-    () =>
-      context === "platform"
-        ? ({ type: "platform" } as const)
-        : ({ type: "office" as const, tenantId, officeId }),
+    () => (context === "platform" ? ({ type: "platform" } as const) : ({ type: "office" as const, tenantId, officeId })),
     [context, tenantId, officeId]
   );
 
-  const canReadSettings = useCan(
-    context === "platform" ? "platform.office.module.read" : "office.settings.update",
-    scope
-  ).allowed;
-  const canReadFileStages = useCan("office.ops.file.stages.configure", scope).allowed;
-  const canRead =
-    context === "office" && moduleKey === "ops_files"
-      ? canReadSettings || canReadFileStages
-      : canReadSettings;
-  const canUpdate = useCan(
-    context === "platform" ? "platform.office.module.update" : "office.settings.update",
-    scope
-  ).allowed;
+  const canReadSettings = useCan(context === "platform" ? "platform.office.module.read" : "office.settings.update", scope).allowed;
+  const canReadExpenseCategories = useCan("office.expense_category.read", scope).allowed;
+  const canRead = canReadSettings || (context === "office" && moduleKey === "expenses" && canReadExpenseCategories);
+  const canUpdate = useCan(context === "platform" ? "platform.office.module.update" : "office.settings.update", scope).allowed;
+  const canManageMethodsPerm = useCan("office.finance.payment_methods.manage", scope).allowed;
+  const canReadLedgerPerm = useCan("office.finance.ledger.read", scope).allowed;
+  const canManagePaymentMethods =
+    context === "office" && moduleKey === "finances" && canManageMethodsPerm;
+  const canReadPaymentMethods =
+    context === "office" &&
+    moduleKey === "finances" &&
+    (canManagePaymentMethods || canReadLedgerPerm);
+  const canConfigureFileStages = useCan("office.ops.file.stages.configure", scope).allowed;
+  const hasStagesTab = context === "office" && moduleKey === "ops_files" && canConfigureFileStages;
 
-  const configQuery = useOfficeModuleConfig(tenantId, officeId, moduleKey, context, {
-    enabled: canRead,
-  });
+  const configQuery = useOfficeModuleConfig(tenantId, officeId, moduleKey, context, { enabled: canReadSettings });
   const settingsQuery = useCommerceOfficeSettings(
     context === "office" && moduleKey === "orders" ? tenantId : "",
     context === "office" && moduleKey === "orders" ? officeId : ""
@@ -93,8 +91,12 @@ export function OfficeModuleConfigView({
     version: number;
     draft: ModuleConfigFormDraft;
   } | null>(null);
-  const [activeTab, setActiveTab] = useState<"general" | "status" | "stages">(
-    context === "office" && moduleKey === "ops_files" && !canReadSettings ? "stages" : "general"
+  const [activeTab, setActiveTab] = useState<"general" | "status" | "payment-methods" | "stages">(
+    moduleKey === "finances" && !canRead && canReadPaymentMethods
+      ? "payment-methods"
+      : moduleKey === "ops_files" && !canRead && hasStagesTab
+        ? "stages"
+        : "general"
   );
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -143,7 +145,7 @@ export function OfficeModuleConfigView({
     />
   );
 
-  if (!canRead) {
+  if (!canRead && !canReadPaymentMethods && !hasStagesTab) {
     return (
       <Stack gap="5" className={styles.page}>
         {headerPrefix}
@@ -157,7 +159,17 @@ export function OfficeModuleConfigView({
     );
   }
 
-  if (configQuery.isLoading || !serverConfig || !activeDraft) {
+  if (!canReadSettings && context === "office" && moduleKey === "expenses") {
+    return (
+      <Stack gap="5" className={styles.page}>
+        {headerPrefix}
+        {pageHeader}
+        <ExpenseCategoriesSection tenantId={tenantId} officeId={officeId} />
+      </Stack>
+    );
+  }
+
+  if (canRead && (configQuery.isLoading || !serverConfig || !activeDraft)) {
     if (configQuery.isError) {
       const err = configQuery.error;
       const isForbidden = isApiError(err) && err.status === 403;
@@ -168,23 +180,12 @@ export function OfficeModuleConfigView({
           <Alert
             variant={isForbidden ? "warning" : "danger"}
             title={isForbidden ? "Access denied" : "Unable to load module configuration"}
-            description={
-              isApiError(err)
-                ? err.message
-                : "An unexpected error occurred while loading module configuration."
-            }
-            action={
-              isForbidden ? undefined : (
-                <Button size="sm" variant="secondary" onClick={() => void configQuery.refetch()}>
-                  Retry
-                </Button>
-              )
-            }
+            description={isApiError(err) ? err.message : "An unexpected error occurred while loading module configuration."}
+            action={isForbidden ? undefined : <Button size="sm" variant="secondary" onClick={() => void configQuery.refetch()}>Retry</Button>}
           />
         </Stack>
       );
     }
-
     return (
       <Stack gap="5" className={styles.page} role="status" aria-live="polite" aria-busy="true">
         {headerPrefix}
@@ -219,32 +220,11 @@ export function OfficeModuleConfigView({
     setFieldErrors({});
     setConflictDiffs(null);
 
-    const nextFieldErrors: Record<string, string> = {};
-    let deliveryFeeMinor: number | undefined;
-    let lowStockThreshold: number | undefined;
-
-    if (moduleKey === "orders") {
-      const parsedFee = parseMajorInput(activeDraft.defaultDeliveryFeeInput, currencyCode);
-      if (!parsedFee.ok || parsedFee.minor < 0) {
-        nextFieldErrors["config.defaultDeliveryFeeMinor"] = parsedFee.ok
-          ? "Enter a valid non-negative delivery fee"
-          : parsedFee.message;
-      } else {
-        deliveryFeeMinor = parsedFee.minor;
-      }
-    } else if (moduleKey === "inventory") {
-      const parsedThreshold = Number(activeDraft.defaultLowStockThreshold.trim());
-      if (
-        !Number.isInteger(parsedThreshold) ||
-        parsedThreshold < 0 ||
-        parsedThreshold > 1_000_000
-      ) {
-        nextFieldErrors["config.defaultLowStockThreshold"] =
-          "Enter a whole number between 0 and 1,000,000";
-      } else {
-        lowStockThreshold = parsedThreshold;
-      }
-    }
+    const {
+      fieldErrors: nextFieldErrors,
+      deliveryFeeMinor,
+      lowStockThreshold,
+    } = validateModuleConfigDraft(moduleKey, activeDraft, currencyCode);
 
     if (Object.keys(nextFieldErrors).length > 0) {
       setFieldErrors(nextFieldErrors);
@@ -290,14 +270,14 @@ export function OfficeModuleConfigView({
   }
 
   const hasStatusTab = moduleKey === "orders";
-  const hasStagesTab = context === "office" && moduleKey === "ops_files";
+  const hasPaymentMethodsTab = context === "office" && moduleKey === "finances" && canReadPaymentMethods;
 
   return (
     <Stack gap="5" className={styles.page}>
       {headerPrefix}
       {pageHeader}
 
-      {!canUpdate ? (
+      {canRead && !canUpdate ? (
         <Alert
           variant="info"
           title="Read-only access"
@@ -319,24 +299,49 @@ export function OfficeModuleConfigView({
         />
       ) : null}
 
-      {hasStatusTab || hasStagesTab ? (
+      {hasStatusTab ? (
         <Tabs
           ariaLabel={`${effectiveNavLabel} configuration sections`}
           activeId={activeTab}
+          onChange={(id) => setActiveTab(id === "status" ? "status" : "general")}
+          items={[
+            { id: "general", label: "Labels & Settings" },
+            { id: "status", label: "Status" },
+          ]}
+        />
+      ) : hasStagesTab && canRead ? (
+        <Tabs
+          ariaLabel={`${effectiveNavLabel} configuration sections`}
+          activeId={activeTab === "stages" ? "stages" : "general"}
+          onChange={(id) => setActiveTab(id === "stages" ? "stages" : "general")}
+          items={[
+            { id: "general", label: "Labels & Settings" },
+            { id: "stages", label: "Stages & Workflow" },
+          ]}
+        />
+      ) : hasPaymentMethodsTab && canRead ? (
+        <Tabs
+          ariaLabel={`${effectiveNavLabel} configuration sections`}
+          activeId={activeTab === "payment-methods" ? "payment-methods" : "general"}
           onChange={(id) =>
-            setActiveTab(id === "status" ? "status" : id === "stages" ? "stages" : "general")
+            setActiveTab(id === "payment-methods" ? "payment-methods" : "general")
           }
           items={[
             { id: "general", label: "Labels & Settings" },
-            ...(hasStatusTab ? [{ id: "status", label: "Status" }] : []),
-            ...(hasStagesTab ? [{ id: "stages", label: "Stages & Workflow" }] : []),
+            { id: "payment-methods", label: "Payment methods" },
           ]}
         />
       ) : null}
 
-      {hasStagesTab && activeTab === "stages" ? (
+      {hasStagesTab && (!canRead || activeTab === "stages") ? (
         <FileWorkflowConfigSection tenantId={tenantId} officeId={officeId} />
-      ) : (
+      ) : hasPaymentMethodsTab && (!canRead || activeTab === "payment-methods") ? (
+        <PaymentMethodsSection
+          tenantId={tenantId}
+          officeId={officeId}
+          canManage={canManagePaymentMethods}
+        />
+      ) : activeDraft && serverConfig ? (
         <form onSubmit={(e) => void handleSave(e)}>
           <Stack gap="5">
             {!hasStatusTab || activeTab === "general" ? (
@@ -378,16 +383,13 @@ export function OfficeModuleConfigView({
             ) : null}
           </Stack>
         </form>
-      )}
+      ) : null}
 
       {customFieldEntities.length > 0 ? (
-        <ModuleCustomFieldsSection
-          tenantId={tenantId}
-          officeId={officeId}
-          entities={customFieldEntities}
-          context={context}
-          singularLabel={effectiveSingular}
-        />
+        <ModuleCustomFieldsSection tenantId={tenantId} officeId={officeId} entities={customFieldEntities} context={context} singularLabel={effectiveSingular} />
+      ) : null}
+      {context === "office" && moduleKey === "expenses" ? (
+        <ExpenseCategoriesSection tenantId={tenantId} officeId={officeId} />
       ) : null}
     </Stack>
   );

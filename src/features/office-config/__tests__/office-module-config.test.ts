@@ -24,6 +24,7 @@ import {
   buildDraftFromConfig,
   diffModuleConfig,
   mapModuleConfigApiError,
+  validateModuleConfigDraft,
 } from "../module-config-helpers";
 
 let activeSnapshot: AccessSnapshotDto | null = null;
@@ -211,6 +212,73 @@ describe("OfficeModuleConfigView & helpers", () => {
         defaultDeliveryFeeMinor: 8000,
       });
     });
+
+    it("builds, diffs, and clears config.numbering for expenses/wallets/finances/ops_files while preserving labels", () => {
+      const expensesBaseline: OfficeModuleConfigDto = {
+        tenantId: TENANT_ID,
+        officeId: OFFICE_ID,
+        moduleKey: "expenses",
+        config: { labels: { nav: "Claims" } },
+        version: 1,
+        updatedAt: null,
+        updatedBy: null,
+      };
+      const expensesLatest: OfficeModuleConfigDto = {
+        ...expensesBaseline,
+        version: 2,
+        config: {
+          labels: { nav: "Claims" },
+          numbering: { format: "EXP-{YYYY}-{SEQ:4}", resetPeriod: "yearly" },
+        },
+      };
+
+      const diffs = diffModuleConfig(expensesBaseline, expensesLatest);
+      expect(diffs.map((d) => d.field)).toEqual(["Number format", "Reset sequence"]);
+
+      const draft = buildDraftFromConfig(expensesLatest);
+      expect(draft.numberingFormat).toBe("EXP-{YYYY}-{SEQ:4}");
+      expect(draft.numberingResetPeriod).toBe("yearly");
+      expect(buildConfigPayload("expenses", draft)).toEqual({
+        labels: { nav: "Claims" },
+        numbering: { format: "EXP-{YYYY}-{SEQ:4}", resetPeriod: "yearly" },
+      });
+
+      // Clearing format & reset returns to defaults while preserving labels
+      const clearedPayload = buildConfigPayload("expenses", {
+        ...draft,
+        numberingFormat: "",
+        numberingPrefix: "",
+        numberingResetPeriod: "never",
+      });
+      expect(clearedPayload).toEqual({ labels: { nav: "Claims" } });
+    });
+
+    it("renders the shared numbering editor with sequence note for expenses, wallets, finances, and ops_files", () => {
+      activeSnapshot = makeSnapshot(["office.settings.update"]);
+      for (const moduleKey of ["wallets", "expenses", "finances", "ops_files"] as const) {
+        const qc = createQueryClient();
+        qc.setQueryData(officeKeys.modules.config(TENANT_ID, OFFICE_ID, moduleKey), {
+          tenantId: TENANT_ID,
+          officeId: OFFICE_ID,
+          moduleKey,
+          config: {},
+          version: 0,
+          updatedAt: null,
+          updatedBy: null,
+        });
+        const html = renderWithProviders(
+          React.createElement(OfficeModuleConfigView, {
+            tenantId: TENANT_ID,
+            officeId: OFFICE_ID,
+            moduleKey,
+            context: "office",
+          }),
+          qc
+        );
+        expect(html).toContain("A new format applies from the next number and does not restart the sequence.");
+        expect(html).toContain("Next number preview");
+      }
+    });
   });
 
   describe("error cases", () => {
@@ -242,6 +310,27 @@ describe("OfficeModuleConfigView & helpers", () => {
         formError: "Fallback",
         fieldErrors: {},
       });
+    });
+
+    it("blocks saving when numbering format or reset period is invalid", () => {
+      const invalidDraft = buildDraftFromConfig({
+        tenantId: TENANT_ID,
+        officeId: OFFICE_ID,
+        moduleKey: "expenses",
+        config: { numbering: { format: "EXP-{SEQ:4}", resetPeriod: "yearly" } },
+        version: 0,
+        updatedAt: null,
+        updatedBy: null,
+      });
+      const result = validateModuleConfigDraft("expenses", invalidDraft, "USD");
+      expect(result.fieldErrors["config.numbering.resetPeriod"]).toContain("{YYYY}");
+
+      const missingSeq = validateModuleConfigDraft(
+        "wallets",
+        { ...invalidDraft, numberingFormat: "REQ-{YYYY}", numberingResetPeriod: "never" },
+        "USD"
+      );
+      expect(missingSeq.fieldErrors["config.numbering.format"]).toContain("{SEQ}");
     });
 
     it("hides config page in sidebar and denies route when module is not granted", () => {

@@ -10,6 +10,7 @@ import {
   getAllowedTargetStages,
   getRequiredFieldDefinitionsForStage,
   mapOpsFileApiError,
+  pickAllowedFieldValues,
 } from "./ops-files-helpers";
 
 interface MoveFileStageModalProps {
@@ -57,13 +58,16 @@ export function MoveFileStageModal({
     setFormError(null);
     setFieldErrors({});
 
+    const requiredKeys = requiredDefs.map((d) => d.key);
+    const requiredFieldsPayload = pickAllowedFieldValues(fields, requiredKeys);
+
     try {
       const updated = await moveMutation.mutateAsync({
         fileId: file.id,
         body: {
           toStageId,
           ...(note.trim() ? { note: note.trim() } : {}),
-          fields,
+          ...(requiredKeys.length > 0 ? { fields: requiredFieldsPayload } : {}),
         },
       });
       showToast(`Moved to ${updated.stageName}`, "success");

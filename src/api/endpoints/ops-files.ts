@@ -6,7 +6,6 @@ import {
   FileStageRequiredFieldDtoSchema,
   FileStageTransitionDtoSchema,
   FileWorkflowDtoSchema,
-  PaymentListDtoSchema,
   type CreateFileRequest,
   type CreateFileStageRequest,
   type FileDto,
@@ -17,23 +16,13 @@ import {
   type FileStageTransitionDto,
   type FileWorkflowDto,
   type ListFilesQuery,
-  type ListPaymentsQuery,
   type MoveFileStageRequest,
-  type PaymentListDto,
   type ReorderFileStagesRequest,
   type ReplaceFileStageTransitionsRequest,
   type SetStageRequiredFieldsRequest,
   type UpdateFileRequest,
   type UpdateFileStageRequest,
 } from "@/contracts";
-import {
-  ExpenseListDtoSchema,
-  RequisitionListDtoSchema,
-  type ExpenseListDto,
-  type ListExpensesQuery,
-  type ListRequisitionsQuery,
-  type RequisitionListDto,
-} from "@/contracts/qrew1/wallets";
 import { apiFetch } from "../client";
 
 function officeBase(tenantId: string, officeId: string): string {
@@ -247,47 +236,5 @@ export const opsFilesApi = {
         schema: FileStageRequiredFieldListSchema,
       }
     );
-  },
-
-  /** GET /api/v1/tenants/{tenantId}/offices/{officeId}/expenses */
-  listFileExpenses(
-    tenantId: string,
-    officeId: string,
-    query: Partial<ListExpensesQuery> = {},
-    signal?: AbortSignal
-  ): Promise<ExpenseListDto> {
-    return apiFetch(`${officeBase(tenantId, officeId)}/expenses`, {
-      query: { ...query },
-      schema: ExpenseListDtoSchema,
-      signal,
-    });
-  },
-
-  /** GET /api/v1/tenants/{tenantId}/offices/{officeId}/requisitions */
-  listFileRequisitions(
-    tenantId: string,
-    officeId: string,
-    query: Partial<ListRequisitionsQuery> = {},
-    signal?: AbortSignal
-  ): Promise<RequisitionListDto> {
-    return apiFetch(`${officeBase(tenantId, officeId)}/requisitions`, {
-      query: { ...query },
-      schema: RequisitionListDtoSchema,
-      signal,
-    });
-  },
-
-  /** GET /api/v1/tenants/{tenantId}/offices/{officeId}/finances/payments */
-  listFilePayments(
-    tenantId: string,
-    officeId: string,
-    query: Partial<ListPaymentsQuery> = {},
-    signal?: AbortSignal
-  ): Promise<PaymentListDto> {
-    return apiFetch(`${officeBase(tenantId, officeId)}/finances/payments`, {
-      query: { ...query },
-      schema: PaymentListDtoSchema,
-      signal,
-    });
   },
 };

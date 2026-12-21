@@ -4,9 +4,9 @@ import React from "react";
 import {
   isApiError,
   useCommerceOfficeSettings,
-  useOpsFileExpenses,
-  useOpsFilePayments,
-  useOpsFileRequisitions,
+  useFinancePayments,
+  useOfficeExpenses,
+  useOfficeRequisitions,
 } from "@/api";
 import { useCan } from "@/components/providers/AccessProvider";
 import {
@@ -19,10 +19,10 @@ import {
   Stack,
   type DataTableColumn,
 } from "@/components/ui";
-import type { PaymentDto } from "@/contracts";
-import type { ExpenseDto, RequisitionDto } from "@/contracts/qrew1/wallets";
-import { formatMoney } from "@/lib/money";
+import type { ExpenseDto, PaymentDto, RequisitionDto } from "@/contracts";
+import { formatMoneyOrNeutral } from "@/lib/money";
 import styles from "./OfficeFiles.module.css";
+import { formatLinkedRecordCountNote } from "./ops-files-helpers";
 
 interface OfficeFileLinkedRecordsProps {
   readonly tenantId: string;
@@ -41,21 +41,21 @@ export function OfficeFileLinkedRecords({
   const canPayments = useCan("office.finance.ledger.read", scope).allowed;
 
   const settingsQuery = useCommerceOfficeSettings(tenantId, officeId);
-  const currency = settingsQuery.data?.currency ?? "USD";
+  const currency = settingsQuery.data?.currency ?? null;
 
-  const expensesQuery = useOpsFileExpenses(
+  const expensesQuery = useOfficeExpenses(
     tenantId,
     officeId,
     { fileId, pageSize: 20 },
     { enabled: canExpenses }
   );
-  const requisitionsQuery = useOpsFileRequisitions(
+  const requisitionsQuery = useOfficeRequisitions(
     tenantId,
     officeId,
     { fileId, pageSize: 20 },
     { enabled: canRequisitions }
   );
-  const paymentsQuery = useOpsFilePayments(
+  const paymentsQuery = useFinancePayments(
     tenantId,
     officeId,
     { fileId, pageSize: 20 },
@@ -70,7 +70,7 @@ export function OfficeFileLinkedRecords({
       key: "amount",
       header: "Amount",
       align: "right",
-      render: (r) => formatMoney(r.amountMinor, currency),
+      render: (r) => formatMoneyOrNeutral(r.amountMinor, currency),
     },
     {
       key: "status",
@@ -86,7 +86,7 @@ export function OfficeFileLinkedRecords({
       key: "amount",
       header: "Amount",
       align: "right",
-      render: (r) => formatMoney(r.approvedAmountMinor ?? r.requestedAmountMinor, currency),
+      render: (r) => formatMoneyOrNeutral(r.approvedAmountMinor ?? r.requestedAmountMinor, currency),
     },
     {
       key: "status",
@@ -115,7 +115,7 @@ export function OfficeFileLinkedRecords({
       key: "amount",
       header: "Amount",
       align: "right",
-      render: (r) => formatMoney(r.amountMinor, currency),
+      render: (r) => formatMoneyOrNeutral(r.amountMinor, currency),
     },
     {
       key: "status",
@@ -123,6 +123,28 @@ export function OfficeFileLinkedRecords({
       render: (r) => <Badge variant={r.status === "recorded" ? "success" : "neutral"}>{r.status}</Badge>,
     },
   ];
+
+  const expensesNote = expensesQuery.data
+    ? formatLinkedRecordCountNote(
+        expensesQuery.data.items.length,
+        expensesQuery.data.meta.totalItems,
+        "expenses"
+      )
+    : null;
+  const requisitionsNote = requisitionsQuery.data
+    ? formatLinkedRecordCountNote(
+        requisitionsQuery.data.items.length,
+        requisitionsQuery.data.meta.totalItems,
+        "requisitions"
+      )
+    : null;
+  const paymentsNote = paymentsQuery.data
+    ? formatLinkedRecordCountNote(
+        paymentsQuery.data.items.length,
+        paymentsQuery.data.meta.totalItems,
+        "payments"
+      )
+    : null;
 
   return (
     <Stack direction="vertical" gap="4">
@@ -142,15 +164,18 @@ export function OfficeFileLinkedRecords({
               }
             />
           ) : (
-            <div className={styles.tableWrap}>
-              <DataTable
-                columns={expenseColumns}
-                rows={expensesQuery.data?.items ?? []}
-                rowKey={(r) => r.id}
-                emptyTitle="No linked expenses"
-                emptyDescription="Expenses recorded against this file will appear here."
-              />
-            </div>
+            <Stack direction="vertical" gap="2">
+              <div className={styles.tableWrap}>
+                <DataTable
+                  columns={expenseColumns}
+                  rows={expensesQuery.data?.items ?? []}
+                  rowKey={(r) => r.id}
+                  emptyTitle="No linked expenses"
+                  emptyDescription="Expenses recorded against this file will appear here."
+                />
+              </div>
+              {expensesNote ? <p className={styles.historyDate}>{expensesNote}</p> : null}
+            </Stack>
           )}
         </Section>
       ) : null}
@@ -177,15 +202,18 @@ export function OfficeFileLinkedRecords({
               }
             />
           ) : (
-            <div className={styles.tableWrap}>
-              <DataTable
-                columns={requisitionColumns}
-                rows={requisitionsQuery.data?.items ?? []}
-                rowKey={(r) => r.id}
-                emptyTitle="No linked requisitions"
-                emptyDescription="Requisitions requested for this file will appear here."
-              />
-            </div>
+            <Stack direction="vertical" gap="2">
+              <div className={styles.tableWrap}>
+                <DataTable
+                  columns={requisitionColumns}
+                  rows={requisitionsQuery.data?.items ?? []}
+                  rowKey={(r) => r.id}
+                  emptyTitle="No linked requisitions"
+                  emptyDescription="Requisitions requested for this file will appear here."
+                />
+              </div>
+              {requisitionsNote ? <p className={styles.historyDate}>{requisitionsNote}</p> : null}
+            </Stack>
           )}
         </Section>
       ) : null}
@@ -206,15 +234,18 @@ export function OfficeFileLinkedRecords({
               }
             />
           ) : (
-            <div className={styles.tableWrap}>
-              <DataTable
-                columns={paymentColumns}
-                rows={paymentsQuery.data?.items ?? []}
-                rowKey={(r) => r.id}
-                emptyTitle="No linked payments"
-                emptyDescription="Client payments linked to this file will appear here."
-              />
-            </div>
+            <Stack direction="vertical" gap="2">
+              <div className={styles.tableWrap}>
+                <DataTable
+                  columns={paymentColumns}
+                  rows={paymentsQuery.data?.items ?? []}
+                  rowKey={(r) => r.id}
+                  emptyTitle="No linked payments"
+                  emptyDescription="Client payments linked to this file will appear here."
+                />
+              </div>
+              {paymentsNote ? <p className={styles.historyDate}>{paymentsNote}</p> : null}
+            </Stack>
           )}
         </Section>
       ) : null}

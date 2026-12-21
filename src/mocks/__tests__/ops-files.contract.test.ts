@@ -9,12 +9,7 @@ import {
   FileStageRequiredFieldDtoSchema,
   FileStageTransitionDtoSchema,
   FileWorkflowDtoSchema,
-  PaymentListDtoSchema,
 } from "@/contracts";
-import {
-  ExpenseListDtoSchema,
-  RequisitionListDtoSchema,
-} from "@/contracts/qrew1/wallets";
 import { rawRequest, setupMockApi } from "./helpers";
 
 const getStore = setupMockApi();
@@ -101,18 +96,6 @@ describe("Operational Files (ops_files) MSW contract", () => {
         await api.opsFiles.archiveFile(tenantId, officeId, created.id)
       );
       expect(archived.archivedAt).not.toBeNull();
-
-      // Linked expenses, requisitions, payments
-      const firstOpen = list.items[0]!;
-      ExpenseListDtoSchema.parse(
-        await api.opsFiles.listFileExpenses(tenantId, officeId, { fileId: firstOpen.id })
-      );
-      RequisitionListDtoSchema.parse(
-        await api.opsFiles.listFileRequisitions(tenantId, officeId, { fileId: firstOpen.id })
-      );
-      PaymentListDtoSchema.parse(
-        await api.opsFiles.listFilePayments(tenantId, officeId, { fileId: firstOpen.id })
-      );
     });
 
     it("creates, updates, reorders, sets transitions & required fields, and retires an unused stage", async () => {
@@ -263,6 +246,60 @@ describe("Operational Files (ops_files) MSW contract", () => {
         expect(isApiError(err)).toBe(true);
         if (isApiError(err)) expect(err.code).toBe("STAGE_IN_USE");
       }
+    });
+
+    it("rejects unknown or retired custom field keys with 422 while allowing edits/moves that omit retired keys", async () => {
+      const { tenantId, officeId } = firstTenantAndOffice();
+      const workflow = await api.opsFiles.getWorkflow(tenantId, officeId);
+      const intake = workflow.stages.find((s) => s.key === "intake")!;
+      const inProgress = workflow.stages.find((s) => s.key === "in_progress")!;
+
+      const file = await api.opsFiles.createFile(tenantId, officeId, {
+        title: "Retired Field File",
+        clientId: null,
+        stageId: intake.id,
+        fields: { priority: "Express" },
+      });
+
+      const defs = await api.commerce.listFieldDefinitions(tenantId, officeId, "file");
+      const priorityDef = defs.find((d) => d.key === "priority")!;
+      await api.commerce.retireFieldDefinition(tenantId, officeId, priorityDef.id);
+
+      // Sending retired key on update -> 422
+      const resPatch = await rawRequest(
+        `/tenants/${tenantId}/offices/${officeId}/files/${file.id}`,
+        {
+          method: "PATCH",
+          body: { fields: { priority: "Standard" } },
+        }
+      );
+      expect(resPatch.status).toBe(422);
+
+      // Sending unknown key on move-stage -> 422
+      const resMove = await rawRequest(
+        `/tenants/${tenantId}/offices/${officeId}/files/${file.id}/move-stage`,
+        {
+          method: "POST",
+          body: { toStageId: inProgress.id, fields: { bogus_key: "x" } },
+        }
+      );
+      expect(resMove.status).toBe(422);
+
+      // Editing & moving stage without re-sending the retired key succeeds
+      const updated = FileDtoSchema.parse(
+        await api.opsFiles.updateFile(tenantId, officeId, file.id, {
+          title: "Retired Field File Updated",
+          fields: { reference_code: "REF-999" },
+        })
+      );
+      expect(updated.title).toBe("Retired Field File Updated");
+
+      const moved = FileDtoSchema.parse(
+        await api.opsFiles.moveFileStage(tenantId, officeId, file.id, {
+          toStageId: inProgress.id,
+        })
+      );
+      expect(moved.stageId).toBe(inProgress.id);
     });
   });
 });

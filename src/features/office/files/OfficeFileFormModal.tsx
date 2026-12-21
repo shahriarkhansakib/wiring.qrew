@@ -14,7 +14,7 @@ import type { FileDto, FileStageDto } from "@/contracts";
 import { useEffectiveLabels } from "@/lib/terms";
 import { CustomFieldsForm } from "../ecommerce/CustomFieldsForm";
 import { CustomFieldsUnavailable } from "../ecommerce/CustomFieldsUnavailable";
-import { mapOpsFileApiError } from "./ops-files-helpers";
+import { mapOpsFileApiError, pickAllowedFieldValues } from "./ops-files-helpers";
 
 interface OfficeFileFormModalProps {
   readonly open: boolean;
@@ -79,6 +79,11 @@ export function OfficeFileFormModal({
       return;
     }
 
+    const activeFieldKeys = (fieldsQuery.data ?? [])
+      .filter((d) => d.retiredAt === null)
+      .map((d) => d.key);
+    const activeFieldsPayload = pickAllowedFieldValues(fields, activeFieldKeys);
+
     try {
       let saved: FileDto;
       if (file) {
@@ -87,7 +92,7 @@ export function OfficeFileFormModal({
           body: {
             title: trimmedTitle,
             clientId: clientId || null,
-            ...(fieldsUnavailable ? {} : { fields }),
+            ...(fieldsUnavailable ? {} : { fields: activeFieldsPayload }),
           },
         });
         showToast(`${fileSingular} updated`, "success");
@@ -96,7 +101,7 @@ export function OfficeFileFormModal({
           title: trimmedTitle,
           clientId: clientId || null,
           ...(stageId ? { stageId } : {}),
-          fields: fieldsUnavailable ? {} : fields,
+          fields: fieldsUnavailable ? {} : activeFieldsPayload,
         });
         showToast(`${fileSingular} created`, "success");
       }

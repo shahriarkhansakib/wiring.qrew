@@ -101,3 +101,26 @@ export function mapOpsFileApiError(
 
   return { formError, fieldErrors };
 }
+
+export function pickAllowedFieldValues(
+  fields: Readonly<Record<string, unknown>>,
+  allowedKeys: readonly string[]
+): Record<string, unknown> {
+  const allowed = new Set(allowedKeys);
+  const next: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(fields)) {
+    if (allowed.has(key)) {
+      next[key] = value;
+    }
+  }
+  return next;
+}
+
+export function formatLinkedRecordCountNote(
+  shown: number,
+  total: number,
+  noun: string
+): string | null {
+  if (total <= shown) return null;
+  return `Showing ${shown} of ${total} linked ${noun}.`;
+}

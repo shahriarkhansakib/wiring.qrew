@@ -5,7 +5,6 @@ import type {
   CreateFileRequest,
   CreateFileStageRequest,
   ListFilesQuery,
-  ListPaymentsQuery,
   MoveFileStageRequest,
   ReorderFileStagesRequest,
   ReplaceFileStageTransitionsRequest,
@@ -13,10 +12,6 @@ import type {
   UpdateFileRequest,
   UpdateFileStageRequest,
 } from "@/contracts";
-import type {
-  ListExpensesQuery,
-  ListRequisitionsQuery,
-} from "@/contracts/qrew1/wallets";
 import { api } from "../endpoints";
 import { queryKeys } from "../query-keys";
 
@@ -67,45 +62,6 @@ export function useOpsFileWorkflow(
   return useQuery({
     queryKey: queryKeys.opsFiles.workflow(tenantId, officeId),
     queryFn: ({ signal }) => api.opsFiles.getWorkflow(tenantId, officeId, signal),
-    enabled: Boolean(tenantId && officeId) && (options?.enabled ?? true),
-  });
-}
-
-export function useOpsFileExpenses(
-  tenantId: string,
-  officeId: string,
-  query: Partial<ListExpensesQuery> = {},
-  options?: { enabled?: boolean }
-) {
-  return useQuery({
-    queryKey: queryKeys.opsFiles.expenses(tenantId, officeId, query),
-    queryFn: ({ signal }) => api.opsFiles.listFileExpenses(tenantId, officeId, query, signal),
-    enabled: Boolean(tenantId && officeId) && (options?.enabled ?? true),
-  });
-}
-
-export function useOpsFileRequisitions(
-  tenantId: string,
-  officeId: string,
-  query: Partial<ListRequisitionsQuery> = {},
-  options?: { enabled?: boolean }
-) {
-  return useQuery({
-    queryKey: queryKeys.opsFiles.requisitions(tenantId, officeId, query),
-    queryFn: ({ signal }) => api.opsFiles.listFileRequisitions(tenantId, officeId, query, signal),
-    enabled: Boolean(tenantId && officeId) && (options?.enabled ?? true),
-  });
-}
-
-export function useOpsFilePayments(
-  tenantId: string,
-  officeId: string,
-  query: Partial<ListPaymentsQuery> = {},
-  options?: { enabled?: boolean }
-) {
-  return useQuery({
-    queryKey: queryKeys.opsFiles.payments(tenantId, officeId, query),
-    queryFn: ({ signal }) => api.opsFiles.listFilePayments(tenantId, officeId, query, signal),
     enabled: Boolean(tenantId && officeId) && (options?.enabled ?? true),
   });
 }

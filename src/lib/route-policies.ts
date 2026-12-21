@@ -101,7 +101,6 @@ export const ROUTE_POLICIES: Readonly<
     "design-system": AUTHENTICATED_POLICY,
     "ui-components/table": AUTHENTICATED_POLICY,
     table: AUTHENTICATED_POLICY,
-    "api-contracts": AUTHENTICATED_POLICY,
     "database-schema": AUTHENTICATED_POLICY,
   },
   platform: {
@@ -191,6 +190,7 @@ export const ROUTE_POLICIES: Readonly<
         OFFICE_PERMISSION_KEYS.ecommerceInventoryRead,
         OFFICE_PERMISSION_KEYS.ecommerceOrdersRead,
         OFFICE_PERMISSION_KEYS.staffsRead,
+        "office.finance.ledger.read",
       ],
       "any"
     ),
@@ -203,12 +203,14 @@ export const ROUTE_POLICIES: Readonly<
         OFFICE_PERMISSION_KEYS.ecommerceInventoryRead,
         OFFICE_PERMISSION_KEYS.ecommerceOrdersRead,
         OFFICE_PERMISSION_KEYS.staffsRead,
+        "office.finance.ledger.read",
       ],
       "any"
     ),
     // The e-commerce Clients screen (UI label Customers) needs the `clients` module; logistics Clients does not. Unknown mode needs it.
     clients: officePerm([OFFICE_PERMISSION_KEYS.clientsRead], "all", ({ officeMode }) => (officeMode === "standard" ? null : "clients")),
     files: officePerm([OFFICE_PERMISSION_KEYS.filesRead]),
+    finances: officePerm(["office.finance.ledger.read"], "all", mod("finances")),
     financials: officePerm(
       [
         OFFICE_PERMISSION_KEYS.expensesRead,
@@ -217,6 +219,9 @@ export const ROUTE_POLICIES: Readonly<
       ],
       "any"
     ),
+    wallets: officePerm([OFFICE_PERMISSION_KEYS.walletsRead], "all", mod("wallets")),
+    requisitions: officePerm([OFFICE_PERMISSION_KEYS.requisitionsRead], "all", mod("wallets")),
+    expenses: officePerm([OFFICE_PERMISSION_KEYS.expensesRead], "all", mod("expenses")),
     staffs: officePerm([OFFICE_PERMISSION_KEYS.staffsRead]),
     staff: officePerm([OFFICE_PERMISSION_KEYS.staffsRead]),
     products: officePerm([OFFICE_PERMISSION_KEYS.ecommerceProductsRead]),
@@ -228,7 +233,7 @@ export const ROUTE_POLICIES: Readonly<
     overview: officePerm(
       [
         OFFICE_PERMISSION_KEYS.settingsManage,
-        "office.finance.invoice.read",
+        "office.invoice.read",
         OFFICE_PERMISSION_KEYS.staffsManage,
         OFFICE_PERMISSION_KEYS.staffsRead,
         "office.member.add",
@@ -236,7 +241,7 @@ export const ROUTE_POLICIES: Readonly<
       ],
       "any"
     ),
-    invoice: officePerm(["office.finance.invoice.read"]),
+    invoice: officePerm(["office.invoice.read"]),
     "staffs-management": officePerm(
       [
         OFFICE_PERMISSION_KEYS.staffsManage,
@@ -282,10 +287,14 @@ export const ROUTE_POLICIES: Readonly<
     "inventory-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "inventory")),
     "suppliers-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "suppliers")),
     "orders-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "orders")),
+    "finances-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "office.finance.payment_methods.manage", "platform.office.manage"], "any", mod("office_config", "finances")),
+    "invoices-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "invoices")),
     "channels-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "channels")),
     "ops-files-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "office.ops.file.stages.configure", "platform.office.manage"], "any", mod("office_config", "ops_files")),
     "files-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "office.ops.file.stages.configure", "platform.office.manage"], "any", mod("office_config", "ops_files")),
     "workspace-tasks-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "workspace_tasks")),
+    "wallets-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "wallets")),
+    "expenses-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, OFFICE_PERMISSION_KEYS.expenseCategoriesRead, OFFICE_PERMISSION_KEYS.expenseCategoriesManage, "platform.office.manage"], "any", mod("office_config", "expenses")),
     "financials-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config")),
     "staffs-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config")),
     workflows: officePerm(["office.automation.workflow.read", "platform.office.manage"], "any", mod("office_config")),
