@@ -58,7 +58,6 @@ export interface OfficeMockState {
   configVersion: number;
   configUpdatedAt: string;
   configPublishedAt: string | null;
-  issuedInvoiceTemplateIds: Set<string>;
   seq: { file: number; client: number; req: number; exp: number; staff: number };
 }
 
@@ -323,7 +322,6 @@ function seedOfficeState(db: DataStore, officeId: string): OfficeMockState {
     configVersion: 1,
     configUpdatedAt: createdAt,
     configPublishedAt: createdAt,
-    issuedInvoiceTemplateIds: new Set<string>(),
     seq: { file: 2, client: 2, req: 2, exp: 1, staff: staffs.length + 1 },
   };
 }
@@ -385,14 +383,4 @@ export function resolveActor(
   }
   const fallback = state.staffs[1] ?? state.staffs[0];
   return { userId: fallback.userId, name: fallback.name };
-}
-
-/** Records that an invoice template is referenced by an issued invoice (used by delete guard). */
-export function markInvoiceTemplateInUse(
-  db: DataStore,
-  officeId: string,
-  templateId: string
-): void {
-  const { state } = resolveOffice(db, { officeId }) as { state?: OfficeMockState };
-  state?.issuedInvoiceTemplateIds.add(templateId);
 }

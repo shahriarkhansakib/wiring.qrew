@@ -8,7 +8,7 @@ description: Write or extend Vitest tests (store functions, pure helpers, route 
 ## Where tests go
 
 - **Store and pure logic** (`src/lib/`): `src/lib/__tests__/<name>.test.ts`, run by `pnpm test`.
-  Examples: `data-store.test.ts`, `dag-formula-engine.test.ts`, `routes.test.ts`.
+  Examples: `data-store.test.ts`, `routes.test.ts`.
 - **Feature logic** (`src/features/<workspace>/`): `src/features/<workspace>/__tests__/<name>.test.ts`.
   Test the pure helpers and store methods a view uses, not the rendered markup.
 - **Theme engine** (`src/theme/__tests__/`): follow `src/theme/AGENTS.md`; these are excluded from

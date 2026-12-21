@@ -93,10 +93,6 @@ export class LocalStorageQrewRepository implements QrewRepository {
             parsed.premadeDeliverables && parsed.premadeDeliverables.length > 0
               ? parsed.premadeDeliverables
               : cloneValue(DEFAULT_DATA.premadeDeliverables),
-          invoiceTemplates:
-            parsed.invoiceTemplates && parsed.invoiceTemplates.length > 0
-              ? parsed.invoiceTemplates
-              : cloneValue(DEFAULT_DATA.invoiceTemplates),
           subscriptionPlans:
             parsed.subscriptionPlans && parsed.subscriptionPlans.length > 0
               ? parsed.subscriptionPlans

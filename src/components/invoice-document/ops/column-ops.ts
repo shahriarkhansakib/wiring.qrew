@@ -3,6 +3,7 @@ import {
   MAX_INVOICE_CONSTANTS,
 } from "@/contracts/qrew1/invoices";
 import type { Column, InvoiceDocument, Row, TokenId } from "@/lib/formula";
+import { DecimalStringSchema } from "@/contracts/qrew1/invoices";
 import { uuidV7 } from "@/lib/uuid-v7";
 
 export function addColumn(
@@ -131,6 +132,9 @@ export function addConstant(
 ): { document: InvoiceDocument; constantId?: TokenId; error?: string } {
   if (doc.constants.length >= MAX_INVOICE_CONSTANTS) {
     return { document: doc, error: `Maximum ${MAX_INVOICE_CONSTANTS} constants reached.` };
+  }
+  if (!DecimalStringSchema.safeParse(value).success) {
+    return { document: doc, error: "Enter a plain number, such as 0.15 or 1000." };
   }
   const id = uuidV7();
   return {

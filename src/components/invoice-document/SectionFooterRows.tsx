@@ -68,9 +68,13 @@ export function SectionFooterRows({
           selectedTarget.chargeId === charge.id;
 
         return (
-          <tr key={charge.id} className={styles.chargeRow}>
+          <tr
+            key={charge.id}
+            data-location={`charge:${section.id}:${charge.id}`}
+            className={styles.chargeRow}
+          >
             <td colSpan={labelSpan} className={styles.alignRight}>
-              {capabilities.sections ? (
+              {capabilities.sections && capabilities.formulas ? (
                 <Input
                   size="sm"
                   value={charge.label}
@@ -105,7 +109,7 @@ export function SectionFooterRows({
             </td>
             {trailingSpan > 0 ? <td colSpan={trailingSpan} /> : null}
             <td className={styles.alignRight}>
-              {capabilities.sections ? (
+              {capabilities.sections && capabilities.formulas ? (
                 <Button
                   size="sm"
                   variant="ghost"
@@ -121,7 +125,7 @@ export function SectionFooterRows({
         );
       })}
 
-      <tr className={styles.subtotalRow}>
+      <tr className={styles.subtotalRow} data-location={`subtotal:${section.id}`}>
         <td colSpan={labelSpan} className={styles.alignRight}>
           {capabilities.sections ? (
             <Input

@@ -106,49 +106,6 @@ describe("DataStore RBAC and cascade invariants", () => {
     expect(store.getAuditLogs().length).toBe(beforeAuditCount + 1);
   });
 
-  it("supports full Invoice Template lifecycle including headerGrid & archival", () => {
-    const store = createTestStore();
-    const created = store.createInvoiceTemplate(SEED_IDS.office.chittagong, {
-      name: "Test Berth Invoice",
-      type: "custom",
-      code: "INV-TEST-01",
-      headerGrid: {
-        colsCount: 2,
-        rowsCount: 1,
-        cells: [
-          {
-            id: "c_0_0",
-            row: 0,
-            col: 0,
-            colspan: 1,
-            rowspan: 1,
-            empty: false,
-            key: "GRT",
-            label: "GRT",
-            value: "4200",
-          },
-          { id: "c_0_1", row: 0, col: 1, colspan: 1, rowspan: 1, empty: true },
-        ],
-      },
-    });
-
-    expect(created.type).toBe("custom");
-    expect(created.headerGrid?.cells[0]?.value).toBe("4200");
-
-    store.archiveInvoiceTemplate(created.id);
-    expect(store.getInvoiceTemplateById(created.id)?.status).toBe("Archived");
-
-    store.unarchiveInvoiceTemplate(created.id);
-    expect(store.getInvoiceTemplateById(created.id)?.status).toBe("Active");
-
-    const duplicated = store.duplicateInvoiceTemplate(created.id);
-    expect(duplicated.id).not.toBe(created.id);
-    expect(duplicated.name).toContain("(Copy)");
-
-    expect(store.deleteInvoiceTemplate(created.id)).toBe(true);
-    expect(store.getInvoiceTemplateById(created.id)).toBeNull();
-  });
-
   it("supports custom subscription tier creation, renaming, deletion with tenant reassignment, and reset", () => {
     const store = createTestStore();
     expect(store.getSubscriptionPlans()).toHaveLength(4);

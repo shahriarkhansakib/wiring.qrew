@@ -161,6 +161,7 @@ export function HeaderGridSection({
                   return (
                     <td
                       key={cell.id}
+                      data-location={`header:${cell.id}`}
                       rowSpan={cell.rowspan}
                       colSpan={cell.colspan}
                       draggable={capabilities.headerFields}

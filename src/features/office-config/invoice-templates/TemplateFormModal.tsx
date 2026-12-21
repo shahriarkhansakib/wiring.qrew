@@ -1,0 +1,127 @@
+"use client";
+
+import React, { useState } from "react";
+import { isApiError, useCreateInvoiceTemplate, useUpdateInvoiceTemplate } from "@/api";
+import { Alert, Button, Input, Modal, Stack, Textarea } from "@/components/ui";
+import { CreateInvoiceTemplateRequestSchema, type InvoiceTemplateListItemDto } from "@/contracts";
+import { templateFieldErrors, type TemplateFieldErrors } from "./template-helpers";
+
+export type TemplateFormMode =
+  | { kind: "create" }
+  | { kind: "duplicate"; template: InvoiceTemplateListItemDto }
+  | { kind: "rename"; template: InvoiceTemplateListItemDto };
+
+interface TemplateFormModalProps {
+  tenantId: string;
+  officeId: string;
+  mode: TemplateFormMode;
+  onClose: () => void;
+  onCreated: (templateId: string) => void;
+}
+
+const TITLES = { create: "New template", duplicate: "Duplicate template", rename: "Rename template" };
+
+export function TemplateFormModal({
+  tenantId,
+  officeId,
+  mode,
+  onClose,
+  onCreated,
+}: TemplateFormModalProps) {
+  const create = useCreateInvoiceTemplate(tenantId, officeId);
+  const update = useUpdateInvoiceTemplate(tenantId, officeId);
+  const source = mode.kind === "create" ? null : mode.template;
+  const [name, setName] = useState(
+    mode.kind === "duplicate" ? `${mode.template.name} (copy)` : (source?.name ?? ""),
+  );
+  const [code, setCode] = useState(mode.kind === "rename" ? mode.template.code : "");
+  const [description, setDescription] = useState(source?.description ?? "");
+  const [errors, setErrors] = useState<TemplateFieldErrors>({});
+  const pending = create.isPending || update.isPending;
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    const parsed = CreateInvoiceTemplateRequestSchema.safeParse({
+      name,
+      code,
+      description,
+      ...(mode.kind === "duplicate" ? { sourceTemplateId: mode.template.id } : {}),
+    });
+    if (!parsed.success) {
+      const next: TemplateFieldErrors = {};
+      for (const issue of parsed.error.issues) {
+        const field = issue.path[0];
+        if (field === "name") next.name ??= "Enter a name (up to 120 characters).";
+        if (field === "code") next.code ??= "1 to 16 letters, numbers, hyphens or underscores.";
+        if (field === "description") next.description ??= "Keep it under 500 characters.";
+      }
+      setErrors(next);
+      return;
+    }
+    setErrors({});
+    try {
+      if (mode.kind === "rename") {
+        const body = {
+          name: parsed.data.name,
+          code: parsed.data.code,
+          description: parsed.data.description,
+        };
+        await update.mutateAsync({ templateId: mode.template.id, body });
+        onClose();
+      } else {
+        const created = await create.mutateAsync(parsed.data);
+        onClose();
+        onCreated(created.id);
+      }
+    } catch (error) {
+      setErrors(isApiError(error) ? templateFieldErrors(error) : { form: "Something went wrong" });
+    }
+  }
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      closeDisabled={pending}
+      title={TITLES[mode.kind]}
+      footer={
+        <>
+          <Button variant="outline" size="sm" onClick={onClose} disabled={pending}>
+            Cancel
+          </Button>
+          <Button variant="primary" size="sm" type="submit" form="template-form" disabled={pending}>
+            {mode.kind === "rename" ? "Save" : "Create"}
+          </Button>
+        </>
+      }
+    >
+      <form id="template-form" onSubmit={(event) => void submit(event)} noValidate>
+        <Stack gap="4">
+          {errors.form ? <Alert variant="danger" title={errors.form} /> : null}
+          <Input
+            label="Name"
+            value={name}
+            maxLength={120}
+            error={errors.name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <Input
+            label="Code"
+            value={code}
+            maxLength={16}
+            error={errors.code}
+            hint="Also the {PREFIX} of this template's invoice numbers."
+            onChange={(e) => setCode(e.target.value)}
+          />
+          <Textarea
+            label="Description"
+            value={description}
+            maxLength={500}
+            error={errors.description}
+            onChange={(e) => setDescription(e.target.value)}
+          />
+        </Stack>
+      </form>
+    </Modal>
+  );
+}

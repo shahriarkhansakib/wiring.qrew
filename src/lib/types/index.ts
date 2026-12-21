@@ -1,7 +1,6 @@
 import type { AuditLogEntry, RolesByLevel, TenantStudioRole } from "./access";
 import type { SubscriptionPlan } from "./billing";
 import type {
-  InvoiceTemplate,
   OfficeConfig,
   OperationalFile,
   PremadeDeliverable,
@@ -47,7 +46,6 @@ export interface PlatformStateData {
   auditLogs: AuditLogEntry[];
   operationalFiles: OperationalFile[];
   premadeDeliverables: PremadeDeliverable[];
-  invoiceTemplates: InvoiceTemplate[];
   subscriptionPlans?: SubscriptionPlan[];
   workflowWorkspaces?: Record<string, WorkflowWorkspaceBucket>;
 }

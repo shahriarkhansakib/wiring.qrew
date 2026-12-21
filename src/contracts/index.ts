@@ -12,8 +12,7 @@ export * from "./qrew1/common";
 export * from "./qrew1/platform";
 export * from "./qrew1/tenancy";
 export * from "./qrew1/files";
-// `./qrew1/invoices` is not exported yet: it shares names with
-// `./proposed/office-invoice-templates`, which #252 removes. Import it by path until then.
+export * from "./qrew1/invoices";
 export * from "./qrew1/finances";
 export * from "./qrew1/numbering";
 export * from "./qrew1/wallets";
@@ -41,7 +40,6 @@ export * from "./proposed/office-records";
 export * from "./proposed/office-settings";
 export * from "./proposed/office-admin-settings";
 export * from "./proposed/office-config";
-export * from "./proposed/office-invoice-templates";
 export * from "./proposed/office-ecommerce";
 export * from "./proposed/office-ecommerce-crm";
 export * from "./proposed/workflows";
