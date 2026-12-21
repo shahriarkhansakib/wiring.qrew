@@ -102,6 +102,27 @@ describe("clients module (Qrew#95)", () => {
       expect(role.permissions).toEqual(["office.client.read", "office.client.archive"]);
     });
 
+    it("replaces the old invoice keys in saved office roles and drops the removed send key", () => {
+      const [role] = upgradeLegacyOfficeRoles([
+        {
+          id: "custom-role",
+          key: "custom",
+          name: "Custom",
+          permissions: [
+            "office.finance.invoice.read",
+            "office.finance.invoice.issue",
+            "office.finance.invoice.send",
+            "office.finance.invoice_template.author_formula",
+          ],
+        } as RoleDefinition,
+      ]);
+      expect(role.permissions).toEqual([
+        "office.invoice.read",
+        "office.invoice.general.issue",
+        "office.invoice_template.rows",
+      ]);
+    });
+
     it("seeds no role with an office.crm.* permission", () => {
       const all = (ACCESS_SEED.roles.office ?? []).flatMap((role) => role.permissions);
       expect(all.filter((perm) => perm.startsWith("office.crm."))).toEqual([]);
