@@ -253,7 +253,7 @@ describe("route-policies", () => {
         "office.custom_field.read",
         "office.module.read",
         "office.automation.workflow.read",
-        "office.finance.invoice_template.read",
+        "office.invoice_template.read",
       ] as const;
 
       const withoutOfficeConfig = makeSnapshot({

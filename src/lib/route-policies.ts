@@ -233,7 +233,7 @@ export const ROUTE_POLICIES: Readonly<
     overview: officePerm(
       [
         OFFICE_PERMISSION_KEYS.settingsManage,
-        "office.finance.invoice.read",
+        "office.invoice.read",
         OFFICE_PERMISSION_KEYS.staffsManage,
         OFFICE_PERMISSION_KEYS.staffsRead,
         "office.member.add",
@@ -241,7 +241,7 @@ export const ROUTE_POLICIES: Readonly<
       ],
       "any"
     ),
-    invoice: officePerm(["office.finance.invoice.read"]),
+    invoice: officePerm(["office.invoice.read"]),
     "staffs-management": officePerm(
       [
         OFFICE_PERMISSION_KEYS.staffsManage,
@@ -288,6 +288,7 @@ export const ROUTE_POLICIES: Readonly<
     "suppliers-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "suppliers")),
     "orders-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "orders")),
     "finances-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "office.finance.payment_methods.manage", "platform.office.manage"], "any", mod("office_config", "finances")),
+    "invoices-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "invoices")),
     "channels-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "channels")),
     "ops-files-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "ops_files")),
     "files-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "ops_files")),

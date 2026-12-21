@@ -39,6 +39,7 @@ export const HTTP_ALLOWED_VIEWS: Readonly<Partial<Record<WorkspaceId, readonly s
     "inventory-config",
     "orders-config",
     "finances-config",
+    "invoices-config",
     "suppliers-config",
     "channels-config",
     "ops-files-config",

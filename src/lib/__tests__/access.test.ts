@@ -24,7 +24,7 @@ function makeSnapshot(overrides: Partial<AccessSnapshotDto> = {}): AccessSnapsho
           "tenant:read",
           "tenant.role.create",
           "office.ops.file.update",
-          "office.finance.invoice_template.author_formula",
+          "office.invoice_template.rows",
         ],
       },
       {
@@ -158,6 +158,20 @@ describe("access engine (scopeCovers & can)", () => {
       ).toEqual({ allowed: false, reason: "no-grant" });
     });
 
+    it("gates invoice keys on the invoices module and template keys on invoice_templates", () => {
+      const office = { type: "office", tenantId: SEED_IDS.tenant.sst, officeId: SEED_IDS.office.chittagong } as const;
+      const snapshot = makeSnapshot({
+        grants: [{ scope: office, permissions: ["office.invoice.read", "office.invoice_template.read"] }],
+        entitlements: [{ tenantId: office.tenantId, officeId: office.officeId, modules: ["invoices"] }],
+      });
+
+      expect(can(snapshot, "office.invoice.read", office, BEFORE_EXPIRY)).toEqual({ allowed: true });
+      expect(can(snapshot, "office.invoice_template.read", office, BEFORE_EXPIRY)).toEqual({
+        allowed: false,
+        reason: "not-entitled",
+      });
+    });
+
     it("fails closed with reason 'not-entitled' when the office lacks the atomic module and tolerates unknown keys", () => {
       const office = { type: "office", tenantId: SEED_IDS.tenant.sst, officeId: SEED_IDS.office.chittagong } as const;
       const emptyModulesSnap = makeSnapshot({
@@ -170,7 +184,7 @@ describe("access engine (scopeCovers & can)", () => {
               "office.commerce.order.read",
               "office.ops.file.read",
               "office.custom_field.read",
-              "office.finance.invoice_template.read",
+              "office.invoice_template.read",
               "office.client.read",
             ],
           },
@@ -199,7 +213,7 @@ describe("access engine (scopeCovers & can)", () => {
         reason: "not-entitled",
       });
       expect(
-        can(emptyModulesSnap, "office.finance.invoice_template.read", office, BEFORE_EXPIRY)
+        can(emptyModulesSnap, "office.invoice_template.read", office, BEFORE_EXPIRY)
       ).toEqual({
         allowed: false,
         reason: "not-entitled",

@@ -603,6 +603,7 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
       wallets: "archive",
       expenses: "invoice",
       finances: "invoice",
+      invoices: "invoice",
       office_config: "settings",
       roles: "shield",
       members: "users",

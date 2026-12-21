@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { checkContracts, writeQrew1Manifest } from "./check-contracts.mjs";
+import { checkContracts, writeFormulaManifest, writeQrew1Manifest } from "./check-contracts.mjs";
 
 let tempDir;
 
@@ -14,6 +14,7 @@ function write(rel, content = "export {};\n") {
 
 const check = () => checkContracts({ rootDir: tempDir });
 const qrew1 = (name, text = "export const id = 1;\n") => write(`src/contracts/qrew1/${name}.ts`, text);
+const formula = (name, text = "export const id = 1;\n") => write(`src/lib/formula/${name}.ts`, text);
 const proposed = (text) => write("src/contracts/proposed/plans.ts", text);
 const handler = (name, text = 'export const h = [http.get("*/api/v1/plans", () => ok())];\n') =>
   write(`src/mocks/handlers/${name}.ts`, text);
@@ -42,6 +43,12 @@ describe("check-contracts", () => {
     it("accepts src/contracts/qrew1/ when it matches the SHA-256 manifest", () => {
       qrew1("common");
       writeQrew1Manifest({ rootDir: tempDir });
+      expect(check()).toEqual([]);
+    });
+
+    it("accepts src/lib/formula/ when it matches its own SHA-256 manifest", () => {
+      formula("index");
+      writeFormulaManifest({ rootDir: tempDir });
       expect(check()).toEqual([]);
     });
 
@@ -128,6 +135,23 @@ describe("check-contracts", () => {
       expect(problems).toHaveLength(1);
       expect(problems[0]).toContain("src/contracts/qrew1/common.ts");
       expect(problems[0]).toContain("src/contracts/AGENTS.md");
+    });
+
+    it("fails when a copied formula file is edited by hand, added or removed", () => {
+      formula("index");
+      expect(check()).toEqual([expect.stringContaining("src/lib/formula/manifest.json is missing")]);
+
+      writeFormulaManifest({ rootDir: tempDir });
+      formula("index", "export const id = 2;\n");
+      expect(check()).toEqual([expect.stringContaining("src/lib/formula/index.ts SHA-256 does not match")]);
+
+      formula("index");
+      formula("extra");
+      expect(check()).toEqual([expect.stringContaining("src/lib/formula/extra.ts is not recorded")]);
+
+      fs.rmSync(path.join(tempDir, "src/lib/formula/extra.ts"));
+      fs.rmSync(path.join(tempDir, "src/lib/formula/index.ts"));
+      expect(check()).toEqual([expect.stringContaining("src/lib/formula/index.ts is listed")]);
     });
 
     it("fails on unlisted or deleted qrew1 files and missing or malformed manifest.json", () => {
