@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   useCommerceFieldDefinitions,
   useCommerceOfficeSettings,
@@ -13,7 +13,7 @@ import {
   type ClientFieldOption,
 } from "@/components/invoice-document";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
-import { Alert, Badge, Button, Stack, Tabs } from "@/components/ui";
+import { Alert, Badge, Button, ConfirmDialog, Stack, Tabs } from "@/components/ui";
 import {
   CURRENCY_MINOR_UNITS,
   type InvoiceDocument,
@@ -23,7 +23,7 @@ import {
 import { NumberingPanel } from "./NumberingPanel";
 import { PublishDialog } from "./PublishDialog";
 import { SaveStatus } from "./SaveStatus";
-import { problemAnchor, templateCapabilities } from "./template-helpers";
+import { problemAnchor, refusedChange, templateCapabilities } from "./template-helpers";
 import { TemplatePaper } from "./TemplatePaper";
 import type { TemplatePermissions } from "./useTemplatePermissions";
 import { VersionsPanel } from "./VersionsPanel";
@@ -41,7 +41,7 @@ interface TemplateDraftSessionProps {
   officeId: string;
   template: InvoiceTemplateDto;
   permissions: TemplatePermissions;
-  back: React.ReactNode;
+  onBack: () => void;
   onReload: () => void;
 }
 
@@ -51,7 +51,7 @@ export function TemplateDraftSession({
   officeId,
   template,
   permissions,
-  back,
+  onBack,
   onReload,
 }: TemplateDraftSessionProps) {
   const { showToast } = useUiFeedback();
@@ -59,14 +59,21 @@ export function TemplateDraftSession({
   const [problems, setProblems] = useState<InvoiceProblem[]>(template.problems);
   const [tab, setTab] = useState("builder");
   const [publishing, setPublishing] = useState(false);
+  // Publishing found that someone else saved since: the same as an autosave conflict.
+  const [stale, setStale] = useState(false);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const discarding = useRef(false);
 
   const saveDraft = useSaveInvoiceTemplateDraft(tenantId, officeId, template.id);
   const autosave = useDocumentAutosave<InvoiceDocument, InvoiceTemplateDto>({
     lockVersion: template.lockVersion,
     save: (next, lockVersion) => saveDraft({ lockVersion, document: next }),
+    documentKey: template.id,
     onSaved: (saved) => setProblems(saved.problems),
-    onLeaveUnsaved: () =>
-      showToast(`Your last changes to "${template.name}" were not saved`, "danger", 8000),
+    onLeaveUnsaved: () => {
+      if (discarding.current) return;
+      showToast(`Your last changes to "${template.name}" were not saved`, "danger", 8000);
+    },
   });
 
   const settings = useCommerceOfficeSettings(tenantId, officeId);
@@ -94,13 +101,21 @@ export function TemplateDraftSession({
   );
 
   const archived = template.status === "archived";
-  const conflict = autosave.status === "conflict";
+  const conflict = stale || autosave.status === "conflict";
+  const unsaveable = autosave.dirty && (conflict || autosave.status === "failed");
   const capabilities = useMemo(
     () => (archived || conflict ? READ_ONLY_CAPABILITIES : templateCapabilities(permissions)),
     [archived, conflict, permissions],
   );
 
   function change(next: InvoiceDocument) {
+    // The hidden editor still hears Ctrl+Z.
+    if (tab !== "builder" || publishing || archived || conflict) return;
+    const refused = refusedChange(document, next, permissions);
+    if (refused) {
+      showToast(refused, "warning");
+      return;
+    }
     setDocument(next);
     autosave.schedule(next);
   }
@@ -122,7 +137,15 @@ export function TemplateDraftSession({
   return (
     <Stack gap="4" className={styles.page}>
       <div className={styles.builderHeader}>
-        <div>{back}</div>
+        <div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => (unsaveable ? setConfirmLeave(true) : onBack())}
+          >
+            Back to templates
+          </Button>
+        </div>
         <div className={styles.builderTitle}>
           <h1 className={styles.heading}>{template.name}</h1>
           <Badge variant="mono">{template.code}</Badge>
@@ -154,7 +177,14 @@ export function TemplateDraftSession({
           title="Someone else saved this draft"
           description="Your latest changes were not saved over theirs. Reload to see the saved draft; your unsaved changes will be discarded."
           action={
-            <Button variant="secondary" size="sm" onClick={onReload}>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                discarding.current = true;
+                onReload();
+              }}
+            >
               Reload
             </Button>
           }
@@ -175,14 +205,15 @@ export function TemplateDraftSession({
 
       <Tabs items={TABS} activeId={tab} onChange={setTab} ariaLabel="Template sections" />
 
-      {tab === "builder" ? (
+      {/* Kept mounted so undo history and a half-typed formula survive a tab switch. */}
+      <div hidden={tab !== "builder"}>
         <InvoiceDocumentEditor
           document={document}
           onChange={change}
           values={values}
           capabilities={capabilities}
         />
-      ) : null}
+      </div>
       {tab === "preview" ? (
         <TemplatePaper
           tenantId={tenantId}
@@ -203,7 +234,7 @@ export function TemplateDraftSession({
           clientFields={clientFields}
         />
       ) : null}
-      {tab === "numbering" ? (
+      <div hidden={tab !== "numbering"}>
         <NumberingPanel
           tenantId={tenantId}
           officeId={officeId}
@@ -211,7 +242,7 @@ export function TemplateDraftSession({
           readOnly={archived || !permissions.numbering}
           canPreview={permissions.numbering}
         />
-      ) : null}
+      </div>
 
       {publishing ? (
         <PublishDialog
@@ -223,8 +254,25 @@ export function TemplateDraftSession({
           autosave={autosave}
           onJump={jumpTo}
           onClose={() => setPublishing(false)}
+          onStale={() => {
+            setPublishing(false);
+            setStale(true);
+          }}
         />
       ) : null}
+
+      <ConfirmDialog
+        open={confirmLeave}
+        onClose={() => setConfirmLeave(false)}
+        onConfirm={() => {
+          discarding.current = true;
+          onBack();
+        }}
+        title="Leave without saving?"
+        description="Your latest changes to this draft are not saved and will be lost."
+        confirmLabel="Leave"
+        variant="danger"
+      />
     </Stack>
   );
 }

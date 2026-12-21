@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AUTOSAVE_DELAY_MS, createDocumentAutosaver } from "../useDocumentAutosave";
+import {
+  AUTOSAVE_DELAY_MS,
+  createDocumentAutosaver,
+  saveOnLeave,
+  whenDocumentSaved,
+} from "../useDocumentAutosave";
 
 interface Saved {
   lockVersion: number;
@@ -95,6 +100,28 @@ describe("createDocumentAutosaver", () => {
 
       await expect(flushed).resolves.toBe(true);
       expect(calls[1]!.payload).toBe("b");
+    });
+
+    it("holds a reload of the document until the edits left behind are saved", async () => {
+      const { calls, save } = controlledSave();
+      const autosaver = createDocumentAutosaver({ lockVersion: 0, save });
+      const unsaved = vi.fn();
+      autosaver.schedule("a");
+      await wait();
+      autosaver.schedule("b");
+      void saveOnLeave(autosaver, "doc", unsaved);
+      let loaded = false;
+      void whenDocumentSaved("doc").then(() => {
+        loaded = true;
+      });
+
+      calls[0]!.ok();
+      await settle();
+      expect(loaded).toBe(false);
+      calls[1]!.ok();
+      await settle();
+      expect(loaded).toBe(true);
+      expect(unsaved).not.toHaveBeenCalled();
     });
 
     it("flush does nothing when there is nothing to save", async () => {

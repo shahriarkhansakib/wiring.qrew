@@ -22,6 +22,7 @@ interface PublishDialogProps {
   };
   onJump: (problem: InvoiceProblem) => void;
   onClose: () => void;
+  onStale: () => void;
 }
 
 const CHANGE_WORDS = { added: "Added", removed: "Removed", changed: "Changed" };
@@ -35,6 +36,7 @@ export function PublishDialog({
   autosave,
   onJump,
   onClose,
+  onStale,
 }: PublishDialogProps) {
   const { showToast } = useUiFeedback();
   const publish = usePublishInvoiceTemplate(tenantId, officeId);
@@ -73,6 +75,10 @@ export function PublishDialog({
       showToast(`Published version ${version.versionNo}`, "success");
       onClose();
     } catch (cause) {
+      if (isApiError(cause) && cause.code === "STALE_LOCK_VERSION") {
+        onStale();
+        return;
+      }
       setError(isApiError(cause) ? cause.message : "Could not publish the template.");
     } finally {
       setBusy(false);
@@ -83,6 +89,7 @@ export function PublishDialog({
     <Modal
       open
       onClose={onClose}
+      closeDisabled={busy}
       title={`Publish version ${template.latestVersionNo + 1}`}
       footer={
         <>

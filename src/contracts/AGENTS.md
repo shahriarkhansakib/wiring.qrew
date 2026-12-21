@@ -257,7 +257,7 @@ Plan rules:
 
 ### Invoice templates (`qrew1`, Qrew#125)
 
-All under `/api/v1/tenants/{tenantId}/offices/{officeId}/invoice-templates`; office scope, then the `invoice_templates` module.
+All under `/api/v1/tenants/{tenantId}/offices/{officeId}/invoice-templates`; office scope, then the `invoice_templates` module. An archived template refuses a draft save, publish and `isDefault`; Qrew still accepts a rename or new numbering (the screen offers neither).
 
 | Endpoint | Success | Errors | Permission |
 | :--- | :--- | :--- | :--- |

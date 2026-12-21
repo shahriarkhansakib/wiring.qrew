@@ -62,7 +62,7 @@ export function TemplateList({ tenantId, officeId, permissions, onOpen }: Templa
     const list: DropdownMenuEntry[] = [
       { id: "open", label: "Open", onSelect: () => onOpen(row.id) },
     ];
-    if (permissions.layout) {
+    if (permissions.layout && active) {
       list.push({
         id: "rename",
         label: "Rename",

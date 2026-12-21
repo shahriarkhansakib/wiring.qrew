@@ -18,6 +18,7 @@ export * from "./ops/history";
 export {
   createDocumentAutosaver,
   useDocumentAutosave,
+  whenDocumentSaved,
   AUTOSAVE_DELAY_MS,
   type AutosaveSnapshot,
   type AutosaveStatus,

@@ -82,6 +82,7 @@ export function TemplateFormModal({
     <Modal
       open
       onClose={onClose}
+      closeDisabled={pending}
       title={TITLES[mode.kind]}
       footer={
         <>

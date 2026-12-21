@@ -64,8 +64,11 @@ export function OfficeConfigDashboardView({
     can("office.custom_field.read", scope).allowed ||
     can("platform.office.manage", scope).allowed;
   const canReadTemplates =
-    can("office.invoice_template.read", scope).allowed ||
-    can("platform.office.manage", scope).allowed;
+    can("office.invoice_template.read", scope).allowed &&
+    evaluateRoutePolicy(getRoutePolicy("office-config", "invoice-templates"), snapshot, {
+      tenantId,
+      officeId,
+    }).allowed;
 
   const modulesQuery = useOfficeModules(
     canReadSettings ? tenantId : "",

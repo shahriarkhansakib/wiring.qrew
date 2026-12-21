@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { isApiError, useInvoiceTemplate } from "@/api";
+import { whenDocumentSaved } from "@/components/invoice-document";
 import { Alert, Button, Skeleton, Stack } from "@/components/ui";
 import { TemplateDraftSession } from "./TemplateDraftSession";
 import type { TemplatePermissions } from "./useTemplatePermissions";
@@ -25,7 +26,24 @@ export function TemplateBuilder({
 }: TemplateBuilderProps) {
   const query = useInvoiceTemplate(tenantId, officeId, templateId);
   // A new generation throws the session away and starts from the server's draft again.
+  // Zero until the draft has been read successfully: a cached one may have an old lockVersion.
   const [generation, setGeneration] = useState(0);
+  const [attempt, setAttempt] = useState(0);
+  const { refetch } = query;
+  const load = () => setAttempt((n) => n + 1);
+
+  // Read after any save still running from an earlier visit, so the draft is the newest one.
+  useEffect(() => {
+    let current = true;
+    void whenDocumentSaved(templateId)
+      .then(() => refetch())
+      .then((result) => {
+        if (current && result.isSuccess) setGeneration((n) => n + 1);
+      });
+    return () => {
+      current = false;
+    };
+  }, [templateId, refetch, attempt]);
 
   const back = (
     <Button variant="ghost" size="sm" onClick={onBack}>
@@ -34,7 +52,7 @@ export function TemplateBuilder({
   );
 
   // A failed refetch must not throw away a session that holds unsaved edits.
-  if (query.error && !query.data) {
+  if (query.error && generation === 0) {
     return (
       <Stack gap="4" className={styles.page}>
         <div>{back}</div>
@@ -43,7 +61,7 @@ export function TemplateBuilder({
           title="Unable to load the template"
           description={isApiError(query.error) ? query.error.message : undefined}
           action={
-            <Button variant="secondary" size="sm" onClick={() => void query.refetch()}>
+            <Button variant="secondary" size="sm" onClick={load}>
               Retry
             </Button>
           }
@@ -51,8 +69,7 @@ export function TemplateBuilder({
       </Stack>
     );
   }
-  // Never start from a cached draft: its lockVersion may be old.
-  if (!query.data || !query.isFetchedAfterMount) {
+  if (!query.data || generation === 0) {
     return (
       <Stack gap="4" className={styles.page} role="status" aria-busy="true">
         <span className="sr-only">Loading the template…</span>
@@ -69,12 +86,8 @@ export function TemplateBuilder({
       officeId={officeId}
       template={query.data}
       permissions={permissions}
-      back={back}
-      onReload={() =>
-        void query.refetch().then((result) => {
-          if (result.isSuccess) setGeneration((n) => n + 1);
-        })
-      }
+      onBack={onBack}
+      onReload={load}
     />
   );
 }

@@ -37,6 +37,101 @@ export function templateCapabilities(keys: TemplateEditKeys): InvoiceDocumentCap
   };
 }
 
+/** A part of a template draft with its own permission key. */
+export type DraftPart = keyof TemplateEditKeys;
+
+type Row = InvoiceDocument["reservedRows"][number];
+
+/** Equal as data: the order of an object's keys does not count. */
+const canonical = (value: unknown) =>
+  JSON.stringify(value, (_key, part: unknown) =>
+    part && typeof part === "object" && !Array.isArray(part)
+      ? Object.fromEntries(Object.entries(part).sort(([a], [b]) => a.localeCompare(b)))
+      : part,
+  );
+const same = (a: unknown, b: unknown) => canonical(a) === canonical(b);
+
+/** Rows without cells of removed columns or empty cells, keys in one order. */
+function comparableRows(rows: readonly Row[], columnIds: ReadonlySet<string>) {
+  return rows.map((row) => [
+    row.id,
+    row.origin,
+    row.locked,
+    row.formula,
+    Object.entries(row.cells)
+      .filter(([id, value]) => columnIds.has(id) && value !== "")
+      .sort(([a], [b]) => a.localeCompare(b)),
+  ]);
+}
+
+function sectionContents(document: InvoiceDocument, columnIds: ReadonlySet<string>) {
+  return document.sections
+    .filter((s) => s.rows.length > 0 || s.charges.length > 0 || s.subtotal.formula !== null)
+    .map((s) => ({
+      id: s.id,
+      rows: comparableRows(s.rows, columnIds),
+      charges: s.charges,
+      subtotalFormula: s.subtotal.formula,
+    }))
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+function layoutOf(document: InvoiceDocument) {
+  return {
+    constants: document.constants,
+    // A column's formula counts as rows, not layout.
+    columns: document.columns.map((column) => ({ ...column, formula: null })),
+    sections: document.sections.map((s) => [s.id, s.title, s.baseId, s.subtotal.label]),
+    grandTotal: [document.grandTotal.id, document.grandTotal.label],
+  };
+}
+
+/** Which keys a save of `after` over `before` needs. Mirrors Qrew's `changedDraftParts`. */
+export function changedDraftParts(before: InvoiceDocument, after: InvoiceDocument): DraftPart[] {
+  const columnIds = new Set(after.columns.map((c) => c.id));
+  const parts: DraftPart[] = [];
+  if (!same(before.header, after.header)) parts.push("headerFields");
+  const oldFormulas = new Map(before.columns.map((c) => [c.id, c.formula]));
+  if (
+    !same(sectionContents(before, columnIds), sectionContents(after, columnIds)) ||
+    after.columns.some((c) => c.formula !== (oldFormulas.get(c.id) ?? null)) ||
+    before.grandTotal.formula !== after.grandTotal.formula
+  ) {
+    parts.push("rows");
+  }
+  if (
+    !same(
+      comparableRows(before.reservedRows, columnIds),
+      comparableRows(after.reservedRows, columnIds),
+    )
+  ) {
+    parts.push("reservedItems");
+  }
+  if (!same(layoutOf(before), layoutOf(after))) parts.push("layout");
+  if (parts.length === 0 && !same(before, after)) {
+    parts.push(same(before.reservedRows, after.reservedRows) ? "rows" : "reservedItems");
+  }
+  return parts;
+}
+
+const PART_NAMES: Record<DraftPart, string> = {
+  headerFields: "the header table",
+  rows: "rows, charges and formulas",
+  reservedItems: "reserved rows",
+  layout: "columns, sections, constants and the total",
+};
+
+/** What an edit would change that the person may not, in words; `null` when it is allowed. */
+export function refusedChange(
+  before: InvoiceDocument,
+  after: InvoiceDocument,
+  keys: TemplateEditKeys,
+): string | null {
+  const missing = changedDraftParts(before, after).filter((part) => !keys[part]);
+  if (missing.length === 0) return null;
+  return `That also changes ${missing.map((part) => PART_NAMES[part]).join(" and ")}, which your role cannot edit.`;
+}
+
 export interface PreviewContext {
   currency: string;
   today: string;

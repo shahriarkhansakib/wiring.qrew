@@ -1,15 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { addCharge, addColumn, addConstant, addRow } from "@/components/invoice-document";
+import { addCharge, addColumn, addConstant, addRow, deleteColumn } from "@/components/invoice-document";
 import type { InvoiceDocument } from "@/contracts";
 import { INVOICE_TEMPLATES_SEED } from "@/lib/seed/invoice-templates";
 import {
   buildPreviewInvoice,
+  changedDraftParts,
   conflictingSeries,
   describeProblemPlace,
   diffTemplateDocuments,
   numberingDetailErrors,
   problemAnchor,
   problemMessage,
+  refusedChange,
   templateCapabilities,
   templateFieldErrors,
   toNumberingRequest,
@@ -109,6 +111,33 @@ describe("invoice template builder helpers", () => {
       expect(problemMessage(`Unknown token '${gone}' in ${known}`, { [known]: "Rate" })).toBe(
         "Unknown token 'a deleted item' in Rate",
       );
+    });
+
+    it("refuses an edit that reaches a part the person cannot change", () => {
+      const before = seed();
+      const notes = addColumn(before, { label: "Remarks", type: "text" })
+        .document as InvoiceDocument;
+      expect(changedDraftParts(before, notes)).toEqual(["layout"]);
+      expect(refusedChange(before, notes, { ...NO_KEYS, layout: true })).toBeNull();
+
+      const description = before.columns.find((c) => c.role === "description")!;
+      const dropped = deleteColumn(before, description.id).document as InvoiceDocument;
+      expect(changedDraftParts(before, dropped)).toEqual(["layout"]);
+
+      const added = addRow(before, before.sections[0]!.id, { origin: "reserved" })
+        .document as InvoiceDocument;
+      expect(refusedChange(before, added, { ...NO_KEYS, reservedItems: true })).toContain(
+        "rows, charges and formulas",
+      );
+    });
+
+    it("does not add a constant that is not a plain number", () => {
+      const before = seed();
+      for (const value of ["15%", "1,000", ""]) {
+        const result = addConstant(before, "Levy", value);
+        expect(result.error, value).toBeDefined();
+        expect(result.document).toBe(before);
+      }
     });
 
     it("explains why a preview cannot be computed", () => {

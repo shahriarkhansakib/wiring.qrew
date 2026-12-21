@@ -130,8 +130,43 @@ export function createDocumentAutosaver<TPayload, TResult extends { lockVersion:
   };
 }
 
+const leaving = new Map<string, Promise<unknown>>();
+
+/**
+ * Settles once an editor that was left has finished saving this document. Wait for it before
+ * loading the document again, or the load can return the text from before those saves.
+ */
+export async function whenDocumentSaved(key: string): Promise<void> {
+  await leaving.get(key);
+}
+
+/** Saves what is waiting for an editor that is going away. The tab still asks before closing. */
+export function saveOnLeave(
+  autosaver: Pick<DocumentAutosaver<never, { lockVersion: number }>, "flush" | "getSnapshot">,
+  key: string | undefined,
+  onUnsaved: () => void,
+): Promise<void> {
+  const unsaved = autosaver.getSnapshot().dirty;
+  const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+  const tab = typeof window === "undefined" ? null : window;
+  if (unsaved) tab?.addEventListener("beforeunload", warn);
+  const done = autosaver.flush().then((saved) => {
+    tab?.removeEventListener("beforeunload", warn);
+    if (!saved) onUnsaved();
+  });
+  if (key) {
+    leaving.set(key, done);
+    void done.then(() => {
+      if (leaving.get(key) === done) leaving.delete(key);
+    });
+  }
+  return done;
+}
+
 export interface UseDocumentAutosaveOptions<TPayload, TResult extends { lockVersion: number }>
   extends DocumentAutosaverOptions<TPayload, TResult> {
+  /** Names the document for `whenDocumentSaved`. */
+  documentKey?: string;
   /** The screen was left and the last edits could not be saved. */
   onLeaveUnsaved?: () => void;
 }
@@ -157,13 +192,12 @@ export function useDocumentAutosave<TPayload, TResult extends { lockVersion: num
     onLeaveUnsaved.current = options.onLeaveUnsaved;
   });
 
+  const { documentKey } = options;
   useEffect(
     () => () => {
-      void autosaver.flush().then((saved) => {
-        if (!saved) onLeaveUnsaved.current?.();
-      });
+      void saveOnLeave(autosaver, documentKey, () => onLeaveUnsaved.current?.());
     },
-    [autosaver],
+    [autosaver, documentKey],
   );
 
   useEffect(() => {
