@@ -7,6 +7,7 @@ Navigation shell around authenticated workspace routes (`AppShell`, `Sidebar`, `
 - All shell layout and chrome styles live in colocated CSS Modules (`AppShell.module.css`, `Sidebar.module.css`, `SidebarPanels.module.css`, `Topbar.module.css`, `TopbarMockControls.module.css`, `TopbarNotifications.module.css`, `TopbarUserMenu.module.css`, `PersonaModal.module.css`, `RouteNotFound.module.css`, `RouteSuspenseFallback.module.css`) with **zero Stylelint violations** and **zero raw scale/color tokens**.
 - `Sidebar.tsx` delegates nav/footer rendering to `SidebarNavSection.tsx` and collapse persistence to `sidebar-collapsed-store.ts`.
 - `src/styles/shell.css` has been removed; there is no global shell stylesheet.
+- `@media print` rules in `AppShell.module.css`, `Sidebar.module.css`, `Topbar.module.css`, and `QrewChatbot.module.css` hide the sidebar, topbar, backdrop, under-construction banner, and chatbot, and reset `mainWrapper`/`contentArea` margins and padding so printable documents (such as `InvoicePaper`) print cleanly.
 - Global document state selectors are scoped explicitly with `:global(...)`:
   - `html[data-sidebar-collapsed="true"]` — set synchronously by `SIDEBAR_PREPAINT_SCRIPT` in `src/app/layout.tsx` before hydration and kept in sync by `Sidebar.tsx` so collapsed desktop widths apply with zero flash.
   - `body.is-resizing` — disables sidebar/main-wrapper width transitions during pointer drag resize.
