@@ -136,6 +136,7 @@ export function getModuleCustomFieldEntities(
   return MODULE_CUSTOM_FIELD_ENTITIES[moduleKey] ?? [];
 }
 
-export function isConfigurableFeatureModule(moduleKey: OfficeModuleKey): boolean {
-  return CONFIGURABLE_FEATURE_MODULES.includes(moduleKey);
+/** Modules whose contract holds only a navigation label: no nouns and no settings yet. */
+export function hasOnlyNavLabel(moduleKey: OfficeModuleKey): boolean {
+  return !("singular" in MODULE_LABEL_DEFAULTS[moduleKey]);
 }

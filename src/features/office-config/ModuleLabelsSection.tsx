@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
-import { Grid, Input, Section } from "@/components/ui";
+import { Alert, Grid, Input, Section } from "@/components/ui";
 import { MODULE_LABEL_DEFAULTS, type OfficeModuleKey } from "@/contracts";
+import { hasOnlyNavLabel } from "@/lib/module-labels";
 import type { ModuleConfigFormDraft } from "./module-config-helpers";
 
 interface ModuleLabelsSectionProps {
@@ -36,23 +37,34 @@ export function ModuleLabelsSection({
           error={fieldErrors["config.labels.nav"]}
           onChange={(e) => onChange({ navLabel: e.target.value })}
         />
-        <Input
-          label="Singular noun"
-          value={draft.singular}
-          placeholder={defaults.singular ?? defaults.nav}
-          disabled={disabled}
-          error={fieldErrors["config.labels.singular"]}
-          onChange={(e) => onChange({ singular: e.target.value })}
-        />
-        <Input
-          label="Plural noun"
-          value={draft.plural}
-          placeholder={defaults.plural ?? defaults.nav}
-          disabled={disabled}
-          error={fieldErrors["config.labels.plural"]}
-          onChange={(e) => onChange({ plural: e.target.value })}
-        />
+        {hasOnlyNavLabel(moduleKey) ? null : (
+          <>
+            <Input
+              label="Singular noun"
+              value={draft.singular}
+              placeholder={defaults.singular ?? defaults.nav}
+              disabled={disabled}
+              error={fieldErrors["config.labels.singular"]}
+              onChange={(e) => onChange({ singular: e.target.value })}
+            />
+            <Input
+              label="Plural noun"
+              value={draft.plural}
+              placeholder={defaults.plural ?? defaults.nav}
+              disabled={disabled}
+              error={fieldErrors["config.labels.plural"]}
+              onChange={(e) => onChange({ plural: e.target.value })}
+            />
+          </>
+        )}
       </Grid>
+      {hasOnlyNavLabel(moduleKey) ? (
+        <Alert
+          variant="info"
+          title="No other setup yet"
+          description={`${defaults.nav} has only a label for now. Its settings will appear here.`}
+        />
+      ) : null}
     </Section>
   );
 }

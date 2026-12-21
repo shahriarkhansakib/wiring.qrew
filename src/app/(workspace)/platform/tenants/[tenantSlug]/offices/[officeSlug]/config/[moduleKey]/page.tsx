@@ -1,12 +1,12 @@
 import React, { Suspense } from "react";
 import { RouteSuspenseFallback } from "@/components/shell/RouteSuspenseFallback";
 import { PlatformOfficeModuleConfigView } from "@/features/platform/PlatformOfficeModuleConfigView";
-import { CONFIGURABLE_FEATURE_MODULES } from "@/lib/module-labels";
+import { ACTIVE_OFFICE_MODULE_KEYS } from "@/contracts";
 import { SEED_OFFICE_ROUTES } from "@/lib/routes";
 
 export function generateStaticParams() {
   return SEED_OFFICE_ROUTES.flatMap(({ tenantSlug, officeSlug }) =>
-    CONFIGURABLE_FEATURE_MODULES.map((moduleKey) => ({
+    ACTIVE_OFFICE_MODULE_KEYS.map((moduleKey) => ({
       tenantSlug,
       officeSlug,
       moduleKey,
