@@ -1,0 +1,264 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import { useCommerceCustomers, usePaymentMethods, useRecordPayment } from "@/api";
+import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
+import { Alert, Button, Grid, Input, Modal, Select, Stack, Textarea } from "@/components/ui";
+import { UuidV7Schema } from "@/contracts";
+import {
+  mapFinancesApiError,
+  parsePaymentAmountInput,
+  todayIsoDate,
+} from "./finances-helpers";
+
+interface RecordPaymentModalProps {
+  readonly open: boolean;
+  readonly tenantId: string;
+  readonly officeId: string;
+  readonly currencyCode: string;
+  readonly fixedClient?: { readonly id: string; readonly name: string } | null;
+  readonly onClose: () => void;
+  readonly onSuccess?: () => void;
+}
+
+export function RecordPaymentModal({
+  open,
+  tenantId,
+  officeId,
+  currencyCode,
+  fixedClient,
+  onClose,
+  onSuccess,
+}: RecordPaymentModalProps) {
+  const { showToast } = useUiFeedback();
+  const methodsQuery = usePaymentMethods(tenantId, officeId, { enabled: open });
+  const customersQuery = useCommerceCustomers(
+    tenantId,
+    officeId,
+    { page: 1, pageSize: 100, status: "active" },
+  );
+  const recordMutation = useRecordPayment(tenantId, officeId);
+
+  const activeMethods = useMemo(
+    () => (methodsQuery.data?.items ?? []).filter((m) => m.status === "active"),
+    [methodsQuery.data]
+  );
+
+  const [clientId, setClientId] = useState(fixedClient?.id ?? "");
+  const [amountInput, setAmountInput] = useState("");
+  const [paidOn, setPaidOn] = useState(todayIsoDate());
+  const [methodId, setMethodId] = useState("");
+  const [fileId, setFileId] = useState("");
+  const [reference, setReference] = useState("");
+  const [note, setNote] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const effectiveClientId = fixedClient?.id ?? clientId;
+  const effectiveMethodId = methodId || activeMethods[0]?.id || "";
+
+  function resetForm() {
+    setClientId(fixedClient?.id ?? "");
+    setAmountInput("");
+    setPaidOn(todayIsoDate());
+    setMethodId("");
+    setFileId("");
+    setReference("");
+    setNote("");
+    setFormError(null);
+    setFieldErrors({});
+  }
+
+  function handleClose() {
+    if (recordMutation.isPending) return;
+    resetForm();
+    onClose();
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setFormError(null);
+    const errors: Record<string, string> = {};
+
+    if (!effectiveClientId) {
+      errors.clientId = "Select a client";
+    }
+    const parsedAmount = parsePaymentAmountInput(amountInput, currencyCode);
+    if (!parsedAmount.ok) {
+      errors.amountMinor = parsedAmount.message;
+    }
+    if (!paidOn) {
+      errors.paidOn = "Enter the payment date";
+    }
+    if (!effectiveMethodId) {
+      errors.methodId = "Select an active payment method";
+    }
+    const trimmedFileId = fileId.trim();
+    if (trimmedFileId && !UuidV7Schema.safeParse(trimmedFileId).success) {
+      errors.fileId = "Enter a valid UUIDv7 file id";
+    }
+
+    if (Object.keys(errors).length > 0 || !parsedAmount.ok) {
+      setFieldErrors(errors);
+      return;
+    }
+
+    try {
+      const result = await recordMutation.mutateAsync({
+        clientId: effectiveClientId,
+        body: {
+          amountMinor: parsedAmount.minor,
+          paidOn,
+          methodId: effectiveMethodId,
+          ...(trimmedFileId ? { fileId: trimmedFileId } : {}),
+          ...(reference.trim() ? { reference: reference.trim() } : {}),
+          ...(note.trim() ? { note: note.trim() } : {}),
+        },
+      });
+      showToast(`Recorded payment ${result.payment.number}`, "success");
+      resetForm();
+      onSuccess?.();
+      onClose();
+    } catch (err) {
+      const mapped = mapFinancesApiError(err, "Failed to record payment.");
+      setFormError(mapped.formError);
+      setFieldErrors(mapped.fieldErrors);
+    }
+  }
+
+  const customerOptions = [
+    { value: "", label: customersQuery.isLoading ? "Loading clients..." : "Select a client" },
+    ...(customersQuery.data?.items ?? []).map((c) => ({
+      value: c.id,
+      label: c.name,
+    })),
+  ];
+  const methodOptions = [
+    ...(activeMethods.length === 0
+      ? [{ value: "", label: methodsQuery.isLoading ? "Loading methods..." : "No active methods" }]
+      : []),
+    ...activeMethods.map((m) => ({
+      value: m.id,
+      label: m.name,
+    })),
+  ];
+
+  return (
+    <Modal
+      open={open}
+      onClose={handleClose}
+      title="Record payment"
+      description="Receive a payment from a client and post it to their ledger."
+      size="md"
+      closeDisabled={recordMutation.isPending}
+      footer={
+        <>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={handleClose}
+            disabled={recordMutation.isPending}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="record-payment-form"
+            variant="primary"
+            size="sm"
+            loading={recordMutation.isPending}
+            disabled={recordMutation.isPending || activeMethods.length === 0}
+          >
+            Record payment
+          </Button>
+        </>
+      }
+    >
+      <form id="record-payment-form" onSubmit={(e) => void handleSubmit(e)}>
+        <Stack gap="4">
+          {formError ? <Alert variant="danger" title="Could not record payment" description={formError} /> : null}
+          {!methodsQuery.isLoading && activeMethods.length === 0 ? (
+            <Alert
+              variant="warning"
+              title="No active payment methods"
+              description="Enable or add a payment method in Finances configuration before recording a payment."
+            />
+          ) : null}
+
+          {fixedClient ? (
+            <Input label="Client" value={fixedClient.name} disabled />
+          ) : (
+            <Select
+              label="Client"
+              value={effectiveClientId}
+              options={customerOptions}
+              disabled={recordMutation.isPending || customersQuery.isLoading}
+              error={fieldErrors.clientId}
+              onChange={(e) => setClientId(e.target.value)}
+            />
+          )}
+
+          <Grid columns={{ base: 1, sm: 2 }} gap="4">
+            <Input
+              label={`Amount (${currencyCode})`}
+              value={amountInput}
+              placeholder="0.00"
+              disabled={recordMutation.isPending}
+              error={fieldErrors.amountMinor}
+              onChange={(e) => setAmountInput(e.target.value)}
+            />
+            <Input
+              label="Paid on"
+              type="date"
+              value={paidOn}
+              disabled={recordMutation.isPending}
+              error={fieldErrors.paidOn}
+              onChange={(e) => setPaidOn(e.target.value)}
+            />
+          </Grid>
+
+          <Grid columns={{ base: 1, sm: 2 }} gap="4">
+            <Select
+              label="Payment method"
+              value={effectiveMethodId}
+              options={methodOptions}
+              disabled={recordMutation.isPending || activeMethods.length === 0}
+              error={fieldErrors.methodId}
+              onChange={(e) => setMethodId(e.target.value)}
+            />
+            <Input
+              label="Reference (optional)"
+              value={reference}
+              placeholder="Receipt or transaction ref"
+              maxLength={120}
+              disabled={recordMutation.isPending}
+              error={fieldErrors.reference}
+              onChange={(e) => setReference(e.target.value)}
+            />
+          </Grid>
+
+          <Input
+            label="File ID (optional)"
+            value={fileId}
+            placeholder="UUIDv7 of related file"
+            disabled={recordMutation.isPending}
+            error={fieldErrors.fileId}
+            onChange={(e) => setFileId(e.target.value)}
+          />
+
+          <Textarea
+            label="Note (optional)"
+            value={note}
+            placeholder="Internal note for this payment"
+            maxLength={500}
+            rows={2}
+            disabled={recordMutation.isPending}
+            error={fieldErrors.note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </Stack>
+      </form>
+    </Modal>
+  );
+}

@@ -8,6 +8,7 @@ import { commerceCustomersApi } from "../endpoints/commerce-customers";
 import { commerceOrdersApi } from "../endpoints/commerce-orders";
 import { commerceProductsApi } from "../endpoints/commerce-products";
 import { commerceStockApi } from "../endpoints/commerce-stock";
+import { financesApi } from "../endpoints/finances";
 import { moduleConfigApi } from "../endpoints/module-config";
 import { officeFinancialsApi } from "../endpoints/office-financials";
 import { officeModulesApi } from "../endpoints/office-modules";
@@ -165,6 +166,18 @@ const ROUTES: readonly [api: object, fn: string, args: unknown[], route: string,
   [officeFinancialsApi.expenses, "void", ["T", "O", "E", body], `POST ${office}/expenses/E/void`, { one: "ExpenseDtoSchema" }],
   [officeFinancialsApi.expenses, "totals", ["T", "O", { fileId: "F" }], `GET ${office}/expenses/totals`, { one: "ExpenseTotalsDtoSchema" }],
   [officeFinancialsApi.opsFiles, "list", ["T", "O"], `GET ${office}/files`, { one: "FileListDtoSchema" }],
+  [financesApi, "getSummary", ["T", "O"], `GET ${office}/finances/summary`, { one: "FinanceSummaryDtoSchema" }],
+  [financesApi, "listBalances", ["T", "O"], `GET ${office}/finances/balances`, { one: "ClientBalanceListDtoSchema" }],
+  [financesApi, "getClientLedger", ["T", "O", "C"], `GET ${office}/finances/clients/C/ledger`, { one: "LedgerStatementDtoSchema" }],
+  [financesApi, "listPayments", ["T", "O"], `GET ${office}/finances/payments`, { one: "PaymentListDtoSchema" }],
+  [financesApi, "recordPayment", ["T", "O", "C", body], `POST ${office}/finances/clients/C/payments`, { one: "PaymentResultDtoSchema" }],
+  [financesApi, "voidPayment", ["T", "O", "P", body], `POST ${office}/finances/payments/P/void`, { one: "PaymentResultDtoSchema" }],
+  [financesApi, "adjustLedger", ["T", "O", "C", body], `POST ${office}/finances/clients/C/adjustments`, { one: "LedgerEntryDtoSchema" }],
+  [financesApi, "listPaymentMethods", ["T", "O"], `GET ${office}/finances/payment-methods`, { one: "PaymentMethodListDtoSchema" }],
+  [financesApi, "createPaymentMethod", ["T", "O", body], `POST ${office}/finances/payment-methods`, { one: "PaymentMethodDtoSchema" }],
+  [financesApi, "renamePaymentMethod", ["T", "O", "M", body], `PATCH ${office}/finances/payment-methods/M`, { one: "PaymentMethodDtoSchema" }],
+  [financesApi, "reorderPaymentMethods", ["T", "O", body], `POST ${office}/finances/payment-methods/reorder`, { one: "PaymentMethodListDtoSchema" }],
+  [financesApi, "archivePaymentMethod", ["T", "O", "M"], `POST ${office}/finances/payment-methods/M/archive`, { one: "PaymentMethodDtoSchema" }],
 ];
 
 /** Never called on `/api/v1` in `http` mode: mock-only, or Better Auth's `/api/auth/*`. */

@@ -2,7 +2,10 @@ import type {
   AuditLogQuery,
   CustomFieldEntity,
   ExpenseTotalsQuery,
+  LedgerStatementQuery,
+  ListBalancesQuery,
   ListCustomersQuery,
+  ListPaymentsQuery,
   ListEcommerceOrdersQuery,
   ListEcommerceProductsQuery,
   ListEcommerceReviewsQuery,
@@ -277,5 +280,24 @@ export const queryKeys = {
       detail: (tenantId: string) => ["tenants", tenantId, "settings", "detail"] as const,
     },
     labels: (tenantId: string) => ["tenants", tenantId, "labels"] as const,
+  },
+  finances: {
+    all: (tenantId: string, officeId: string) =>
+      ["tenants", tenantId, "offices", officeId, "finances"] as const,
+    summary: (tenantId: string, officeId: string) =>
+      ["tenants", tenantId, "offices", officeId, "finances", "summary"] as const,
+    balances: (tenantId: string, officeId: string, query: Partial<ListBalancesQuery> = {}) =>
+      ["tenants", tenantId, "offices", officeId, "finances", "balances", query] as const,
+    ledger: (
+      tenantId: string,
+      officeId: string,
+      clientId: string,
+      query: Partial<LedgerStatementQuery> = {}
+    ) =>
+      ["tenants", tenantId, "offices", officeId, "finances", "clients", clientId, "ledger", query] as const,
+    payments: (tenantId: string, officeId: string, query: Partial<ListPaymentsQuery> = {}) =>
+      ["tenants", tenantId, "offices", officeId, "finances", "payments", query] as const,
+    paymentMethods: (tenantId: string, officeId: string) =>
+      ["tenants", tenantId, "offices", officeId, "finances", "payment-methods"] as const,
   },
 };

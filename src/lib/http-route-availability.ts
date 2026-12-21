@@ -24,6 +24,7 @@ export const HTTP_ALLOWED_VIEWS: Readonly<Partial<Record<WorkspaceId, readonly s
     "wallets",
     "requisitions",
     "expenses",
+    "finances",
   ],
   "office-config": [
     "overview",
@@ -37,6 +38,7 @@ export const HTTP_ALLOWED_VIEWS: Readonly<Partial<Record<WorkspaceId, readonly s
     "products-config",
     "inventory-config",
     "orders-config",
+    "finances-config",
     "suppliers-config",
     "channels-config",
     "ops-files-config",

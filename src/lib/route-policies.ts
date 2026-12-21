@@ -191,6 +191,7 @@ export const ROUTE_POLICIES: Readonly<
         OFFICE_PERMISSION_KEYS.ecommerceInventoryRead,
         OFFICE_PERMISSION_KEYS.ecommerceOrdersRead,
         OFFICE_PERMISSION_KEYS.staffsRead,
+        "office.finance.ledger.read",
       ],
       "any"
     ),
@@ -203,12 +204,14 @@ export const ROUTE_POLICIES: Readonly<
         OFFICE_PERMISSION_KEYS.ecommerceInventoryRead,
         OFFICE_PERMISSION_KEYS.ecommerceOrdersRead,
         OFFICE_PERMISSION_KEYS.staffsRead,
+        "office.finance.ledger.read",
       ],
       "any"
     ),
     // The e-commerce Clients screen (UI label Customers) needs the `clients` module; logistics Clients does not. Unknown mode needs it.
     clients: officePerm([OFFICE_PERMISSION_KEYS.clientsRead], "all", ({ officeMode }) => (officeMode === "standard" ? null : "clients")),
     files: officePerm([OFFICE_PERMISSION_KEYS.filesRead]),
+    finances: officePerm(["office.finance.ledger.read"], "all", mod("finances")),
     financials: officePerm(
       [
         OFFICE_PERMISSION_KEYS.expensesRead,
@@ -285,6 +288,7 @@ export const ROUTE_POLICIES: Readonly<
     "inventory-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "inventory")),
     "suppliers-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "suppliers")),
     "orders-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "orders")),
+    "finances-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "office.finance.payment_methods.manage", "platform.office.manage"], "any", mod("office_config", "finances")),
     "channels-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "channels")),
     "ops-files-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "ops_files")),
     "files-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "ops_files")),

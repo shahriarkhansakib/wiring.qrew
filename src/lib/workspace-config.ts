@@ -758,6 +758,13 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
               view === "expenses",
           },
           {
+            enabled: true,
+            label: activeModuleLabels?.finances?.nav ?? "Finances",
+            href: routes.office(tenantSlug, officeSlug, "finances"),
+            icon: "dollar",
+            active: view === "finances",
+          },
+          {
             enabled: pages.staffs.enabled,
             label: activeTerms.Members,
             href: routes.office(tenantSlug, officeSlug, "staffs"),
@@ -795,6 +802,13 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
             href: routes.office(tenantSlug, officeSlug, "financials"),
             icon: "dollar",
             active: view === "financials",
+          },
+          {
+            enabled: true,
+            label: activeModuleLabels?.finances?.nav ?? "Finances",
+            href: routes.office(tenantSlug, officeSlug, "finances"),
+            icon: "dollar",
+            active: view === "finances",
           },
           {
             enabled: pages.staffs.enabled,

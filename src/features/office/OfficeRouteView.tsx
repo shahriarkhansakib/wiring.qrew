@@ -7,6 +7,7 @@ import { OfficeFilesView } from "./files/OfficeFilesView";
 import { OfficeExpensesView } from "./financials/OfficeExpensesView";
 import { OfficeFinancialsView } from "./financials/OfficeFinancialsView";
 import { OfficeWalletsView } from "./financials/OfficeWalletsView";
+import { OfficeFinancesView } from "./finances/OfficeFinancesView";
 import { OfficeStaffsView } from "./records/OfficeStaffsView";
 import { OfficeRequisitionsView } from "./requisitions/OfficeRequisitionsView";
 
@@ -35,6 +36,8 @@ export function OfficeRouteView({
       return <OfficeWalletsView tenantId={tenantId!} officeId={officeId!} />;
     case "financials":
       return <OfficeFinancialsView tenantId={tenantId!} officeId={officeId!} />;
+    case "finances":
+      return <OfficeFinancesView key={officeId} tenantId={tenantId!} officeId={officeId!} />;
     case "staff":
     case "staffs":
       return <OfficeStaffsView officeId={officeId!} />;
