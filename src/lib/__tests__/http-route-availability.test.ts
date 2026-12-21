@@ -26,6 +26,7 @@ describe("http-route-availability", () => {
         ["office", "inventory"],
         ["office", "orders"],
         ["office", "clients"],
+        ["office", "files"],
         ["office-config", "overview"],
         ["office-config", "roles"],
         ["office-config", "roles-permissions"],
@@ -107,7 +108,7 @@ describe("http-route-availability", () => {
       expect(
         resolveHttpDisallowedViewRedirect(
           "office",
-          "files",
+          "financials",
           { tenantSlug: "test-shop", officeSlug: "main" },
           "http"
         )
@@ -162,7 +163,6 @@ describe("http-route-availability", () => {
   describe("error cases", () => {
     it("denies unlisted and newly added screens in http mode", () => {
       const denied: [WorkspaceId, string][] = [
-        ["office", "files"],
         ["office", "financials"],
         ["office", "staffs"],
         ["office-admin", "invoice"],

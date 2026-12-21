@@ -2,11 +2,12 @@ import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ApiError, officeKeys } from "@/api";
+import { ApiError, officeKeys, queryKeys } from "@/api";
 import type {
+  FileDto,
+  FileWorkflowDto,
   OfficeClientDto,
   OfficeExpenseDto,
-  OfficeFileDto,
   OfficeRequisitionDto,
   OfficeStaffDto,
   OfficeWalletDto,
@@ -74,60 +75,69 @@ describe("Office UI views & confirm flow", () => {
       expect(restoreHtml).toContain("Confirm Restore");
     });
 
-    it("renders OfficeFilesView with QrewFlow stage badge, clientName, and formatted expenses", () => {
-      const file: OfficeFileDto = {
+    it("renders OfficeFilesView with stage pill, clientName, and displayNumber", () => {
+      const tenantId = "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5a59";
+      const stageId = "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5a64";
+      const file: FileDto = {
         id: FILE_ID,
+        tenantId,
         officeId: OFFICE_ID,
-        fileCode: "FILE-UI-101",
+        number: 101,
+        displayNumber: "FILE-0101",
         title: "UI Integration File",
         clientId: CLIENT_ID,
         clientName: "Apex Shipping Lines Ltd.",
-        workflowId: "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5a64",
-        workflowVersionId: "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5a74",
-        stageKey: "completed",
-        stageLabel: "Completed",
-        isTerminalStage: true,
-        stageEnteredAt: "2026-12-05T06:00:00.000Z",
-        lifecycleStatus: "active",
-        currency: "USD",
-        totalExpensesMinor: 24500,
+        stageId,
+        stageName: "In Progress",
+        lifecycle: "open",
         fields: {},
-        attachments: [],
-        invoices: [],
+        createdBy: null,
+        completedAt: null,
+        cancelledAt: null,
+        archivedAt: null,
         createdAt: "2026-12-03T00:00:00.000Z",
         updatedAt: "2026-12-05T06:00:00.000Z",
-        archivedAt: null,
+      };
+      const workflow: FileWorkflowDto = {
+        stages: [
+          {
+            id: stageId,
+            tenantId,
+            officeId: OFFICE_ID,
+            key: "in_progress",
+            name: "In Progress",
+            color: "#0D9488",
+            position: 0,
+            retiredAt: null,
+            createdAt: "2026-12-03T00:00:00.000Z",
+            updatedAt: "2026-12-03T00:00:00.000Z",
+          },
+        ],
+        transitions: [],
+        requiredFields: [],
       };
 
       const qc = new QueryClient();
-      qc.setQueryData(officeKeys.config.detail(OFFICE_ID), {
-        officeId: OFFICE_ID,
-        pages: { files: [], customers: [], staffs: [] },
-      });
-      qc.setQueryData(officeKeys.settings.detail(OFFICE_ID), {
-        officeId: OFFICE_ID,
-        currency: "USD",
-        updatedAt: "2026-12-03T00:00:00.000Z",
-      });
-      qc.setQueryData(officeKeys.files.list(OFFICE_ID, { lifecycleStatus: "active" }), {
-        items: [file],
-        meta: META,
-      });
-      qc.setQueryData(officeKeys.clients.list(OFFICE_ID, { lifecycleStatus: "active" }), {
-        items: [],
-        meta: { ...META, totalItems: 0, totalPages: 0 },
-      });
+      qc.setQueryData(
+        queryKeys.opsFiles.list(tenantId, OFFICE_ID, { page: 1, pageSize: 20, lifecycle: "open" }),
+        { items: [file], meta: META }
+      );
+      qc.setQueryData(queryKeys.opsFiles.workflow(tenantId, OFFICE_ID), workflow);
+      qc.setQueryData(queryKeys.commerce.fieldDefinitions(tenantId, OFFICE_ID, "file"), []);
 
       const html = renderWithQueryClient(
         qc,
-        React.createElement(OfficeFilesView, { officeId: OFFICE_ID })
+        React.createElement(OfficeFilesView, {
+          tenantId,
+          officeId: OFFICE_ID,
+          tenantSlug: "sst" as never,
+          officeSlug: "chittagong" as never,
+        })
       );
-      expect(html).toContain("FILE-UI-101");
+      expect(html).toContain("FILE-0101");
       expect(html).toContain("UI Integration File");
       expect(html).toContain("Apex Shipping Lines Ltd.");
-      expect(html).toContain("Completed");
-      expect(html).toContain("USD");
-      expect(html).toContain("$245");
+      expect(html).toContain("In Progress");
     });
 
     it("renders OfficeRequisitionsView with disbursed/rejected metadata and disables self-approval", () => {

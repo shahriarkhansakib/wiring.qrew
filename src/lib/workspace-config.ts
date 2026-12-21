@@ -747,6 +747,13 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
             active: view === "orders",
           },
           {
+            enabled: pages.files.enabled,
+            label: activeModuleLabels?.ops_files?.nav ?? pages.files.sidebarLabel,
+            href: routes.office(tenantSlug, officeSlug, "files"),
+            icon: "file",
+            active: view === "files",
+          },
+          {
             enabled: pages.staffs.enabled,
             label: activeTerms.Members,
             href: routes.office(tenantSlug, officeSlug, "staffs"),

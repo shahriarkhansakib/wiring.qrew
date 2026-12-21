@@ -50,6 +50,7 @@ export const MODULE_CUSTOM_FIELD_ENTITIES: Readonly<
 > = {
   products: ["product", "variant"],
   clients: ["customer"],
+  ops_files: ["file"],
 };
 
 export const ORDER_STATUS_KEYS = [

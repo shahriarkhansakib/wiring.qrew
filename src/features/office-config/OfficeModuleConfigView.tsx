@@ -27,6 +27,8 @@ import {
   type ModuleConfigDiffItem,
   type ModuleConfigFormDraft,
 } from "./module-config-helpers";
+import { FileWorkflowConfigSection } from "./FileWorkflowConfigSection";
+import { ModuleConfigSaveBar } from "./ModuleConfigSaveBar";
 import { ModuleCustomFieldsSection } from "./ModuleCustomFieldsSection";
 import { ModuleLabelsSection } from "./ModuleLabelsSection";
 import { ModuleSettingsSection } from "./ModuleSettingsSection";
@@ -60,10 +62,15 @@ export function OfficeModuleConfigView({
     [context, tenantId, officeId]
   );
 
-  const canRead = useCan(
+  const canReadSettings = useCan(
     context === "platform" ? "platform.office.module.read" : "office.settings.update",
     scope
   ).allowed;
+  const canReadFileStages = useCan("office.ops.file.stages.configure", scope).allowed;
+  const canRead =
+    context === "office" && moduleKey === "ops_files"
+      ? canReadSettings || canReadFileStages
+      : canReadSettings;
   const canUpdate = useCan(
     context === "platform" ? "platform.office.module.update" : "office.settings.update",
     scope
@@ -86,7 +93,9 @@ export function OfficeModuleConfigView({
     version: number;
     draft: ModuleConfigFormDraft;
   } | null>(null);
-  const [activeTab, setActiveTab] = useState<"general" | "status">("general");
+  const [activeTab, setActiveTab] = useState<"general" | "status" | "stages">(
+    context === "office" && moduleKey === "ops_files" && !canReadSettings ? "stages" : "general"
+  );
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [conflictDiffs, setConflictDiffs] = useState<ModuleConfigDiffItem[] | null>(null);
@@ -281,6 +290,7 @@ export function OfficeModuleConfigView({
   }
 
   const hasStatusTab = moduleKey === "orders";
+  const hasStagesTab = context === "office" && moduleKey === "ops_files";
 
   return (
     <Stack gap="5" className={styles.page}>
@@ -309,82 +319,66 @@ export function OfficeModuleConfigView({
         />
       ) : null}
 
-      {hasStatusTab ? (
+      {hasStatusTab || hasStagesTab ? (
         <Tabs
           ariaLabel={`${effectiveNavLabel} configuration sections`}
           activeId={activeTab}
-          onChange={(id) => setActiveTab(id === "status" ? "status" : "general")}
+          onChange={(id) =>
+            setActiveTab(id === "status" ? "status" : id === "stages" ? "stages" : "general")
+          }
           items={[
             { id: "general", label: "Labels & Settings" },
-            { id: "status", label: "Status" },
+            ...(hasStatusTab ? [{ id: "status", label: "Status" }] : []),
+            ...(hasStagesTab ? [{ id: "stages", label: "Stages & Workflow" }] : []),
           ]}
         />
       ) : null}
 
-      <form onSubmit={(e) => void handleSave(e)}>
-        <Stack gap="5">
-          {!hasStatusTab || activeTab === "general" ? (
-            <>
-              <ModuleLabelsSection
+      {hasStagesTab && activeTab === "stages" ? (
+        <FileWorkflowConfigSection tenantId={tenantId} officeId={officeId} />
+      ) : (
+        <form onSubmit={(e) => void handleSave(e)}>
+          <Stack gap="5">
+            {!hasStatusTab || activeTab === "general" ? (
+              <>
+                <ModuleLabelsSection
+                  moduleKey={moduleKey}
+                  draft={activeDraft}
+                  disabled={!canUpdate || updateMutation.isPending}
+                  fieldErrors={fieldErrors}
+                  onChange={updateDraft}
+                />
+
+                <ModuleSettingsSection
+                  moduleKey={moduleKey}
+                  currencyCode={currencyCode}
+                  draft={activeDraft}
+                  disabled={!canUpdate || updateMutation.isPending}
+                  fieldErrors={fieldErrors}
+                  onChange={updateDraft}
+                />
+              </>
+            ) : (
+              <ModuleStatusSection
                 moduleKey={moduleKey}
                 draft={activeDraft}
                 disabled={!canUpdate || updateMutation.isPending}
                 fieldErrors={fieldErrors}
                 onChange={updateDraft}
               />
+            )}
 
-              <ModuleSettingsSection
-                moduleKey={moduleKey}
-                currencyCode={currencyCode}
-                draft={activeDraft}
-                disabled={!canUpdate || updateMutation.isPending}
-                fieldErrors={fieldErrors}
-                onChange={updateDraft}
+            {canUpdate ? (
+              <ModuleConfigSaveBar
+                isDirty={isDirty}
+                version={serverConfig.version}
+                isPending={updateMutation.isPending}
+                onReset={handleReset}
               />
-            </>
-          ) : (
-            <ModuleStatusSection
-              moduleKey={moduleKey}
-              draft={activeDraft}
-              disabled={!canUpdate || updateMutation.isPending}
-              fieldErrors={fieldErrors}
-              onChange={updateDraft}
-            />
-          )}
-
-          {canUpdate ? (
-            <div className={styles.saveBar}>
-              <span className={styles.saveMeta}>
-                {isDirty
-                  ? `Unsaved changes (version ${serverConfig.version})`
-                  : serverConfig.version === 0
-                    ? "Using defaults · Version 0"
-                    : `Up to date · Version ${serverConfig.version}`}
-              </span>
-              <div className={styles.saveActions}>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={!isDirty || updateMutation.isPending}
-                  onClick={handleReset}
-                >
-                  Reset
-                </Button>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="sm"
-                  disabled={!isDirty || updateMutation.isPending}
-                  loading={updateMutation.isPending}
-                >
-                  Save Changes
-                </Button>
-              </div>
-            </div>
-          ) : null}
-        </Stack>
-      </form>
+            ) : null}
+          </Stack>
+        </form>
+      )}
 
       {customFieldEntities.length > 0 ? (
         <ModuleCustomFieldsSection

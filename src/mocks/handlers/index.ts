@@ -23,6 +23,9 @@ import { officeRecordHandlers } from "./office-records";
 import { officeRequisitionHandlers } from "./office-requisitions";
 import { officeRoleHandlers } from "./office-roles";
 import { officeSettingsHandlers } from "./office-settings";
+import { opsFileHandlers } from "./ops-files";
+import { opsFileLinkedHandlers } from "./ops-file-linked";
+import { opsFileWorkflowHandlers } from "./ops-file-workflow";
 import { officeAdminSettingsHandlers } from "./office-admin-settings";
 import { platformAccessHandlers } from "./platform-access";
 import { platformModuleHandlers } from "./platform-modules";
@@ -54,6 +57,9 @@ export const handlers = [
   ...summaryHandlers,
   ...subscriptionPlanHandlers,
   ...officeFileHandlers,
+  ...opsFileHandlers,
+  ...opsFileLinkedHandlers,
+  ...opsFileWorkflowHandlers,
   ...officeRequisitionHandlers,
   ...officeFinancialHandlers,
   ...officeRecordHandlers,

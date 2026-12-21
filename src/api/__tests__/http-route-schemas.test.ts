@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { z } from "zod";
 import * as contracts from "@/contracts";
+import * as walletsContracts from "@/contracts/qrew1/wallets";
 import { apiFetch } from "../client";
 import { accountApi } from "../endpoints/account";
 import { authApi } from "../endpoints/auth";
@@ -12,6 +13,7 @@ import { moduleConfigApi } from "../endpoints/module-config";
 import { officeModulesApi } from "../endpoints/office-modules";
 import { officeRolesApi } from "../endpoints/office-roles";
 import { officeSettingsApi } from "../endpoints/office-settings";
+import { opsFilesApi } from "../endpoints/ops-files";
 import { permissionCatalogApi } from "../endpoints/permission-catalog";
 import { platformTenantsApi } from "../endpoints/platform-tenants";
 import { platformModulesApi } from "../endpoints/platform-modules";
@@ -143,6 +145,25 @@ const ROUTES: readonly [api: object, fn: string, args: unknown[], route: string,
   [commerceOrdersApi, "createOrder", ["T", "O", body, "key"], `POST ${commerce}/orders`, { one: "OrderDetailDtoSchema" }],
   [commerceOrdersApi, "updateOrderStatus", ["T", "O", "R", body], `POST ${commerce}/orders/R/status`, { one: "OrderDetailDtoSchema" }],
   [commerceOrdersApi, "cancelOrder", ["T", "O", "R", body], `POST ${commerce}/orders/R/cancel`, { one: "OrderDetailDtoSchema" }],
+  [opsFilesApi, "listFiles", ["T", "O"], `GET ${office}/files`, { one: "FileListDtoSchema" }],
+  [opsFilesApi, "createFile", ["T", "O", body], `POST ${office}/files`, { one: "FileDtoSchema" }],
+  [opsFilesApi, "getFile", ["T", "O", "F"], `GET ${office}/files/F`, { one: "FileDtoSchema" }],
+  [opsFilesApi, "updateFile", ["T", "O", "F", body], `PATCH ${office}/files/F`, { one: "FileDtoSchema" }],
+  [opsFilesApi, "moveFileStage", ["T", "O", "F", body], `POST ${office}/files/F/move-stage`, { one: "FileDtoSchema" }],
+  [opsFilesApi, "completeFile", ["T", "O", "F"], `POST ${office}/files/F/complete`, { one: "FileDtoSchema" }],
+  [opsFilesApi, "cancelFile", ["T", "O", "F"], `POST ${office}/files/F/cancel`, { one: "FileDtoSchema" }],
+  [opsFilesApi, "archiveFile", ["T", "O", "F"], `POST ${office}/files/F/archive`, { one: "FileDtoSchema" }],
+  [opsFilesApi, "listFileHistory", ["T", "O", "F"], `GET ${office}/files/F/history`, { one: "FileStageHistoryListDtoSchema" }],
+  [opsFilesApi, "getWorkflow", ["T", "O"], `GET ${office}/modules/ops_files/workflow`, { one: "FileWorkflowDtoSchema" }],
+  [opsFilesApi, "createStage", ["T", "O", body], `POST ${office}/modules/ops_files/stages`, { one: "FileStageDtoSchema" }],
+  [opsFilesApi, "updateStage", ["T", "O", "S", body], `PATCH ${office}/modules/ops_files/stages/S`, { one: "FileStageDtoSchema" }],
+  [opsFilesApi, "reorderStages", ["T", "O", body], `PUT ${office}/modules/ops_files/stages/reorder`, { list: "FileStageDtoSchema" }],
+  [opsFilesApi, "retireStage", ["T", "O", "S"], `DELETE ${office}/modules/ops_files/stages/S`, { one: "FileStageDtoSchema" }],
+  [opsFilesApi, "replaceTransitions", ["T", "O", body], `PUT ${office}/modules/ops_files/transitions`, { list: "FileStageTransitionDtoSchema" }],
+  [opsFilesApi, "setStageRequiredFields", ["T", "O", "S", body], `PUT ${office}/modules/ops_files/stages/S/required-fields`, { list: "FileStageRequiredFieldDtoSchema" }],
+  [opsFilesApi, "listFileExpenses", ["T", "O"], `GET ${office}/expenses`, { one: "ExpenseListDtoSchema" }],
+  [opsFilesApi, "listFileRequisitions", ["T", "O"], `GET ${office}/requisitions`, { one: "RequisitionListDtoSchema" }],
+  [opsFilesApi, "listFilePayments", ["T", "O"], `GET ${office}/finances/payments`, { one: "PaymentListDtoSchema" }],
 ];
 
 /** Never called on `/api/v1` in `http` mode: mock-only, or Better Auth's `/api/auth/*`. */
@@ -157,7 +178,10 @@ function assertSchema(actual: z.ZodType | null, expected: Expected): void {
     expect(actual).toBeNull();
     return;
   }
-  const named = contracts as unknown as Record<string, z.ZodType>;
+  const named = {
+    ...(contracts as unknown as Record<string, z.ZodType>),
+    ...(walletsContracts as unknown as Record<string, z.ZodType>),
+  };
   if ("keys" in expected) {
     const { shape } = actual as z.ZodObject;
     expect(Object.keys(shape).sort()).toEqual([...expected.keys].sort());
