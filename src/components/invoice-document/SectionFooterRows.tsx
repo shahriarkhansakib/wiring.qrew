@@ -8,9 +8,11 @@ import styles from "./InvoiceDocumentEditor.module.css";
 
 interface SectionFooterRowsProps {
   section: Section;
+  sectionIndex: number;
   computedSection: ComputedSection | undefined;
   columns: readonly Column[];
   amountColIndex: number;
+  leadingColCount: number;
   capabilities: InvoiceDocumentCapabilities;
   selectedTarget: FormulaTarget | null;
   errorsByLocation: Map<string, DocumentError[]>;
@@ -22,9 +24,11 @@ interface SectionFooterRowsProps {
 
 export function SectionFooterRows({
   section,
+  sectionIndex,
   computedSection,
   columns,
   amountColIndex,
+  leadingColCount,
   capabilities,
   selectedTarget,
   errorsByLocation,
@@ -34,18 +38,19 @@ export function SectionFooterRows({
   onUpdateSubtotalLabel,
 }: SectionFooterRowsProps) {
   const colCount = columns.length;
-  const labelSpan = Math.max(1, amountColIndex);
-  const trailingSpan = Math.max(0, colCount - labelSpan - 1);
+  const labelSpan = leadingColCount + Math.max(1, amountColIndex);
+  const trailingSpan = Math.max(0, colCount - Math.max(1, amountColIndex) - 1);
   const subtotalErrors = errorsByLocation.get(`subtotal:${section.id}`);
   const baseErrors = errorsByLocation.get(`base:${section.id}`);
   const isSubtotalSelected =
     selectedTarget?.kind === "subtotal" && selectedTarget.sectionId === section.id;
+  const baseLabel = `${section.title.trim() || `Section ${sectionIndex + 1}`} Base`;
 
   return (
     <>
       <tr className={styles.summaryRow}>
         <td colSpan={labelSpan} className={styles.alignRight}>
-          {section.title} Base
+          {baseLabel}
         </td>
         <td className={`${styles.alignRight} ${styles.mono}`.trim()}>
           {computedSection?.base ?? "0"}
@@ -98,7 +103,10 @@ export function SectionFooterRows({
                     onSelectFormulaTarget({ kind: "charge", sectionId: section.id, chargeId: charge.id })
                   }
                 >
-                  {computedCharge?.amount ?? "0"}
+                  <span className={styles.fxCue} aria-hidden="true">
+                    fx
+                  </span>
+                  <span>{computedCharge?.amount ?? "0"}</span>
                 </Button>
                 {chargeErrs?.map((err, i) => (
                   <span key={i} className={styles.inlineErrorText}>
@@ -149,7 +157,10 @@ export function SectionFooterRows({
               }`.trim()}
               onClick={() => onSelectFormulaTarget({ kind: "subtotal", sectionId: section.id })}
             >
-              {computedSection?.subtotal.amount ?? "0"}
+              <span className={styles.fxCue} aria-hidden="true">
+                fx
+              </span>
+              <span>{computedSection?.subtotal.amount ?? "0"}</span>
             </Button>
             {subtotalErrors?.map((err, i) => (
               <span key={i} className={styles.inlineErrorText}>

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Badge, Button, DropdownMenu, Input, QrewIcon, type DropdownMenuEntry } from "@/components/ui";
+import { Button, Input } from "@/components/ui";
 import type {
   Column,
   ComputedDocument,
@@ -10,6 +10,7 @@ import type {
   TokenId,
 } from "@/lib/formula";
 import { DocumentRowItem } from "./DocumentRowItem";
+import { DocumentTableHead } from "./DocumentTableHead";
 import { SectionFooterRows } from "./SectionFooterRows";
 import { SectionHeaderRow } from "./SectionHeaderRow";
 import type { FormulaTarget, InvoiceDocumentCapabilities } from "./types";
@@ -24,12 +25,14 @@ interface DocumentTableProps {
   errorsByLocation: Map<string, DocumentError[]>;
   onSelectFormulaTarget: (target: FormulaTarget) => void;
   onEditColumn: (col: Column) => void;
+  onResizeColumn: (colId: TokenId, width: number) => void;
   onReorderColumn: (colId: TokenId, toIndex: number) => void;
   onRequestDeleteColumn: (col: Column) => void;
   onUpdateSectionTitle: (sectionId: TokenId, title: string) => void;
   onMoveSection: (sectionId: TokenId, toIndex: number) => void;
   onRequestDeleteSection: (sectionId: TokenId) => void;
   onAddRow: (sectionId: TokenId, origin: "template" | "custom") => void;
+  onInsertReservedRow: (reservedRowId: TokenId, sectionId: TokenId) => void;
   onAddCharge: (sectionId: TokenId) => void;
   onCellChange: (sectionId: TokenId, rowId: TokenId, colId: TokenId, value: string) => void;
   onToggleLock: (sectionId: TokenId, rowId: TokenId) => void;
@@ -57,12 +60,14 @@ export function DocumentTable({
   errorsByLocation,
   onSelectFormulaTarget,
   onEditColumn,
+  onResizeColumn,
   onReorderColumn,
   onRequestDeleteColumn,
   onUpdateSectionTitle,
   onMoveSection,
   onRequestDeleteSection,
   onAddRow,
+  onInsertReservedRow,
   onAddCharge,
   onCellChange,
   onToggleLock,
@@ -76,7 +81,10 @@ export function DocumentTable({
 }: DocumentTableProps) {
   const [dragRow, setDragRow] = useState<{ sectionId: TokenId; rowId: TokenId } | null>(null);
   const [dragOverRowId, setDragOverRowId] = useState<TokenId | null>(null);
+  const [dragOverSectionId, setDragOverSectionId] = useState<TokenId | null>(null);
 
+  const leadingColCount = capabilities.arrange ? 1 : 0;
+  const totalTableCols = leadingColCount + document.columns.length + 1;
   const amountColIndex = Math.max(
     0,
     document.columns.findIndex((c) => c.role === "amount"),
@@ -91,97 +99,27 @@ export function DocumentTable({
     return [...acc, prevStart + prevLen];
   }, []);
 
+  const clearDragState = () => {
+    setDragRow(null);
+    setDragOverRowId(null);
+    setDragOverSectionId(null);
+  };
+
   return (
     <div className={styles.tableOuter}>
       <table className={styles.docTable} aria-label="Invoice document lines">
-        <thead>
-          <tr>
-            {document.columns.map((col, idx) => {
-              const colErrors = errorsByLocation.get(`column:${col.id}`);
-              const menuItems: DropdownMenuEntry[] = [
-                { id: "edit", label: "Configure column", onSelect: () => onEditColumn(col) },
-                ...(capabilities.formulas && col.type === "number"
-                  ? [
-                      {
-                        id: "formula",
-                        label: "Edit column formula",
-                        onSelect: () => onSelectFormulaTarget({ kind: "column", columnId: col.id }),
-                      },
-                    ]
-                  : []),
-                { id: "sep-1", type: "separator" },
-                {
-                  id: "left",
-                  label: "Move left",
-                  disabled: idx === 0,
-                  onSelect: () => onReorderColumn(col.id, idx - 1),
-                },
-                {
-                  id: "right",
-                  label: "Move right",
-                  disabled: idx >= document.columns.length - 1,
-                  onSelect: () => onReorderColumn(col.id, idx + 1),
-                },
-                ...(col.role !== "amount"
-                  ? [
-                      { id: "sep-2", type: "separator" as const },
-                      {
-                        id: "delete",
-                        label: "Delete column",
-                        danger: true,
-                        onSelect: () => onRequestDeleteColumn(col),
-                      },
-                    ]
-                  : []),
-              ];
-
-              return (
-                <th
-                  key={col.id}
-                  data-location={`column:${col.id}`}
-                  style={{
-                    "--local-col-width": col.width ? `${col.width}px` : "auto",
-                  }}
-                  className={`${styles.thCell} ${ALIGN_CLASS[col.align]} ${
-                    colErrors?.length ? styles.cellError : ""
-                  }`.trim()}
-                >
-                  <div className={styles.thInner}>
-                    <span className={styles.thLabelGroup}>
-                      <span>{col.label}</span>
-                      {col.role === "amount" && currency ? (
-                        <Badge variant="neutral">{currency}</Badge>
-                      ) : null}
-                      {col.formula !== null ? <Badge variant="info">fx</Badge> : null}
-                    </span>
-                    {capabilities.columns ? (
-                      <DropdownMenu
-                        align="right"
-                        trigger={
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            iconOnly
-                            aria-label={`Column ${col.label} actions`}
-                          >
-                            <QrewIcon name="chevronDown" size={12} />
-                          </Button>
-                        }
-                        items={menuItems}
-                      />
-                    ) : null}
-                  </div>
-                  {colErrors?.map((err, i) => (
-                    <div key={i} className={styles.inlineErrorText}>
-                      {err.message}
-                    </div>
-                  ))}
-                </th>
-              );
-            })}
-            <th className={styles.thActionsCell}>Actions</th>
-          </tr>
-        </thead>
+        <DocumentTableHead
+          columns={document.columns}
+          currency={currency}
+          capabilities={capabilities}
+          errorsByLocation={errorsByLocation}
+          alignClass={ALIGN_CLASS}
+          onSelectFormulaTarget={onSelectFormulaTarget}
+          onEditColumn={onEditColumn}
+          onResizeColumn={onResizeColumn}
+          onReorderColumn={onReorderColumn}
+          onRequestDeleteColumn={onRequestDeleteColumn}
+        />
 
         <tbody>
           {document.sections.map((section, secIdx) => {
@@ -192,62 +130,116 @@ export function DocumentTable({
                   section={section}
                   sectionIndex={secIdx}
                   sectionCount={document.sections.length}
-                  colSpan={document.columns.length + 1}
+                  colSpan={totalTableCols}
+                  columns={document.columns}
+                  reservedRows={document.reservedRows}
                   capabilities={capabilities}
+                  isRowDragOver={dragOverSectionId === section.id}
                   onUpdateTitle={onUpdateSectionTitle}
                   onMoveSection={onMoveSection}
                   onDeleteSection={onRequestDeleteSection}
                   onAddRow={onAddRow}
+                  onInsertReservedRow={onInsertReservedRow}
                   onAddCharge={onAddCharge}
                   onDropReservedRow={onDropReservedRow}
+                  onRowDragOverSection={(sId) => {
+                    setDragOverRowId(null);
+                    setDragOverSectionId(sId);
+                  }}
+                  onDropRowOnSection={(targetSecId) => {
+                    if (dragRow) {
+                      onMoveRow(dragRow.sectionId, dragRow.rowId, targetSecId);
+                    }
+                    clearDragState();
+                  }}
                 />
 
-                {section.rows.map((row, rIdx) => {
-                  const serialNumber = (sectionStartSerials[secIdx] ?? 0) + rIdx + 1;
-                  const computedRow = computedSection?.rows[rIdx];
-                  return (
-                    <DocumentRowItem
-                      key={row.id}
-                      sectionId={section.id}
-                      row={row}
-                      rowIndex={rIdx}
-                      rowCount={section.rows.length}
-                      serialNumber={serialNumber}
-                      columns={document.columns}
-                      computedCells={computedRow?.cells}
-                      capabilities={capabilities}
-                      selectedTarget={selectedTarget}
-                      errorsByLocation={errorsByLocation}
-                      isDragOver={dragOverRowId === row.id}
-                      onCellChange={onCellChange}
-                      onSelectFormulaTarget={onSelectFormulaTarget}
-                      onToggleLock={onToggleLock}
-                      onMoveRow={(sId, rId, dir) =>
-                        onMoveRow(sId, rId, sId, dir === "up" ? rIdx - 1 : rIdx + 1)
+                {section.rows.length === 0 ? (
+                  <tr
+                    className={`${styles.emptySectionRow} ${
+                      dragOverSectionId === section.id ? styles.sectionDragOver : ""
+                    }`.trim()}
+                    onDragOver={(e) => {
+                      if (e.dataTransfer.types.includes("application/x-qrew-reserved")) {
+                        e.preventDefault();
+                        setDragOverSectionId(section.id);
+                        return;
                       }
-                      onDeleteRow={onRequestDeleteRow}
-                      onDragStartRow={(sId, rId) => setDragRow({ sectionId: sId, rowId: rId })}
-                      onDragOverRow={(rId) => setDragOverRowId(rId)}
-                      onDropOnRow={(targetSecId, targetIndex) => {
-                        if (dragRow && dragRow.rowId !== row.id) {
-                          onMoveRow(dragRow.sectionId, dragRow.rowId, targetSecId, targetIndex);
+                      if (capabilities.arrange && dragRow) {
+                        e.preventDefault();
+                        setDragOverSectionId(section.id);
+                      }
+                    }}
+                    onDrop={(e) => {
+                      const reservedId = e.dataTransfer.getData("application/x-qrew-reserved");
+                      if (reservedId) {
+                        e.preventDefault();
+                        onDropReservedRow(reservedId, section.id);
+                        clearDragState();
+                        return;
+                      }
+                      if (capabilities.arrange && dragRow) {
+                        e.preventDefault();
+                        onMoveRow(dragRow.sectionId, dragRow.rowId, section.id, 0);
+                        clearDragState();
+                      }
+                    }}
+                  >
+                    <td colSpan={totalTableCols}>
+                      {capabilities.arrange || capabilities.rows
+                        ? "No rows yet. Drop a row here or use + Row above."
+                        : "No rows in this section."}
+                    </td>
+                  </tr>
+                ) : (
+                  section.rows.map((row, rIdx) => {
+                    const serialNumber = (sectionStartSerials[secIdx] ?? 0) + rIdx + 1;
+                    const computedRow = computedSection?.rows[rIdx];
+                    return (
+                      <DocumentRowItem
+                        key={row.id}
+                        sectionId={section.id}
+                        row={row}
+                        rowIndex={rIdx}
+                        rowCount={section.rows.length}
+                        serialNumber={serialNumber}
+                        columns={document.columns}
+                        computedCells={computedRow?.cells}
+                        capabilities={capabilities}
+                        selectedTarget={selectedTarget}
+                        errorsByLocation={errorsByLocation}
+                        isDragOver={dragOverRowId === row.id}
+                        onCellChange={onCellChange}
+                        onSelectFormulaTarget={onSelectFormulaTarget}
+                        onToggleLock={onToggleLock}
+                        onMoveRow={(sId, rId, dir) =>
+                          onMoveRow(sId, rId, sId, dir === "up" ? rIdx - 1 : rIdx + 1)
                         }
-                        setDragRow(null);
-                        setDragOverRowId(null);
-                      }}
-                      onDragEndRow={() => {
-                        setDragRow(null);
-                        setDragOverRowId(null);
-                      }}
-                    />
-                  );
-                })}
+                        onDeleteRow={onRequestDeleteRow}
+                        onDragStartRow={(sId, rId) => setDragRow({ sectionId: sId, rowId: rId })}
+                        onDragOverRow={(rId) => {
+                          setDragOverSectionId(null);
+                          setDragOverRowId(rId);
+                        }}
+                        onDropOnRow={(targetSecId, targetIndex) => {
+                          if (dragRow && dragRow.rowId !== row.id) {
+                            onMoveRow(dragRow.sectionId, dragRow.rowId, targetSecId, targetIndex);
+                          }
+                          clearDragState();
+                        }}
+                        onDragEndRow={clearDragState}
+                      />
+                    );
+                  })
+                )}
 
                 <SectionFooterRows
                   section={section}
+                  sectionIndex={secIdx}
                   computedSection={computedSection}
                   columns={document.columns}
                   amountColIndex={amountColIndex}
+                  leadingColCount={leadingColCount}
                   capabilities={capabilities}
                   selectedTarget={selectedTarget}
                   errorsByLocation={errorsByLocation}
@@ -262,6 +254,7 @@ export function DocumentTable({
 
           {hasAnyTotaledCol ? (
             <tr className={styles.columnTotalsRow}>
+              {capabilities.arrange ? <td /> : null}
               {document.columns.map((col) => (
                 <td key={col.id} className={`${ALIGN_CLASS[col.align]} ${styles.mono}`.trim()}>
                   {col.totaled ? (computed?.columnTotals[col.id] ?? "0") : ""}
@@ -272,7 +265,7 @@ export function DocumentTable({
           ) : null}
 
           <tr className={styles.grandTotalRow} data-location="grandTotal">
-            <td colSpan={Math.max(1, amountColIndex)} className={styles.alignRight}>
+            <td colSpan={leadingColCount + Math.max(1, amountColIndex)} className={styles.alignRight}>
               {capabilities.sections ? (
                 <Input
                   size="sm"
@@ -295,7 +288,10 @@ export function DocumentTable({
                   }`.trim()}
                   onClick={() => onSelectFormulaTarget({ kind: "grandTotal" })}
                 >
-                  {computed?.grandTotal.amount ?? "0"}
+                  <span className={styles.fxCue} aria-hidden="true">
+                    fx
+                  </span>
+                  <span>{computed?.grandTotal.amount ?? "0"}</span>
                 </Button>
                 {grandTotalErrors?.map((err, i) => (
                   <span key={i} className={styles.inlineErrorText}>

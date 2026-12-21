@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
-import { Badge, Button, DropdownMenu, Input, QrewIcon, Select, type DropdownMenuEntry } from "@/components/ui";
+import { Button, Input, QrewIcon, Select } from "@/components/ui";
 import type { Column, DocumentError, Row, TokenId } from "@/lib/formula";
+import { isValidNumericInput } from "./ops/numeric-input";
 import { canDeleteRow, canEditRowCells } from "./ops/row-permissions";
 import type { FormulaTarget, InvoiceDocumentCapabilities } from "./types";
 import styles from "./InvoiceDocumentEditor.module.css";
@@ -64,60 +65,16 @@ export const DocumentRowItem = React.memo(function DocumentRowItem({
     selectedTarget.sectionId === sectionId &&
     selectedTarget.rowId === row.id;
   const rowErrors = errorsByLocation.get(`row:${sectionId}:${row.id}`);
-
-  const menuItems: DropdownMenuEntry[] = [
-    ...(capabilities.arrange
-      ? [
-          {
-            id: "up",
-            label: "Move up",
-            disabled: rowIndex === 0,
-            onSelect: () => onMoveRow(sectionId, row.id, "up"),
-          },
-          {
-            id: "down",
-            label: "Move down",
-            disabled: rowIndex >= rowCount - 1,
-            onSelect: () => onMoveRow(sectionId, row.id, "down"),
-          },
-        ]
-      : []),
-    ...(capabilities.rows
-      ? [
-          {
-            id: "lock",
-            label: row.locked ? "Unlock row" : "Lock row",
-            onSelect: () => onToggleLock(sectionId, row.id),
-          },
-        ]
-      : []),
-    ...(capabilities.formulas && !row.locked
-      ? [
-          {
-            id: "formula",
-            label: "Edit row amount formula",
-            onSelect: () => onSelectFormulaTarget({ kind: "row", sectionId, rowId: row.id }),
-          },
-        ]
-      : []),
-    ...(canDeleteRow(row, capabilities)
-      ? [
-          { id: "sep-del", type: "separator" as const },
-          {
-            id: "delete",
-            label: "Delete row",
-            danger: true,
-            onSelect: () => onDeleteRow(sectionId, row.id),
-          },
-        ]
-      : []),
-  ];
+  const deletable = canDeleteRow(row, capabilities);
 
   return (
     <tr
       data-location={`row:${sectionId}:${row.id}`}
       draggable={capabilities.arrange}
-      onDragStart={() => onDragStartRow(sectionId, row.id)}
+      onDragStart={(e) => {
+        e.dataTransfer.setData("application/x-qrew-row", row.id);
+        onDragStartRow(sectionId, row.id);
+      }}
       onDragEnd={onDragEndRow}
       onDragOver={(e) => {
         if (!capabilities.arrange) return;
@@ -132,15 +89,41 @@ export const DocumentRowItem = React.memo(function DocumentRowItem({
         isRowSelected ? styles.rowSelected : ""
       } ${isDragOver ? styles.rowDragOver : ""}`.trim()}
     >
+      {capabilities.arrange ? (
+        <td className={styles.dragCell}>
+          <span
+            className={styles.dragHandle}
+            tabIndex={0}
+            role="button"
+            title="Drag to reorder (Alt+Up / Alt+Down)"
+            aria-label={`Reorder row ${serialNumber}`}
+            onKeyDown={(e) => {
+              if (!e.altKey) return;
+              if (e.key === "ArrowUp" && rowIndex > 0) {
+                e.preventDefault();
+                onMoveRow(sectionId, row.id, "up");
+              } else if (e.key === "ArrowDown" && rowIndex < rowCount - 1) {
+                e.preventDefault();
+                onMoveRow(sectionId, row.id, "down");
+              }
+            }}
+          >
+            <QrewIcon name="menu" size={14} />
+          </span>
+        </td>
+      ) : null}
+
       {columns.map((col) => {
         const alignCls = ALIGN_CLASS[col.align];
         const cellErrs = errorsByLocation.get(`cell:${sectionId}:${row.id}:${col.id}`);
         const isAmountWithRowFormula = col.role === "amount" && row.formula !== null;
         const isCalculated = col.formula !== null || isAmountWithRowFormula;
+        const canEditRowFormula =
+          col.role === "amount" && capabilities.formulas && !row.locked;
 
         if (col.type === "serial") {
           return (
-            <td key={col.id} className={`${alignCls} ${styles.mono}`.trim()}>
+            <td key={col.id} className={`${alignCls} ${styles.mono} ${styles.serialCell}`.trim()}>
               {computedCells?.[col.id] ?? String(serialNumber)}
             </td>
           );
@@ -150,7 +133,10 @@ export const DocumentRowItem = React.memo(function DocumentRowItem({
         const displayValue = isCalculated ? (computedCells?.[col.id] ?? rawValue) : rawValue;
 
         return (
-          <td key={col.id} className={alignCls}>
+          <td
+            key={col.id}
+            className={`${alignCls} ${isCalculated ? styles.calculatedCell : styles.editableCell}`.trim()}
+          >
             <div className={styles.cellWrap}>
               {isCalculated ? (
                 <Button
@@ -168,7 +154,10 @@ export const DocumentRowItem = React.memo(function DocumentRowItem({
                     }
                   }}
                 >
-                  {displayValue || "0"}
+                  <span className={styles.fxCue} aria-hidden="true">
+                    fx
+                  </span>
+                  <span>{displayValue || "0"}</span>
                 </Button>
               ) : col.type === "select" ? (
                 <Select
@@ -183,17 +172,41 @@ export const DocumentRowItem = React.memo(function DocumentRowItem({
                   onChange={(e) => onCellChange(sectionId, row.id, col.id, e.target.value)}
                 />
               ) : (
-                <Input
-                  size="sm"
-                  type={col.type === "date" ? "date" : "text"}
-                  disabled={!rowEditable}
-                  value={rawValue}
-                  className={`${col.type === "number" ? styles.mono : ""} ${
-                    cellErrs?.length ? styles.cellError : ""
-                  }`.trim()}
-                  aria-label={`${col.label} row ${serialNumber}`}
-                  onChange={(e) => onCellChange(sectionId, row.id, col.id, e.target.value)}
-                />
+                <div className={styles.inputWithFx}>
+                  <Input
+                    size="sm"
+                    type={col.type === "date" ? "date" : "text"}
+                    inputMode={col.type === "number" ? "decimal" : undefined}
+                    disabled={!rowEditable}
+                    value={rawValue}
+                    className={`${col.type === "number" ? styles.mono : ""} ${
+                      cellErrs?.length ? styles.cellError : ""
+                    }`.trim()}
+                    aria-label={`${col.label} row ${serialNumber}`}
+                    onFocus={() => {
+                      if (canEditRowFormula) {
+                        onSelectFormulaTarget({ kind: "row", sectionId, rowId: row.id });
+                      }
+                    }}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      if (col.type === "number" && !isValidNumericInput(next)) return;
+                      onCellChange(sectionId, row.id, col.id, next);
+                    }}
+                  />
+                  {canEditRowFormula ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className={`${styles.fxTriggerButton} ${isRowSelected ? styles.cellSelected : ""}`.trim()}
+                      title="Edit row amount formula"
+                      aria-label={`Edit formula for row ${serialNumber}`}
+                      onClick={() => onSelectFormulaTarget({ kind: "row", sectionId, rowId: row.id })}
+                    >
+                      fx
+                    </Button>
+                  ) : null}
+                </div>
               )}
 
               {cellErrs?.map((err, i) => (
@@ -214,27 +227,29 @@ export const DocumentRowItem = React.memo(function DocumentRowItem({
 
       <td className={styles.alignRight}>
         <div className={styles.rowActions}>
-          {row.locked ? <Badge variant="neutral">Locked</Badge> : null}
-          {capabilities.arrange ? (
-            <span className={styles.dragHandle} title="Drag to reorder">
-              <QrewIcon name="menu" size={14} />
-            </span>
+          {capabilities.rows ? (
+            <Button
+              size="sm"
+              variant={row.locked ? "secondary" : "ghost"}
+              iconOnly
+              title={row.locked ? "Unlock row" : "Lock row"}
+              aria-label={row.locked ? `Unlock row ${serialNumber}` : `Lock row ${serialNumber}`}
+              onClick={() => onToggleLock(sectionId, row.id)}
+            >
+              <QrewIcon name={row.locked ? "lock" : "unlock"} size={14} />
+            </Button>
           ) : null}
-          {menuItems.length > 0 ? (
-            <DropdownMenu
-              align="right"
-              trigger={
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  iconOnly
-                  aria-label={`Row ${serialNumber} actions`}
-                >
-                  <QrewIcon name="chevronDown" size={12} />
-                </Button>
-              }
-              items={menuItems}
-            />
+          {deletable ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              iconOnly
+              title="Delete row"
+              aria-label={`Delete row ${serialNumber}`}
+              onClick={() => onDeleteRow(sectionId, row.id)}
+            >
+              <QrewIcon name="trash" size={14} />
+            </Button>
           ) : null}
         </div>
       </td>

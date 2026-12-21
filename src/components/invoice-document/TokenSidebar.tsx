@@ -2,7 +2,14 @@
 
 import React, { useState } from "react";
 import { Badge, Button, EmptyState, Input, QrewIcon, Select } from "@/components/ui";
-import { EXCHANGE_RATE_TOKEN, type InvoiceDocument, type TokenId, type TokenLabels } from "@/lib/formula";
+import {
+  EXCHANGE_RATE_TOKEN,
+  type InvoiceDocument,
+  type Row,
+  type TokenId,
+  type TokenLabels,
+} from "@/lib/formula";
+import { isValidNumericInput } from "./ops/numeric-input";
 import type { InvoiceDocumentCapabilities } from "./types";
 import styles from "./TokenSidebar.module.css";
 
@@ -14,9 +21,10 @@ interface TokenSidebarProps {
   onInsertTokenName: (name: string) => void;
   onAddConstant: (label: string, value: string) => void;
   onRequestDeleteConstant: (constantId: TokenId, label: string) => void;
-  onAddReservedRow: (label: string) => void;
+  onOpenNewReservedRow: () => void;
+  onEditReservedRow: (row: Row) => void;
   onInsertReservedRow: (reservedRowId: TokenId, sectionId: TokenId) => void;
-  onDeleteReservedRow: (reservedRowId: TokenId) => void;
+  onRequestDeleteReservedRow: (reservedRowId: TokenId, label: string) => void;
   onClose: () => void;
 }
 
@@ -28,9 +36,10 @@ export function TokenSidebar({
   onInsertTokenName,
   onAddConstant,
   onRequestDeleteConstant,
-  onAddReservedRow,
+  onOpenNewReservedRow,
+  onEditReservedRow,
   onInsertReservedRow,
-  onDeleteReservedRow,
+  onRequestDeleteReservedRow,
   onClose,
 }: TokenSidebarProps) {
   const [tab, setTab] = useState<"tokens" | "reserved">(
@@ -39,7 +48,6 @@ export function TokenSidebar({
   const [showConstForm, setShowConstForm] = useState(false);
   const [constLabel, setConstLabel] = useState("");
   const [constValue, setConstValue] = useState("0");
-  const [newReservedLabel, setNewReservedLabel] = useState("");
   const [targetSectionId, setTargetSectionId] = useState(document.sections[0]?.id ?? "");
 
   const effectiveSectionId =
@@ -130,9 +138,14 @@ export function TokenSidebar({
                   />
                   <Input
                     size="sm"
+                    inputMode="decimal"
                     placeholder="Value (e.g. 0.15)"
                     value={constValue}
-                    onChange={(e) => setConstValue(e.target.value)}
+                    onChange={(e) => {
+                      if (isValidNumericInput(e.target.value)) {
+                        setConstValue(e.target.value);
+                      }
+                    }}
                   />
                   <div className={styles.formButtons}>
                     <Button
@@ -212,34 +225,24 @@ export function TokenSidebar({
         ) : (
           <div className={styles.group}>
             {capabilities.reservedRows && capabilities.reservedCatalog !== false ? (
-              <div className={styles.constantForm}>
-                <Input
-                  size="sm"
-                  placeholder="New reserved row description"
-                  value={newReservedLabel}
-                  onChange={(e) => setNewReservedLabel(e.target.value)}
-                />
-                <div className={styles.formButtons}>
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    onClick={() => {
-                      if (!newReservedLabel.trim()) return;
-                      onAddReservedRow(newReservedLabel.trim());
-                      setNewReservedLabel("");
-                    }}
-                  >
-                    Save to catalog
-                  </Button>
-                </div>
-              </div>
+              <Button
+                size="sm"
+                variant="primary"
+                leftIcon={<QrewIcon name="plus" size={14} />}
+                onClick={onOpenNewReservedRow}
+              >
+                New reserved row
+              </Button>
             ) : null}
 
             {document.sections.length > 1 ? (
               <Select
                 label="Insert into section"
                 size="sm"
-                options={document.sections.map((s) => ({ value: s.id, label: s.title }))}
+                options={document.sections.map((s, idx) => ({
+                  value: s.id,
+                  label: s.title.trim() || `Section ${idx + 1}`,
+                }))}
                 value={effectiveSectionId}
                 onChange={(e) => setTargetSectionId(e.target.value)}
               />
@@ -254,7 +257,8 @@ export function TokenSidebar({
             ) : (
               <div className={styles.tokenList}>
                 {document.reservedRows.map((r, idx) => {
-                  const title = (descCol ? r.cells[descCol.id] : "") || `Reserved Row ${idx + 1}`;
+                  const title = (descCol ? r.cells[descCol.id]?.trim() : "") || `Reserved Row ${idx + 1}`;
+                  const populatedCount = Object.values(r.cells).filter((v) => v !== "").length;
                   return (
                     <div
                       key={r.id}
@@ -266,9 +270,14 @@ export function TokenSidebar({
                     >
                       <div className={styles.tokenInfo}>
                         <span className={styles.tokenName}>{title}</span>
-                        {r.locked ? <Badge variant="neutral">Locked</Badge> : null}
+                        <span className={styles.tokenSub}>
+                          {populatedCount} field{populatedCount === 1 ? "" : "s"}
+                          {r.formula ? " · fx" : ""}
+                          {r.locked ? " · Locked" : ""}
+                        </span>
                       </div>
                       <div className={styles.tokenActions}>
+                        {r.locked ? <Badge variant="neutral">Locked</Badge> : null}
                         {(capabilities.reservedRows || capabilities.rows) && effectiveSectionId ? (
                           <Button
                             size="sm"
@@ -279,15 +288,26 @@ export function TokenSidebar({
                           </Button>
                         ) : null}
                         {capabilities.reservedRows && capabilities.reservedCatalog !== false ? (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            iconOnly
-                            aria-label={`Delete reserved row ${title}`}
-                            onClick={() => onDeleteReservedRow(r.id)}
-                          >
-                            <QrewIcon name="trash" size={12} />
-                          </Button>
+                          <>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              iconOnly
+                              aria-label={`Edit reserved row ${title}`}
+                              onClick={() => onEditReservedRow(r)}
+                            >
+                              <QrewIcon name="edit" size={12} />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              iconOnly
+                              aria-label={`Delete reserved row ${title}`}
+                              onClick={() => onRequestDeleteReservedRow(r.id, title)}
+                            >
+                              <QrewIcon name="trash" size={12} />
+                            </Button>
+                          </>
                         ) : null}
                       </div>
                     </div>

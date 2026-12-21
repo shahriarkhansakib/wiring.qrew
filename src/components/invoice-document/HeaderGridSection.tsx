@@ -5,8 +5,6 @@ import { Badge, Button, DropdownMenu, Input, QrewIcon, type DropdownMenuEntry } 
 import type { DocumentError, HeaderCell, InvoiceDocument, TokenId } from "@/lib/formula";
 import {
   clearHeaderCell,
-  deleteHeaderCol,
-  deleteHeaderRow,
   getHeaderCellCapabilities,
   insertHeaderCol,
   insertHeaderRow,
@@ -15,6 +13,7 @@ import {
   splitHeaderCell,
   swapHeaderCells,
 } from "./ops/header-ops";
+import { isValidNumericInput } from "./ops/numeric-input";
 import type { InvoiceDocumentCapabilities, InvoiceDocumentValues } from "./types";
 import styles from "./HeaderGridSection.module.css";
 
@@ -26,6 +25,8 @@ interface HeaderGridSectionProps {
   onChange: (next: InvoiceDocument) => void;
   onChangeValues?: (next: InvoiceDocumentValues) => void;
   onEditCell: (cell: HeaderCell) => void;
+  onRequestDeleteHeaderRow: (rowIndex: number) => void;
+  onRequestDeleteHeaderCol: (colIndex: number) => void;
   onNotify?: (msg: string) => void;
 }
 
@@ -59,6 +60,8 @@ export function HeaderGridSection({
   onChange,
   onChangeValues,
   onEditCell,
+  onRequestDeleteHeaderRow,
+  onRequestDeleteHeaderCol,
   onNotify,
 }: HeaderGridSectionProps) {
   const [dragCellId, setDragCellId] = useState<TokenId | null>(null);
@@ -91,22 +94,14 @@ export function HeaderGridSection({
         label: "Delete row",
         danger: true,
         disabled: !caps.canDeleteRow,
-        onSelect: () => {
-          const res = deleteHeaderRow(document, cell.row);
-          if (res.error) onNotify?.(res.error);
-          else onChange(res.document);
-        },
+        onSelect: () => onRequestDeleteHeaderRow(cell.row),
       },
       {
         id: "del-col",
         label: "Delete column",
         danger: true,
         disabled: !caps.canDeleteCol,
-        onSelect: () => {
-          const res = deleteHeaderCol(document, cell.col);
-          if (res.error) onNotify?.(res.error);
-          else onChange(res.document);
-        },
+        onSelect: () => onRequestDeleteHeaderCol(cell.col),
       },
       { id: "clear", label: "Clear cell", danger: true, onSelect: () => onChange(clearHeaderCell(document, cell.id)) },
     ];
@@ -116,7 +111,13 @@ export function HeaderGridSection({
   return (
     <section className={styles.headerCard} aria-label="Document header">
       <div className={styles.headerTop}>
-        <h3 className={styles.headerTitle}>Header</h3>
+        <div className={styles.headerTitleGroup}>
+          <span className={styles.headerTitle}>Header grid</span>
+          <Badge variant="neutral">
+            {header.rows} × {header.cols}
+          </Badge>
+        </div>
+
         {capabilities.headerFields ? (
           <div className={styles.headerActions}>
             <Button
@@ -211,14 +212,19 @@ export function HeaderGridSection({
                         <Input
                           size="sm"
                           type={cell.source.type === "date" ? "date" : "text"}
+                          inputMode={cell.source.type === "number" ? "decimal" : undefined}
                           value={values?.headerValues?.[cell.id] ?? cell.source.defaultValue}
                           aria-label={cell.label || "Header input"}
                           onChange={(e) => {
+                            const nextVal = e.target.value;
+                            if (cell.source.kind === "input" && cell.source.type === "number" && !isValidNumericInput(nextVal)) {
+                              return;
+                            }
                             onChangeValues?.({
                               ...values,
                               headerValues: {
                                 ...(values?.headerValues ?? {}),
-                                [cell.id]: e.target.value,
+                                [cell.id]: nextVal,
                               },
                             });
                           }}

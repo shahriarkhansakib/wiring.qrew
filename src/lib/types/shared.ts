@@ -124,5 +124,6 @@ export type IconName =
   | "upload"
   | "download"
   | "lock"
+  | "unlock"
   | "filter"
   | "eyeOff";

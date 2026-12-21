@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
-import { Alert, Button, Modal } from "@/components/ui";
+import React, { useState } from "react";
+import { Alert, Button, Checkbox, Modal } from "@/components/ui";
 import type { FormulaUsage } from "./types";
 import styles from "./InvoiceDocumentEditor.module.css";
 
@@ -9,20 +9,23 @@ interface DeleteUsageModalProps {
   open: boolean;
   itemName: string;
   usages: readonly FormulaUsage[];
+  canSkipConfirm?: boolean;
   onCancel: () => void;
-  onConfirm: () => void;
+  onConfirm: (dontAskAgain: boolean) => void;
 }
 
-export function DeleteUsageModal({
-  open,
+function DeleteUsageModalBody({
   itemName,
   usages,
+  canSkipConfirm,
   onCancel,
   onConfirm,
-}: DeleteUsageModalProps) {
+}: Omit<DeleteUsageModalProps, "open">) {
+  const [dontAskAgain, setDontAskAgain] = useState(false);
+
   return (
     <Modal
-      open={open}
+      open
       onClose={onCancel}
       title={`Delete ${itemName}?`}
       size="sm"
@@ -31,7 +34,7 @@ export function DeleteUsageModal({
           <Button variant="outline" size="sm" onClick={onCancel}>
             Cancel
           </Button>
-          <Button variant="danger" size="sm" onClick={onConfirm}>
+          <Button variant="danger" size="sm" onClick={() => onConfirm(dontAskAgain)}>
             {usages.length > 0 ? "Delete anyway" : "Delete"}
           </Button>
         </>
@@ -51,8 +54,38 @@ export function DeleteUsageModal({
           </ul>
         </div>
       ) : (
-        <p>Remove &ldquo;{itemName}&rdquo; from this document? You can undo this action.</p>
+        <div className={styles.cellWrap}>
+          <p>Remove &ldquo;{itemName}&rdquo; from this document? You can undo this action.</p>
+          {canSkipConfirm ? (
+            <Checkbox
+              label="Don't ask again for this template"
+              checked={dontAskAgain}
+              onChange={(e) => setDontAskAgain(e.target.checked)}
+            />
+          ) : null}
+        </div>
       )}
     </Modal>
+  );
+}
+
+export function DeleteUsageModal({
+  open,
+  itemName,
+  usages,
+  canSkipConfirm,
+  onCancel,
+  onConfirm,
+}: DeleteUsageModalProps) {
+  if (!open) return null;
+  return (
+    <DeleteUsageModalBody
+      key={`${itemName}-${usages.length}`}
+      itemName={itemName}
+      usages={usages}
+      canSkipConfirm={canSkipConfirm}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    />
   );
 }

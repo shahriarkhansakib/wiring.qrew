@@ -1,4 +1,5 @@
 export { InvoiceDocumentEditor } from "./InvoiceDocumentEditor";
+export { isValidNumericInput, sanitizeTransientNumeric } from "./ops/numeric-input";
 export {
   ALL_CAPABILITIES,
   INVOICE_EDITOR_CAPABILITIES,

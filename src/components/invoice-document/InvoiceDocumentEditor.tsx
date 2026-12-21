@@ -16,7 +16,6 @@ import {
   addReservedRow,
   addRow,
   addSection,
-  deleteReservedRow,
   insertReservedRowIntoSection,
   moveRow,
   reorderColumn,
@@ -25,11 +24,13 @@ import {
   updateCharge,
   updateColumn,
   updateGrandTotal,
+  updateReservedRow,
   updateRowCell,
   updateSection,
 } from "./ops/document-ops";
 import { findFormulaUsages } from "./ops/formula-helpers";
-import { updateHeaderCell } from "./ops/header-ops";
+import { deleteHeaderCol, deleteHeaderRow, updateHeaderCell } from "./ops/header-ops";
+import { ReservedRowModal } from "./ReservedRowModal";
 import { TokenSidebar } from "./TokenSidebar";
 import { resolveCapabilities, type InvoiceDocumentEditorProps } from "./types";
 import { useInvoiceDocumentState } from "./useInvoiceDocumentState";
@@ -38,13 +39,21 @@ import styles from "./InvoiceDocumentEditor.module.css";
 export function InvoiceDocumentEditor({
   document,
   onChange,
+  documentKey,
   values,
   onChangeValues,
   errors: externalErrors,
   capabilities: rawCaps,
 }: InvoiceDocumentEditorProps) {
   const caps = useMemo(() => resolveCapabilities(rawCaps), [rawCaps]);
-  const state = useInvoiceDocumentState(document, onChange, values, externalErrors, caps);
+  const state = useInvoiceDocumentState(
+    document,
+    onChange,
+    values,
+    externalErrors,
+    caps,
+    documentKey,
+  );
 
   const docLevelErrors = state.errorsByLocation.get("document") ?? [];
   const showSidebar = state.sidebarOpen && (caps.formulas || caps.constants || caps.reservedRows);
@@ -72,19 +81,21 @@ export function InvoiceDocumentEditor({
         <Alert key={`doc-err-${i}`} variant="danger" title={err.message} />
       ))}
 
-      <FormulaBar
-        canEditFormulas={caps.formulas}
-        targetLabel={state.targetLabel}
-        draft={state.formulaDraft}
-        parseError={state.formulaParseError}
-        onChangeDraft={state.setFormulaDraft}
-        onCommit={state.handleCommitFormula}
-        onClearSelection={() => {
-          state.setSelectedTarget(null);
-          state.setFormulaDraft("");
-          state.setFormulaParseError(null);
-        }}
-      />
+      <div className={styles.formulaBarSticky}>
+        <FormulaBar
+          canEditFormulas={caps.formulas}
+          targetLabel={state.targetLabel}
+          draft={state.formulaDraft}
+          parseError={state.formulaParseError}
+          onChangeDraft={state.setFormulaDraft}
+          onCommit={state.handleCommitFormula}
+          onClearSelection={() => {
+            state.setSelectedTarget(null);
+            state.setFormulaDraft("");
+            state.setFormulaParseError(null);
+          }}
+        />
+      </div>
 
       <div className={`${styles.workspace} ${showSidebar ? styles.workspaceWithSidebar : ""}`.trim()}>
         <div className={styles.mainCanvas}>
@@ -96,6 +107,38 @@ export function InvoiceDocumentEditor({
             onChange={state.commitDoc}
             onChangeValues={onChangeValues}
             onEditCell={(cell) => state.setEditingHeaderCell(cell)}
+            onRequestDeleteHeaderRow={(rowIndex) => {
+              const guard = deleteHeaderRow(document, rowIndex);
+              if (guard.error) {
+                state.setNotice(guard.error);
+                return;
+              }
+              const removedIds = document.header.cells
+                .filter((c) => c.row === rowIndex && c.rowspan === 1)
+                .map((c) => c.id);
+              state.requestDelete({
+                kind: "headerRow",
+                rowIndex,
+                name: `Header row ${rowIndex + 1}`,
+                usages: findFormulaUsages(document, removedIds),
+              });
+            }}
+            onRequestDeleteHeaderCol={(colIndex) => {
+              const guard = deleteHeaderCol(document, colIndex);
+              if (guard.error) {
+                state.setNotice(guard.error);
+                return;
+              }
+              const removedIds = document.header.cells
+                .filter((c) => c.col === colIndex && c.colspan === 1)
+                .map((c) => c.id);
+              state.requestDelete({
+                kind: "headerCol",
+                colIndex,
+                name: `Header column ${colIndex + 1}`,
+                usages: findFormulaUsages(document, removedIds),
+              });
+            }}
             onNotify={state.setNotice}
           />
 
@@ -108,11 +151,14 @@ export function InvoiceDocumentEditor({
             errorsByLocation={state.errorsByLocation}
             onSelectFormulaTarget={state.handleSelectTarget}
             onEditColumn={(col) => state.setColumnModal({ open: true, column: col })}
+            onResizeColumn={(colId, width) =>
+              state.commitDoc(updateColumn(document, colId, { width }))
+            }
             onReorderColumn={(colId, toIndex) =>
               state.commitDoc(reorderColumn(document, colId, toIndex))
             }
             onRequestDeleteColumn={(col) =>
-              state.setPendingDelete({
+              state.requestDelete({
                 kind: "column",
                 columnId: col.id,
                 name: col.label,
@@ -126,7 +172,8 @@ export function InvoiceDocumentEditor({
               state.commitDoc(reorderSection(document, secId, toIndex))
             }
             onRequestDeleteSection={(secId) => {
-              const sec = document.sections.find((s) => s.id === secId);
+              const secIdx = document.sections.findIndex((s) => s.id === secId);
+              const sec = secIdx >= 0 ? document.sections[secIdx] : undefined;
               if (!sec) return;
               const ids = [
                 sec.id,
@@ -134,10 +181,10 @@ export function InvoiceDocumentEditor({
                 ...sec.charges.map((c) => c.id),
                 ...sec.rows.map((r) => r.id),
               ];
-              state.setPendingDelete({
+              state.requestDelete({
                 kind: "section",
                 sectionId: secId,
-                name: sec.title || "Section",
+                name: sec.title.trim() || `Section ${secIdx + 1}`,
                 usages: findFormulaUsages(document, ids),
               });
             }}
@@ -146,14 +193,13 @@ export function InvoiceDocumentEditor({
               if (res.error) state.setNotice(res.error);
               else state.commitDoc(res.document);
             }}
+            onInsertReservedRow={(reservedId, secId) => {
+              const res = insertReservedRowIntoSection(document, reservedId, secId);
+              if (res.error) state.setNotice(res.error);
+              else state.commitDoc(res.document);
+            }}
             onAddCharge={(secId) => {
-              const sec = document.sections.find((s) => s.id === secId);
-              const res = addCharge(
-                document,
-                secId,
-                "Charge",
-                sec ? `{{$tok:${sec.baseId}}} * 0.1` : "0",
-              );
+              const res = addCharge(document, secId, "Additional charge", "0");
               if (res.error) state.setNotice(res.error);
               else state.commitDoc(res.document);
             }}
@@ -167,7 +213,7 @@ export function InvoiceDocumentEditor({
               state.commitDoc(moveRow(document, fromSec, rowId, toSec, idx))
             }
             onRequestDeleteRow={(secId, rowId) =>
-              state.setPendingDelete({
+              state.requestDelete({
                 kind: "row",
                 sectionId: secId,
                 rowId,
@@ -179,7 +225,7 @@ export function InvoiceDocumentEditor({
               state.commitDoc(updateCharge(document, secId, chargeId, { label }))
             }
             onRequestDeleteCharge={(secId, chargeId) =>
-              state.setPendingDelete({
+              state.requestDelete({
                 kind: "charge",
                 sectionId: secId,
                 chargeId,
@@ -214,30 +260,27 @@ export function InvoiceDocumentEditor({
               else state.commitDoc(res.document);
             }}
             onRequestDeleteConstant={(constantId, name) =>
-              state.setPendingDelete({
+              state.requestDelete({
                 kind: "constant",
                 constantId,
                 name,
                 usages: findFormulaUsages(document, [constantId]),
               })
             }
-            onAddReservedRow={(label) => {
-              const descCol =
-                document.columns.find((c) => c.role === "description") ??
-                document.columns.find((c) => c.type === "text");
-              const res = addReservedRow(document, {
-                cells: descCol ? { [descCol.id]: label } : {},
-              });
-              if (res.error) state.setNotice(res.error);
-              else state.commitDoc(res.document);
-            }}
+            onOpenNewReservedRow={() => state.setReservedModal({ open: true, row: null })}
+            onEditReservedRow={(row) => state.setReservedModal({ open: true, row })}
             onInsertReservedRow={(reservedId, secId) => {
               const res = insertReservedRowIntoSection(document, reservedId, secId);
               if (res.error) state.setNotice(res.error);
               else state.commitDoc(res.document);
             }}
-            onDeleteReservedRow={(reservedId) =>
-              state.commitDoc(deleteReservedRow(document, reservedId))
+            onRequestDeleteReservedRow={(rowId, name) =>
+              state.requestDelete({
+                kind: "reservedRow",
+                rowId,
+                name,
+                usages: [],
+              })
             }
             onClose={() => state.setSidebarOpen(false)}
           />
@@ -274,10 +317,30 @@ export function InvoiceDocumentEditor({
         }}
       />
 
+      <ReservedRowModal
+        open={state.reservedModal.open}
+        row={state.reservedModal.row}
+        columns={document.columns}
+        labels={state.labels}
+        canEditFormulas={caps.formulas}
+        onClose={() => state.setReservedModal({ open: false, row: null })}
+        onSave={(draft) => {
+          if (state.reservedModal.row) {
+            state.commitDoc(updateReservedRow(document, state.reservedModal.row.id, draft));
+          } else {
+            const res = addReservedRow(document, draft);
+            if (res.error) state.setNotice(res.error);
+            else state.commitDoc(res.document);
+          }
+          state.setReservedModal({ open: false, row: null });
+        }}
+      />
+
       <DeleteUsageModal
         open={state.pendingDelete !== null}
         itemName={state.pendingDelete?.name ?? ""}
         usages={state.pendingDelete?.usages ?? []}
+        canSkipConfirm={Boolean(documentKey)}
         onCancel={() => state.setPendingDelete(null)}
         onConfirm={state.handleConfirmDelete}
       />

@@ -135,7 +135,7 @@ export function TemplateDraftSession({
   }
 
   return (
-    <Stack gap="4" className={styles.page}>
+    <Stack gap="2" className={styles.page}>
       <div className={styles.builderHeader}>
         <div>
           <Button
@@ -209,6 +209,7 @@ export function TemplateDraftSession({
       <div hidden={tab !== "builder"}>
         <InvoiceDocumentEditor
           document={document}
+          documentKey={template.id}
           onChange={change}
           values={values}
           capabilities={capabilities}
@@ -223,6 +224,7 @@ export function TemplateDraftSession({
           currency={currency}
           clientFields={clientFields}
           paymentTerms={template.defaultPaymentTerms}
+          interactive
         />
       ) : null}
       {tab === "versions" ? (

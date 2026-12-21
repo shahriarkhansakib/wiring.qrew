@@ -1,9 +1,27 @@
 import React from "react";
+import { Input, Select } from "@/components/ui";
 import type { ComputedInvoice, InvoiceStatus } from "@/contracts/qrew1/invoices";
 import type { ComputedColumn } from "@/lib/formula";
 import { cleanOptionalText, formatCellValue, formatCurrencyAmount, formatGroupedDecimal } from "./format";
 import { buildHeaderGridRows, computeColumnWidths } from "./header-grid";
 import styles from "./InvoicePaper.module.css";
+
+export interface InvoicePaperInteractiveHeaderInput {
+  type: "text" | "number" | "date";
+  value: string;
+  onChange: (value: string) => void;
+}
+
+export interface InvoicePaperInteractiveCell {
+  value: string;
+  options?: readonly string[];
+  onChange: (value: string) => void;
+}
+
+export interface InvoicePaperInteractiveProps {
+  headerInputs: Readonly<Record<string, InvoicePaperInteractiveHeaderInput>>;
+  editableCells: Readonly<Record<string, InvoicePaperInteractiveCell>>;
+}
 
 export interface InvoicePaperMeta {
   officeName: string;
@@ -21,6 +39,7 @@ export interface InvoicePaperProps {
   invoice: ComputedInvoice;
   meta: InvoicePaperMeta;
   className?: string;
+  interactive?: InvoicePaperInteractiveProps;
 }
 
 function alignClass(align: ComputedColumn["align"]): string {
@@ -29,7 +48,7 @@ function alignClass(align: ComputedColumn["align"]): string {
   return styles.alignLeft;
 }
 
-export function InvoicePaper({ invoice, meta, className }: InvoicePaperProps) {
+export function InvoicePaper({ invoice, meta, className, interactive }: InvoicePaperProps) {
   const issuerName = cleanOptionalText(meta.officeName) ?? "";
   const templateName = cleanOptionalText(meta.templateName);
   const billedTo = cleanOptionalText(invoice.billedTo);
@@ -124,17 +143,33 @@ export function InvoicePaper({ invoice, meta, className }: InvoicePaperProps) {
                     {row.map((cell) => {
                       const label = cleanOptionalText(cell.label);
                       const value = cleanOptionalText(cell.value);
+                      const interactiveHeader = interactive?.headerInputs[cell.id];
                       return (
                         <td
                           key={cell.id}
                           rowSpan={cell.rowspan > 1 ? cell.rowspan : undefined}
                           colSpan={cell.colspan > 1 ? cell.colspan : undefined}
                           className={
-                            cell.isPlaceholder ? styles.headerCellEmpty : styles.headerCell
+                            cell.isPlaceholder && !interactiveHeader
+                              ? styles.headerCellEmpty
+                              : styles.headerCell
                           }
                         >
                           {label && <span className={styles.headerCellLabel}>{label}</span>}
-                          {value && <span className={styles.headerCellValue}>{value}</span>}
+                          {interactiveHeader ? (
+                            <Input
+                              size="sm"
+                              type={interactiveHeader.type === "date" ? "date" : "text"}
+                              inputMode={interactiveHeader.type === "number" ? "decimal" : undefined}
+                              className={interactiveHeader.type === "number" ? styles.monoInput : undefined}
+                              value={interactiveHeader.value}
+                              placeholder={`Sample ${label ?? "value"}`}
+                              aria-label={label ?? "Header input"}
+                              onChange={(e) => interactiveHeader.onChange(e.target.value)}
+                            />
+                          ) : (
+                            value && <span className={styles.headerCellValue}>{value}</span>
+                          )}
                         </td>
                       );
                     })}
@@ -191,6 +226,7 @@ export function InvoicePaper({ invoice, meta, className }: InvoicePaperProps) {
                   {section.rows.map((row) => (
                     <tr key={row.id} className={styles.dataRow}>
                       {invoice.columns.map((col) => {
+                        const interactiveCell = interactive?.editableCells[`${row.id}:${col.id}`];
                         const formatted = formatCellValue(
                           row.cells[col.id],
                           col,
@@ -204,7 +240,32 @@ export function InvoicePaper({ invoice, meta, className }: InvoicePaperProps) {
                               isNumeric ? styles.numericCell : styles.textCell
                             }`}
                           >
-                            {formatted}
+                            {interactiveCell ? (
+                              col.type === "select" && interactiveCell.options ? (
+                                <Select
+                                  size="sm"
+                                  value={interactiveCell.value}
+                                  aria-label={col.label}
+                                  options={[
+                                    { value: "", label: "Select..." },
+                                    ...interactiveCell.options.map((opt) => ({ value: opt, label: opt })),
+                                  ]}
+                                  onChange={(e) => interactiveCell.onChange(e.target.value)}
+                                />
+                              ) : (
+                                <Input
+                                  size="sm"
+                                  type={col.type === "date" ? "date" : "text"}
+                                  inputMode={col.type === "number" ? "decimal" : undefined}
+                                  className={col.type === "number" ? styles.monoInput : undefined}
+                                  value={interactiveCell.value}
+                                  aria-label={col.label}
+                                  onChange={(e) => interactiveCell.onChange(e.target.value)}
+                                />
+                              )
+                            ) : (
+                              formatted
+                            )}
                           </td>
                         );
                       })}

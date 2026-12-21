@@ -164,5 +164,48 @@ describe("invoice template builder helpers", () => {
         issued: { format: "No" },
       });
     });
+
+    it("recomputes preview totals with ephemeral overrides without mutating the draft or locked/calculated cells", () => {
+      let doc = seed();
+      const amountCol = doc.columns.find((c) => c.role === "amount")!;
+      // Add a calculated column to verify calculated cells ignore direct overrides.
+      const calcColRes = addColumn(doc, {
+        label: "Double",
+        type: "number",
+        formula: `{{$tok:${amountCol.id}}} * 2`,
+      });
+      doc = calcColRes.document;
+      const calcColId = calcColRes.columnId!;
+      const firstRow = doc.sections[0]!.rows[0]!;
+      const originalVal = firstRow.cells[amountCol.id];
+
+      const baseline = preview(doc);
+      expect(baseline.ok).toBe(true);
+      const updated = buildPreviewInvoice(doc, {
+        currency: "USD",
+        today: "2026-04-01",
+        cellOverrides: {
+          [firstRow.id]: {
+            [amountCol.id]: "987",
+            [calcColId]: "999999",
+          },
+        },
+      });
+      expect(updated.ok).toBe(true);
+      if (baseline.ok && updated.ok) {
+        expect(updated.invoice.grandTotal.amount).not.toBe(baseline.invoice.grandTotal.amount);
+        expect(updated.invoice.sections[0]!.rows[0]!.cells[calcColId]).toBe("1974");
+      }
+      // Original document remains untouched.
+      expect(doc.sections[0]!.rows[0]!.cells[amountCol.id]).toBe(originalVal);
+
+      // Transient numeric input '-' does not break preview computation.
+      const transient = buildPreviewInvoice(doc, {
+        currency: "USD",
+        today: "2026-04-01",
+        cellOverrides: { [firstRow.id]: { [amountCol.id]: "-" } },
+      });
+      expect(transient.ok).toBe(true);
+    });
   });
 });

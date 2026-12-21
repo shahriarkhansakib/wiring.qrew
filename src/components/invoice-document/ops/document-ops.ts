@@ -297,6 +297,25 @@ export function addReservedRow(
   return { document: { ...doc, reservedRows: [...doc.reservedRows, row] }, rowId: row.id };
 }
 
+export function updateReservedRow(
+  doc: InvoiceDocument,
+  rowId: TokenId,
+  patch: { cells?: Record<TokenId, string>; formula?: string | null; locked?: boolean },
+): InvoiceDocument {
+  return {
+    ...doc,
+    reservedRows: doc.reservedRows.map((r) => {
+      if (r.id !== rowId) return r;
+      return {
+        ...r,
+        ...(patch.cells !== undefined ? { cells: { ...patch.cells } } : {}),
+        ...(patch.formula !== undefined ? { formula: patch.formula } : {}),
+        ...(patch.locked !== undefined ? { locked: patch.locked } : {}),
+      };
+    }),
+  };
+}
+
 export function deleteReservedRow(doc: InvoiceDocument, rowId: TokenId): InvoiceDocument {
   return {
     ...doc,
