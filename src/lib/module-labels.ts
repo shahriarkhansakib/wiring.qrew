@@ -6,13 +6,14 @@ import {
   type OrdersModuleConfig,
 } from "@/contracts";
 
-/** All 8 customer-facing feature modules that have a dedicated per-module config page. */
+/** All customer-facing feature modules that have a dedicated per-module config page. */
 export const CONFIGURABLE_FEATURE_MODULES: readonly OfficeModuleKey[] = [
   "clients",
   "products",
   "inventory",
   "orders",
   "finances",
+  "invoices",
   "suppliers",
   "channels",
   "ops_files",
@@ -26,6 +27,7 @@ export const MODULE_CONFIG_VIEW_BY_KEY: Readonly<Partial<Record<OfficeModuleKey,
   inventory: "inventory-config",
   orders: "orders-config",
   finances: "finances-config",
+  invoices: "invoices-config",
   suppliers: "suppliers-config",
   channels: "channels-config",
   ops_files: "ops-files-config",
@@ -40,6 +42,7 @@ export const MODULE_KEY_BY_CONFIG_VIEW: Readonly<Record<string, OfficeModuleKey>
   "inventory-config": "inventory",
   "orders-config": "orders",
   "finances-config": "finances",
+  "invoices-config": "invoices",
   "suppliers-config": "suppliers",
   "channels-config": "channels",
   "ops-files-config": "ops_files",

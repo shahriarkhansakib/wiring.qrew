@@ -85,6 +85,12 @@ export function getPlatformModuleCatalog(
       description: `Client ledger, payments and client credit for this ${terms.office}.`,
     },
     {
+      moduleKey: "invoices",
+      name: "Invoices",
+      category: "feature",
+      description: `Invoices with calculated totals and PDF export for this ${terms.office}.`,
+    },
+    {
       moduleKey: "office_config",
       name: `${terms.Office} Config`,
       category: "admin",

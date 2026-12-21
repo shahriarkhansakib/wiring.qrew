@@ -77,6 +77,7 @@ export const WORKSPACE_BLANK_TITLES: Record<string, Record<string, string>> = {
     "suppliers-config": "Suppliers Config",
     "orders-config": "Orders Config",
     "finances-config": "Finances Config",
+    "invoices-config": "Invoices Config",
     "channels-config": "Channels Config",
     "ops-files-config": "Operations Files Config",
     "files-config": "Files Config",

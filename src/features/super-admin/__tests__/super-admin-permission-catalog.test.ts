@@ -17,7 +17,7 @@ const SAMPLE_ITEMS: PermissionCatalogItemDto[] = [
   { id: "019a0000-0000-7000-8000-000000000001", catalogCode: "PER_000001", key: "platform:tenants:read", scopeType: "platform", moduleKey: "Platform", description: "Inspect customer tenants.", isActive: true },
   { id: "019a0000-0000-7000-8000-000000000002", catalogCode: "PER_000002", key: "platform.role.read", scopeType: "platform", moduleKey: "Platform", description: "View platform role definitions.", isActive: true },
   { id: "019a0000-0000-7000-8000-000000000003", catalogCode: "PER_000003", key: "platform.role.delete", scopeType: "platform", moduleKey: "Platform", description: "Remove a platform role.", isActive: true },
-  { id: "019a0000-0000-7000-8000-000000000004", catalogCode: "PER_000004", key: "office.finance.invoice.read", scopeType: "office", moduleKey: "Invoicing", description: "View an invoice and line items.", isActive: true },
+  { id: "019a0000-0000-7000-8000-000000000004", catalogCode: "PER_000004", key: "office.invoice.read", scopeType: "office", moduleKey: "Invoicing", description: "View an invoice and line items.", isActive: true },
 ];
 
 const SAMPLE_CATALOG = buildPermissionCatalog(SAMPLE_ITEMS);

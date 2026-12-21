@@ -42,6 +42,7 @@ export function getOfficeModuleCatalog(
   const walletsLabel = labelFor("wallets", "Wallets");
   const expensesLabel = labelFor("expenses", "Expenses");
   const financesLabel = labelFor("finances", "Finances");
+  const invoicesLabel = labelFor("invoices", "Invoices");
 
   const entries: Omit<OfficeModuleCatalogEntry, "dependsOn">[] = [
     {
@@ -109,6 +110,12 @@ export function getOfficeModuleCatalog(
       name: financesLabel,
       description: `Client ledger, payments and client credit for this ${terms.office}.`,
       disableImpact: `Turning off ${financesLabel} hides client ledger features in this ${terms.office}.`,
+    },
+    {
+      moduleKey: "invoices",
+      name: invoicesLabel,
+      description: `Invoices with calculated totals and PDF export for this ${terms.office}.`,
+      disableImpact: `Turning off ${invoicesLabel} hides invoice features and requires Invoice Templates to be off in this ${terms.office}.`,
     },
     {
       moduleKey: "office_config",
@@ -179,11 +186,6 @@ export function getReservedModuleCatalog(
       moduleKey: "reviews",
       name: "Reviews",
       description: `Product ratings and feedback moderation for this ${terms.office}.`,
-    },
-    {
-      moduleKey: "invoices",
-      name: "Invoices",
-      description: `Billing documents and payment collection for this ${terms.office}.`,
     },
     {
       moduleKey: "delivery",
