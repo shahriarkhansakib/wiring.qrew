@@ -16,7 +16,6 @@ import {
   type OfficeModuleConfigDto,
   type OfficeModuleKey,
 } from "@/contracts";
-import { parseMajorInput } from "@/lib/money";
 import { getModuleCustomFieldEntities, getModuleLabelEntry } from "@/lib/module-labels";
 import { useEffectiveLabels, useTerms } from "@/lib/terms";
 import {
@@ -24,6 +23,7 @@ import {
   buildDraftFromConfig,
   diffModuleConfig,
   mapModuleConfigApiError,
+  validateModuleConfigDraft,
   type ModuleConfigDiffItem,
   type ModuleConfigFormDraft,
 } from "./module-config-helpers";
@@ -213,32 +213,11 @@ export function OfficeModuleConfigView({
     setFieldErrors({});
     setConflictDiffs(null);
 
-    const nextFieldErrors: Record<string, string> = {};
-    let deliveryFeeMinor: number | undefined;
-    let lowStockThreshold: number | undefined;
-
-    if (moduleKey === "orders") {
-      const parsedFee = parseMajorInput(activeDraft.defaultDeliveryFeeInput, currencyCode);
-      if (!parsedFee.ok || parsedFee.minor < 0) {
-        nextFieldErrors["config.defaultDeliveryFeeMinor"] = parsedFee.ok
-          ? "Enter a valid non-negative delivery fee"
-          : parsedFee.message;
-      } else {
-        deliveryFeeMinor = parsedFee.minor;
-      }
-    } else if (moduleKey === "inventory") {
-      const parsedThreshold = Number(activeDraft.defaultLowStockThreshold.trim());
-      if (
-        !Number.isInteger(parsedThreshold) ||
-        parsedThreshold < 0 ||
-        parsedThreshold > 1_000_000
-      ) {
-        nextFieldErrors["config.defaultLowStockThreshold"] =
-          "Enter a whole number between 0 and 1,000,000";
-      } else {
-        lowStockThreshold = parsedThreshold;
-      }
-    }
+    const {
+      fieldErrors: nextFieldErrors,
+      deliveryFeeMinor,
+      lowStockThreshold,
+    } = validateModuleConfigDraft(moduleKey, activeDraft, currencyCode);
 
     if (Object.keys(nextFieldErrors).length > 0) {
       setFieldErrors(nextFieldErrors);

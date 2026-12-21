@@ -727,11 +727,7 @@ export function mapHashToPath(
     view = "archive";
   } else if (pathPart === "platform-users") {
     view = "platform-access";
-  } else if (
-    pathPart === "roles-permissions" ||
-    pathPart === "platform-roles" ||
-    pathPart === "permission-access"
-  ) {
+  } else if (pathPart === "roles-permissions" || pathPart === "platform-roles" || pathPart === "permission-access") {
     view = "permission-access";
   } else if (pathPart === "template-defaults" || pathPart === "templates-defaults") {
     view = "template-defaults";

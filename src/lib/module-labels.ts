@@ -56,6 +56,26 @@ export const MODULE_KEY_BY_CONFIG_VIEW: Readonly<Record<string, OfficeModuleKey>
   "expenses-config": "expenses",
 };
 
+export interface ModuleNumberingMeta {
+  readonly defaultFormat: string;
+  readonly sectionTitle: string;
+  readonly prefixFallbackFormat?: string;
+}
+
+/** Shared number-format editor defaults per module (orders keeps its prefix-only field). */
+export const MODULE_NUMBERING_DEFAULTS: Readonly<
+  Partial<Record<OfficeModuleKey, ModuleNumberingMeta>>
+> = {
+  wallets: { defaultFormat: "REQ-{SEQ:4}", sectionTitle: "Requisition Numbering" },
+  expenses: { defaultFormat: "EXP-{SEQ:4}", sectionTitle: "Expense Numbering" },
+  finances: { defaultFormat: "MR-{SEQ:4}", sectionTitle: "Money Receipt Numbering" },
+  ops_files: {
+    defaultFormat: "FILE-{SEQ:4}",
+    sectionTitle: "File Numbering",
+    prefixFallbackFormat: "{PREFIX}-{SEQ:4}",
+  },
+};
+
 /** Custom field entities owned by each module's config page. */
 export const MODULE_CUSTOM_FIELD_ENTITIES: Readonly<
   Partial<Record<OfficeModuleKey, readonly CustomFieldEntity[]>>
