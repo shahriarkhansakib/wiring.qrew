@@ -27,6 +27,7 @@
     ".claude/skills/web-standards/SKILL.md",
     "CLAUDE.md",
     "src/api/CLAUDE.md",
+    "src/components/invoice-document/CLAUDE.md",
     "src/components/providers/CLAUDE.md",
     "src/components/shell/CLAUDE.md",
     "src/components/ui/CLAUDE.md",

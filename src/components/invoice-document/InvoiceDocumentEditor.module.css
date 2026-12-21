@@ -1,0 +1,321 @@
+.editorShell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  min-width: 0;
+  color: var(--text-primary);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2-5) var(--space-3);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.toolbarGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.formulaBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+
+.formulaFx {
+  font-family: var(--font-mono);
+  font-size: var(--type-sm-size);
+  font-weight: var(--weight-semibold);
+  color: var(--text-link);
+  flex-shrink: 0;
+}
+
+.formulaTargetBadge {
+  font-size: var(--type-sm-size);
+  font-weight: var(--weight-medium);
+  color: var(--text-secondary);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: var(--space-0-5) var(--space-2);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.formulaInputWrap {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.formulaInput {
+  font-family: var(--font-mono);
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.workspaceWithSidebar {
+  grid-template-columns: minmax(0, 1fr) 296px;
+}
+
+.mainCanvas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.tableOuter {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+}
+
+.docTable {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-size: var(--type-table-size);
+  line-height: var(--type-table-lh);
+}
+
+.docTable th,
+.docTable td {
+  border-bottom: 1px solid var(--border-subtle);
+  padding: var(--space-2) var(--space-2-5);
+  vertical-align: middle;
+}
+
+.thCell {
+  background-color: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: var(--type-label-size);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+  white-space: nowrap;
+  width: var(--local-col-width, auto);
+}
+
+.thInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.thLabelGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.thActionsCell {
+  width: 92px;
+  text-align: right;
+  background-color: var(--bg-subtle);
+}
+
+.alignLeft {
+  text-align: left;
+}
+
+.alignCenter {
+  text-align: center;
+}
+
+.alignRight {
+  text-align: right;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.sectionBanner td {
+  background-color: var(--bg-subtle);
+  border-top: 1px solid var(--border-default);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.sectionBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.sectionTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.sectionTitleInput {
+  max-width: 280px;
+  font-weight: var(--weight-semibold);
+}
+
+.sectionTitleStatic {
+  font-weight: var(--weight-semibold);
+  font-size: var(--type-h3-size);
+  color: var(--text-primary);
+}
+
+.rowItem {
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.rowItem:hover {
+  background-color: var(--bg-surface-hover);
+}
+
+.rowSelected {
+  background-color: var(--accent-subtle);
+}
+
+.rowLocked {
+  background-color: var(--bg-subtle);
+}
+
+.rowDragOver {
+  outline: 2px solid var(--accent-default);
+  outline-offset: -2px;
+}
+
+.cellWrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  min-width: 0;
+}
+
+.cellButton {
+  width: 100%;
+  justify-content: flex-end;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.cellSelected {
+  outline: 2px solid var(--accent-default);
+  outline-offset: -2px;
+  background-color: var(--accent-subtle);
+}
+
+.cellError {
+  outline: 1px solid var(--status-danger-border);
+  background-color: var(--status-danger-bg);
+}
+
+.inlineErrorText {
+  font-size: var(--type-sm-size);
+  color: var(--status-danger-text);
+  line-height: var(--type-sm-lh);
+}
+
+.rowActions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-0-5);
+}
+
+.dragHandle {
+  cursor: grab;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1);
+}
+
+.summaryRow td {
+  background-color: var(--bg-surface);
+  font-size: var(--type-table-size);
+}
+
+.chargeRow td {
+  background-color: var(--bg-surface);
+}
+
+.subtotalRow td {
+  background-color: var(--bg-subtle);
+  font-weight: var(--weight-semibold);
+}
+
+.columnTotalsRow td {
+  background-color: var(--bg-subtle);
+  font-weight: var(--weight-semibold);
+  border-top: 1px solid var(--border-default);
+}
+
+.grandTotalRow td {
+  background-color: var(--accent-subtle);
+  color: var(--text-primary);
+  font-weight: var(--weight-bold);
+  font-size: var(--type-body-size);
+  border-top: 1px solid var(--accent-border);
+}
+
+.modalGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.modalFull {
+  grid-column: 1 / -1;
+}
+
+.usageList {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--type-sm-size);
+}
+
+@media (max-width: 1023px) {
+  .workspaceWithSidebar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 639px) {
+  .modalGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .formulaBar {
+    flex-wrap: wrap;
+  }
+}

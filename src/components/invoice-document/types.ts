@@ -1,0 +1,107 @@
+import type {
+  DocumentError,
+  InvoiceDocument,
+  InvoiceFields,
+  InvoiceKind,
+  TokenId,
+} from "@/lib/formula";
+
+export interface InvoiceDocumentCapabilities {
+  headerFields: boolean;
+  rows: boolean;
+  reservedRows: boolean;
+  oneOffRows: boolean;
+  arrange: boolean;
+  formulas: boolean;
+  sections: boolean;
+  columns: boolean;
+  constants: boolean;
+  values: boolean;
+}
+
+export const ALL_CAPABILITIES: InvoiceDocumentCapabilities = {
+  headerFields: true,
+  rows: true,
+  reservedRows: true,
+  oneOffRows: true,
+  arrange: true,
+  formulas: true,
+  sections: true,
+  columns: true,
+  constants: true,
+  values: true,
+};
+
+export const READ_ONLY_CAPABILITIES: InvoiceDocumentCapabilities = {
+  headerFields: false,
+  rows: false,
+  reservedRows: false,
+  oneOffRows: false,
+  arrange: false,
+  formulas: false,
+  sections: false,
+  columns: false,
+  constants: false,
+  values: false,
+};
+
+export const INVOICE_EDITOR_CAPABILITIES: InvoiceDocumentCapabilities = {
+  headerFields: false,
+  rows: true,
+  reservedRows: true,
+  oneOffRows: true,
+  arrange: true,
+  formulas: true,
+  sections: true,
+  columns: true,
+  constants: true,
+  values: true,
+};
+
+export function resolveCapabilities(
+  partial?: Partial<InvoiceDocumentCapabilities>,
+): InvoiceDocumentCapabilities {
+  if (!partial) return ALL_CAPABILITIES;
+  return { ...ALL_CAPABILITIES, ...partial };
+}
+
+export function hasAnyCapability(caps: InvoiceDocumentCapabilities): boolean {
+  return Object.values(caps).some(Boolean);
+}
+
+export interface ClientFieldOption {
+  key: string;
+  label: string;
+}
+
+export interface InvoiceDocumentValues {
+  headerValues?: Record<TokenId, string>;
+  invoiceFields?: InvoiceFields;
+  clientFields?: readonly ClientFieldOption[];
+  minorDigits?: number;
+  currency?: string;
+  kind?: InvoiceKind;
+  resolveExpenseCategory?: (tokenId: string) => string | undefined;
+}
+
+export interface InvoiceDocumentEditorProps {
+  document: InvoiceDocument;
+  onChange: (next: InvoiceDocument) => void;
+  values?: InvoiceDocumentValues;
+  onChangeValues?: (next: InvoiceDocumentValues) => void;
+  errors?: readonly DocumentError[];
+  capabilities?: Partial<InvoiceDocumentCapabilities>;
+}
+
+export type FormulaTarget =
+  | { kind: "column"; columnId: TokenId }
+  | { kind: "row"; sectionId: TokenId | null; rowId: TokenId }
+  | { kind: "charge"; sectionId: TokenId; chargeId: TokenId }
+  | { kind: "subtotal"; sectionId: TokenId }
+  | { kind: "grandTotal" };
+
+export interface FormulaUsage {
+  target: FormulaTarget;
+  label: string;
+  formula: string;
+}
