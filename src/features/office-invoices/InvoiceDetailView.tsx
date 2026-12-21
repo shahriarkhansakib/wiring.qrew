@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   isApiError,
   useInvoice,
@@ -9,6 +9,7 @@ import {
   useMyOffices,
   useTenantWorkspaceOffices,
 } from "@/api";
+import { whenDocumentSaved } from "@/components/invoice-document/useDocumentAutosave";
 import { InvoicePaper, type InvoicePaperMeta } from "@/components/invoice-paper";
 import { Alert, Badge, Button, EmptyState, PageHeader, Skeleton, Stack } from "@/components/ui";
 import { routes } from "@/lib/routes";
@@ -42,6 +43,17 @@ export function InvoiceDetailView({
   const officeName = (myOffice ?? all.data?.find((o) => o.id === officeId))?.name ?? "";
   const templates = useInvoiceTemplateChoices(tenantId, officeId, { enabled: access.create });
   const [revision, setRevision] = useState(0);
+  // An editor left a moment ago may still be saving; opening before it lands would conflict.
+  const [savedId, setSavedId] = useState<string | null>(null);
+  useEffect(() => {
+    let current = true;
+    void whenDocumentSaved(invoiceId).then(() => {
+      if (current) setSavedId(invoiceId);
+    });
+    return () => {
+      current = false;
+    };
+  }, [invoiceId]);
 
   const back = <Link href={routes.office(tenantSlug as TenantSlug, officeSlug as OfficeSlug, "invoices")}>Back to the list</Link>;
   const error = query.error;
@@ -50,7 +62,7 @@ export function InvoiceDetailView({
   if (!access.read || status === 403) {
     return <Alert variant="danger" title="Access denied" description="You do not have permission to view this invoice." />;
   }
-  if (query.isLoading) return <Skeleton height="320px" />;
+  if (query.isLoading || savedId !== invoiceId) return <Skeleton height="320px" />;
   // An id that is not a UUIDv7 answers 422; to the person it is the same "no such invoice".
   if (status === 404 || status === 422) {
     return <EmptyState icon="invoice" title="Invoice not found" description="It may not exist in this list." action={back} />;

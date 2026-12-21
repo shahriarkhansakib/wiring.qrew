@@ -50,6 +50,7 @@ export function InvoiceDraftEditor({
 
   const autosave = useDocumentAutosave<InvoiceDraft, InvoiceDto>({
     lockVersion: invoice.lockVersion,
+    documentKey: invoice.id,
     save: (payload, lockVersion) => update.mutateAsync({ ...payload, lockVersion }),
     onSaved: (result, { isLatest }) => {
       setSaved(result);
