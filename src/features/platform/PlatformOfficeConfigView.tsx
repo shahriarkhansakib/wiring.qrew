@@ -23,7 +23,6 @@ import {
   Switch,
 } from "@/components/ui";
 import type { OfficeModuleKey } from "@/contracts";
-import { isConfigurableFeatureModule } from "@/lib/module-labels";
 import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import { useTerms } from "@/lib/terms";
@@ -389,7 +388,7 @@ export function PlatformOfficeConfigView({
                         />
                       </div>
                     ) : null}
-                    {isGranted && isConfigurableFeatureModule(item.moduleKey) ? (
+                    {isGranted ? (
                       <Link
                         href={routes.platformOfficeModuleConfig(
                           tenantSlug as TenantSlug,
