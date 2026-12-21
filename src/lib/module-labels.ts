@@ -19,7 +19,6 @@ export const CONFIGURABLE_FEATURE_MODULES: readonly OfficeModuleKey[] = [
   "workspace_tasks",
   "wallets",
   "expenses",
-  "finances",
 ];
 
 /** Canonical `/office-config/<t>/<o>/<view>` slug for each configurable module. */
@@ -35,7 +34,6 @@ export const MODULE_CONFIG_VIEW_BY_KEY: Readonly<Partial<Record<OfficeModuleKey,
   workspace_tasks: "workspace-tasks-config",
   wallets: "wallets-config",
   expenses: "expenses-config",
-  finances: "finances-config",
 };
 
 /** Maps `/office-config/<t>/<o>/<view>` (including legacy aliases) to `OfficeModuleKey`. */
@@ -53,7 +51,6 @@ export const MODULE_KEY_BY_CONFIG_VIEW: Readonly<Record<string, OfficeModuleKey>
   "workspace-tasks-config": "workspace_tasks",
   "wallets-config": "wallets",
   "expenses-config": "expenses",
-  "finances-config": "finances",
 };
 
 export interface ModuleNumberingMeta {

@@ -83,7 +83,6 @@ export const WORKSPACE_BLANK_TITLES: Record<string, Record<string, string>> = {
     "workspace-tasks-config": "Workspace Tasks Config",
     "wallets-config": "Wallets Config",
     "expenses-config": "Expenses Config",
-    "finances-config": "Finances Config",
     "financials-config": "Financials Config",
     "staffs-config": "Staffs Config",
     theme: "Theme",
@@ -728,11 +727,7 @@ export function mapHashToPath(
     view = "archive";
   } else if (pathPart === "platform-users") {
     view = "platform-access";
-  } else if (
-    pathPart === "roles-permissions" ||
-    pathPart === "platform-roles" ||
-    pathPart === "permission-access"
-  ) {
+  } else if (pathPart === "roles-permissions" || pathPart === "platform-roles" || pathPart === "permission-access") {
     view = "permission-access";
   } else if (pathPart === "template-defaults" || pathPart === "templates-defaults") {
     view = "template-defaults";
