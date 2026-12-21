@@ -3,6 +3,7 @@
 import React from "react";
 import { Badge, Button, DropdownMenu, Input, QrewIcon, Select, type DropdownMenuEntry } from "@/components/ui";
 import type { Column, DocumentError, Row, TokenId } from "@/lib/formula";
+import { canDeleteRow, canEditRowCells } from "./ops/row-permissions";
 import type { FormulaTarget, InvoiceDocumentCapabilities } from "./types";
 import styles from "./InvoiceDocumentEditor.module.css";
 
@@ -35,13 +36,6 @@ const ALIGN_CLASS: Record<Column["align"], string> = {
   right: styles.alignRight,
 };
 
-function canEditRow(row: Row, caps: InvoiceDocumentCapabilities): boolean {
-  if (row.locked) return false;
-  if (row.origin === "custom") return caps.oneOffRows;
-  if (row.origin === "reserved") return caps.reservedRows || caps.rows;
-  return caps.rows;
-}
-
 export const DocumentRowItem = React.memo(function DocumentRowItem({
   sectionId,
   row,
@@ -64,7 +58,7 @@ export const DocumentRowItem = React.memo(function DocumentRowItem({
   onDropOnRow,
   onDragEndRow,
 }: DocumentRowItemProps) {
-  const rowEditable = canEditRow(row, capabilities);
+  const rowEditable = canEditRowCells(row, capabilities);
   const isRowSelected =
     selectedTarget?.kind === "row" &&
     selectedTarget.sectionId === sectionId &&
@@ -106,7 +100,7 @@ export const DocumentRowItem = React.memo(function DocumentRowItem({
           },
         ]
       : []),
-    ...(rowEditable || capabilities.rows
+    ...(canDeleteRow(row, capabilities)
       ? [
           { id: "sep-del", type: "separator" as const },
           {
