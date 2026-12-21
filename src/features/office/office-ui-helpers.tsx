@@ -19,6 +19,7 @@ import type {
   OfficePageFieldConfigDto,
 } from "@/contracts";
 import { useTerms } from "@/lib/terms";
+import styles from "./office-views.module.css";
 
 export function extractApiErrors(error: unknown): {
   fieldErrors: Record<string, string>;
@@ -241,5 +242,44 @@ export function ConfiguredFieldsInputs({
         );
       })}
     </>
+  );
+}
+
+export function ServerPaginationBar({
+  meta,
+  page,
+  onPageChange,
+  itemLabel,
+}: {
+  meta: { page: number; totalPages: number; totalItems: number } | undefined;
+  page: number;
+  onPageChange: (nextPage: number) => void;
+  itemLabel: string;
+}) {
+  if (!meta || meta.totalPages <= 1) return null;
+  return (
+    <div className={styles.toolbar}>
+      <span className={styles.muted}>
+        Page {meta.page} of {meta.totalPages} ({meta.totalItems} {itemLabel})
+      </span>
+      <div className={styles.actionsRow}>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={page <= 1}
+          onClick={() => onPageChange(Math.max(1, page - 1))}
+        >
+          Previous
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={page >= meta.totalPages}
+          onClick={() => onPageChange(Math.min(meta.totalPages, page + 1))}
+        >
+          Next
+        </Button>
+      </div>
+    </div>
   );
 }

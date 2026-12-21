@@ -3,7 +3,7 @@
 import React from "react";
 import { Alert, Button, Input, Modal, Select, Textarea } from "@/components/ui";
 import type { CurrencyCode, FileDto, RequisitionDto } from "@/contracts";
-import { formatMoney } from "@/lib/money";
+import { formatMoneyOrNeutral } from "@/lib/money";
 import { extractApiErrors } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
 
@@ -19,7 +19,10 @@ interface CreateRequisitionModalProps {
   onFileIdChange: (val: string) => void;
   files: readonly FileDto[];
   canReadFiles: boolean;
-  officeCurrency: CurrencyCode;
+  fileSearch: string;
+  onFileSearchChange: (val: string) => void;
+  officeCurrency: CurrencyCode | undefined;
+  currencyReady: boolean;
   amountError: string | null;
   createError: unknown;
   isPending: boolean;
@@ -37,7 +40,10 @@ export function CreateRequisitionModal({
   onFileIdChange,
   files,
   canReadFiles,
+  fileSearch,
+  onFileSearchChange,
   officeCurrency,
+  currencyReady,
   amountError,
   createError,
   isPending,
@@ -58,6 +64,7 @@ export function CreateRequisitionModal({
             type="submit"
             form="create-requisition-form"
             variant="primary"
+            disabled={!currencyReady}
             loading={isPending}
           >
             Submit
@@ -78,27 +85,36 @@ export function CreateRequisitionModal({
           placeholder="Port clearance fees"
         />
         <Input
-          label={`Amount (${officeCurrency})`}
+          label={officeCurrency ? `Amount (${officeCurrency})` : "Amount"}
           required
+          disabled={!currencyReady}
           value={amountInput}
           error={amountError ?? createErr.fieldErrors.amountMinor}
           onChange={(e) => onAmountInputChange(e.target.value)}
           placeholder="250.00"
         />
         {canReadFiles ? (
-          <Select
-            label="Linked File (Optional)"
-            value={fileId}
-            error={createErr.fieldErrors.fileId}
-            options={[
-              { value: "", label: "None" },
-              ...files.map((f) => ({
-                value: f.id,
-                label: `${f.displayNumber} — ${f.title}`,
-              })),
-            ]}
-            onChange={(e) => onFileIdChange(e.target.value)}
-          />
+          <>
+            <Input
+              label="Search Files (Optional)"
+              value={fileSearch}
+              onChange={(e) => onFileSearchChange(e.target.value)}
+              placeholder="Search by file number or title"
+            />
+            <Select
+              label="Linked File (Optional)"
+              value={fileId}
+              error={createErr.fieldErrors.fileId}
+              options={[
+                { value: "", label: "None" },
+                ...files.map((f) => ({
+                  value: f.id,
+                  label: `${f.displayNumber} — ${f.title}`,
+                })),
+              ]}
+              onChange={(e) => onFileIdChange(e.target.value)}
+            />
+          </>
         ) : null}
       </form>
     </Modal>
@@ -107,7 +123,8 @@ export function CreateRequisitionModal({
 
 interface ApproveRequisitionModalProps {
   target: RequisitionDto | null;
-  officeCurrency: CurrencyCode;
+  officeCurrency: CurrencyCode | undefined;
+  currencyReady: boolean;
   approvedAmountInput: string;
   onApprovedAmountChange: (val: string) => void;
   note: string;
@@ -122,6 +139,7 @@ interface ApproveRequisitionModalProps {
 export function ApproveRequisitionModal({
   target,
   officeCurrency,
+  currencyReady,
   approvedAmountInput,
   onApprovedAmountChange,
   note,
@@ -148,6 +166,7 @@ export function ApproveRequisitionModal({
             type="submit"
             form="approve-requisition-form"
             variant="primary"
+            disabled={!currencyReady}
             loading={isPending}
           >
             Confirm Approve
@@ -161,11 +180,13 @@ export function ApproveRequisitionModal({
         ) : null}
         {target ? (
           <p className={styles.muted}>
-            Requested: {formatMoney(target.requestedAmountMinor, officeCurrency)} — {target.purpose}
+            Requested: {formatMoneyOrNeutral(target.requestedAmountMinor, officeCurrency)} —{" "}
+            {target.purpose}
           </p>
         ) : null}
         <Input
-          label={`Approved Amount (${officeCurrency}, Optional)`}
+          label={officeCurrency ? `Approved Amount (${officeCurrency}, Optional)` : "Approved Amount (Optional)"}
+          disabled={!currencyReady}
           value={approvedAmountInput}
           error={amountError ?? err.fieldErrors.approvedAmountMinor}
           onChange={(e) => onApprovedAmountChange(e.target.value)}

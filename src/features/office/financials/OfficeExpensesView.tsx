@@ -20,20 +20,19 @@ import {
   type DataTableColumn,
 } from "@/components/ui";
 import type { CurrencyCode, ExpenseDto } from "@/contracts";
-import { formatMoney, parseMajorInput } from "@/lib/money";
+import { parseMajorInput } from "@/lib/money";
 import { useTerms } from "@/lib/terms";
-import { OfficeQueryErrorAlert, extractApiErrors } from "../office-ui-helpers";
+import { OfficeQueryErrorAlert, ServerPaginationBar, extractApiErrors } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
+import { buildExpenseColumns } from "./office-expense-columns";
 import { CreateExpenseModal, VoidExpenseModal } from "./OfficeExpenseModals";
+
+const PAGE_SIZE = 25;
 
 type ExpenseStatusFilter = "all" | "recorded" | "voided";
 
 function todayCalendarDate(): string {
   return new Date().toISOString().slice(0, 10);
-}
-
-function shortId(id: string | null): string {
-  return id ? id.slice(0, 8) : "—";
 }
 
 export function OfficeExpensesView({
@@ -55,6 +54,8 @@ export function OfficeExpensesView({
 
   const todayIso = todayCalendarDate();
   const [statusFilter, setStatusFilter] = useState<ExpenseStatusFilter>("all");
+  const [page, setPage] = useState(1);
+  const [fileSearch, setFileSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [voidTarget, setVoidTarget] = useState<ExpenseDto | null>(null);
   const [voidReason, setVoidReason] = useState("");
@@ -72,14 +73,26 @@ export function OfficeExpensesView({
   const expensesQuery = useOfficeExpenses(
     tenantId,
     officeId,
-    statusFilter === "all" ? {} : { status: statusFilter },
+    {
+      page,
+      pageSize: PAGE_SIZE,
+      ...(statusFilter === "all" ? {} : { status: statusFilter }),
+    },
     { enabled: canRead }
   );
   const settingsQuery = useCommerceOfficeSettings(tenantId, officeId);
   const categoriesQuery = useExpenseCategories(tenantId, officeId, {
     enabled: canReadCategories,
   });
-  const filesQuery = useQrewOfficeFiles(tenantId, officeId, {}, { enabled: canReadFiles });
+  const filesQuery = useQrewOfficeFiles(
+    tenantId,
+    officeId,
+    {
+      pageSize: 100,
+      ...(fileSearch.trim() ? { search: fileSearch.trim() } : {}),
+    },
+    { enabled: canReadFiles }
+  );
   const customersQuery = useCommerceCustomers(
     canReadClients ? tenantId : "",
     canReadClients ? officeId : "",
@@ -88,7 +101,8 @@ export function OfficeExpensesView({
   const createMutation = useCreateOfficeExpense(tenantId, officeId);
   const voidMutation = useVoidOfficeExpense(tenantId, officeId);
 
-  const officeCurrency: CurrencyCode = (settingsQuery.data?.currency as CurrencyCode) ?? "USD";
+  const officeCurrency = settingsQuery.data?.currency as CurrencyCode | undefined;
+  const currencyReady = Boolean(officeCurrency) && !settingsQuery.isError;
 
   const fileLabelById = useMemo(() => {
     const map = new Map<string, string>();
@@ -110,6 +124,7 @@ export function OfficeExpensesView({
     e.preventDefault();
     setAmountError(null);
     setSpentOnError(null);
+    if (!currencyReady || !officeCurrency) return;
 
     const parsed = parseMajorInput(amountInput, officeCurrency);
     if (!parsed.ok || parsed.minor <= 0) {
@@ -157,127 +172,17 @@ export function OfficeExpensesView({
     }
   };
 
-  const columns: DataTableColumn<ExpenseDto>[] = [
-    {
-      key: "number",
-      header: "Number",
-      sortable: true,
-      filterable: true,
-      filterValue: (row) => row.number,
-      sortValue: (row) => row.number,
-      render: (row, ctx) => <span className={styles.mono}>{ctx.highlight(row.number)}</span>,
+  const columns: DataTableColumn<ExpenseDto>[] = buildExpenseColumns({
+    officeCurrency,
+    fileLabelById,
+    clientNameById,
+    canVoid,
+    isVoidPending: voidMutation.isPending,
+    onVoid: (row) => {
+      setVoidTarget(row);
+      setVoidReason("");
     },
-    {
-      key: "categoryName",
-      header: "Category",
-      sortable: true,
-      filterable: true,
-      filterValue: (row) => `${row.categoryName} EXP_${row.categoryToken}`,
-      sortValue: (row) => row.categoryName,
-      render: (row, ctx) => (
-        <div className={styles.actionsRow}>
-          <span>{ctx.highlight(row.categoryName)}</span>
-          <Badge variant="mono">{`EXP_${row.categoryToken}`}</Badge>
-        </div>
-      ),
-    },
-    {
-      key: "spentOn",
-      header: "Spent On",
-      sortable: true,
-      filterable: true,
-      filterValue: (row) => row.spentOn,
-      sortValue: (row) => row.spentOn,
-      render: (row, ctx) => <span className={styles.mono}>{ctx.highlight(row.spentOn)}</span>,
-    },
-    {
-      key: "description",
-      header: "Description",
-      sortable: true,
-      filterable: true,
-      filterValue: (row) => row.description,
-      sortValue: (row) => row.description,
-      render: (row, ctx) => (
-        <div>
-          <div>{ctx.highlight(row.description)}</div>
-          {row.status === "voided" && row.voidReason ? (
-            <div className={styles.muted}>Voided: &ldquo;{row.voidReason}&rdquo;</div>
-          ) : null}
-        </div>
-      ),
-    },
-    {
-      key: "fileId",
-      header: "File / Client",
-      sortable: true,
-      filterable: true,
-      filterValue: (row) =>
-        [
-          row.fileId ? (fileLabelById.get(row.fileId.toLowerCase()) ?? row.fileId) : "",
-          row.clientId ? (clientNameById.get(row.clientId.toLowerCase()) ?? row.clientId) : "",
-        ].join(" "),
-      sortValue: (row) => row.fileId ?? row.clientId ?? "",
-      render: (row, ctx) => {
-        const fileText = row.fileId
-          ? (fileLabelById.get(row.fileId.toLowerCase()) ?? shortId(row.fileId))
-          : null;
-        const clientText = row.clientId
-          ? (clientNameById.get(row.clientId.toLowerCase()) ?? shortId(row.clientId))
-          : null;
-        if (!fileText && !clientText) return "—";
-        return (
-          <div>
-            {fileText ? <div>{ctx.highlight(fileText)}</div> : null}
-            {clientText ? <div className={styles.muted}>{ctx.highlight(clientText)}</div> : null}
-          </div>
-        );
-      },
-    },
-    {
-      key: "amountMinor",
-      header: "Amount",
-      align: "right",
-      sortable: true,
-      filterable: true,
-      sortType: "number",
-      filterValue: (row) => formatMoney(row.amountMinor, officeCurrency),
-      sortValue: (row) => row.amountMinor,
-      render: (row, ctx) => ctx.highlight(formatMoney(row.amountMinor, officeCurrency)),
-    },
-    {
-      key: "status",
-      header: "Status",
-      sortable: true,
-      filterable: true,
-      filterValue: (row) => row.status,
-      sortValue: (row) => row.status,
-      render: (row) => (
-        <Badge variant={row.status === "recorded" ? "success" : "neutral"}>{row.status}</Badge>
-      ),
-    },
-    {
-      key: "actions",
-      header: "Actions",
-      align: "right",
-      hideable: false,
-      render: (row) =>
-        row.status === "recorded" && canVoid ? (
-          <Button
-            size="sm"
-            variant="danger-soft"
-            disabled={voidMutation.isPending}
-            onClick={() => {
-              setVoidTarget(row);
-              setVoidReason("");
-            }}
-          >
-            Void
-          </Button>
-        ) : row.status === "voided" ? (
-          <span className={styles.muted}>Reversed</span>
-        ) : null,
-    },
-  ];
+  });
 
   if (!canRead) {
     return (
@@ -297,23 +202,34 @@ export function OfficeExpensesView({
         <div className={styles.titleGroup}>
           <div className={styles.actionsRow}>
             <h1 className={styles.title}>Expenses</h1>
-            <Badge variant="mono">{officeCurrency}</Badge>
+            {officeCurrency ? <Badge variant="mono">{officeCurrency}</Badge> : null}
           </div>
           <p className={styles.subtitle}>
             Record categorized expenses and debit staff wallets automatically.
           </p>
         </div>
         {canCreate ? (
-          <Button variant="primary" onClick={() => setCreateOpen(true)}>
+          <Button variant="primary" disabled={!currencyReady} onClick={() => setCreateOpen(true)}>
             Record Expense
           </Button>
         ) : null}
       </div>
 
+      {settingsQuery.isError ? (
+        <Alert
+          variant="info"
+          title="Currency settings unavailable"
+          description={`Configure commerce settings for this ${terms.office} before recording monetary amounts.`}
+        />
+      ) : null}
+
       <div className={styles.toolbar}>
         <SegmentedPills
           activeId={statusFilter}
-          onChange={(v) => setStatusFilter(v as ExpenseStatusFilter)}
+          onChange={(v) => {
+            setStatusFilter(v as ExpenseStatusFilter);
+            setPage(1);
+          }}
           options={[
             { id: "all", label: "All" },
             { id: "recorded", label: "Recorded" },
@@ -327,17 +243,25 @@ export function OfficeExpensesView({
       {expensesQuery.isError ? (
         <OfficeQueryErrorAlert error={expensesQuery.error} onRetry={() => expensesQuery.refetch()} />
       ) : (
-        <DataTable
-          ariaLabel={`${terms.Office} expenses`}
-          enableToolbar
-          searchPlaceholder="Search expenses..."
-          columns={columns}
-          rows={expensesQuery.data?.items ?? []}
-          rowKey={(row) => row.id}
-          isLoading={expensesQuery.isPending}
-          emptyTitle="No expenses"
-          emptyDescription="Recorded expenses will debit the spender's wallet."
-        />
+        <>
+          <DataTable
+            ariaLabel={`${terms.Office} expenses`}
+            enableToolbar
+            searchPlaceholder="Search expenses..."
+            columns={columns}
+            rows={expensesQuery.data?.items ?? []}
+            rowKey={(row) => row.id}
+            isLoading={expensesQuery.isPending}
+            emptyTitle="No expenses"
+            emptyDescription="Recorded expenses will debit the spender's wallet."
+          />
+          <ServerPaginationBar
+            meta={expensesQuery.data?.meta}
+            page={page}
+            onPageChange={setPage}
+            itemLabel="expenses"
+          />
+        </>
       )}
 
       {canCreate ? (
@@ -346,6 +270,7 @@ export function OfficeExpensesView({
           onClose={() => setCreateOpen(false)}
           onSubmit={handleCreate}
           officeCurrency={officeCurrency}
+          currencyReady={currencyReady}
           categoryId={categoryId}
           onCategoryIdChange={setCategoryId}
           categories={categoriesQuery.data?.items ?? []}
@@ -360,6 +285,8 @@ export function OfficeExpensesView({
           onFileIdChange={setFileId}
           files={filesQuery.data?.items ?? []}
           canReadFiles={canReadFiles}
+          fileSearch={fileSearch}
+          onFileSearchChange={setFileSearch}
           clientId={clientId}
           onClientIdChange={setClientId}
           clients={customersQuery.data?.items ?? []}

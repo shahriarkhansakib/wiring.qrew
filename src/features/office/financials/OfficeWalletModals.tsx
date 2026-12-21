@@ -3,7 +3,7 @@
 import React from "react";
 import { Alert, Button, Input, Modal, Select, Textarea } from "@/components/ui";
 import type { CurrencyCode, OfficeAssignmentDto, SettlementKind, WalletDto } from "@/contracts";
-import { formatMoney } from "@/lib/money";
+import { formatMoneyOrNeutral } from "@/lib/money";
 import { useTerms } from "@/lib/terms";
 import { extractApiErrors } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
@@ -101,7 +101,8 @@ export function CreateWalletModal({
 
 interface SettleWalletModalProps {
   target: WalletDto | null;
-  officeCurrency: CurrencyCode;
+  officeCurrency: CurrencyCode | undefined;
+  currencyReady: boolean;
   kind: SettlementKind;
   onKindChange: (val: SettlementKind) => void;
   amountInput: string;
@@ -118,6 +119,7 @@ interface SettleWalletModalProps {
 export function SettleWalletModal({
   target,
   officeCurrency,
+  currencyReady,
   kind,
   onKindChange,
   amountInput,
@@ -147,6 +149,7 @@ export function SettleWalletModal({
             type="submit"
             form="settle-wallet-form"
             variant="primary"
+            disabled={!currencyReady}
             loading={isPending}
           >
             Record Settlement
@@ -160,7 +163,7 @@ export function SettleWalletModal({
         ) : null}
         {target ? (
           <p className={styles.muted}>
-            Current balance: {formatMoney(target.balanceMinor, officeCurrency)}
+            Current balance: {formatMoneyOrNeutral(target.balanceMinor, officeCurrency)}
           </p>
         ) : null}
         <Select
@@ -178,8 +181,9 @@ export function SettleWalletModal({
           onChange={(e) => onKindChange(e.target.value as SettlementKind)}
         />
         <Input
-          label={`Amount (${officeCurrency})`}
+          label={officeCurrency ? `Amount (${officeCurrency})` : "Amount"}
           required
+          disabled={!currencyReady}
           value={amountInput}
           error={amountError ?? err.fieldErrors.amountMinor}
           onChange={(e) => onAmountChange(e.target.value)}
@@ -199,7 +203,8 @@ export function SettleWalletModal({
 
 interface AdjustWalletModalProps {
   target: WalletDto | null;
-  officeCurrency: CurrencyCode;
+  officeCurrency: CurrencyCode | undefined;
+  currencyReady: boolean;
   direction: "credit" | "debit";
   onDirectionChange: (val: "credit" | "debit") => void;
   amountInput: string;
@@ -216,6 +221,7 @@ interface AdjustWalletModalProps {
 export function AdjustWalletModal({
   target,
   officeCurrency,
+  currencyReady,
   direction,
   onDirectionChange,
   amountInput,
@@ -244,7 +250,7 @@ export function AdjustWalletModal({
             type="submit"
             form="adjust-wallet-form"
             variant="primary"
-            disabled={!reason.trim()}
+            disabled={!currencyReady || !reason.trim()}
             loading={isPending}
           >
             Apply Adjustment
@@ -267,8 +273,9 @@ export function AdjustWalletModal({
           onChange={(e) => onDirectionChange(e.target.value as "credit" | "debit")}
         />
         <Input
-          label={`Amount (${officeCurrency})`}
+          label={officeCurrency ? `Amount (${officeCurrency})` : "Amount"}
           required
+          disabled={!currencyReady}
           value={amountInput}
           error={amountError ?? err.fieldErrors.amountMinor}
           onChange={(e) => onAmountChange(e.target.value)}

@@ -72,6 +72,35 @@ describe("Office Requisitions MSW contract", () => {
       expect(rejected.status).toBe("rejected");
       expect(rejected.decisions).toHaveLength(2);
     });
+
+    it("reaches older requisitions beyond page 1 when more than 25 exist and searches files with pageSize 100", async () => {
+      const { tenantId, officeId } = firstTenantAndOffice();
+      for (let i = 0; i < 27; i += 1) {
+        await api.office.requisitions.create(tenantId, officeId, {
+          purpose: `Paged requisition ${i + 1}`,
+          amountMinor: 1000 + i,
+        });
+      }
+
+      const page1 = await api.office.requisitions.list(tenantId, officeId, {
+        page: 1,
+        pageSize: 25,
+      });
+      const page2 = await api.office.requisitions.list(tenantId, officeId, {
+        page: 2,
+        pageSize: 25,
+      });
+      expect(page1.items).toHaveLength(25);
+      expect(page1.meta.totalPages).toBeGreaterThanOrEqual(2);
+      expect(page1.meta.totalItems).toBeGreaterThanOrEqual(27);
+      expect(page2.items.length).toBeGreaterThanOrEqual(2);
+
+      const files = await api.office.opsFiles.list(tenantId, officeId, {
+        pageSize: 100,
+        search: "nonexistent-search-query",
+      });
+      expect(files.items).toEqual([]);
+    });
   });
 
   describe("error cases", () => {

@@ -8,8 +8,8 @@ import type {
   WalletTransactionDto,
   WalletTransactionKind,
 } from "@/contracts";
-import { formatMoney } from "@/lib/money";
-import { OfficeQueryErrorAlert } from "../office-ui-helpers";
+import { formatMoneyOrNeutral } from "@/lib/money";
+import { OfficeQueryErrorAlert, ServerPaginationBar } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
 
 const KIND_BADGE: Record<WalletTransactionKind, BadgeVariant> = {
@@ -35,6 +35,9 @@ export function OfficeWalletStatementDrawer({
   officeCurrency,
   balanceMinor,
   items,
+  meta,
+  page,
+  onPageChange,
   isPending,
   isError,
   error,
@@ -42,9 +45,12 @@ export function OfficeWalletStatementDrawer({
   onClose,
 }: {
   selectedWallet: WalletDto | null;
-  officeCurrency: CurrencyCode;
+  officeCurrency: CurrencyCode | undefined;
   balanceMinor: number;
   items: readonly WalletTransactionDto[];
+  meta: { page: number; totalPages: number; totalItems: number } | undefined;
+  page: number;
+  onPageChange: (nextPage: number) => void;
   isPending: boolean;
   isError: boolean;
   error: unknown;
@@ -80,12 +86,12 @@ export function OfficeWalletStatementDrawer({
       sortable: true,
       filterable: true,
       sortType: "number",
-      filterValue: (row) => formatMoney(row.amountMinor, officeCurrency),
+      filterValue: (row) => formatMoneyOrNeutral(row.amountMinor, officeCurrency),
       sortValue: (row) => row.amountMinor,
       render: (row, ctx) => (
         <span className={row.amountMinor < 0 ? styles.negativeAmount : styles.positiveAmount}>
           {row.amountMinor > 0 ? "+" : ""}
-          {ctx.highlight(formatMoney(row.amountMinor, officeCurrency))}
+          {ctx.highlight(formatMoneyOrNeutral(row.amountMinor, officeCurrency))}
         </span>
       ),
     },
@@ -96,11 +102,11 @@ export function OfficeWalletStatementDrawer({
       sortable: true,
       filterable: true,
       sortType: "number",
-      filterValue: (row) => formatMoney(row.balanceAfterMinor, officeCurrency),
+      filterValue: (row) => formatMoneyOrNeutral(row.balanceAfterMinor, officeCurrency),
       sortValue: (row) => row.balanceAfterMinor,
       render: (row, ctx) => (
         <span className={row.balanceAfterMinor < 0 ? styles.negativeAmount : undefined}>
-          {ctx.highlight(formatMoney(row.balanceAfterMinor, officeCurrency))}
+          {ctx.highlight(formatMoneyOrNeutral(row.balanceAfterMinor, officeCurrency))}
         </span>
       ),
     },
@@ -113,24 +119,32 @@ export function OfficeWalletStatementDrawer({
       title={selectedWallet ? `${selectedWallet.name} — Statement` : "Wallet Statement"}
       description={
         selectedWallet
-          ? `Current balance: ${formatMoney(balanceMinor, officeCurrency)}${balanceMinor < 0 ? " (Negative)" : ""}`
+          ? `Current balance: ${formatMoneyOrNeutral(balanceMinor, officeCurrency)}${balanceMinor < 0 ? " (Negative)" : ""}`
           : undefined
       }
     >
       {isError ? (
         <OfficeQueryErrorAlert error={error} onRetry={onRetry} />
       ) : (
-        <DataTable
-          ariaLabel="Wallet statement transactions"
-          enableToolbar
-          searchPlaceholder="Search statement entries..."
-          columns={txnColumns}
-          rows={[...items]}
-          rowKey={(row) => row.id}
-          isLoading={isPending}
-          emptyTitle="No ledger entries"
-          emptyDescription="Disbursements, expenses, settlements, and adjustments will appear here."
-        />
+        <>
+          <DataTable
+            ariaLabel="Wallet statement transactions"
+            enableToolbar
+            searchPlaceholder="Search statement entries..."
+            columns={txnColumns}
+            rows={[...items]}
+            rowKey={(row) => row.id}
+            isLoading={isPending}
+            emptyTitle="No ledger entries"
+            emptyDescription="Disbursements, expenses, settlements, and adjustments will appear here."
+          />
+          <ServerPaginationBar
+            meta={meta}
+            page={page}
+            onPageChange={onPageChange}
+            itemLabel="entries"
+          />
+        </>
       )}
     </Drawer>
   );

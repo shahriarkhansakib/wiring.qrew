@@ -21,11 +21,12 @@ import {
   type DataTableColumn,
 } from "@/components/ui";
 import type { CurrencyCode, RequisitionDto, RequisitionStatus } from "@/contracts";
-import { formatMoney, parseMajorInput } from "@/lib/money";
+import { formatMoneyOrNeutral, parseMajorInput } from "@/lib/money";
 import { useTerms } from "@/lib/terms";
 import {
   MoneyActionConfirmDialog,
   OfficeQueryErrorAlert,
+  ServerPaginationBar,
   extractApiErrors,
   type MoneyConfirmState,
 } from "../office-ui-helpers";
@@ -36,6 +37,8 @@ import {
   CreateRequisitionModal,
   RejectRequisitionModal,
 } from "./OfficeRequisitionModals";
+
+const PAGE_SIZE = 25;
 
 export function OfficeRequisitionsView({
   tenantId,
@@ -55,6 +58,8 @@ export function OfficeRequisitionsView({
   const canReadFiles = useCan("office.ops.file.read", scope).allowed;
 
   const [statusFilter, setStatusFilter] = useState<"all" | RequisitionStatus>("all");
+  const [page, setPage] = useState(1);
+  const [fileSearch, setFileSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [approveTarget, setApproveTarget] = useState<RequisitionDto | null>(null);
   const [rejectTarget, setRejectTarget] = useState<RequisitionDto | null>(null);
@@ -74,19 +79,32 @@ export function OfficeRequisitionsView({
   const reqQuery = useOfficeRequisitions(
     tenantId,
     officeId,
-    statusFilter === "all" ? {} : { status: statusFilter },
+    {
+      page,
+      pageSize: PAGE_SIZE,
+      ...(statusFilter === "all" ? {} : { status: statusFilter }),
+    },
     { enabled: canRead }
   );
   const settingsQuery = useCommerceOfficeSettings(tenantId, officeId);
   const membersQuery = useOfficeMembers(tenantId, officeId);
-  const filesQuery = useQrewOfficeFiles(tenantId, officeId, {}, { enabled: canReadFiles });
+  const filesQuery = useQrewOfficeFiles(
+    tenantId,
+    officeId,
+    {
+      pageSize: 100,
+      ...(fileSearch.trim() ? { search: fileSearch.trim() } : {}),
+    },
+    { enabled: canReadFiles }
+  );
 
   const createMutation = useCreateOfficeRequisition(tenantId, officeId);
   const approveMutation = useApproveOfficeRequisition(tenantId, officeId);
   const rejectMutation = useRejectOfficeRequisition(tenantId, officeId);
   const disburseMutation = useDisburseOfficeRequisition(tenantId, officeId);
 
-  const officeCurrency: CurrencyCode = (settingsQuery.data?.currency as CurrencyCode) ?? "USD";
+  const officeCurrency = settingsQuery.data?.currency as CurrencyCode | undefined;
+  const currencyReady = Boolean(officeCurrency) && !settingsQuery.isError;
 
   const memberNameById = useMemo(() => {
     const map = new Map<string, string>();
@@ -108,6 +126,7 @@ export function OfficeRequisitionsView({
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setAmountError(null);
+    if (!currencyReady || !officeCurrency) return;
     const parsed = parseMajorInput(amountInput, officeCurrency);
     if (!parsed.ok || parsed.minor <= 0) {
       setAmountError("Enter a valid positive amount.");
@@ -136,6 +155,7 @@ export function OfficeRequisitionsView({
 
     let approvedAmountMinor: number | undefined;
     if (approvedAmountInput.trim()) {
+      if (!currencyReady || !officeCurrency) return;
       const parsed = parseMajorInput(approvedAmountInput, officeCurrency);
       if (!parsed.ok || parsed.minor <= 0) {
         setApproveAmountError("Enter a valid positive amount or leave blank.");
@@ -216,7 +236,7 @@ export function OfficeRequisitionsView({
   const disburseConfirmState: MoneyConfirmState | null = disburseTarget
     ? {
         title: `Disburse ${disburseTarget.number}`,
-        description: `Disburse ${formatMoney(disburseAmount, officeCurrency)} into the requester's wallet? This creates a credit ledger entry.`,
+        description: `Disburse ${formatMoneyOrNeutral(disburseAmount, officeCurrency)} into the requester's wallet? This creates a credit ledger entry.`,
         confirmLabel: "Confirm Disburse",
         variant: "default",
       }
@@ -240,23 +260,34 @@ export function OfficeRequisitionsView({
         <div className={styles.titleGroup}>
           <div className={styles.actionsRow}>
             <h1 className={styles.title}>Requisitions</h1>
-            <Badge variant="mono">{officeCurrency}</Badge>
+            {officeCurrency ? <Badge variant="mono">{officeCurrency}</Badge> : null}
           </div>
           <p className={styles.subtitle}>
             Approve, reject, or disburse funds directly into staff wallets.
           </p>
         </div>
         {canCreate ? (
-          <Button variant="primary" onClick={() => setCreateOpen(true)}>
+          <Button variant="primary" disabled={!currencyReady} onClick={() => setCreateOpen(true)}>
             New Requisition
           </Button>
         ) : null}
       </div>
 
+      {settingsQuery.isError ? (
+        <Alert
+          variant="info"
+          title="Currency settings unavailable"
+          description={`Configure commerce settings for this ${terms.office} before creating or approving monetary amounts.`}
+        />
+      ) : null}
+
       <div className={styles.toolbar}>
         <SegmentedPills
           activeId={statusFilter}
-          onChange={(v) => setStatusFilter(v as "all" | RequisitionStatus)}
+          onChange={(v) => {
+            setStatusFilter(v as "all" | RequisitionStatus);
+            setPage(1);
+          }}
           options={[
             { id: "all", label: "All" },
             { id: "pending", label: "Pending" },
@@ -272,17 +303,25 @@ export function OfficeRequisitionsView({
       {reqQuery.isError ? (
         <OfficeQueryErrorAlert error={reqQuery.error} onRetry={() => reqQuery.refetch()} />
       ) : (
-        <DataTable
-          ariaLabel={`${terms.Office} requisitions`}
-          enableToolbar
-          searchPlaceholder="Search requisitions..."
-          columns={columns}
-          rows={reqQuery.data?.items ?? []}
-          rowKey={(row) => row.id}
-          isLoading={reqQuery.isPending}
-          emptyTitle="No requisitions"
-          emptyDescription="Submit a requisition to request funds."
-        />
+        <>
+          <DataTable
+            ariaLabel={`${terms.Office} requisitions`}
+            enableToolbar
+            searchPlaceholder="Search requisitions..."
+            columns={columns}
+            rows={reqQuery.data?.items ?? []}
+            rowKey={(row) => row.id}
+            isLoading={reqQuery.isPending}
+            emptyTitle="No requisitions"
+            emptyDescription="Submit a requisition to request funds."
+          />
+          <ServerPaginationBar
+            meta={reqQuery.data?.meta}
+            page={page}
+            onPageChange={setPage}
+            itemLabel="requisitions"
+          />
+        </>
       )}
 
       {canCreate ? (
@@ -298,7 +337,10 @@ export function OfficeRequisitionsView({
           onFileIdChange={setFileId}
           files={filesQuery.data?.items ?? []}
           canReadFiles={canReadFiles}
+          fileSearch={fileSearch}
+          onFileSearchChange={setFileSearch}
           officeCurrency={officeCurrency}
+          currencyReady={currencyReady}
           amountError={amountError}
           createError={createMutation.error}
           isPending={createMutation.isPending}
@@ -308,6 +350,7 @@ export function OfficeRequisitionsView({
       <ApproveRequisitionModal
         target={approveTarget}
         officeCurrency={officeCurrency}
+        currencyReady={currencyReady}
         approvedAmountInput={approvedAmountInput}
         onApprovedAmountChange={setApprovedAmountInput}
         note={approveNote}

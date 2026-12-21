@@ -3,7 +3,7 @@
 import React from "react";
 import { Badge, Button, type BadgeVariant, type DataTableColumn } from "@/components/ui";
 import type { CurrencyCode, RequisitionDto, RequisitionStatus } from "@/contracts";
-import { formatMoney } from "@/lib/money";
+import { formatMoneyOrNeutral } from "@/lib/money";
 import styles from "../office-views.module.css";
 
 const STATUS_BADGE: Record<RequisitionStatus, BadgeVariant> = {
@@ -29,7 +29,7 @@ export function buildRequisitionColumns({
   onDisburse,
   onReject,
 }: {
-  officeCurrency: CurrencyCode;
+  officeCurrency: CurrencyCode | undefined;
   memberNameById: ReadonlyMap<string, string>;
   fileLabelById: ReadonlyMap<string, string>;
   canApprove: boolean;
@@ -113,9 +113,10 @@ export function buildRequisitionColumns({
       sortable: true,
       filterable: true,
       sortType: "number",
-      filterValue: (row) => formatMoney(row.requestedAmountMinor, officeCurrency),
+      filterValue: (row) => formatMoneyOrNeutral(row.requestedAmountMinor, officeCurrency),
       sortValue: (row) => row.requestedAmountMinor,
-      render: (row, ctx) => ctx.highlight(formatMoney(row.requestedAmountMinor, officeCurrency)),
+      render: (row, ctx) =>
+        ctx.highlight(formatMoneyOrNeutral(row.requestedAmountMinor, officeCurrency)),
     },
     {
       key: "approvedAmountMinor",
@@ -126,12 +127,12 @@ export function buildRequisitionColumns({
       sortType: "number",
       filterValue: (row) =>
         row.approvedAmountMinor !== null
-          ? formatMoney(row.approvedAmountMinor, officeCurrency)
+          ? formatMoneyOrNeutral(row.approvedAmountMinor, officeCurrency)
           : "",
       sortValue: (row) => row.approvedAmountMinor ?? -1,
       render: (row, ctx) =>
         row.approvedAmountMinor !== null
-          ? ctx.highlight(formatMoney(row.approvedAmountMinor, officeCurrency))
+          ? ctx.highlight(formatMoneyOrNeutral(row.approvedAmountMinor, officeCurrency))
           : "—",
     },
     {

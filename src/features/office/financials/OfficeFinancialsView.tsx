@@ -23,9 +23,9 @@ export function OfficeFinancialsView({
   const terms = useTerms();
   const scope = useMemo(() => ({ type: "office" as const, tenantId, officeId }), [tenantId, officeId]);
 
-  const canRequisitions = useCan("office.requisition.read", scope).allowed;
-  const canExpenses = useCan("office.expense.read", scope).allowed;
-  const canWallets = useCan("office.wallet.read", scope).allowed;
+  const canRequisitions = useCan("office.requisition.read", scope, { requiredModule: "wallets" }).allowed;
+  const canExpenses = useCan("office.expense.read", scope, { requiredModule: "expenses" }).allowed;
+  const canWallets = useCan("office.wallet.read", scope, { requiredModule: "wallets" }).allowed;
 
   const items = useMemo(() => {
     const tabs: Array<{ id: FinancialsTab; label: string }> = [];

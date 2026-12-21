@@ -19,16 +19,19 @@ import {
   type DataTableColumn,
 } from "@/components/ui";
 import type { CurrencyCode, SettlementKind, WalletDto } from "@/contracts";
-import { formatMoney, parseMajorInput } from "@/lib/money";
+import { parseMajorInput } from "@/lib/money";
 import { useTerms } from "@/lib/terms";
-import { OfficeQueryErrorAlert } from "../office-ui-helpers";
+import { OfficeQueryErrorAlert, ServerPaginationBar } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
+import { buildWalletColumns } from "./office-wallet-columns";
 import {
   AdjustWalletModal,
   CreateWalletModal,
   SettleWalletModal,
 } from "./OfficeWalletModals";
 import { OfficeWalletStatementDrawer } from "./OfficeWalletStatementDrawer";
+
+const PAGE_SIZE = 25;
 
 export function OfficeWalletsView({
   tenantId,
@@ -45,6 +48,8 @@ export function OfficeWalletsView({
   const canSettle = useCan("office.wallet.settle", scope).allowed;
   const canAdjust = useCan("office.wallet.adjust", scope).allowed;
 
+  const [page, setPage] = useState(1);
+  const [statementPage, setStatementPage] = useState(1);
   const [selectedWallet, setSelectedWallet] = useState<WalletDto | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [ownerMembershipId, setOwnerMembershipId] = useState("");
@@ -63,13 +68,18 @@ export function OfficeWalletsView({
   const [adjustAmountError, setAdjustAmountError] = useState<string | null>(null);
 
   const settingsQuery = useCommerceOfficeSettings(tenantId, officeId);
-  const walletsQuery = useOfficeWallets(tenantId, officeId, {}, { enabled: canRead });
+  const walletsQuery = useOfficeWallets(
+    tenantId,
+    officeId,
+    { page, pageSize: PAGE_SIZE },
+    { enabled: canRead }
+  );
   const membersQuery = useOfficeMembers(tenantId, officeId);
   const statementQuery = useOfficeWalletStatement(
     tenantId,
     officeId,
     selectedWallet?.id ?? "",
-    {},
+    { page: statementPage, pageSize: PAGE_SIZE },
     { enabled: canRead && Boolean(selectedWallet) }
   );
 
@@ -77,7 +87,8 @@ export function OfficeWalletsView({
   const settleMutation = useSettleOfficeWallet(tenantId, officeId);
   const adjustMutation = useAdjustOfficeWallet(tenantId, officeId);
 
-  const officeCurrency: CurrencyCode = (settingsQuery.data?.currency as CurrencyCode) ?? "USD";
+  const officeCurrency = settingsQuery.data?.currency as CurrencyCode | undefined;
+  const currencyReady = Boolean(officeCurrency) && !settingsQuery.isError;
 
   const memberNameById = useMemo(() => {
     const map = new Map<string, string>();
@@ -111,7 +122,7 @@ export function OfficeWalletsView({
 
   const handleSettle = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!settleTarget) return;
+    if (!settleTarget || !currencyReady || !officeCurrency) return;
     setSettleAmountError(null);
     const parsed = parseMajorInput(settleAmountInput, officeCurrency);
     if (!parsed.ok || parsed.minor <= 0) {
@@ -137,7 +148,7 @@ export function OfficeWalletsView({
 
   const handleAdjust = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!adjustTarget) return;
+    if (!adjustTarget || !currencyReady || !officeCurrency) return;
     setAdjustAmountError(null);
     const parsed = parseMajorInput(adjustAmountInput, officeCurrency);
     if (!parsed.ok || parsed.minor <= 0) {
@@ -161,93 +172,31 @@ export function OfficeWalletsView({
     }
   };
 
-  const walletColumns: DataTableColumn<WalletDto>[] = [
-    {
-      key: "name",
-      header: "Wallet",
-      sortable: true,
-      filterable: true,
-      filterValue: (row) =>
-        `${row.name} ${memberNameById.get(row.ownerMembershipId.toLowerCase()) ?? ""}`,
-      sortValue: (row) => row.name,
-      render: (row, ctx) => {
-        const ownerName = memberNameById.get(row.ownerMembershipId.toLowerCase());
-        return (
-          <div>
-            <div>{ctx.highlight(row.name)}</div>
-            {ownerName && ownerName !== row.name ? (
-              <div className={styles.muted}>{ctx.highlight(ownerName)}</div>
-            ) : null}
-          </div>
-        );
-      },
+  const walletColumns: DataTableColumn<WalletDto>[] = buildWalletColumns({
+    officeCurrency,
+    currencyReady,
+    memberNameById,
+    canSettle,
+    canAdjust,
+    onOpenStatement: (row) => {
+      setSelectedWallet(row);
+      setStatementPage(1);
     },
-    {
-      key: "balanceMinor",
-      header: "Balance",
-      align: "right",
-      sortable: true,
-      filterable: true,
-      sortType: "number",
-      filterValue: (row) => formatMoney(row.balanceMinor, officeCurrency),
-      sortValue: (row) => row.balanceMinor,
-      render: (row, ctx) => (
-        <span className={row.balanceMinor < 0 ? styles.negativeAmount : styles.positiveAmount}>
-          {ctx.highlight(formatMoney(row.balanceMinor, officeCurrency))}
-        </span>
-      ),
+    onOpenSettle: (row) => {
+      setSettleTarget(row);
+      setSettleKind("return");
+      setSettleAmountInput("");
+      setSettleNote("");
+      setSettleAmountError(null);
     },
-    {
-      key: "createdAt",
-      header: "Created",
-      sortable: true,
-      sortValue: (row) => row.createdAt,
-      render: (row) => <span className={styles.mono}>{row.createdAt.slice(0, 10)}</span>,
+    onOpenAdjust: (row) => {
+      setAdjustTarget(row);
+      setAdjustDirection("credit");
+      setAdjustAmountInput("");
+      setAdjustReason("");
+      setAdjustAmountError(null);
     },
-    {
-      key: "actions",
-      header: "Actions",
-      align: "right",
-      hideable: false,
-      render: (row) => (
-        <div className={styles.actionsRow}>
-          <Button size="sm" variant="secondary" onClick={() => setSelectedWallet(row)}>
-            Statement
-          </Button>
-          {canSettle ? (
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                setSettleTarget(row);
-                setSettleKind("return");
-                setSettleAmountInput("");
-                setSettleNote("");
-                setSettleAmountError(null);
-              }}
-            >
-              Settle
-            </Button>
-          ) : null}
-          {canAdjust ? (
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                setAdjustTarget(row);
-                setAdjustDirection("credit");
-                setAdjustAmountInput("");
-                setAdjustReason("");
-                setAdjustAmountError(null);
-              }}
-            >
-              Adjust
-            </Button>
-          ) : null}
-        </div>
-      ),
-    },
-  ];
+  });
 
   if (!canRead) {
     return (
@@ -269,7 +218,7 @@ export function OfficeWalletsView({
         <div className={styles.titleGroup}>
           <div className={styles.actionsRow}>
             <h1 className={styles.title}>Staff Wallets</h1>
-            <Badge variant="mono">{officeCurrency}</Badge>
+            {officeCurrency ? <Badge variant="mono">{officeCurrency}</Badge> : null}
           </div>
           <p className={styles.subtitle}>
             Track wallet balances, settlements, and immutable ledger entries. Negative balances
@@ -283,20 +232,36 @@ export function OfficeWalletsView({
         ) : null}
       </div>
 
+      {settingsQuery.isError ? (
+        <Alert
+          variant="info"
+          title="Currency settings unavailable"
+          description={`Configure commerce settings for this ${terms.office} before settling or adjusting monetary amounts.`}
+        />
+      ) : null}
+
       {walletsQuery.isError ? (
         <OfficeQueryErrorAlert error={walletsQuery.error} onRetry={() => walletsQuery.refetch()} />
       ) : (
-        <DataTable
-          ariaLabel={`${terms.Office} wallets`}
-          enableToolbar
-          searchPlaceholder="Search staff wallets..."
-          columns={walletColumns}
-          rows={walletsQuery.data?.items ?? []}
-          rowKey={(row) => row.id}
-          isLoading={walletsQuery.isPending}
-          emptyTitle="No staff wallets"
-          emptyDescription={`Wallets open automatically on first requisition or expense for ${terms.office} ${terms.members}.`}
-        />
+        <>
+          <DataTable
+            ariaLabel={`${terms.Office} wallets`}
+            enableToolbar
+            searchPlaceholder="Search staff wallets..."
+            columns={walletColumns}
+            rows={walletsQuery.data?.items ?? []}
+            rowKey={(row) => row.id}
+            isLoading={walletsQuery.isPending}
+            emptyTitle="No staff wallets"
+            emptyDescription={`Wallets open automatically on first requisition or expense for ${terms.office} ${terms.members}.`}
+          />
+          <ServerPaginationBar
+            meta={walletsQuery.data?.meta}
+            page={page}
+            onPageChange={setPage}
+            itemLabel="wallets"
+          />
+        </>
       )}
 
       <OfficeWalletStatementDrawer
@@ -304,6 +269,9 @@ export function OfficeWalletsView({
         officeCurrency={officeCurrency}
         balanceMinor={drawerBalance}
         items={statementQuery.data?.items ?? []}
+        meta={statementQuery.data?.meta}
+        page={statementPage}
+        onPageChange={setStatementPage}
         isPending={statementQuery.isPending}
         isError={statementQuery.isError}
         error={statementQuery.error}
@@ -330,6 +298,7 @@ export function OfficeWalletsView({
       <SettleWalletModal
         target={settleTarget}
         officeCurrency={officeCurrency}
+        currencyReady={currencyReady}
         kind={settleKind}
         onKindChange={setSettleKind}
         amountInput={settleAmountInput}
@@ -346,6 +315,7 @@ export function OfficeWalletsView({
       <AdjustWalletModal
         target={adjustTarget}
         officeCurrency={officeCurrency}
+        currencyReady={currencyReady}
         direction={adjustDirection}
         onDirectionChange={setAdjustDirection}
         amountInput={adjustAmountInput}

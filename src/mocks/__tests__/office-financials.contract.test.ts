@@ -179,6 +179,46 @@ describe("Office Financials MSW contract", () => {
       const list = await api.office.expenses.list(tenantId, officeId);
       expect(list.items.some((e) => e.id === exp.id && e.categoryToken === "PARKING")).toBe(true);
     });
+
+    it("reaches older expenses and wallet statement entries beyond page 1 when > 25 exist", async () => {
+      const { tenantId, officeId } = firstTenantAndOffice();
+      const cats = await api.office.expenseCategories.list(tenantId, officeId);
+      const activeCat = cats.items[0];
+
+      let lastExpenseWalletId = "";
+      for (let i = 0; i < 27; i += 1) {
+        const created = await api.office.expenses.create(tenantId, officeId, {
+          categoryId: activeCat.id,
+          amountMinor: 500 + i,
+          description: `Paged expense ${i + 1}`,
+        });
+        lastExpenseWalletId = created.walletId;
+      }
+
+      const expPage1 = await api.office.expenses.list(tenantId, officeId, {
+        page: 1,
+        pageSize: 25,
+      });
+      const expPage2 = await api.office.expenses.list(tenantId, officeId, {
+        page: 2,
+        pageSize: 25,
+      });
+      expect(expPage1.items).toHaveLength(25);
+      expect(expPage1.meta.totalPages).toBeGreaterThanOrEqual(2);
+      expect(expPage2.items.length).toBeGreaterThanOrEqual(2);
+
+      const stmtPage1 = await api.office.wallets.statement(tenantId, officeId, lastExpenseWalletId, {
+        page: 1,
+        pageSize: 25,
+      });
+      const stmtPage2 = await api.office.wallets.statement(tenantId, officeId, lastExpenseWalletId, {
+        page: 2,
+        pageSize: 25,
+      });
+      expect(stmtPage1.items).toHaveLength(25);
+      expect(stmtPage1.meta.totalPages).toBeGreaterThanOrEqual(2);
+      expect(stmtPage2.items.length).toBeGreaterThanOrEqual(2);
+    });
   });
 
   describe("error cases", () => {

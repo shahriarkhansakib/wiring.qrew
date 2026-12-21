@@ -197,11 +197,11 @@ describe("Office UI views & confirm flow", () => {
         currency: "USD",
         updatedAt: "2026-12-03T00:00:00.000Z",
       });
-      qc.setQueryData(officeKeys.requisitions.list(TENANT_ID, OFFICE_ID, {}), {
+      qc.setQueryData(officeKeys.requisitions.list(TENANT_ID, OFFICE_ID, { page: 1, pageSize: 25 }), {
         items: reqs,
         meta: { ...META, totalItems: 2 },
       });
-      qc.setQueryData(officeKeys.opsFiles.list(TENANT_ID, OFFICE_ID, {}), {
+      qc.setQueryData(officeKeys.opsFiles.list(TENANT_ID, OFFICE_ID, { pageSize: 100 }), {
         items: [],
         meta: { ...META, totalItems: 0, totalPages: 0 },
       });
@@ -290,16 +290,16 @@ describe("Office UI views & confirm flow", () => {
         currency: "USD",
         updatedAt: "2026-12-03T00:00:00.000Z",
       });
-      qc.setQueryData(officeKeys.wallets.list(TENANT_ID, OFFICE_ID, {}), {
+      qc.setQueryData(officeKeys.wallets.list(TENANT_ID, OFFICE_ID, { page: 1, pageSize: 25 }), {
         items: [wallet],
         meta: META,
       });
-      qc.setQueryData(officeKeys.expenses.list(TENANT_ID, OFFICE_ID, {}), {
+      qc.setQueryData(officeKeys.expenses.list(TENANT_ID, OFFICE_ID, { page: 1, pageSize: 25 }), {
         items: [activeExpense],
         meta: META,
       });
       qc.setQueryData(officeKeys.expenseCategories.list(TENANT_ID, OFFICE_ID), { items: [] });
-      qc.setQueryData(officeKeys.opsFiles.list(TENANT_ID, OFFICE_ID, {}), {
+      qc.setQueryData(officeKeys.opsFiles.list(TENANT_ID, OFFICE_ID, { pageSize: 100 }), {
         items: [],
         meta: { ...META, totalItems: 0, totalPages: 0 },
       });
@@ -340,15 +340,15 @@ describe("Office UI views & confirm flow", () => {
     it("hides write actions when user lacks create/approve/reject/disburse/void/settle/adjust permissions", () => {
       mockCan.mockImplementation((perm) => perm.endsWith(".read"));
       const qc = new QueryClient();
-      qc.setQueryData(officeKeys.requisitions.list(TENANT_ID, OFFICE_ID, {}), {
+      qc.setQueryData(officeKeys.requisitions.list(TENANT_ID, OFFICE_ID, { page: 1, pageSize: 25 }), {
         items: [],
         meta: { ...META, totalItems: 0, totalPages: 0 },
       });
-      qc.setQueryData(officeKeys.expenses.list(TENANT_ID, OFFICE_ID, {}), {
+      qc.setQueryData(officeKeys.expenses.list(TENANT_ID, OFFICE_ID, { page: 1, pageSize: 25 }), {
         items: [],
         meta: { ...META, totalItems: 0, totalPages: 0 },
       });
-      qc.setQueryData(officeKeys.wallets.list(TENANT_ID, OFFICE_ID, {}), {
+      qc.setQueryData(officeKeys.wallets.list(TENANT_ID, OFFICE_ID, { page: 1, pageSize: 25 }), {
         items: [],
         meta: { ...META, totalItems: 0, totalPages: 0 },
       });

@@ -9,7 +9,7 @@ import type {
   ExpenseDto,
   FileDto,
 } from "@/contracts";
-import { formatMoney } from "@/lib/money";
+import { formatMoneyOrNeutral } from "@/lib/money";
 import { extractApiErrors } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
 
@@ -17,7 +17,8 @@ interface CreateExpenseModalProps {
   open: boolean;
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
-  officeCurrency: CurrencyCode;
+  officeCurrency: CurrencyCode | undefined;
+  currencyReady: boolean;
   categoryId: string;
   onCategoryIdChange: (val: string) => void;
   categories: readonly ExpenseCategoryDto[];
@@ -32,6 +33,8 @@ interface CreateExpenseModalProps {
   onFileIdChange: (val: string) => void;
   files: readonly FileDto[];
   canReadFiles: boolean;
+  fileSearch: string;
+  onFileSearchChange: (val: string) => void;
   clientId: string;
   onClientIdChange: (val: string) => void;
   clients: readonly CustomerDto[];
@@ -47,6 +50,7 @@ export function CreateExpenseModal({
   onClose,
   onSubmit,
   officeCurrency,
+  currencyReady,
   categoryId,
   onCategoryIdChange,
   categories,
@@ -61,6 +65,8 @@ export function CreateExpenseModal({
   onFileIdChange,
   files,
   canReadFiles,
+  fileSearch,
+  onFileSearchChange,
   clientId,
   onClientIdChange,
   clients,
@@ -87,7 +93,7 @@ export function CreateExpenseModal({
             type="submit"
             form="create-expense-form"
             variant="primary"
-            disabled={activeCategories.length === 0}
+            disabled={!currencyReady || activeCategories.length === 0}
             loading={isPending}
           >
             Save Expense
@@ -121,8 +127,9 @@ export function CreateExpenseModal({
           onChange={(e) => onCategoryIdChange(e.target.value)}
         />
         <Input
-          label={`Amount (${officeCurrency})`}
+          label={officeCurrency ? `Amount (${officeCurrency})` : "Amount"}
           required
+          disabled={!currencyReady}
           value={amountInput}
           error={amountError ?? err.fieldErrors.amountMinor}
           onChange={(e) => onAmountInputChange(e.target.value)}
@@ -146,19 +153,27 @@ export function CreateExpenseModal({
           onChange={(e) => onSpentOnChange(e.target.value)}
         />
         {canReadFiles ? (
-          <Select
-            label="Linked File (Optional)"
-            value={fileId}
-            error={err.fieldErrors.fileId}
-            options={[
-              { value: "", label: "None" },
-              ...files.map((f) => ({
-                value: f.id,
-                label: `${f.displayNumber} — ${f.title}`,
-              })),
-            ]}
-            onChange={(e) => onFileIdChange(e.target.value)}
-          />
+          <>
+            <Input
+              label="Search Files (Optional)"
+              value={fileSearch}
+              onChange={(e) => onFileSearchChange(e.target.value)}
+              placeholder="Search by file number or title"
+            />
+            <Select
+              label="Linked File (Optional)"
+              value={fileId}
+              error={err.fieldErrors.fileId}
+              options={[
+                { value: "", label: "None" },
+                ...files.map((f) => ({
+                  value: f.id,
+                  label: `${f.displayNumber} — ${f.title}`,
+                })),
+              ]}
+              onChange={(e) => onFileIdChange(e.target.value)}
+            />
+          </>
         ) : null}
         {canReadClients ? (
           <Select
@@ -182,7 +197,7 @@ export function CreateExpenseModal({
 
 interface VoidExpenseModalProps {
   target: ExpenseDto | null;
-  officeCurrency: CurrencyCode;
+  officeCurrency: CurrencyCode | undefined;
   reason: string;
   onReasonChange: (val: string) => void;
   voidError: unknown;
@@ -230,8 +245,8 @@ export function VoidExpenseModal({
         ) : null}
         {target ? (
           <p className={styles.muted}>
-            Voiding {target.number} ({formatMoney(target.amountMinor, officeCurrency)}) will post a
-            reversing credit entry to the wallet.
+            Voiding {target.number} ({formatMoneyOrNeutral(target.amountMinor, officeCurrency)}) will
+            post a reversing credit entry to the wallet.
           </p>
         ) : null}
         <Textarea
