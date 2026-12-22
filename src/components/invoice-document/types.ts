@@ -1,10 +1,5 @@
-import type {
-  DocumentError,
-  InvoiceDocument,
-  InvoiceFields,
-  InvoiceKind,
-  TokenId,
-} from "@/lib/formula";
+import type { DocumentError, InvoiceFields, InvoiceKind, TokenId } from "@/lib/formula";
+import type { InvoiceDocument } from "@/lib/invoice-file-values";
 
 export interface InvoiceDocumentCapabilities {
   headerFields: boolean;
@@ -78,7 +73,23 @@ export interface ClientFieldOption {
   label: string;
 }
 
+/** A file custom field a header cell can read; a numeric one is offered to formulas. */
+export interface FileFieldOption {
+  key: string;
+  label: string;
+  numeric: boolean;
+}
+
+export interface ExpenseCategoryOption {
+  /** The category's token: formulas name it as `EXP_<token>`. */
+  token: string;
+  name: string;
+}
+
 export interface InvoiceDocumentValues {
+  /** File documents only. */
+  fileFields?: readonly FileFieldOption[];
+  expenseCategories?: readonly ExpenseCategoryOption[];
   headerValues?: Record<TokenId, string>;
   invoiceFields?: InvoiceFields;
   clientFields?: readonly ClientFieldOption[];

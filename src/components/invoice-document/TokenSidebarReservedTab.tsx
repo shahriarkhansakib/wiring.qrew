@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import { Badge, Button, EmptyState, QrewIcon, Select } from "@/components/ui";
-import type { InvoiceDocument, Row, TokenId } from "@/lib/formula";
+import type { Row, TokenId } from "@/lib/formula";
+import type { InvoiceDocument } from "@/lib/invoice-file-values";
 import type { InvoiceDocumentCapabilities } from "./types";
 import styles from "./TokenSidebar.module.css";
 

@@ -6,6 +6,8 @@ export {
   READ_ONLY_CAPABILITIES,
   resolveCapabilities,
   type ClientFieldOption,
+  type ExpenseCategoryOption,
+  type FileFieldOption,
   type FormulaTarget,
   type FormulaUsage,
   type InvoiceDocumentCapabilities,
@@ -18,6 +20,7 @@ export * from "./ops/formula-helpers";
 export * from "./ops/formula-tokens";
 export * from "./ops/header-ops";
 export * from "./ops/history";
+export { useFileSources } from "./useFileSources";
 export {
   createDocumentAutosaver,
   useDocumentAutosave,

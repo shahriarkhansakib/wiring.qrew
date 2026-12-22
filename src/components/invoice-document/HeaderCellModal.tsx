@@ -2,14 +2,17 @@
 
 import React, { useState } from "react";
 import { Button, Input, Modal, Select } from "@/components/ui";
-import type { HeaderCell, HeaderSource, InvoiceField } from "@/lib/formula";
-import type { ClientFieldOption } from "./types";
+import type { InvoiceField } from "@/lib/formula";
+import { BUILT_IN_FILE_FIELDS, type HeaderCell, type HeaderSource } from "@/lib/invoice-file-values";
+import type { ClientFieldOption, FileFieldOption } from "./types";
 import styles from "./InvoiceDocumentEditor.module.css";
 
 interface HeaderCellModalProps {
   open: boolean;
   cell: HeaderCell | null;
   clientFields?: readonly ClientFieldOption[];
+  /** Set for a `file` document only: offers the "File field" source. */
+  fileFields?: readonly FileFieldOption[];
   onClose: () => void;
   onSave: (label: string, source: HeaderSource) => void;
 }
@@ -39,11 +42,13 @@ const DEFAULT_CLIENT_FIELDS: ClientFieldOption[] = [
 function HeaderCellModalForm({
   cell,
   clientFields,
+  fileFields,
   onClose,
   onSave,
 }: {
   cell: HeaderCell;
   clientFields?: readonly ClientFieldOption[];
+  fileFields?: readonly FileFieldOption[];
   onClose: () => void;
   onSave: (label: string, source: HeaderSource) => void;
 }) {
@@ -59,6 +64,9 @@ function HeaderCellModalForm({
   const [clientField, setClientField] = useState(
     cell.source.kind === "client" ? cell.source.field : "name",
   );
+  const [fileField, setFileField] = useState(
+    cell.source.kind === "file" ? cell.source.field : "number",
+  );
   const [invoiceField, setInvoiceField] = useState<InvoiceField>(
     cell.source.kind === "invoice" ? cell.source.field : "number",
   );
@@ -66,6 +74,17 @@ function HeaderCellModalForm({
   const clientOptions = (clientFields && clientFields.length > 0 ? clientFields : DEFAULT_CLIENT_FIELDS).map(
     (f) => ({ value: f.key, label: f.label }),
   );
+
+  const sourceKinds = fileFields
+    ? [...SOURCE_KINDS, { value: "file", label: "File field" }]
+    : SOURCE_KINDS;
+  const fileOptions = [...BUILT_IN_FILE_FIELDS, ...(fileFields ?? [])].map((f) => ({
+    value: f.key,
+    label: f.label,
+  }));
+  if (!fileOptions.some((o) => o.value === fileField)) {
+    fileOptions.push({ value: fileField, label: fileField });
+  }
 
   const handleSave = () => {
     let source: HeaderSource;
@@ -81,6 +100,9 @@ function HeaderCellModalForm({
         break;
       case "client":
         source = { kind: "client", field: clientField.trim() || "name" };
+        break;
+      case "file":
+        source = { kind: "file", field: fileField };
         break;
       case "invoice":
         source = { kind: "invoice", field: invoiceField };
@@ -117,7 +139,7 @@ function HeaderCellModalForm({
         <Select
           label="Source"
           size="sm"
-          options={SOURCE_KINDS}
+          options={sourceKinds}
           value={kind}
           onChange={(e) => setKind(e.target.value as HeaderSource["kind"])}
         />
@@ -169,6 +191,18 @@ function HeaderCellModalForm({
           </div>
         ) : null}
 
+        {kind === "file" ? (
+          <div className={styles.modalFull}>
+            <Select
+              label="File field"
+              size="sm"
+              options={fileOptions}
+              value={fileField}
+              onChange={(e) => setFileField(e.target.value)}
+            />
+          </div>
+        ) : null}
+
         {kind === "invoice" ? (
           <div className={styles.modalFull}>
             <Select
@@ -189,6 +223,7 @@ export function HeaderCellModal({
   open,
   cell,
   clientFields,
+  fileFields,
   onClose,
   onSave,
 }: HeaderCellModalProps) {
@@ -198,6 +233,7 @@ export function HeaderCellModal({
       key={cell.id}
       cell={cell}
       clientFields={clientFields}
+      fileFields={fileFields}
       onClose={onClose}
       onSave={onSave}
     />

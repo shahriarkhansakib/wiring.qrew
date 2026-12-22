@@ -2,7 +2,7 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import { useUpdateInvoice } from "@/api";
-import { InvoiceDocumentEditor } from "@/components/invoice-document";
+import { InvoiceDocumentEditor, useFileSources } from "@/components/invoice-document";
 import { useDocumentAutosave } from "@/components/invoice-document/useDocumentAutosave";
 import { InvoicePaper, type InvoicePaperMeta } from "@/components/invoice-paper";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
@@ -113,14 +113,21 @@ export function InvoiceDraftEditor({
   };
 
   const capabilities = useMemo(() => toCapabilities(access), [access]);
-  const values = useMemo(() => toEditorValues(draft, saved), [draft, saved]);
+  const fileSources = useFileSources(tenantId, officeId, invoice.kind === "file");
+  const values = useMemo(
+    () => ({ ...toEditorValues(draft, saved), ...fileSources }),
+    [draft, saved, fileSources],
+  );
   const hasUnsavedEdits = autosave.dirty || autosave.status === "failed";
   const computed = useMemo(
     () => currentComputed(draft, saved, hasUnsavedEdits),
     [draft, saved, hasUnsavedEdits],
   );
   const failure = autosave.status === "failed" ? toSaveError(autosave.error) : null;
+  // A missing or non-numeric file value is the server's to report; it shows on its cell.
+  const fileProblems = saved.problems.filter((p) => p.code.startsWith("FILE_VALUE_")) as DocumentError[];
   const rowErrors: DocumentError[] = [
+    ...fileProblems,
     ...(failure?.lockedRowIds.map((rowId) => ({
       code: "TYPE_MISMATCH" as const,
       message: "This row is locked, so its values cannot change.",

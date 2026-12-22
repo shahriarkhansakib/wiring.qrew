@@ -29,3 +29,7 @@
 
 ## Why
 Day-to-day office work: files, financials, requisitions, clients, staff, and e-commerce operations.
+
+## File invoices
+
+The file detail page renders `FileInvoicesSection` from `@/features/office-invoices`: the file's invoices (`office.invoice.read`) and "Create invoice" (`office.invoice.file.create`, not on a cancelled or archived file). Rules: that feature's `AGENTS.md`.

@@ -1,4 +1,4 @@
-import type { InvoiceDocument } from "@/lib/formula";
+import type { InvoiceDocument } from "@/lib/invoice-file-values";
 import { uuidV7 } from "@/lib/uuid-v7";
 
 function detId(n: number): string {

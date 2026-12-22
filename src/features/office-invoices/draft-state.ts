@@ -5,6 +5,7 @@ import type {
   InvoiceDto,
 } from "@/contracts/qrew1/invoices";
 import { computeDocument } from "@/lib/formula";
+import { engineDocumentFor } from "@/lib/invoice-file-values";
 import { currencyExponent } from "@/lib/money";
 import { invoiceNumber, type InvoiceDraft } from "./invoice-helpers";
 
@@ -48,15 +49,17 @@ export function addsReservedRow(before: InvoiceDocument, after: InvoiceDocument)
   return after.sections.some((s) => s.rows.some((r) => r.origin === "reserved" && !known.has(r.id)));
 }
 
-/** What the editor computes with: typed values, plus the client cells the server resolved. */
+/** What the editor computes with: typed values, plus the values the server resolved. */
 export function toEditorValues(draft: InvoiceDraft, saved: InvoiceDto): InvoiceDocumentValues {
   const headerValues = { ...draft.headerValues };
   for (const cell of draft.document.header.cells) {
-    if (cell.source.kind !== "client") continue;
+    if (cell.source.kind !== "client" && cell.source.kind !== "file") continue;
     headerValues[cell.id] = saved.computed?.header.cells.find((c) => c.id === cell.id)?.value ?? "";
   }
+  const expenses = saved.computed?.expenseValues ?? {};
   return {
     headerValues,
+    resolveExpenseCategory: (id) => expenses[id],
     invoiceFields: {
       number: invoiceNumber(saved),
       issue_date: draft.issueDate ?? "",
@@ -66,11 +69,11 @@ export function toEditorValues(draft: InvoiceDraft, saved: InvoiceDto): InvoiceD
     },
     minorDigits: currencyExponent(saved.currency),
     currency: saved.currency,
-    kind: "general",
+    kind: saved.kind,
   };
 }
 
-/** Only values typed on the invoice are stored; client cells follow the client. */
+/** Only values typed on the invoice are stored; client and file cells follow their records. */
 export function typedHeaderValues(
   document: InvoiceDocument,
   values: Readonly<Record<string, string>>,
@@ -92,8 +95,9 @@ export function currentComputed(
 ): ComputedInvoice | null {
   if (!hasUnsavedEdits) return saved.computed;
   const values = toEditorValues(draft, saved);
-  const result = computeDocument(draft.document, {
+  const result = computeDocument(engineDocumentFor(draft.document, values.headerValues), {
     headerValues: values.headerValues,
+    resolveExpenseCategory: values.resolveExpenseCategory,
     invoiceFields: values.invoiceFields,
     minorDigits: currencyExponent(saved.currency),
   });

@@ -24,6 +24,7 @@
 - Other `/office-admin/[tenantSlug]/[officeSlug]/[view]` routes fall back to `BlankTitledPage`.
 
 ## How
+- **Template kind:** "New template" asks General or File; the kind shows in the list and never changes, and a copy keeps it. A `file` draft also offers the header source "File field" (number, title, stage, client, file custom fields) and an `EXP_<token>` token per expense category (listed with `office.expense_category.read`); the preview fills them with sample values, and its number format may use `{FILE_NO}`.
 - **Invoice Templates (`/office-admin/[tenantSlug]/[officeSlug]/invoice-templates`):** In `invoice-templates/`: `InvoiceTemplatesView.tsx` switches between `TemplateList.tsx` (with `TemplateFormModal.tsx`, `UnpublishedChanges.tsx`) and `TemplateBuilder.tsx` → `TemplateDraftSession.tsx` (tabs: the shared `InvoiceDocumentEditor`, interactive `TemplatePaper.tsx` preview with ephemeral local sample values, `VersionsPanel.tsx`, `NumberingPanel.tsx`; `PublishDialog.tsx`; `SaveStatus.tsx`). Pure helpers in `template-helpers.ts`, permission keys in `useTemplatePermissions.ts`, tested in `__tests__/invoice-templates.test.ts`.
 - `OfficeAdminRouteView.tsx` resolves `{ tenantSlug, officeSlug }` to `{ tenantId, officeId }` via `useRouteResolution`.
 - `OfficeAdminOverviewView.tsx`, `OfficeAdminStaffView.tsx`, `OfficeAdminRolesView.tsx`, `OfficeDeliverySettingsView.tsx`, and `OfficePaymentSettingsView.tsx` gate actions with `useCan()` and provide loading, empty, and error states.

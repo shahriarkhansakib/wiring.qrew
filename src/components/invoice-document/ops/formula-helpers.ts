@@ -1,16 +1,11 @@
+import { dependencies, EXCHANGE_RATE_TOKEN, parseDisplayFormula, renderFormula, type DocumentError, type DocumentLocation, type Result, type TokenId, type TokenLabels } from "@/lib/formula";
 import {
-  dependencies,
-  EXCHANGE_RATE_TOKEN,
-  parseDisplayFormula,
-  renderFormula,
-  type DocumentError,
-  type DocumentLocation,
+  expenseTokens,
+  isBuiltInFileField,
+  referencedTokens,
   type InvoiceDocument,
-  type Result,
-  type TokenId,
-  type TokenLabels,
-} from "@/lib/formula";
-import type { FormulaTarget, FormulaUsage } from "../types";
+} from "@/lib/invoice-file-values";
+import type { ExpenseCategoryOption, FormulaTarget, FormulaUsage } from "../types";
 import { updateCharge, updateColumn, updateGrandTotal, updateRowFormula, updateSection } from "./document-ops";
 
 function uniqueName(used: Set<string>, raw: string, fallback: string): string {
@@ -24,14 +19,21 @@ function uniqueName(used: Set<string>, raw: string, fallback: string): string {
   return candidate;
 }
 
-export function buildTokenLabels(doc: InvoiceDocument): TokenLabels {
+export function buildTokenLabels(
+  doc: InvoiceDocument,
+  expenseCategories: readonly ExpenseCategoryOption[] = [],
+): TokenLabels {
   const labels: Record<string, string> = {};
   const used = new Set<string>();
 
   labels[EXCHANGE_RATE_TOKEN] = uniqueName(used, "Exchange Rate", "Exchange Rate");
 
   for (const cell of doc.header.cells) {
-    if (cell.source.kind === "input" && cell.source.type === "number") {
+    const { source } = cell;
+    if (
+      (source.kind === "input" && source.type === "number") ||
+      (source.kind === "file" && !isBuiltInFileField(source.field))
+    ) {
       labels[cell.id] = uniqueName(used, cell.label, `Header ${cell.row + 1}:${cell.col + 1}`);
     }
   }
@@ -66,6 +68,14 @@ export function buildTokenLabels(doc: InvoiceDocument): TokenLabels {
   }
 
   labels[doc.grandTotal.id] = uniqueName(used, doc.grandTotal.label, "Grand Total");
+
+  for (const { token, name } of expenseCategories) {
+    labels[`EXP_${token}`] = uniqueName(used, name, `EXP_${token}`);
+  }
+  // A formula may name a category the person cannot list, or one archived since.
+  for (const id of expenseTokens(referencedTokens(doc, { reserved: true }))) {
+    labels[id] ??= uniqueName(used, id, id);
+  }
   return labels;
 }
 

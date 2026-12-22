@@ -19,12 +19,14 @@ import {
   deepEqual,
   describeRevisionDifferences,
   formulaErrorResponse,
-  frozenClient,
+  frozenValues,
   negativeTotalResponse,
   postInvoiceToLedger,
   resolveActorMembershipId,
   takeIssuedNumber,
 } from "./invoices-revisions";
+import { fileClientError, invoiceFile } from "./invoices-file";
+import { invoicePermission, type InvoiceAction } from "./invoices-permissions";
 import {
   computeInvoice,
   toInvoiceDto,
@@ -40,6 +42,11 @@ export interface InvoiceLifecycleDeps {
     params: Record<string, unknown>,
     permission: string,
   ) => { context: InvoiceContext; invoice: StoredInvoice } | { response: Response };
+  /** As `resolveInvoice`, demanding the key of the invoice's own kind. */
+  readonly resolveForAction: (
+    params: Record<string, unknown>,
+    action: InvoiceAction,
+  ) => { context: InvoiceContext; invoice: StoredInvoice } | { response: Response };
   readonly allowed: (context: InvoiceContext, permission: string) => boolean;
   readonly forbidden: (permission: string) => Response;
   readonly notDraft: () => Response;
@@ -47,7 +54,7 @@ export interface InvoiceLifecycleDeps {
 }
 
 export function createInvoiceLifecycleHandlers(deps: InvoiceLifecycleDeps) {
-  const { invoicePath: INVOICE, resolveInvoice, allowed, forbidden, notDraft, staleLock } = deps;
+  const { invoicePath: INVOICE, resolveInvoice, resolveForAction, allowed, forbidden, notDraft, staleLock } = deps;
 
   function prepareRevision(
     context: InvoiceContext,
@@ -67,9 +74,8 @@ export function createInvoiceLifecycleHandlers(deps: InvoiceLifecycleDeps) {
       return { response: errorResponse(422, "INVOICE_ROW_LOCKED", "A locked row's values cannot change") };
     }
     if (changes.keys.length > 0) {
-      if (!allowed(context, "office.invoice.general.revise.structure")) {
-        return { response: forbidden("office.invoice.general.revise.structure") };
-      }
+      const structure = invoicePermission(invoice.kind, "reviseStructure");
+      if (!allowed(context, structure)) return { response: forbidden(structure) };
       const missing = changes.keys.find((key) => !allowed(context, key));
       if (missing) return { response: forbidden(missing) };
     }
@@ -78,13 +84,13 @@ export function createInvoiceLifecycleHandlers(deps: InvoiceLifecycleDeps) {
     const frozen =
       request.refreshHeader || !invoice.computedSnapshot
         ? undefined
-        : frozenClient(invoice.document, next.document, invoice.computedSnapshot);
+        : frozenValues(invoice.document, next.document, invoice.computedSnapshot);
     return { next, result: computeInvoice(context, next, frozen) };
   }
 
   return [
     http.post(`${INVOICE}/issue`, async ({ params, request }) => {
-      const resolved = resolveInvoice(params, "office.invoice.general.issue");
+      const resolved = resolveForAction(params, "issue");
       if ("response" in resolved) return resolved.response;
       const json = await parseJsonBody(request);
       if ("response" in json) return json.response;
@@ -103,6 +109,10 @@ export function createInvoiceLifecycleHandlers(deps: InvoiceLifecycleDeps) {
       }
       const dueError = assertDueDateResponse(issueDate, invoice.dueDate);
       if (dueError) return dueError;
+      // The file may have moved to another client since the draft was made.
+      const file = invoiceFile(context, invoice);
+      const mismatch = file && fileClientError(file, invoice.clientId);
+      if (mismatch) return mismatch;
 
       const dated: StoredInvoice = { ...invoice, issueDate };
       const precheck = computeInvoice(context, dated);
@@ -152,7 +162,7 @@ export function createInvoiceLifecycleHandlers(deps: InvoiceLifecycleDeps) {
     }),
 
     http.post(`${INVOICE}/void`, async ({ params, request }) => {
-      const resolved = resolveInvoice(params, "office.invoice.general.void");
+      const resolved = resolveForAction(params, "void");
       if ("response" in resolved) return resolved.response;
       const json = await parseJsonBody(request);
       if ("response" in json) return json.response;
@@ -174,7 +184,7 @@ export function createInvoiceLifecycleHandlers(deps: InvoiceLifecycleDeps) {
         voidedAt: now,
         voidedBy: actorId,
         computedSnapshot: snapshot,
-        totalMinor: snapshot?.totalMinor ?? invoice.totalMinor,
+        totalMinor: snapshot?.totalMinor ?? (invoice.fileId ? 0 : invoice.totalMinor),
         lockVersion: invoice.lockVersion + 1,
         updatedAt: now,
       });
@@ -193,7 +203,7 @@ export function createInvoiceLifecycleHandlers(deps: InvoiceLifecycleDeps) {
     }),
 
     http.post(`${INVOICE}/revisions/preview`, async ({ params, request }) => {
-      const resolved = resolveInvoice(params, "office.invoice.general.revise.values");
+      const resolved = resolveForAction(params, "reviseValues");
       if ("response" in resolved) return resolved.response;
       const json = await parseJsonBody(request);
       if ("response" in json) return json.response;
@@ -213,7 +223,7 @@ export function createInvoiceLifecycleHandlers(deps: InvoiceLifecycleDeps) {
     }),
 
     http.post(`${INVOICE}/revisions`, async ({ params, request }) => {
-      const resolved = resolveInvoice(params, "office.invoice.general.revise.values");
+      const resolved = resolveForAction(params, "reviseValues");
       if ("response" in resolved) return resolved.response;
       const json = await parseJsonBody(request);
       if ("response" in json) return json.response;

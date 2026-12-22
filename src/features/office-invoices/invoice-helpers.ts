@@ -184,11 +184,12 @@ export const STATUS_VARIANTS = {
   void: "danger",
 } as const;
 
-/** Only active, published templates can start an invoice; the default comes first. */
+/** Only active, published templates of the kind can start an invoice; the default comes first. */
 export function creatableTemplates(
   items: readonly InvoiceTemplateListItemDto[],
+  kind: "general" | "file" = "general",
 ): InvoiceTemplateListItemDto[] {
   return items
-    .filter((t) => t.status === "active" && t.latestVersionNo > 0)
+    .filter((t) => t.kind === kind && t.status === "active" && t.latestVersionNo > 0)
     .sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || a.name.localeCompare(b.name));
 }

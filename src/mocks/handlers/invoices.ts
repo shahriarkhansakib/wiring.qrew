@@ -10,11 +10,22 @@ import {
 } from "@/contracts/qrew1/invoices";
 import { UuidV7Schema } from "@/contracts/qrew1/common";
 import { can } from "@/lib/access";
+import { usesFileValues } from "@/lib/invoice-file-values";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
 import { classifyInvoiceChanges } from "../invoices-changes";
+import {
+  fileBillableError,
+  fileClientError,
+  fileNotFound,
+  findInvoiceFile,
+  invalidFileId,
+  invoiceFile,
+} from "../invoices-file";
 import { createInvoiceLifecycleHandlers } from "../invoices-lifecycle-handlers";
+import { invoicePermission, type InvoiceAction } from "../invoices-permissions";
+import { getEnabledOfficeModuleKeys } from "../office-modules-state";
 import {
   computeInvoice,
   findClient,
@@ -76,6 +87,21 @@ function resolveInvoice(
   return { context: resolved.context, invoice };
 }
 
+/** Either kind's key admits the actor, then the invoice's own key is demanded. */
+function resolveForAction(
+  params: Record<string, unknown>,
+  action: InvoiceAction,
+): { context: InvoiceContext; invoice: StoredInvoice } | { response: Response } {
+  const general = resolveInvoice(params, invoicePermission("general", action));
+  const resolved =
+    "response" in general && general.response.status === 403
+      ? resolveInvoice(params, invoicePermission("file", action))
+      : general;
+  if ("response" in resolved) return resolved;
+  const key = invoicePermission(resolved.invoice.kind, action);
+  return allowed(resolved.context, key) ? resolved : { response: forbidden(key) };
+}
+
 const notDraft = () =>
   errorResponse(409, "INVOICE_NOT_DRAFT", "Only a draft invoice can be changed here");
 
@@ -127,6 +153,18 @@ function applyUpdate(
     const failed = clientError(context, body.clientId);
     if (failed) return { response: failed };
   }
+  if (invoice.kind !== "file" && usesFileValues(changes.document)) {
+    return {
+      response: errorResponse(422, "VALIDATION_ERROR", "Request validation failed", [
+        { field: "document", message: "Only a file invoice can read file values or expenses" },
+      ]),
+    };
+  }
+  const file = invoiceFile(context, invoice);
+  if (file && body.clientId !== invoice.clientId) {
+    const mismatch = fileClientError(file, body.clientId);
+    if (mismatch) return { response: mismatch };
+  }
   // The stored lock version is bumped by the caller, never taken from the body.
   return {
     next: { ...invoice, ...body, lockVersion: invoice.lockVersion, document: changes.document },
@@ -140,7 +178,7 @@ export const invoiceHandlers = [
     const query = ListInvoicesQuerySchema.safeParse(searchParams(request));
     if (!query.success) return validationErrorResponse(query.error);
     const { context } = resolved;
-    const { search, status, clientId, templateId, from, to, sort, order, page, pageSize } = query.data;
+    const { search, status, clientId, templateId, fileId, from, to, sort, order, page, pageSize } = query.data;
     const needle = search?.toLowerCase();
     let items = currentMockControls().empty
       ? []
@@ -152,6 +190,7 @@ export const invoiceHandlers = [
         (!status || i.status === status) &&
         (!clientId || i.clientId === clientId) &&
         (!templateId || i.templateId === templateId) &&
+        (!fileId || i.fileId === fileId) &&
         (!from || (i.issueDate !== null && i.issueDate >= from)) &&
         (!to || (i.issueDate !== null && i.issueDate <= to)),
     );
@@ -160,7 +199,11 @@ export const invoiceHandlers = [
   }),
 
   http.post(INVOICES, async ({ params, request }) => {
-    const resolved = resolve(params, "office.invoice.general.create");
+    const general = resolve(params, "office.invoice.general.create");
+    const resolved =
+      "response" in general && general.response.status === 403
+        ? resolve(params, "office.invoice.file.create")
+        : general;
     if ("response" in resolved) return resolved.response;
     const json = await parseJsonBody(request);
     if ("response" in json) return json.response;
@@ -173,17 +216,43 @@ export const invoiceHandlers = [
     if (!template) {
       return errorResponse(404, "INVOICE_TEMPLATE_NOT_FOUND", "Template not found");
     }
+    const key = invoicePermission(template.kind, "create");
+    if (!allowed(context, key)) return forbidden(key);
+    const needsFile = template.kind === "file";
+    if (needsFile !== Boolean(body.data.fileId)) {
+      return invalidFileId(
+        needsFile ? "A file invoice needs a file" : "Only a file template takes a file",
+      );
+    }
+    if (needsFile && !getEnabledOfficeModuleKeys(context.db, context.tenantId, context.officeId).includes("ops_files")) {
+      return errorResponse(403, "MODULE_NOT_ENABLED", "The ops_files module is not enabled for this office");
+    }
     if (template.latestVersionNo === 0 || template.status !== "active") {
       return errorResponse(409, "INVOICE_TEMPLATE_NOT_PUBLISHED", "This template has no published version");
     }
-    if (body.data.clientId) {
-      const failed = clientError(context, body.data.clientId);
+    let clientId = body.data.clientId ?? null;
+    const file = body.data.fileId ? findInvoiceFile(context, body.data.fileId) : null;
+    if (file === undefined) return fileNotFound();
+    if (file) {
+      const refused = fileBillableError(file);
+      if (refused) return refused;
+      if (file.clientId) {
+        // Left out, the file's client is taken; a typed recipient is not a client.
+        clientId ??= body.data.recipientName ? null : file.clientId;
+        const mismatch = fileClientError(file, clientId);
+        if (mismatch) return mismatch;
+      }
+    }
+    if (clientId) {
+      const failed = clientError(context, clientId);
       if (failed) return failed;
     }
-    const invoice = newDraft(context, template, {
-      clientId: body.data.clientId ?? null,
-      recipientName: body.data.recipientName ?? null,
-    });
+    const invoice = newDraft(
+      context,
+      template,
+      { clientId, recipientName: body.data.recipientName ?? null },
+      file?.id ?? null,
+    );
     notifyMockDbChanged();
     return HttpResponse.json(toInvoiceDto(context, invoice), { status: 201 });
   }),
@@ -195,7 +264,7 @@ export const invoiceHandlers = [
   }),
 
   http.put(INVOICE, async ({ params, request }) => {
-    const resolved = resolveInvoice(params, "office.invoice.general.update");
+    const resolved = resolveForAction(params, "update");
     if ("response" in resolved) return resolved.response;
     const json = await parseJsonBody(request);
     if ("response" in json) return json.response;
@@ -218,13 +287,17 @@ export const invoiceHandlers = [
     if ("response" in json) return json.response;
     const body = UpdateInvoiceRequestSchema.safeParse(json.body);
     if (!body.success) return validationErrorResponse(body.error);
+    const update = invoicePermission(resolved.invoice.kind, "update");
+    if (body.data.clientId !== resolved.invoice.clientId && !allowed(resolved.context, update)) {
+      return forbidden(update);
+    }
     const applied = applyUpdate(resolved.context, resolved.invoice, body.data);
     if ("response" in applied) return applied.response;
     return HttpResponse.json(computeInvoice(resolved.context, applied.next));
   }),
 
   http.get(`${INVOICE}/template-upgrade`, ({ params }) => {
-    const resolved = resolveInvoice(params, "office.invoice.general.update");
+    const resolved = resolveForAction(params, "update");
     if ("response" in resolved) return resolved.response;
     const upgrade = buildUpgrade(resolved.context, resolved.invoice);
     if ("response" in upgrade) return upgrade.response;
@@ -239,7 +312,7 @@ export const invoiceHandlers = [
   }),
 
   http.post(`${INVOICE}/template-upgrade`, async ({ params, request }) => {
-    const resolved = resolveInvoice(params, "office.invoice.general.update");
+    const resolved = resolveForAction(params, "update");
     if ("response" in resolved) return resolved.response;
     const json = await parseJsonBody(request);
     if ("response" in json) return json.response;
@@ -257,6 +330,7 @@ export const invoiceHandlers = [
   ...createInvoiceLifecycleHandlers({
     invoicePath: INVOICE,
     resolveInvoice,
+    resolveForAction,
     allowed,
     forbidden,
     notDraft,

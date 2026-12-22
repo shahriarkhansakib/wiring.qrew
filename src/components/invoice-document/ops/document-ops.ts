@@ -2,7 +2,8 @@ import {
   MAX_INVOICE_ROWS,
   MAX_INVOICE_SECTIONS,
 } from "@/contracts/qrew1/invoices";
-import type { Charge, InvoiceDocument, Row, Section, TokenId } from "@/lib/formula";
+import type { Charge, Row, Section, TokenId } from "@/lib/formula";
+import type { InvoiceDocument } from "@/lib/invoice-file-values";
 import { uuidV7 } from "@/lib/uuid-v7";
 
 export {

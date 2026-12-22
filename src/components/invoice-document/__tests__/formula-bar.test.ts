@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { engineDocumentFor } from "@/lib/invoice-file-values";
 import { createSampleInvoiceDocument } from "@/features/ui-components/invoice-document/sample-invoice-document";
 import { computeDocument, EXCHANGE_RATE_TOKEN, FUNCTION_NAMES, parseFormula } from "@/lib/formula";
 import {
@@ -47,7 +48,7 @@ describe("formula-bar and token-pool helpers", () => {
       doc = constRes.document;
 
       const labels = buildTokenLabels(doc);
-      const compRes = computeDocument(doc, {
+      const compRes = computeDocument(engineDocumentFor(doc), {
         minorDigits: 2,
         invoiceFields: { exchange_rate: "1.25" },
       });
@@ -89,7 +90,7 @@ describe("formula-bar and token-pool helpers", () => {
     it("filters autocomplete tokens case-insensitively with prefix matches first", () => {
       const doc = createSampleInvoiceDocument();
       const labels = buildTokenLabels(doc);
-      const compRes = computeDocument(doc, { minorDigits: 2 });
+      const compRes = computeDocument(engineDocumentFor(doc), { minorDigits: 2 });
       const pool = buildTokenPool(doc, labels, compRes.ok ? compRes.value : null);
 
       const matches = filterAutocompleteTokens(pool.allTokens, "qty");
@@ -239,7 +240,7 @@ describe("formula-bar and token-pool helpers", () => {
       const charge = sec.charges[0]!;
       doc = updateCharge(doc, sec.id, charge.id, { formula: "100 / 0" });
 
-      const compRes = computeDocument(doc, { minorDigits: 2 });
+      const compRes = computeDocument(engineDocumentFor(doc), { minorDigits: 2 });
       expect(compRes.ok).toBe(false);
 
       const labels = buildTokenLabels(doc);

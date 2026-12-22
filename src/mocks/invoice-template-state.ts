@@ -1,12 +1,14 @@
 import {
   DEFAULT_INVOICE_NUMBERING,
   type InvoiceDocument,
+  type InvoiceKind,
   type InvoiceTemplateDto,
   type InvoiceTemplateListItemDto,
   type InvoiceTemplateVersionDto,
 } from "@/contracts";
 import type { DataStore } from "@/lib/data-store";
 import { validateDocument } from "@/lib/formula";
+import { engineDocumentFor } from "@/lib/invoice-file-values";
 import { INVOICE_TEMPLATES_SEED } from "@/lib/seed/invoice-templates";
 import { newUuidV7 } from "./office-state";
 
@@ -69,8 +71,8 @@ export function getInvoiceTemplateState(db: DataStore, officeId: string): Invoic
   return state;
 }
 
-export function templateProblems(document: InvoiceDocument) {
-  return validateDocument(document, { kind: "general" }).map(({ code, message, location }) => ({
+export function templateProblems(kind: InvoiceKind, document: InvoiceDocument) {
+  return validateDocument(engineDocumentFor(document), { kind }).map(({ code, message, location }) => ({
     code,
     message,
     location,
@@ -78,7 +80,10 @@ export function templateProblems(document: InvoiceDocument) {
 }
 
 export function toTemplateDto(template: MockInvoiceTemplate): InvoiceTemplateDto {
-  return { ...structuredClone(template), problems: templateProblems(template.document) };
+  return {
+    ...structuredClone(template),
+    problems: templateProblems(template.kind, template.document),
+  };
 }
 
 export function toTemplateListItem(template: MockInvoiceTemplate): InvoiceTemplateListItemDto {

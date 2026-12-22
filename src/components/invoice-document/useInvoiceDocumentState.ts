@@ -1,16 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  computeDocument,
-  validateDocument,
-  type Column,
-  type DocumentError,
-  type HeaderCell,
-  type InvoiceDocument,
-  type Row,
-  type TokenId,
-} from "@/lib/formula";
+import { computeDocument, validateDocument, type Column, type DocumentError, type Row, type TokenId } from "@/lib/formula";
+import { engineDocumentFor } from "@/lib/invoice-file-values";
+import type { HeaderCell, InvoiceDocument } from "@/lib/invoice-file-values";
 import { setSkipDeleteConfirm, shouldSkipDeleteConfirm } from "./ops/delete-prefs";
 import {
   deleteCharge,
@@ -131,13 +124,18 @@ export function useInvoiceDocumentState(
   });
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
 
-  const labels = useMemo(() => buildTokenLabels(document), [document]);
+  const expenseCategories = values?.expenseCategories;
+  const labels = useMemo(
+    () => buildTokenLabels(document, expenseCategories),
+    [document, expenseCategories],
+  );
 
   const { computed, engineErrors } = useMemo(() => {
     const minorDigits = values?.minorDigits ?? 2;
     const kind = values?.kind ?? "general";
-    const validationErrors = validateDocument(document, { kind });
-    const computeRes = computeDocument(document, {
+    const engineDocument = engineDocumentFor(document, values?.headerValues);
+    const validationErrors = validateDocument(engineDocument, { kind });
+    const computeRes = computeDocument(engineDocument, {
       headerValues: values?.headerValues,
       invoiceFields: values?.invoiceFields,
       minorDigits,

@@ -2,9 +2,9 @@
 
 import React, { useState } from "react";
 import { isApiError, useCreateInvoiceTemplate, useUpdateInvoiceTemplate } from "@/api";
-import { Alert, Button, Input, Modal, Stack, Textarea } from "@/components/ui";
+import { Alert, Button, Input, Modal, Select, Stack, Textarea } from "@/components/ui";
 import { CreateInvoiceTemplateRequestSchema, type InvoiceTemplateListItemDto } from "@/contracts";
-import { templateFieldErrors, type TemplateFieldErrors } from "./template-helpers";
+import { KIND_LABELS, templateFieldErrors, type TemplateFieldErrors } from "./template-helpers";
 
 export type TemplateFormMode =
   | { kind: "create" }
@@ -36,6 +36,8 @@ export function TemplateFormModal({
   );
   const [code, setCode] = useState(mode.kind === "rename" ? mode.template.code : "");
   const [description, setDescription] = useState(source?.description ?? "");
+  // A copy keeps its source's kind, and a kind never changes after creation.
+  const [kind, setKind] = useState<"general" | "file">(source?.kind === "file" ? "file" : "general");
   const [errors, setErrors] = useState<TemplateFieldErrors>({});
   const pending = create.isPending || update.isPending;
 
@@ -45,6 +47,7 @@ export function TemplateFormModal({
       name,
       code,
       description,
+      kind,
       ...(mode.kind === "duplicate" ? { sourceTemplateId: mode.template.id } : {}),
     });
     if (!parsed.success) {
@@ -105,6 +108,18 @@ export function TemplateFormModal({
             error={errors.name}
             onChange={(e) => setName(e.target.value)}
           />
+          {mode.kind === "create" ? (
+            <Select
+              label="Kind"
+              value={kind}
+              options={[
+                { value: "general", label: KIND_LABELS.general },
+                { value: "file", label: KIND_LABELS.file },
+              ]}
+              hint="A file template reads values from a file. The kind cannot be changed later."
+              onChange={(e) => setKind(e.target.value === "file" ? "file" : "general")}
+            />
+          ) : null}
           <Input
             label="Code"
             value={code}

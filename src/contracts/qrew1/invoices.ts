@@ -1,6 +1,6 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/invoices.ts
-// Commit: bc2aea51007b34ef449c073bc5f224f744c87fa1 (Qrew#130)
+// Commit: 12988b80f43812dc60f59fd2bbfd28e681307d9f (Qrew#166)
 // Whole file copied verbatim. The one change from the source: relative imports drop
 // the .js suffix.
 import { z } from 'zod';
@@ -32,8 +32,11 @@ export const INVOICE_KINDS = ['general', 'file', 'order'] as const;
 export const InvoiceKindSchema = z.enum(INVOICE_KINDS);
 export type InvoiceKind = z.infer<typeof InvoiceKindSchema>;
 
-/** Kinds that can be created today; `file` and `order` come in Phase 2. */
-export const AVAILABLE_INVOICE_KINDS = ['general'] as const satisfies readonly InvoiceKind[];
+/** Kinds that can be created today; `order` comes later. */
+export const AVAILABLE_INVOICE_KINDS = [
+  'general',
+  'file',
+] as const satisfies readonly InvoiceKind[];
 
 export const InvoiceStatusSchema = z.enum(['draft', 'issued', 'void']);
 export type InvoiceStatus = z.infer<typeof InvoiceStatusSchema>;
@@ -69,6 +72,8 @@ export const InvoiceHeaderSourceSchema = z.discriminatedUnion('kind', [
   }),
   /** `name`, `phone`, `email` or a client custom-field key. */
   z.strictObject({ kind: z.literal('client'), field: z.string().min(1).max(100) }),
+  /** `file` documents only: `number`, `title`, `stage`, `client_name` or a file custom-field key. */
+  z.strictObject({ kind: z.literal('file'), field: z.string().min(1).max(100) }),
   z.strictObject({
     kind: z.literal('invoice'),
     field: z.enum(['number', 'issue_date', 'due_date', 'payment_terms', 'exchange_rate']),
@@ -356,6 +361,8 @@ export const ComputedInvoiceSchema = z.object({
   columnTotals: z.record(TokenIdSchema, DecimalStringSchema),
   grandTotal: z.object({ label: z.string(), amount: DecimalStringSchema }),
   totalMinor: z.number().int(),
+  /** `EXP_<TOKEN>` to the file's expense total the formulas read; kept so a revision can reuse it. */
+  expenseValues: z.record(z.string(), DecimalStringSchema).optional(),
 });
 export type ComputedInvoice = z.infer<typeof ComputedInvoiceSchema>;
 
@@ -551,6 +558,9 @@ export const InvoiceListItemDtoSchema = z.object({
   id: UuidV7Schema,
   kind: InvoiceKindSchema,
   templateId: UuidV7Schema,
+  /** Set on `file` invoices only, with the file's number. */
+  fileId: UuidV7Schema.nullable(),
+  fileNumber: z.string().nullable(),
   status: InvoiceStatusSchema,
   draftNumber: z.string(),
   issuedNumber: z.string().nullable(),
@@ -619,6 +629,7 @@ export const ListInvoicesQuerySchema = PaginationQuerySchema.extend({
   status: InvoiceStatusSchema.optional(),
   clientId: UuidV7Schema.optional(),
   templateId: UuidV7Schema.optional(),
+  fileId: UuidV7Schema.optional(),
   /** Inclusive, on the issue date. */
   from: z.iso.date().optional(),
   to: z.iso.date().optional(),
@@ -643,6 +654,8 @@ const ONE_RECIPIENT = {
 export const CreateInvoiceRequestSchema = z
   .strictObject({
     templateId: UuidV7Schema,
+    /** Required for a `file` template, refused otherwise. */
+    fileId: UuidV7Schema.optional(),
     clientId: UuidV7Schema.optional(),
     recipientName: RecipientNameSchema.optional(),
   })
@@ -704,7 +717,7 @@ export type IssueInvoiceRequest = z.infer<typeof IssueInvoiceRequestSchema>;
 /** The client, currency, issued number and issue date of an issued invoice never change. */
 const RevisionShape = {
   lockVersion: LockVersionSchema,
-  /** Take the client and header values as they are now. */
+  /** Take the client, file, expense and header values as they are now. */
   refreshHeader: z.boolean().default(false),
   ...EditableInvoiceShape,
 };

@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { isApiError, useCreateInvoiceRevision, usePreviewInvoiceRevision } from "@/api";
-import { InvoiceDocumentEditor } from "@/components/invoice-document";
+import { InvoiceDocumentEditor, useFileSources } from "@/components/invoice-document";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
   Alert,
@@ -24,6 +24,7 @@ import type {
   PreviewInvoiceRevisionRequest,
 } from "@/contracts/qrew1/invoices";
 import { computeDocument } from "@/lib/formula";
+import { engineDocumentFor } from "@/lib/invoice-file-values";
 import { currencyExponent, formatMoney } from "@/lib/money";
 import { typedHeaderValues } from "./draft-state";
 import { invoiceNumber, toRevisionCapabilities } from "./invoice-helpers";
@@ -87,14 +88,18 @@ export function InvoiceRevisionEditor({
 
   const capabilities = useMemo(() => toRevisionCapabilities(access), [access]);
 
+  const fileSources = useFileSources(tenantId, officeId, invoice.kind === "file");
   const editorValues = useMemo(() => {
     const resolved: Record<string, string> = { ...headerValues };
     for (const cell of document.header.cells) {
-      if (cell.source.kind !== "client") continue;
+      if (cell.source.kind !== "client" && cell.source.kind !== "file") continue;
       resolved[cell.id] = invoice.computed?.header.cells.find((c) => c.id === cell.id)?.value ?? "";
     }
+    const expenses = invoice.computed?.expenseValues ?? {};
     return {
+      ...fileSources,
       headerValues: resolved,
+      resolveExpenseCategory: (id: string) => expenses[id],
       invoiceFields: {
         number: invoiceNumber(invoice),
         issue_date: invoice.issueDate ?? "",
@@ -104,18 +109,19 @@ export function InvoiceRevisionEditor({
       },
       minorDigits: currencyExponent(invoice.currency),
       currency: invoice.currency,
-      kind: "general" as const,
+      kind: invoice.kind,
     };
-  }, [document.header.cells, dueDate, exchangeRate, headerValues, invoice, paymentTerms]);
+  }, [document.header.cells, dueDate, exchangeRate, fileSources, headerValues, invoice, paymentTerms]);
 
   const liveTotal = useMemo(() => {
-    const result = computeDocument(document, {
+    const result = computeDocument(engineDocumentFor(document, editorValues.headerValues), {
       headerValues: editorValues.headerValues,
+      resolveExpenseCategory: editorValues.resolveExpenseCategory,
       invoiceFields: editorValues.invoiceFields,
       minorDigits: currencyExponent(invoice.currency),
     });
     return result.ok ? result.value.totalMinor : null;
-  }, [document, editorValues.headerValues, editorValues.invoiceFields, invoice.currency]);
+  }, [document, editorValues, invoice.currency]);
 
   const buildRequest = (): PreviewInvoiceRevisionRequest => {
     const text = (v: string) => v.trim() || null;
@@ -255,7 +261,12 @@ export function InvoiceRevisionEditor({
         </div>
 
         <Checkbox
-          label="Refresh client and header details"
+          label={invoice.kind === "file" ? "Refresh file values" : "Refresh client and header details"}
+          description={
+            invoice.kind === "file"
+              ? "Also takes the client details and expense totals as they are now. The differences show before you save."
+              : undefined
+          }
           checked={refreshHeader}
           onChange={(e) => setRefreshHeader(e.target.checked)}
         />
