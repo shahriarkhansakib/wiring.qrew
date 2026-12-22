@@ -19,6 +19,8 @@ import type {
   UpdateExpenseCategoryRequest,
   VoidExpenseRequest,
 } from "@/contracts";
+import { officeSetupApi } from "../endpoints/office-setup";
+import { setupQueryKey, useSetupScope } from "../setup-scope";
 import { api } from "../endpoints";
 import { officeKeys } from "../query-keys";
 
@@ -176,23 +178,33 @@ export function useExpenseCategories(
   officeId: string,
   options: { enabled?: boolean } = {}
 ) {
+  const scope = useSetupScope();
   return useQuery({
-    queryKey: officeKeys.expenseCategories.list(tenantId, officeId),
-    queryFn: ({ signal }) => api.office.expenseCategories.list(tenantId, officeId, signal),
+    queryKey: setupQueryKey(scope, officeKeys.expenseCategories.list(tenantId, officeId)),
+    queryFn: ({ signal }) => officeSetupApi[scope].expenseCategories.list(tenantId, officeId, signal),
     enabled: Boolean(tenantId && officeId) && (options.enabled ?? true),
   });
 }
 
 export function useCreateExpenseCategory(tenantId: string, officeId: string) {
+  const scope = useSetupScope();
+  const qc = useQueryClient();
   const invalidate = useInvalidateFinancials(tenantId, officeId);
   return useMutation({
     mutationFn: (body: CreateExpenseCategoryRequest) =>
-      api.office.expenseCategories.create(tenantId, officeId, body),
-    onSettled: invalidate,
+      officeSetupApi[scope].expenseCategories.create(tenantId, officeId, body),
+    onSettled: () => {
+      void qc.invalidateQueries({
+        queryKey: setupQueryKey(scope, officeKeys.expenseCategories.all(tenantId, officeId)),
+      });
+      void invalidate();
+    },
   });
 }
 
 export function useUpdateExpenseCategory(tenantId: string, officeId: string) {
+  const scope = useSetupScope();
+  const qc = useQueryClient();
   const invalidate = useInvalidateFinancials(tenantId, officeId);
   return useMutation({
     mutationFn: ({
@@ -201,17 +213,29 @@ export function useUpdateExpenseCategory(tenantId: string, officeId: string) {
     }: {
       categoryId: string;
       body: UpdateExpenseCategoryRequest;
-    }) => api.office.expenseCategories.update(tenantId, officeId, categoryId, body),
-    onSettled: invalidate,
+    }) => officeSetupApi[scope].expenseCategories.update(tenantId, officeId, categoryId, body),
+    onSettled: () => {
+      void qc.invalidateQueries({
+        queryKey: setupQueryKey(scope, officeKeys.expenseCategories.all(tenantId, officeId)),
+      });
+      void invalidate();
+    },
   });
 }
 
 export function useArchiveExpenseCategory(tenantId: string, officeId: string) {
+  const scope = useSetupScope();
+  const qc = useQueryClient();
   const invalidate = useInvalidateFinancials(tenantId, officeId);
   return useMutation({
     mutationFn: (categoryId: string) =>
-      api.office.expenseCategories.archive(tenantId, officeId, categoryId),
-    onSettled: invalidate,
+      officeSetupApi[scope].expenseCategories.archive(tenantId, officeId, categoryId),
+    onSettled: () => {
+      void qc.invalidateQueries({
+        queryKey: setupQueryKey(scope, officeKeys.expenseCategories.all(tenantId, officeId)),
+      });
+      void invalidate();
+    },
   });
 }
 

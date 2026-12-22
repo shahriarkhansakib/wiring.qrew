@@ -34,6 +34,7 @@ import { officeAdminSettingsHandlers } from "./office-admin-settings";
 import { platformAccessHandlers } from "./platform-access";
 import { platformDomainHandlers } from "./platform-domains";
 import { platformModuleHandlers } from "./platform-modules";
+import { platformOfficeSetupHandlers } from "./platform-office-setup";
 import { permissionCatalogHandlers } from "./permission-catalog";
 import { platformSettingsHandlers } from "./platform-settings";
 import { platformTenantHandlers } from "./platform-tenants";
@@ -61,6 +62,7 @@ export const handlers = [
   ...platformTenantHandlers,
   ...platformDomainHandlers,
   ...platformModuleHandlers,
+  ...platformOfficeSetupHandlers,
   ...summaryHandlers,
   ...subscriptionPlanHandlers,
   ...officeFileHandlers,

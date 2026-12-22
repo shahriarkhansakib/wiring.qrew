@@ -28,6 +28,15 @@ to qrew1: switching `NEXT_PUBLIC_API_MODE` from `mock` to `hybrid` (for vertical
   `['platform', 'subscription-plans']` and `['platform', 'tenants']`, because rename, delete with
   reassign and reset change tenants' plans.
 
+## Office setup by the platform team
+
+Qrew mirrors an office's setup routes under `/platform` (invoice templates, file stages, expense
+categories, payment methods, role definitions). The same hooks serve both: under
+`<SetupScopeProvider value="platform">` ([`setup-scope.tsx`](setup-scope.tsx)) they call
+`officeSetupApi.platform` ([`endpoints/office-setup.ts`](endpoints/office-setup.ts)) and cache under
+`['platform-setup', ...]`. A new setup hook reads `useSetupScope()`; a modal rendered outside the
+tree needs the provider again.
+
 ## Files
 
 | File | What |

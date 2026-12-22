@@ -294,6 +294,12 @@ export {
 } from "./hooks/theme-packages";
 export { usePermissionCatalog } from "./hooks/permission-catalog";
 export {
+  useRolePermissionCatalog,
+  useSetupFieldDefinitions,
+  useSetupOfficeName,
+} from "./hooks/office-setup";
+export { SetupScopeProvider, useSetupScope, type SetupScope } from "./setup-scope";
+export {
   buildPermissionCatalog,
   type PermissionCatalog,
   type PermissionCatalogCategory,
