@@ -20,6 +20,7 @@ import {
 } from "@/components/ui";
 import type { CustomerDto, FieldDefinitionDto } from "@/contracts";
 import { formatMoney, formatMoneyOrNeutral } from "@/lib/money";
+import { useModuleLabel } from "@/lib/terms";
 import {
   formatCustomerCustomFieldValue,
   getCustomerActionAccess,
@@ -58,6 +59,8 @@ export function CustomerDetailDrawer({
   onEdit,
   onArchive,
 }: CustomerDetailDrawerProps) {
+  const clientsLabel = useModuleLabel("clients");
+  const singularLower = clientsLabel.singular.toLowerCase();
   const officeScope = { type: "office" as const, tenantId, officeId };
   const canUpdatePerm = useCan("office.client.update", officeScope).allowed;
   const canArchivePerm = useCan("office.client.archive", officeScope).allowed;
@@ -91,7 +94,7 @@ export function CustomerDetailDrawer({
     <Drawer
       open={open}
       onClose={onClose}
-      title={detail?.name ?? "Customer details"}
+      title={detail?.name ?? `${clientsLabel.singular} details`}
       description={
         detail
           ? `Added ${formatIsoDate(detail.createdAt)}`
@@ -111,7 +114,7 @@ export function CustomerDetailDrawer({
                 onEdit(detail);
               }}
             >
-              Edit customer
+              {`Edit ${singularLower}`}
             </Button>
           ) : null}
           {detail && access?.isArchived ? (
@@ -148,8 +151,8 @@ export function CustomerDetailDrawer({
       ) : detailQuery.isError || !detail ? (
         <Alert
           variant="danger"
-          title="Could not load customer"
-          description={detailQuery.error?.message ?? "Customer details unavailable."}
+          title={`Could not load ${singularLower}`}
+          description={detailQuery.error?.message ?? `${clientsLabel.singular} details unavailable.`}
         />
       ) : (
         <Stack direction="vertical" gap="5">
@@ -198,7 +201,7 @@ export function CustomerDetailDrawer({
               <EmptyState
                 size="sm"
                 title="No recent orders"
-                description="Orders placed by this customer will appear here."
+                description={`Orders placed by this ${singularLower} will appear here.`}
               />
             ) : (
               <Stack direction="vertical" gap="2">

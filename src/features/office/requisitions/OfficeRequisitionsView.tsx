@@ -137,9 +137,9 @@ export function OfficeRequisitionsView({
     e.preventDefault();
     setAmountError(null);
     if (!currencyReady || !officeCurrency) return;
-    const parsed = parseMajorInput(amountInput, officeCurrency);
+    const parsed = parseMajorInput(amountInput, officeCurrency, { noun: "amount" });
     if (!parsed.ok || parsed.minor <= 0) {
-      setAmountError("Enter a valid positive amount.");
+      setAmountError(!parsed.ok ? parsed.message : "Amount must be greater than 0");
       return;
     }
     try {
@@ -167,9 +167,9 @@ export function OfficeRequisitionsView({
     let approvedAmountMinor: number | undefined;
     if (approvedAmountInput.trim()) {
       if (!currencyReady || !officeCurrency) return;
-      const parsed = parseMajorInput(approvedAmountInput, officeCurrency);
+      const parsed = parseMajorInput(approvedAmountInput, officeCurrency, { noun: "amount" });
       if (!parsed.ok || parsed.minor <= 0) {
-        setApproveAmountError("Enter a valid positive amount or leave blank.");
+        setApproveAmountError(!parsed.ok ? parsed.message : "Amount must be greater than 0");
         return;
       }
       approvedAmountMinor = parsed.minor;
