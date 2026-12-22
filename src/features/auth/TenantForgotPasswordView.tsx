@@ -2,13 +2,14 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useTenantForgotPassword } from "@/api";
+import { useClientHost, useTenantForgotPassword } from "@/api";
 import { useShellLayout } from "@/components/providers/ShellLayoutProvider";
 import { Alert, Button, Card, CardContent, Input, QrewIcon, Stack } from "@/components/ui";
 import { routes } from "@/lib/routes";
 import { extractAuthApiErrors, validateEmailField } from "./auth-helpers";
 import styles from "./Auth.module.css";
 import { AuthNavbar } from "./AuthNavbar";
+import { portalEyebrow, PortalName } from "./portal-identity";
 import { terms } from "@/lib/terms";
 
 const DEFAULT_NEUTRAL_MESSAGE =
@@ -21,6 +22,7 @@ export interface TenantForgotPasswordViewProps {
 export function TenantForgotPasswordView({ tenantSlug }: TenantForgotPasswordViewProps) {
   const { setShellFlags } = useShellLayout();
   const forgotMutation = useTenantForgotPassword(tenantSlug);
+  const host = useClientHost();
 
   const [email, setEmail] = useState("");
   const [blurError, setBlurError] = useState<string | undefined>();
@@ -64,10 +66,12 @@ export function TenantForgotPasswordView({ tenantSlug }: TenantForgotPasswordVie
           <CardContent className={styles.authCardBody}>
             <Stack gap="5">
               <Stack gap="1-5">
-                <span className={styles.eyebrow}>STAFF PORTAL · /t/{tenantSlug}</span>
+                <span className={styles.eyebrow}>
+                  {portalEyebrow("STAFF PORTAL", tenantSlug, host)}
+                </span>
                 <h1 className={styles.title}>Reset staff password</h1>
                 <p className={styles.subtitle}>
-                  Enter your staff email for <code className={styles.inlineCode}>{tenantSlug}</code>{" "}
+                  Enter your staff email for <PortalName tenantSlug={tenantSlug} host={host} />{" "}
                   and we&apos;ll send a reset link if your account is eligible.
                 </p>
               </Stack>

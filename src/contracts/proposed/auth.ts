@@ -19,6 +19,7 @@ export const AUTH_ERROR_CODES = {
   invitationExpired: "INVITATION_EXPIRED",
   invalidTwoFactorCode: "INVALID_TWO_FACTOR_AUTHENTICATION",
   invalidCode: "INVALID_CODE",
+  invalidTwoFactorCookie: "INVALID_TWO_FACTOR_COOKIE",
   invalidBackupCode: "INVALID_BACKUP_CODE",
   tooManyAttempts: "TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE",
   accountTemporarilyLocked: "ACCOUNT_TEMPORARILY_LOCKED",

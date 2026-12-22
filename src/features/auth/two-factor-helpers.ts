@@ -40,6 +40,15 @@ export function extractTwoFactorApiErrors(
         canRetry: false,
       };
     }
+    if (error.code === AUTH_ERROR_CODES.invalidTwoFactorCookie) {
+      return {
+        fieldError: undefined,
+        formError: "This sign-in has expired. Go back and sign in again.",
+        isLockedOut: false,
+        isChallengeExpired: true,
+        canRetry: false,
+      };
+    }
     if (error.code === AUTH_ERROR_CODES.tooManyAttempts) {
       return {
         fieldError: undefined,

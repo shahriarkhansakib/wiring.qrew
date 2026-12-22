@@ -6,6 +6,7 @@ import {
   CLIENT_ERROR_CODES,
   isAlreadySignedOutError,
   isApiError,
+  useClientHost,
   useSignOut,
   useTenantSignOut,
 } from "@/api";
@@ -95,7 +96,11 @@ export function useShellSignOut(
   const tenantSignOut = useTenantSignOut();
   const { signInTenantSlug } = useAccess();
   const { showToast } = useUiFeedback();
-  const slug = signOutTenantSlug(memberTenantSlug, pathname, signInTenantSlug);
+  const host = useClientHost();
+  // A client address only has company sessions, and no universal sign-in to end up on.
+  const slug =
+    signOutTenantSlug(memberTenantSlug, pathname, signInTenantSlug) ??
+    (host.kind === "client" ? host.tenantSlug : null);
 
   const run = useCallback(() => {
     void executeSignOut({

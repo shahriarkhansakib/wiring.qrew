@@ -1,3 +1,4 @@
+import { isQrewOwnHost } from "./client-host";
 import { routes } from "./routes";
 import type { TenantSlug } from "./slugs";
 
@@ -98,11 +99,21 @@ export function isPublicAuthPath(pathname: string): boolean {
  */
 export function resolveSignInUrlForPath(
   currentPath: string,
-  options?: { tenantMemberSlug?: string | null; reason?: "session_expired" }
+  options?: {
+    tenantMemberSlug?: string | null;
+    reason?: "session_expired";
+    /** Defaults to the address the page is open on. */
+    hostname?: string;
+  }
 ): string {
   const pathname = currentPath.split(/[?#]/, 1)[0] ?? "";
   const tenantMatch = TENANT_PORTAL_PREFIX_RE.exec(pathname);
-  const memberSlug = options?.tenantMemberSlug?.trim();
+  const hostname =
+    options?.hostname ?? (typeof window === "undefined" ? "" : window.location.hostname);
+  // A client address has no universal sign-in: the company in the path is where to sign in.
+  const memberSlug =
+    options?.tenantMemberSlug?.trim() ||
+    (isQrewOwnHost(hostname) ? null : extractTenantSlugFromPathname(pathname));
   const baseSignIn = memberSlug
     ? routes.tenantSignIn(memberSlug)
     : tenantMatch

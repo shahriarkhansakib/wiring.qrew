@@ -11,6 +11,7 @@ export * from "./qrew1/commerce-stock";
 export * from "./qrew1/common";
 export * from "./qrew1/platform";
 export * from "./qrew1/tenancy";
+export * from "./qrew1/client-domains";
 export * from "./qrew1/files";
 export * from "./qrew1/invoices";
 export * from "./qrew1/finances";

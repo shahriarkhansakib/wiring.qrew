@@ -4,6 +4,7 @@
   "files": {
     "auth.ts": "04cea07f965b339d02e372f5efb88f8324c269cca7432acc611556df0ab08885",
     "authz.ts": "7a8632eaeb28ba7dd2dc52cdda881190c2cc58b4bedaa095d3c76d667204a1fe",
+    "client-domains.ts": "fc64ea4bd65d8ee5ba81eaab8ba3d9e7430eab981e2cc4690da3056170d9f63d",
     "commerce-customers.ts": "5d0a2613eb9c2db0501faaeb5ebdc8396cbb543ca12a18b2f20e47a0a25c1c0b",
     "commerce-orders.ts": "36bf34bd388093a79c24e49be002f7f10184b7a87c61d43e35debc85af2760b2",
     "commerce-products.ts": "3c75ef1c4066bdc42d31e7f2e514890742b3098313c12742222eb1d18b28e257",
@@ -18,7 +19,7 @@
     "modules.ts": "683394670911320217db65b2151ebf7b0356b1befd40ba3eb484e403b3f8b4a5",
     "numbering.ts": "425bff6e7d5ff78955553c9120b8c0de3c5aecf7347ddfdf6a58fca0c9f7a3bd",
     "platform.ts": "d791c401cfed27a612c3e5c016dc804271efc2e08fe85cd0bf98c42d0c4be559",
-    "tenancy.ts": "51c3f9c47e56b8da70d61a59ce42ade69f8c5ea0329649f871fa3207a5ba2de1",
+    "tenancy.ts": "746539afda0492bb5cad72e5030276aa652a360cfa11cfdfd94050c7e87af641",
     "wallets.ts": "788c66385f6954394ebdf50d6747fad18cd7951791a50a1dd70802c8b25335bc"
   }
 }

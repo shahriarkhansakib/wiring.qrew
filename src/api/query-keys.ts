@@ -154,6 +154,7 @@ export const queryKeys = {
     accessContext: () => ["auth", "access-context"] as const,
     tenantAccessContext: (tenantSlug: string) => ["auth", "t", tenantSlug, "access-context"] as const,
     tenantAccess: (tenantSlug: string) => ["auth", "t", tenantSlug, "me", "access"] as const,
+    publicHost: (hostname: string) => ["auth", "public-host", hostname] as const,
     invitationPreview: (tenantSlug: string, token: string) =>
       ["auth", "t", tenantSlug, "invitations", "preview", token] as const,
   },
