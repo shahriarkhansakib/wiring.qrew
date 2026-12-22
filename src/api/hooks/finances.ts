@@ -12,6 +12,8 @@ import type {
   ReorderPaymentMethodsRequest,
   VoidPaymentRequest,
 } from "@/contracts";
+import { officeSetupApi } from "../endpoints/office-setup";
+import { setupQueryKey, useSetupScope } from "../setup-scope";
 import { api } from "../endpoints";
 import { queryKeys } from "../query-keys";
 
@@ -73,9 +75,10 @@ export function usePaymentMethods(
   officeId: string,
   options?: { enabled?: boolean }
 ) {
+  const scope = useSetupScope();
   return useQuery({
-    queryKey: queryKeys.finances.paymentMethods(tenantId, officeId),
-    queryFn: ({ signal }) => api.finances.listPaymentMethods(tenantId, officeId, signal),
+    queryKey: setupQueryKey(scope, queryKeys.finances.paymentMethods(tenantId, officeId)),
+    queryFn: ({ signal }) => officeSetupApi[scope].paymentMethods.listPaymentMethods(tenantId, officeId, signal),
     enabled: Boolean(tenantId && officeId) && (options?.enabled ?? true),
   });
 }
@@ -114,53 +117,57 @@ export function useAdjustLedger(tenantId: string, officeId: string) {
 }
 
 export function useCreatePaymentMethod(tenantId: string, officeId: string) {
+  const scope = useSetupScope();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: CreatePaymentMethodRequest) =>
-      api.finances.createPaymentMethod(tenantId, officeId, body),
+      officeSetupApi[scope].paymentMethods.createPaymentMethod(tenantId, officeId, body),
     onSuccess: () => {
       void qc.invalidateQueries({
-        queryKey: queryKeys.finances.paymentMethods(tenantId, officeId),
+        queryKey: setupQueryKey(scope, queryKeys.finances.paymentMethods(tenantId, officeId)),
       });
     },
   });
 }
 
 export function useRenamePaymentMethod(tenantId: string, officeId: string) {
+  const scope = useSetupScope();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ methodId, body }: { methodId: string; body: RenamePaymentMethodRequest }) =>
-      api.finances.renamePaymentMethod(tenantId, officeId, methodId, body),
+      officeSetupApi[scope].paymentMethods.renamePaymentMethod(tenantId, officeId, methodId, body),
     onSuccess: () => {
       void qc.invalidateQueries({
-        queryKey: queryKeys.finances.paymentMethods(tenantId, officeId),
+        queryKey: setupQueryKey(scope, queryKeys.finances.paymentMethods(tenantId, officeId)),
       });
     },
   });
 }
 
 export function useReorderPaymentMethods(tenantId: string, officeId: string) {
+  const scope = useSetupScope();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: ReorderPaymentMethodsRequest) =>
-      api.finances.reorderPaymentMethods(tenantId, officeId, body),
+      officeSetupApi[scope].paymentMethods.reorderPaymentMethods(tenantId, officeId, body),
     onSuccess: (updated) => {
-      qc.setQueryData(queryKeys.finances.paymentMethods(tenantId, officeId), updated);
+      qc.setQueryData(setupQueryKey(scope, queryKeys.finances.paymentMethods(tenantId, officeId)), updated);
       void qc.invalidateQueries({
-        queryKey: queryKeys.finances.paymentMethods(tenantId, officeId),
+        queryKey: setupQueryKey(scope, queryKeys.finances.paymentMethods(tenantId, officeId)),
       });
     },
   });
 }
 
 export function useArchivePaymentMethod(tenantId: string, officeId: string) {
+  const scope = useSetupScope();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (methodId: string) =>
-      api.finances.archivePaymentMethod(tenantId, officeId, methodId),
+      officeSetupApi[scope].paymentMethods.archivePaymentMethod(tenantId, officeId, methodId),
     onSuccess: () => {
       void qc.invalidateQueries({
-        queryKey: queryKeys.finances.paymentMethods(tenantId, officeId),
+        queryKey: setupQueryKey(scope, queryKeys.finances.paymentMethods(tenantId, officeId)),
       });
     },
   });

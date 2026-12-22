@@ -40,9 +40,73 @@ import {
   type WalletTransactionDto,
 } from "@/contracts";
 import { apiFetch } from "../client";
+import { officeSetupPath, type SetupScope } from "../office-path";
 
 function officeBase(tenantId: string, officeId: string): string {
   return `/tenants/${encodeURIComponent(tenantId)}/offices/${encodeURIComponent(officeId)}`;
+}
+
+export function createExpenseCategoriesApi(scope: SetupScope) {
+  const base = (tenantId: string, officeId: string) => officeSetupPath(scope, tenantId, officeId);
+
+  return {
+    /** GET /api/v1/tenants/{tenantId}/offices/{officeId}/expense-categories */
+    list(
+      tenantId: string,
+      officeId: string,
+      signal?: AbortSignal
+    ): Promise<ExpenseCategoryListDto> {
+      return apiFetch(`${base(tenantId, officeId)}/expense-categories`, {
+        schema: ExpenseCategoryListDtoSchema,
+        signal,
+      });
+    },
+
+    /** POST /api/v1/tenants/{tenantId}/offices/{officeId}/expense-categories -> 201 */
+    create(
+      tenantId: string,
+      officeId: string,
+      body: CreateExpenseCategoryRequest
+    ): Promise<ExpenseCategoryDto> {
+      return apiFetch(`${base(tenantId, officeId)}/expense-categories`, {
+        method: "POST",
+        body,
+        schema: ExpenseCategoryDtoSchema,
+      });
+    },
+
+    /** PATCH /api/v1/tenants/{tenantId}/offices/{officeId}/expense-categories/{categoryId} */
+    update(
+      tenantId: string,
+      officeId: string,
+      categoryId: string,
+      body: UpdateExpenseCategoryRequest
+    ): Promise<ExpenseCategoryDto> {
+      return apiFetch(
+        `${base(tenantId, officeId)}/expense-categories/${encodeURIComponent(categoryId)}`,
+        {
+          method: "PATCH",
+          body,
+          schema: ExpenseCategoryDtoSchema,
+        }
+      );
+    },
+
+    /** POST /api/v1/tenants/{tenantId}/offices/{officeId}/expense-categories/{categoryId}/archive */
+    archive(
+      tenantId: string,
+      officeId: string,
+      categoryId: string
+    ): Promise<ExpenseCategoryDto> {
+      return apiFetch(
+        `${base(tenantId, officeId)}/expense-categories/${encodeURIComponent(categoryId)}/archive`,
+        {
+          method: "POST",
+          schema: ExpenseCategoryDtoSchema,
+        }
+      );
+    },
+  };
 }
 
 /** Qrew Wallets, Requisitions, Expense Categories & Expenses API endpoints (Qrew #110). */
@@ -218,64 +282,7 @@ export const officeFinancialsApi = {
     },
   },
 
-  expenseCategories: {
-    /** GET /api/v1/tenants/{tenantId}/offices/{officeId}/expense-categories */
-    list(
-      tenantId: string,
-      officeId: string,
-      signal?: AbortSignal
-    ): Promise<ExpenseCategoryListDto> {
-      return apiFetch(`${officeBase(tenantId, officeId)}/expense-categories`, {
-        schema: ExpenseCategoryListDtoSchema,
-        signal,
-      });
-    },
-
-    /** POST /api/v1/tenants/{tenantId}/offices/{officeId}/expense-categories -> 201 */
-    create(
-      tenantId: string,
-      officeId: string,
-      body: CreateExpenseCategoryRequest
-    ): Promise<ExpenseCategoryDto> {
-      return apiFetch(`${officeBase(tenantId, officeId)}/expense-categories`, {
-        method: "POST",
-        body,
-        schema: ExpenseCategoryDtoSchema,
-      });
-    },
-
-    /** PATCH /api/v1/tenants/{tenantId}/offices/{officeId}/expense-categories/{categoryId} */
-    update(
-      tenantId: string,
-      officeId: string,
-      categoryId: string,
-      body: UpdateExpenseCategoryRequest
-    ): Promise<ExpenseCategoryDto> {
-      return apiFetch(
-        `${officeBase(tenantId, officeId)}/expense-categories/${encodeURIComponent(categoryId)}`,
-        {
-          method: "PATCH",
-          body,
-          schema: ExpenseCategoryDtoSchema,
-        }
-      );
-    },
-
-    /** POST /api/v1/tenants/{tenantId}/offices/{officeId}/expense-categories/{categoryId}/archive */
-    archive(
-      tenantId: string,
-      officeId: string,
-      categoryId: string
-    ): Promise<ExpenseCategoryDto> {
-      return apiFetch(
-        `${officeBase(tenantId, officeId)}/expense-categories/${encodeURIComponent(categoryId)}/archive`,
-        {
-          method: "POST",
-          schema: ExpenseCategoryDtoSchema,
-        }
-      );
-    },
-  },
+  expenseCategories: createExpenseCategoriesApi("office"),
 
   expenses: {
     /** GET /api/v1/tenants/{tenantId}/offices/{officeId}/expenses */

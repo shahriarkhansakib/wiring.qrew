@@ -1,6 +1,6 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/tenancy.ts
-// Commit: f579fb28d8be93456441cfdd3160939f2168b2d2 (Qrew#151)
+// Commit: 52b94c0137f4f5fd972961c808432dd23ddc4027
 // Whole file copied verbatim. The one change from the source: relative imports drop
 // the .js suffix (./common.js -> ./common).
 import { z } from 'zod';
@@ -50,7 +50,7 @@ export const CurrencyCodeSchema = z
 export const CreateOfficeRequestSchema = z.object({
   name: z.string().trim().min(2).max(120),
   slug: SlugSchema,
-  /** Omitted: the currency of the tenant's first office that has one. Cannot be changed later. */
+  /** @deprecated Accepted and ignored until shahriarkhansakib/wiring.qrew#273 is merged; new offices always start with BDT. */
   currency: CurrencyCodeSchema.optional(),
 });
 
@@ -66,6 +66,57 @@ export const OfficeDtoSchema = z.object({
 });
 
 export type OfficeDto = z.infer<typeof OfficeDtoSchema>;
+
+export const OfficeOwnerDtoSchema = z.object({
+  membershipId: UuidV7Schema,
+  name: z.string(),
+  email: z.string(),
+});
+
+export type OfficeOwnerDto = z.infer<typeof OfficeOwnerDtoSchema>;
+
+/** An office in the tenant's office list. `owner` is `null` until one is assigned. */
+export const OfficeWithOwnerDtoSchema = OfficeDtoSchema.extend({
+  owner: OfficeOwnerDtoSchema.nullable(),
+});
+
+export type OfficeWithOwnerDto = z.infer<typeof OfficeWithOwnerDtoSchema>;
+
+export const AssignOfficeOwnerRequestSchema = z.object({
+  membershipId: UuidV7Schema,
+});
+
+export type AssignOfficeOwnerRequest = z.infer<typeof AssignOfficeOwnerRequestSchema>;
+
+export const TransferOfficeOwnershipRequestSchema = z.object({
+  targetMembershipId: UuidV7Schema,
+});
+
+export type TransferOfficeOwnershipRequest = z.infer<typeof TransferOfficeOwnershipRequestSchema>;
+
+export const OfficeOwnershipResponseDtoSchema = z.object({
+  officeId: UuidV7Schema,
+  owner: OfficeOwnerDtoSchema,
+  previousOwnerMembershipId: UuidV7Schema.nullable(),
+});
+
+export type OfficeOwnershipResponseDto = z.infer<typeof OfficeOwnershipResponseDtoSchema>;
+
+/** A role the tenant side can give in one office, for the add-to-office picker. */
+export const AssignableOfficeRoleDtoSchema = z.object({
+  id: UuidV7Schema,
+  key: z.string(),
+  name: z.string(),
+});
+
+export type AssignableOfficeRoleDto = z.infer<typeof AssignableOfficeRoleDtoSchema>;
+
+export const AddTenantMemberToOfficeRequestSchema = z.object({
+  membershipId: UuidV7Schema,
+  roleId: UuidV7Schema,
+});
+
+export type AddTenantMemberToOfficeRequest = z.infer<typeof AddTenantMemberToOfficeRequestSchema>;
 
 export const InvitationStatusSchema = z.enum(['pending', 'accepted', 'revoked', 'expired']);
 export type InvitationStatus = z.infer<typeof InvitationStatusSchema>;
@@ -123,6 +174,12 @@ export const OfficeWithRoleDtoSchema = OfficeDtoSchema.extend({
 });
 
 export type OfficeWithRoleDto = z.infer<typeof OfficeWithRoleDtoSchema>;
+
+export const OfficeDetailDtoSchema = OfficeWithRoleDtoSchema.extend({
+  owner: OfficeOwnerDtoSchema.nullable(),
+});
+
+export type OfficeDetailDto = z.infer<typeof OfficeDetailDtoSchema>;
 
 export const CreateInvitationRequestSchema = z
   .object({
@@ -255,6 +312,20 @@ export const TenantPortalAccessContextDtoSchema = z.object({
 });
 
 export type TenantPortalAccessContextDto = z.infer<typeof TenantPortalAccessContextDtoSchema>;
+
+export const TenantMemberLoginResponseDtoSchema = z.union([
+  z.object({ twoFactorRequired: z.literal(true) }),
+  TenantPortalAccessContextDtoSchema,
+]);
+
+export type TenantMemberLoginResponseDto = z.infer<typeof TenantMemberLoginResponseDtoSchema>;
+
+export const TenantMemberTwoFactorRequestSchema = z.object({
+  code: z.string().trim().min(6).max(32),
+  method: z.enum(['totp', 'backup_code']).default('totp'),
+});
+
+export type TenantMemberTwoFactorRequest = z.infer<typeof TenantMemberTwoFactorRequestSchema>;
 
 export const OfficeAssignmentDtoSchema = z.object({
   id: UuidV7Schema,
