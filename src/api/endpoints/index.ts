@@ -14,6 +14,7 @@ import { officeAdminSettingsApi } from "./office-admin-settings";
 import { officeConfigApi } from "./office-config";
 import { officeEcommerceApi } from "./office-ecommerce";
 import { officeFilesApi } from "./office-files";
+import { expenseReceiptsApi } from "./expense-receipts";
 import { officeFinancialsApi } from "./office-financials";
 import { officeInvoiceTemplatesApi } from "./office-invoice-templates";
 import { officeModulesApi } from "./office-modules";
@@ -62,6 +63,7 @@ export const api = {
     settings: officeSettingsApi,
     files: officeFilesApi,
     ...officeFinancialsApi,
+    receipts: expenseReceiptsApi,
     ...officeRecordsApi,
   },
   opsFiles: opsFilesApi,

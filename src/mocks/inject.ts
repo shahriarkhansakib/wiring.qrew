@@ -11,6 +11,8 @@
  *   ?mock_empty=1             list endpoints return no items
  *   ?mock_images=off          product image storage is not configured: image routes answer
  *                             503 IMAGES_NOT_CONFIGURED and product images are empty
+ *   ?mock_receipts=off        private receipt storage is not configured: receipt routes answer
+ *                             503 RECEIPTS_NOT_CONFIGURED
  *
  * Client-side navigation drops the query string, which switches injection off again.
  */
@@ -22,6 +24,7 @@ export interface MockControls {
   errorTimes: number | null;
   empty: boolean;
   imagesOff: boolean;
+  receiptsOff: boolean;
 }
 
 export const INJECTABLE_ERROR_STATUSES = [400, 401, 403, 404, 409, 422, 500, 503] as const;
@@ -35,6 +38,7 @@ export const NO_MOCK_CONTROLS: MockControls = {
   errorTimes: null,
   empty: false,
   imagesOff: false,
+  receiptsOff: false,
 };
 
 function parsePositiveInt(value: string | null): number | null {
@@ -62,6 +66,7 @@ export function parseMockControls(search: string): MockControls {
     errorTimes: times !== null && times > 0 ? times : null,
     empty: empty === "1" || empty === "true",
     imagesOff: params.get("mock_images") === "off",
+    receiptsOff: params.get("mock_receipts") === "off",
   };
 }
 

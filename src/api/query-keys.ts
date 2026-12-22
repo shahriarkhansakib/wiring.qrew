@@ -108,6 +108,10 @@ export const officeKeys = {
     totals: (tenantId: string, officeId: string, query: ExpenseTotalsQuery) =>
       ["tenants", tenantId, "offices", officeId, "expenses", "totals", query] as const,
   },
+  expenseReceipts: {
+    list: (tenantId: string, officeId: string, expenseId: string) =>
+      ["tenants", tenantId, "offices", officeId, "expenses", "receipts", expenseId] as const,
+  },
   wallets: {
     all: (tenantId: string, officeId: string) =>
       ["tenants", tenantId, "offices", officeId, "wallets"] as const,

@@ -275,3 +275,55 @@ export function useQrewOfficeFiles(
     enabled: Boolean(tenantId && officeId) && (options.enabled ?? true),
   });
 }
+
+// ---------- Expense receipts ----------
+
+export function useExpenseReceipts(
+  tenantId: string,
+  officeId: string,
+  expenseId: string,
+  options: { enabled?: boolean } = {}
+) {
+  return useQuery({
+    queryKey: officeKeys.expenseReceipts.list(tenantId, officeId, expenseId),
+    queryFn: ({ signal }) => api.office.receipts.list(tenantId, officeId, expenseId, signal),
+    enabled: Boolean(tenantId && officeId && expenseId) && (options.enabled ?? true),
+  });
+}
+
+/** Upload URL, direct PUT to storage, then confirm. A failure at any step attaches nothing. */
+export function useAttachExpenseReceipt(tenantId: string, officeId: string) {
+  const invalidate = useInvalidateFinancials(tenantId, officeId);
+  return useMutation({
+    mutationFn: async ({ expenseId, file }: { expenseId: string; file: Blob }) => {
+      const upload = await api.office.receipts.requestUpload(tenantId, officeId, expenseId, {
+        contentType: file.type,
+        bytes: file.size,
+      });
+      await api.office.receipts.putFile(upload.uploadUrl, file);
+      return api.office.receipts.confirm(tenantId, officeId, expenseId, {
+        storageKey: upload.storageKey,
+      });
+    },
+    // Also after a failure: the expense may have been voided, or the list filled up.
+    onSettled: invalidate,
+  });
+}
+
+/** A mutation on purpose: every Open asks for a new short-lived link and none is cached. */
+export function useExpenseReceiptLink(tenantId: string, officeId: string) {
+  return useMutation({
+    mutationFn: ({ expenseId, receiptId }: { expenseId: string; receiptId: string }) =>
+      api.office.receipts.link(tenantId, officeId, expenseId, receiptId),
+    gcTime: 0,
+  });
+}
+
+export function useDeleteExpenseReceipt(tenantId: string, officeId: string) {
+  const invalidate = useInvalidateFinancials(tenantId, officeId);
+  return useMutation({
+    mutationFn: ({ expenseId, receiptId }: { expenseId: string; receiptId: string }) =>
+      api.office.receipts.delete(tenantId, officeId, expenseId, receiptId),
+    onSettled: invalidate,
+  });
+}
