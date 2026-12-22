@@ -8,7 +8,11 @@ import type {
 import type { DataStore } from "@/lib/data-store";
 import { getMockDb } from "../db";
 import { getEnabledOfficeModuleKeys } from "../office-modules-state";
-import { MOCK_PERMISSIONS, PERMISSION_CATALOG_VERSION } from "../permission-catalog-data";
+import {
+  MOCK_PERMISSIONS,
+  ownerPermissionKeys,
+  PERMISSION_CATALOG_VERSION,
+} from "../permission-catalog-data";
 
 const SNAPSHOT_TTL_MS = 15 * 60 * 1000;
 
@@ -20,8 +24,7 @@ function catalogKeys(...scopes: PermissionScopeType[]): string[] {
 const MEMBER_KEYS = catalogKeys("office").filter((key) => key.startsWith("office.workspace."));
 
 const OFFICE_ONLY_KEYS = catalogKeys("office", "shared").filter((key) => !MEMBER_KEYS.includes(key));
-// Include tenant-scoped keys (e.g. `office.module.*`) so the Platform Owner mock user can
-// manage office modules and tenant settings across seeded offices without `tenantMembers` rows.
+// The Platform Owner demo persona opens every seeded tenant and office without memberships.
 const PLATFORM_ALL_KEYS = [
   ...new Set([...catalogKeys("platform", "tenant", "shared"), ...OFFICE_ONLY_KEYS]),
 ];
@@ -33,12 +36,11 @@ const PLATFORM_ADMIN_MANAGE_KEYS = new Set([
 const PLATFORM_ADMIN_KEYS = PLATFORM_ALL_KEYS.filter(
   (key) => !PLATFORM_ADMIN_MANAGE_KEYS.has(key) && key !== "tenant.delete"
 );
-const TENANT_ADMIN_KEYS = [...new Set([...catalogKeys("tenant"), ...OFFICE_ONLY_KEYS])];
+const TENANT_OWNER_KEYS = ownerPermissionKeys("tenant");
 
 const TENANT_MANAGER_KEYS = [
   "tenant.read",
   "office.read",
-  "office.profile.update",
   "tenant.member.read",
   "tenant.role.read",
   "shared.audit.event.read",
@@ -126,15 +128,18 @@ function permissionsForPlatformRole(role: string): string[] {
   return [];
 }
 
+// Demo custom roles kept by name; a member with no role (`""`) or an unknown one gets nothing.
 function permissionsForTenantRole(role: string): string[] {
-  if (role === "Tenant Admin" || role === "Tenant Owner") return TENANT_ADMIN_KEYS;
+  if (role === "Tenant Owner") return TENANT_OWNER_KEYS;
   if (role === "Tenant Manager") return TENANT_MANAGER_KEYS;
-  return TENANT_MEMBER_KEYS;
+  if (role === "Tenant Member") return TENANT_MEMBER_KEYS;
+  return [];
 }
 
 function permissionsForOfficeRole(role: string): string[] {
-  if (role === "Office Manager") return OFFICE_ONLY_KEYS;
-  if (role === "Office Supervisor" || role === "Operations Lead" || role === "Depot Supervisor") {
+  if (role === "") return [];
+  if (role === "Office Owner") return ownerPermissionKeys("office");
+  if (role === "Office Supervisor") {
     return OFFICE_SUPERVISOR_KEYS;
   }
   return OFFICE_STAFF_KEYS;
@@ -153,7 +158,9 @@ function resolveTenantMembershipPermissions(
       r.name.trim().toLowerCase() === normalized || r.key.trim().toLowerCase() === normalized
   );
   const basePerms =
-    matched && !matched.isSystem ? matched.permissions : permissionsForTenantRole(roleName);
+    matched && !matched.isSystem && matched.permissions.length > 0
+      ? matched.permissions
+      : permissionsForTenantRole(roleName);
   if (!customRoleIds?.length) return basePerms;
   const roleById = new Map(studioRoles.map((r) => [r.id, r] as const));
   const extra = customRoleIds.flatMap((id) => roleById.get(id)?.permissions ?? []);
@@ -205,15 +212,19 @@ export function buildAccessSnapshot(db: DataStore): AccessSnapshotDto {
     for (const membership of db.data.tenantMembers) {
       if (membership.userId !== current.id || membership.status !== "Active") continue;
       tenantIds.add(membership.tenantId);
-      grants.push({
-        scope: { type: "tenant", tenantId: membership.tenantId },
-        permissions: resolveTenantMembershipPermissions(
-          db,
-          membership.tenantId,
-          membership.tenantRole,
-          membership.customRoleIds
-        ),
-      });
+      const tenantPermissions = resolveTenantMembershipPermissions(
+        db,
+        membership.tenantId,
+        membership.tenantRole,
+        membership.customRoleIds
+      );
+      // Like Qrew, a scope whose roles grant nothing is omitted.
+      if (tenantPermissions.length > 0) {
+        grants.push({
+          scope: { type: "tenant", tenantId: membership.tenantId },
+          permissions: tenantPermissions,
+        });
+      }
     }
 
     const activeOffices = db.data.officeStaff.filter(
@@ -221,19 +232,21 @@ export function buildAccessSnapshot(db: DataStore): AccessSnapshotDto {
     );
     for (const assignment of activeOffices) {
       tenantIds.add(assignment.tenantId);
+      const officePermissions = resolveOfficeAssignmentPermissions(
+        db,
+        assignment.tenantId,
+        assignment.officeId,
+        assignment.officeRole,
+        assignment.customRoleIds
+      );
+      if (officePermissions.length === 0) continue;
       grants.push({
         scope: {
           type: "office",
           tenantId: assignment.tenantId,
           officeId: assignment.officeId,
         },
-        permissions: resolveOfficeAssignmentPermissions(
-          db,
-          assignment.tenantId,
-          assignment.officeId,
-          assignment.officeRole,
-          assignment.customRoleIds
-        ),
+        permissions: officePermissions,
       });
     }
 

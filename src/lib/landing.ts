@@ -19,8 +19,9 @@ export interface LandingOfficeItem {
   name?: string;
   status: string;
   assignmentStatus?: "active" | "revoked" | "suspended" | null;
-  effectiveRoleName?: string;
-  effectiveRoleKey?: string;
+  /** `null` when the member holds no role there. */
+  effectiveRoleName?: string | null;
+  effectiveRoleKey?: string | null;
   permissions?: readonly string[];
 }
 

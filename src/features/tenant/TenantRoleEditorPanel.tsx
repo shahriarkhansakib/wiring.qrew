@@ -229,8 +229,8 @@ export function TenantRoleEditorPanel({
       {isReadOnly ? (
         <Alert
           variant="info"
-          title="Read-only preset"
-          description="System preset roles are read-only. Create or duplicate a custom role to customize permissions."
+          title="Owner role: read-only"
+          description="The owner role holds every permission of its side, including the actions only an owner may take, so it cannot be edited or deleted. Create a custom role to choose permissions."
         />
       ) : null}
 

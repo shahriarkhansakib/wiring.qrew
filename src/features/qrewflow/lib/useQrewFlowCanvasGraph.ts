@@ -115,7 +115,7 @@ export function useQrewFlowCanvasGraph({
       data: {
         label: "New action",
         triggerType: "manual",
-        allowedRoles: ["tenant_owner", "office_manager", "staff"],
+        allowedRoles: ["tenant_owner", "office_owner", "staff"],
         event: "",
       },
     };
@@ -166,7 +166,7 @@ export function useQrewFlowCanvasGraph({
               ...edge,
               data: {
                 triggerType: "manual",
-                allowedRoles: ["tenant_owner", "office_manager", "staff"],
+                allowedRoles: ["tenant_owner", "office_owner", "staff"],
                 event: "",
                 ...edge.data,
                 label: trimmed,
@@ -214,7 +214,7 @@ export function useQrewFlowCanvasGraph({
             data: {
               label: "Continue",
               triggerType: current.data?.triggerType ?? "manual",
-              allowedRoles: [...(current.data?.allowedRoles ?? ["tenant_owner", "office_manager", "staff"])],
+              allowedRoles: [...(current.data?.allowedRoles ?? ["tenant_owner", "office_owner", "staff"])],
               event: "",
             },
           },

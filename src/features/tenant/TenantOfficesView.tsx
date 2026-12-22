@@ -27,6 +27,7 @@ import {
   Toolbar,
 } from "@/components/ui";
 import type { OfficeDto } from "@/contracts";
+import { hasOfficeAccess } from "@/lib/access";
 import { evaluateRoutePolicy, getRoutePolicy } from "@/lib/route-policies";
 import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
@@ -255,20 +256,26 @@ export function TenantOfficesView({
                     tenantId,
                     officeId: off.id,
                   }).allowed;
+                  // Office pages open for the people assigned there, never for a tenant role alone.
+                  const belongs = hasOfficeAccess(snapshot, off.id);
                   const menuItems = [
-                    {
-                      id: "open-hub",
-                      label: `Open ${t.Office} Hub`,
-                      icon: <QrewIcon name="building" />,
-                      onSelect: () =>
-                        router.push(routes.office(brandedTenantSlug, officeSlug)),
-                    },
-                    {
-                      id: "office-admin",
-                      label: `${t.Office} Admin`,
-                      icon: <QrewIcon name="shield" />,
-                      onSelect: () => handleSwitchToOfficeAdmin(officeSlug),
-                    },
+                    ...(belongs
+                      ? [
+                          {
+                            id: "open-hub",
+                            label: `Open ${t.Office} Hub`,
+                            icon: <QrewIcon name="building" />,
+                            onSelect: () =>
+                              router.push(routes.office(brandedTenantSlug, officeSlug)),
+                          },
+                          {
+                            id: "office-admin",
+                            label: `${t.Office} Admin`,
+                            icon: <QrewIcon name="shield" />,
+                            onSelect: () => handleSwitchToOfficeAdmin(officeSlug),
+                          },
+                        ]
+                      : []),
                     ...(canConfigureOffice
                       ? [
                           {
@@ -314,13 +321,22 @@ export function TenantOfficesView({
                           <QrewIcon name="building2" />
                         </div>
                         <div className={styles.titleWrap}>
-                          <Link
-                            href={routes.office(brandedTenantSlug, officeSlug)}
-                            className={styles.officeNameLink}
-                            title={`Open ${t.Office} Facility Workspace`}
-                          >
-                            {off.name}
-                          </Link>
+                          {belongs ? (
+                            <Link
+                              href={routes.office(brandedTenantSlug, officeSlug)}
+                              className={styles.officeNameLink}
+                              title={`Open ${t.Office} Facility Workspace`}
+                            >
+                              {off.name}
+                            </Link>
+                          ) : (
+                            <span
+                              className={styles.officeNameLink}
+                              title={`You are not assigned to this ${t.office}`}
+                            >
+                              {off.name}
+                            </span>
+                          )}
                           <span className={styles.idBadge} title={`${t.Office} Identifier`}>
                             {off.id}
                           </span>

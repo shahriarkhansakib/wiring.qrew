@@ -255,7 +255,7 @@ export function OfficeRolesPermissionsView({
                   <Alert
                     variant="info"
                     title="Read-only system role"
-                    description={`System roles are managed by Qrew and cannot be edited or deleted. Create a custom ${t.office} role to define your own permission set.`}
+                    description={`The ${t.office} owner role holds every ${t.office} permission, including the actions only an owner may take, so it cannot be edited or deleted. Create a custom ${t.office} role to define your own permission set.`}
                   />
                 ) : null}
 

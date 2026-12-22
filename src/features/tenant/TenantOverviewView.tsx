@@ -19,7 +19,6 @@ import {
 } from "@/components/ui";
 import { routes } from "@/lib/routes";
 import type { TenantSlug } from "@/lib/slugs";
-import { formatTodayInTimeZone } from "@/lib/summary-format";
 import { useTerms } from "@/lib/terms";
 import { TenantNotFoundCard } from "./TenantNotFoundCard";
 import { formatLifecycleLabel } from "./tenant-workspace-utils";
@@ -103,7 +102,6 @@ export function TenantOverviewView({
   }
 
   const brandedTenantSlug = tenant.slug as TenantSlug;
-  const todayLabel = formatTodayInTimeZone(summary.timeZone);
   const tiles: SummaryTile[] = [];
 
   if (canReadOffices && summary.officeCount !== undefined) {
@@ -136,16 +134,6 @@ export function TenantOverviewView({
       hint: "Awaiting acceptance",
       icon: <QrewIcon name="info" size={16} />,
       href: routes.tenant(brandedTenantSlug, "members"),
-    });
-  }
-
-  if (summary.todayOrders !== undefined) {
-    tiles.push({
-      id: "today-orders",
-      label: "Today's Orders",
-      value: summary.todayOrders,
-      hint: `Across ${t.offices} · ${todayLabel} (${summary.timeZone})`,
-      icon: <QrewIcon name="activity" size={16} />,
     });
   }
 

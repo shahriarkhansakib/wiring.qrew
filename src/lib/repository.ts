@@ -1,6 +1,7 @@
 import { API_MODE, type ApiMode } from "@/api/config";
 import { DEFAULT_DATA, STORAGE_KEY } from "./seed-data";
 import { EMPTY_DATA } from "./store-defaults";
+import { upgradeBuiltInRoles } from "./store/access/built-in-role-upgrade";
 import { upgradeLegacyOfficeRoles } from "./store/access/roles";
 import { cloneValue } from "./store/context";
 import type { PlatformStateData } from "./types";
@@ -113,7 +114,7 @@ export class LocalStorageQrewRepository implements QrewRepository {
             office: upgradeLegacyOfficeRoles(parsed.roles?.office),
           },
         };
-        return merged;
+        return upgradeBuiltInRoles(merged);
       }
     } catch (e) {
       console.warn("Could not read from localStorage, using initial dataset.", e);

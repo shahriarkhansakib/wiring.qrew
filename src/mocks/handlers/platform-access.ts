@@ -200,10 +200,10 @@ export const platformAccessHandlers = [
 
     if (platformRole === "Platform Owner") {
       const isTenantAdmin = db.data.tenantMembers.some(
-        (tm) => tm.userId === existing.id && tm.tenantRole === "Tenant Admin"
+        (tm) => tm.userId === existing.id && tm.tenantRole === "Tenant Owner"
       );
       if (isTenantAdmin) {
-        const message = `"${existing.name}" is currently a Tenant Admin and cannot be assigned the Platform Owner role`;
+        const message = `"${existing.name}" is currently a Tenant Owner and cannot be assigned the Platform Owner role`;
         return errorResponse(409, CODES.roleConflict, message, [
           { field: "platformRole", message },
         ]);

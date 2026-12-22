@@ -145,7 +145,7 @@ function useHttpShellData(target: RouteTarget, route: ShellRoute): ShellData {
     target: portalTarget,
     officeId: resolvedIds?.officeId,
     offices: officesData,
-    membershipRoleName: tenantAccessContext.data?.membership?.roleName,
+    membershipRoleName: tenantAccessContext.data?.membership?.roleName ?? undefined,
   });
 
   const identity = useMemo<ShellIdentity | null>(

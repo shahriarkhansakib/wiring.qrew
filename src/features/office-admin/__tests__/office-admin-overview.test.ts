@@ -44,7 +44,7 @@ function makeSnapshot(
       email: "admin@qrew.io",
       name: "Admin",
     },
-    grants: [{ scope: { type: "tenant", tenantId: TENANT_ID }, permissions: [...permissions] }],
+    grants: [{ scope: { type: "office", tenantId: TENANT_ID, officeId: OFFICE_ID }, permissions: [...permissions] }],
     entitlements: [{ tenantId: TENANT_ID, officeId: OFFICE_ID, modules: [...modules] }],
   };
 }

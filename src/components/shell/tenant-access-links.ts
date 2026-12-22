@@ -25,7 +25,7 @@ export function tenantAccessLinks({
     TenantPortalAccessContextDto,
     "entryScope" | "membership" | "canReturnToUniversalHub"
   >;
-  offices?: readonly Pick<OfficeWithRoleDto, "name" | "slug" | "status" | "permissions">[];
+  offices?: readonly Pick<OfficeWithRoleDto, "name" | "slug" | "status" | "permissions" | "assignmentStatus">[];
 }): TenantAccessLink[] {
   const slug = tenantSlug as TenantSlug;
   const links: TenantAccessLink[] = openableOffices(offices).map((office) => ({

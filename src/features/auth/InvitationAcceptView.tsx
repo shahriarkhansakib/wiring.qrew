@@ -140,7 +140,7 @@ export function InvitationAcceptView({ tenantSlug }: InvitationAcceptViewProps) 
                     <>
                       <Stack direction="horizontal" gap="2" wrap>
                         <Badge variant="accent">{previewQuery.data.tenantName}</Badge>
-                        <Badge variant="neutral">{previewQuery.data.roleName}</Badge>
+                        <Badge variant="neutral">{previewQuery.data.roleName ?? "No role"}</Badge>
                         {previewQuery.data.officeName ? (
                           <Badge variant="neutral">{previewQuery.data.officeName}</Badge>
                         ) : null}

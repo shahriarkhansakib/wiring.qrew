@@ -30,8 +30,8 @@ describe("GET /api/v1/permissions contract", () => {
       expect(keys).toEqual(expect.arrayContaining(Object.values(OFFICE_PERMISSION_KEYS)));
     });
 
-    it("serves the 4.0.0 catalog with the wallet, expense, finance, files and invoice keys", async () => {
-      expect(PERMISSION_CATALOG_VERSION).toBe("4.0.0");
+    it("serves the 4.1.0 catalog with the wallet, expense, finance, files and invoice keys", async () => {
+      expect(PERMISSION_CATALOG_VERSION).toBe("4.1.0");
       const items = await api.permissionCatalog.list();
       expect(items.map((item) => item.key)).toEqual(
         expect.arrayContaining([

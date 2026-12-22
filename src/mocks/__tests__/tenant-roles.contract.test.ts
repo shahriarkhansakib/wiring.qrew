@@ -35,7 +35,7 @@ describe("Tenant Roles MSW contract", () => {
           name: "Port Coordinator",
           key: "port-coordinator",
           scopeType: "tenant",
-          permissions: ["tenant.read", "office.ops.file.read"],
+          permissions: ["tenant.read", "tenant.member.read"],
         })
       );
 
@@ -58,12 +58,39 @@ describe("Tenant Roles MSW contract", () => {
       expect(afterDelete.some((r) => r.id === created.id)).toBe(false);
     });
 
+    it("takes no role away to none", async () => {
+      const tenantId = firstTenantId();
+      const member = getStore()
+        .getTenantMembers(tenantId)
+        .find((m) => m.tenantRole !== "Tenant Owner")!;
+
+      const cleared = await api.tenant.roles.updateMemberRole(tenantId, member.id, { roleId: null });
+      expect(cleared).toEqual({ id: member.id, roleId: null, roleKey: null });
+    });
+
+    it("refuses office-scoped and owner-only permissions on a tenant role", async () => {
+      const tenantId = firstTenantId();
+      for (const [key, code] of [
+        ["office.ops.file.read", "PERMISSION_SCOPE_INELIGIBLE"],
+        ["tenant.owner.manage", "PERMISSION_OWNER_ONLY"],
+      ] as const) {
+        await expect(
+          api.tenant.roles.create(tenantId, {
+            name: `Refused ${code}`,
+            key: code.toLowerCase().replaceAll("_", "-"),
+            scopeType: "tenant",
+            permissions: [key],
+          })
+        ).rejects.toMatchObject({ status: 403, code });
+      }
+    });
+
     it("updates a member base role and attaches/detaches custom tenant roles", async () => {
       const store = getStore();
       const tenantId = firstTenantId();
       const member = store
         .getTenantMembers(tenantId)
-        .find((m) => m.tenantRole !== "Tenant Admin");
+        .find((m) => m.tenantRole !== "Tenant Owner");
       if (!member) throw new Error("Expected a non-admin seeded tenant member");
 
       const custom = RoleDtoSchema.parse(

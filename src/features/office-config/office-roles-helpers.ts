@@ -1,3 +1,4 @@
+import { OWNER_ONLY_PERMISSION_KEYS } from "@/lib/built-in-roles";
 import { isApiError } from "@/api";
 import type { PermissionCatalog } from "@/api";
 import type { PermissionCatalogItemDto } from "@/contracts";
@@ -29,7 +30,9 @@ export function extractOfficeCatalogCategories(
   for (const scope of catalog?.scopes ?? []) {
     if (scope.id !== "office" && scope.id !== "shared") continue;
     for (const cat of scope.categories) {
-      byName.set(cat.name, [...(byName.get(cat.name) ?? []), ...cat.permissions]);
+      const grantable = cat.permissions.filter((p) => !OWNER_ONLY_PERMISSION_KEYS.has(p.key));
+      if (grantable.length === 0) continue;
+      byName.set(cat.name, [...(byName.get(cat.name) ?? []), ...grantable]);
     }
   }
   return [...byName];

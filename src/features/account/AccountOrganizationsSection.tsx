@@ -121,7 +121,7 @@ export function AccountOrganizationsSection({
                   <strong className={styles.orgName} title={org.name}>
                     {org.name}
                   </strong>
-                  <Badge variant="accent">{org.roleKey}</Badge>
+                  <Badge variant="accent">{org.roleKey ?? "No role"}</Badge>
                   <StatusBadge status={org.status} />
                 </div>
                 <div className={styles.orgMetaRow}>
@@ -159,7 +159,7 @@ export function AccountOrganizationsSection({
                 <strong className={styles.orgName} title={org.name}>
                   {org.name}
                 </strong>
-                <Badge variant="accent">{org.roleKey}</Badge>
+                <Badge variant="accent">{org.roleKey ?? "No role"}</Badge>
                 <StatusBadge status={org.status} />
               </div>
               <div className={styles.orgMetaRow}>

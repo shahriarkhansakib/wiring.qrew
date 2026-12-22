@@ -46,7 +46,7 @@ describe("Office Roles MSW contract", () => {
       const store = getStore();
       const { tenantId, officeId } = firstTenantAndOffice();
       const existingAssignments = await api.office.roles.listMembers(tenantId, officeId);
-      const staffAssignment = existingAssignments[0];
+      const staffAssignment = existingAssignments.find((a) => a.roleKey !== "office_owner");
       if (!staffAssignment || !staffAssignment.userId) {
         throw new Error("Expected at least one assigned office staff member");
       }
@@ -141,7 +141,7 @@ describe("Office Roles MSW contract", () => {
     it("keeps a built-in role empty after every permission is revoked in store", () => {
       const officeRoles = () =>
         getStore().getOfficeRoles(SEED_IDS.office.chittagong, SEED_IDS.tenant.sst);
-      const manager = officeRoles().find((role) => role.key === "office_manager")!;
+      const manager = officeRoles().find((role) => role.key === "office_owner")!;
 
       getStore().updateOfficeRole(manager.id, { permissions: [] });
       expect(officeRoles().find((role) => role.id === manager.id)?.permissions).toEqual([]);
@@ -149,7 +149,7 @@ describe("Office Roles MSW contract", () => {
   });
 
   describe("error cases", () => {
-    it("returns 422 VALIDATION_ERROR for unknown or tenant-scoped permission keys", async () => {
+    it("refuses unknown (422), tenant-scoped and owner-only (403) permission keys", async () => {
       const { tenantId, officeId } = firstTenantAndOffice();
 
       const badPermRes = await rawRequest(`/tenants/${tenantId}/offices/${officeId}/roles`, {
@@ -167,9 +167,16 @@ describe("Office Roles MSW contract", () => {
           body: { key: "wrong-scope", name: "Wrong Scope", permissions: ["tenant.role.create"] },
         }
       );
-      expect(tenantScopePermRes.status).toBe(422);
+      expect(tenantScopePermRes.status).toBe(403);
       const wrongScopeErr = ApiErrorSchema.parse(tenantScopePermRes.body);
-      expect(wrongScopeErr.error.details?.[0]?.field).toBe("permissions");
+      expect(wrongScopeErr.error.code).toBe("PERMISSION_SCOPE_INELIGIBLE");
+
+      const ownerOnlyRes = await rawRequest(`/tenants/${tenantId}/offices/${officeId}/roles`, {
+        method: "POST",
+        body: { key: "owner-only", name: "Owner Only", permissions: ["office.owner.manage"] },
+      });
+      expect(ownerOnlyRes.status).toBe(403);
+      expect(ApiErrorSchema.parse(ownerOnlyRes.body).error.code).toBe("PERMISSION_OWNER_ONLY");
     });
 
     it("returns 409 ROLE_BUILT_IN on updating or deleting a system role", async () => {
@@ -209,11 +216,25 @@ describe("Office Roles MSW contract", () => {
       );
     });
 
+    it("refuses to hand out the Office Owner role", async () => {
+      const { tenantId, officeId } = firstTenantAndOffice();
+      const roles = await api.office.roles.list(tenantId, officeId);
+      const owner = roles.find((r) => r.key === "office_owner")!;
+      const assignments = await api.office.roles.listMembers(tenantId, officeId);
+      const staff = assignments.find((a) => a.roleKey !== "office_owner")!;
+      const refused = (err: unknown) =>
+        isApiError(err) && err.status === 403 && err.code === "OWNER_ROLE_ASSIGNMENT_FORBIDDEN";
+
+      await expect(
+        api.office.roles.updateAssignment(tenantId, officeId, staff.id, { roleId: owner.id })
+      ).rejects.toSatisfy(refused);
+    });
+
     it("returns 404 MEMBER_NOT_FOUND when assigning an unknown membership", async () => {
       const { tenantId, officeId } = firstTenantAndOffice();
       const roles = await api.office.roles.list(tenantId, officeId);
-      const role = roles[0];
-      if (!role) throw new Error("Expected role");
+      const role = roles.find((r) => !r.isSystem);
+      if (!role) throw new Error("Expected custom role");
 
       await expect(
         api.office.roles.assignMember(tenantId, officeId, {

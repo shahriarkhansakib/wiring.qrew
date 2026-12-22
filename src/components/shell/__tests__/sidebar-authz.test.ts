@@ -16,7 +16,7 @@ function makeSnapshot(overrides: Partial<AccessSnapshotDto> = {}): AccessSnapsho
     subject: { userId: USER_ID, email: "admin@qrew.io", name: "Admin" },
     grants: [
       {
-        scope: { type: "tenant", tenantId: TENANT_ID },
+        scope: { type: "office", tenantId: TENANT_ID, officeId: OFFICE_ID },
         permissions: ["office.commerce.product.read", "office.member.read"],
       },
     ],
@@ -55,7 +55,7 @@ describe("sidebar-authz filterSidebarItems", () => {
 
     const noGrant = filterSidebarItems(
       items,
-      makeSnapshot({ grants: [{ scope: { type: "tenant", tenantId: TENANT_ID }, permissions: [] }] }),
+      makeSnapshot({ grants: [{ scope: { type: "office", tenantId: TENANT_ID, officeId: OFFICE_ID }, permissions: [] }] }),
       ctx,
       "ecommerce"
     );
@@ -141,7 +141,7 @@ describe("sidebar-authz office-config & Modules gating", () => {
     const withAll = makeSnapshot({
       grants: [
         {
-          scope: { type: "tenant", tenantId: TENANT_ID },
+          scope: { type: "office", tenantId: TENANT_ID, officeId: OFFICE_ID },
           permissions: ["office.settings.update", "office.module.read"],
         },
       ],
@@ -159,7 +159,7 @@ describe("sidebar-authz office-config & Modules gating", () => {
     const withoutOfficeConfig = makeSnapshot({
       grants: [
         {
-          scope: { type: "tenant", tenantId: TENANT_ID },
+          scope: { type: "office", tenantId: TENANT_ID, officeId: OFFICE_ID },
           permissions: ["office.settings.update", "office.module.read"],
         },
       ],

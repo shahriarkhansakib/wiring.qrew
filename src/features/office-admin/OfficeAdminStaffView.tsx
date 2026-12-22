@@ -26,6 +26,7 @@ import {
   Stack,
 } from "@/components/ui";
 import { roleColorFromKey } from "@/lib/role-colors";
+import { NO_ROLE_LABEL, roleSelectState } from "@/lib/role-options";
 import { useTerms } from "@/lib/terms";
 import styles from "./OfficeAdminStaffView.module.css";
 
@@ -84,9 +85,6 @@ export function OfficeAdminStaffView({
     ? selectedCandidateId
     : (eligibleTenantMembers[0]?.id ?? "");
 
-  const resolvedAssignRoleId = roles.some((r) => r.id === selectedRoleId)
-    ? selectedRoleId
-    : (roles[0]?.id ?? "");
 
   const isMutating =
     assignMember.isPending ||
@@ -139,12 +137,12 @@ export function OfficeAdminStaffView({
   }
 
   async function handleAssignCandidate() {
-    if (!resolvedCandidateId || !resolvedAssignRoleId || !canAddMember) return;
+    if (!resolvedCandidateId || !canAddMember) return;
     setActionError(null);
     try {
       await assignMember.mutateAsync({
         membershipId: resolvedCandidateId,
-        roleId: resolvedAssignRoleId,
+        roleId: selectedRoleId || null,
       });
       showToast(`Assigned ${t.member} to ${t.office}`, "success");
     } catch (err) {
@@ -157,7 +155,7 @@ export function OfficeAdminStaffView({
   async function handleReassignRole(assignmentId: string, roleId: string) {
     setActionError(null);
     try {
-      await updateAssignment.mutateAsync({ assignmentId, body: { roleId } });
+      await updateAssignment.mutateAsync({ assignmentId, body: { roleId: roleId || null } });
       showToast(`Updated ${t.member} role`, "success");
     } catch (err) {
       const msg = isApiError(err) ? err.message : `Could not update ${t.member} role.`;
@@ -230,22 +228,22 @@ export function OfficeAdminStaffView({
                   ? [{ value: "", label: `All active ${t.tenant} ${t.members} are already assigned` }]
                   : eligibleTenantMembers.map((tm) => ({
                       value: tm.id,
-                      label: `${tm.name} (${tm.roleName})`,
+                      label: `${tm.name} (${tm.roleName ?? NO_ROLE_LABEL})`,
                     }))
               }
               onChange={(e) => setSelectedCandidateId(e.target.value)}
             />
             <Select
               label="Base Role"
-              value={resolvedAssignRoleId}
-              disabled={roles.length === 0 || isMutating}
-              options={roles.map((r) => ({ value: r.id, label: r.name }))}
+              value={selectedRoleId}
+              disabled={isMutating}
+              options={roleSelectState(roles).options}
               onChange={(e) => setSelectedRoleId(e.target.value)}
             />
             <Button
               type="button"
               variant="primary"
-              disabled={!resolvedCandidateId || !resolvedAssignRoleId}
+              disabled={!resolvedCandidateId}
               loading={isMutating}
               onClick={() => void handleAssignCandidate()}
             >
@@ -286,7 +284,7 @@ export function OfficeAdminStaffView({
                   <div className={styles.staffIdentity}>
                     <div
                       className={styles.staffAvatar}
-                      style={{ "--local-role-color": roleColorFromKey(assignment.roleKey) }}
+                      style={{ "--local-role-color": roleColorFromKey(assignment.roleKey ?? "") }}
                       aria-hidden="true"
                     >
                       {(assignment.userName[0] || "U").toUpperCase()}
@@ -324,14 +322,14 @@ export function OfficeAdminStaffView({
                         <Select
                           label="Base role"
                           aria-label={`Base role for ${assignment.userName}`}
-                          value={assignment.roleId}
-                          disabled={isMutating}
-                          options={roles.map((r) => ({ value: r.id, label: r.name }))}
+                          value={assignment.roleId ?? ""}
+                          disabled={isMutating || roleSelectState(roles, assignment.roleId).isOwner}
+                          options={roleSelectState(roles, assignment.roleId).options}
                           onChange={(e) => void handleReassignRole(assignment.id, e.target.value)}
                         />
                       </div>
                     ) : (
-                      <Badge variant="neutral">{assignment.roleName}</Badge>
+                      <Badge variant="neutral">{assignment.roleName ?? NO_ROLE_LABEL}</Badge>
                     )}
 
                     {canAssignRole && attachableCustom.length > 0 ? (

@@ -10,8 +10,14 @@ import { Stack } from "./stack";
 import styles from "./access-denied.module.css";
 import { terms } from "@/lib/terms";
 
+/** A route check's reason, or why a person cannot enter a workspace at all. */
+export type AccessDeniedReason =
+  | Exclude<AccessCheckReason, "loading">
+  | "not-assigned"
+  | "no-role";
+
 export interface AccessDeniedProps {
-  reason?: Exclude<AccessCheckReason, "loading">;
+  reason?: AccessDeniedReason;
   backHref?: string;
   backLabel?: string;
   /** Replaces the single back link (tenant and office routes offer the session's workspaces). */
@@ -20,7 +26,7 @@ export interface AccessDeniedProps {
 }
 
 const COPY: Record<
-  Exclude<AccessCheckReason, "loading">,
+  AccessDeniedReason,
   { badge: string; title: string; description: string }
 > = {
   "no-grant": {
@@ -28,6 +34,16 @@ const COPY: Record<
     title: "You don't have access to this workspace",
     description:
       "Your current role does not include permission to view this page. Contact your administrator if you need access.",
+  },
+  "not-assigned": {
+    badge: "403 · Not Assigned",
+    title: `You must be assigned to this ${terms.office} first`,
+    description: `Only people assigned to this ${terms.office} can open it. Ask an owner of the ${terms.office} or the ${terms.tenant} to assign you.`,
+  },
+  "no-role": {
+    badge: "403 · No Role",
+    title: "Ask your owner for access",
+    description: `You have no role here yet. Ask your ${terms.tenant} or ${terms.office} owner to give you one.`,
   },
   "not-entitled": {
     badge: "403 · Module Required",

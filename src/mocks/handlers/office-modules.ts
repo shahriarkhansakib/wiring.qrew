@@ -32,10 +32,13 @@ const CONFIG_SETTINGS_PATH = "*/api/v1/tenants/:tenantId/offices/:officeId/confi
 function requireModulePermission(
   db: ReturnType<typeof getMockDb>,
   tenantId: string,
+  officeId: string,
   permission: PermissionKey
 ) {
   const snapshot = buildAccessSnapshot(db);
-  const check = can(snapshot, permission, { type: "tenant", tenantId });
+  const check = can(snapshot, permission, { type: "office", tenantId, officeId }, undefined, {
+    requiredModule: null,
+  });
   if (!check.allowed) {
     return errorResponse(403, "FORBIDDEN", "You do not have permission to manage office modules");
   }
@@ -71,7 +74,7 @@ export const officeModuleHandlers = [
     const resolved = resolveTenantAndOffice(db, params);
     if ("response" in resolved) return resolved.response;
 
-    const denied = requireModulePermission(db, resolved.tenantId, "office.module.read");
+    const denied = requireModulePermission(db, resolved.tenantId, resolved.officeRecord.id, "office.module.read");
     if (denied) return denied;
 
     if (currentMockControls().empty) {
@@ -90,7 +93,7 @@ export const officeModuleHandlers = [
     const resolved = resolveTenantAndOffice(db, params);
     if ("response" in resolved) return resolved.response;
 
-    const denied = requireModulePermission(db, resolved.tenantId, "office.module.enable");
+    const denied = requireModulePermission(db, resolved.tenantId, resolved.officeRecord.id, "office.module.enable");
     if (denied) return denied;
 
     const parsedKey = OfficeModuleKeySchema.safeParse(params.moduleKey);
@@ -147,7 +150,7 @@ export const officeModuleHandlers = [
     const resolved = resolveTenantAndOffice(db, params);
     if ("response" in resolved) return resolved.response;
 
-    const denied = requireModulePermission(db, resolved.tenantId, "office.module.disable");
+    const denied = requireModulePermission(db, resolved.tenantId, resolved.officeRecord.id, "office.module.disable");
     if (denied) return denied;
 
     const parsedKey = OfficeModuleKeySchema.safeParse(params.moduleKey);
