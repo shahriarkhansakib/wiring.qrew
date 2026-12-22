@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api, isApiError } from "@/api";
 import { officeSetupApi } from "@/api/endpoints/office-setup";
+import { setupQueryKey } from "@/api/setup-scope";
 import { listPlatformOfficeRolePermissions } from "@/api/endpoints/office-roles";
 import {
   ApiErrorSchema,
@@ -15,6 +16,7 @@ import {
 } from "@/contracts";
 import { OWNER_ONLY_PERMISSION_KEYS } from "@/lib/built-in-roles";
 import { SEED_IDS } from "@/lib/seed-ids";
+import * as access from "../handlers/access";
 import { rawRequest, setupMockApi } from "./helpers";
 
 const getStore = setupMockApi();
@@ -189,6 +191,38 @@ describe("platform office setup mocks", () => {
         (await failure(platform.expenseCategories.create(tenantId, officeId, { name: "A", token: "A" })))
           .status
       ).toBe(403);
+    });
+
+    it("lets a read-only platform admin read but not write", async () => {
+      await newOffice();
+      // The mock has no read-only platform role, so the snapshot is narrowed to the read key.
+      const full = access.buildAccessSnapshot(getStore());
+      const readOnly: typeof full = {
+        ...full,
+        grants: full.grants.map((grant) =>
+          grant.scope.type === "platform"
+            ? { ...grant, permissions: ["platform.office.module.read"] }
+            : grant
+        ),
+      };
+      const spy = vi.spyOn(access, "buildAccessSnapshot").mockReturnValue(readOnly);
+      try {
+        await expect(platform.roles.list(tenantId, officeId)).resolves.not.toHaveLength(0);
+        for (const write of [
+          () => platform.expenseCategories.create(tenantId, officeId, { name: "A", token: "A" }),
+          () => platform.paymentMethods.createPaymentMethod(tenantId, officeId, { name: "A" }),
+          () => platform.invoiceTemplates.create(tenantId, officeId, { kind: "general", name: "A", code: "A" }),
+        ]) {
+          expect(await failure(write())).toEqual({ status: 403, code: "FORBIDDEN" });
+        }
+      } finally {
+        spy.mockRestore();
+      }
+    });
+
+    it("caches platform setup apart from the office's own", () => {
+      expect(setupQueryKey("office", ["roles", "O"])).toEqual(["roles", "O"]);
+      expect(setupQueryKey("platform", ["roles", "O"])).toEqual(["platform-setup", "roles", "O"]);
     });
 
     it("mirrors the setup routes only", async () => {
