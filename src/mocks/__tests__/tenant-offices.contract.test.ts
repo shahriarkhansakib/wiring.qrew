@@ -15,6 +15,20 @@ const getStore = setupMockApi();
 
 const UNKNOWN_UUID_V7 = "0195a1b2-3c4d-7e8f-9a0b-999999999999";
 
+/** Tanvir with a custom tenant role that can create and update offices, but is not the Tenant Owner. */
+async function signInAsOfficeManager(tenantId: string): Promise<void> {
+  const role = await api.tenant.roles.create(tenantId, {
+    key: "office-manager",
+    name: "Office Manager",
+    scopeType: "tenant",
+    permissions: ["office.create", "office.update"],
+  });
+  const members = await api.tenant.workspace.listMembers(tenantId);
+  const member = members.find((m) => m.userId === SEED_IDS.user.tanvir)!;
+  await api.tenant.roles.attachMemberCustomRole(tenantId, member.id, { roleId: role.id });
+  getMockDb().setCurrentUser(SEED_IDS.user.tanvir);
+}
+
 function firstTenantId(): string {
   const tenant = getStore().getTenants()[0];
   if (!tenant) throw new Error("Expected at least one seeded tenant");
@@ -71,13 +85,24 @@ describe("Tenant Offices MSW contract (Qrew)", () => {
       );
       expect(Array.isArray(myOffices)).toBe(true);
     });
+
+    it("lets the Tenant Owner archive and restore an office", async () => {
+      const tenantId = firstTenantId();
+      const office = getStore().getOfficesByTenant(tenantId)[0];
+      getMockDb().setCurrentUser(SEED_IDS.user.rafiq);
+
+      for (const status of ["archived", "active"] as const) {
+        const updated = await api.tenant.workspace.updateOffice(tenantId, office.id, { status });
+        expect(updated.status).toBe(status);
+      }
+    });
   });
 
   describe("edge cases", () => {
     it("lets someone who is not the Tenant Owner still rename an office", async () => {
       const tenantId = firstTenantId();
       const office = getStore().getOfficesByTenant(tenantId)[0];
-      getMockDb().setCurrentUser(SEED_IDS.user.tanvir);
+      await signInAsOfficeManager(tenantId);
 
       const renamed = OfficeDtoSchema.parse(
         await api.tenant.workspace.updateOffice(tenantId, office.id, { name: "Renamed by staff" })
@@ -143,7 +168,7 @@ describe("Tenant Offices MSW contract (Qrew)", () => {
     it("refuses archive and restore with 403 OFFICE_ARCHIVE_OWNER_ONLY for anyone else", async () => {
       const tenantId = firstTenantId();
       const office = getStore().getOfficesByTenant(tenantId)[0];
-      getMockDb().setCurrentUser(SEED_IDS.user.tanvir);
+      await signInAsOfficeManager(tenantId);
 
       for (const status of ["archived", "active"] as const) {
         const refused = await rawRequest(`/tenants/${tenantId}/offices/${office.id}`, {
