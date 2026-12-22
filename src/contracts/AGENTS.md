@@ -389,7 +389,7 @@ Permission rules:
 | `GET /api/v1/tenants/{tenantId}/overview` | 200 `TenantOverviewDto` | 403, 404 `TENANT_NOT_FOUND`, 422 `VALIDATION_ERROR` | `tenant.read` (not enforced yet, #3) |
 | `GET /api/v1/tenants/{tenantId}/offices` | 200 `TenantOfficeDto[]` | 403, 404 `TENANT_NOT_FOUND`, 422 `VALIDATION_ERROR` | `office.read` (not enforced yet, #3) |
 | `POST /api/v1/tenants/{tenantId}/offices` | **201** `TenantOfficeDto` | 400 (bad JSON), 403, 404 `TENANT_NOT_FOUND`, 409 `TENANT_ARCHIVED` / `OFFICE_SLUG_CONFLICT`, 422 `VALIDATION_ERROR` | `office.create` (not enforced yet, #3) |
-| `PATCH /api/v1/tenants/{tenantId}/offices/{officeId}` | 200 `TenantOfficeDto` | 400 (bad JSON), 403, 404 `TENANT_NOT_FOUND` / `OFFICE_NOT_FOUND`, 422 `VALIDATION_ERROR` | `office.profile.update` (not enforced yet, #3) |
+| `PATCH /api/v1/tenants/{tenantId}/offices/{officeId}` | 200 `TenantOfficeDto` | 400 (bad JSON), 403 (also `OFFICE_ARCHIVE_OWNER_ONLY`: a `status` change, archive or restore, is Tenant Owner only), 404 `TENANT_NOT_FOUND` / `OFFICE_NOT_FOUND`, 422 `VALIDATION_ERROR` | `office.profile.update` (not enforced yet, #3) |
 | `DELETE /api/v1/tenants/{tenantId}/offices/{officeId}` | **204**, no body | 403, 404 `TENANT_NOT_FOUND` / `OFFICE_NOT_FOUND`, 422 `VALIDATION_ERROR` | `office.delete` (not enforced yet, #3) |
 | `GET /api/v1/tenants/{tenantId}/members` | 200 `TenantMembersDirectoryDto` | 403, 404 `TENANT_NOT_FOUND`, 422 `VALIDATION_ERROR` | `tenant.member.read` (not enforced yet, #3) |
 | `POST /api/v1/tenants/{tenantId}/members` | **201** `TenantMemberDto` | 400 (bad JSON), 403, 404 `TENANT_NOT_FOUND` / `USER_NOT_FOUND`, 409 `MEMBER_ALREADY_EXISTS` / `PLATFORM_OWNER_RESTRICTED`, 422 `VALIDATION_ERROR` | `tenant.member.invite` (not enforced yet, #3) |

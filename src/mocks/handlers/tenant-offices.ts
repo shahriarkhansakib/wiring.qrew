@@ -165,6 +165,26 @@ export const tenantOfficeHandlers = [
       return errorResponse(404, "TENANT_NOT_FOUND", "Tenant not found");
     }
 
+    const json = await parseJsonBody(request);
+    if ("response" in json) return json.response;
+
+    const parsedBody = UpdateOfficeRequestSchema.safeParse(json.body);
+    if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
+
+    const { name, slug, status } = parsedBody.data;
+    // Qrew: archive and restore are Tenant Owner only; `tenant.owner.manage` is held by that role alone.
+    if (
+      status !== undefined &&
+      !can(buildAccessSnapshot(db), "tenant.owner.manage", { type: "tenant", tenantId: tenant.id })
+        .allowed
+    ) {
+      return errorResponse(
+        403,
+        "OFFICE_ARCHIVE_OWNER_ONLY",
+        "Only the Tenant Owner can archive or restore an office"
+      );
+    }
+
     if (tenant.status.toLowerCase() === "suspended") {
       return errorResponse(409, "TENANT_ARCHIVED", "Suspended tenants cannot modify offices.");
     }
@@ -174,13 +194,6 @@ export const tenantOfficeHandlers = [
       return errorResponse(404, "OFFICE_NOT_FOUND", "Office not found");
     }
 
-    const json = await parseJsonBody(request);
-    if ("response" in json) return json.response;
-
-    const parsedBody = UpdateOfficeRequestSchema.safeParse(json.body);
-    if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
-
-    const { name, slug, status } = parsedBody.data;
     if (
       slug &&
       db
