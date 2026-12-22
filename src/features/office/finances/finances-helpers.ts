@@ -89,7 +89,7 @@ export function parsePaymentAmountInput(
   input: string,
   currency: string
 ): { ok: true; minor: number } | { ok: false; message: string } {
-  const parsed = parseMajorInput(input, currency);
+  const parsed = parseMajorInput(input, currency, { noun: "amount" });
   if (!parsed.ok) return parsed;
   if (parsed.minor <= 0) {
     return { ok: false, message: "Amount must be greater than 0" };
@@ -102,7 +102,7 @@ export function parseAdjustmentAmountInput(
   direction: "charge" | "credit",
   currency: string
 ): { ok: true; minor: number } | { ok: false; message: string } {
-  const parsed = parseMajorInput(input, currency);
+  const parsed = parseMajorInput(input, currency, { noun: "amount" });
   if (!parsed.ok) return parsed;
   if (parsed.minor <= 0) {
     return { ok: false, message: "Amount must be greater than 0" };
