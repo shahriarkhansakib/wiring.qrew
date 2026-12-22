@@ -8,6 +8,7 @@ import { commerceCustomersApi } from "../endpoints/commerce-customers";
 import { commerceOrdersApi } from "../endpoints/commerce-orders";
 import { commerceProductsApi } from "../endpoints/commerce-products";
 import { commerceStockApi } from "../endpoints/commerce-stock";
+import { expenseReceiptsApi } from "../endpoints/expense-receipts";
 import { financesApi } from "../endpoints/finances";
 import { invoicesApi } from "../endpoints/invoices";
 import { moduleConfigApi } from "../endpoints/module-config";
@@ -18,6 +19,7 @@ import { officeSettingsApi } from "../endpoints/office-settings";
 import { opsFilesApi } from "../endpoints/ops-files";
 import { permissionCatalogApi } from "../endpoints/permission-catalog";
 import { platformTenantsApi } from "../endpoints/platform-tenants";
+import { officeSetupApi } from "../endpoints/office-setup";
 import { platformModulesApi } from "../endpoints/platform-modules";
 import { tenantRolesApi } from "../endpoints/tenant-roles";
 import { tenantWorkspaceApi } from "../endpoints/tenant-workspace";
@@ -70,7 +72,11 @@ const ROUTES: readonly [api: object, fn: string, args: unknown[], route: string,
   [platformTenantsApi, "updateStatus", ["T", body], "PATCH /platform/tenants/T/status", { one: "TenantDtoSchema" }],
 
   [tenantWorkspaceApi, "getSummary", ["T"], "GET /tenants/T/summary", { one: "TenantSummaryDtoSchema" }],
-  [tenantWorkspaceApi, "listOffices", ["T"], "GET /tenants/T/offices", { list: "OfficeDtoSchema" }],
+  [tenantWorkspaceApi, "listOffices", ["T"], "GET /tenants/T/offices", { list: "OfficeWithOwnerDtoSchema" }],
+  [tenantWorkspaceApi, "assignOfficeOwner", ["T", "O", body], `PUT ${office}/owner`, { one: "OfficeOwnershipResponseDtoSchema" }],
+  [tenantWorkspaceApi, "transferOfficeOwnership", ["T", "O", body], `POST ${office}/ownership/transfer`, { one: "OfficeOwnershipResponseDtoSchema" }],
+  [tenantWorkspaceApi, "listAssignableOfficeRoles", ["T", "O"], `GET ${office}/assignable-roles`, { list: "AssignableOfficeRoleDtoSchema" }],
+  [tenantWorkspaceApi, "addMemberToOffice", ["T", "O", body], `POST ${office}/tenant-members`, { one: "OfficeAssignmentDtoSchema" }],
   [tenantWorkspaceApi, "listMyOffices", ["T"], "GET /tenants/T/my-offices", { list: "OfficeWithRoleDtoSchema" }],
   [tenantWorkspaceApi, "createOffice", ["T", body], "POST /tenants/T/offices", { one: "OfficeDtoSchema" }],
   [tenantWorkspaceApi, "updateOffice", ["T", "O", body], "PATCH /tenants/T/offices/O", { one: "OfficeDtoSchema" }],
@@ -116,6 +122,38 @@ const ROUTES: readonly [api: object, fn: string, args: unknown[], route: string,
   [moduleConfigApi, "createPlatformFieldDefinition", ["T", "O", { entity: "customer", key: "k", label: "K", type: "text" }], "POST /platform/tenants/T/offices/O/field-definitions", { one: "FieldDefinitionDtoSchema" }],
   [moduleConfigApi, "updatePlatformFieldDefinition", ["T", "O", "F", { label: "K2" }], "PATCH /platform/tenants/T/offices/O/field-definitions/F", { one: "FieldDefinitionDtoSchema" }],
   [moduleConfigApi, "retirePlatformFieldDefinition", ["T", "O", "F"], "POST /platform/tenants/T/offices/O/field-definitions/F/retire", { one: "FieldDefinitionDtoSchema" }],
+  [officeSetupApi.platform.invoiceTemplates, "list", ["T", "O"], "GET /platform/tenants/T/offices/O/invoice-templates", { one: "InvoiceTemplateListDtoSchema" }],
+  [officeSetupApi.platform.invoiceTemplates, "get", ["T", "O", "I"], "GET /platform/tenants/T/offices/O/invoice-templates/I", { one: "InvoiceTemplateDtoSchema" }],
+  [officeSetupApi.platform.invoiceTemplates, "create", ["T", "O", body], "POST /platform/tenants/T/offices/O/invoice-templates", { one: "InvoiceTemplateDtoSchema" }],
+  [officeSetupApi.platform.invoiceTemplates, "update", ["T", "O", "I", body], "PATCH /platform/tenants/T/offices/O/invoice-templates/I", { one: "InvoiceTemplateDtoSchema" }],
+  [officeSetupApi.platform.invoiceTemplates, "saveDraft", ["T", "O", "I", body], "PUT /platform/tenants/T/offices/O/invoice-templates/I/draft", { one: "InvoiceTemplateDtoSchema" }],
+  [officeSetupApi.platform.invoiceTemplates, "publish", ["T", "O", "I", body], "POST /platform/tenants/T/offices/O/invoice-templates/I/publish", { one: "InvoiceTemplateVersionDtoSchema" }],
+  [officeSetupApi.platform.invoiceTemplates, "versions", ["T", "O", "I"], "GET /platform/tenants/T/offices/O/invoice-templates/I/versions", { one: "InvoiceTemplateVersionListDtoSchema" }],
+  [officeSetupApi.platform.invoiceTemplates, "version", ["T", "O", "I", 1], "GET /platform/tenants/T/offices/O/invoice-templates/I/versions/1", { one: "InvoiceTemplateVersionDtoSchema" }],
+  [officeSetupApi.platform.invoiceTemplates, "saveNumbering", ["T", "O", "I", body], "PUT /platform/tenants/T/offices/O/invoice-templates/I/numbering", { one: "InvoiceTemplateDtoSchema" }],
+  [officeSetupApi.platform.invoiceTemplates, "previewNumbers", ["T", "O", "I"], "GET /platform/tenants/T/offices/O/invoice-templates/I/numbering/preview", { one: "InvoiceNumberPreviewDtoSchema" }],
+  [officeSetupApi.platform.invoiceTemplates, "archive", ["T", "O", "I"], "POST /platform/tenants/T/offices/O/invoice-templates/I/archive", { one: "InvoiceTemplateDtoSchema" }],
+  [officeSetupApi.platform.invoiceTemplates, "restore", ["T", "O", "I"], "POST /platform/tenants/T/offices/O/invoice-templates/I/restore", { one: "InvoiceTemplateDtoSchema" }],
+  [officeSetupApi.platform.fileWorkflow, "getWorkflow", ["T", "O"], "GET /platform/tenants/T/offices/O/modules/ops_files/workflow", { one: "FileWorkflowDtoSchema" }],
+  [officeSetupApi.platform.fileWorkflow, "createStage", ["T", "O", body], "POST /platform/tenants/T/offices/O/modules/ops_files/stages", { one: "FileStageDtoSchema" }],
+  [officeSetupApi.platform.fileWorkflow, "updateStage", ["T", "O", "S", body], "PATCH /platform/tenants/T/offices/O/modules/ops_files/stages/S", { one: "FileStageDtoSchema" }],
+  [officeSetupApi.platform.fileWorkflow, "reorderStages", ["T", "O", body], "PUT /platform/tenants/T/offices/O/modules/ops_files/stages/reorder", { list: "FileStageDtoSchema" }],
+  [officeSetupApi.platform.fileWorkflow, "retireStage", ["T", "O", "S"], "DELETE /platform/tenants/T/offices/O/modules/ops_files/stages/S", { one: "FileStageDtoSchema" }],
+  [officeSetupApi.platform.fileWorkflow, "replaceTransitions", ["T", "O", body], "PUT /platform/tenants/T/offices/O/modules/ops_files/transitions", { list: "FileStageTransitionDtoSchema" }],
+  [officeSetupApi.platform.fileWorkflow, "setStageRequiredFields", ["T", "O", "S", body], "PUT /platform/tenants/T/offices/O/modules/ops_files/stages/S/required-fields", { list: "FileStageRequiredFieldDtoSchema" }],
+  [officeSetupApi.platform.expenseCategories, "list", ["T", "O"], "GET /platform/tenants/T/offices/O/expense-categories", { one: "ExpenseCategoryListDtoSchema" }],
+  [officeSetupApi.platform.expenseCategories, "create", ["T", "O", body], "POST /platform/tenants/T/offices/O/expense-categories", { one: "ExpenseCategoryDtoSchema" }],
+  [officeSetupApi.platform.expenseCategories, "update", ["T", "O", "C", body], "PATCH /platform/tenants/T/offices/O/expense-categories/C", { one: "ExpenseCategoryDtoSchema" }],
+  [officeSetupApi.platform.expenseCategories, "archive", ["T", "O", "C"], "POST /platform/tenants/T/offices/O/expense-categories/C/archive", { one: "ExpenseCategoryDtoSchema" }],
+  [officeSetupApi.platform.paymentMethods, "listPaymentMethods", ["T", "O"], "GET /platform/tenants/T/offices/O/finances/payment-methods", { one: "PaymentMethodListDtoSchema" }],
+  [officeSetupApi.platform.paymentMethods, "createPaymentMethod", ["T", "O", body], "POST /platform/tenants/T/offices/O/finances/payment-methods", { one: "PaymentMethodDtoSchema" }],
+  [officeSetupApi.platform.paymentMethods, "renamePaymentMethod", ["T", "O", "M", body], "PATCH /platform/tenants/T/offices/O/finances/payment-methods/M", { one: "PaymentMethodDtoSchema" }],
+  [officeSetupApi.platform.paymentMethods, "reorderPaymentMethods", ["T", "O", body], "POST /platform/tenants/T/offices/O/finances/payment-methods/reorder", { one: "PaymentMethodListDtoSchema" }],
+  [officeSetupApi.platform.paymentMethods, "archivePaymentMethod", ["T", "O", "M"], "POST /platform/tenants/T/offices/O/finances/payment-methods/M/archive", { one: "PaymentMethodDtoSchema" }],
+  [officeSetupApi.platform.roles, "list", ["T", "O"], "GET /platform/tenants/T/offices/O/roles", { list: "RoleDtoSchema" }],
+  [officeSetupApi.platform.roles, "create", ["T", "O", body], "POST /platform/tenants/T/offices/O/roles", { one: "RoleDtoSchema" }],
+  [officeSetupApi.platform.roles, "update", ["T", "O", "R", body], "PATCH /platform/tenants/T/offices/O/roles/R", { one: "RoleDtoSchema" }],
+  [officeSetupApi.platform.roles, "delete", ["T", "O", "R"], "DELETE /platform/tenants/T/offices/O/roles/R", deleted],
   [commerceProductsApi, "listFieldDefinitions", ["T", "O"], `GET ${office}/field-definitions`, { list: "FieldDefinitionDtoSchema" }],
   [commerceProductsApi, "createFieldDefinition", ["T", "O", body], `POST ${office}/field-definitions`, { one: "FieldDefinitionDtoSchema" }],
   [commerceProductsApi, "updateFieldDefinition", ["T", "O", "F", body], `PATCH ${office}/field-definitions/F`, { one: "FieldDefinitionDtoSchema" }],
@@ -162,6 +200,11 @@ const ROUTES: readonly [api: object, fn: string, args: unknown[], route: string,
   [officeFinancialsApi.expenses, "list", ["T", "O"], `GET ${office}/expenses`, { one: "ExpenseListDtoSchema" }],
   [officeFinancialsApi.expenses, "create", ["T", "O", body], `POST ${office}/expenses`, { one: "ExpenseDtoSchema" }],
   [officeFinancialsApi.expenses, "void", ["T", "O", "E", body], `POST ${office}/expenses/E/void`, { one: "ExpenseDtoSchema" }],
+  [expenseReceiptsApi, "requestUpload", ["T", "O", "E", body], `POST ${office}/expenses/E/receipts/upload-url`, { one: "ReceiptUploadDtoSchema" }],
+  [expenseReceiptsApi, "confirm", ["T", "O", "E", body], `POST ${office}/expenses/E/receipts`, { one: "ReceiptDtoSchema" }],
+  [expenseReceiptsApi, "list", ["T", "O", "E"], `GET ${office}/expenses/E/receipts`, { one: "ReceiptListDtoSchema" }],
+  [expenseReceiptsApi, "link", ["T", "O", "E", "R"], `GET ${office}/expenses/E/receipts/R/link`, { one: "ReceiptLinkDtoSchema" }],
+  [expenseReceiptsApi, "delete", ["T", "O", "E", "R"], `DELETE ${office}/expenses/E/receipts/R`, "no body"],
   [officeFinancialsApi.expenses, "totals", ["T", "O", { fileId: "F" }], `GET ${office}/expenses/totals`, { one: "ExpenseTotalsDtoSchema" }],
   [officeFinancialsApi.opsFiles, "list", ["T", "O"], `GET ${office}/files`, { one: "FileListDtoSchema" }],
   [financesApi, "getSummary", ["T", "O"], `GET ${office}/finances/summary`, { one: "FinanceSummaryDtoSchema" }],
@@ -212,6 +255,8 @@ const NOT_IN_HTTP = new Map<object, string[]>([
   [authApi, ["getDemoPresets", "signInEmail", "signOut", "resendVerificationEmail", "requestPasswordReset", "resetPassword", "updateUser", "changePassword", "enableTwoFactor", "verifyTwoFactorTotp", "verifyTwoFactorBackupCode", "disableTwoFactor"]],
   [platformTenantsApi, ["create", "update", "archive", "delete", "createOffice"]],
   [officeSettingsApi, ["get", "update"]],
+  // The cross-origin PUT to the presigned storage URL, not an API call.
+  [expenseReceiptsApi, ["putFile"]],
   // Binary PDF download uses `apiFetchBinary` instead of `apiFetch`.
   [invoicesApi, ["exportPdf"]],
 ]);
