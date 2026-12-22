@@ -1,4 +1,4 @@
-import { isQrewOwnHost } from "./client-host";
+import { readClientTenantSlug } from "./client-host";
 import { routes } from "./routes";
 import type { TenantSlug } from "./slugs";
 
@@ -94,31 +94,30 @@ export function isPublicAuthPath(pathname: string): boolean {
 }
 
 /**
+ * `/sign-in`, except on a client address, which has no universal sign-in: there it is the
+ * tenant's own page. Browser only.
+ */
+export function universalSignInPath(): string {
+  const clientTenant = readClientTenantSlug();
+  return clientTenant ? routes.tenantSignIn(clientTenant) : routes.signIn();
+}
+
+/**
  * Resolves the appropriate sign-in URL (`/t/{slug}/sign-in` for `/t/{slug}/...` routes or
  * active tenant-member sessions, `/sign-in` for universal routes) with a safe `?next=` return path.
  */
 export function resolveSignInUrlForPath(
   currentPath: string,
-  options?: {
-    tenantMemberSlug?: string | null;
-    reason?: "session_expired";
-    /** Defaults to the address the page is open on. */
-    hostname?: string;
-  }
+  options?: { tenantMemberSlug?: string | null; reason?: "session_expired" }
 ): string {
   const pathname = currentPath.split(/[?#]/, 1)[0] ?? "";
   const tenantMatch = TENANT_PORTAL_PREFIX_RE.exec(pathname);
-  const hostname =
-    options?.hostname ?? (typeof window === "undefined" ? "" : window.location.hostname);
-  // A client address has no universal sign-in: the company in the path is where to sign in.
-  const memberSlug =
-    options?.tenantMemberSlug?.trim() ||
-    (isQrewOwnHost(hostname) ? null : extractTenantSlugFromPathname(pathname));
+  const memberSlug = options?.tenantMemberSlug?.trim();
   const baseSignIn = memberSlug
     ? routes.tenantSignIn(memberSlug)
     : tenantMatch
       ? routes.tenantSignIn(decodeURIComponent(tenantMatch[1]))
-      : routes.signIn();
+      : universalSignInPath();
 
   const safeNext = sanitizeReturnPath(currentPath);
   const queryParts: string[] = [];

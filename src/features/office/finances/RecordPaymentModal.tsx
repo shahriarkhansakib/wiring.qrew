@@ -1,10 +1,20 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { useCommerceCustomers, usePaymentMethods, useRecordPayment } from "@/api";
+import {
+  useCommerceCustomers,
+  usePaymentMethods,
+  useQrewOfficeFiles,
+  useRecordPayment,
+} from "@/api";
+import { useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, Grid, Input, Modal, Select, Stack, Textarea } from "@/components/ui";
-import { UuidV7Schema } from "@/contracts";
+import {
+  buildLinkedFileOptions,
+  resolveSelectedFileOption,
+  type SelectedFileOption,
+} from "../office-ui-helpers";
 import {
   mapFinancesApiError,
   parsePaymentAmountInput,
@@ -31,11 +41,29 @@ export function RecordPaymentModal({
   onSuccess,
 }: RecordPaymentModalProps) {
   const { showToast } = useUiFeedback();
+  const officeScope = useMemo(
+    () => ({ type: "office" as const, tenantId, officeId }),
+    [tenantId, officeId]
+  );
+  const canReadFiles = useCan("office.ops.file.read", officeScope).allowed;
+
+  const [fileSearch, setFileSearch] = useState("");
+  const [selectedFile, setSelectedFile] = useState<SelectedFileOption | null>(null);
+
   const methodsQuery = usePaymentMethods(tenantId, officeId, { enabled: open });
-  const customersQuery = useCommerceCustomers(
+  const customersQuery = useCommerceCustomers(tenantId, officeId, {
+    page: 1,
+    pageSize: 100,
+    status: "active",
+  });
+  const filesQuery = useQrewOfficeFiles(
     tenantId,
     officeId,
-    { page: 1, pageSize: 100, status: "active" },
+    {
+      pageSize: 100,
+      ...(fileSearch.trim() ? { search: fileSearch.trim() } : {}),
+    },
+    { enabled: open && canReadFiles }
   );
   const recordMutation = useRecordPayment(tenantId, officeId);
 
@@ -48,7 +76,6 @@ export function RecordPaymentModal({
   const [amountInput, setAmountInput] = useState("");
   const [paidOn, setPaidOn] = useState(todayIsoDate());
   const [methodId, setMethodId] = useState("");
-  const [fileId, setFileId] = useState("");
   const [reference, setReference] = useState("");
   const [note, setNote] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
@@ -62,7 +89,8 @@ export function RecordPaymentModal({
     setAmountInput("");
     setPaidOn(todayIsoDate());
     setMethodId("");
-    setFileId("");
+    setFileSearch("");
+    setSelectedFile(null);
     setReference("");
     setNote("");
     setFormError(null);
@@ -73,6 +101,13 @@ export function RecordPaymentModal({
     if (recordMutation.isPending) return;
     resetForm();
     onClose();
+  }
+
+  function handleFileIdChange(nextId: string) {
+    setSelectedFile((prev) =>
+      resolveSelectedFileOption(nextId, filesQuery.data?.items ?? [], prev)
+    );
+    setFieldErrors((prev) => (prev.fileId ? { ...prev, fileId: "" } : prev));
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -93,10 +128,6 @@ export function RecordPaymentModal({
     if (!effectiveMethodId) {
       errors.methodId = "Select an active payment method";
     }
-    const trimmedFileId = fileId.trim();
-    if (trimmedFileId && !UuidV7Schema.safeParse(trimmedFileId).success) {
-      errors.fileId = "Enter a valid UUIDv7 file id";
-    }
 
     if (Object.keys(errors).length > 0 || !parsedAmount.ok) {
       setFieldErrors(errors);
@@ -110,7 +141,7 @@ export function RecordPaymentModal({
           amountMinor: parsedAmount.minor,
           paidOn,
           methodId: effectiveMethodId,
-          ...(trimmedFileId ? { fileId: trimmedFileId } : {}),
+          ...(selectedFile?.id ? { fileId: selectedFile.id } : {}),
           ...(reference.trim() ? { reference: reference.trim() } : {}),
           ...(note.trim() ? { note: note.trim() } : {}),
         },
@@ -142,6 +173,7 @@ export function RecordPaymentModal({
       label: m.name,
     })),
   ];
+  const fileOptions = buildLinkedFileOptions(filesQuery.data?.items ?? [], selectedFile);
 
   return (
     <Modal
@@ -177,7 +209,9 @@ export function RecordPaymentModal({
     >
       <form id="record-payment-form" onSubmit={(e) => void handleSubmit(e)}>
         <Stack gap="4">
-          {formError ? <Alert variant="danger" title="Could not record payment" description={formError} /> : null}
+          {formError ? (
+            <Alert variant="danger" title="Could not record payment" description={formError} />
+          ) : null}
           {!methodsQuery.isLoading && activeMethods.length === 0 ? (
             <Alert
               variant="warning"
@@ -238,14 +272,44 @@ export function RecordPaymentModal({
             />
           </Grid>
 
-          <Input
-            label="File ID (optional)"
-            value={fileId}
-            placeholder="UUIDv7 of related file"
-            disabled={recordMutation.isPending}
-            error={fieldErrors.fileId}
-            onChange={(e) => setFileId(e.target.value)}
-          />
+          {canReadFiles ? (
+            <Stack gap="3">
+              {filesQuery.isError ? (
+                <Alert
+                  variant="warning"
+                  title="Could not load files"
+                  description="You can still record this payment without linking a file."
+                  action={
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => void filesQuery.refetch()}
+                    >
+                      Retry
+                    </Button>
+                  }
+                />
+              ) : null}
+              <Grid columns={{ base: 1, sm: 2 }} gap="4">
+                <Input
+                  label="Search files (optional)"
+                  value={fileSearch}
+                  placeholder="Search by file number or title"
+                  disabled={recordMutation.isPending}
+                  onChange={(e) => setFileSearch(e.target.value)}
+                />
+                <Select
+                  label="Linked file (optional)"
+                  value={selectedFile?.id ?? ""}
+                  options={fileOptions}
+                  disabled={recordMutation.isPending}
+                  error={fieldErrors.fileId}
+                  onChange={(e) => handleFileIdChange(e.target.value)}
+                />
+              </Grid>
+            </Stack>
+          ) : null}
 
           <Textarea
             label="Note (optional)"

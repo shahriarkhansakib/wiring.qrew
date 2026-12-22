@@ -67,11 +67,11 @@ export function TenantForgotPasswordView({ tenantSlug }: TenantForgotPasswordVie
             <Stack gap="5">
               <Stack gap="1-5">
                 <span className={styles.eyebrow}>
-                  {portalEyebrow("STAFF PORTAL", tenantSlug, host)}
+                  {portalEyebrow("COMPANY PORTAL", tenantSlug, host)}
                 </span>
-                <h1 className={styles.title}>Reset staff password</h1>
+                <h1 className={styles.title}>Reset password</h1>
                 <p className={styles.subtitle}>
-                  Enter your staff email for <PortalName tenantSlug={tenantSlug} host={host} />{" "}
+                  Enter your email for <PortalName tenantSlug={tenantSlug} host={host} />{" "}
                   and we&apos;ll send a reset link if your account is eligible.
                 </p>
               </Stack>
@@ -119,7 +119,7 @@ export function TenantForgotPasswordView({ tenantSlug }: TenantForgotPasswordVie
                         id="tenant-forgot-password-email"
                         name="email"
                         type="email"
-                        label="Staff email"
+                        label="Email"
                         hint="Format: name@company.com"
                         error={emailError}
                         autoComplete="username"
@@ -127,7 +127,7 @@ export function TenantForgotPasswordView({ tenantSlug }: TenantForgotPasswordVie
                         required
                         enterKeyHint="done"
                         size="lg"
-                        placeholder="staff@company.com"
+                        placeholder="you@company.com"
                         value={email}
                         disabled={forgotMutation.isPending}
                         onChange={(e) => {
@@ -156,7 +156,7 @@ export function TenantForgotPasswordView({ tenantSlug }: TenantForgotPasswordVie
               <p className={styles.footerSwitch}>
                 Remember your password?{" "}
                 <Link href={routes.tenantSignIn(tenantSlug)} className={styles.authLink}>
-                  Back to staff sign in
+                  Back to sign in
                 </Link>
               </p>
             </Stack>

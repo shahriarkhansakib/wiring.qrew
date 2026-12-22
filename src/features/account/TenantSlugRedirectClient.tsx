@@ -13,6 +13,7 @@ import {
   Skeleton,
   Stack,
 } from "@/components/ui";
+import { universalSignInPath } from "@/lib/auth-redirect";
 import { landingHref, resolveLanding } from "@/lib/landing";
 import { routes } from "@/lib/routes";
 import { asTenantSlug, isUnauthorizedError } from "./account-helpers";
@@ -33,9 +34,7 @@ export function TenantSlugRedirectClient({ slug }: { slug: string }) {
 
   useEffect(() => {
     if (isUnauthorizedError(summaryQuery.error)) {
-      // A client address has no universal sign-in; wait until we know which address this is.
-      if (host.kind === "pending") return;
-      router.replace(host.kind === "qrew" ? routes.signIn() : routes.tenantSignIn(slug));
+      router.replace(universalSignInPath());
       return;
     }
     if (summaryQuery.data && !accessPending) {
@@ -53,7 +52,7 @@ export function TenantSlugRedirectClient({ slug }: { slug: string }) {
       }
       router.replace(routes.tenant(asTenantSlug(summaryQuery.data.slug), "overview"));
     }
-  }, [summaryQuery.data, summaryQuery.error, accessPending, access.data, offices.data, router, host.kind, slug]);
+  }, [summaryQuery.data, summaryQuery.error, accessPending, access.data, offices.data, router]);
 
   if (summaryQuery.isPending) {
     return (

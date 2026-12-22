@@ -48,9 +48,15 @@ export type ParseMoneyResult = { ok: true; minor: number } | { ok: false; messag
  * What a person typed in a price field (`"249"`, `"249.5"`, `"1,250.00"`) → minor units.
  * Rejects negatives, letters and more decimals than the currency has.
  */
-export function parseMajorInput(input: string, currency: string): ParseMoneyResult {
+export function parseMajorInput(
+  input: string,
+  currency: string,
+  options?: { noun?: "price" | "amount" }
+): ParseMoneyResult {
+  const noun = options?.noun ?? "price";
+  const article = noun === "amount" ? "an" : "a";
   const trimmed = input.trim();
-  if (!trimmed) return { ok: false, message: "Enter a price" };
+  if (!trimmed) return { ok: false, message: `Enter ${article} ${noun}` };
   // Commas are only accepted as thousands separators (1,250 or 1,250.50).
   if (trimmed.includes(",") && !/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(trimmed)) {
     return { ok: false, message: "Use commas only between groups of three digits" };
@@ -71,7 +77,7 @@ export function parseMajorInput(input: string, currency: string): ParseMoneyResu
   }
   const minor = Number(`${match[1]}${fraction.padEnd(exponent, "0")}`);
   if (!Number.isSafeInteger(minor) || minor > MAX_MINOR_AMOUNT) {
-    return { ok: false, message: "This price is too large" };
+    return { ok: false, message: `This ${noun} is too large` };
   }
   return { ok: true, minor };
 }

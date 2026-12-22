@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   AttachedRoleDtoSchema,
   OfficeAssignmentDtoSchema,
+  PermissionCatalogItemDtoSchema,
   RoleDtoSchema,
   UuidV7Schema,
   type AssignCustomRoleRequest,
@@ -11,6 +12,7 @@ import {
   type UpdateOfficeAssignmentRequest,
 } from "@/contracts";
 import { apiFetch } from "../client";
+import { officeSetupPath, type SetupScope } from "../office-path";
 
 const DeletedRoleResponseSchema = z.object({ deleted: z.literal(true) });
 const OfficeAssignmentCustomRolesResponseSchema = z.object({
@@ -22,39 +24,60 @@ function officeBase(tenantId: string, officeId: string): string {
   return `/tenants/${encodeURIComponent(tenantId)}/offices/${encodeURIComponent(officeId)}`;
 }
 
-export const officeRolesApi = {
-  list(tenantId: string, officeId: string, signal?: AbortSignal) {
-    return apiFetch(`${officeBase(tenantId, officeId)}/roles`, {
-      schema: z.array(RoleDtoSchema),
-      signal,
-    });
-  },
-  create(tenantId: string, officeId: string, body: CreateOfficeCustomRoleRequest) {
-    return apiFetch(`${officeBase(tenantId, officeId)}/roles`, {
-      method: "POST",
-      body,
-      schema: RoleDtoSchema,
-    });
-  },
-  update(tenantId: string, officeId: string, roleId: string, body: UpdateCustomRoleRequest) {
-    return apiFetch(
-      `${officeBase(tenantId, officeId)}/roles/${encodeURIComponent(roleId)}`,
-      {
-        method: "PATCH",
+/** The role definitions of an office; assigning them stays with the customer. */
+export function createRoleDefinitionsApi(scope: SetupScope) {
+  const base = (tenantId: string, officeId: string) => officeSetupPath(scope, tenantId, officeId);
+
+  return {
+    list(tenantId: string, officeId: string, signal?: AbortSignal) {
+      return apiFetch(`${base(tenantId, officeId)}/roles`, {
+        schema: z.array(RoleDtoSchema),
+        signal,
+      });
+    },
+    create(tenantId: string, officeId: string, body: CreateOfficeCustomRoleRequest) {
+      return apiFetch(`${base(tenantId, officeId)}/roles`, {
+        method: "POST",
         body,
         schema: RoleDtoSchema,
-      }
-    );
-  },
-  delete(tenantId: string, officeId: string, roleId: string) {
-    return apiFetch(
-      `${officeBase(tenantId, officeId)}/roles/${encodeURIComponent(roleId)}`,
-      {
-        method: "DELETE",
-        schema: DeletedRoleResponseSchema,
-      }
-    );
-  },
+      });
+    },
+    update(tenantId: string, officeId: string, roleId: string, body: UpdateCustomRoleRequest) {
+      return apiFetch(
+        `${base(tenantId, officeId)}/roles/${encodeURIComponent(roleId)}`,
+        {
+          method: "PATCH",
+          body,
+          schema: RoleDtoSchema,
+        }
+      );
+    },
+    delete(tenantId: string, officeId: string, roleId: string) {
+      return apiFetch(
+        `${base(tenantId, officeId)}/roles/${encodeURIComponent(roleId)}`,
+        {
+          method: "DELETE",
+          schema: DeletedRoleResponseSchema,
+        }
+      );
+    },
+  };
+}
+
+/** GET /api/v1/platform/.../roles/permissions: what an office role may hold. */
+export function listPlatformOfficeRolePermissions(
+  tenantId: string,
+  officeId: string,
+  signal?: AbortSignal
+) {
+  return apiFetch(`${officeSetupPath("platform", tenantId, officeId)}/roles/permissions`, {
+    schema: PermissionCatalogItemDtoSchema.array(),
+    signal,
+  });
+}
+
+export const officeRolesApi = {
+  ...createRoleDefinitionsApi("office"),
   listMembers(tenantId: string, officeId: string, signal?: AbortSignal) {
     return apiFetch(`${officeBase(tenantId, officeId)}/members`, {
       schema: z.array(OfficeAssignmentDtoSchema),

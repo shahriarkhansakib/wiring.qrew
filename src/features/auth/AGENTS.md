@@ -34,11 +34,11 @@ Migrated to `@/api` hooks (`useDemoAuthPresets`, `useSignIn`, `useVerifySignInTw
 - `AccessProvider` wires `setOnUnauthorized` to redirect on `401` with `?next=` preserved — suppressing redirects while an explicit sign-out is in flight (`isSigningOut()`) and attaching `?reason=session_expired` (displaying `"Your session ended, sign in again."` on `/sign-in` and `/t/[slug]/sign-in`) only when the tab previously held an active session; opening a protected URL while already signed out redirects to `?next=<path>` with no notice. It tracks snapshot expiry via server lifetime (`expiresAt - issuedAt` from `dataUpdatedAt`) in client effects/timers rather than render, and triggers background refresh when expired (exposing loading state until refresh succeeds or fails); `RouteGuard` redirects unauthenticated users in `http` mode (except while signing out) so no workspace route renders without a session.
 
 ## Client addresses (ADR-0012)
-- `useClientHost()` (`@/api`, rules in `src/lib/client-host.ts`) tells which address is open: `qrew` (localhost, IP or dotless host, `*.vercel.app`, `*.github.io`), `client` (looked up with `GET /api/v1/public/hosts/{hostname}`), `pending` or `unknown`. Only `qrew` shows the Qrew brand.
+- `useClientHost()` (`@/api`) tells which address is open, by the same `isQrewHost` rule as the proxy (`src/lib/client-host.ts`): `qrew` (localhost, IP or dotless host, `*.vercel.app`, `*.github.io`), `client` (looked up with `GET /api/v1/public/hosts/{hostname}`), `pending` or `unknown`. Only `qrew` shows the Qrew brand.
 - On any other address the four company pages show the client's logo (else its display name) and no `/t/{slug}`, landing, account hub, platform or universal sign-in link. `portal-identity.tsx` holds the copy that changes.
 - One form signs in members and owners. When the login answers `{ twoFactorRequired: true }`, `TenantSignInView` shows `TwoFactorVerifyStep` and posts to `.../auth/two-factor`.
 - Mock mode: `http://app.sst.localhost:3000/t/sst/sign-in` is the demo client address.
-- Not covered here: the browser tab title, favicon, "isn't set up" page and refusing other tenants' paths (#274).
+- In `http` mode `src/proxy.ts` (#274) handles the tab title and icon, the "isn't set up" page and other tenants' paths, and sets the cookie `universalSignInPath()` reads to choose the sign-in page.
 
 ## Why
 Aligns universal and tenant-member authentication with Qrew's ADR-0007 identity split and Better Auth endpoints in `http` mode while preserving mock-mode demo presets for design work.

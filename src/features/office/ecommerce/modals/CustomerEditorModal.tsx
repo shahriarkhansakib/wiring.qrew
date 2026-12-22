@@ -10,6 +10,7 @@ import { useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, Grid, Input, Modal, Stack } from "@/components/ui";
 import type { CustomerDto, FieldDefinitionDto } from "@/contracts";
+import { useModuleLabel } from "@/lib/terms";
 import { renderedErrorTargets } from "../commerce-field-definitions-helpers";
 import {
   buildCreateCustomerPayload,
@@ -40,6 +41,9 @@ export function CustomerEditorModal({
   onClose,
 }: CustomerEditorModalProps) {
   const { showToast } = useUiFeedback();
+  const clientsLabel = useModuleLabel("clients");
+  const singularLower = clientsLabel.singular.toLowerCase();
+  const pluralLower = clientsLabel.plural.toLowerCase();
   const officeScope = { type: "office" as const, tenantId, officeId };
   const canUpdatePerm = useCan("office.client.update", officeScope).allowed;
   const canArchivePerm = useCan("office.client.archive", officeScope).allowed;
@@ -68,7 +72,7 @@ export function CustomerEditorModal({
     setFormError(null);
     setFieldErrors({});
     if (!name.trim()) {
-      setFieldErrors({ name: "Customer name is required" });
+      setFieldErrors({ name: `${clientsLabel.singular} name is required` });
       return;
     }
 
@@ -79,21 +83,21 @@ export function CustomerEditorModal({
           customerId: customer.id,
           body: buildUpdateCustomerPayload(values),
         });
-        showToast("Customer updated.", "success");
+        showToast(`${clientsLabel.singular} updated.`, "success");
       } else {
         await createMutation.mutateAsync(
           buildCreateCustomerPayload(values)
         );
-        showToast("Customer added.", "success");
+        showToast(`${clientsLabel.singular} added.`, "success");
       }
       onClose();
     } catch (error) {
       if (isApiError(error) && error.status === 404) {
-        showToast("Customer no longer exists.", "warning");
+        showToast(`${clientsLabel.singular} no longer exists.`, "warning");
         onClose();
         return;
       }
-      const mapped = mapCommerceApiErrors(error, "Could not save customer.", {
+      const mapped = mapCommerceApiErrors(error, `Could not save ${singularLower}.`, {
         renderedFields: renderedErrorTargets(
           ["name", "phone", "email", "fields.*"],
           customerFieldsUnavailable
@@ -112,9 +116,9 @@ export function CustomerEditorModal({
       title={
         customer
           ? access.isReadOnly
-            ? "Customer record"
-            : "Edit customer"
-          : "Add customer"
+            ? `${clientsLabel.singular} record`
+            : `Edit ${singularLower}`
+          : `Add ${singularLower}`
       }
       size="md"
       footer={
@@ -124,7 +128,7 @@ export function CustomerEditorModal({
           </Button>
           {!access.isReadOnly ? (
             <Button type="submit" form="commerce-customer-form" loading={isPending}>
-              {customer ? "Save customer" : "Add customer"}
+              {customer ? `Save ${singularLower}` : `Add ${singularLower}`}
             </Button>
           ) : null}
         </>
@@ -135,12 +139,16 @@ export function CustomerEditorModal({
           {access.isArchived ? (
             <Alert
               variant="info"
-              title="Archived customer"
-              description="Archived customers are read-only and cannot be edited or picked for new orders."
+              title={`Archived ${singularLower}`}
+              description={`Archived ${pluralLower} are read-only and cannot be edited or picked for new orders.`}
             />
           ) : null}
           {formError ? (
-            <Alert variant="danger" title="Could not save customer" description={formError} />
+            <Alert
+              variant="danger"
+              title={`Could not save ${singularLower}`}
+              description={formError}
+            />
           ) : null}
 
           <Input

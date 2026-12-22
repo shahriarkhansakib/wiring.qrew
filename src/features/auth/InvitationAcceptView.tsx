@@ -256,7 +256,7 @@ export function InvitationAcceptView({ tenantSlug }: InvitationAcceptViewProps) 
               <p className={styles.footerSwitch}>
                 Already activated?{" "}
                 <Link href={routes.tenantSignIn(tenantSlug)} className={styles.authLink}>
-                  Go to staff sign in
+                  Go to sign in
                 </Link>
               </p>
             </Stack>

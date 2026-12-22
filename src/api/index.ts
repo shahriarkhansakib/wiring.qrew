@@ -62,6 +62,10 @@ export {
   useAdjustOfficeWallet,
   useApproveOfficeRequisition,
   useArchiveExpenseCategory,
+  useAttachExpenseReceipt,
+  useDeleteExpenseReceipt,
+  useExpenseReceiptLink,
+  useExpenseReceipts,
   useCreateExpenseCategory,
   useCreateOfficeExpense,
   useCreateOfficeRequisition,
@@ -280,16 +284,19 @@ export {
   usePlatformUsers,
   useUpdatePlatformUser,
 } from "./hooks/platform-access";
-export {
-  usePlatformSettings,
-  useUpdatePlatformSettings,
-} from "./hooks/platform-settings";
+export { usePlatformSettings, useUpdatePlatformSettings } from "./hooks/platform-settings";
 export {
   useResetTenantThemePackage,
   useTenantThemePackage,
   useUpdateTenantThemePackage,
 } from "./hooks/theme-packages";
 export { usePermissionCatalog } from "./hooks/permission-catalog";
+export {
+  useRolePermissionCatalog,
+  useSetupFieldDefinitions,
+  useSetupOfficeName,
+} from "./hooks/office-setup";
+export { SetupScopeProvider, useSetupScope, type SetupScope } from "./setup-scope";
 export {
   buildPermissionCatalog,
   type PermissionCatalog,
@@ -303,7 +310,7 @@ export {
   useMemberWorkspace,
   useUpdateMemberTaskStatus,
 } from "./hooks/member";
-export { useClientHost, withClientTenantSlug } from "./hooks/client-host";
+export { useClientHost } from "./hooks/client-host";
 export { usePlatformLanding, useTenantLanding } from "./hooks/landing";
 export {
   useChangePassword,
@@ -329,7 +336,11 @@ export {
 } from "./hooks/tenant-roles";
 export { useTenantSettings, useUpdateTenantSettings } from "./hooks/tenant-settings";
 export {
+  useAddTenantMemberToOffice,
+  useAssignableOfficeRoles,
+  useAssignOfficeOwner,
   useCreateTenantWorkspaceOffice,
+  useTransferOfficeOwnership,
   useInviteTenantMember,
   useRemoveTenantMember,
   useRevokeTenantInvitation,

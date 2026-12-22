@@ -130,11 +130,11 @@ export function TenantSignInView({ tenantSlug }: TenantSignInViewProps) {
             <Stack gap="5">
               <Stack gap="1-5">
                 <span className={styles.eyebrow}>
-                  {portalEyebrow("STAFF PORTAL", tenantSlug, host)}
+                  {portalEyebrow("COMPANY PORTAL", tenantSlug, host)}
                 </span>
-                <h1 className={styles.title}>Staff sign in</h1>
+                <h1 className={styles.title}>Sign in</h1>
                 <p className={styles.subtitle}>
-                  Sign in with your workspace staff credentials for{" "}
+                  Sign in with your email and password for{" "}
                   <PortalName tenantSlug={tenantSlug} host={host} />.
                 </p>
               </Stack>
@@ -190,7 +190,7 @@ export function TenantSignInView({ tenantSlug }: TenantSignInViewProps) {
                       id="tenant-signin-email"
                       name="email"
                       type="email"
-                      label="Staff email"
+                      label="Email"
                       hint="Format: name@company.com"
                       error={emailError}
                       autoComplete="username"
@@ -198,7 +198,7 @@ export function TenantSignInView({ tenantSlug }: TenantSignInViewProps) {
                       required
                       enterKeyHint="next"
                       size="lg"
-                      placeholder="staff@company.com"
+                      placeholder="you@company.com"
                       value={email}
                       disabled={isSubmitting}
                       onChange={(e) => {

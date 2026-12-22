@@ -1,6 +1,6 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/tenancy.ts
-// Commit: 9976434037cb12ea566d2fadf7e2db2b4ed71923 (Qrew#159, Qrew#160)
+// Commit: 52b94c0137f4f5fd972961c808432dd23ddc4027
 // Whole file copied verbatim. The one change from the source: relative imports drop
 // the .js suffix (./common.js -> ./common).
 import { z } from 'zod';

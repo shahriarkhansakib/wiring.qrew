@@ -3,17 +3,17 @@
 import React, { useMemo, useState } from "react";
 import {
   isApiError,
-  useCommerceFieldDefinitions,
   useCreateOpsFileStage,
   useOpsFileWorkflow,
   useReorderOpsFileStages,
   useReplaceOpsFileTransitions,
   useRetireOpsFileStage,
   useSetOpsFileStageRequiredFields,
+  useSetupFieldDefinitions,
   useUpdateOpsFileStage,
 } from "@/api";
-import { useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
+import { useSetupCan } from "@/components/providers/useSetupCan";
 import { Alert, Button, EmptyState, Section, Skeleton, Stack } from "@/components/ui";
 import type { FileStageDto } from "@/contracts";
 import { useTerms } from "@/lib/terms";
@@ -41,11 +41,10 @@ export function FileWorkflowConfigSection({
 }: FileWorkflowConfigSectionProps) {
   const t = useTerms();
   const { confirmDialog, showToast } = useUiFeedback();
-  const scope = { type: "office" as const, tenantId, officeId };
-  const canConfigure = useCan("office.ops.file.stages.configure", scope).allowed;
+  const canConfigure = useSetupCan("office.ops.file.stages.configure", "update", tenantId, officeId);
 
   const workflowQuery = useOpsFileWorkflow(tenantId, officeId);
-  const fieldsQuery = useCommerceFieldDefinitions(tenantId, officeId, "file");
+  const fieldsQuery = useSetupFieldDefinitions(tenantId, officeId, "file");
 
   const createStage = useCreateOpsFileStage(tenantId, officeId);
   const updateStage = useUpdateOpsFileStage(tenantId, officeId);

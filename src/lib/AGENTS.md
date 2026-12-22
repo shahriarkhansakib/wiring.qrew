@@ -20,6 +20,10 @@ Callers outside `src/lib/` (`StoreProvider`, `src/mocks/`, `src/api/`, and scree
 
 A tenant grant covers tenant targets only, an office grant that office and its departments. `built-in-roles.ts` names the two built-in roles and the owner-only keys; `interface-switch.ts` decides who sees the tenant / office switch; `role-options.ts` builds role selects.
 
+## Client addresses (`client-host.ts`, ADR-0012)
+
+Which hosts are Qrew's own (`isQrewHost`, one rule for the proxy and the browser) and which paths a client's address serves (an allowlist: add a new tenant route root there). The proxy sets the `qrew_client_tenant` cookie on a client address, and `universalSignInPath()` (`auth-redirect.ts`) then answers the tenant's sign-in instead of `/sign-in`. `client-host-pages.ts` holds the "isn't set up" and error pages.
+
 ## Formula engine (`formula/`)
 
 `formula/` is Qrew's `packages/formula/src` (without tests), copied verbatim and hash-locked by

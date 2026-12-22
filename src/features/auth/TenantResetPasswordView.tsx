@@ -81,12 +81,12 @@ export function TenantResetPasswordView({ tenantSlug }: TenantResetPasswordViewP
             <Stack gap="5">
               <Stack gap="1-5">
                 <span className={styles.eyebrow}>
-                  {portalEyebrow("STAFF PORTAL", tenantSlug, host)}
+                  {portalEyebrow("COMPANY PORTAL", tenantSlug, host)}
                 </span>
-                <h1 className={styles.title}>Set a new staff password</h1>
+                <h1 className={styles.title}>Set a new password</h1>
                 <p className={styles.subtitle}>
                   Choose a new password for your{" "}
-                  <PortalName tenantSlug={tenantSlug} host={host} fallback="company" /> staff account. Earlier sessions
+                  <PortalName tenantSlug={tenantSlug} host={host} fallback="company" /> account. Earlier sessions
                   in this workspace will be signed out.
                 </p>
               </Stack>
@@ -244,7 +244,7 @@ export function TenantResetPasswordView({ tenantSlug }: TenantResetPasswordViewP
                 </Link>
                 {" · "}
                 <Link href={routes.tenantSignIn(tenantSlug)} className={styles.authLink}>
-                  Back to staff sign in
+                  Back to sign in
                 </Link>
               </p>
             </Stack>
