@@ -40,7 +40,9 @@ export function OfficeDashboardView({
   const canReadOrders = useCan("office.commerce.order.read", scope).allowed;
   const canReadStock = useCan("office.commerce.stock.read", scope).allowed;
 
-  const summaryQuery = useOfficeSummary(tenantId, officeId);
+  // No widget to show means no summary request: the person cannot read what it counts.
+  const hasWidgets = canReadOrders || canReadStock;
+  const summaryQuery = useOfficeSummary(tenantId, officeId, { enabled: hasWidgets });
 
   const ordersHref = routes.office(tenantSlug as TenantSlug, officeSlug as OfficeSlug, "orders");
   const inventoryHref = routes.office(
@@ -48,6 +50,23 @@ export function OfficeDashboardView({
     officeSlug as OfficeSlug,
     "inventory"
   );
+
+  if (!hasWidgets) {
+    return (
+      <Stack gap="5" className={styles.page}>
+        <PageHeader
+          title={`${t.Office} Dashboard`}
+          description={`Today's activity and stock alerts for this ${t.office}.`}
+        />
+        <EmptyState
+          variant="card"
+          icon="shield"
+          title="No summary tiles available"
+          description={`Your role does not include order or stock summary permissions for this ${t.office}.`}
+        />
+      </Stack>
+    );
+  }
 
   if (summaryQuery.isPending) {
     return (

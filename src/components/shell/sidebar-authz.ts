@@ -1,29 +1,16 @@
 import type { AccessSnapshotDto } from "@/contracts";
 import type { DataStore } from "@/lib/data-store";
-import type { OfficeOperatingMode } from "@/lib/office-sections-config";
 import { evaluateRoutePolicy, getRoutePolicy } from "@/lib/route-policies";
-import { parseRouteFromPathname } from "@/lib/routes";
 import type { SidebarConfig, WorkspaceRuntimeContext } from "@/lib/workspace-config";
 import type {
   AuthorizedSidebarFooterAction,
   AuthorizedSidebarNavItem,
 } from "./SidebarNavSection";
 
-export interface FilterSidebarOptions {
-  readonly allowModuleToggle?: boolean;
-}
-
-function isModulesRouteItem(href: string): boolean {
-  const parsed = parseRouteFromPathname(href);
-  return parsed.workspace === "office-config" && parsed.view === "modules";
-}
-
 export function filterSidebarItems(
   items: SidebarConfig["items"],
   snapshot: AccessSnapshotDto | null,
-  ctx: Pick<WorkspaceRuntimeContext, "tenantId" | "officeId" | "deptId" | "userId">,
-  officeMode?: OfficeOperatingMode,
-  options?: FilterSidebarOptions
+  ctx: Pick<WorkspaceRuntimeContext, "tenantId" | "officeId" | "deptId" | "userId">
 ): AuthorizedSidebarNavItem[] {
   if (!snapshot) return items;
   const scopeParams = {
@@ -31,12 +18,8 @@ export function filterSidebarItems(
     officeId: ctx.officeId,
     deptId: ctx.deptId,
     userId: ctx.userId,
-    officeMode,
   };
   return items.flatMap((item): AuthorizedSidebarNavItem[] => {
-    if (isModulesRouteItem(item.href) && options?.allowModuleToggle !== true) {
-      return [];
-    }
     const res = evaluateRoutePolicy(item.policy ?? null, snapshot, scopeParams);
     if (res.allowed) return [item];
     if (res.reason === "expired") {
@@ -95,12 +78,10 @@ export function filterSidebarConfig(
   config: SidebarConfig,
   snapshot: AccessSnapshotDto | null,
   ctx: Pick<WorkspaceRuntimeContext, "workspace" | "tenantId" | "officeId" | "deptId" | "userId">,
-  store: DataStore,
-  options?: FilterSidebarOptions
+  store: DataStore
 ) {
-  const officeMode = ctx.officeId ? store.getOfficeWorkspaceConfig(ctx.officeId).mode : undefined;
   return {
-    items: filterSidebarItems(config.items, snapshot, ctx, officeMode, options),
+    items: filterSidebarItems(config.items, snapshot, ctx),
     footerAction: filterSidebarFooterAction(config.footerAction, snapshot, ctx),
     picker: filterSidebarPicker(config.picker, snapshot, ctx, store),
   };

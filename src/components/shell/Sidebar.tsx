@@ -11,7 +11,6 @@ import { defaultOfficeView } from "@/lib/http-route-availability";
 import { routes } from "@/lib/routes";
 import type { SidebarConfig, WorkspaceRuntimeContext } from "@/lib/workspace-config";
 import { filterSidebarConfig } from "./sidebar-authz";
-import { useSidebarModuleToggle } from "./useSidebarModuleToggle";
 import { sidebarCollapsedController } from "./sidebar-collapsed-store";
 import { SidebarFooterSection, SidebarNavSection } from "./SidebarNavSection";
 import { SidebarContextPicker, SidebarIdentityCard } from "./SidebarPanels";
@@ -243,15 +242,14 @@ export function Sidebar({
   };
 
   const toggleLabel = isCollapsedRail ? "Expand sidebar (Ctrl+B)" : "Collapse sidebar (Ctrl+B)";
-  const allowModuleToggle = useSidebarModuleToggle(ctx, snapshot);
 
   const {
     items: authorizedItems,
     footerAction: authorizedFooterAction,
     picker: authorizedPicker,
   } = useMemo(
-    () => filterSidebarConfig(config, snapshot, ctx, store, { allowModuleToggle }),
-    [config, snapshot, ctx, store, allowModuleToggle]
+    () => filterSidebarConfig(config, snapshot, ctx, store),
+    [config, snapshot, ctx, store]
   );
 
   return (

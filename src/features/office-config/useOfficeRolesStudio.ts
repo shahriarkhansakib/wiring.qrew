@@ -5,10 +5,8 @@ import {
   isApiError,
   useDeleteOfficeRole,
   useMyOffices,
-  useOfficeConfigSettings,
   useOfficeRoles,
   usePermissionCatalog,
-  useUpdateOfficeConfigSettings,
   useUpdateOfficeRole,
 } from "@/api";
 import { useCan } from "@/components/providers/AccessProvider";
@@ -20,10 +18,8 @@ import {
   mapOfficeRoleApiError,
   togglePermissionKeys,
 } from "./office-roles-helpers";
-import { useTerms } from "@/lib/terms";
 
 export function useOfficeRolesStudio(tenantId: string, officeId: string) {
-  const terms = useTerms();
   const { showToast, confirmDialog } = useUiFeedback();
   const officeScope = useMemo(
     () => ({ type: "office" as const, tenantId, officeId }),
@@ -34,27 +30,16 @@ export function useOfficeRolesStudio(tenantId: string, officeId: string) {
   const canUpdate = useCan("office.role.update", officeScope).allowed;
   const canGrantPermissions = useCan("office.role.grant_permission", officeScope).allowed;
   const canDelete = useCan("office.role.delete", officeScope).allowed;
-  const canToggleAdminRoleManagement = useCan("office.settings.update", officeScope, {
-    requiredModule: "office_config",
-  }).allowed;
-
   const rolesQuery = useOfficeRoles(tenantId, officeId);
   const tenantOfficesQuery = useMyOffices(tenantId);
   const catalogQuery = usePermissionCatalog();
-  const configSettingsQuery = useOfficeConfigSettings(
-    canToggleAdminRoleManagement ? tenantId : "",
-    canToggleAdminRoleManagement ? officeId : ""
-  );
-
   const updateRole = useUpdateOfficeRole(tenantId, officeId);
   const deleteRole = useDeleteOfficeRole(tenantId, officeId);
-  const updateConfigSettings = useUpdateOfficeConfigSettings(tenantId, officeId);
 
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
   const [permissionsError, setPermissionsError] = useState<string | null>(null);
-  const [configSettingsError, setConfigSettingsError] = useState<string | null>(null);
 
   const roles = useMemo(() => rolesQuery.data ?? [], [rolesQuery.data]);
 
@@ -165,30 +150,9 @@ export function useOfficeRolesStudio(tenantId: string, officeId: string) {
     });
   }
 
-  async function toggleAdminRoleManagement(nextEnabled: boolean) {
-    if (!canToggleAdminRoleManagement) return;
-    setConfigSettingsError(null);
-    try {
-      await updateConfigSettings.mutateAsync({ officeAdminRoleManagement: nextEnabled });
-      showToast(
-        nextEnabled
-          ? `${terms.Office} Admin role management enabled`
-          : `${terms.Office} Admin role management disabled`,
-        "success"
-      );
-    } catch (error) {
-      const msg = isApiError(error)
-        ? error.message
-        : "Unable to update role management setting.";
-      setConfigSettingsError(msg);
-      showToast(msg, "danger");
-    }
-  }
-
   return {
     rolesQuery,
     catalogQuery,
-    configSettingsQuery,
     officeName,
     roles,
     activeRole,
@@ -199,15 +163,11 @@ export function useOfficeRolesStudio(tenantId: string, officeId: string) {
     grantedSet,
     actionError,
     permissionsError,
-    configSettingsError,
     isRoleReadOnly,
     canCreate,
     canUpdate,
     canGrantPermissions,
     canDelete,
-    canToggleAdminRoleManagement,
-    officeAdminRoleManagement: configSettingsQuery.data?.officeAdminRoleManagement ?? false,
-    isUpdatingConfigSettings: updateConfigSettings.isPending,
     isMutating,
     setSelectedRoleId: (roleId: string | null) => {
       setActionError(null);
@@ -219,6 +179,5 @@ export function useOfficeRolesStudio(tenantId: string, officeId: string) {
     toggleGroup,
     toggleAllVisible,
     handleDeleteRole,
-    toggleAdminRoleManagement,
   };
 }

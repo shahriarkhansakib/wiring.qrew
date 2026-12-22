@@ -41,11 +41,13 @@ describe("officeSettingsApi & fetchCommerceOfficeSettings", () => {
 
   describe("edge cases", () => {
     it("parses valid 3-letter ISO 4217 currency codes with CommerceOfficeSettingsDtoSchema", () => {
-      expect(CommerceOfficeSettingsDtoSchema.parse({ currency: "BDT" })).toEqual({
+      expect(CommerceOfficeSettingsDtoSchema.parse({ currency: "BDT", minorUnits: 2 })).toEqual({
         currency: "BDT",
+        minorUnits: 2,
       });
-      expect(CommerceOfficeSettingsDtoSchema.parse({ currency: "USD" })).toEqual({
+      expect(CommerceOfficeSettingsDtoSchema.parse({ currency: "USD", minorUnits: 2 })).toEqual({
         currency: "USD",
+        minorUnits: 2,
       });
     });
   });

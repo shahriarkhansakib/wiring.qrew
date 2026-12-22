@@ -101,22 +101,3 @@ export function mapOfficeRoleApiError(error: unknown, fallback: string): {
   };
 }
 
-export interface OfficeAdminRoleSwitchState {
-  checked: boolean;
-  disabled: boolean;
-  badgeLabel: string;
-}
-
-export function getOfficeAdminRoleSwitchState(params: {
-  enabled: boolean | undefined;
-  canUpdate: boolean;
-  isLoading: boolean;
-  isUpdating: boolean;
-}): OfficeAdminRoleSwitchState {
-  const checked = Boolean(params.enabled);
-  return {
-    checked,
-    disabled: !params.canUpdate || params.isLoading || params.isUpdating,
-    badgeLabel: checked ? "Enabled" : "Off",
-  };
-}

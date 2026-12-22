@@ -94,25 +94,19 @@ export function getPlatformModuleCatalog(
       moduleKey: "office_config",
       name: `${terms.Office} Config`,
       category: "admin",
-      description: `Configuration center for ${terms.office} roles, custom fields, templates, and theme defaults.`,
+      description: `Configuration center for ${terms.office} roles, module settings and theme defaults.`,
     },
     {
       moduleKey: "roles",
       name: "Roles & Permissions",
       category: "admin",
-      description: `Custom role studio and permission assignment in ${terms.Office} Config.`,
+      description: `Custom roles and permission assignment in ${terms.Office} Admin and ${terms.Office} Config.`,
     },
     {
       moduleKey: "members",
       name: "Staff Management",
       category: "admin",
       description: `Staff directory and ${terms.member} management in ${terms.Office} Admin.`,
-    },
-    {
-      moduleKey: "custom_fields",
-      name: "Custom Fields",
-      category: "admin",
-      description: `Custom field definitions in ${terms.Office} Config.`,
     },
     {
       moduleKey: "settings",
@@ -130,7 +124,7 @@ export function getPlatformModuleCatalog(
       moduleKey: "invoice_templates",
       name: "Invoice Templates",
       category: "admin",
-      description: `Printable and custom invoice templates in ${terms.Office} Config.`,
+      description: `Printable and custom invoice templates in ${terms.Office} Admin.`,
     },
     {
       moduleKey: "dashboard_config",

@@ -1,6 +1,6 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/modules.ts
-// Commit: bc2aea51007b34ef449c073bc5f224f744c87fa1 (Qrew#130)
+// Commit: 0fc1dab75b2facc3ab9c086e9eb3c7c81e190e05 (feat/84-module-stages, Qrew#163)
 // Whole file copied verbatim. The one change from the source: relative imports drop
 // the .js suffix.
 import { z } from 'zod';
@@ -20,7 +20,6 @@ export const ACTIVE_OFFICE_MODULE_KEYS = [
   'office_config',
   'roles',
   'members',
-  'custom_fields',
   'settings',
   'theme',
   'invoice_templates',
@@ -68,13 +67,12 @@ export const OFFICE_MODULE_DEPENDENCIES: Readonly<
   ops_files: [],
   workspace_tasks: [],
   office_config: [],
-  roles: ['office_config'],
+  roles: ['members'],
   members: [],
-  custom_fields: ['office_config'],
   settings: [],
-  theme: ['office_config'],
-  invoice_templates: ['office_config', 'invoices'],
-  dashboard_config: ['office_config'],
+  theme: [],
+  invoice_templates: ['invoices'],
+  dashboard_config: [],
   wallets: [],
   expenses: ['wallets'],
   invoices: [],
@@ -110,24 +108,14 @@ const UniqueOfficeModuleKeyArraySchema = z
 
 export const PlatformTenantModulesDtoSchema = z.object({
   tenantId: UuidV7Schema,
-  allowModuleToggle: z.boolean(),
   granted: z.array(OfficeModuleKeySchema),
 });
 export type PlatformTenantModulesDto = z.infer<typeof PlatformTenantModulesDtoSchema>;
 
-/**
- * Replaces the full `granted` module set for the tenant (when provided) and/or updates
- * `allowModuleToggle`. Callers must always send the complete desired `granted` list.
- */
-export const UpdatePlatformTenantModulesRequestSchema = z
-  .strictObject({
-    granted: UniqueOfficeModuleKeyArraySchema.optional(),
-    allowModuleToggle: z.boolean().optional(),
-  })
-  .refine(
-    (body) => body.granted !== undefined || body.allowModuleToggle !== undefined,
-    'Provide at least one property to update',
-  );
+/** Replaces the full `granted` module set for the tenant; always send the complete desired list. */
+export const UpdatePlatformTenantModulesRequestSchema = z.strictObject({
+  granted: UniqueOfficeModuleKeyArraySchema,
+});
 export type UpdatePlatformTenantModulesRequest = z.infer<
   typeof UpdatePlatformTenantModulesRequestSchema
 >;
@@ -142,25 +130,13 @@ export const PlatformOfficeModulesDtoSchema = z.object({
 export type PlatformOfficeModulesDto = z.infer<typeof PlatformOfficeModulesDtoSchema>;
 
 /**
- * Replaces the full `granted` (and optionally `enabled`) module set for the office.
- * Callers must always send the complete desired `granted` (and `enabled`) list.
+ * Replaces the full `granted` and `enabled` module sets for the office. Granting does not enable:
+ * callers always send both complete lists.
  */
 export const UpdatePlatformOfficeModulesRequestSchema = z.strictObject({
   granted: UniqueOfficeModuleKeyArraySchema,
-  enabled: UniqueOfficeModuleKeyArraySchema.optional(),
+  enabled: UniqueOfficeModuleKeyArraySchema,
 });
 export type UpdatePlatformOfficeModulesRequest = z.infer<
   typeof UpdatePlatformOfficeModulesRequestSchema
->;
-
-export const OfficeConfigSettingsDtoSchema = z.object({
-  officeAdminRoleManagement: z.boolean(),
-});
-export type OfficeConfigSettingsDto = z.infer<typeof OfficeConfigSettingsDtoSchema>;
-
-export const UpdateOfficeConfigSettingsRequestSchema = z.strictObject({
-  officeAdminRoleManagement: z.boolean(),
-});
-export type UpdateOfficeConfigSettingsRequest = z.infer<
-  typeof UpdateOfficeConfigSettingsRequestSchema
 >;

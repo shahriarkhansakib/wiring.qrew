@@ -217,7 +217,7 @@ export function PlatformOfficeConfigView({
   }
 
   async function saveUpdate(
-    payload: { granted: OfficeModuleKey[]; enabled?: OfficeModuleKey[] },
+    payload: { granted: OfficeModuleKey[]; enabled: OfficeModuleKey[] },
     successMessage: string
   ) {
     setActionError(null);
@@ -245,12 +245,12 @@ export function PlatformOfficeConfigView({
         const nextGranted = [...new Set([...grantedSet, ...missing, item.moduleKey])];
         confirmDialog({
           title: `Grant ${item.name} with dependencies?`,
-          message: `${item.name} requires ${missingNames}. Grant and enable them together for ${office?.name}?`,
+          message: `${item.name} requires ${missingNames}. Grant them together for ${office?.name}? Nothing is enabled.`,
           confirmText: "Grant together",
           onConfirm: () => {
             void saveUpdate(
-              { granted: nextGranted },
-              `Granted and enabled ${item.name} with ${missingNames}`
+              { granted: nextGranted, enabled: [...enabledSet] },
+              `Granted ${item.name} with ${missingNames}`
             );
           },
         });
@@ -258,7 +258,7 @@ export function PlatformOfficeConfigView({
       }
 
       const nextGranted = [...new Set([...grantedSet, item.moduleKey])];
-      void saveUpdate({ granted: nextGranted }, `Granted and enabled ${item.name}`);
+      void saveUpdate({ granted: nextGranted, enabled: [...enabledSet] }, `Granted ${item.name}`);
       return;
     }
 
@@ -275,7 +275,8 @@ export function PlatformOfficeConfigView({
       message: `Revoking ${item.name} disables it for ${office?.name}.${depText}`,
       confirmText: dependents.length > 0 ? "Revoke together" : `Revoke ${item.name}`,
       onConfirm: () => {
-        void saveUpdate({ granted: nextGranted }, `Revoked ${item.name}`);
+        const nextEnabled = [...enabledSet].filter((k) => !toRemove.has(k));
+        void saveUpdate({ granted: nextGranted, enabled: nextEnabled }, `Revoked ${item.name}`);
       },
     });
   }
@@ -285,7 +286,9 @@ export function PlatformOfficeConfigView({
 
     if (nextChecked) {
       const missing = collectTransitiveMissingDependencies(item.moduleKey, enabledSet);
-      const nextEnabled = [...new Set([...enabledSet, ...missing, item.moduleKey])];
+      // A dependency that is not granted is left out, so the refusal names it.
+      const addable = missing.filter((k) => grantedSet.has(k));
+      const nextEnabled = [...new Set([...enabledSet, ...addable, item.moduleKey])];
       void saveUpdate({ granted: [...grantedSet], enabled: nextEnabled }, `Enabled ${item.name}`);
       return;
     }
@@ -336,75 +339,81 @@ export function PlatformOfficeConfigView({
             }
           />
         ) : (
-          <div className={styles.moduleList}>
-            {tenantGrantedItems.map((item) => {
-              const isGranted = grantedSet.has(item.moduleKey);
-              const isEnabled = enabledSet.has(item.moduleKey);
-              const requiresText = formatModuleRelationText("Requires", item.dependsOn, nameByKey);
-              const requiredByText = formatModuleRelationText("Required by", item.dependents, nameByKey);
-              return (
-                <div
-                  key={item.moduleKey}
-                  className={styles.moduleRow}
-                  data-testid={`platform-office-module-${item.moduleKey}`}
-                >
-                  <div className={styles.moduleInfo}>
-                    <div className={styles.moduleTitleRow}>
-                      <span className={styles.moduleName}>{item.name}</span>
-                      <Badge variant={isGranted ? "success" : "neutral"}>
-                        {isGranted ? "Granted" : "Not granted"}
-                      </Badge>
-                      <Badge variant="neutral">
-                        {item.category === "admin" ? "Admin page" : "Feature"}
-                      </Badge>
-                      {isGranted ? (
-                        <Badge variant={isEnabled ? "success" : "neutral"}>
-                          {isEnabled ? "Enabled" : "Disabled"}
+          <Stack gap="3">
+            <p className={styles.quotaText}>
+              {`Granted: the ${t.office} is entitled to the module. Granting does not switch it on.`}
+            </p>
+            <p className={styles.quotaText}>
+              {`Enabled: the module's pages and actions are on for this ${t.office}. Enabled needs Granted.`}
+            </p>
+            <div className={styles.moduleList}>
+              {tenantGrantedItems.map((item) => {
+                const isGranted = grantedSet.has(item.moduleKey);
+                const isEnabled = enabledSet.has(item.moduleKey);
+                const requiresText = formatModuleRelationText("Requires", item.dependsOn, nameByKey);
+                const requiredByText = formatModuleRelationText("Required by", item.dependents, nameByKey);
+                return (
+                  <div
+                    key={item.moduleKey}
+                    className={styles.moduleRow}
+                    data-testid={`platform-office-module-${item.moduleKey}`}
+                  >
+                    <div className={styles.moduleInfo}>
+                      <div className={styles.moduleTitleRow}>
+                        <span className={styles.moduleName}>{item.name}</span>
+                        <Badge variant={isGranted ? "success" : "neutral"}>
+                          {isGranted ? "Granted" : "Not granted"}
                         </Badge>
-                      ) : null}
+                        <Badge variant="neutral">
+                          {item.category === "admin" ? "Admin page" : "Feature"}
+                        </Badge>
+                        {isGranted ? (
+                          <Badge variant={isEnabled ? "success" : "neutral"}>
+                            {isEnabled ? "Enabled" : "Disabled"}
+                          </Badge>
+                        ) : null}
+                      </div>
+                      <p className={styles.moduleDescription}>{item.description}</p>
+                      {requiresText ? <p className={styles.moduleMeta}>{requiresText}</p> : null}
+                      {requiredByText ? <p className={styles.moduleMeta}>{requiredByText}</p> : null}
                     </div>
-                    <p className={styles.moduleDescription}>{item.description}</p>
-                    {requiresText ? <p className={styles.moduleMeta}>{requiresText}</p> : null}
-                    {requiredByText ? <p className={styles.moduleMeta}>{requiredByText}</p> : null}
-                  </div>
-                  <div className={styles.moduleControls}>
-                    <div className={styles.controlGroup}>
-                      <span className={styles.controlLabel}>Granted</span>
-                      <Switch
-                        checked={isGranted}
-                        disabled={!canUpdate || updateMutation.isPending}
-                        ariaLabel={`Grant ${item.name}`}
-                        onCheckedChange={(checked) => handleToggleGrant(item, checked)}
-                      />
-                    </div>
-                    {isGranted ? (
+                    <div className={styles.moduleControls}>
+                      <div className={styles.controlGroup}>
+                        <span className={styles.controlLabel}>Granted</span>
+                        <Switch
+                          checked={isGranted}
+                          disabled={!canUpdate || updateMutation.isPending}
+                          ariaLabel={`Grant ${item.name}`}
+                          onCheckedChange={(checked) => handleToggleGrant(item, checked)}
+                        />
+                      </div>
                       <div className={styles.controlGroup}>
                         <span className={styles.controlLabel}>Enabled</span>
                         <Switch
                           checked={isEnabled}
-                          disabled={!canUpdate || updateMutation.isPending}
+                          disabled={!canUpdate || updateMutation.isPending || !isGranted}
                           ariaLabel={`Enable ${item.name}`}
                           onCheckedChange={(checked) => handleToggleEnabled(item, checked)}
                         />
                       </div>
-                    ) : null}
-                    {isGranted ? (
-                      <Link
-                        href={routes.platformOfficeModuleConfig(
-                          tenantSlug as TenantSlug,
-                          officeSlug as OfficeSlug,
-                          item.moduleKey
-                        )}
-                        className={styles.breadcrumbLink}
-                      >
-                        Configure
-                      </Link>
-                    ) : null}
+                      {isGranted ? (
+                        <Link
+                          href={routes.platformOfficeModuleConfig(
+                            tenantSlug as TenantSlug,
+                            officeSlug as OfficeSlug,
+                            item.moduleKey
+                          )}
+                          className={styles.breadcrumbLink}
+                        >
+                          Configure
+                        </Link>
+                      ) : null}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          </Stack>
         )}
       </Section>
     </Stack>

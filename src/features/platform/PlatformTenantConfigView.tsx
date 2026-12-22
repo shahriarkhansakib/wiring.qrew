@@ -73,7 +73,6 @@ export function PlatformTenantConfigView({ tenantSlug }: PlatformTenantConfigVie
     () => new Set<OfficeModuleKey>(modulesQuery.data?.granted ?? []),
     [modulesQuery.data]
   );
-  const allowModuleToggle = modulesQuery.data?.allowModuleToggle ?? false;
 
   const breadcrumbs = (
     <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
@@ -88,7 +87,7 @@ export function PlatformTenantConfigView({ tenantSlug }: PlatformTenantConfigVie
   const header = (
     <PageHeader
       title={tenant ? `${tenant.name} — ${t.Tenant} Config` : `${t.Tenant} Config`}
-      description={`Manage granted modules and self-service toggling for this ${t.tenant}.`}
+      description={`Manage granted modules for this ${t.tenant}.`}
     />
   );
 
@@ -183,7 +182,7 @@ export function PlatformTenantConfigView({ tenantSlug }: PlatformTenantConfigVie
   }
 
   async function saveUpdate(
-    payload: { granted?: OfficeModuleKey[]; allowModuleToggle?: boolean },
+    payload: { granted: OfficeModuleKey[] },
     successMessage: string
   ) {
     if (!tenant) return;
@@ -265,32 +264,9 @@ export function PlatformTenantConfigView({ tenantSlug }: PlatformTenantConfigVie
       ) : null}
 
       <Section title={`${t.Tenant} Summary`}>
-        <Stack gap="3">
-          <p className={styles.quotaText}>
-            {`Plan: ${tenant.planKey} · ${tenant.officeCount} ${tenant.officeCount === 1 ? t.office : t.offices} · ${tenant.memberCount} ${tenant.memberCount === 1 ? t.member : t.members} · ${grantedSet.size} of ${catalog.length} modules granted (quotas are display-only).`}
-          </p>
-          <div className={styles.settingRow}>
-            <div className={styles.settingInfo}>
-              <span className={styles.settingTitle}>Allow {t.tenant} to toggle modules</span>
-              <p className={styles.settingDescription}>
-                {`When enabled, authorized ${t.tenant} admins can turn granted modules on or off per ${t.office}.`}
-              </p>
-            </div>
-            <Switch
-              checked={allowModuleToggle}
-              disabled={!canUpdate || updateMutation.isPending}
-              ariaLabel={`Allow ${t.tenant} to toggle modules`}
-              onCheckedChange={(checked) => {
-                void saveUpdate(
-                  { allowModuleToggle: checked },
-                  checked
-                    ? `Enabled ${t.tenant} module toggling`
-                    : `Disabled ${t.tenant} module toggling`
-                );
-              }}
-            />
-          </div>
-        </Stack>
+        <p className={styles.quotaText}>
+          {`Plan: ${tenant.planKey} · ${tenant.officeCount} ${tenant.officeCount === 1 ? t.office : t.offices} · ${tenant.memberCount} ${tenant.memberCount === 1 ? t.member : t.members} · ${grantedSet.size} of ${catalog.length} modules granted (quotas are display-only).`}
+        </p>
       </Section>
 
       {API_MODE !== "http" ? <PlatformTenantPlanQuotaPanel tenant={tenant} /> : null}

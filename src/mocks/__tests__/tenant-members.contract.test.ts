@@ -148,6 +148,16 @@ describe("Tenant Members & Invitations MSW contract (Qrew)", () => {
         name: "Branch Beta",
         slug: "branch-beta",
       });
+      // A new office starts with nothing granted; role writes need the roles module.
+      const signedIn = store.getCurrentUser().id;
+      store.setCurrentUser(SEED_IDS.user.sakib);
+      for (const office of [officeA, officeB]) {
+        await api.platform.modules.updateOfficeModules(tenantId, office.id, {
+          granted: ["members", "roles", "clients"],
+          enabled: ["members", "roles", "clients"],
+        });
+      }
+      store.setCurrentUser(signedIn);
 
       const added = store.addTenantMember(tenantId, {
         name: "Multi Office Staff",

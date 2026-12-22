@@ -16,8 +16,6 @@ const terms = {
   member: { singular: "Member", plural: "Members" },
 };
 const modules = (moduleKey: string) => ({
-  allowModuleToggle: true,
-  officeAdminRoleManagement: true,
   modules: [{ moduleKey, granted: true, enabled: false, enabledAt: null, enabledBy: null }],
 });
 

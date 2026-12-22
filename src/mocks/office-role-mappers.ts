@@ -6,9 +6,6 @@ import {
   type RoleDto,
 } from "@/contracts";
 import type { DataStore } from "@/lib/data-store";
-import { can } from "@/lib/access";
-import { buildAccessSnapshot } from "./handlers/access";
-import { getOfficeAdminRoleManagement } from "./office-modules-state";
 import type { Office, OfficeStaff, RoleDefinition, TenantMember, TenantStudioRole } from "@/lib/types";
 import { errorResponse } from "./http";
 import { toIsoTimestamp } from "./mappers";
@@ -268,32 +265,6 @@ export function buildAssignmentCustomRoles(
     .map((id) => byId.get(id))
     .filter((r): r is RoleDefinition => Boolean(r && !r.isSystem))
     .map(toAttachedRoleDto);
-}
-
-export function requireOfficeRoleWriteAllowed(
-  db: DataStore,
-  tenantId: string,
-  officeId: string
-) {
-  if (getOfficeAdminRoleManagement(db, tenantId, officeId)) {
-    return null;
-  }
-  const snapshot = buildAccessSnapshot(db);
-  const hasConfigSettingsUpdate = can(
-    snapshot,
-    "office.settings.update",
-    { type: "office", tenantId, officeId },
-    undefined,
-    { requiredModule: null }
-  ).allowed;
-  if (!hasConfigSettingsUpdate) {
-    return errorResponse(
-      403,
-      "ROLE_MANAGEMENT_DISABLED",
-      "Office Admin role management is disabled for this office."
-    );
-  }
-  return null;
 }
 
 export function isActiveTenantOwnerMember(member: {

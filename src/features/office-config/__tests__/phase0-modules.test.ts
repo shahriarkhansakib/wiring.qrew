@@ -1,17 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  ACTIVE_OFFICE_MODULE_KEYS,
   CustomFieldEntitySchema,
   ModuleNumberingConfigSchema,
   OfficeModuleKeySchema,
 } from "@/contracts";
-import { buildTerms } from "@/lib/terms";
 import { buildConfigPayload, buildDraftFromConfig } from "../module-config-helpers";
 import { getCustomFieldEntityTabs, isReadOnlyCustomFieldEntity } from "../office-custom-fields-helpers";
-import { getOfficeModuleCatalog, getReservedModuleCatalog } from "../office-modules-helpers";
-
-const terms = buildTerms();
-const NEW_KEYS = ["wallets", "expenses", "finances"] as const;
 
 function ordersDraft(numbering: Record<string, unknown>) {
   return buildDraftFromConfig({
@@ -27,16 +21,6 @@ function ordersDraft(numbering: Record<string, unknown>) {
 
 describe("Qrew Phase 0 modules (#243)", () => {
   describe("happy paths", () => {
-    it("lists the new modules with their dependencies", () => {
-      const deps = new Map(getOfficeModuleCatalog(terms).map((entry) => [entry.moduleKey, entry.dependsOn]));
-      expect([...deps.keys()].sort()).toEqual([...ACTIVE_OFFICE_MODULE_KEYS].sort());
-      expect(deps.get("wallets")).toEqual([]);
-      expect(deps.get("expenses")).toEqual(["wallets"]);
-      expect(deps.get("finances")).toEqual(["clients"]);
-      const reserved: string[] = getReservedModuleCatalog(terms).map((entry) => entry.moduleKey);
-      for (const key of NEW_KEYS) expect(reserved).not.toContain(key);
-    });
-
     it("keeps a stored numbering format and reset period when the prefix is saved", () => {
       const stored = { prefix: "ORD-", format: "SO-{YYYY}-{SEQ:4}", resetPeriod: "yearly" };
       const payload = buildConfigPayload(

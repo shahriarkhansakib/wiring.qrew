@@ -8,6 +8,7 @@ import type {
 import type { DataStore } from "@/lib/data-store";
 import { getMockDb } from "../db";
 import { getEnabledOfficeModuleKeys } from "../office-modules-state";
+import { moduleOfPermission } from "@/lib/access";
 import {
   MOCK_PERMISSIONS,
   ownerPermissionKeys,
@@ -232,13 +233,20 @@ export function buildAccessSnapshot(db: DataStore): AccessSnapshotDto {
     );
     for (const assignment of activeOffices) {
       tenantIds.add(assignment.tenantId);
+      // Like Qrew, a permission whose module the office cannot use is left out.
+      const usableModules: ReadonlySet<string> = new Set(
+        getEnabledOfficeModuleKeys(db, assignment.tenantId, assignment.officeId)
+      );
       const officePermissions = resolveOfficeAssignmentPermissions(
         db,
         assignment.tenantId,
         assignment.officeId,
         assignment.officeRole,
         assignment.customRoleIds
-      );
+      ).filter((permission) => {
+        const moduleKey = moduleOfPermission(permission);
+        return !moduleKey || usableModules.has(moduleKey);
+      });
       if (officePermissions.length === 0) continue;
       grants.push({
         scope: {

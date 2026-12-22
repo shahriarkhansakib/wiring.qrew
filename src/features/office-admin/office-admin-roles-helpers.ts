@@ -3,7 +3,6 @@ import { isApiError, type PermissionCatalog } from "@/api";
 import type { PermissionCatalogItemDto } from "@/contracts";
 import { isSensitivePermissionKey } from "@/lib/permission-sensitivity";
 import { roleColorFromKey } from "@/lib/role-colors";
-import { terms } from "@/lib/terms";
 
 export { isSensitivePermissionKey, roleColorFromKey };
 
@@ -13,60 +12,15 @@ export interface OfficeAdminCatalogCategory {
   readonly visible: readonly PermissionCatalogItemDto[];
 }
 
-export interface OfficeAdminRolesMode {
-  readonly isDelegated: boolean;
-  readonly canCreate: boolean;
-  readonly canUpdate: boolean;
-  readonly canGrantPermissions: boolean;
-  readonly canDelete: boolean;
-  readonly isReadOnly: boolean;
-}
-
-export function getOfficeAdminRolesMode(params: {
-  officeAdminRoleManagement: boolean;
-  canCreate: boolean;
-  canUpdate: boolean;
-  canGrantPermissions: boolean;
-  canDelete: boolean;
-}): OfficeAdminRolesMode {
-  const isDelegated = Boolean(params.officeAdminRoleManagement);
-  return {
-    isDelegated,
-    canCreate: isDelegated && params.canCreate,
-    canUpdate: isDelegated && params.canUpdate,
-    canGrantPermissions: isDelegated && params.canGrantPermissions,
-    canDelete: isDelegated && params.canDelete,
-    isReadOnly: !isDelegated || !params.canGrantPermissions,
-  };
-}
-
-export function isRoleManagementDisabledError(error: unknown): boolean {
-  return isApiError(error) && error.code === "ROLE_MANAGEMENT_DISABLED";
-}
-
 export function mapOfficeAdminRoleError(
   error: unknown,
   fallback: string
 ): {
-  isDisabledError: boolean;
   formError: string | null;
   fieldErrors: { name?: string; key?: string; permissions?: string };
 } {
   if (!isApiError(error)) {
-    return {
-      isDisabledError: false,
-      formError: error instanceof Error ? error.message : fallback,
-      fieldErrors: {},
-    };
-  }
-  if (error.code === "ROLE_MANAGEMENT_DISABLED") {
-    return {
-      isDisabledError: true,
-      formError:
-        error.message ||
-        `${terms.Office} Admin role management is disabled for this ${terms.office}.`,
-      fieldErrors: {},
-    };
+    return { formError: error instanceof Error ? error.message : fallback, fieldErrors: {} };
   }
   const fieldErrors: { name?: string; key?: string; permissions?: string } = {};
   for (const detail of error.details) {
@@ -80,11 +34,7 @@ export function mapOfficeAdminRoleError(
     }
   }
   const hasFieldError = Boolean(fieldErrors.name || fieldErrors.key || fieldErrors.permissions);
-  return {
-    isDisabledError: false,
-    formError: hasFieldError ? null : error.message,
-    fieldErrors,
-  };
+  return { formError: hasFieldError ? null : error.message, fieldErrors };
 }
 
 export function slugifyAdminRoleKey(value: string): string {
