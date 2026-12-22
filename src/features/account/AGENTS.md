@@ -22,7 +22,7 @@ Migrated to `@/api` hooks (`useMe`, `useAccountTenants`, `useTenantPortalSummary
 - `AccountHubView.tsx` filters active memberships (`filterActiveMemberships`), loads active offices per tenant via `listMyOffices`, and renders two segments:
   - `AccountOrganizationsSection.tsx` (**My tenants**) with a `localStorage`-persisted Cards/List `Tabs` toggle (`readViewModePreference` / `writeViewModePreference`) and `MonitoringModalContent.tsx`.
   - `AccountOfficesSection.tsx` (**My offices**) grouped under each tenant via `groupOfficesByTenant` (preserving zero-office tenants with `"No offices yet"`), with independent loading/empty/error states.
-- `TenantSlugRedirectClient.tsx` (`/t/[slug]`) resolves via `resolveLanding` in `http` mode using `/t/{slug}/access-context` and `my-offices`.
+- `TenantSlugRedirectClient.tsx` (`/t/[slug]`) resolves via `resolveLanding` in `http` mode using `/t/{slug}/access-context` and `my-offices`. A `401` goes to `/sign-in`, or to `/t/{slug}/sign-in` on a client address.
 - `account-helpers.ts` holds `groupOfficesByTenant`, `422`/`409`/`401` error mapping, audit log formatting, and mock-mode `qrew_2fa_*` helper.
 - Screen styles live in `AccountHub.module.css` using Tier 2 semantic and scale tokens, with `min-width: 0` truncation on tenant and office titles.
 
