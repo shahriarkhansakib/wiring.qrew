@@ -4,7 +4,9 @@ import {
   SMOKE_ROUTES,
   SMOKE_VIEWPORTS,
   evaluateSmokeInspection,
+  filterSmokeConsoleErrors,
   formatTimeoutFailure,
+  isAllowedSmokeResponseError,
   isElementCutOff,
   isUnstyledButtonBorderStyle,
 } from "./smoke-render-rules.mjs";
@@ -154,6 +156,45 @@ describe("smoke-render-rules", () => {
       expect(failures.some((f) => f.includes("sideways page scroll"))).toBe(true);
       expect(failures.some((f) => f.includes("cut-off element(s)"))).toBe(true);
       expect(failures.some((f) => f.includes("#wide-box"))).toBe(true);
+    });
+
+    it("ignores only HTTP 409 on URLs ending in /template-upgrade and fails on every other console error", () => {
+      expect(
+        isAllowedSmokeResponseError(
+          409,
+          "http://127.0.0.1:3000/api/v1/tenants/t1/offices/o1/invoices/inv1/template-upgrade"
+        )
+      ).toBe(true);
+      expect(
+        isAllowedSmokeResponseError(
+          409,
+          "http://127.0.0.1:3000/api/v1/tenants/t1/offices/o1/invoices/inv1/template-upgrade?foo=1"
+        )
+      ).toBe(true);
+      expect(
+        isAllowedSmokeResponseError(
+          500,
+          "http://127.0.0.1:3000/api/v1/tenants/t1/offices/o1/invoices/inv1/template-upgrade"
+        )
+      ).toBe(false);
+      expect(
+        isAllowedSmokeResponseError(
+          409,
+          "http://127.0.0.1:3000/api/v1/tenants/t1/offices/o1/invoices/inv1"
+        )
+      ).toBe(false);
+
+      const allowed409Msg =
+        "Failed to load resource: the server responded with a status of 409 (Conflict)";
+      expect(filterSmokeConsoleErrors([allowed409Msg], 1)).toEqual([]);
+      expect(filterSmokeConsoleErrors([allowed409Msg], 0)).toEqual([allowed409Msg]);
+      expect(
+        filterSmokeConsoleErrors(
+          [allowed409Msg, "Failed to load resource: the server responded with a status of 500"],
+          1
+        )
+      ).toEqual(["Failed to load resource: the server responded with a status of 500"]);
+      expect(filterSmokeConsoleErrors([allowed409Msg, allowed409Msg], 1)).toEqual([allowed409Msg]);
     });
 
     it("formats a clear timeout message naming route, mode, and width", () => {

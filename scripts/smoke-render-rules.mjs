@@ -208,3 +208,37 @@ export function evaluateSmokeInspection({
 export function formatTimeoutFailure(route, mode, viewport, detail) {
   return `${routeDisplayName(route)} [${mode}, ${viewport.width}px]: timed out waiting for screen to finish loading (${detail})`;
 }
+
+/**
+ * Only one expected non-2xx API response is ignored during smoke: `GET .../template-upgrade`
+ * returning 409 ("already on the latest version"), which the invoice editor handles.
+ */
+export function isAllowedSmokeResponseError(status, url) {
+  if (status !== 409 || typeof url !== "string") return false;
+  try {
+    const parsed = new URL(url, "http://127.0.0.1");
+    return parsed.pathname.endsWith("/template-upgrade");
+  } catch {
+    return url.split("?")[0].endsWith("/template-upgrade");
+  }
+}
+
+const CHROMIUM_409_CONSOLE_RE =
+  /^Failed to load resource: the server responded with a status of 409\b/;
+
+/**
+ * Removes at most `allowedConflictCount` Chromium 409 resource console errors corresponding
+ * to observed `isAllowedSmokeResponseError` responses; every other console error still fails.
+ */
+export function filterSmokeConsoleErrors(consoleErrors, allowedConflictCount = 0) {
+  let remaining = Math.max(0, allowedConflictCount);
+  const kept = [];
+  for (const msg of consoleErrors) {
+    if (remaining > 0 && CHROMIUM_409_CONSOLE_RE.test(msg)) {
+      remaining -= 1;
+      continue;
+    }
+    kept.push(msg);
+  }
+  return kept;
+}

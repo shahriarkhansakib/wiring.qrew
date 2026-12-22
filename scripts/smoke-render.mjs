@@ -17,7 +17,9 @@ import {
   SMOKE_ROUTES,
   SMOKE_VIEWPORTS,
   evaluateSmokeInspection,
+  filterSmokeConsoleErrors,
   formatTimeoutFailure,
+  isAllowedSmokeResponseError,
   routeSlug,
 } from "./smoke-render-rules.mjs";
 
@@ -347,7 +349,13 @@ async function checkRouteMatrix(browser, baseUrl, screenshotDir, concurrency) {
       const page = await context.newPage();
       const consoleErrors = [];
       const pageErrors = [];
+      let allowedConflictCount = 0;
 
+      page.on("response", (res) => {
+        if (isAllowedSmokeResponseError(res.status(), res.url())) {
+          allowedConflictCount += 1;
+        }
+      });
       page.on("console", (msg) => {
         if (msg.type() === "error") consoleErrors.push(msg.text());
       });
@@ -384,7 +392,7 @@ async function checkRouteMatrix(browser, baseUrl, screenshotDir, concurrency) {
             viewport,
             httpStatus,
             inspection,
-            consoleErrors,
+            consoleErrors: filterSmokeConsoleErrors(consoleErrors, allowedConflictCount),
             pageErrors,
           })
         );
