@@ -9,13 +9,15 @@ import type {
   UpdateInvoiceTemplateDraftRequest,
   UpdateInvoiceTemplateRequest,
 } from "@/contracts";
-import { api } from "../endpoints";
+import { officeSetupApi } from "../endpoints/office-setup";
+import { setupQueryKey, useSetupScope } from "../setup-scope";
 import { officeKeys } from "../query-keys";
 
 export function useInvoiceTemplates(tenantId: string, officeId: string) {
+  const scope = useSetupScope();
   return useQuery({
-    queryKey: officeKeys.invoiceTemplates.list(tenantId, officeId),
-    queryFn: ({ signal }) => api.office.invoiceTemplates.list(tenantId, officeId, signal),
+    queryKey: setupQueryKey(scope, officeKeys.invoiceTemplates.list(tenantId, officeId)),
+    queryFn: ({ signal }) => officeSetupApi[scope].invoiceTemplates.list(tenantId, officeId, signal),
     enabled: Boolean(tenantId && officeId),
   });
 }
@@ -25,10 +27,11 @@ export function useInvoiceTemplates(tenantId: string, officeId: string) {
  * never start from a cached `lockVersion`.
  */
 export function useInvoiceTemplate(tenantId: string, officeId: string, templateId: string) {
+  const scope = useSetupScope();
   return useQuery({
-    queryKey: officeKeys.invoiceTemplates.detail(tenantId, officeId, templateId),
+    queryKey: setupQueryKey(scope, officeKeys.invoiceTemplates.detail(tenantId, officeId, templateId)),
     queryFn: ({ signal }) =>
-      api.office.invoiceTemplates.get(tenantId, officeId, templateId, signal),
+      officeSetupApi[scope].invoiceTemplates.get(tenantId, officeId, templateId, signal),
     enabled: Boolean(tenantId && officeId && templateId),
     staleTime: 0,
     refetchOnMount: "always",
@@ -41,10 +44,11 @@ export function useInvoiceTemplateVersions(
   officeId: string,
   templateId: string,
 ) {
+  const scope = useSetupScope();
   return useQuery({
-    queryKey: officeKeys.invoiceTemplates.versions(tenantId, officeId, templateId),
+    queryKey: setupQueryKey(scope, officeKeys.invoiceTemplates.versions(tenantId, officeId, templateId)),
     queryFn: ({ signal }) =>
-      api.office.invoiceTemplates.versions(tenantId, officeId, templateId, signal),
+      officeSetupApi[scope].invoiceTemplates.versions(tenantId, officeId, templateId, signal),
     enabled: Boolean(tenantId && officeId && templateId),
   });
 }
@@ -55,10 +59,11 @@ export function useInvoiceTemplateVersion(
   templateId: string,
   versionNo: number | null,
 ) {
+  const scope = useSetupScope();
   return useQuery({
-    queryKey: officeKeys.invoiceTemplates.version(tenantId, officeId, templateId, versionNo ?? 0),
+    queryKey: setupQueryKey(scope, officeKeys.invoiceTemplates.version(tenantId, officeId, templateId, versionNo ?? 0)),
     queryFn: ({ signal }) =>
-      api.office.invoiceTemplates.version(tenantId, officeId, templateId, versionNo ?? 0, signal),
+      officeSetupApi[scope].invoiceTemplates.version(tenantId, officeId, templateId, versionNo ?? 0, signal),
     enabled: Boolean(tenantId && officeId && templateId && versionNo),
   });
 }
@@ -69,10 +74,11 @@ export function useInvoiceNumberPreview(
   templateId: string,
   enabled = true,
 ) {
+  const scope = useSetupScope();
   return useQuery({
-    queryKey: officeKeys.invoiceTemplates.numberPreview(tenantId, officeId, templateId),
+    queryKey: setupQueryKey(scope, officeKeys.invoiceTemplates.numberPreview(tenantId, officeId, templateId)),
     queryFn: ({ signal }) =>
-      api.office.invoiceTemplates.previewNumbers(tenantId, officeId, templateId, signal),
+      officeSetupApi[scope].invoiceTemplates.previewNumbers(tenantId, officeId, templateId, signal),
     enabled: enabled && Boolean(tenantId && officeId && templateId),
   });
 }
@@ -83,56 +89,63 @@ function useTemplateMutation<TVariables, TResult>(
   officeId: string,
   mutationFn: (variables: TVariables) => Promise<TResult>,
 ) {
+  const scope = useSetupScope();
   const qc = useQueryClient();
   return useMutation({
     mutationFn,
     onSuccess: () =>
-      qc.invalidateQueries({ queryKey: officeKeys.invoiceTemplates.all(tenantId, officeId) }),
+      qc.invalidateQueries({ queryKey: setupQueryKey(scope, officeKeys.invoiceTemplates.all(tenantId, officeId)) }),
   });
 }
 
 export function useCreateInvoiceTemplate(tenantId: string, officeId: string) {
+  const scope = useSetupScope();
   return useTemplateMutation(tenantId, officeId, (body: CreateInvoiceTemplateRequest) =>
-    api.office.invoiceTemplates.create(tenantId, officeId, body),
+    officeSetupApi[scope].invoiceTemplates.create(tenantId, officeId, body),
   );
 }
 
 export function useUpdateInvoiceTemplate(tenantId: string, officeId: string) {
+  const scope = useSetupScope();
   return useTemplateMutation(
     tenantId,
     officeId,
     ({ templateId, body }: { templateId: string; body: UpdateInvoiceTemplateRequest }) =>
-      api.office.invoiceTemplates.update(tenantId, officeId, templateId, body),
+      officeSetupApi[scope].invoiceTemplates.update(tenantId, officeId, templateId, body),
   );
 }
 
 export function useArchiveInvoiceTemplate(tenantId: string, officeId: string) {
+  const scope = useSetupScope();
   return useTemplateMutation(tenantId, officeId, (templateId: string) =>
-    api.office.invoiceTemplates.archive(tenantId, officeId, templateId),
+    officeSetupApi[scope].invoiceTemplates.archive(tenantId, officeId, templateId),
   );
 }
 
 export function useRestoreInvoiceTemplate(tenantId: string, officeId: string) {
+  const scope = useSetupScope();
   return useTemplateMutation(tenantId, officeId, (templateId: string) =>
-    api.office.invoiceTemplates.restore(tenantId, officeId, templateId),
+    officeSetupApi[scope].invoiceTemplates.restore(tenantId, officeId, templateId),
   );
 }
 
 export function usePublishInvoiceTemplate(tenantId: string, officeId: string) {
+  const scope = useSetupScope();
   return useTemplateMutation(
     tenantId,
     officeId,
     ({ templateId, body }: { templateId: string; body: PublishInvoiceTemplateRequest }) =>
-      api.office.invoiceTemplates.publish(tenantId, officeId, templateId, body),
+      officeSetupApi[scope].invoiceTemplates.publish(tenantId, officeId, templateId, body),
   );
 }
 
 export function useSaveInvoiceNumbering(tenantId: string, officeId: string) {
+  const scope = useSetupScope();
   return useTemplateMutation(
     tenantId,
     officeId,
     ({ templateId, body }: { templateId: string; body: UpdateInvoiceNumberingRequest }) =>
-      api.office.invoiceTemplates.saveNumbering(tenantId, officeId, templateId, body),
+      officeSetupApi[scope].invoiceTemplates.saveNumbering(tenantId, officeId, templateId, body),
   );
 }
 
@@ -145,12 +158,13 @@ export function useSaveInvoiceTemplateDraft(
   officeId: string,
   templateId: string,
 ) {
+  const scope = useSetupScope();
   const qc = useQueryClient();
   return (body: UpdateInvoiceTemplateDraftRequest): Promise<InvoiceTemplateDto> =>
-    api.office.invoiceTemplates.saveDraft(tenantId, officeId, templateId, body).then((saved) => {
-      qc.setQueryData(officeKeys.invoiceTemplates.detail(tenantId, officeId, templateId), saved);
+    officeSetupApi[scope].invoiceTemplates.saveDraft(tenantId, officeId, templateId, body).then((saved) => {
+      qc.setQueryData(setupQueryKey(scope, officeKeys.invoiceTemplates.detail(tenantId, officeId, templateId)), saved);
       void qc.invalidateQueries({
-        queryKey: officeKeys.invoiceTemplates.list(tenantId, officeId),
+        queryKey: setupQueryKey(scope, officeKeys.invoiceTemplates.list(tenantId, officeId)),
       });
       return saved;
     });

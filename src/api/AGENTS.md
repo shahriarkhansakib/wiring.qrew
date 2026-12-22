@@ -28,14 +28,23 @@ to qrew1: switching `NEXT_PUBLIC_API_MODE` from `mock` to `hybrid` (for vertical
   `['platform', 'subscription-plans']` and `['platform', 'tenants']`, because rename, delete with
   reassign and reset change tenants' plans.
 
+## Office setup by the platform team
+
+Qrew mirrors an office's setup routes under `/platform` (invoice templates, file stages, expense
+categories, payment methods, role definitions). The same hooks serve both: under
+`<SetupScopeProvider value="platform">` ([`setup-scope.tsx`](setup-scope.tsx)) they call
+`officeSetupApi.platform` ([`endpoints/office-setup.ts`](endpoints/office-setup.ts)) and cache under
+`['platform-setup', ...]`. A new setup hook reads `useSetupScope()`; a modal rendered outside the
+tree needs the provider again.
+
 ## Files
 
 | File | What |
 | :--- | :--- |
 | [`config.ts`](config.ts) | `API_MODE` (`mock` default, `hybrid`, `http`), `HTTP_PASSTHROUGH_PREFIXES` (`NEXT_PUBLIC_HTTP_PASSTHROUGH`), segment-bounded `matchesPassthroughPrefix()`, `buildBackendRewrites()` (`QREW_BACKEND_ORIGIN`), `buildAuthAliasRedirects()` (`/login` → `/sign-in` always, wired in `next.config.ts`), and base URL (`NEXT_PUBLIC_API_BASE_URL`, default `${basePath}/api/v1`) |
-| [`../proxy.ts`](../proxy.ts) | Next.js 16 Proxy, `http` mode only (mock and hybrid pass through). On Qrew's own hosts (`*.vercel.app`, `localhost`, `127.0.0.1`, `[::1]`) it only sets `x-qrew-proxy-secret` on `/api/auth/*` from server-only `QREW_PROXY_SHARED_SECRET` (overwriting or stripping any browser-supplied value) while preserving `x-forwarded-for`, so Qrew rate-limits auth per visitor (Qrew `docs/deployment.md`, "Client IP and rate limits"). Any other host is a client address (ADR-0012): not set up → 404 plain page, lookup failed → 503 plain page, secondary → `308` to the primary, primary → that tenant's paths only (allowlist in `lib/client-host.ts`; a new route is closed until listed; `/api/v1/tenants/{id}` is not checked, Qrew authorizes it by session), `/` → `/t/{slug}`, brand name and icon in the tab |
-| [`server/public-host.ts`](server/public-host.ts) | Server-only `lookupPublicHost()` for the proxy (`GET /api/v1/public/hosts/{host}` at `QREW_BACKEND_ORIGIN`): cached 60 s when active, 10 s when not set up, failures not cached. No mock: MSW never runs on the server |
-| [`client.ts`](client.ts) | `apiFetch(path, { method, query, body, schema })`: the only `fetch` call for `/api/v1` (plus `apiUploadPresigned`, the one cross-origin `PUT` of a product image to its presigned storage URL: only `Content-Type`, `credentials: "omit"`); sends `credentials: "include"` and invokes registered `setOnUnauthorized` (`401`) and `setOnForbidden` (`403`) listeners |
+| [`../proxy.ts`](../proxy.ts) | Next.js 16 Proxy, `http` mode only (mock and hybrid pass through). On Qrew's own hosts (`*.vercel.app`, `localhost`, `127.0.0.1`, `[::1]`) it only sets `x-qrew-proxy-secret` on the sign-in routes (`/api/auth/*`, `/api/v1/t/{slug}/auth/*`, `/api/v1/t/{slug}/invitations/accept`; client hosts too) from server-only `QREW_PROXY_SHARED_SECRET` (overwriting or stripping any browser-supplied value) while preserving `x-forwarded-for`, so Qrew rate-limits auth per visitor (Qrew `docs/deployment.md`, "Client IP and rate limits"). Any other host is a client address (ADR-0012): not set up → 404 plain page, lookup failed → 503 plain page, secondary → `308` to the primary, primary → that tenant's paths only (allowlist in `lib/client-host.ts`; a new route is closed until listed; `/api/v1/tenants/{id}` is not checked, Qrew authorizes it by session), `/` → `/t/{slug}`, brand name and icon in the tab |
+| [`server/public-host.ts`](server/public-host.ts) | Server-only `lookupPublicHost()` for the proxy (`GET /api/v1/public/hosts/{host}` at `QREW_BACKEND_ORIGIN`): cached 60 s when active, 10 s when not set up, failures not cached. A failed lookup keeps serving the last active answer for up to an hour (retried every 10 s); Qrew's `NOT_FOUND` replaces it at once. No mock: MSW never runs on the server |
+| [`client.ts`](client.ts) | `apiFetch(path, { method, query, body, schema })`: the only `fetch` call for `/api/v1` (plus `apiUploadPresigned`, the one cross-origin `PUT` of a product image or expense receipt to its presigned storage URL: only `Content-Type`, `credentials: "omit"`); sends `credentials: "include"` and invokes registered `setOnUnauthorized` (`401`) and `setOnForbidden` (`403`) listeners |
 | [`errors.ts`](errors.ts) | `ApiError`, `isApiError`, client error codes |
 | [`mock-ready.ts`](mock-ready.ts) | `ensureMockReady()`: in `mock` and `hybrid` modes `apiFetch` awaits MSW before its first request (passing `HTTP_PASSTHROUGH_PREFIXES` in `hybrid`); skipped in `http` mode; pages without API calls never wait |
 | [`query-client.ts`](query-client.ts) | `createQueryClient()`: `staleTime` 30 s, retry only network errors (once), no mutation retries |

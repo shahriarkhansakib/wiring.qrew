@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import {
   isApiError,
   useArchiveExpenseCategory,
@@ -8,8 +8,8 @@ import {
   useExpenseCategories,
   useUpdateExpenseCategory,
 } from "@/api";
-import { useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
+import { useSetupCan } from "@/components/providers/useSetupCan";
 import {
   Alert,
   Badge,
@@ -60,10 +60,8 @@ export function ExpenseCategoriesSection({
 }) {
   const t = useTerms();
   const { showToast } = useUiFeedback();
-  const scope = useMemo(() => ({ type: "office" as const, tenantId, officeId }), [tenantId, officeId]);
-
-  const canRead = useCan("office.expense_category.read", scope).allowed;
-  const canManage = useCan("office.expense_category.manage", scope).allowed;
+  const canRead = useSetupCan("office.expense_category.read", "read", tenantId, officeId);
+  const canManage = useSetupCan("office.expense_category.manage", "update", tenantId, officeId);
 
   const categoriesQuery = useExpenseCategories(tenantId, officeId, { enabled: canRead });
   const createMutation = useCreateExpenseCategory(tenantId, officeId);
