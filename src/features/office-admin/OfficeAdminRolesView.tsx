@@ -324,6 +324,14 @@ export function OfficeAdminRolesView({
                   ) : null}
                 </div>
 
+                {activeRole.isSystem ? (
+                  <Alert
+                    variant="info"
+                    title="Owner role: read-only"
+                    description={`The ${t.office} owner role holds every ${t.office} permission, including the actions only an owner may take, so it cannot be edited or deleted.`}
+                  />
+                ) : null}
+
                 {actionError ? (
                   <Alert variant="danger" title="Action failed" description={actionError} />
                 ) : null}

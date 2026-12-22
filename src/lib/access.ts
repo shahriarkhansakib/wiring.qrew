@@ -47,21 +47,16 @@ function eqId(a: string | undefined | null, b: string | undefined | null): boole
 }
 
 /**
- * Evaluates hierarchical scope containment (`platform` → `tenant` → `office` → `department` / `member`).
- * Lower scopes never cover higher scopes, and cross-tenant/cross-office grants never leak.
+ * Evaluates scope containment: `platform` covers everything, `office` covers its departments and
+ * members, and `tenant` covers only itself (ADR-0011). Lower scopes never cover higher ones.
  */
 export function scopeCovers(grant: AccessScope, target: AccessScope): boolean {
   switch (grant.type) {
     case "platform":
       return true;
     case "tenant":
-      return (
-        (target.type === "tenant" ||
-          target.type === "office" ||
-          target.type === "department" ||
-          target.type === "member") &&
-        eqId(grant.tenantId, target.tenantId)
-      );
+      // ADR-0011: a tenant role never opens an office, department or member page.
+      return target.type === "tenant" && eqId(grant.tenantId, target.tenantId);
     case "office":
       return (
         (target.type === "office" || target.type === "department" || target.type === "member") &&
@@ -169,4 +164,37 @@ export function can(
   }
 
   return { allowed: true };
+}
+
+/**
+ * Whether the snapshot lets this session into an office at all: an office grant there (an active
+ * assignment whose role holds something) or a platform grant. A tenant grant never does.
+ */
+export function hasOfficeAccess(
+  snapshot: AccessSnapshotDto | null | undefined,
+  officeId: string
+): boolean {
+  return Boolean(
+    snapshot?.grants.some(
+      (grant) =>
+        grant.permissions.length > 0 &&
+        (grant.scope.type === "platform" ||
+          (grant.scope.type === "office" && eqId(grant.scope.officeId, officeId)))
+    )
+  );
+}
+
+/** Whether any role of this session reaches anything in the tenant. */
+export function hasAnyTenantGrant(
+  snapshot: AccessSnapshotDto | null | undefined,
+  tenantId: string
+): boolean {
+  return Boolean(
+    snapshot?.grants.some(
+      (grant) =>
+        grant.scope.type === "platform" ||
+        ((grant.scope.type === "tenant" || grant.scope.type === "office") &&
+          eqId(grant.scope.tenantId, tenantId))
+    )
+  );
 }

@@ -16,7 +16,7 @@
   - Rules:
     - **Role validation (`422`):** Creating or updating a platform user requires an existing platform role (`"Platform Owner"`, `"Platform Admin"`, `"Platform User"` — consistent with `roles.platform` and #89); unknown role names fail with `422 VALIDATION_ERROR`.
     - **Duplicate email (`409`):** Direct account creation rejects existing emails (case-insensitive) with `409 EMAIL_ALREADY_REGISTERED`.
-    - **Separation of duties (`409`):** A user holding `"Tenant Admin"` membership cannot be assigned `"Platform Owner"` (`409 PLATFORM_ROLE_CONFLICT`).
+    - **Separation of duties (`409`):** A user holding `"Tenant Owner"` membership cannot be assigned `"Platform Owner"` (`409 PLATFORM_ROLE_CONFLICT`).
     - **Last platform admin protection (`409`):** Demoting, suspending, or deleting an account fails with `409 LAST_PLATFORM_ADMIN` if it would leave `0` active `"Platform Owner"` users or `0` combined active `"Platform Owner"` + `"Platform Admin"` users.
     - **Permissions:** `platform.member.read` / `platform.member.add` (not enforced in mock yet; tracked in #3).
 - **Platform Settings** (`SuperAdminPlatformSettingsView.tsx`, `platform-settings-helpers.ts`):

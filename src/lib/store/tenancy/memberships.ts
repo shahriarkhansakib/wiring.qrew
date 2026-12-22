@@ -48,9 +48,9 @@ export function addTenantMember(
 
   if (!user) throw new Error("User selection or valid email is required.");
 
-  if (user.platformRole === "Platform Owner" && (tenantRole === "Tenant Admin" || !tenantRole)) {
+  if (user.platformRole === "Platform Owner" && (tenantRole === "Tenant Owner" || tenantRole === undefined)) {
     throw new Error(
-      `Business Rule Violation: "${user.name}" is a Platform Owner. A Platform Owner cannot be assigned as a Tenant Admin.`,
+      `Business Rule Violation: "${user.name}" is a Platform Owner. A Platform Owner cannot be assigned as a Tenant Owner.`,
     );
   }
 
@@ -63,7 +63,7 @@ export function addTenantMember(
     id: uuidV7(),
     tenantId,
     userId: user.id,
-    tenantRole: tenantRole || "Tenant Member",
+    tenantRole: tenantRole ?? "Tenant Member",
     status: "Active",
     joinedAt: new Date().toISOString().split("T")[0],
   };
@@ -92,9 +92,9 @@ export function updateTenantMemberRole(
   if (!member) throw new Error("Tenant membership not found.");
 
   const user = ctx.data.users.find((u) => u.id === userId);
-  if (user && user.platformRole === "Platform Owner" && newRole === "Tenant Admin") {
+  if (user && user.platformRole === "Platform Owner" && newRole === "Tenant Owner") {
     throw new Error(
-      `Business Rule Violation: "${user.name}" is a Platform Owner and cannot hold the Tenant Admin role.`,
+      `Business Rule Violation: "${user.name}" is a Platform Owner and cannot hold the Tenant Owner role.`,
     );
   }
 

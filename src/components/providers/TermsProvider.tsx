@@ -2,6 +2,8 @@
 
 import React, { useMemo } from "react";
 import { useOfficeEffectiveLabels, useTenantInterfaceLabels } from "@/api";
+import { useAccess } from "@/components/providers/AccessProvider";
+import { hasOfficeAccess } from "@/lib/access";
 import {
   DEFAULT_EFFECTIVE_LABELS_CONTEXT,
   TermsContext,
@@ -28,6 +30,12 @@ const OFFICE_WORKSPACES: ReadonlySet<WorkspaceId> = new Set<WorkspaceId>([
   "member",
 ]);
 
+const ASSIGNED_OFFICE_WORKSPACES: ReadonlySet<WorkspaceId> = new Set<WorkspaceId>([
+  "office",
+  "office-admin",
+  "office-config",
+]);
+
 export function TermsProvider({
   workspace,
   tenantId,
@@ -42,13 +50,18 @@ export function TermsProvider({
   const inOfficeWorkspace = Boolean(workspace && OFFICE_WORKSPACES.has(workspace));
   const inTenantWorkspace = Boolean(workspace && TENANT_WORKSPACES.has(workspace));
 
+  const { snapshot } = useAccess();
+  // No office call for a person the office is closed to; the route shows why instead.
+  const closed =
+    Boolean(workspace && ASSIGNED_OFFICE_WORKSPACES.has(workspace)) &&
+    !hasOfficeAccess(snapshot, officeId ?? "");
   const shouldFetchOfficeLabels = inOfficeWorkspace && Boolean(tenantId && officeId);
   const shouldFetchTenantLabels = inTenantWorkspace && Boolean(tenantId);
 
   const officeLabelsQuery = useOfficeEffectiveLabels(
     shouldFetchOfficeLabels ? tenantId! : "",
     shouldFetchOfficeLabels ? officeId! : "",
-    { enabled: shouldFetchOfficeLabels }
+    { enabled: shouldFetchOfficeLabels && !closed }
   );
 
   const tenantLabelsQuery = useTenantInterfaceLabels(

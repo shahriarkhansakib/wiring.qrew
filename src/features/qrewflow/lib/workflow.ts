@@ -36,7 +36,7 @@ const transition = (
   data: {
     label,
     triggerType: "manual",
-    allowedRoles: ["tenant_owner", "office_manager", "staff"],
+    allowedRoles: ["tenant_owner", "office_owner", "staff"],
     event,
   },
 });

@@ -281,7 +281,7 @@ export function TenantMembersView({
                           <Stack direction="horizontal" gap="1" wrap>
                             {activeOffices.map((a) => (
                               <Badge key={a.id} variant="accent">
-                                {a.officeName}: {a.roleName}
+                                {a.officeName}: {a.roleName ?? "No role"}
                               </Badge>
                             ))}
                           </Stack>

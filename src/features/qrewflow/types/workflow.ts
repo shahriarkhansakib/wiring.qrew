@@ -4,7 +4,7 @@ export type StateType = "initial" | "intermediate" | "final";
 export type TriggerType = "manual" | "webhook";
 export type WorkflowRole =
   | "tenant_owner"
-  | "office_manager"
+  | "office_owner"
   | "staff"
   | "guest"
   | "system";

@@ -62,11 +62,11 @@ export function TenantWorkspaceView({ tenantSlug }: { tenantSlug: string }) {
         <EmptyState
           variant="card"
           icon={failed ? "alert" : "building2"}
-          title={failed ? "Could not load your workspace" : "You have no access yet"}
+          title={failed ? "Could not load your workspace" : "Ask your owner for access"}
           description={
             failed
               ? state.message
-              : `Your account is active, but no ${terms.tenant} permissions or ${terms.office} assignments are active yet. Ask your administrator for access, then sign in again.`
+              : `Your account is active, but no ${terms.tenant} permissions or ${terms.office} assignments are active yet. Ask your ${terms.tenant} owner for access, then sign in again.`
           }
           action={
             <Stack direction="horizontal" gap="2" wrap>

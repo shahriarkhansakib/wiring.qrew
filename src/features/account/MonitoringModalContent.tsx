@@ -209,7 +209,7 @@ export function MonitoringModalContent({
         </Stack>
 
         <Grid columns={{ base: 1, sm: 3 }} gap="2-5">
-          <StatCard label="Role" value={tenant.roleKey} />
+          <StatCard label="Role" value={tenant.roleKey ?? "No role"} />
           <StatCard label="Membership" value={tenant.membershipStatus} />
           <StatCard label="Created" value={formatIsoDateShort(tenant.createdAt)} />
         </Grid>

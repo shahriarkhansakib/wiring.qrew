@@ -88,7 +88,7 @@ function makeSnapshot(
     },
     grants: [
       {
-        scope: { type: "tenant", tenantId: TENANT_ID },
+        scope: { type: "office", tenantId: TENANT_ID, officeId: OFFICE_ID },
         permissions: [...permissions],
       },
     ],
@@ -339,7 +339,7 @@ describe("OfficeModulesView & atomic module route gating", () => {
         ],
         grants: [
           {
-            scope: { type: "tenant", tenantId: SEED_IDS.tenant.sst },
+            scope: { type: "office", tenantId: SEED_IDS.tenant.sst, officeId: SEED_IDS.office.chittagong },
             permissions: ["office.settings.update"],
           },
         ],

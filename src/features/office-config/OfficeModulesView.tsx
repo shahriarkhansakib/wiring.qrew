@@ -47,14 +47,14 @@ export function OfficeModulesView({ tenantId, officeId }: OfficeModulesViewProps
   const { confirmDialog, showToast } = useUiFeedback();
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const tenantScope = useMemo(
-    () => ({ type: "tenant" as const, tenantId: resolvedTenantId }),
-    [resolvedTenantId]
+  const officeScope = useMemo(
+    () => ({ type: "office" as const, tenantId: resolvedTenantId, officeId }),
+    [resolvedTenantId, officeId]
   );
 
-  const canRead = useCan("office.module.read", tenantScope).allowed;
-  const canEnable = useCan("office.module.enable", tenantScope).allowed;
-  const canDisable = useCan("office.module.disable", tenantScope).allowed;
+  const canRead = useCan("office.module.read", officeScope).allowed;
+  const canEnable = useCan("office.module.enable", officeScope).allowed;
+  const canDisable = useCan("office.module.disable", officeScope).allowed;
 
   const modulesQuery = useOfficeModules(resolvedTenantId, officeId);
   const enableMutation = useEnableOfficeModule(resolvedTenantId, officeId);

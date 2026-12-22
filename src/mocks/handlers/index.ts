@@ -15,6 +15,7 @@ import { landingHandlers } from "./landing";
 import { memberHandlers } from "./member";
 import { moduleConfigHandlers } from "./module-config";
 import { notFoundHandlers } from "./not-found";
+import { officeMembershipHandlers } from "./office-membership";
 import { officeConfigHandlers } from "./office-config";
 import { officeEcommerceHandlers } from "./office-ecommerce";
 import { officeFileHandlers } from "./office-files";
@@ -45,11 +46,12 @@ import { themePackageHandlers } from "./theme-packages";
 import { workflowHandlers } from "./workflows";
 
 /**
- * Order matters: the delay / error-injection handler stays first and the 404 catch-all
- * stays last.
+ * Order matters: the delay / error-injection handler stays first, then the office membership
+ * guard, and the 404 catch-all stays last.
  */
 export const handlers = [
   ...controlHandlers,
+  ...officeMembershipHandlers,
   ...authHandlers,
   ...authRecoveryHandlers,
   ...accountHandlers,

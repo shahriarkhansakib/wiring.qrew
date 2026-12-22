@@ -135,9 +135,7 @@ export function TenantWorkspaceChooser({
                         <span className={styles.chooserIconBadge} aria-hidden="true">
                           <QrewIcon name="offices" size={16} />
                         </span>
-                        {office.effectiveRoleName ? (
-                          <Badge variant="neutral">{office.effectiveRoleName}</Badge>
-                        ) : null}
+                        <Badge variant="neutral">{office.effectiveRoleName ?? "No role"}</Badge>
                       </div>
                       <Stack gap="1">
                         <strong className={styles.chooserItemTitle}>
@@ -188,9 +186,7 @@ export function TenantWorkspaceChooser({
                       <strong className={styles.chooserItemTitle}>
                         {office.name ?? office.slug}
                       </strong>
-                      {office.effectiveRoleName ? (
-                        <Badge variant="neutral">{office.effectiveRoleName}</Badge>
-                      ) : null}
+                      <Badge variant="neutral">{office.effectiveRoleName ?? "No role"}</Badge>
                     </div>
                     <code className={styles.inlineCode}>
                       /{tenantSlug}/{office.slug}

@@ -12,6 +12,8 @@ import { currentMockControls } from "../inject";
 import {
   buildAssignmentCustomRoles,
   buildOfficeAssignmentDto,
+  isOwnerRole,
+  ownerRoleAssignmentRefusal,
   parseUuidParam,
   requireOfficeRoleWriteAllowed,
   resolveTenantAndOffice,
@@ -214,8 +216,10 @@ export const officeRoleHandlers = [
     if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
 
     const roles = db.getOfficeRoles(officeRecord.id, officeRecord.tenantId);
-    const role = roles.find((r) => r.id === parsedBody.data.roleId);
-    if (!role) return errorResponse(404, "ROLE_NOT_FOUND", "Office role not found");
+    const { roleId } = parsedBody.data;
+    const role = roleId ? roles.find((r) => r.id === roleId) : null;
+    if (role === undefined) return errorResponse(404, "ROLE_NOT_FOUND", "Office role not found");
+    if (isOwnerRole(role ?? undefined)) return ownerRoleAssignmentRefusal();
 
     const tenantMembers = db.data.tenantMembers.filter((m) => m.tenantId === officeRecord.tenantId);
     const tenantMember = parsedBody.data.membershipId
@@ -248,16 +252,18 @@ export const officeRoleHandlers = [
 
     let staffRecord;
     if (existingAssignment) {
-      existingAssignment.officeRole = role.name;
+      existingAssignment.officeRole = role?.name ?? "";
       existingAssignment.status = "Active";
       db.save();
       staffRecord = existingAssignment;
     } else {
       const added = db.addOfficeStaff(officeRecord.id, {
         userId: tenantMember.userId,
-        officeRole: role.name,
+        officeRole: role?.name,
       });
       staffRecord = db.data.officeStaff.find((s) => s.id === added.id)!;
+      // The store defaults an empty role; no role means no role.
+      if (!role) staffRecord.officeRole = "";
     }
 
     notifyMockDbChanged();
@@ -291,9 +297,12 @@ export const officeRoleHandlers = [
 
     const roles = db.getOfficeRoles(officeRecord.id, officeRecord.tenantId);
     if (parsedBody.data.roleId !== undefined) {
-      const role = roles.find((r) => r.id === parsedBody.data.roleId);
-      if (!role) return errorResponse(404, "ROLE_NOT_FOUND", "Office role not found");
-      staffRecord.officeRole = role.name;
+      const role = parsedBody.data.roleId
+        ? roles.find((r) => r.id === parsedBody.data.roleId)
+        : null;
+      if (role === undefined) return errorResponse(404, "ROLE_NOT_FOUND", "Office role not found");
+      if (isOwnerRole(role ?? undefined)) return ownerRoleAssignmentRefusal();
+      staffRecord.officeRole = role?.name ?? "";
     }
     if (parsedBody.data.status !== undefined) {
       staffRecord.status = parsedBody.data.status === "revoked" ? "Revoked" : "Active";

@@ -459,7 +459,7 @@ export function createDefaultOfficeWorkspaceConfig(
           showFilters: true,
         },
         lists: {
-          roles: ["Office Manager", "Office Supervisor", "Office Staff"],
+          roles: ["Office Owner", "Office Supervisor", "Office Staff"],
           statuses: ["Active", "On Leave", "Inactive"],
         },
       },

@@ -79,7 +79,7 @@
   white-space: nowrap;
 }
 
-.officeNameLink:hover {
+a.officeNameLink:hover {
   color: var(--text-link);
   text-decoration: underline;
 }

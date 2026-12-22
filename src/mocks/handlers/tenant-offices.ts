@@ -1,4 +1,5 @@
 import { HttpResponse, http } from "msw";
+import { can } from "@/lib/access";
 import {
   CreateOfficeRequestSchema,
   UpdateOfficeRequestSchema,
@@ -11,8 +12,9 @@ import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
 import { toOfficeDto } from "../mappers";
-import { buildOfficeAssignmentDto } from "../office-role-mappers";
+import { buildOfficeAssignmentDto, toOfficeRoleDto } from "../office-role-mappers";
 import { parseJsonBody } from "../office-state";
+import { buildAccessSnapshot } from "./access";
 
 function parseUuidParam(rawValue: unknown, field: "tenantId" | "officeId", label: string) {
   const parsed = UuidV7Schema.safeParse(rawValue);
@@ -63,9 +65,13 @@ export const tenantOfficeHandlers = [
       return HttpResponse.json([] satisfies OfficeWithRoleDto[]);
     }
 
-    // Like Qrew: the owner gets every office, anyone else only the offices they are assigned to.
+    // Like Qrew: `office.read` lists every office, anyone else gets the offices they are assigned
+    // to. Role and permissions come from the assignment only.
     const currentUser = db.getCurrentUser();
-    const isOwner = tenant.qrewAccountUserId === currentUser.id;
+    const seesAll = can(buildAccessSnapshot(db), "office.read", {
+      type: "tenant",
+      tenantId: tenant.id,
+    }).allowed;
     const tenantMembers = db.data.tenantMembers.filter((m) => m.tenantId === tenant.id);
 
     const body: OfficeWithRoleDto[] = [];
@@ -76,20 +82,26 @@ export const tenantOfficeHandlers = [
         ? buildOfficeAssignmentDto(db, office, staff, officeRoles, tenantMembers)
         : null;
       const hasAssignment = assignment?.status === "active";
-      if (!isOwner && !hasAssignment) continue;
+      if (!seesAll && !hasAssignment) continue;
+      const active = hasAssignment ? assignment : null;
+      const roleIds = new Set([active?.roleId, ...(active?.customRoles ?? []).map((r) => r.id)]);
       body.push({
         ...toOfficeDto(office),
         tenantName: tenant.name,
         tenantSlug: tenant.slug,
-        effectiveRoleKey: isOwner ? "tenant_owner" : (assignment?.roleKey ?? ""),
-        effectiveRoleName: isOwner ? "Tenant Owner" : (assignment?.roleName ?? ""),
-        officeRoleKey: assignment?.roleKey ?? null,
-        assignmentId: assignment?.id ?? null,
-        assignmentStatus: assignment?.status ?? null,
-        customRoles: assignment?.customRoles ?? [],
+        effectiveRoleKey: active?.roleKey ?? null,
+        effectiveRoleName: active?.roleName ?? null,
+        officeRoleKey: active?.roleKey ?? null,
+        assignmentId: active?.id ?? null,
+        assignmentStatus: active?.status ?? null,
+        customRoles: active?.customRoles ?? [],
         permissions: [
-          ...(officeRoles.find((r) => r.id === assignment?.roleId)?.permissions ?? []),
-        ],
+          ...new Set(
+            officeRoles
+              .filter((r) => roleIds.has(r.id))
+              .flatMap((r) => toOfficeRoleDto(r).permissions)
+          ),
+        ].sort(),
       });
     }
     return HttpResponse.json(body);

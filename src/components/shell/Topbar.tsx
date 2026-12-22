@@ -16,6 +16,7 @@ import {
   type SidebarConfig,
   type WorkspaceRuntimeContext,
 } from "@/lib/workspace-config";
+import { InterfaceSwitch } from "./InterfaceSwitch";
 import { TopbarMockControls } from "./TopbarMockControls";
 import { TopbarNotifications } from "./TopbarNotifications";
 import { TopbarUserMenu } from "./TopbarUserMenu";
@@ -180,6 +181,9 @@ export function Topbar({
           </svg>
           <span>Qrew Landing</span>
         </Link>
+        )}
+        {isProfile ? null : (
+          <InterfaceSwitch workspace={ctx.workspace} tenantId={ctx.tenantId} />
         )}
       </div>
 

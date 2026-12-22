@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { API_MODE, type ApiMode, useOfficeModules } from "@/api";
 import { useAccess } from "@/components/providers/AccessProvider";
 import { AccessDenied } from "@/components/ui";
-import type { AccessCheckResult } from "@/lib/access";
+import type { AccessDeniedReason } from "@/components/ui/access-denied";
+import { hasAnyTenantGrant, hasOfficeAccess, type AccessCheckResult } from "@/lib/access";
 import { isPublicAuthPath, isSigningOut, resolveSignInUrlForPath } from "@/lib/auth-redirect";
 import { resolveHttpDisallowedViewRedirect } from "@/lib/http-route-availability";
 import {
@@ -15,6 +16,7 @@ import {
 } from "@/lib/route-policies";
 import type { WorkspaceId } from "@/lib/types";
 import type { AccessSnapshotDto } from "@/contracts";
+import { OfficeAccessGate } from "./OfficeAccessGate";
 import { RouteSuspenseFallback } from "./RouteSuspenseFallback";
 import { TenantAccessDenied } from "./TenantAccessDenied";
 
@@ -30,6 +32,13 @@ export interface RouteGuardProps extends RoutePolicyScopeParams {
 const TENANT_SCOPED_WORKSPACES: ReadonlySet<WorkspaceId> = new Set([
   "tenant",
   "tenant-super-admin",
+  "office",
+  "office-admin",
+  "office-config",
+]);
+
+/** Pages that need an assignment to the office, whatever the person's tenant role says. */
+const ASSIGNED_OFFICE_WORKSPACES: ReadonlySet<WorkspaceId> = new Set([
   "office",
   "office-admin",
   "office-config",
@@ -135,16 +144,28 @@ export function RouteGuard({
     if (result.reason === "loading") {
       return <RouteSuspenseFallback />;
     }
-    if (API_MODE === "http" && tenantSlug && TENANT_SCOPED_WORKSPACES.has(workspace)) {
-      return (
-        <TenantAccessDenied
-          tenantSlug={tenantSlug}
-          officeSlug={officeSlug}
-          reason={result.reason}
-        />
+    const denied = (reason: AccessDeniedReason) =>
+      API_MODE === "http" && tenantSlug && TENANT_SCOPED_WORKSPACES.has(workspace) ? (
+        <TenantAccessDenied tenantSlug={tenantSlug} officeSlug={officeSlug} reason={reason} />
+      ) : (
+        <AccessDenied reason={reason} />
       );
+    if (result.reason === "no-grant" && !isProfile && snapshot && tenantId) {
+      if (
+        officeId &&
+        ASSIGNED_OFFICE_WORKSPACES.has(workspace) &&
+        !hasOfficeAccess(snapshot, officeId)
+      ) {
+        return <OfficeAccessGate tenantId={tenantId} officeId={officeId} render={denied} />;
+      }
+      if (
+        (workspace === "tenant" || workspace === "tenant-super-admin") &&
+        !hasAnyTenantGrant(snapshot, tenantId)
+      ) {
+        return denied("no-role");
+      }
     }
-    return <AccessDenied reason={result.reason} />;
+    return denied(result.reason);
   }
 
   if (isOfficeConfigModules) {

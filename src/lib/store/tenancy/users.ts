@@ -141,11 +141,11 @@ export function updatePlatformUser(
 
   if (updates.platformRole === "Platform Owner") {
     const isTenantAdmin = ctx.data.tenantMembers.some(
-      (tm) => tm.userId === userId && tm.tenantRole === "Tenant Admin",
+      (tm) => tm.userId === userId && tm.tenantRole === "Tenant Owner",
     );
     if (isTenantAdmin) {
       throw new Error(
-        `Business Rule Violation: "${user.name}" is currently a Tenant Admin in an organization and cannot be assigned the Platform Owner role.`,
+        `Business Rule Violation: "${user.name}" is currently a Tenant Owner in an organization and cannot be assigned the Platform Owner role.`,
       );
     }
   }
