@@ -27,6 +27,8 @@ Uses Qrew's verbatim contracts in `src/contracts/qrew1/tenancy.ts` (`TenantPorta
   - Inviting an existing member or duplicating a pending invitation returns `409`.
   - Suspending, revoking, demoting, or removing the last active owner/admin returns `409 LAST_OWNER_PROTECTED`.
   - A member may hold no role ("No role"); role selects never offer an owner role (`src/lib/role-options.ts`).
+  - A Tenant Owner is changed or suspended only by a Tenant Owner (`403 OWNER_PROTECTION_DENIED`) and is never deleted outright (`403 OWNER_DELETE_FORBIDDEN`).
+  - Office role lists and office assignment changes are office routes: the screen offers them only for offices the signed-in person is assigned to. A tenant-side assignment route is a backend gap (Qrew#139).
 
 ### Roles & Permissions (`/tenant/[tenantSlug]/roles`) and Settings (`/tenant/[tenantSlug]/settings`)
 Migrated to `src/api` hooks and MSW mocks using Qrew's verbatim contracts in `src/contracts/qrew1/authz.ts` (`RoleDtoSchema`, `CreateCustomRoleRequestSchema`, `UpdateCustomRoleRequestSchema`, `PermissionCatalogItemDtoSchema`) and `src/contracts/qrew1/tenancy.ts` (`UpdateMemberRoleRequestSchema`, `AssignCustomRoleRequestSchema`, `AttachedRoleDtoSchema`), plus `src/contracts/proposed/tenant-settings.ts`.

@@ -306,3 +306,16 @@ export function isActiveTenantOwnerMember(member: {
     (member.status ?? "Active").trim().toLowerCase() === "active"
   );
 }
+
+/** Whether the mock caller may manage a Tenant Owner (Qrew: another Tenant Owner only). */
+export function actsAsTenantOwner(db: DataStore, tenantId: string): boolean {
+  const user = db.getCurrentUser();
+  if (user.platformRole === "Platform Owner" || user.platformRole === "Platform Admin") return true;
+  return db
+    .getTenantMembers(tenantId)
+    .some((m) => m.userId === user.id && isActiveTenantOwnerMember(m));
+}
+
+export function ownerProtectionRefusal() {
+  return errorResponse(403, "OWNER_PROTECTION_DENIED", "Only a Tenant Owner can change a Tenant Owner");
+}

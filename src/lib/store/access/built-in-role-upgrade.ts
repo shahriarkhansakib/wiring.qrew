@@ -15,17 +15,31 @@ export function upgradeBuiltInRoles(data: PlatformStateData): PlatformStateData 
   }
   for (const staff of data.officeStaff ?? []) {
     if (staff.officeRole === "Office Manager") staff.officeRole = OFFICE_OWNER_ROLE.name;
+    // Demo role names that never had a role definition.
+    if (staff.officeRole === "Operations Lead" || staff.officeRole === "Depot Supervisor") {
+      staff.officeRole = "Office Supervisor";
+    }
   }
   for (const role of data.roles?.tenant ?? []) {
     if (role.name === "Tenant Admin") role.name = TENANT_OWNER_ROLE.name;
   }
 
   const officeRoles = data.roles?.office;
-  if (officeRoles?.some((role) => role.key && REMOVED_KEYS.has(role.key))) {
+  // Very old saves have office roles with no key, so the former owner role is matched by name too.
+  const isFormerOwner = (role: { key?: string; name: string }) =>
+    role.key === "office_manager" || role.name === "Office Manager";
+  if (officeRoles?.some((role) => isFormerOwner(role) || (role.key && REMOVED_KEYS.has(role.key)))) {
     const owner = (ACCESS_SEED.roles.office ?? []).find((r) => r.key === OFFICE_OWNER_ROLE.key)!;
     data.roles.office = officeRoles.map((role) => {
-      if (role.key === "office_manager") return { ...owner, permissions: [...owner.permissions] };
-      return role.key && role.key !== OFFICE_OWNER_ROLE.key ? { ...role, isSystem: false } : role;
+      if (isFormerOwner(role)) return { ...owner, permissions: [...owner.permissions] };
+      if (!role.key || role.key === OFFICE_OWNER_ROLE.key) return role;
+      // The other former built-ins become custom roles that still do what they did.
+      const seeded = ACCESS_SEED.roles.office?.find((r) => r.name === role.name);
+      return {
+        ...role,
+        isSystem: false,
+        permissions: [...new Set([...role.permissions, ...(seeded?.permissions ?? [])])],
+      };
     });
   }
 

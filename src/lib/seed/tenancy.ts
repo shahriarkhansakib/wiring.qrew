@@ -131,7 +131,7 @@ export const TENANCY_SEED: {
     { id: "e7c47714-ffe5-709c-82f7-b0e356562be2", officeId: SEED_IDS.office.chittagong, tenantId: SEED_IDS.tenant.sst, userId: SEED_IDS.user.nusrat, officeRole: "Office Staff", status: "Active", assignedAt: "2026-09-26" },
     { id: "fd1885ae-7a07-75b5-bc5d-3372c2f00e2e", officeId: SEED_IDS.office.mongla, tenantId: SEED_IDS.tenant.sst, userId: SEED_IDS.user.tanvir, officeRole: "Office Staff", status: "Active", assignedAt: "2026-10-06" },
     { id: "e1daeafb-3fad-7ecc-a319-182d0219241c", officeId: SEED_IDS.office.dhaka, tenantId: SEED_IDS.tenant.apex, userId: SEED_IDS.user.tariq, officeRole: "Office Owner", status: "Active", assignedAt: "2026-10-05" },
-    { id: "277e3476-073c-74f5-8349-75fc6a9b203d", officeId: SEED_IDS.office.dhaka, tenantId: SEED_IDS.tenant.apex, userId: SEED_IDS.user.fahim, officeRole: "Operations Lead", status: "Active", assignedAt: "2026-10-06" },
-    { id: "28bd8be4-4e40-793b-8760-5d6a6e319cbb", officeId: SEED_IDS.office.sylhet, tenantId: SEED_IDS.tenant.apex, userId: SEED_IDS.user.mina, officeRole: "Depot Supervisor", status: "Active", assignedAt: "2026-10-12" },
+    { id: "277e3476-073c-74f5-8349-75fc6a9b203d", officeId: SEED_IDS.office.dhaka, tenantId: SEED_IDS.tenant.apex, userId: SEED_IDS.user.fahim, officeRole: "Office Supervisor", status: "Active", assignedAt: "2026-10-06" },
+    { id: "28bd8be4-4e40-793b-8760-5d6a6e319cbb", officeId: SEED_IDS.office.sylhet, tenantId: SEED_IDS.tenant.apex, userId: SEED_IDS.user.mina, officeRole: "Office Supervisor", status: "Active", assignedAt: "2026-10-12" },
   ],
 };

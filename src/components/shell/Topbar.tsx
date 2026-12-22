@@ -182,6 +182,9 @@ export function Topbar({
           <span>Qrew Landing</span>
         </Link>
         )}
+        {isProfile ? null : (
+          <InterfaceSwitch workspace={ctx.workspace} tenantId={ctx.tenantId} />
+        )}
       </div>
 
       <div className={styles.topbarCenter} id="topbar-center">
@@ -197,9 +200,6 @@ export function Topbar({
       </div>
 
       <div className={styles.topbarRight}>
-        {isProfile ? null : (
-          <InterfaceSwitch workspace={ctx.workspace} tenantId={ctx.tenantId} />
-        )}
         <div className={styles.topbarActions}>
           {API_MODE === "mock" ? <TopbarMockControls /> : null}
 

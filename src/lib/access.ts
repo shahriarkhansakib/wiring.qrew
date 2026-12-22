@@ -177,8 +177,9 @@ export function hasOfficeAccess(
   return Boolean(
     snapshot?.grants.some(
       (grant) =>
-        grant.scope.type === "platform" ||
-        (grant.scope.type === "office" && eqId(grant.scope.officeId, officeId))
+        grant.permissions.length > 0 &&
+        (grant.scope.type === "platform" ||
+          (grant.scope.type === "office" && eqId(grant.scope.officeId, officeId)))
     )
   );
 }
@@ -192,7 +193,8 @@ export function hasAnyTenantGrant(
     snapshot?.grants.some(
       (grant) =>
         grant.scope.type === "platform" ||
-        ("tenantId" in grant.scope && eqId(grant.scope.tenantId, tenantId))
+        ((grant.scope.type === "tenant" || grant.scope.type === "office") &&
+          eqId(grant.scope.tenantId, tenantId))
     )
   );
 }

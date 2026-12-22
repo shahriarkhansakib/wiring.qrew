@@ -11,7 +11,9 @@ import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
 import {
+  actsAsTenantOwner,
   buildMemberCustomRoles,
+  ownerProtectionRefusal,
   isActiveTenantOwnerMember as isActiveTenantOwner,
   isOwnerRole,
   ownerRoleAssignmentRefusal,
@@ -260,6 +262,9 @@ export const tenantRoleHandlers = [
     const activeOwners = db.data.tenantMembers.filter(
       (m) => m.tenantId === resolved.tenantId && isActiveTenantOwner(m)
     ).length;
+    if (membership.tenantRole === "Tenant Owner" && !actsAsTenantOwner(db, resolved.tenantId)) {
+      return ownerProtectionRefusal();
+    }
     if (isActiveTenantOwner(membership) && activeOwners <= 1) {
       return errorResponse(
         409,

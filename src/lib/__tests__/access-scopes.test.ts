@@ -99,6 +99,23 @@ describe("tenant and office access are separate", () => {
       expect(upgraded.tenantMembers[0].tenantRole).toBe("Tenant Owner");
       expect(upgraded.officeStaff[0].officeRole).toBe("Office Owner");
     });
+
+    it("keeps what a former built-in role could do when it becomes custom, however often it runs", () => {
+      const saved = structuredClone(DEFAULT_DATA) as PlatformStateData;
+      for (const role of saved.roles.office) {
+        if (role.key !== "office_supervisor") continue;
+        role.isSystem = true;
+        role.permissions = ["office.client.read"];
+      }
+      saved.roles.office[0].key = "office_manager";
+      const upgraded = upgradeBuiltInRoles(upgradeBuiltInRoles(saved));
+      const supervisor = upgraded.roles.office.find((r) => r.key === "office_supervisor");
+      expect(supervisor?.isSystem).toBe(false);
+      expect(supervisor?.permissions).toContain("office.commerce.order.read");
+      expect(upgraded.roles.office.filter((r) => r.isSystem).map((r) => r.key)).toEqual([
+        "office_owner",
+      ]);
+    });
   });
 
   describe("error cases", () => {
@@ -111,6 +128,12 @@ describe("tenant and office access are separate", () => {
     it("finds nothing for a person with no role", () => {
       expect(hasAnyTenantGrant(snapshot(), TENANT_ID)).toBe(false);
       expect(hasAnyTenantGrant(snapshot(officeGrant), TENANT_ID)).toBe(true);
+      // Department and member scopes are not roles.
+      const departmentGrant: Grant = {
+        scope: { type: "department", tenantId: TENANT_ID, officeId: OFFICE_ID, departmentId: OFFICE_ID },
+        permissions: ["office.workspace.read"],
+      };
+      expect(hasAnyTenantGrant(snapshot(departmentGrant), TENANT_ID)).toBe(false);
     });
   });
 });

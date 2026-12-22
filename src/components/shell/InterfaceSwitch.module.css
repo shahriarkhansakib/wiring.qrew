@@ -44,8 +44,8 @@
   color: var(--text-link);
 }
 
-/* Icons only where the top bar is narrow; each option keeps its accessible name. */
-@media (max-width: 1024px) {
+/* Icons only unless there is room beside the centred address badge; names stay accessible. */
+@media (max-width: 1439px) {
   .label {
     display: none;
   }

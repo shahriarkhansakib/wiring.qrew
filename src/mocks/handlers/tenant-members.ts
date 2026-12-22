@@ -16,10 +16,12 @@ import { currentMockControls } from "../inject";
 import { toIsoTimestamp } from "../mappers";
 import {
   buildMemberCustomRoles,
+  actsAsTenantOwner,
   buildOfficeAssignmentDto,
   findRoleByName,
   isActiveTenantOwnerMember,
   isOwnerRole,
+  ownerProtectionRefusal,
   ownerRoleAssignmentRefusal,
 } from "../office-role-mappers";
 import { parseJsonBody } from "../office-state";
@@ -317,6 +319,9 @@ export const tenantMemberHandlers = [
       if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
 
       const nextStatus = parsedBody.data.status;
+      if (existingMember.tenantRole === "Tenant Owner" && !actsAsTenantOwner(db, tenant.id)) {
+        return ownerProtectionRefusal();
+      }
       if (
         nextStatus !== "active" &&
         isActiveTenantOwnerMember(existingMember) &&
@@ -360,15 +365,9 @@ export const tenantMemberHandlers = [
         return errorResponse(404, "MEMBER_NOT_FOUND", "Tenant membership not found");
       }
 
-      if (
-        isActiveTenantOwnerMember(existingMember) &&
-        countActiveOwners(db, tenant.id) <= 1
-      ) {
-        return errorResponse(
-          409,
-          "LAST_OWNER_PROTECTED",
-          "Cannot remove the last active Tenant Owner. Transfer ownership first."
-        );
+      // An owner changes role first; Qrew never deletes one outright.
+      if (existingMember.tenantRole === "Tenant Owner") {
+        return errorResponse(403, "OWNER_DELETE_FORBIDDEN", "Cannot permanently delete a Tenant Owner");
       }
 
       const user = db.data.users.find((u) => u.id === existingMember.userId);

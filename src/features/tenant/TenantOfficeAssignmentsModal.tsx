@@ -8,9 +8,11 @@ import {
   useTenantWorkspaceOffices,
   useUpdateOfficeAssignment,
 } from "@/api";
+import { useAccess } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Badge, Button, EmptyState, Select, Skeleton, Stack } from "@/components/ui";
 import type { OfficeAssignmentDto, TenantMemberDto } from "@/contracts";
+import { hasOfficeAccess } from "@/lib/access";
 import { NO_ROLE_LABEL, roleSelectState } from "@/lib/role-options";
 import { useTerms } from "@/lib/terms";
 
@@ -23,7 +25,9 @@ function OfficeAssignmentRow({
 }) {
   const terms = useTerms();
   const { showToast } = useUiFeedback();
-  const rolesQuery = useOfficeRoles(tenantId, assignment.officeId);
+  const { snapshot } = useAccess();
+  const canEnter = hasOfficeAccess(snapshot, assignment.officeId);
+  const rolesQuery = useOfficeRoles(tenantId, canEnter ? assignment.officeId : "");
   const updateAssignment = useUpdateOfficeAssignment(tenantId, assignment.officeId);
   const roles = rolesQuery.data ?? [];
   const roleState = roleSelectState(roles, assignment.roleId);
@@ -71,7 +75,7 @@ function OfficeAssignmentRow({
           aria-label={`Role in ${assignment.officeName}`}
           size="sm"
           value={assignment.roleId ?? ""}
-          disabled={rolesQuery.isLoading || updateAssignment.isPending || roleState.isOwner}
+          disabled={!canEnter || rolesQuery.isLoading || updateAssignment.isPending || roleState.isOwner}
           options={
             roles.length === 0
               ? [{ value: assignment.roleId ?? "", label: assignment.roleName ?? NO_ROLE_LABEL }]
@@ -83,6 +87,7 @@ function OfficeAssignmentRow({
           size="sm"
           variant={assignment.status === "active" ? "danger-soft" : "secondary"}
           loading={updateAssignment.isPending}
+          disabled={!canEnter}
           onClick={() => void handleToggleRevoke()}
         >
           {assignment.status === "active" ? "Revoke" : "Restore"}
@@ -182,13 +187,17 @@ export function ManageOfficeAssignmentsModalContent({
     () => (officesQuery.data ?? []).filter((o) => o.status === "active"),
     [officesQuery.data]
   );
+  const { snapshot } = useAccess();
   const assignedOfficeIds = useMemo(
     () => new Set(member.officeAssignments.map((a) => a.officeId)),
     [member.officeAssignments]
   );
   const availableOffices = useMemo(
-    () => activeOffices.filter((o) => !assignedOfficeIds.has(o.id)),
-    [activeOffices, assignedOfficeIds]
+    () =>
+      activeOffices.filter(
+        (o) => !assignedOfficeIds.has(o.id) && hasOfficeAccess(snapshot, o.id)
+      ),
+    [activeOffices, assignedOfficeIds, snapshot]
   );
 
   return (
@@ -212,6 +221,12 @@ export function ManageOfficeAssignmentsModalContent({
               ))}
             </Stack>
           )}
+
+          <Alert
+            variant="info"
+            title={`Assigned ${terms.offices} only`}
+            description={`You can manage ${terms.office} roles only in the ${terms.offices} you are assigned to.`}
+          />
 
           {officesQuery.isLoading ? (
             <Skeleton height="44px" />

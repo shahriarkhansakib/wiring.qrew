@@ -139,7 +139,7 @@ function permissionsForTenantRole(role: string): string[] {
 function permissionsForOfficeRole(role: string): string[] {
   if (role === "") return [];
   if (role === "Office Owner") return ownerPermissionKeys("office");
-  if (role === "Office Supervisor" || role === "Operations Lead" || role === "Depot Supervisor") {
+  if (role === "Office Supervisor") {
     return OFFICE_SUPERVISOR_KEYS;
   }
   return OFFICE_STAFF_KEYS;
@@ -232,19 +232,21 @@ export function buildAccessSnapshot(db: DataStore): AccessSnapshotDto {
     );
     for (const assignment of activeOffices) {
       tenantIds.add(assignment.tenantId);
+      const officePermissions = resolveOfficeAssignmentPermissions(
+        db,
+        assignment.tenantId,
+        assignment.officeId,
+        assignment.officeRole,
+        assignment.customRoleIds
+      );
+      if (officePermissions.length === 0) continue;
       grants.push({
         scope: {
           type: "office",
           tenantId: assignment.tenantId,
           officeId: assignment.officeId,
         },
-        permissions: resolveOfficeAssignmentPermissions(
-          db,
-          assignment.tenantId,
-          assignment.officeId,
-          assignment.officeRole,
-          assignment.customRoleIds
-        ),
+        permissions: officePermissions,
       });
     }
 

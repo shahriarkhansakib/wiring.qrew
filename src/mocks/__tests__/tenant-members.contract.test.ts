@@ -1,3 +1,4 @@
+import { SEED_IDS } from "@/lib/seed-ids";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { api, isApiError } from "@/api";
@@ -236,6 +237,24 @@ describe("Tenant Members & Invitations MSW contract (Qrew)", () => {
       );
     });
 
+    it("protects a Tenant Owner from a non-owner and from deletion", async () => {
+      const tenantId = firstTenantId();
+      const owner = (await api.tenant.workspace.listMembers(tenantId)).find(
+        (m) => m.roleKey === "tenant_owner"
+      )!;
+
+      await expect(api.tenant.workspace.removeMember(tenantId, owner.id)).rejects.toMatchObject({
+        code: "OWNER_DELETE_FORBIDDEN",
+      });
+      getStore().setCurrentUser(SEED_IDS.user.jack);
+      await expect(
+        api.tenant.workspace.updateMemberStatus(tenantId, owner.id, { status: "suspended" })
+      ).rejects.toMatchObject({ code: "OWNER_PROTECTION_DENIED" });
+      await expect(
+        api.tenant.roles.updateMemberRole(tenantId, owner.id, { roleId: null })
+      ).rejects.toMatchObject({ code: "OWNER_PROTECTION_DENIED" });
+    });
+
     it("refuses suspending or removing the last active owner/admin with 409", async () => {
       const store = getStore();
       const tenantId = firstTenantId();
@@ -283,8 +302,8 @@ describe("Tenant Members & Invitations MSW contract (Qrew)", () => {
         .catch((e: unknown) => e);
       expect(isApiError(removeErr)).toBe(true);
       if (isApiError(removeErr)) {
-        expect(removeErr.status).toBe(409);
-        expect(removeErr.code).toBe("LAST_OWNER_PROTECTED");
+        expect(removeErr.status).toBe(403);
+        expect(removeErr.code).toBe("OWNER_DELETE_FORBIDDEN");
       }
     });
 

@@ -9,10 +9,12 @@ import {
   useUpdateTenantMembershipRole,
   isApiError,
 } from "@/api";
+import { useAccess } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, Input, Select, Skeleton, Stack } from "@/components/ui";
 import type { TenantMemberDto } from "@/contracts";
 import { extractFieldErrors } from "./tenant-workspace-utils";
+import { hasOfficeAccess } from "@/lib/access";
 import { roleSelectState } from "@/lib/role-options";
 import { useTerms } from "@/lib/terms";
 
@@ -47,7 +49,10 @@ export function InviteTenantMemberModalContent({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
 
-  const officeRolesQuery = useOfficeRoles(tenantId, officeId);
+  const { snapshot } = useAccess();
+  // An office's roles are office data: only someone who can enter it may list them.
+  const canListOfficeRoles = hasOfficeAccess(snapshot, officeId);
+  const officeRolesQuery = useOfficeRoles(tenantId, canListOfficeRoles ? officeId : "");
   const officeRoles = useMemo(() => officeRolesQuery.data ?? [], [officeRolesQuery.data]);
 
 
@@ -144,7 +149,7 @@ export function InviteTenantMemberModalContent({
               <Select
                 label={`${terms.Office} Role`}
                 value={officeRoleId}
-                disabled={officeRolesQuery.isLoading}
+                disabled={!canListOfficeRoles || officeRolesQuery.isLoading}
                 onChange={(e) => {
                   setOfficeRoleId(e.target.value);
                   setFieldErrors((prev) => ({ ...prev, officeRoleId: "" }));
@@ -153,6 +158,11 @@ export function InviteTenantMemberModalContent({
                   officeRolesQuery.isLoading
                     ? [{ value: "", label: `Loading ${terms.office} roles...` }]
                     : roleSelectState(officeRoles).options
+                }
+                hint={
+                  canListOfficeRoles
+                    ? undefined
+                    : `You are not assigned to this ${terms.office}, so the invitation gives no ${terms.office} role.`
                 }
                 error={fieldErrors.officeRoleId}
               />

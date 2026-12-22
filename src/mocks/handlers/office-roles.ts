@@ -302,8 +302,6 @@ export const officeRoleHandlers = [
         : null;
       if (role === undefined) return errorResponse(404, "ROLE_NOT_FOUND", "Office role not found");
       if (isOwnerRole(role ?? undefined)) return ownerRoleAssignmentRefusal();
-      // Ownership moves only through the ownership workflow.
-      if (staffRecord.officeRole === "Office Owner") return ownerRoleAssignmentRefusal();
       staffRecord.officeRole = role?.name ?? "";
     }
     if (parsedBody.data.status !== undefined) {

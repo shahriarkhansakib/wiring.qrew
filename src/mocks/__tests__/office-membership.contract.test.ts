@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ApiErrorSchema } from "@/contracts";
+import { AccessSnapshotDtoSchema, ApiErrorSchema } from "@/contracts";
 import { SEED_IDS } from "@/lib/seed-ids";
 import { rawRequest, setupMockApi } from "./helpers";
 
@@ -17,6 +17,16 @@ describe("Office membership guard (ADR-0011)", () => {
   });
 
   describe("edge cases", () => {
+    it("gives an assigned member with no role no office grant", async () => {
+      const store = getStore();
+      for (const staff of store.data.officeStaff) {
+        if (staff.userId === SEED_IDS.user.tanvir) staff.officeRole = "";
+      }
+      store.setCurrentUser(SEED_IDS.user.tanvir);
+      const snapshot = AccessSnapshotDtoSchema.parse((await rawRequest("/me/access")).body);
+      expect(snapshot.grants.some((g) => g.scope.type === "office")).toBe(false);
+    });
+
     it("leaves an unknown office to the handler", async () => {
       getStore().setCurrentUser(SEED_IDS.user.rafiq);
       const res = await rawRequest(rolesPath("019a0000-0000-7000-8000-0000000000ff"));

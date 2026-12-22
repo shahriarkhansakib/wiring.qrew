@@ -216,21 +216,17 @@ describe("Office Roles MSW contract", () => {
       );
     });
 
-    it("refuses to hand out the Office Owner role or to change an owner's assignment", async () => {
+    it("refuses to hand out the Office Owner role", async () => {
       const { tenantId, officeId } = firstTenantAndOffice();
       const roles = await api.office.roles.list(tenantId, officeId);
       const owner = roles.find((r) => r.key === "office_owner")!;
       const assignments = await api.office.roles.listMembers(tenantId, officeId);
       const staff = assignments.find((a) => a.roleKey !== "office_owner")!;
-      const held = assignments.find((a) => a.roleKey === "office_owner")!;
       const refused = (err: unknown) =>
         isApiError(err) && err.status === 403 && err.code === "OWNER_ROLE_ASSIGNMENT_FORBIDDEN";
 
       await expect(
         api.office.roles.updateAssignment(tenantId, officeId, staff.id, { roleId: owner.id })
-      ).rejects.toSatisfy(refused);
-      await expect(
-        api.office.roles.updateAssignment(tenantId, officeId, held.id, { roleId: null })
       ).rejects.toSatisfy(refused);
     });
 

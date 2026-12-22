@@ -93,6 +93,7 @@ export const ACCESS_SEED: {
           "office.invoice.general.update", "office.invoice.general.issue", "office.automation.workflow.read",
           "office.automation.workflow.update", "office.automation.workflow.create", "office.automation.workflow.activate",
           "office.commerce.product.read", "office.commerce.variant.read", "office.commerce.order.create",
+          "office.settings.read", "office.ops.file.complete", "office.ops.file.cancel", "office.ops.file.archive", "office.client.archive", "office.finance.requisition.read", "office.finance.requisition.create", "office.finance.requisition.update_amount", "office.finance.requisition.reject", "office.finance.expense.void", "office.expense.read", "office.requisition.read", "office.finance.ledger.read", "office.invoice_template.read", "office.invoice.export", "office.automation.workflow.delete_draft", "office.commerce.stock.read", "office.commerce.stock.read_movements", "office.commerce.order.read",
         ],
       },
       {
@@ -110,6 +111,7 @@ export const ACCESS_SEED: {
           "office.finance.expense.read", "office.finance.expense.create", "office.finance.requisition.create",
           "office.invoice.read", "office.invoice.general.create", "office.invoice.general.update",
           "office.automation.workflow.read", "office.commerce.product.read", "office.commerce.variant.read",
+          "office.settings.read", "office.finance.requisition.read", "office.finance.wallet.read", "office.expense.read", "office.requisition.read", "office.finance.ledger.read", "office.invoice_template.read", "office.invoice.export", "office.settings.read", "office.commerce.order.read",
         ],
       },
       {
