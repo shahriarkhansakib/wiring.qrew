@@ -14,6 +14,12 @@ Callers outside `src/lib/` (`StoreProvider`, `src/mocks/`, `src/api/`, and scree
 
 `STORAGE_KEY = "qrew_platform_state_v6"` and the `PlatformStateData` JSON shape in `localStorage` stay unchanged so existing browser sessions never re-seed unnecessarily.
 
+`LocalStorageQrewRepository` upgrades data saved with the removed built-in roles on load (`store/access/built-in-role-upgrade.ts`).
+
+## Access (`access.ts`, ADR-0011)
+
+A tenant grant covers tenant targets only, an office grant that office and its departments. `built-in-roles.ts` names the two built-in roles and the owner-only keys; `interface-switch.ts` decides who sees the tenant / office switch; `role-options.ts` builds role selects.
+
 ## Formula engine (`formula/`)
 
 `formula/` is Qrew's `packages/formula/src` (without tests), copied verbatim and hash-locked by

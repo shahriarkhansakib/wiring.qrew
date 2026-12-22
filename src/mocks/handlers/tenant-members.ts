@@ -17,7 +17,10 @@ import { toIsoTimestamp } from "../mappers";
 import {
   buildMemberCustomRoles,
   buildOfficeAssignmentDto,
-  isActiveTenantAdminMember,
+  findRoleByName,
+  isActiveTenantOwnerMember,
+  isOwnerRole,
+  ownerRoleAssignmentRefusal,
 } from "../office-role-mappers";
 import { parseJsonBody } from "../office-state";
 
@@ -62,8 +65,8 @@ function toMembershipStatus(raw: string | undefined | null): MembershipStatus {
   return "active";
 }
 
-function countActiveOwnersOrAdmins(db: DataStore, tenantId: string): number {
-  return db.getTenantMembers(tenantId).filter(isActiveTenantAdminMember).length;
+function countActiveOwners(db: DataStore, tenantId: string): number {
+  return db.getTenantMembers(tenantId).filter(isActiveTenantOwnerMember).length;
 }
 
 /**
@@ -86,8 +89,6 @@ export const tenantMemberHandlers = [
 
     const studioRoles = db.getTenantStudioRoles(tenant.id);
     const tenantRoles = studioRoles.filter((r) => r.scopeType === "tenant");
-    const roleByName = new Map(tenantRoles.map((r) => [r.name.trim().toLowerCase(), r] as const));
-    const roleByKey = new Map(tenantRoles.map((r) => [r.key.trim().toLowerCase(), r] as const));
     const tenantOffices = db.getOfficesByTenant(tenant.id);
     const tenantMembers = db.data.tenantMembers.filter((m) => m.tenantId === tenant.id);
 
@@ -103,18 +104,16 @@ export const tenantMemberHandlers = [
     }
 
     const members: TenantMemberDto[] = db.getTenantMembers(tenant.id).map((m) => {
-      const normalizedRole = m.tenantRole.trim().toLowerCase();
-      const matchedRole =
-        roleByName.get(normalizedRole) ??
-        roleByKey.get(normalizedRole) ??
-        (normalizedRole === "tenant admin" ? roleByKey.get("tenant_owner") : undefined) ??
-        (normalizedRole === "tenant owner" ? roleByKey.get("tenant_admin") : undefined);
-      const fallbackRoleId = matchedRole?.id ?? m.id;
-      const fallbackRoleKey =
-        matchedRole?.key ?? m.tenantRole.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_");
-      const fallbackRoleName = matchedRole?.name ?? m.tenantRole;
+      const matchedRole = findRoleByName(tenantRoles, m.tenantRole);
+      // Demo custom roles kept only by name have no studio record; `""` is no role.
+      const hasRole = m.tenantRole.trim() !== "";
+      const roleId = hasRole ? (matchedRole?.id ?? m.id) : null;
+      const roleName = hasRole ? (matchedRole?.name ?? m.tenantRole) : null;
+      const roleKey = hasRole
+        ? (matchedRole?.key ?? m.tenantRole.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_"))
+        : null;
       const isOwner =
-        fallbackRoleKey === "tenant_owner" ||
+        roleKey === "tenant_owner" ||
         tenant.ownerEmail.toLowerCase() === m.user.email.toLowerCase();
 
       return {
@@ -124,9 +123,9 @@ export const tenantMemberHandlers = [
         accountType: isOwner ? "universal" : "tenant_local",
         email: m.user.email,
         name: m.user.name,
-        roleId: fallbackRoleId,
-        roleKey: fallbackRoleKey,
-        roleName: fallbackRoleName,
+        roleId,
+        roleKey,
+        roleName,
         customRoles: buildMemberCustomRoles(db, tenant.id, m.customRoleIds),
         status: toMembershipStatus(m.status),
         officeAssignments: officeAssignmentsByUserId.get(m.userId) ?? [],
@@ -195,11 +194,18 @@ export const tenantMemberHandlers = [
       );
     }
 
-    const tenantRole = db
-      .getTenantStudioRoles(tenant.id)
-      .find((r) => r.id === roleId && r.scopeType === "tenant");
-    if (!tenantRole) {
+    const tenantRole = roleId
+      ? db.getTenantStudioRoles(tenant.id).find((r) => r.id === roleId && r.scopeType === "tenant")
+      : null;
+    if (tenantRole === undefined) {
       return errorResponse(404, "ROLE_NOT_FOUND", "Tenant role not found");
+    }
+    if (isOwnerRole(tenantRole ?? undefined)) {
+      return errorResponse(
+        403,
+        "OWNER_INVITE_FORBIDDEN",
+        "Cannot invite directly as Tenant Owner; invite as a member first and transfer ownership."
+      );
     }
 
     let officeName: string | null = null;
@@ -215,6 +221,7 @@ export const tenantMemberHandlers = [
         if (!officeRole) {
           return errorResponse(404, "ROLE_NOT_FOUND", "Office role not found");
         }
+        if (isOwnerRole(officeRole)) return ownerRoleAssignmentRefusal();
         resolvedOfficeRoleKey =
           officeRole.key ?? officeRole.name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
       }
@@ -226,9 +233,9 @@ export const tenantMemberHandlers = [
       id: uuidV7(),
       tenantId: tenant.id,
       email: email.trim(),
-      roleId: tenantRole.id,
-      roleKey: tenantRole.key,
-      roleName: tenantRole.name,
+      roleId: tenantRole?.id ?? null,
+      roleKey: tenantRole?.key ?? null,
+      roleName: tenantRole?.name ?? null,
       officeId: officeId ?? null,
       officeName,
       officeRoleId: officeRoleId ?? null,
@@ -312,12 +319,12 @@ export const tenantMemberHandlers = [
       const nextStatus = parsedBody.data.status;
       if (
         nextStatus !== "active" &&
-        isActiveTenantAdminMember(existingMember) &&
-        countActiveOwnersOrAdmins(db, tenant.id) <= 1
+        isActiveTenantOwnerMember(existingMember) &&
+        countActiveOwners(db, tenant.id) <= 1
       ) {
         return errorResponse(
           409,
-          "LAST_TENANT_ADMIN",
+          "LAST_OWNER_PROTECTED",
           "Cannot suspend or revoke the last active Tenant Owner. Transfer ownership or assign another owner first."
         );
       }
@@ -354,12 +361,12 @@ export const tenantMemberHandlers = [
       }
 
       if (
-        isActiveTenantAdminMember(existingMember) &&
-        countActiveOwnersOrAdmins(db, tenant.id) <= 1
+        isActiveTenantOwnerMember(existingMember) &&
+        countActiveOwners(db, tenant.id) <= 1
       ) {
         return errorResponse(
           409,
-          "LAST_TENANT_ADMIN",
+          "LAST_OWNER_PROTECTED",
           "Cannot remove the last active Tenant Owner. Transfer ownership first."
         );
       }

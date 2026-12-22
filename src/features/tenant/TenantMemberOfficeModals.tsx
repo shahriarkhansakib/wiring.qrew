@@ -13,7 +13,8 @@ import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, Input, Select, Skeleton, Stack } from "@/components/ui";
 import type { TenantMemberDto } from "@/contracts";
 import { extractFieldErrors } from "./tenant-workspace-utils";
-import { useTerms, withArticle } from "@/lib/terms";
+import { roleSelectState } from "@/lib/role-options";
+import { useTerms } from "@/lib/terms";
 
 export function InviteTenantMemberModalContent({
   tenantId,
@@ -49,8 +50,6 @@ export function InviteTenantMemberModalContent({
   const officeRolesQuery = useOfficeRoles(tenantId, officeId);
   const officeRoles = useMemo(() => officeRolesQuery.data ?? [], [officeRolesQuery.data]);
 
-  const effectiveRoleId = roleId || tenantRoles[0]?.id || "";
-  const effectiveOfficeRoleId = officeId ? officeRoleId || officeRoles[0]?.id || "" : "";
 
   const handleSubmit = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -59,19 +58,14 @@ export function InviteTenantMemberModalContent({
       setFieldErrors({ email: "Email address is required." });
       return;
     }
-    if (!effectiveRoleId) {
-      setFieldErrors({ roleId: `Select ${withArticle(terms.tenant)} role.` });
-      return;
-    }
-
     setFieldErrors({});
     setFormError(null);
     try {
       await inviteMutation.mutateAsync({
         email: cleanEmail,
-        roleId: effectiveRoleId,
+        roleId: roleId || null,
         ...(officeId ? { officeId } : {}),
-        ...(officeId && effectiveOfficeRoleId ? { officeRoleId: effectiveOfficeRoleId } : {}),
+        ...(officeId && officeRoleId ? { officeRoleId } : {}),
       });
       closeModal();
       showToast(`Invitation sent to ${cleanEmail} for ${tenantName}.`, "success");
@@ -122,13 +116,12 @@ export function InviteTenantMemberModalContent({
 
             <Select
               label={`${terms.Tenant} Role`}
-              required
-              value={effectiveRoleId}
+              value={roleId}
               onChange={(e) => {
                 setRoleId(e.target.value);
                 setFieldErrors((prev) => ({ ...prev, roleId: "" }));
               }}
-              options={tenantRoles.map((r) => ({ value: r.id, label: r.name }))}
+              options={roleSelectState(tenantRoles).options}
               error={fieldErrors.roleId}
             />
 
@@ -150,16 +143,16 @@ export function InviteTenantMemberModalContent({
             {officeId ? (
               <Select
                 label={`${terms.Office} Role`}
-                value={effectiveOfficeRoleId}
-                disabled={officeRolesQuery.isLoading || officeRoles.length === 0}
+                value={officeRoleId}
+                disabled={officeRolesQuery.isLoading}
                 onChange={(e) => {
                   setOfficeRoleId(e.target.value);
                   setFieldErrors((prev) => ({ ...prev, officeRoleId: "" }));
                 }}
                 options={
-                  officeRoles.length === 0
+                  officeRolesQuery.isLoading
                     ? [{ value: "", label: `Loading ${terms.office} roles...` }]
-                    : officeRoles.map((r) => ({ value: r.id, label: r.name }))
+                    : roleSelectState(officeRoles).options
                 }
                 error={fieldErrors.officeRoleId}
               />
@@ -202,7 +195,8 @@ export function ChangeTenantRoleModalContent({
     () => (rolesQuery.data ?? []).filter((r) => r.scopeType === "tenant"),
     [rolesQuery.data]
   );
-  const [roleId, setRoleId] = useState(member.roleId);
+  const [roleId, setRoleId] = useState(member.roleId ?? "");
+  const roleState = roleSelectState(tenantRoles, member.roleId, member.roleName);
   const [formError, setFormError] = useState<string | null>(null);
 
   const handleSave = async (e?: React.FormEvent) => {
@@ -211,7 +205,7 @@ export function ChangeTenantRoleModalContent({
     try {
       await updateRole.mutateAsync({
         membershipId: member.id,
-        body: { roleId },
+        body: { roleId: roleId || null },
       });
       closeModal();
       showToast(`Updated role for ${member.name}.`, "success");
@@ -235,8 +229,9 @@ export function ChangeTenantRoleModalContent({
               <Select
                 label={`${terms.Tenant} Role`}
                 value={roleId}
+                disabled={roleState.isOwner}
                 onChange={(e) => setRoleId(e.target.value)}
-                options={tenantRoles.map((r) => ({ value: r.id, label: r.name }))}
+                options={roleState.options}
               />
             )}
           </Stack>
@@ -251,7 +246,7 @@ export function ChangeTenantRoleModalContent({
           form="tenant-change-role-form"
           variant="primary"
           loading={updateRole.isPending}
-          disabled={!roleId || rolesQuery.isLoading}
+          disabled={rolesQuery.isLoading || roleState.isOwner || roleId === (member.roleId ?? "")}
         >
           Update Role
         </Button>

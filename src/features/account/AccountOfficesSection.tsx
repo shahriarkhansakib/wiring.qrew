@@ -18,7 +18,7 @@ import {
 } from "@/components/ui";
 import type { OfficeWithRoleDto, TenantWithRoleDto } from "@/contracts";
 import type { LandingViewMode } from "@/lib/landing";
-import { officeHomePath } from "@/lib/member-landing";
+import { isAssignedOffice, officeHomePath } from "@/lib/member-landing";
 import { useTerms } from "@/lib/terms";
 import { groupOfficesByTenant } from "./account-helpers";
 import styles from "./AccountHub.module.css";
@@ -188,7 +188,9 @@ export function AccountOfficesSection({
                           <strong className={styles.orgName} title={office.name}>
                             {office.name}
                           </strong>
-                          <Badge variant="neutral">{office.effectiveRoleName}</Badge>
+                          {isAssignedOffice(office) ? (
+                            <Badge variant="neutral">{office.effectiveRoleName ?? "No role"}</Badge>
+                          ) : null}
                         </div>
                         <div className={styles.orgMetaRow}>
                           <code className={styles.slugBadge}>
@@ -197,13 +199,7 @@ export function AccountOfficesSection({
                         </div>
                       </div>
                       <div className={styles.orgCardActions}>
-                        <Link
-                          href={officeHomePath(office.tenantSlug || group.tenantSlug, office)}
-                          className={styles.secondaryLink}
-                        >
-                          <span>Open {terms.office}</span>
-                          <QrewIcon name="externalLink" size={13} />
-                        </Link>
+                        <OfficeOpenLink office={office} tenantSlug={group.tenantSlug} />
                       </div>
                     </div>
                   ))}
@@ -217,7 +213,9 @@ export function AccountOfficesSection({
                           <strong className={styles.orgName} title={office.name}>
                             {office.name}
                           </strong>
-                          <Badge variant="neutral">{office.effectiveRoleName}</Badge>
+                          {isAssignedOffice(office) ? (
+                            <Badge variant="neutral">{office.effectiveRoleName ?? "No role"}</Badge>
+                          ) : null}
                         </div>
                         <div className={styles.orgMetaRow}>
                           <code className={styles.slugBadge}>
@@ -226,13 +224,7 @@ export function AccountOfficesSection({
                         </div>
                       </div>
                       <div className={styles.orgActions}>
-                        <Link
-                          href={officeHomePath(office.tenantSlug || group.tenantSlug, office)}
-                          className={styles.secondaryLink}
-                        >
-                          <span>Open {terms.office}</span>
-                          <QrewIcon name="externalLink" size={13} />
-                        </Link>
+                        <OfficeOpenLink office={office} tenantSlug={group.tenantSlug} />
                       </div>
                     </div>
                   ))}
@@ -261,5 +253,31 @@ export function AccountOfficesSection({
 
       <CardContent>{renderBody()}</CardContent>
     </Card>
+  );
+}
+
+/** Opens an office the person is assigned to; any other row says why it cannot be opened. */
+function OfficeOpenLink({
+  office,
+  tenantSlug,
+}: {
+  office: Parameters<typeof officeHomePath>[1] & {
+    tenantSlug?: string;
+    assignmentStatus?: string | null;
+  };
+  tenantSlug: string;
+}) {
+  const terms = useTerms();
+  if (!isAssignedOffice(office)) {
+    return <span className={styles.emptyGroupText}>Not assigned to you</span>;
+  }
+  return (
+    <Link
+      href={officeHomePath(office.tenantSlug || tenantSlug, office)}
+      className={styles.secondaryLink}
+    >
+      <span>Open {terms.office}</span>
+      <QrewIcon name="externalLink" size={13} />
+    </Link>
   );
 }

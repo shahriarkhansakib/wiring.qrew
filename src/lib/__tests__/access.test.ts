@@ -77,8 +77,11 @@ describe("access engine (scopeCovers & can)", () => {
       ).toEqual({ allowed: true });
     });
 
-    it("allows parent tenant grant to cover child office and department in the same tenant", () => {
+    it("allows a tenant grant on tenant targets only, never on an office or department", () => {
       const snapshot = makeSnapshot();
+      expect(
+        can(snapshot, "tenant:read", { type: "tenant", tenantId: SEED_IDS.tenant.sst }, BEFORE_EXPIRY)
+      ).toEqual({ allowed: true });
       expect(
         can(
           snapshot,
@@ -86,7 +89,7 @@ describe("access engine (scopeCovers & can)", () => {
           { type: "office", tenantId: SEED_IDS.tenant.sst, officeId: SEED_IDS.office.mongla },
           BEFORE_EXPIRY
         )
-      ).toEqual({ allowed: true });
+      ).toEqual({ allowed: false, reason: "no-grant" });
       expect(
         can(
           snapshot,
@@ -99,7 +102,7 @@ describe("access engine (scopeCovers & can)", () => {
           },
           BEFORE_EXPIRY
         )
-      ).toEqual({ allowed: true });
+      ).toEqual({ allowed: false, reason: "no-grant" });
     });
 
     it("allows platform grant to cover all downstream scopes and matches UUIDs case-insensitively", () => {
@@ -129,7 +132,7 @@ describe("access engine (scopeCovers & can)", () => {
       expect(
         scopeCovers(
           { type: "tenant", tenantId: SEED_IDS.tenant.sst.toUpperCase() },
-          { type: "office", tenantId: SEED_IDS.tenant.sst, officeId: SEED_IDS.office.chittagong }
+          { type: "tenant", tenantId: SEED_IDS.tenant.sst }
         )
       ).toBe(true);
     });

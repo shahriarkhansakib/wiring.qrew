@@ -78,7 +78,7 @@ export function workflowFileToGraphRequest(workflow: WorkflowFile): SaveWorkflow
       targetStateId: edge.target,
       label: edge.data?.label ?? "Continue",
       triggerType: edge.data?.triggerType ?? "manual",
-      allowedRoles: edge.data?.allowedRoles ?? ["tenant_owner", "office_manager", "staff"],
+      allowedRoles: edge.data?.allowedRoles ?? ["tenant_owner", "office_owner", "staff"],
       event: edge.data?.event ?? "",
     })),
   };

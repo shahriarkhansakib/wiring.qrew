@@ -26,7 +26,8 @@ export function RoleBadge({
   level = "tenant",
   color,
 }: {
-  roleName: string;
+  /** `null` when the member holds no role. */
+  roleName: string | null;
   level?: string;
   color?: string | null;
 }) {
@@ -44,7 +45,7 @@ export function RoleBadge({
           }}
         />
       ) : null}
-      <span>{roleName}</span>
+      <span>{roleName ?? "No role"}</span>
     </span>
   );
 }

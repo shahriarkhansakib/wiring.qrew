@@ -4,7 +4,7 @@
 `/tenant/[tenantSlug]/[view]`: `TenantRouteView` picks overview, offices, members, roles or settings. `TenantSettingsRouteView` also mounts `TenantSettingsView` at `/tenant-super-admin/[tenantSlug]/setting`.
 
 ## How
-- **Overview** (`TenantOverviewView.tsx`, `TenantOverviewView.module.css`): tenant summary header and permission-gated KPI tiles (offices, members, pending invitations, today's orders formatted in `summary.timeZone`) composed from `useTenantPortalSummary` and `useTenantSummary`. Omitted fields are hidden (never shown as 0).
+- **Overview** (`TenantOverviewView.tsx`, `TenantOverviewView.module.css`): tenant summary header and permission-gated KPI tiles (offices, members, pending invitations; no office business numbers) composed from `useTenantPortalSummary` and `useTenantSummary`. Omitted fields are hidden (never shown as 0).
 - **Offices** (`TenantOfficesView.tsx`, `TenantOfficesView.module.css`, `CreateOfficeModalContent` and `EditOfficeModalContent` in `TenantWorkspaceModals.tsx`): searchable branch office directory with create, edit, archive/activate, and deep-link navigation into Office / Office Admin / Office Config workspaces, backed by `useTenantWorkspaceOffices`, `useCreateTenantWorkspaceOffice`, and `useUpdateTenantWorkspaceOffice`, gated by `useCan("office.create" / "office.update")`.
 - **Members** (`TenantMembersView.tsx`, `TenantMembersView.module.css`, `InviteTenantMemberModalContent` / `ChangeTenantRoleModalContent` / `ManageOfficeAssignmentsModalContent` in `TenantMemberOfficeModals.tsx`): tenant membership table with multi-office role assignments, pending invitations list + revoke, staff invitation (with optional office + office role), role reassignment, suspend/activate, and permanent removal, backed by `useTenantMembers`, `useTenantInvitations`, `useInviteTenantMember`, `useRevokeTenantInvitation`, `useUpdateTenantMembershipRole`, `useUpdateTenantMemberStatus`, `useRemoveTenantMember`, `useAssignOfficeMember`, and `useUpdateOfficeAssignment`, gated by `useCan()` on Qrew dot keys.
 - Invitation status badges: `accepted` success (green), `pending` neutral, `expired` / `revoked` danger (red).
@@ -25,16 +25,18 @@ Uses Qrew's verbatim contracts in `src/contracts/qrew1/tenancy.ts` (`TenantPorta
   - `PATCH` updates `name`, `slug`, or `status` (`"active"` | `"archived"`).
 - **Members & Invitations endpoints:** `GET /api/v1/tenants/{tenantId}/members`, `GET/POST /api/v1/tenants/{tenantId}/invitations`, `DELETE /api/v1/tenants/{tenantId}/invitations/{invitationId}`, `PATCH /api/v1/tenants/{tenantId}/members/{membershipId}/status`, `DELETE /api/v1/tenants/{tenantId}/members/{membershipId}`, plus `/tenants/{tenantId}/offices/{officeId}/members[/{assignmentId}]` for multi-office assignments.
   - Inviting an existing member or duplicating a pending invitation returns `409`.
-  - Suspending, revoking, demoting, or removing the last active owner/admin returns `409 LAST_TENANT_ADMIN`.
+  - Suspending, revoking, demoting, or removing the last active owner/admin returns `409 LAST_OWNER_PROTECTED`.
+  - A member may hold no role ("No role"); role selects never offer an owner role (`src/lib/role-options.ts`).
 
 ### Roles & Permissions (`/tenant/[tenantSlug]/roles`) and Settings (`/tenant/[tenantSlug]/settings`)
 Migrated to `src/api` hooks and MSW mocks using Qrew's verbatim contracts in `src/contracts/qrew1/authz.ts` (`RoleDtoSchema`, `CreateCustomRoleRequestSchema`, `UpdateCustomRoleRequestSchema`, `PermissionCatalogItemDtoSchema`) and `src/contracts/qrew1/tenancy.ts` (`UpdateMemberRoleRequestSchema`, `AssignCustomRoleRequestSchema`, `AttachedRoleDtoSchema`), plus `src/contracts/proposed/tenant-settings.ts`.
 
 - **Roles & Member Role Assignment endpoints:** `GET/POST /api/v1/tenants/{tenantId}/roles`, `PATCH/DELETE /api/v1/tenants/{tenantId}/roles/{roleId}`, `PATCH /api/v1/tenants/{tenantId}/members/{membershipId}/role`, `POST/DELETE /api/v1/tenants/{tenantId}/members/{membershipId}/custom-roles[/{roleId}]`, plus `GET /api/v1/permissions`.
   - **Rules:**
+    - The editor lists tenant and shared permissions only, never owner-only ones. The office list links into an office only for a person assigned there.
     - System preset roles (`isSystem: true`) are strictly read-only (`409 ROLE_BUILT_IN` on `PATCH` or `DELETE`).
     - Role `name` (2–100 chars) and `key` (2–63 lowercase slug chars) must be unique per tenant (case-insensitive → `409 CONFLICT` with `details[].field`). `key` is immutable after creation.
-    - `permissions[]` entries are validated against the active permission catalog and the role's scope (`422 VALIDATION_ERROR` with `details[].field = "permissions"` for unknown/ineligible keys); roles with zero permissions (`[]`) are allowed.
+    - `permissions[]` entries are validated against the active permission catalog and the role's scope (unknown keys `422 VALIDATION_ERROR` with `details[].field = "permissions"`, another scope `403 PERMISSION_SCOPE_INELIGIBLE`, owner-only `403 PERMISSION_OWNER_ONLY`); roles with zero permissions (`[]`) are allowed.
     - Deleting a role assigned as a base role or attached custom role returns `409 ROLE_IN_USE`.
     - Role updates, deletions, and member role changes invalidate `queryKeys.account.access()` so the active user's access snapshot refetches immediately.
     - Actions are gated with `useCan()` on Qrew dot keys (`tenant.role.create`, `tenant.role.update`, `tenant.role.grant_permission`, `tenant.role.delete`, `tenant.member.assign_role`).

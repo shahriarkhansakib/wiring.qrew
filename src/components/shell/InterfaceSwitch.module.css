@@ -1,0 +1,52 @@
+.switch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  padding: var(--space-0-5);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  min-width: 0;
+}
+
+.option,
+.option:global(.qrew-ui-btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1-5);
+  min-height: var(--control-h-sm);
+  min-width: var(--control-h-sm);
+  padding: var(--space-0) var(--space-2-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: var(--type-sm-size);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.option:hover {
+  background: var(--bg-surface-hover);
+  color: var(--text-primary);
+}
+
+.option:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.active,
+.active:global(.qrew-ui-btn) {
+  background: var(--bg-surface);
+  border-color: var(--accent-border);
+  color: var(--text-link);
+}
+
+/* Icons only where the top bar is narrow; each option keeps its accessible name. */
+@media (max-width: 1024px) {
+  .label {
+    display: none;
+  }
+}

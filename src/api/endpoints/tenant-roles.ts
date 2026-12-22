@@ -13,8 +13,8 @@ import { apiFetch } from "../client";
 const DeletedRoleResponseSchema = z.object({ deleted: z.literal(true) });
 const UpdateMemberRoleResponseSchema = z.object({
   id: UuidV7Schema,
-  roleId: UuidV7Schema,
-  roleKey: z.string(),
+  roleId: UuidV7Schema.nullable(),
+  roleKey: z.string().nullable(),
 });
 const MemberCustomRolesResponseSchema = z.object({
   membershipId: UuidV7Schema,

@@ -39,7 +39,8 @@ describe("Summary endpoints MSW contracts (Qrew #72)", () => {
       expect(summary.officeCount).toBeGreaterThan(0);
       expect(summary.memberCount).toBeGreaterThanOrEqual(0);
       expect(summary.pendingInvitations).toBeGreaterThanOrEqual(0);
-      expect(summary.todayOrders).toBeGreaterThanOrEqual(0);
+      // The tenant interface shows no office business numbers.
+      expect(summary).not.toHaveProperty("todayOrders");
     });
 
     it("returns OfficeSummaryDto with order and stock breakdowns for an office admin/owner", async () => {

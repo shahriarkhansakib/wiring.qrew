@@ -47,14 +47,14 @@ describe("DataStore RBAC and cascade invariants", () => {
     expect(() =>
       store.addTenantMember(SEED_IDS.tenant.apex, {
         userId: owner!.id,
-        tenantRole: "Tenant Admin",
+        tenantRole: "Tenant Owner",
       })
     ).toThrow(/Business Rule Violation/);
 
     // Existing Tenant Admin cannot be promoted to Platform Owner
     const tenantAdminMember = store
       .getTenantMembers(SEED_IDS.tenant.sst)
-      .find((tm) => tm.tenantRole === "Tenant Admin");
+      .find((tm) => tm.tenantRole === "Tenant Owner");
     expect(tenantAdminMember).toBeDefined();
 
     expect(() =>
@@ -213,13 +213,13 @@ describe("DataStore RBAC and cascade invariants", () => {
 
     const ctgRoles = store.getOfficeRoles(SEED_IDS.office.chittagong, SEED_IDS.tenant.sst);
     expect(ctgRoles.map((r) => r.name)).toContain("Finance & Billing Officer");
-    expect(ctgRoles.some((r) => r.isSystem && r.key === "office_manager")).toBe(true);
+    expect(ctgRoles.some((r) => r.isSystem && r.key === "office_owner")).toBe(true);
 
     const dhkRoles = store.getOfficeRoles(SEED_IDS.office.dhaka, SEED_IDS.tenant.apex);
     expect(dhkRoles.map((r) => r.name)).not.toContain("Finance & Billing Officer");
 
     expect(() =>
-      store.addOfficeStaff(SEED_IDS.office.chittagong, { userId: SEED_IDS.user.sakib, officeRole: "Office Manager" })
+      store.addOfficeStaff(SEED_IDS.office.chittagong, { userId: SEED_IDS.user.sakib, officeRole: "Office Owner" })
     ).toThrow(/ADR-0006/);
 
     expect(() => store.updateOfficeRole("d94bb344-188f-7da9-bc03-1a9c3605760b", { name: "Renamed Mgr" })).toThrow(

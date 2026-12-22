@@ -12,7 +12,12 @@ import { getOfficeAdminRoleManagement } from "./office-modules-state";
 import type { Office, OfficeStaff, RoleDefinition, TenantMember, TenantStudioRole } from "@/lib/types";
 import { errorResponse } from "./http";
 import { toIsoTimestamp } from "./mappers";
-import { findInvalidRolePermissions, knownPermissions } from "./permission-catalog-data";
+import { OFFICE_OWNER_ROLE, TENANT_OWNER_ROLE } from "@/lib/built-in-roles";
+import {
+  findInvalidRolePermissions,
+  knownPermissions,
+  ownerPermissionKeys,
+} from "./permission-catalog-data";
 
 export function toOfficeRoleDto(role: RoleDefinition): RoleDto {
   return {
@@ -23,7 +28,7 @@ export function toOfficeRoleDto(role: RoleDefinition): RoleDto {
     key: role.key ?? role.name.toLowerCase().replace(/[^a-z0-9]+/g, "_"),
     name: role.name,
     isSystem: Boolean(role.isSystem),
-    permissions: knownPermissions(role.permissions),
+    permissions: rolePermissions(role),
     createdAt: toIsoTimestamp(undefined),
   };
 }
@@ -99,48 +104,58 @@ export function validateRolePermissionKeys(
   permissions: readonly string[],
   scopeType: "tenant" | "office"
 ): Response | null {
-  const { unknown, ineligible } = findInvalidRolePermissions(permissions, scopeType);
+  const { unknown, ownerOnly, ineligible } = findInvalidRolePermissions(permissions, scopeType);
+  const refuse = (status: number, code: string, message: string) =>
+    errorResponse(status, code, message, [{ field: "permissions", message }]);
   if (unknown.length > 0) {
-    return errorResponse(
-      422,
-      "VALIDATION_ERROR",
-      `Unknown permission key${unknown.length > 1 ? "s" : ""}: ${unknown.join(", ")}`,
-      [
-        {
-          field: "permissions",
-          message: `Unknown permission key${unknown.length > 1 ? "s" : ""}: ${unknown.join(", ")}`,
-        },
-      ]
-    );
+    return refuse(422, "VALIDATION_ERROR", `Unknown permission keys: ${unknown.join(", ")}`);
+  }
+  if (ownerOnly.length > 0) {
+    return refuse(403, "PERMISSION_OWNER_ONLY", `Owner-only permissions cannot be granted: ${ownerOnly.join(", ")}`);
   }
   if (ineligible.length > 0) {
-    return errorResponse(
-      422,
-      "VALIDATION_ERROR",
-      `Permission${ineligible.length > 1 ? "s" : ""} not eligible for ${scopeType} scope: ${ineligible.join(", ")}`,
-      [
-        {
-          field: "permissions",
-          message: `Not eligible for ${scopeType} scope: ${ineligible.join(", ")}`,
-        },
-      ]
-    );
+    return refuse(403, "PERMISSION_SCOPE_INELIGIBLE", `Not eligible for ${scopeType} scope: ${ineligible.join(", ")}`);
   }
   return null;
 }
 
-export function resolveOfficeRoleForStaff(
-  roles: readonly RoleDefinition[],
-  officeRoleName: string
-): RoleDefinition {
-  const normalized = officeRoleName.trim().toLowerCase();
-  const matched = roles.find(
+/** The built-in owner roles hold every key of their scope, so new catalog keys are included. */
+function rolePermissions(role: {
+  readonly isSystem?: boolean;
+  readonly key?: string;
+  readonly permissions: readonly string[];
+}): string[] {
+  if (role.isSystem && role.key === TENANT_OWNER_ROLE.key) return ownerPermissionKeys("tenant");
+  if (role.isSystem && role.key === OFFICE_OWNER_ROLE.key) return ownerPermissionKeys("office");
+  return knownPermissions(role.permissions);
+}
+
+/** The role a stored role name or key refers to; `undefined` for no role (`""`) or an unknown one. */
+export function findRoleByName<T extends { readonly name: string; readonly key?: string }>(
+  roles: readonly T[],
+  roleName: string
+): T | undefined {
+  const normalized = roleName.trim().toLowerCase();
+  if (!normalized) return undefined;
+  return roles.find(
     (r) =>
       r.name.trim().toLowerCase() === normalized ||
       (r.key ?? "").trim().toLowerCase() === normalized
   );
-  return matched ?? roles[0];
 }
+
+export function isOwnerRole(role: { readonly isSystem?: boolean; readonly key?: string } | undefined) {
+  return Boolean(
+    role?.isSystem && (role.key === TENANT_OWNER_ROLE.key || role.key === OFFICE_OWNER_ROLE.key)
+  );
+}
+
+export const ownerRoleAssignmentRefusal = () =>
+  errorResponse(
+    403,
+    "OWNER_ROLE_ASSIGNMENT_FORBIDDEN",
+    "Owner roles are given only through the ownership workflow."
+  );
 
 export function buildOfficeAssignmentDto(
   db: DataStore,
@@ -151,7 +166,7 @@ export function buildOfficeAssignmentDto(
 ): OfficeAssignmentDto {
   const user = db.data.users.find((u) => u.id === staff.userId);
   const membership = tenantMembers.find((m) => m.userId === staff.userId);
-  const role = resolveOfficeRoleForStaff(roles, staff.officeRole);
+  const role = findRoleByName(roles, staff.officeRole);
   const roleById = new Map(roles.map((r) => [r.id, r] as const));
   const customRoles: AttachedRoleDto[] = (staff.customRoleIds ?? [])
     .map((id) => roleById.get(id))
@@ -168,9 +183,9 @@ export function buildOfficeAssignmentDto(
     userId: staff.userId,
     userName: user?.name ?? "Unknown User",
     userEmail: user?.email ?? "unknown@qrew.demo",
-    roleId: role.id,
-    roleKey: role.key ?? role.name.toLowerCase().replace(/[^a-z0-9]+/g, "_"),
-    roleName: role.name,
+    roleId: role?.id ?? null,
+    roleKey: role ? (role.key ?? role.name.toLowerCase().replace(/[^a-z0-9]+/g, "_")) : null,
+    roleName: role?.name ?? null,
     customRoles,
     status: staff.status.toLowerCase() === "revoked" ? "revoked" : "active",
     createdAt: toIsoTimestamp(staff.assignedAt),
@@ -186,7 +201,7 @@ export function toTenantStudioRoleDto(role: TenantStudioRole): RoleDto {
     key: role.key,
     name: role.name,
     isSystem: role.isSystem,
-    permissions: knownPermissions(role.permissions),
+    permissions: rolePermissions(role),
     createdAt: toIsoTimestamp(role.createdAt),
   };
 }
@@ -281,13 +296,13 @@ export function requireOfficeRoleWriteAllowed(
   return null;
 }
 
-export function isActiveTenantAdminMember(member: {
+export function isActiveTenantOwnerMember(member: {
   tenantRole: string;
   status?: string | null;
 }): boolean {
   const lower = member.tenantRole.trim().toLowerCase();
   return (
-    (lower === "tenant admin" || lower === "tenant owner") &&
+    lower === "tenant owner" &&
     (member.status ?? "Active").trim().toLowerCase() === "active"
   );
 }

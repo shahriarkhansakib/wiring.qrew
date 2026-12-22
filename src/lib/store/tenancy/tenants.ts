@@ -59,10 +59,10 @@ export function createTenant(
     (u) => u.email.toLowerCase() === ownerEmail.toLowerCase() || u.name.toLowerCase() === ownerName.toLowerCase(),
   );
 
-  // BUSINESS RULE: A Platform Owner cannot be assigned as a Tenant Admin or Tenant Owner
+  // BUSINESS RULE: A Platform Owner cannot be assigned as a Tenant Owner
   if (user && user.platformRole === "Platform Owner") {
     throw new Error(
-      `Business Rule Violation: "${user.name}" is a Platform Owner. A Platform Owner cannot be a Tenant Admin or Tenant Owner.`,
+      `Business Rule Violation: "${user.name}" is a Platform Owner. A Platform Owner cannot be a Tenant Owner.`,
     );
   }
 
@@ -95,7 +95,7 @@ export function createTenant(
     id: uuidV7(),
     tenantId: id,
     userId: user.id,
-    tenantRole: "Tenant Admin",
+    tenantRole: "Tenant Owner",
     status: "Active",
     joinedAt: date,
   });

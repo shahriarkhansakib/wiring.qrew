@@ -158,7 +158,7 @@ export function getAssignableTenantRoles(
   const builtIns = [
     { name: "Tenant Member", isCustom: false, color: null, scopeType: "tenant" },
     { name: "Tenant Manager", isCustom: false, color: null, scopeType: "tenant" },
-    { name: "Tenant Admin", isCustom: false, color: null, scopeType: "tenant" },
+    { name: "Tenant Owner", isCustom: false, color: null, scopeType: "tenant" },
   ];
   const builtInNames = new Set(builtIns.map((b) => b.name.toLowerCase()));
 

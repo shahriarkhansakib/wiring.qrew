@@ -1,5 +1,6 @@
 import { getMockDb } from "../db";
 import { describe, expect, it } from "vitest";
+import { SEED_IDS } from "@/lib/seed-ids";
 import { z } from "zod";
 import { api, isApiError } from "@/api";
 import {
@@ -88,11 +89,12 @@ describe("Tenant Offices MSW contract (Qrew)", () => {
       expect(myOffices).toEqual([]);
     });
 
-    it("gives a non-owner only the offices assigned to them", async () => {
+    it("gives a member without tenant office.read only the offices assigned to them", async () => {
       const tenantId = firstTenantId();
       const db = getMockDb();
       const tenant = db.getTenantById(tenantId)!;
       tenant.qrewAccountUserId = UNKNOWN_UUID_V7 as typeof tenant.qrewAccountUserId;
+      db.setCurrentUser(SEED_IDS.user.tanvir);
       const userId = db.getCurrentUser().id;
       const assigned = db
         .getOfficesByTenant(tenantId)

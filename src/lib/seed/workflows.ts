@@ -47,7 +47,7 @@ export function createWorkflowSeedBucket(officeId: string): WorkflowWorkspaceBuc
       targetStateId: d2,
       label: "Complete",
       triggerType: "manual" as const,
-      allowedRoles: ["tenant_owner", "office_manager", "staff"],
+      allowedRoles: ["tenant_owner", "office_owner", "staff"],
       event: "",
     },
   ];
@@ -154,7 +154,7 @@ export function createWorkflowSeedBucket(officeId: string): WorkflowWorkspaceBuc
             targetStateId: s2,
             label: "Proceed to checkout",
             triggerType: "manual",
-            allowedRoles: ["tenant_owner", "office_manager", "staff"],
+            allowedRoles: ["tenant_owner", "office_owner", "staff"],
             event: "",
           },
           {
@@ -174,7 +174,7 @@ export function createWorkflowSeedBucket(officeId: string): WorkflowWorkspaceBuc
             targetStateId: s4,
             label: "Cancel order",
             triggerType: "manual",
-            allowedRoles: ["tenant_owner", "office_manager"],
+            allowedRoles: ["tenant_owner", "office_owner"],
             event: "",
           },
         ],

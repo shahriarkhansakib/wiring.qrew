@@ -12,7 +12,9 @@ import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
 import {
   buildMemberCustomRoles,
-  isActiveTenantAdminMember as isActiveTenantAdmin,
+  isActiveTenantOwnerMember as isActiveTenantOwner,
+  isOwnerRole,
+  ownerRoleAssignmentRefusal,
   isTenantRoleInUse as isRoleInUse,
   parseUuidParam,
   resolveTenantRecord as resolveTenant,
@@ -244,35 +246,34 @@ export const tenantRoleHandlers = [
     const parsedBody = UpdateMemberRoleRequestSchema.safeParse(json.body);
     if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
 
-    const role = db
-      .getTenantStudioRoles(resolved.tenantId)
-      .find((r) => r.id === parsedBody.data.roleId && r.scopeType === "tenant");
-    if (!role) {
+    const { roleId } = parsedBody.data;
+    const role = roleId
+      ? db
+          .getTenantStudioRoles(resolved.tenantId)
+          .find((r) => r.id === roleId && r.scopeType === "tenant")
+      : null;
+    if (role === undefined) {
       return errorResponse(404, "ROLE_NOT_FOUND", "Tenant role not found");
     }
+    if (isOwnerRole(role ?? undefined)) return ownerRoleAssignmentRefusal();
 
-    const activeAdmins = db.data.tenantMembers.filter(
-      (m) => m.tenantId === resolved.tenantId && isActiveTenantAdmin(m)
+    const activeOwners = db.data.tenantMembers.filter(
+      (m) => m.tenantId === resolved.tenantId && isActiveTenantOwner(m)
     ).length;
-    if (
-      isActiveTenantAdmin(membership) &&
-      role.name.trim().toLowerCase() !== "tenant admin" &&
-      role.name.trim().toLowerCase() !== "tenant owner" &&
-      activeAdmins <= 1
-    ) {
+    if (isActiveTenantOwner(membership) && activeOwners <= 1) {
       return errorResponse(
         409,
-        "LAST_TENANT_ADMIN",
-        "Cannot demote the last active Tenant Admin. Assign another Tenant Admin first."
+        "LAST_OWNER_PROTECTED",
+        "Tenant must retain at least one active Tenant Owner"
       );
     }
 
-    db.updateTenantMemberRole(resolved.tenantId, membership.userId, role.name);
+    db.updateTenantMemberRole(resolved.tenantId, membership.userId, role?.name ?? "");
     notifyMockDbChanged();
     return HttpResponse.json({
       id: membership.id,
-      roleId: role.id,
-      roleKey: role.key,
+      roleId: role?.id ?? null,
+      roleKey: role?.key ?? null,
     });
   }),
 

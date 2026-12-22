@@ -102,48 +102,28 @@ export const summaryHandlers = [
     const canReadOffices = can(snapshot, "office.read", tenantScope).allowed;
     const canReadMembers = can(snapshot, "tenant.member.read", tenantScope).allowed;
 
-    const activeOffices = db
-      .getOfficesByTenant(tenantId)
-      .filter((o) => o.status.toLowerCase() === "active");
-    const allowedOrderOffices = activeOffices.filter(
-      (o) => can(snapshot, "office.commerce.order.read", { type: "office", tenantId, officeId: o.id }).allowed
-    );
-    const canReadOrders = allowedOrderOffices.length > 0;
-
+    // ADR-0011: the tenant summary carries no office business numbers.
     const timeZone = DEFAULT_SUMMARY_TIMEZONE;
     if (currentMockControls().empty) {
       const emptyBody: TenantSummaryDto = {
         timeZone,
         ...(canReadOffices ? { officeCount: 0 } : {}),
         ...(canReadMembers ? { memberCount: 0, pendingInvitations: 0 } : {}),
-        ...(canReadOrders ? { todayOrders: 0 } : {}),
       };
       return HttpResponse.json(emptyBody);
     }
 
+    const officeCount = db
+      .getOfficesByTenant(tenantId)
+      .filter((o) => o.status.toLowerCase() === "active").length;
     const memberCount = db.data.tenantMembers.filter(
       (m) => m.tenantId === tenantId && m.status === "Active"
     ).length;
-    const pendingInvitations = 0;
-
-    let todayOrders = 0;
-    if (canReadOrders) {
-      const todayKey = formatDayKeyInTimeZone(new Date(), timeZone);
-      for (const office of allowedOrderOffices) {
-        const state = getCommerceOfficeState(db, tenantId, office.id);
-        for (const order of state.orders) {
-          if (isSameDayInTimeZone(order.createdAt, todayKey, timeZone)) {
-            todayOrders += 1;
-          }
-        }
-      }
-    }
 
     const body: TenantSummaryDto = {
       timeZone,
-      ...(canReadOffices ? { officeCount: activeOffices.length } : {}),
-      ...(canReadMembers ? { memberCount, pendingInvitations } : {}),
-      ...(canReadOrders ? { todayOrders } : {}),
+      ...(canReadOffices ? { officeCount } : {}),
+      ...(canReadMembers ? { memberCount, pendingInvitations: 0 } : {}),
     };
     return HttpResponse.json(body);
   }),

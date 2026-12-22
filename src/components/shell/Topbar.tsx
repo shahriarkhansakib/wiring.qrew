@@ -16,6 +16,7 @@ import {
   type SidebarConfig,
   type WorkspaceRuntimeContext,
 } from "@/lib/workspace-config";
+import { InterfaceSwitch } from "./InterfaceSwitch";
 import { TopbarMockControls } from "./TopbarMockControls";
 import { TopbarNotifications } from "./TopbarNotifications";
 import { TopbarUserMenu } from "./TopbarUserMenu";
@@ -196,6 +197,9 @@ export function Topbar({
       </div>
 
       <div className={styles.topbarRight}>
+        {isProfile ? null : (
+          <InterfaceSwitch workspace={ctx.workspace} tenantId={ctx.tenantId} />
+        )}
         <div className={styles.topbarActions}>
           {API_MODE === "mock" ? <TopbarMockControls /> : null}
 
