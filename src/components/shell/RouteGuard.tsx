@@ -2,7 +2,7 @@
 
 import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { API_MODE, type ApiMode } from "@/api";
+import { API_MODE, withClientTenantSlug, type ApiMode } from "@/api";
 import { useAccess } from "@/components/providers/AccessProvider";
 import { AccessDenied } from "@/components/ui";
 import type { AccessDeniedReason } from "@/components/ui/access-denied";
@@ -115,7 +115,9 @@ export function RouteGuard({
 
   useEffect(() => {
     if (needsSignInRedirect) {
-      router.replace(resolveSignInUrlForPath(currentPath, { tenantMemberSlug: signInTenantSlug }));
+      withClientTenantSlug(currentPath, signInTenantSlug, (slug) =>
+        router.replace(resolveSignInUrlForPath(currentPath, { tenantMemberSlug: slug })),
+      );
     } else if (httpFallbackRedirect) {
       router.replace(httpFallbackRedirect);
     }

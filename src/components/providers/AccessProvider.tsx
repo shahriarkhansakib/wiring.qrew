@@ -19,6 +19,7 @@ import {
   useAccessSnapshot,
   useTenantAccessContext,
   useTenantAccessSnapshot,
+  withClientTenantSlug,
 } from "@/api";
 import type { AccessScope, AccessSnapshotDto, PermissionKey } from "@/contracts";
 import {
@@ -115,11 +116,13 @@ export function bindRedirectOnUnauthorized(
         : extractTenantAccessSnapshotSlug(path);
     const hadSession = options?.hasHadSession ? options.hasHadSession() : false;
     options?.onRedirect?.();
-    navigate(
-      resolveSignInUrlForPath(currentPath, {
-        tenantMemberSlug,
-        reason: hadSession ? "session_expired" : undefined,
-      })
+    withClientTenantSlug(currentPath, tenantMemberSlug, (slug) =>
+      navigate(
+        resolveSignInUrlForPath(currentPath, {
+          tenantMemberSlug: slug,
+          reason: hadSession ? "session_expired" : undefined,
+        })
+      )
     );
   });
 }

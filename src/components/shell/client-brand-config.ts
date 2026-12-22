@@ -3,7 +3,7 @@ import { routes } from "@/lib/routes";
 import type { SidebarConfig } from "@/lib/workspace-config";
 
 /** Pages a client address does not serve: the landing page, account hub, platform and docs. */
-const QREW_ONLY_PATH_RE = /^\/(?:$|account|platform|super-admin|sign-in|sign-up|docs|tenant-landing)(?:\/|$|\?)/;
+const QREW_ONLY_PATH_RE = /^\/(?:$|account|platform|super-admin|sign-in|sign-up|docs|tenant-landing|profile)(?:\/|$|\?)/;
 
 /**
  * The shell's brand and links for the address it is open on. Qrew's own addresses are unchanged.
@@ -13,7 +13,7 @@ export function applyClientBrand(config: SidebarConfig, host: ClientHost): Sideb
   if (host.kind === "qrew") return config;
 
   const brand = host.kind === "client" ? host.brand : null;
-  const home = host.kind === "client" ? routes.tenantSignIn(host.tenantSlug) : null;
+  const home = host.kind === "client" ? routes.tenantWorkspace(host.tenantSlug) : null;
   const name = brand?.displayName ?? "";
   const served = (href: string) => !QREW_ONLY_PATH_RE.test(href);
 
@@ -23,6 +23,7 @@ export function applyClientBrand(config: SidebarConfig, host: ClientHost): Sideb
     brandTitle: name,
     logoImg: brand?.logoUrl ?? brand?.iconUrl ?? null,
     logoText: name.charAt(0).toUpperCase(),
+    logoBg: "var(--accent-default)",
     brandHref: home ?? config.backHref,
     backHref: served(config.backHref) ? config.backHref : (home ?? "/"),
     identityCard: null,

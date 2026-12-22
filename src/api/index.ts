@@ -293,7 +293,7 @@ export {
   useMemberWorkspace,
   useUpdateMemberTaskStatus,
 } from "./hooks/member";
-export { useClientHost } from "./hooks/client-host";
+export { useClientHost, withClientTenantSlug } from "./hooks/client-host";
 export { usePlatformLanding, useTenantLanding } from "./hooks/landing";
 export {
   useChangePassword,

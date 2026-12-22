@@ -32,7 +32,7 @@ export function companySignInRefusal(
   const account = findAccount(db, email);
   const membership = findMembership(db, tenant.id, account?.id);
   // An invited demo member has no store record; every other account needs a membership.
-  if (!membership && !getAcceptedInvitesMap(db).has(email)) {
+  if (!membership && getAcceptedInvitesMap(db).get(email)?.tenantId !== tenant.id) {
     return errorResponse(401, AUTH_ERROR_CODES.invalidCredentials, "Invalid email or password");
   }
   if (account?.platformRole === "Platform Owner" || account?.platformRole === "Platform Admin") {

@@ -370,7 +370,7 @@ export const authHandlers = [
 
     const email = "invited.staff@qrew.demo";
     getCredentialsMap(db).set(email, password);
-    getAcceptedInvitesMap(db).set(email, { name, email });
+    getAcceptedInvitesMap(db).set(email, { name, email, tenantId: tenant.id });
 
     const offices = db.data.offices.filter((office) => office.tenantId === tenant.id);
     const firstOffice = offices[0] ?? null;

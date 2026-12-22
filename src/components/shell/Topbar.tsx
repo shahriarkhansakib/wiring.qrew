@@ -85,7 +85,8 @@ export function Topbar({
   // link to the marketing mock.
   const isHttp = API_MODE === "http";
   // A client address has no demo chrome either, and no way back to Qrew.
-  const hideQrewChrome = useClientHost().kind !== "qrew" || isHttp;
+  const onClientHost = useClientHost().kind !== "qrew";
+  const hideQrewChrome = onClientHost || isHttp;
   const domainBadge = hideQrewChrome ? null : getDomainBadge(ctx, { isProfile, profileTab });
   const recentLogs = !hideQrewChrome && notificationsOpen ? ctx.store.getAuditLogs().slice(0, 5) : [];
   const resolvedDark = theme.resolvedMode === "dark";
@@ -273,7 +274,10 @@ export function Topbar({
                 : { kind: "profile", path: pathname }
             );
           }}
-          onOpenProfile={() => {
+          onOpenProfile={
+            onClientHost
+              ? undefined
+              : () => {
             setOpenMenu(null);
             router.push(
               routes.profile(undefined, ctx.workspace, {
@@ -283,7 +287,8 @@ export function Topbar({
                 userId: ctx.userId,
               })
             );
-          }}
+          }
+          }
           onLogout={handleLogout}
         />
       </div>

@@ -37,8 +37,8 @@ describe("applyClientBrand", () => {
 
       expect(result.brandName).toBe("Acme Freight");
       expect(result.logoImg).toBe("https://cdn.acme.com/logo.png");
-      expect(result.brandHref).toBe("/t/acme/sign-in");
-      expect(result.backHref).toBe("/t/acme/sign-in");
+      expect(result.brandHref).toBe("/t/acme/workspace");
+      expect(result.backHref).toBe("/t/acme/workspace");
       expect(result.identityCard).toBeNull();
       expect(result.footerAction).toBeNull();
       expect(result.items.map((item) => item.label)).toEqual(["Overview", "My Profile"]);
