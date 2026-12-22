@@ -21,6 +21,7 @@ import {
   Skeleton,
   Stack,
   Switch,
+  Tabs,
 } from "@/components/ui";
 import type { OfficeModuleKey } from "@/contracts";
 import { routes } from "@/lib/routes";
@@ -33,6 +34,7 @@ import {
   getPlatformModuleCatalog,
   type PlatformModuleCatalogItem,
 } from "./platform-module-catalog";
+import { PlatformTenantDomainsTab } from "./PlatformTenantDomainsTab";
 import { PlatformTenantLabelsSection } from "./PlatformTenantLabelsSection";
 import { PlatformTenantPlanQuotaPanel } from "./PlatformTenantPlanQuotaPanel";
 import styles from "./PlatformModuleConfigView.module.css";
@@ -45,9 +47,11 @@ export function PlatformTenantConfigView({ tenantSlug }: PlatformTenantConfigVie
   const t = useTerms();
   const { confirmDialog, showToast } = useUiFeedback();
   const [actionError, setActionError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"config" | "domains">("config");
 
   const canRead = useCan("platform.tenant.module.read", { type: "platform" }).allowed;
   const canUpdate = useCan("platform.tenant.module.update", { type: "platform" }).allowed;
+  const canManageDomains = useCan("platform.tenant.manage", { type: "platform" }).allowed;
 
   const tenantsQuery = useTenants();
   const tenant = useMemo(
@@ -251,76 +255,108 @@ export function PlatformTenantConfigView({ tenantSlug }: PlatformTenantConfigVie
       {breadcrumbs}
       {header}
 
-      {!canUpdate ? (
-        <Alert
-          variant="info"
-          title="Read-only access"
-          description={`You can view module grants for this ${t.tenant}, but you do not have permission to change them.`}
+      {API_MODE !== "http" ? (
+        <Tabs
+          activeId={activeTab}
+          onChange={(id) => setActiveTab(id === "domains" ? "domains" : "config")}
+          ariaLabel={`${t.Tenant} configuration sections`}
+          items={[
+            { id: "config", label: "Configuration" },
+            { id: "domains", label: "Domains & branding" },
+          ]}
         />
       ) : null}
 
-      {actionError ? (
-        <Alert variant="danger" title="Unable to update module grants" description={actionError} />
-      ) : null}
-
-      <Section title={`${t.Tenant} Summary`}>
-        <p className={styles.quotaText}>
-          {`Plan: ${tenant.planKey} · ${tenant.officeCount} ${tenant.officeCount === 1 ? t.office : t.offices} · ${tenant.memberCount} ${tenant.memberCount === 1 ? t.member : t.members} · ${grantedSet.size} of ${catalog.length} modules granted (quotas are display-only).`}
-        </p>
-      </Section>
-
-      {API_MODE !== "http" ? <PlatformTenantPlanQuotaPanel tenant={tenant} /> : null}
-      <PlatformTenantLabelsSection tenantId={tenant.id} canUpdate={canUpdate} />
-
-      <Section title="Module Grants">
-        <Stack gap="3">
-          {grantedSet.size === 0 ? (
+      {API_MODE !== "http" && activeTab === "domains" ? (
+        <PlatformTenantDomainsTab
+          tenantId={tenant.id}
+          tenantName={tenant.name}
+          canManage={canManageDomains}
+        />
+      ) : (
+        <>
+          {!canUpdate ? (
             <Alert
               variant="info"
-              title="No modules granted yet"
-              description={`This ${t.tenant} currently has no modules granted. Toggle modules below to grant access.`}
+              title="Read-only access"
+              description={`You can view module grants for this ${t.tenant}, but you do not have permission to change them.`}
             />
           ) : null}
 
-          <div className={styles.moduleList}>
-            {catalog.map((item) => {
-              const isGranted = grantedSet.has(item.moduleKey);
-              const requiresText = formatModuleRelationText("Requires", item.dependsOn, nameByKey);
-              const requiredByText = formatModuleRelationText("Required by", item.dependents, nameByKey);
-              return (
-                <div
-                  key={item.moduleKey}
-                  className={styles.moduleRow}
-                  data-testid={`platform-tenant-module-${item.moduleKey}`}
-                >
-                  <div className={styles.moduleInfo}>
-                    <div className={styles.moduleTitleRow}>
-                      <span className={styles.moduleName}>{item.name}</span>
-                      <Badge variant={isGranted ? "success" : "neutral"}>
-                        {isGranted ? "Granted" : "Not granted"}
-                      </Badge>
-                      <Badge variant="neutral">
-                        {item.category === "admin" ? "Admin page" : "Feature"}
-                      </Badge>
+          {actionError ? (
+            <Alert
+              variant="danger"
+              title="Unable to update module grants"
+              description={actionError}
+            />
+          ) : null}
+
+          <Section title={`${t.Tenant} Summary`}>
+            <p className={styles.quotaText}>
+              {`Plan: ${tenant.planKey} · ${tenant.officeCount} ${tenant.officeCount === 1 ? t.office : t.offices} · ${tenant.memberCount} ${tenant.memberCount === 1 ? t.member : t.members} · ${grantedSet.size} of ${catalog.length} modules granted (quotas are display-only).`}
+            </p>
+          </Section>
+
+          {API_MODE !== "http" ? <PlatformTenantPlanQuotaPanel tenant={tenant} /> : null}
+          <PlatformTenantLabelsSection tenantId={tenant.id} canUpdate={canUpdate} />
+
+          <Section title="Module Grants">
+            <Stack gap="3">
+              {grantedSet.size === 0 ? (
+                <Alert
+                  variant="info"
+                  title="No modules granted yet"
+                  description={`This ${t.tenant} currently has no modules granted. Toggle modules below to grant access.`}
+                />
+              ) : null}
+
+              <div className={styles.moduleList}>
+                {catalog.map((item) => {
+                  const isGranted = grantedSet.has(item.moduleKey);
+                  const requiresText = formatModuleRelationText("Requires", item.dependsOn, nameByKey);
+                  const requiredByText = formatModuleRelationText(
+                    "Required by",
+                    item.dependents,
+                    nameByKey
+                  );
+                  return (
+                    <div
+                      key={item.moduleKey}
+                      className={styles.moduleRow}
+                      data-testid={`platform-tenant-module-${item.moduleKey}`}
+                    >
+                      <div className={styles.moduleInfo}>
+                        <div className={styles.moduleTitleRow}>
+                          <span className={styles.moduleName}>{item.name}</span>
+                          <Badge variant={isGranted ? "success" : "neutral"}>
+                            {isGranted ? "Granted" : "Not granted"}
+                          </Badge>
+                          <Badge variant="neutral">
+                            {item.category === "admin" ? "Admin page" : "Feature"}
+                          </Badge>
+                        </div>
+                        <p className={styles.moduleDescription}>{item.description}</p>
+                        {requiresText ? <p className={styles.moduleMeta}>{requiresText}</p> : null}
+                        {requiredByText ? (
+                          <p className={styles.moduleMeta}>{requiredByText}</p>
+                        ) : null}
+                      </div>
+                      <div className={styles.moduleControls}>
+                        <Switch
+                          checked={isGranted}
+                          disabled={!canUpdate || updateMutation.isPending}
+                          ariaLabel={`Grant ${item.name}`}
+                          onCheckedChange={(checked) => handleToggleModule(item, checked)}
+                        />
+                      </div>
                     </div>
-                    <p className={styles.moduleDescription}>{item.description}</p>
-                    {requiresText ? <p className={styles.moduleMeta}>{requiresText}</p> : null}
-                    {requiredByText ? <p className={styles.moduleMeta}>{requiredByText}</p> : null}
-                  </div>
-                  <div className={styles.moduleControls}>
-                    <Switch
-                      checked={isGranted}
-                      disabled={!canUpdate || updateMutation.isPending}
-                      ariaLabel={`Grant ${item.name}`}
-                      onCheckedChange={(checked) => handleToggleModule(item, checked)}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </Stack>
-      </Section>
+                  );
+                })}
+              </div>
+            </Stack>
+          </Section>
+        </>
+      )}
     </Stack>
   );
 }
