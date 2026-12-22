@@ -32,6 +32,7 @@ import { evaluateRoutePolicy, getRoutePolicy } from "@/lib/route-policies";
 import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import { formatTermCount, useTerms } from "@/lib/terms";
+import { OfficeListHeader, OfficeOwnerCell } from "./OfficeOwnerCell";
 import { CreateOfficeModalContent, EditOfficeModalContent } from "./TenantWorkspaceModals";
 import { TenantNotFoundCard } from "./TenantNotFoundCard";
 import { formatIsoDate, formatLifecycleLabel } from "./tenant-workspace-utils";
@@ -50,6 +51,7 @@ export function TenantOfficesView({
   const tenantScope = useMemo(() => ({ type: "tenant" as const, tenantId }), [tenantId]);
   const canCreateOffice = useCan("office.create", tenantScope).allowed;
   const canUpdateOffice = useCan("office.update", tenantScope).allowed;
+  const canAssignOwner = useCan("tenant.office.assign_owner", tenantScope).allowed;
   // Archive and restore are Tenant Owner only: a key no other role can hold.
   const canArchiveOffice = useCan("tenant.owner.manage", tenantScope).allowed;
   const officeConfigPolicy = useMemo(() => getRoutePolicy("office-config", "overview"), []);
@@ -244,13 +246,7 @@ export function TenantOfficesView({
               />
             ) : (
               <Stack direction="vertical" gap="2-5">
-                <div className={styles.listHeader}>
-                  <div>{t.Office}</div>
-                  <div>Slug</div>
-                  <div>Created</div>
-                  <div>Status</div>
-                  <div className={styles.headerActions}>Actions</div>
-                </div>
+                <OfficeListHeader />
 
                 {filteredOffices.map((off) => {
                   const officeSlug = off.slug as OfficeSlug;
@@ -344,6 +340,8 @@ export function TenantOfficesView({
                           </span>
                         </div>
                       </div>
+
+                      <OfficeOwnerCell tenantId={tenantId} office={off} canAssign={canAssignOwner} />
 
                       <div className={styles.colMeta}>
                         <span className={styles.metaText}>{off.slug}</span>

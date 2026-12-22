@@ -2,10 +2,11 @@
 
 import React, { useMemo } from "react";
 import Link from "next/link";
-import { useTenantOffices, useTenants } from "@/api";
+import { SetupScopeProvider, useTenantOffices, useTenants } from "@/api";
 import { useCan } from "@/components/providers/AccessProvider";
 import { Alert, EmptyState, PageHeader, Skeleton, Stack } from "@/components/ui";
 import { MODULE_LABEL_DEFAULTS, OfficeModuleKeySchema } from "@/contracts";
+import { InvoiceTemplatesView } from "@/features/office-admin";
 import { OfficeModuleConfigView } from "@/features/office-config";
 import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
@@ -122,13 +123,32 @@ export function PlatformOfficeModuleConfigView({
   }
 
   return (
-    <OfficeModuleConfigView
-      key={`${tenant.id}_${office.id}_${parsedModule.data}`}
-      tenantId={tenant.id}
-      officeId={office.id}
-      moduleKey={parsedModule.data}
-      context="platform"
-      headerPrefix={breadcrumbs}
-    />
+    <SetupScopeProvider value="platform">
+      <OfficeModuleConfigView
+        key={`${tenant.id}_${office.id}_${parsedModule.data}`}
+        tenantId={tenant.id}
+        officeId={office.id}
+        moduleKey={parsedModule.data}
+        context="platform"
+        headerPrefix={breadcrumbs}
+        setupTab={
+          parsedModule.data === "invoice_templates"
+            ? {
+                label: "Templates",
+                content: (
+                  <Stack gap="4">
+                    <Alert
+                      variant="info"
+                      title="Preview amounts are in USD"
+                      description={`Invoices of this ${t.office} use its own currency.`}
+                    />
+                    <InvoiceTemplatesView tenantId={tenant.id} officeId={office.id} />
+                  </Stack>
+                ),
+              }
+            : undefined
+        }
+      />
+    </SetupScopeProvider>
   );
 }

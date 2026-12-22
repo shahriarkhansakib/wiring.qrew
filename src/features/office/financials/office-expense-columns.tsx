@@ -17,6 +17,8 @@ export function buildExpenseColumns({
   canVoid,
   isVoidPending,
   onVoid,
+  onReceipts,
+  canReadReceipts,
 }: {
   officeCurrency: CurrencyCode | undefined;
   fileLabelById: ReadonlyMap<string, string>;
@@ -24,6 +26,9 @@ export function buildExpenseColumns({
   canVoid: boolean;
   isVoidPending: boolean;
   onVoid: (row: ExpenseDto) => void;
+  /** Absent when the viewer can neither read nor attach receipts. */
+  onReceipts?: (row: ExpenseDto) => void;
+  canReadReceipts: boolean;
 }): DataTableColumn<ExpenseDto>[] {
   return [
     {
@@ -128,19 +133,28 @@ export function buildExpenseColumns({
       header: "Actions",
       align: "right",
       hideable: false,
-      render: (row) =>
-        row.status === "recorded" && canVoid ? (
-          <Button
-            size="sm"
-            variant="danger-soft"
-            disabled={isVoidPending}
-            onClick={() => onVoid(row)}
-          >
-            Void
-          </Button>
-        ) : row.status === "voided" ? (
-          <span className={styles.muted}>Reversed</span>
-        ) : null,
+      render: (row) => (
+        <div className={styles.actionsRow}>
+          {/* A voided expense takes no new files, so it needs the right to read them. */}
+          {onReceipts && (canReadReceipts || row.status === "recorded") ? (
+            <Button size="sm" variant="ghost" onClick={() => onReceipts(row)}>
+              Receipts
+            </Button>
+          ) : null}
+          {row.status === "recorded" && canVoid ? (
+            <Button
+              size="sm"
+              variant="danger-soft"
+              disabled={isVoidPending}
+              onClick={() => onVoid(row)}
+            >
+              Void
+            </Button>
+          ) : row.status === "voided" ? (
+            <span className={styles.muted}>Reversed</span>
+          ) : null}
+        </div>
+      ),
     },
   ];
 }

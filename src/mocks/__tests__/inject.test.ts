@@ -15,7 +15,7 @@ describe("mock controls (src/mocks/inject.ts)", () => {
     it("reads delay, error, path, times and empty from the page query string", () => {
       expect(
         parseMockControls(
-          "?mock_delay=1500&mock_error=403&mock_error_path=offices&mock_error_times=2&mock_empty=1&mock_images=off"
+          "?mock_delay=1500&mock_error=403&mock_error_path=offices&mock_error_times=2&mock_empty=1&mock_images=off&mock_receipts=off"
         )
       ).toEqual({
         delayMs: 1500,
@@ -24,6 +24,7 @@ describe("mock controls (src/mocks/inject.ts)", () => {
         errorTimes: 2,
         empty: true,
         imagesOff: true,
+        receiptsOff: true,
       });
     });
 

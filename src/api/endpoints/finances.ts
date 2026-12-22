@@ -26,9 +26,87 @@ import {
   type VoidPaymentRequest,
 } from "@/contracts";
 import { apiFetch } from "../client";
+import { officeSetupPath, type SetupScope } from "../office-path";
 
 function financesBase(tenantId: string, officeId: string): string {
   return `/tenants/${encodeURIComponent(tenantId)}/offices/${encodeURIComponent(officeId)}/finances`;
+}
+
+export function createPaymentMethodsApi(scope: SetupScope) {
+  const base = (tenantId: string, officeId: string) =>
+    `${officeSetupPath(scope, tenantId, officeId)}/finances`;
+
+  return {
+    /** GET /api/v1/tenants/{tenantId}/offices/{officeId}/finances/payment-methods */
+    listPaymentMethods(
+      tenantId: string,
+      officeId: string,
+      signal?: AbortSignal
+    ): Promise<PaymentMethodListDto> {
+      return apiFetch(`${base(tenantId, officeId)}/payment-methods`, {
+        schema: PaymentMethodListDtoSchema,
+        signal,
+      });
+    },
+
+    /** POST /api/v1/tenants/{tenantId}/offices/{officeId}/finances/payment-methods -> 201 */
+    createPaymentMethod(
+      tenantId: string,
+      officeId: string,
+      body: CreatePaymentMethodRequest
+    ): Promise<PaymentMethodDto> {
+      return apiFetch(`${base(tenantId, officeId)}/payment-methods`, {
+        method: "POST",
+        body,
+        schema: PaymentMethodDtoSchema,
+      });
+    },
+
+    /** PATCH /api/v1/tenants/{tenantId}/offices/{officeId}/finances/payment-methods/{methodId} */
+    renamePaymentMethod(
+      tenantId: string,
+      officeId: string,
+      methodId: string,
+      body: RenamePaymentMethodRequest
+    ): Promise<PaymentMethodDto> {
+      return apiFetch(
+        `${base(tenantId, officeId)}/payment-methods/${encodeURIComponent(methodId)}`,
+        {
+          method: "PATCH",
+          body,
+          schema: PaymentMethodDtoSchema,
+        }
+      );
+    },
+
+    /** POST /api/v1/tenants/{tenantId}/offices/{officeId}/finances/payment-methods/reorder */
+    reorderPaymentMethods(
+      tenantId: string,
+      officeId: string,
+      body: ReorderPaymentMethodsRequest
+    ): Promise<PaymentMethodListDto> {
+      return apiFetch(`${base(tenantId, officeId)}/payment-methods/reorder`, {
+        method: "POST",
+        body,
+        schema: PaymentMethodListDtoSchema,
+      });
+    },
+
+    /** POST /api/v1/tenants/{tenantId}/offices/{officeId}/finances/payment-methods/{methodId}/archive */
+    archivePaymentMethod(
+      tenantId: string,
+      officeId: string,
+      methodId: string
+    ): Promise<PaymentMethodDto> {
+      return apiFetch(
+        `${base(tenantId, officeId)}/payment-methods/${encodeURIComponent(methodId)}/archive`,
+        {
+          method: "POST",
+          schema: PaymentMethodDtoSchema,
+        }
+      );
+    },
+  };
 }
 
 export const financesApi = {
@@ -141,73 +219,5 @@ export const financesApi = {
     );
   },
 
-  /** GET /api/v1/tenants/{tenantId}/offices/{officeId}/finances/payment-methods */
-  listPaymentMethods(
-    tenantId: string,
-    officeId: string,
-    signal?: AbortSignal
-  ): Promise<PaymentMethodListDto> {
-    return apiFetch(`${financesBase(tenantId, officeId)}/payment-methods`, {
-      schema: PaymentMethodListDtoSchema,
-      signal,
-    });
-  },
-
-  /** POST /api/v1/tenants/{tenantId}/offices/{officeId}/finances/payment-methods -> 201 */
-  createPaymentMethod(
-    tenantId: string,
-    officeId: string,
-    body: CreatePaymentMethodRequest
-  ): Promise<PaymentMethodDto> {
-    return apiFetch(`${financesBase(tenantId, officeId)}/payment-methods`, {
-      method: "POST",
-      body,
-      schema: PaymentMethodDtoSchema,
-    });
-  },
-
-  /** PATCH /api/v1/tenants/{tenantId}/offices/{officeId}/finances/payment-methods/{methodId} */
-  renamePaymentMethod(
-    tenantId: string,
-    officeId: string,
-    methodId: string,
-    body: RenamePaymentMethodRequest
-  ): Promise<PaymentMethodDto> {
-    return apiFetch(
-      `${financesBase(tenantId, officeId)}/payment-methods/${encodeURIComponent(methodId)}`,
-      {
-        method: "PATCH",
-        body,
-        schema: PaymentMethodDtoSchema,
-      }
-    );
-  },
-
-  /** POST /api/v1/tenants/{tenantId}/offices/{officeId}/finances/payment-methods/reorder */
-  reorderPaymentMethods(
-    tenantId: string,
-    officeId: string,
-    body: ReorderPaymentMethodsRequest
-  ): Promise<PaymentMethodListDto> {
-    return apiFetch(`${financesBase(tenantId, officeId)}/payment-methods/reorder`, {
-      method: "POST",
-      body,
-      schema: PaymentMethodListDtoSchema,
-    });
-  },
-
-  /** POST /api/v1/tenants/{tenantId}/offices/{officeId}/finances/payment-methods/{methodId}/archive */
-  archivePaymentMethod(
-    tenantId: string,
-    officeId: string,
-    methodId: string
-  ): Promise<PaymentMethodDto> {
-    return apiFetch(
-      `${financesBase(tenantId, officeId)}/payment-methods/${encodeURIComponent(methodId)}/archive`,
-      {
-        method: "POST",
-        schema: PaymentMethodDtoSchema,
-      }
-    );
-  },
+  ...createPaymentMethodsApi("office"),
 };
