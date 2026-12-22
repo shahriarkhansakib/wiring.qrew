@@ -60,10 +60,6 @@ export function FormulaBar({
 }: FormulaBarProps) {
   const listboxId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
-  const selectionRef = useRef<{ start: number; end: number }>({
-    start: draft.length,
-    end: draft.length,
-  });
 
   const [prevTargetKey, setPrevTargetKey] = useState<string | null>(targetKey);
   const [draftHistory, setDraftHistory] = useState(() => createHistory(draft));
@@ -83,17 +79,19 @@ export function FormulaBar({
     setActiveIndex(0);
   } else if (!Object.is(draftHistory.present, draft)) {
     setDraftHistory((prev) => syncExternalHistory(prev, draft));
+    setSelection({ start: draft.length, end: draft.length });
   }
 
   const restoreCursor = useCallback((cursor: number) => {
-    selectionRef.current = { start: cursor, end: cursor };
     setSelection({ start: cursor, end: cursor });
-    requestAnimationFrame(() => {
-      const el = inputRef.current;
-      if (!el) return;
-      el.focus();
-      el.setSelectionRange(cursor, cursor);
-    });
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => {
+        const el = inputRef.current;
+        if (!el) return;
+        el.focus();
+        el.setSelectionRange(cursor, cursor);
+      });
+    }
   }, []);
 
   const applyDraftEdit = useCallback(
@@ -110,21 +108,19 @@ export function FormulaBar({
   const syncSelectionFromInput = useCallback(() => {
     const el = inputRef.current;
     if (!el) return;
-    const next = {
+    setSelection({
       start: el.selectionStart ?? draft.length,
       end: el.selectionEnd ?? draft.length,
-    };
-    selectionRef.current = next;
-    setSelection(next);
+    });
   }, [draft.length]);
 
   const insertTextAtCursor = useCallback(
     (text: string) => {
-      const { start, end } = selectionRef.current;
+      const { start, end } = selection;
       const res = insertAtCursor(draft, start, end, text);
       applyDraftEdit(res.value, res.cursor);
     },
-    [draft, applyDraftEdit],
+    [draft, selection, applyDraftEdit],
   );
 
   useImperativeHandle(
@@ -182,16 +178,16 @@ export function FormulaBar({
   }, [draftHistory, onChangeDraft, restoreCursor]);
 
   const handleBackspace = useCallback(() => {
-    const { start, end } = selectionRef.current;
+    const { start, end } = selection;
     const res = backspaceAtCursor(draft, start, end);
     applyDraftEdit(res.value, res.cursor);
-  }, [draft, applyDraftEdit]);
+  }, [draft, selection, applyDraftEdit]);
 
   const handleDeleteToken = useCallback(() => {
-    const { start, end } = selectionRef.current;
+    const { start, end } = selection;
     const res = deleteTokenOrWordBeforeCursor(draft, start, end);
     applyDraftEdit(res.value, res.cursor);
-  }, [draft, applyDraftEdit]);
+  }, [draft, selection, applyDraftEdit]);
 
   const handleClear = useCallback(() => {
     applyDraftEdit("", 0);
@@ -236,7 +232,6 @@ export function FormulaBar({
             onKeyUp={syncSelectionFromInput}
             onChange={(e) => {
               const cursor = e.target.selectionStart ?? e.target.value.length;
-              selectionRef.current = { start: cursor, end: cursor };
               setSelection({ start: cursor, end: cursor });
               setDraftHistory((prev) => pushHistory(prev, e.target.value));
               setAutocompleteDismissed(false);
