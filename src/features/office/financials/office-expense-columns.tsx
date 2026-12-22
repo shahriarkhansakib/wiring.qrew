@@ -134,7 +134,7 @@ export function buildExpenseColumns({
       align: "right",
       hideable: false,
       render: (row) => (
-        <>
+        <div className={styles.actionsRow}>
           {/* A voided expense takes no new files, so it needs the right to read them. */}
           {onReceipts && (canReadReceipts || row.status === "recorded") ? (
             <Button size="sm" variant="ghost" onClick={() => onReceipts(row)}>
@@ -153,7 +153,7 @@ export function buildExpenseColumns({
           ) : row.status === "voided" ? (
             <span className={styles.muted}>Reversed</span>
           ) : null}
-        </>
+        </div>
       ),
     },
   ];

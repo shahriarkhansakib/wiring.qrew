@@ -114,11 +114,13 @@ export function ExpenseReceiptsModal({
       <Modal
         open
         onClose={onClose}
+        // A failure must be seen: the dialog stays until the upload has finished.
+        closeDisabled={attach.isPending}
         title={`Receipts · ${expense.number}`}
         description={expense.description}
         footer={
           <div className={styles.modalFooter}>
-            <Button variant="secondary" onClick={onClose}>
+            <Button variant="secondary" disabled={attach.isPending} onClick={onClose}>
               {justRecorded && attach.data === undefined ? "Skip for now" : "Close"}
             </Button>
           </div>

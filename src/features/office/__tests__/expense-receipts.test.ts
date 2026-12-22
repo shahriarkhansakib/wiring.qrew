@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { ApiError, officeKeys } from "@/api";
 import { MAX_EXPENSE_RECEIPTS, MAX_RECEIPT_BYTES, type ExpenseDto, type ReceiptDto } from "@/contracts";
 import { uuidV7 } from "@/lib/uuid-v7";
+import { buildExpenseColumns } from "../financials/office-expense-columns";
 import { ExpenseReceiptsModal } from "../financials/ExpenseReceiptsModal";
 import {
   checkReceiptFile,
@@ -69,6 +70,24 @@ function render(
   );
 }
 
+function actionsFor(status: ExpenseDto["status"], canReadReceipts: boolean, offered = true) {
+  const columns = buildExpenseColumns({
+    officeCurrency: "USD",
+    fileLabelById: new Map(),
+    clientNameById: new Map(),
+    canVoid: false,
+    isVoidPending: false,
+    onVoid: () => {},
+    canReadReceipts,
+    onReceipts: offered ? () => {} : undefined,
+  });
+  const actions = columns.find((c) => c.key === "actions")!;
+  const row = { ...expense, status };
+  return renderToStaticMarkup(
+    React.createElement(React.Fragment, null, actions.render?.(row, {} as never))
+  );
+}
+
 describe("expense receipts UI", () => {
   describe("happy paths", () => {
     it("lists receipts with Open, Delete and Attach", () => {
@@ -92,6 +111,13 @@ describe("expense receipts UI", () => {
       expect(html).toContain("Open Receipt 1");
       expect(html).not.toContain("Delete Receipt 1");
       expect(html).not.toContain("Receipt file");
+    });
+
+    it("offers Receipts only when there is something to do with them", () => {
+      expect(actionsFor("recorded", false)).toContain("Receipts");
+      expect(actionsFor("voided", true)).toContain("Receipts");
+      expect(actionsFor("voided", false)).not.toContain("Receipts");
+      expect(actionsFor("recorded", true, false)).not.toContain("Receipts");
     });
 
     it("disables Attach at the limit and says why", () => {

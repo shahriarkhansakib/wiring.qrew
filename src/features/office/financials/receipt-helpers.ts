@@ -73,5 +73,11 @@ export function isSafeReceiptUrl(value: string): boolean {
     return false;
   }
   if (url.protocol === "https:" || url.protocol === "blob:") return true;
-  return url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  // The same local and test hosts the upload accepts.
+  return (
+    url.protocol === "http:" &&
+    (["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
+      url.hostname.endsWith(".localhost") ||
+      url.hostname.endsWith(".test"))
+  );
 }
