@@ -1,17 +1,19 @@
 import {
   READ_ONLY_CAPABILITIES,
-  type ClientFieldOption,
   type InvoiceDocumentCapabilities,
 } from "@/components/invoice-document";
 import {
-  CURRENCY_MINOR_UNITS,
   DEFAULT_INVOICE_NUMBERING,
-  type ComputedInvoice,
   type InvoiceDocument,
   type InvoiceNumbering,
   type InvoiceProblemLocation,
 } from "@/contracts";
-import { computeDocument } from "@/lib/formula";
+export {
+  applyPreviewOverrides,
+  buildPreviewInvoice,
+  type PreviewContext,
+  type PreviewResult,
+} from "./preview-helpers";
 
 /** The `office.invoice_template.*` keys that change what the builder lets you edit. */
 export interface TemplateEditKeys {
@@ -130,55 +132,6 @@ export function refusedChange(
   const missing = changedDraftParts(before, after).filter((part) => !keys[part]);
   if (missing.length === 0) return null;
   return `That also changes ${missing.map((part) => PART_NAMES[part]).join(" and ")}, which your role cannot edit.`;
-}
-
-export interface PreviewContext {
-  currency: string;
-  today: string;
-  draftNumber?: string;
-  clientFields?: readonly ClientFieldOption[];
-  paymentTerms?: string | null;
-}
-
-export type PreviewResult = { ok: true; invoice: ComputedInvoice } | { ok: false; message: string };
-
-/** The template as an invoice would print it, with sample values where an invoice fills them in. */
-export function buildPreviewInvoice(
-  document: InvoiceDocument,
-  context: PreviewContext,
-): PreviewResult {
-  const headerValues: Record<string, string> = {};
-  for (const cell of document.header.cells) {
-    if (cell.source.kind === "client") {
-      const field = cell.source.field;
-      const label = context.clientFields?.find((f) => f.key === field)?.label ?? field;
-      headerValues[cell.id] = field === "name" ? "Sample Client" : `Sample ${label}`;
-    }
-  }
-  const result = computeDocument(document, {
-    headerValues,
-    minorDigits: CURRENCY_MINOR_UNITS[context.currency as keyof typeof CURRENCY_MINOR_UNITS] ?? 2,
-    invoiceFields: {
-      number: context.draftNumber ?? "DRAFT-0001",
-      issue_date: context.today,
-      due_date: context.today,
-      payment_terms: context.paymentTerms ?? "",
-      exchange_rate: "1",
-    },
-  });
-  if (!result.ok) return { ok: false, message: result.error.message };
-  return {
-    ok: true,
-    invoice: {
-      ...result.value,
-      currency: context.currency,
-      billedTo: "Sample Client",
-      issueDate: context.today,
-      dueDate: context.today,
-      paymentTerms: context.paymentTerms ?? null,
-      exchangeRate: null,
-    },
-  };
 }
 
 export interface TemplateChange {

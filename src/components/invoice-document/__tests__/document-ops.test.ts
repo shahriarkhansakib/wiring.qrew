@@ -18,6 +18,7 @@ import {
   reorderColumn,
   toggleRowLocked,
   updateColumn,
+  updateReservedRow,
   updateRowCell,
 } from "../ops/document-ops";
 import { canRedo, canUndo, createHistory, pushHistory, redoHistory, undoHistory } from "../ops/history";
@@ -130,6 +131,37 @@ describe("invoice document ops & history", () => {
       const res = deleteColumn(doc, amountCol.id);
       expect(res.error).toBeDefined();
       expect(res.document.columns.some((c) => c.id === amountCol.id)).toBe(true);
+    });
+    it("updates a reserved row's cells, formula, and locked state and moves a row into an empty section", () => {
+      let doc = createSampleInvoiceDocument();
+      const descCol = doc.columns.find((c) => c.role === "description")!;
+      const qtyCol = doc.columns.find((c) => c.label === "Qty")!;
+
+      const addedRes = addReservedRow(doc, {
+        cells: { [descCol.id]: "Setup Fee", [qtyCol.id]: "1" },
+        locked: false,
+      });
+      doc = addedRes.document;
+      const reservedId = addedRes.rowId!;
+
+      doc = updateReservedRow(doc, reservedId, {
+        cells: { [descCol.id]: "Onboarding Fee", [qtyCol.id]: "2" },
+        formula: null,
+        locked: true,
+      });
+      const updated = doc.reservedRows.find((r) => r.id === reservedId)!;
+      expect(updated.cells[descCol.id]).toBe("Onboarding Fee");
+      expect(updated.cells[qtyCol.id]).toBe("2");
+      expect(updated.locked).toBe(true);
+
+      const emptySecRes = addSection(doc, "Empty Section");
+      doc = emptySecRes.document;
+      const srcSec = doc.sections[0]!;
+      const movedRowId = srcSec.rows[0]!.id;
+      doc = moveRow(doc, srcSec.id, movedRowId, emptySecRes.sectionId!, 0);
+      expect(doc.sections.find((s) => s.id === emptySecRes.sectionId)?.rows.map((r) => r.id)).toEqual([
+        movedRowId,
+      ]);
     });
   });
 });

@@ -8,12 +8,15 @@ import {
   type DocumentError,
   type HeaderCell,
   type InvoiceDocument,
+  type Row,
   type TokenId,
 } from "@/lib/formula";
+import { setSkipDeleteConfirm, shouldSkipDeleteConfirm } from "./ops/delete-prefs";
 import {
   deleteCharge,
   deleteColumn,
   deleteConstant,
+  deleteReservedRow,
   deleteRow,
   deleteSection,
 } from "./ops/document-ops";
@@ -27,6 +30,7 @@ import {
   indexErrorsByLocation,
   setTargetFormula,
 } from "./ops/formula-helpers";
+import { deleteHeaderCol, deleteHeaderRow } from "./ops/header-ops";
 import {
   canRedo,
   canUndo,
@@ -48,7 +52,10 @@ export type PendingDelete =
   | { kind: "section"; sectionId: TokenId; name: string; usages: FormulaUsage[] }
   | { kind: "row"; sectionId: TokenId; rowId: TokenId; name: string; usages: FormulaUsage[] }
   | { kind: "charge"; sectionId: TokenId; chargeId: TokenId; name: string; usages: FormulaUsage[] }
-  | { kind: "constant"; constantId: TokenId; name: string; usages: FormulaUsage[] };
+  | { kind: "constant"; constantId: TokenId; name: string; usages: FormulaUsage[] }
+  | { kind: "reservedRow"; rowId: TokenId; name: string; usages: FormulaUsage[] }
+  | { kind: "headerRow"; rowIndex: number; name: string; usages: FormulaUsage[] }
+  | { kind: "headerCol"; colIndex: number; name: string; usages: FormulaUsage[] };
 
 export function useInvoiceDocumentState(
   document: InvoiceDocument,
@@ -56,6 +63,7 @@ export function useInvoiceDocumentState(
   values: InvoiceDocumentValues | undefined,
   externalErrors: readonly DocumentError[] | undefined,
   caps: InvoiceDocumentCapabilities,
+  documentKey?: string,
 ) {
   const [history, setHistory] = useState(() => createHistory(document));
 
@@ -115,6 +123,10 @@ export function useInvoiceDocumentState(
   const [columnModal, setColumnModal] = useState<{ open: boolean; column: Column | null }>({
     open: false,
     column: null,
+  });
+  const [reservedModal, setReservedModal] = useState<{ open: boolean; row: Row | null }>({
+    open: false,
+    row: null,
   });
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
 
@@ -176,30 +188,69 @@ export function useInvoiceDocumentState(
     commitDoc(setTargetFormula(document, selectedTarget, res.value));
   }, [selectedTarget, formulaDraft, labels, commitDoc, document]);
 
-  const handleConfirmDelete = useCallback(() => {
-    if (!pendingDelete) return;
-    switch (pendingDelete.kind) {
-      case "column": {
-        const res = deleteColumn(document, pendingDelete.columnId);
-        if (res.error) setNotice(res.error);
-        else commitDoc(res.document);
-        break;
+  const executeDelete = useCallback(
+    (target: PendingDelete) => {
+      switch (target.kind) {
+        case "column": {
+          const res = deleteColumn(document, target.columnId);
+          if (res.error) setNotice(res.error);
+          else commitDoc(res.document);
+          break;
+        }
+        case "section":
+          commitDoc(deleteSection(document, target.sectionId));
+          break;
+        case "row":
+          commitDoc(deleteRow(document, target.sectionId, target.rowId));
+          break;
+        case "charge":
+          commitDoc(deleteCharge(document, target.sectionId, target.chargeId));
+          break;
+        case "constant":
+          commitDoc(deleteConstant(document, target.constantId));
+          break;
+        case "reservedRow":
+          commitDoc(deleteReservedRow(document, target.rowId));
+          break;
+        case "headerRow": {
+          const res = deleteHeaderRow(document, target.rowIndex);
+          if (res.error) setNotice(res.error);
+          else commitDoc(res.document);
+          break;
+        }
+        case "headerCol": {
+          const res = deleteHeaderCol(document, target.colIndex);
+          if (res.error) setNotice(res.error);
+          else commitDoc(res.document);
+          break;
+        }
       }
-      case "section":
-        commitDoc(deleteSection(document, pendingDelete.sectionId));
-        break;
-      case "row":
-        commitDoc(deleteRow(document, pendingDelete.sectionId, pendingDelete.rowId));
-        break;
-      case "charge":
-        commitDoc(deleteCharge(document, pendingDelete.sectionId, pendingDelete.chargeId));
-        break;
-      case "constant":
-        commitDoc(deleteConstant(document, pendingDelete.constantId));
-        break;
-    }
-    setPendingDelete(null);
-  }, [pendingDelete, document, commitDoc]);
+    },
+    [document, commitDoc],
+  );
+
+  const requestDelete = useCallback(
+    (target: PendingDelete) => {
+      if (target.usages.length === 0 && shouldSkipDeleteConfirm(documentKey)) {
+        executeDelete(target);
+        return;
+      }
+      setPendingDelete(target);
+    },
+    [documentKey, executeDelete],
+  );
+
+  const handleConfirmDelete = useCallback(
+    (dontAskAgain: boolean) => {
+      if (!pendingDelete) return;
+      if (dontAskAgain && documentKey && pendingDelete.usages.length === 0) {
+        setSkipDeleteConfirm(documentKey, true);
+      }
+      executeDelete(pendingDelete);
+      setPendingDelete(null);
+    },
+    [pendingDelete, documentKey, executeDelete],
+  );
 
   const targetLabel = selectedTarget ? getTargetLabel(document, selectedTarget, labels) : null;
 
@@ -223,6 +274,8 @@ export function useInvoiceDocumentState(
     setEditingHeaderCell,
     columnModal,
     setColumnModal,
+    reservedModal,
+    setReservedModal,
     pendingDelete,
     setPendingDelete,
     labels,
@@ -231,6 +284,7 @@ export function useInvoiceDocumentState(
     targetLabel,
     handleSelectTarget,
     handleCommitFormula,
+    requestDelete,
     handleConfirmDelete,
   };
 }

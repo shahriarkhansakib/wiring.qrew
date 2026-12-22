@@ -1,8 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { Alert, Button, Checkbox, Input, Modal, Select } from "@/components/ui";
+import { Alert, Badge, Button, Checkbox, Input, Modal, Select } from "@/components/ui";
 import type { Column, TokenLabels } from "@/lib/formula";
+import {
+  COLUMN_WIDTH_PRESETS,
+  matchColumnWidthPreset,
+  type ColumnWidthPreset,
+} from "./ops/column-width";
 import { commitDisplayFormula, displayFormula } from "./ops/formula-helpers";
 import styles from "./InvoiceDocumentEditor.module.css";
 
@@ -42,7 +47,7 @@ function ColumnConfigForm({
   const [label, setLabel] = useState(column?.label ?? "");
   const [type, setType] = useState<Column["type"]>(column?.type ?? "number");
   const [align, setAlign] = useState<Column["align"]>(column?.align ?? "right");
-  const [widthText, setWidthText] = useState(column?.width ? String(column.width) : "");
+  const [widthValue, setWidthValue] = useState<number | null>(column?.width ?? null);
   const [optionsText, setOptionsText] = useState(column?.options.join(", ") ?? "");
   const [totaled, setTotaled] = useState(column?.totaled ?? false);
   const [isAmount, setIsAmount] = useState(column?.role === "amount");
@@ -55,15 +60,18 @@ function ColumnConfigForm({
   );
   const [error, setError] = useState<string | null>(null);
 
+  const widthPresetKey = matchColumnWidthPreset(widthValue);
+  const widthOptions = [
+    ...COLUMN_WIDTH_PRESETS.map((p) => ({ value: p.key, label: p.label })),
+    ...(widthPresetKey === "custom" && widthValue !== null
+      ? [{ value: "custom", label: `Custom (${widthValue}px)` }]
+      : []),
+  ];
+
   const handleSave = () => {
     const cleanLabel = label.trim();
     if (!cleanLabel) {
       setError("Column name is required.");
-      return;
-    }
-    const parsedWidth = widthText.trim() ? Number(widthText.trim()) : null;
-    if (parsedWidth !== null && (!Number.isFinite(parsedWidth) || parsedWidth <= 0 || parsedWidth > 10_000)) {
-      setError("Width must be between 1 and 10000.");
       return;
     }
 
@@ -100,9 +108,14 @@ function ColumnConfigForm({
     onSave({
       label: cleanLabel,
       type,
-      role: type === "number" && isAmount ? "amount" : column?.role === "description" && type === "text" ? "description" : null,
+      role:
+        type === "number" && isAmount
+          ? "amount"
+          : column?.role === "description" && type === "text"
+            ? "description"
+            : null,
       align,
-      width: parsedWidth,
+      width: widthValue,
       options,
       formula: parsedFormula,
       totaled: type === "number" ? totaled : false,
@@ -162,13 +175,25 @@ function ColumnConfigForm({
           value={align}
           onChange={(e) => setAlign(e.target.value as Column["align"])}
         />
-        <Input
-          label="Width (px, optional)"
-          size="sm"
-          value={widthText}
-          placeholder="Auto"
-          onChange={(e) => setWidthText(e.target.value)}
-        />
+        <div className={styles.cellWrap}>
+          <Select
+            label="Width"
+            size="sm"
+            options={widthOptions}
+            value={widthPresetKey}
+            onChange={(e) => {
+              const selected = e.target.value as ColumnWidthPreset["key"] | "custom";
+              if (selected === "custom") return;
+              const preset = COLUMN_WIDTH_PRESETS.find((p) => p.key === selected);
+              setWidthValue(preset ? preset.width : null);
+            }}
+          />
+          {widthPresetKey === "custom" && widthValue !== null ? (
+            <div>
+              <Badge variant="info">Custom ({widthValue}px)</Badge>
+            </div>
+          ) : null}
+        </div>
 
         {type === "select" ? (
           <div className={styles.modalFull}>

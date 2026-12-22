@@ -91,6 +91,7 @@ export interface InvoiceDocumentValues {
 export interface InvoiceDocumentEditorProps {
   document: InvoiceDocument;
   onChange: (next: InvoiceDocument) => void;
+  documentKey?: string;
   values?: InvoiceDocumentValues;
   onChangeValues?: (next: InvoiceDocumentValues) => void;
   errors?: readonly DocumentError[];
