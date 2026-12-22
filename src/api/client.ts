@@ -375,7 +375,7 @@ export async function apiUploadPresigned(
     throw new ApiError({
       status: response.status,
       code: CLIENT_ERROR_CODES.invalidResponse,
-      message: `Image upload failed with status ${response.status}.`,
+      message: `The upload failed with status ${response.status}.`,
     });
   }
 }

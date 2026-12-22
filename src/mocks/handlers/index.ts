@@ -9,6 +9,7 @@ import { commerceProductImageHandlers } from "./commerce-product-images";
 import { commerceProductHandlers } from "./commerce-products";
 import { commerceStockHandlers } from "./commerce-stock";
 import { controlHandlers } from "./controls";
+import { expenseReceiptHandlers } from "./expense-receipts";
 import { financesHandlers } from "./finances";
 import { invoiceHandlers } from "./invoices";
 import { landingHandlers } from "./landing";
@@ -34,6 +35,7 @@ import { officeAdminSettingsHandlers } from "./office-admin-settings";
 import { platformAccessHandlers } from "./platform-access";
 import { platformDomainHandlers } from "./platform-domains";
 import { platformModuleHandlers } from "./platform-modules";
+import { platformOfficeSetupHandlers } from "./platform-office-setup";
 import { permissionCatalogHandlers } from "./permission-catalog";
 import { platformSettingsHandlers } from "./platform-settings";
 import { platformTenantHandlers } from "./platform-tenants";
@@ -61,6 +63,7 @@ export const handlers = [
   ...platformTenantHandlers,
   ...platformDomainHandlers,
   ...platformModuleHandlers,
+  ...platformOfficeSetupHandlers,
   ...summaryHandlers,
   ...subscriptionPlanHandlers,
   ...officeFileHandlers,
@@ -69,6 +72,7 @@ export const handlers = [
   ...opsFileWorkflowHandlers,
   ...officeRequisitionHandlers,
   ...officeFinancialHandlers,
+  ...expenseReceiptHandlers,
   ...financesHandlers,
   ...invoiceHandlers,
   ...officeRecordHandlers,

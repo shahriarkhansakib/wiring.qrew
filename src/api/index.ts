@@ -61,6 +61,10 @@ export {
   useAdjustOfficeWallet,
   useApproveOfficeRequisition,
   useArchiveExpenseCategory,
+  useAttachExpenseReceipt,
+  useDeleteExpenseReceipt,
+  useExpenseReceiptLink,
+  useExpenseReceipts,
   useCreateExpenseCategory,
   useCreateOfficeExpense,
   useCreateOfficeRequisition,
@@ -279,16 +283,19 @@ export {
   usePlatformUsers,
   useUpdatePlatformUser,
 } from "./hooks/platform-access";
-export {
-  usePlatformSettings,
-  useUpdatePlatformSettings,
-} from "./hooks/platform-settings";
+export { usePlatformSettings, useUpdatePlatformSettings } from "./hooks/platform-settings";
 export {
   useResetTenantThemePackage,
   useTenantThemePackage,
   useUpdateTenantThemePackage,
 } from "./hooks/theme-packages";
 export { usePermissionCatalog } from "./hooks/permission-catalog";
+export {
+  useRolePermissionCatalog,
+  useSetupFieldDefinitions,
+  useSetupOfficeName,
+} from "./hooks/office-setup";
+export { SetupScopeProvider, useSetupScope, type SetupScope } from "./setup-scope";
 export {
   buildPermissionCatalog,
   type PermissionCatalog,

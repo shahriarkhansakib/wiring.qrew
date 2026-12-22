@@ -7,7 +7,7 @@ import { OWNER_ONLY_PERMISSION_KEYS } from "@/lib/built-in-roles";
 import qrewPermissions from "./qrew-permissions.json";
 
 /** Qrew's `PERMISSION_CATALOG_VERSION`. */
-export const PERMISSION_CATALOG_VERSION = "4.1.0";
+export const PERMISSION_CATALOG_VERSION = "4.2.0";
 
 type ProposedKey = (typeof PROPOSED_PERMISSION_KEYS)[number];
 

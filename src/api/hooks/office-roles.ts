@@ -8,13 +8,16 @@ import type {
   UpdateCustomRoleRequest,
   UpdateOfficeAssignmentRequest,
 } from "@/contracts";
+import { officeSetupApi } from "../endpoints/office-setup";
+import { setupQueryKey, useSetupScope } from "../setup-scope";
 import { api } from "../endpoints";
 import { officeKeys, queryKeys } from "../query-keys";
 
 export function useOfficeRoles(tenantId: string, officeId: string) {
+  const scope = useSetupScope();
   return useQuery({
-    queryKey: officeKeys.roles.list(officeId),
-    queryFn: ({ signal }) => api.office.roles.list(tenantId, officeId, signal),
+    queryKey: setupQueryKey(scope, officeKeys.roles.list(officeId)),
+    queryFn: ({ signal }) => officeSetupApi[scope].roles.list(tenantId, officeId, signal),
     enabled: Boolean(tenantId && officeId),
   });
 }
@@ -28,12 +31,13 @@ export function useOfficeMembers(tenantId: string, officeId: string) {
 }
 
 export function useCreateOfficeRole(tenantId: string, officeId: string) {
+  const scope = useSetupScope();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: CreateOfficeCustomRoleRequest) =>
-      api.office.roles.create(tenantId, officeId, body),
+      officeSetupApi[scope].roles.create(tenantId, officeId, body),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: officeKeys.roles.all(officeId) });
+      void qc.invalidateQueries({ queryKey: setupQueryKey(scope, officeKeys.roles.all(officeId)) });
       void qc.invalidateQueries({ queryKey: queryKeys.tenant.roles.all(tenantId) });
       void qc.invalidateQueries({
         queryKey: queryKeys.tenant.offices.assignableRoles(tenantId, officeId),
@@ -43,12 +47,13 @@ export function useCreateOfficeRole(tenantId: string, officeId: string) {
 }
 
 export function useUpdateOfficeRole(tenantId: string, officeId: string) {
+  const scope = useSetupScope();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ roleId, body }: { roleId: string; body: UpdateCustomRoleRequest }) =>
-      api.office.roles.update(tenantId, officeId, roleId, body),
+      officeSetupApi[scope].roles.update(tenantId, officeId, roleId, body),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: officeKeys.roles.all(officeId) });
+      void qc.invalidateQueries({ queryKey: setupQueryKey(scope, officeKeys.roles.all(officeId)) });
       void qc.invalidateQueries({ queryKey: queryKeys.tenant.roles.all(tenantId) });
       void qc.invalidateQueries({
         queryKey: queryKeys.tenant.offices.assignableRoles(tenantId, officeId),
@@ -59,11 +64,12 @@ export function useUpdateOfficeRole(tenantId: string, officeId: string) {
 }
 
 export function useDeleteOfficeRole(tenantId: string, officeId: string) {
+  const scope = useSetupScope();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (roleId: string) => api.office.roles.delete(tenantId, officeId, roleId),
+    mutationFn: (roleId: string) => officeSetupApi[scope].roles.delete(tenantId, officeId, roleId),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: officeKeys.roles.all(officeId) });
+      void qc.invalidateQueries({ queryKey: setupQueryKey(scope, officeKeys.roles.all(officeId)) });
       void qc.invalidateQueries({ queryKey: queryKeys.tenant.roles.all(tenantId) });
       void qc.invalidateQueries({
         queryKey: queryKeys.tenant.offices.assignableRoles(tenantId, officeId),
