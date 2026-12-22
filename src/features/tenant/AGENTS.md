@@ -17,7 +17,7 @@ A tenant manages its offices, people, roles and settings.
 
 ## Data
 ### Overview, Offices & Members (`/tenant/[tenantSlug]/overview`, `/offices`, `/members`)
-Uses Qrew's verbatim contracts in `src/contracts/qrew1/tenancy.ts` (`TenantPortalSummaryDtoSchema`, `OfficeDtoSchema`, `CreateOfficeRequestSchema`, `UpdateOfficeRequestSchema`, `TenantMemberDtoSchema`, `TenantInvitationDtoSchema`, `CreateInvitationRequestSchema`, `UpdateMemberStatusRequestSchema`, `OfficeAssignmentDtoSchema`, `AssignOfficeMemberRequestSchema`, `UpdateOfficeAssignmentRequestSchema`).
+Uses Qrew's verbatim contracts in `src/contracts/qrew1/tenancy.ts` (`TenantPortalSummaryDtoSchema`, `OfficeDtoSchema`, `OfficeWithOwnerDtoSchema`, `AssignOfficeOwnerRequestSchema`, `AssignableOfficeRoleDtoSchema`, `AddTenantMemberToOfficeRequestSchema`, `CreateOfficeRequestSchema`, `UpdateOfficeRequestSchema`, `TenantMemberDtoSchema`, `TenantInvitationDtoSchema`, `CreateInvitationRequestSchema`, `UpdateMemberStatusRequestSchema`, `OfficeAssignmentDtoSchema`, `AssignOfficeMemberRequestSchema`, `UpdateOfficeAssignmentRequestSchema`).
 
 - **Overview:** Composed from `GET /api/v1/t/{tenantSlug}` and `GET /api/v1/tenants/{tenantId}/summary` (`TenantSummaryDtoSchema`).
 - **Offices endpoints:** `GET /api/v1/tenants/{tenantId}/offices`, `POST /api/v1/tenants/{tenantId}/offices`, `PATCH /api/v1/tenants/{tenantId}/offices/{officeId}`.

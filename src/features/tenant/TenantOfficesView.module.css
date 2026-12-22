@@ -139,6 +139,10 @@ a.officeNameLink:hover {
   color: var(--text-secondary);
 }
 
+.colOwner .metaText {
+  max-width: 100%;
+}
+
 .noOwner {
   color: var(--text-muted);
 }

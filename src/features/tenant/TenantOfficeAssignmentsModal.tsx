@@ -149,7 +149,10 @@ function AssignNewOfficeForm({
         <Select
           label={`Add to ${terms.Office}`}
           value={effectiveOfficeId}
-          onChange={(e) => setSelectedOfficeId(e.target.value)}
+          onChange={(e) => {
+            setSelectedOfficeId(e.target.value);
+            setError(null);
+          }}
           options={availableOffices.map((o) => ({ value: o.id, label: `${o.name} (${o.slug})` }))}
         />
         {rolesQuery.isError ? (
@@ -171,7 +174,7 @@ function AssignNewOfficeForm({
           <Alert
             variant="info"
             title="No roles to give"
-            description={`Create a role in the ${terms.Office} Admin first.`}
+            description={`Someone in this ${terms.office} has to create one in ${terms.Office} Admin. Assign an owner first if it has none.`}
           />
         ) : (
           <Select
@@ -256,6 +259,11 @@ export function ManageOfficeAssignmentsModalContent({
                 isApiError(officesQuery.error)
                   ? officesQuery.error.message
                   : `Could not load ${terms.offices}.`
+              }
+              action={
+                <Button size="sm" variant="secondary" onClick={() => void officesQuery.refetch()}>
+                  Retry
+                </Button>
               }
             />
           ) : (

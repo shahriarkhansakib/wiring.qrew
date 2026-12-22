@@ -80,7 +80,7 @@ export function AssignOfficeOwnerModalContent({
           ) : !target ? (
             <EmptyState
               size="sm"
-              title={`No one else to choose`}
+              title="No one else to choose"
               description={`Invite a ${t.member} to the ${t.tenant} first.`}
             />
           ) : confirming && office.owner ? (
