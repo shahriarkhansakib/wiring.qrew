@@ -26,9 +26,11 @@ import {
   Stack,
 } from "@/components/ui";
 import { roleColorFromKey } from "@/lib/role-colors";
+import { OFFICE_OWNER_ROLE } from "@/lib/built-in-roles";
 import { NO_ROLE_LABEL, roleSelectState } from "@/lib/role-options";
 import { useTerms } from "@/lib/terms";
 import styles from "./OfficeAdminStaffView.module.css";
+import { TransferOwnershipButton } from "./TransferOfficeOwnershipModal";
 
 export function OfficeAdminStaffView({
   tenantId,
@@ -268,6 +270,7 @@ export function OfficeAdminStaffView({
         ) : (
           <div className={styles.staffList}>
             {assignments.map((assignment) => {
+              const isOwner = assignment.roleKey === OFFICE_OWNER_ROLE.key;
               const attachableCustom = customRoles.filter(
                 (r) =>
                   r.id !== assignment.roleId &&
@@ -317,13 +320,15 @@ export function OfficeAdminStaffView({
                   </div>
 
                   <div className={styles.staffControls}>
-                    {canAssignRole || canUpdateMember ? (
+                    {isOwner ? (
+                      <Badge variant="accent">{OFFICE_OWNER_ROLE.name}</Badge>
+                    ) : canAssignRole || canUpdateMember ? (
                       <div className={styles.roleSelectWrap}>
                         <Select
                           label="Base role"
                           aria-label={`Base role for ${assignment.userName}`}
                           value={assignment.roleId ?? ""}
-                          disabled={isMutating || roleSelectState(roles, assignment.roleId).isOwner}
+                          disabled={isMutating}
                           options={roleSelectState(roles, assignment.roleId).options}
                           onChange={(e) => void handleReassignRole(assignment.id, e.target.value)}
                         />
@@ -332,7 +337,7 @@ export function OfficeAdminStaffView({
                       <Badge variant="neutral">{assignment.roleName ?? NO_ROLE_LABEL}</Badge>
                     )}
 
-                    {canAssignRole && attachableCustom.length > 0 ? (
+                    {!isOwner && canAssignRole && attachableCustom.length > 0 ? (
                       <div className={styles.attachRow}>
                         <Select
                           label="Attach custom role"
@@ -359,7 +364,17 @@ export function OfficeAdminStaffView({
                       </div>
                     ) : null}
 
-                    {canRemoveMember ? (
+                    {isOwner ? (
+                      <TransferOwnershipButton
+                        tenantId={tenantId}
+                        officeId={officeId}
+                        owner={assignment}
+                        assignments={assignments}
+                        disabled={isMutating}
+                      />
+                    ) : null}
+
+                    {!isOwner && canRemoveMember ? (
                       <Button
                         type="button"
                         size="sm"

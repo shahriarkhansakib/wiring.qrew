@@ -30,6 +30,7 @@ import {
   type SelectedFileOption,
 } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
+import { ExpenseReceiptsModal } from "./ExpenseReceiptsModal";
 import { buildExpenseColumns } from "./office-expense-columns";
 import { CreateExpenseModal, VoidExpenseModal } from "./OfficeExpenseModals";
 
@@ -57,6 +58,9 @@ export function OfficeExpensesView({
   const canReadCategories = useCan("office.expense_category.read", scope).allowed;
   const canReadFiles = useCan("office.ops.file.read", scope).allowed;
   const canReadClients = useCan("office.client.read", scope).allowed;
+  const canReadReceipts = useCan("office.expense.receipt.read", scope).allowed;
+  const canUploadReceipts = useCan("office.expense.receipt.upload", scope).allowed;
+  const canDeleteReceipts = useCan("office.expense.receipt.delete", scope).allowed;
 
   const todayIso = todayCalendarDate();
   const [statusFilter, setStatusFilter] = useState<ExpenseStatusFilter>("all");
@@ -65,6 +69,10 @@ export function OfficeExpensesView({
   const [createOpen, setCreateOpen] = useState(false);
   const [voidTarget, setVoidTarget] = useState<ExpenseDto | null>(null);
   const [voidReason, setVoidReason] = useState("");
+  const [receiptsTarget, setReceiptsTarget] = useState<{
+    expense: ExpenseDto;
+    justRecorded: boolean;
+  } | null>(null);
 
   const [categoryId, setCategoryId] = useState("");
   const [description, setDescription] = useState("");
@@ -155,7 +163,7 @@ export function OfficeExpensesView({
     }
 
     try {
-      await createMutation.mutateAsync({
+      const created = await createMutation.mutateAsync({
         categoryId,
         amountMinor: parsed.minor,
         description: description.trim(),
@@ -171,6 +179,7 @@ export function OfficeExpensesView({
       setFileSearch("");
       setClientId("");
       setCreateOpen(false);
+      if (canUploadReceipts) setReceiptsTarget({ expense: created, justRecorded: true });
     } catch {
       // surfaced via createMutation.error
     }
@@ -201,7 +210,17 @@ export function OfficeExpensesView({
       setVoidTarget(row);
       setVoidReason("");
     },
+    canReadReceipts,
+    onReceipts:
+      canReadReceipts || canUploadReceipts
+        ? (row) => setReceiptsTarget({ expense: row, justRecorded: false })
+        : undefined,
   });
+
+  // The listed row is newer than the one clicked: the expense may have been voided since.
+  const receiptsExpense =
+    expensesQuery.data?.items.find((e) => e.id === receiptsTarget?.expense.id) ??
+    receiptsTarget?.expense;
 
   if (!canRead) {
     return (
@@ -314,6 +333,20 @@ export function OfficeExpensesView({
           spentOnError={spentOnError}
           createError={createMutation.error}
           isPending={createMutation.isPending}
+        />
+      ) : null}
+
+      {receiptsTarget && receiptsExpense ? (
+        <ExpenseReceiptsModal
+          key={receiptsExpense.id}
+          tenantId={tenantId}
+          officeId={officeId}
+          expense={receiptsExpense}
+          justRecorded={receiptsTarget.justRecorded}
+          canRead={canReadReceipts}
+          canUpload={canUploadReceipts}
+          canDelete={canDeleteReceipts}
+          onClose={() => setReceiptsTarget(null)}
         />
       ) : null}
 

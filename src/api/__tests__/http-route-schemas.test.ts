@@ -8,6 +8,7 @@ import { commerceCustomersApi } from "../endpoints/commerce-customers";
 import { commerceOrdersApi } from "../endpoints/commerce-orders";
 import { commerceProductsApi } from "../endpoints/commerce-products";
 import { commerceStockApi } from "../endpoints/commerce-stock";
+import { expenseReceiptsApi } from "../endpoints/expense-receipts";
 import { financesApi } from "../endpoints/finances";
 import { invoicesApi } from "../endpoints/invoices";
 import { moduleConfigApi } from "../endpoints/module-config";
@@ -71,7 +72,11 @@ const ROUTES: readonly [api: object, fn: string, args: unknown[], route: string,
   [platformTenantsApi, "updateStatus", ["T", body], "PATCH /platform/tenants/T/status", { one: "TenantDtoSchema" }],
 
   [tenantWorkspaceApi, "getSummary", ["T"], "GET /tenants/T/summary", { one: "TenantSummaryDtoSchema" }],
-  [tenantWorkspaceApi, "listOffices", ["T"], "GET /tenants/T/offices", { list: "OfficeDtoSchema" }],
+  [tenantWorkspaceApi, "listOffices", ["T"], "GET /tenants/T/offices", { list: "OfficeWithOwnerDtoSchema" }],
+  [tenantWorkspaceApi, "assignOfficeOwner", ["T", "O", body], `PUT ${office}/owner`, { one: "OfficeOwnershipResponseDtoSchema" }],
+  [tenantWorkspaceApi, "transferOfficeOwnership", ["T", "O", body], `POST ${office}/ownership/transfer`, { one: "OfficeOwnershipResponseDtoSchema" }],
+  [tenantWorkspaceApi, "listAssignableOfficeRoles", ["T", "O"], `GET ${office}/assignable-roles`, { list: "AssignableOfficeRoleDtoSchema" }],
+  [tenantWorkspaceApi, "addMemberToOffice", ["T", "O", body], `POST ${office}/tenant-members`, { one: "OfficeAssignmentDtoSchema" }],
   [tenantWorkspaceApi, "listMyOffices", ["T"], "GET /tenants/T/my-offices", { list: "OfficeWithRoleDtoSchema" }],
   [tenantWorkspaceApi, "createOffice", ["T", body], "POST /tenants/T/offices", { one: "OfficeDtoSchema" }],
   [tenantWorkspaceApi, "updateOffice", ["T", "O", body], "PATCH /tenants/T/offices/O", { one: "OfficeDtoSchema" }],
@@ -195,6 +200,11 @@ const ROUTES: readonly [api: object, fn: string, args: unknown[], route: string,
   [officeFinancialsApi.expenses, "list", ["T", "O"], `GET ${office}/expenses`, { one: "ExpenseListDtoSchema" }],
   [officeFinancialsApi.expenses, "create", ["T", "O", body], `POST ${office}/expenses`, { one: "ExpenseDtoSchema" }],
   [officeFinancialsApi.expenses, "void", ["T", "O", "E", body], `POST ${office}/expenses/E/void`, { one: "ExpenseDtoSchema" }],
+  [expenseReceiptsApi, "requestUpload", ["T", "O", "E", body], `POST ${office}/expenses/E/receipts/upload-url`, { one: "ReceiptUploadDtoSchema" }],
+  [expenseReceiptsApi, "confirm", ["T", "O", "E", body], `POST ${office}/expenses/E/receipts`, { one: "ReceiptDtoSchema" }],
+  [expenseReceiptsApi, "list", ["T", "O", "E"], `GET ${office}/expenses/E/receipts`, { one: "ReceiptListDtoSchema" }],
+  [expenseReceiptsApi, "link", ["T", "O", "E", "R"], `GET ${office}/expenses/E/receipts/R/link`, { one: "ReceiptLinkDtoSchema" }],
+  [expenseReceiptsApi, "delete", ["T", "O", "E", "R"], `DELETE ${office}/expenses/E/receipts/R`, "no body"],
   [officeFinancialsApi.expenses, "totals", ["T", "O", { fileId: "F" }], `GET ${office}/expenses/totals`, { one: "ExpenseTotalsDtoSchema" }],
   [officeFinancialsApi.opsFiles, "list", ["T", "O"], `GET ${office}/files`, { one: "FileListDtoSchema" }],
   [financesApi, "getSummary", ["T", "O"], `GET ${office}/finances/summary`, { one: "FinanceSummaryDtoSchema" }],
@@ -245,6 +255,8 @@ const NOT_IN_HTTP = new Map<object, string[]>([
   [authApi, ["getDemoPresets", "signInEmail", "signOut", "resendVerificationEmail", "requestPasswordReset", "resetPassword", "updateUser", "changePassword", "enableTwoFactor", "verifyTwoFactorTotp", "verifyTwoFactorBackupCode", "disableTwoFactor"]],
   [platformTenantsApi, ["create", "update", "archive", "delete", "createOffice"]],
   [officeSettingsApi, ["get", "update"]],
+  // The cross-origin PUT to the presigned storage URL, not an API call.
+  [expenseReceiptsApi, ["putFile"]],
   // Binary PDF download uses `apiFetchBinary` instead of `apiFetch`.
   [invoicesApi, ["exportPdf"]],
 ]);

@@ -39,6 +39,9 @@ export function useCreateOfficeRole(tenantId: string, officeId: string) {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: setupQueryKey(scope, officeKeys.roles.all(officeId)) });
       void qc.invalidateQueries({ queryKey: queryKeys.tenant.roles.all(tenantId) });
+      void qc.invalidateQueries({
+        queryKey: queryKeys.tenant.offices.assignableRoles(tenantId, officeId),
+      });
     },
   });
 }
@@ -52,6 +55,9 @@ export function useUpdateOfficeRole(tenantId: string, officeId: string) {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: setupQueryKey(scope, officeKeys.roles.all(officeId)) });
       void qc.invalidateQueries({ queryKey: queryKeys.tenant.roles.all(tenantId) });
+      void qc.invalidateQueries({
+        queryKey: queryKeys.tenant.offices.assignableRoles(tenantId, officeId),
+      });
       void qc.invalidateQueries({ queryKey: queryKeys.account.access() });
     },
   });
@@ -65,6 +71,9 @@ export function useDeleteOfficeRole(tenantId: string, officeId: string) {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: setupQueryKey(scope, officeKeys.roles.all(officeId)) });
       void qc.invalidateQueries({ queryKey: queryKeys.tenant.roles.all(tenantId) });
+      void qc.invalidateQueries({
+        queryKey: queryKeys.tenant.offices.assignableRoles(tenantId, officeId),
+      });
       void qc.invalidateQueries({ queryKey: queryKeys.account.access() });
     },
   });
