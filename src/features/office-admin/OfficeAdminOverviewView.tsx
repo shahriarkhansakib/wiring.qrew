@@ -25,6 +25,7 @@ import {
   Stack,
   StatCard,
 } from "@/components/ui";
+import { evaluateRoutePolicy, getRoutePolicy } from "@/lib/route-policies";
 import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import { useTerms } from "@/lib/terms";
@@ -43,7 +44,7 @@ export function OfficeAdminOverviewView({
 }) {
   const t = useTerms();
   const isMock = API_MODE !== "http";
-  const { can } = useAccess();
+  const { can, snapshot } = useAccess();
   const scope = { type: "office" as const, tenantId, officeId };
 
   const canReadRoles =
@@ -60,18 +61,29 @@ export function OfficeAdminOverviewView({
     canReadMembers ? tenantId : "",
     canReadMembers ? officeId : ""
   );
-  const deliveryQuery = useOfficeDeliverySettings(isMock ? officeId : "");
-  const paymentQuery = useOfficePaymentSettings(isMock ? officeId : "");
+  const canOpenPage = (view: string) =>
+    evaluateRoutePolicy(getRoutePolicy("office-admin", view), snapshot, { tenantId, officeId })
+      .allowed;
+  const showDelivery = isMock && canOpenPage("delivery-settings");
+  const showPayment = isMock && canOpenPage("payment-settings");
+  const deliveryQuery = useOfficeDeliverySettings(showDelivery ? officeId : "");
+  const paymentQuery = useOfficePaymentSettings(showPayment ? officeId : "");
 
   const isLoading =
     (canReadRoles && rolesQuery.isPending) ||
     (canReadMembers && membersQuery.isPending) ||
-    (isMock && (deliveryQuery.isPending || paymentQuery.isPending));
+    (showDelivery && deliveryQuery.isPending) ||
+    (showPayment && paymentQuery.isPending);
 
   const rolesHref = routes.officeAdmin(
     tenantSlug as TenantSlug,
     officeSlug as OfficeSlug,
-    "roles-permissions"
+    "roles"
+  );
+  const staffHref = routes.officeAdmin(
+    tenantSlug as TenantSlug,
+    officeSlug as OfficeSlug,
+    "staffs-management"
   );
   const deliveryHref = routes.officeAdmin(
     tenantSlug as TenantSlug,
@@ -83,8 +95,10 @@ export function OfficeAdminOverviewView({
     officeSlug as OfficeSlug,
     "payment-settings"
   );
+  const canOpenAdminRoles = canOpenPage("roles");
+  const canOpenAdminStaff = canOpenPage("staffs-management");
 
-  if (!canReadRoles && !canReadMembers && !isMock) {
+  if (!canReadRoles && !canReadMembers && !showDelivery && !showPayment) {
     return (
       <Stack gap="5" className={styles.page}>
         <PageHeader
@@ -158,7 +172,7 @@ export function OfficeAdminOverviewView({
     ? membersQuery.data!.filter((m) => m.status === "active").length
     : 0;
 
-  const hasAnyTile = hasRoles || hasMembers || isMock;
+  const hasAnyTile = hasRoles || hasMembers || showDelivery || showPayment;
 
   return (
     <Stack gap="5" className={styles.page}>
@@ -177,29 +191,46 @@ export function OfficeAdminOverviewView({
       ) : (
         <Grid columns={{ base: 1, sm: 2, lg: 3 }} gap="4">
           {hasRoles ? (
-            <Link href={rolesHref} className={styles.tileLink}>
+            canOpenAdminRoles ? (
+              <Link href={rolesHref} className={styles.tileLink}>
+                <StatCard
+                  label={`${t.Office} Roles`}
+                  value={rolesQuery.data!.length}
+                  hint={`View or manage ${t.office} roles`}
+                  icon={<QrewIcon name="shield" size={16} />}
+                />
+              </Link>
+            ) : (
               <StatCard
                 label={`${t.Office} Roles`}
                 value={rolesQuery.data!.length}
-                hint={`Manage ${t.office} roles and permissions`}
+                hint={`View or manage ${t.office} roles`}
                 icon={<QrewIcon name="shield" size={16} />}
               />
-            </Link>
+            )
           ) : null}
 
           {hasMembers ? (
-            <Link href={rolesHref} className={styles.tileLink}>
+            canOpenAdminStaff ? (
+              <Link href={staffHref} className={styles.tileLink}>
+                <StatCard
+                  label={`Assigned ${t.Members}`}
+                  value={activeMembers}
+                  hint={`Active staff assignments in this ${t.office}`}
+                  icon={<QrewIcon name="users" size={16} />}
+                />
+              </Link>
+            ) : (
               <StatCard
                 label={`Assigned ${t.Members}`}
                 value={activeMembers}
                 hint={`Active staff assignments in this ${t.office}`}
                 icon={<QrewIcon name="users" size={16} />}
               />
-            </Link>
+            )
           ) : null}
 
-          {isMock ? (
-            <>
+          {showDelivery ? (
               <Link href={deliveryHref} className={styles.tileLink}>
                 <Card className={styles.statusCard}>
                   <CardContent className={styles.statusCardBody}>
@@ -217,7 +248,9 @@ export function OfficeAdminOverviewView({
                   </CardContent>
                 </Card>
               </Link>
+          ) : null}
 
+          {showPayment ? (
               <Link href={paymentHref} className={styles.tileLink}>
                 <Card className={styles.statusCard}>
                   <CardContent className={styles.statusCardBody}>
@@ -235,7 +268,6 @@ export function OfficeAdminOverviewView({
                   </CardContent>
                 </Card>
               </Link>
-            </>
           ) : null}
         </Grid>
       )}

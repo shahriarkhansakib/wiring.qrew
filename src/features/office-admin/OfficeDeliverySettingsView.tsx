@@ -26,17 +26,14 @@ import {
   Stack,
 } from "@/components/ui";
 import type { DeliveryChannelRule, DeliveryFeeRuleType } from "@/contracts";
-import { formatMoney, majorNumberToMinor, minorToMajorNumber } from "@/lib/money";
+import { formatMoney, minorToMajorNumber } from "@/lib/money";
 import { useTerms } from "@/lib/terms";
+import {
+  computeDeliveryFee,
+  hasDeliveryRuleChanges,
+  parseMajorToMinorSafe,
+} from "./office-admin-settings-helpers";
 import styles from "./OfficeDeliverySettingsView.module.css";
-
-function computeDeliveryFee(rule: DeliveryChannelRule, subtotalMinor: number): number {
-  if (!rule.enabled || rule.feeType === "disabled") return 0;
-  if (rule.feeType === "free_above" && rule.freeAboveMinor !== null && subtotalMinor >= rule.freeAboveMinor) {
-    return 0;
-  }
-  return rule.flatFeeMinor;
-}
 
 function ChannelRuleEditor({
   title,
@@ -118,10 +115,7 @@ function ChannelRuleEditor({
                 value={flatFeeMajor}
                 disabled={disabled}
                 onChange={(e) => {
-                  const parsed = Number(e.target.value);
-                  const minor = Number.isFinite(parsed) && parsed >= 0
-                    ? majorNumberToMinor(parsed, currency)
-                    : 0;
+                  const minor = parseMajorToMinorSafe(e.target.value, currency);
                   onChange({ ...rule, flatFeeMinor: minor });
                 }}
               />
@@ -134,10 +128,7 @@ function ChannelRuleEditor({
                   value={thresholdMajor}
                   disabled={disabled}
                   onChange={(e) => {
-                    const parsed = Number(e.target.value);
-                    const minor = Number.isFinite(parsed) && parsed >= 0
-                      ? majorNumberToMinor(parsed, currency)
-                      : 0;
+                    const minor = parseMajorToMinorSafe(e.target.value, currency);
                     onChange({ ...rule, freeAboveMinor: minor });
                   }}
                 />
@@ -185,13 +176,10 @@ export function OfficeDeliverySettingsView({ officeId, tenantId }: { officeId: s
 
   const webRule = draftWeb ?? query.data?.webOrders ?? null;
   const staffRule = draftStaff ?? query.data?.staffOrders ?? null;
-  const hasChanges = useMemo(() => {
-    if (!query.data || !webRule || !staffRule) return false;
-    return (
-      JSON.stringify(webRule) !== JSON.stringify(query.data.webOrders) ||
-      JSON.stringify(staffRule) !== JSON.stringify(query.data.staffOrders)
-    );
-  }, [query.data, webRule, staffRule]);
+  const hasChanges = useMemo(
+    () => hasDeliveryRuleChanges(query.data, webRule, staffRule),
+    [query.data, webRule, staffRule]
+  );
 
   if (query.isPending) {
     return (

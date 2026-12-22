@@ -1,3 +1,4 @@
+import { SEED_IDS } from "@/lib/seed-ids";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { api, isApiError } from "@/api";
@@ -39,7 +40,7 @@ describe("Tenant Members & Invitations MSW contract (Qrew)", () => {
       const offices = await api.tenant.workspace.listOffices(tenantId);
       const firstOffice = offices[0];
       const officeRoles = firstOffice
-        ? await api.office.roles.list(tenantId, firstOffice.id)
+        ? (await api.office.roles.list(tenantId, firstOffice.id)).filter((r) => !r.isSystem)
         : [];
 
       const invite = TenantInvitationDtoSchema.parse(
@@ -107,6 +108,27 @@ describe("Tenant Members & Invitations MSW contract (Qrew)", () => {
   });
 
   describe("edge cases", () => {
+    it("invites and keeps a member with no role", async () => {
+      const tenantId = firstTenantId();
+      const invite = TenantInvitationDtoSchema.parse(
+        await api.tenant.workspace.createInvitation(tenantId, {
+          email: "no.role@example.com",
+          roleId: null,
+        })
+      );
+      expect(invite.roleName).toBeNull();
+
+      const added = getStore().addTenantMember(tenantId, {
+        name: "No Role",
+        email: "no.role.member@example.com",
+        tenantRole: "",
+      });
+      const members = z.array(TenantMemberDtoSchema).parse(
+        await api.tenant.workspace.listMembers(tenantId)
+      );
+      expect(members.find((m) => m.id === added.id)?.roleId).toBeNull();
+    });
+
     it("returns [] when mock_empty is enabled", async () => {
       const tenantId = firstTenantId();
       setMockControls({ empty: true });
@@ -126,6 +148,16 @@ describe("Tenant Members & Invitations MSW contract (Qrew)", () => {
         name: "Branch Beta",
         slug: "branch-beta",
       });
+      // A new office starts with nothing granted; role writes need the roles module.
+      const signedIn = store.getCurrentUser().id;
+      store.setCurrentUser(SEED_IDS.user.sakib);
+      for (const office of [officeA, officeB]) {
+        await api.platform.modules.updateOfficeModules(tenantId, office.id, {
+          granted: ["members", "roles", "clients"],
+          enabled: ["members", "roles", "clients"],
+        });
+      }
+      store.setCurrentUser(signedIn);
 
       const added = store.addTenantMember(tenantId, {
         name: "Multi Office Staff",
@@ -133,24 +165,29 @@ describe("Tenant Members & Invitations MSW contract (Qrew)", () => {
         tenantRole: "Tenant Member",
       });
 
-      const rolesA = await api.office.roles.list(tenantId, officeA.id);
-      const rolesB = await api.office.roles.list(tenantId, officeB.id);
+      const roleA = await api.office.roles.create(tenantId, officeA.id, {
+        key: "gate-clerk",
+        name: "Gate Clerk",
+        permissions: ["office.client.read"],
+      });
 
       const assignA = OfficeAssignmentDtoSchema.parse(
         await api.office.roles.assignMember(tenantId, officeA.id, {
           membershipId: added.id,
-          roleId: rolesA[0].id,
+          roleId: roleA.id,
         })
       );
       const assignB = OfficeAssignmentDtoSchema.parse(
         await api.office.roles.assignMember(tenantId, officeB.id, {
           membershipId: added.id,
-          roleId: rolesB[rolesB.length - 1].id,
+          roleId: null,
         })
       );
 
       expect(assignA.officeId).toBe(officeA.id);
       expect(assignB.officeId).toBe(officeB.id);
+      expect(assignA.roleName).toBe("Gate Clerk");
+      expect(assignB.roleName).toBeNull();
 
       const members = await api.tenant.workspace.listMembers(tenantId);
       const multiMember = members.find((m) => m.id === added.id);
@@ -196,6 +233,38 @@ describe("Tenant Members & Invitations MSW contract (Qrew)", () => {
       }
     });
 
+    it("refuses an invitation that would hand out an owner role", async () => {
+      const tenantId = firstTenantId();
+      const owner = (await api.tenant.roles.list(tenantId)).find((r) => r.key === "tenant_owner")!;
+
+      await expect(
+        api.tenant.workspace.createInvitation(tenantId, {
+          email: "would.be.owner@example.com",
+          roleId: owner.id,
+        })
+      ).rejects.toSatisfy(
+        (err: unknown) => isApiError(err) && err.status === 403 && err.code === "OWNER_INVITE_FORBIDDEN"
+      );
+    });
+
+    it("protects a Tenant Owner from a non-owner and from deletion", async () => {
+      const tenantId = firstTenantId();
+      const owner = (await api.tenant.workspace.listMembers(tenantId)).find(
+        (m) => m.roleKey === "tenant_owner"
+      )!;
+
+      await expect(api.tenant.workspace.removeMember(tenantId, owner.id)).rejects.toMatchObject({
+        code: "OWNER_DELETE_FORBIDDEN",
+      });
+      getStore().setCurrentUser(SEED_IDS.user.jack);
+      await expect(
+        api.tenant.workspace.updateMemberStatus(tenantId, owner.id, { status: "suspended" })
+      ).rejects.toMatchObject({ code: "OWNER_PROTECTION_DENIED" });
+      await expect(
+        api.tenant.roles.updateMemberRole(tenantId, owner.id, { roleId: null })
+      ).rejects.toMatchObject({ code: "OWNER_PROTECTION_DENIED" });
+    });
+
     it("refuses suspending or removing the last active owner/admin with 409", async () => {
       const store = getStore();
       const tenantId = firstTenantId();
@@ -205,8 +274,8 @@ describe("Tenant Members & Invitations MSW contract (Qrew)", () => {
           m.status === "active" &&
           (m.roleKey === "tenant_owner" ||
             m.roleKey === "tenant_admin" ||
-            m.roleName.toLowerCase() === "tenant owner" ||
-            m.roleName.toLowerCase() === "tenant admin")
+            m.roleName?.toLowerCase() === "tenant owner" ||
+            m.roleName?.toLowerCase() === "tenant admin")
       );
       if (admins.length === 0) {
         store.addTenantMember(tenantId, {
@@ -220,8 +289,8 @@ describe("Tenant Members & Invitations MSW contract (Qrew)", () => {
             m.status === "active" &&
             (m.roleKey === "tenant_owner" ||
               m.roleKey === "tenant_admin" ||
-              m.roleName.toLowerCase() === "tenant owner" ||
-              m.roleName.toLowerCase() === "tenant admin")
+              m.roleName?.toLowerCase() === "tenant owner" ||
+              m.roleName?.toLowerCase() === "tenant admin")
         );
       }
       for (const extra of admins.slice(1)) {
@@ -235,7 +304,7 @@ describe("Tenant Members & Invitations MSW contract (Qrew)", () => {
       expect(isApiError(suspendErr)).toBe(true);
       if (isApiError(suspendErr)) {
         expect(suspendErr.status).toBe(409);
-        expect(suspendErr.code).toBe("LAST_TENANT_ADMIN");
+        expect(suspendErr.code).toBe("LAST_OWNER_PROTECTED");
       }
 
       const removeErr = await api.tenant.workspace
@@ -243,8 +312,8 @@ describe("Tenant Members & Invitations MSW contract (Qrew)", () => {
         .catch((e: unknown) => e);
       expect(isApiError(removeErr)).toBe(true);
       if (isApiError(removeErr)) {
-        expect(removeErr.status).toBe(409);
-        expect(removeErr.code).toBe("LAST_TENANT_ADMIN");
+        expect(removeErr.status).toBe(403);
+        expect(removeErr.code).toBe("OWNER_DELETE_FORBIDDEN");
       }
     });
 

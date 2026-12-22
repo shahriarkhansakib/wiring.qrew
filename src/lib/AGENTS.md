@@ -14,6 +14,26 @@ Callers outside `src/lib/` (`StoreProvider`, `src/mocks/`, `src/api/`, and scree
 
 `STORAGE_KEY = "qrew_platform_state_v6"` and the `PlatformStateData` JSON shape in `localStorage` stay unchanged so existing browser sessions never re-seed unnecessarily.
 
+`LocalStorageQrewRepository` upgrades data saved with the removed built-in roles on load (`store/access/built-in-role-upgrade.ts`).
+
+## Access (`access.ts`, ADR-0011)
+
+A tenant grant covers tenant targets only, an office grant that office and its departments. `built-in-roles.ts` names the two built-in roles and the owner-only keys; `interface-switch.ts` decides who sees the tenant / office switch; `role-options.ts` builds role selects.
+
+## Client addresses (`client-host.ts`, ADR-0012)
+
+Which hosts are Qrew's own (`isQrewHost`, one rule for the proxy and the browser) and which paths a client's address serves (an allowlist: add a new tenant route root there). The proxy sets the `qrew_client_tenant` cookie on a client address, and `universalSignInPath()` (`auth-redirect.ts`) then answers the tenant's sign-in instead of `/sign-in`. `client-host-pages.ts` holds the "isn't set up" and error pages.
+
+## Formula engine (`formula/`)
+
+`formula/` is Qrew's `packages/formula/src` (without tests), copied verbatim and hash-locked by
+`formula/manifest.json` (`pnpm check:contracts`). Never edit it by hand: copy the files again from
+Qrew, then run `node scripts/check-contracts.mjs --update-formula`. Current source: Qrew `bc2aea5`.
+Invoice totals always come from it (`computeDocument`, decimal arithmetic), never from
+floating-point code.
+
+`invoice-file-values.ts` adds what `file` invoices need on top of it (Qrew#166): the `file` header source, filling file cells, `EXP_` tokens and the mapping to a document the engine can compute. The mock and the screens share it.
+
 ## Domain → module map
 
 Every domain owns its store functions (`src/lib/store/`), seed data (`src/lib/seed/`), and types (`src/lib/types/`). Each future API contract domain under `src/contracts/` maps onto a store domain module in this table (the screen-to-domain guide):

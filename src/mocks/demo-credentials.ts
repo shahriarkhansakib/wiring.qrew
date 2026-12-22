@@ -40,12 +40,12 @@ export const MOCK_DEMO_AUTH_ACCOUNTS: readonly MockDemoAuthAccount[] = [
   {
     id: "tenant",
     label: "Tenant",
-    title: "Tenant Admin Panel",
+    title: "Tenant Owner Panel",
     indicatorClass: "tenant",
     name: "Rafiqul Islam",
     email: "rafiq@qrew.io",
     password: "TenantAdmin#2026",
-    roleLabel: "Tenant Admin (SST)",
+    roleLabel: "Tenant Owner (SST)",
     platformRole: "Platform User",
     redirectPath: routes.tenant(DEFAULT_CONTEXT_SLUGS.tenant, "overview"),
   },
@@ -57,7 +57,7 @@ export const MOCK_DEMO_AUTH_ACCOUNTS: readonly MockDemoAuthAccount[] = [
     name: "Jack Rahman",
     email: "jack@qrew.io",
     password: "OfficeLead#2026",
-    roleLabel: "Office Manager",
+    roleLabel: "Office Supervisor",
     platformRole: "Platform User",
     redirectPath: routes.office(
       DEFAULT_CONTEXT_SLUGS.tenant,

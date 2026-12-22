@@ -40,11 +40,6 @@ describe("App Router paths & legacy hash mapping", () => {
       view: "ui-components/design-system",
     });
 
-    expect(parseRouteFromPathname("/docs/api-contracts")).toMatchObject({
-      workspace: "docs",
-      view: "api-contracts",
-    });
-
     expect(parseRouteFromPathname("/docs/database-schema")).toMatchObject({
       workspace: "docs",
       view: "database-schema",
@@ -64,7 +59,7 @@ describe("App Router paths & legacy hash mapping", () => {
   it("maps legacy hash URLs to idiomatic App Router routes", () => {
     expect(mapHashToPath("#landing")).toBe(routes.landing());
     expect(mapHashToPath("#docs")).toBe(routes.docs("ui-components/design-system"));
-    expect(mapHashToPath("#docs/api-contracts")).toBe(routes.docs("api-contracts"));
+    expect(mapHashToPath("#docs/database-schema")).toBe(routes.docs("database-schema"));
     expect(mapHashToPath("#ui-components")).toBe(routes.docs("ui-components/design-system"));
     expect(mapHashToPath("#ui-components/table")).toBe(routes.docs("ui-components/table"));
     expect(mapHashToPath("#platform/tenants")).toBe(routes.platform("tenants"));
@@ -117,22 +112,25 @@ describe("App Router paths & legacy hash mapping", () => {
       officeId: SEED_IDS.office.chittagong,
     });
     const ecomLabels = getSidebarConfig(ecomCtx).items.map((i) => i.label);
-    expect(ecomLabels).toEqual([
+    const expectedOfficeConfigLabels = [
       "Overview",
       "Workflows",
-      "Invoice Templates",
-      "Fields",
-      "Modules",
+      "Roles and Permissions",
       "Theme",
-      "Labels & Terms",
-      "Dashboard Config",
-      "Customers Config",
-      "Products Config",
-      "Inventory Config",
-      "Suppliers Config",
-      "Orders Config",
-      "Staffs Config",
-    ]);
+      "Clients",
+      "Products",
+      "Inventory",
+      "Orders",
+      "Finances",
+      "Invoices",
+      "Suppliers",
+      "Channels",
+      "Files",
+      "Tasks",
+      "Wallets",
+      "Expenses",
+    ];
+    expect(ecomLabels).toEqual(expectedOfficeConfigLabels);
     expect(ecomLabels).not.toContain("Customize fields");
     expect(ecomLabels).not.toContain("Plans and Entitlement");
 
@@ -141,36 +139,24 @@ describe("App Router paths & legacy hash mapping", () => {
       officeId: SEED_IDS.office.mongla,
     });
     const stdLabels = getSidebarConfig(stdCtx).items.map((i) => i.label);
-    expect(stdLabels).toEqual([
-      "Overview",
-      "Workflows",
-      "Invoice Templates",
-      "Fields",
-      "Modules",
-      "Theme",
-      "Labels & Terms",
-      "Dashboard Config",
-      "Clients Config",
-      "Files Config",
-      "Financials Config",
-      "Staffs Config",
-    ]);
+    expect(stdLabels).toEqual(expectedOfficeConfigLabels);
 
     expect(getWorkspacePageTitle("office-config", "customers-config")).toBe("Customers Config");
     expect(getWorkspacePageTitle("office-config", "inventory-config")).toBe("Inventory Config");
     expect(getWorkspacePageTitle("office-config", "staffs-config")).toBe("Staffs Config");
   });
 
-  it("builds the unified /docs sidebar with Design System, DataTable, API Contracts, and Database Schema", () => {
+  it("builds the unified /docs sidebar with Design System, DataTable, Invoice Document, Invoice Paper and Database Schema", () => {
     const store = new DataStore();
-    const docsCtx = buildWorkspaceContext(store, "docs", "api-contracts", {});
+    const docsCtx = buildWorkspaceContext(store, "docs", "database-schema", {});
     const sidebar = getSidebarConfig(docsCtx);
     expect(sidebar.brandBadge).toBe("Docs");
     expect(sidebar.items.map((item) => ({ label: item.label, href: item.href, active: item.active }))).toEqual([
       { label: "Design System", href: "/docs/ui-components/design-system", active: false },
       { label: "DataTable", href: "/docs/ui-components/table", active: false },
-      { label: "API Contracts", href: "/docs/api-contracts", active: true },
-      { label: "Database Schema", href: "/docs/database-schema", active: false },
+      { label: "Invoice Document", href: "/docs/ui-components/invoice-document", active: false },
+      { label: "Invoice Paper", href: "/docs/ui-components/invoice-paper", active: false },
+      { label: "Database Schema", href: "/docs/database-schema", active: true },
     ]);
   });
 });

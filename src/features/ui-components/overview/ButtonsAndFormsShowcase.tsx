@@ -39,7 +39,7 @@ export function ButtonsAndFormsShowcase({
 
   const [emailValue, setEmailValue] = useState("ops@acme-logistics.io");
   const [searchValue, setSearchValue] = useState("");
-  const [roleValue, setRoleValue] = useState("tenant-admin");
+  const [roleValue, setRoleValue] = useState("tenant-owner");
   const [notesValue, setNotesValue] = useState("Restricted to APAC regional offices.");
   const [mfaRequired, setMfaRequired] = useState(true);
 
@@ -156,8 +156,8 @@ export function ButtonsAndFormsShowcase({
             value={roleValue}
             onChange={(e) => setRoleValue(e.target.value)}
             options={[
-              { value: "tenant-admin", label: "Tenant Admin" },
-              { value: "office-manager", label: "Office Manager" },
+              { value: "tenant-owner", label: "Tenant Owner" },
+              { value: "office-owner", label: "Office Owner" },
               { value: "member", label: "Member (Standard)" },
             ]}
           />

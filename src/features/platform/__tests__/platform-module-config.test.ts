@@ -19,6 +19,7 @@ import { can as evaluateCan, type CanOptions } from "@/lib/access";
 import { SEED_IDS } from "@/lib/seed-ids";
 import { buildTerms } from "@/lib/terms";
 import { PlatformOfficeConfigView } from "../PlatformOfficeConfigView";
+import { PlatformOfficeModuleConfigView } from "../PlatformOfficeModuleConfigView";
 import { PlatformTenantConfigView } from "../PlatformTenantConfigView";
 import {
   collectTransitiveDependents,
@@ -26,6 +27,11 @@ import {
   formatPlatformModuleApiError,
   getPlatformModuleCatalog,
 } from "../platform-module-catalog";
+import {
+  diffTenantLabelsAndTerms,
+  toStructureTermsPayload,
+  validateStructureTermsDraft,
+} from "../platform-tenant-labels-helpers";
 
 let activeSnapshot: AccessSnapshotDto | null = null;
 
@@ -81,7 +87,7 @@ const SAMPLE_OFFICES: PaginatedPlatformTenantOfficesResponse = {
 function makePlatformSnapshot(permissions: readonly PermissionKey[]): AccessSnapshotDto {
   const now = Date.now();
   return {
-    catalogVersion: "1.1.0",
+    catalogVersion: "3.0.0",
     issuedAt: new Date(now).toISOString(),
     expiresAt: new Date(now + 60_000).toISOString(),
     subject: {
@@ -120,11 +126,10 @@ function renderView(
 
 describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
   describe("happy paths", () => {
-    it("renders Tenant Config with granted modules, toggle switch, and dependency hints", () => {
+    it("renders Tenant Config with granted modules and dependency hints", () => {
       const tenantModules: PlatformTenantModulesDto = {
         tenantId: TENANT_ID,
-        allowModuleToggle: true,
-        granted: ["products", "inventory", "customers"],
+        granted: ["products", "inventory", "clients"],
       };
 
       const html = renderView(
@@ -134,9 +139,13 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
       );
 
       expect(html).toContain("SST Logistics");
-      expect(html).toContain("Allow tenant to toggle modules");
-      expect(html).toContain("3 of 15 modules granted");
-      expect(html).toContain("Requires: Products, Inventory, Customers");
+      expect(html).not.toContain("toggle modules");
+      expect(html).toContain("3 of 19 modules granted");
+      expect(html).toContain('data-testid="platform-tenant-module-office_config"');
+      expect(html).toContain("Admin page");
+      expect(html).toContain("Required by: Roles &amp; Permissions");
+      expect(html).toContain("Required by: Invoice Templates");
+      expect(html).toContain("Requires: Products, Inventory, Clients");
       expect(html).toContain('href="/platform/tenants"');
     });
 
@@ -144,9 +153,9 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
       const officeModules: PlatformOfficeModulesDto = {
         tenantId: TENANT_ID,
         officeId: OFFICE_ID,
-        tenantGranted: ["products", "inventory", "customers"],
-        granted: ["products", "inventory"],
-        enabled: ["products", "inventory"],
+        tenantGranted: ["products", "inventory", "clients", "office_config"],
+        granted: ["products", "inventory", "office_config"],
+        enabled: ["products", "inventory", "office_config"],
       };
 
       const html = renderView(
@@ -163,11 +172,14 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
       );
 
       expect(html).toContain("Chittagong Port Hub");
-      expect(html).toContain("2 of 3 tenant-granted modules assigned");
+      expect(html).toContain("3 of 4 tenant-granted modules assigned");
       expect(html).toContain("Products");
       expect(html).toContain("Inventory");
-      expect(html).toContain("Customers");
-      expect(html).not.toContain("Channels");
+      expect(html).toContain("Clients");
+      expect(html).toContain('data-testid="platform-office-module-office_config"');
+      expect(html).toContain("Admin page");
+      expect(html).toContain("Required by: Inventory");
+      expect(html).not.toContain('data-testid="platform-office-module-channels"');
       expect(html).toContain('href="/platform/tenants/sst/config"');
     });
 
@@ -175,7 +187,7 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
       expect(collectTransitiveMissingDependencies("orders", new Set())).toEqual([
         "products",
         "inventory",
-        "customers",
+        "clients",
       ]);
       expect(
         collectTransitiveDependents("products", new Set(["products", "inventory", "orders"]))
@@ -191,14 +203,13 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
         (qc) =>
           qc.setQueryData(queryKeys.platform.tenants.modules(TENANT_ID), {
             tenantId: TENANT_ID,
-            allowModuleToggle: false,
             granted: [],
           })
       );
 
       expect(html).toContain("No modules granted yet");
       expect(html).toContain("Read-only access");
-      expect(html).toContain("0 of 15 modules granted");
+      expect(html).toContain("0 of 19 modules granted");
     });
 
     it("shows Tenant Config link on Office Config when the tenant has zero granted modules", () => {
@@ -241,6 +252,15 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
       expect(officeHtml).toContain("Access denied");
     });
 
+    it("lists wallets, expenses and finances in the module catalog with their dependencies", () => {
+      const deps = new Map(
+        getPlatformModuleCatalog(buildTerms()).map((item) => [item.moduleKey, item.dependsOn])
+      );
+      expect(deps.get("wallets")).toEqual([]);
+      expect(deps.get("expenses")).toEqual(["wallets"]);
+      expect(deps.get("finances")).toEqual(["clients"]);
+    });
+
     it("formats 409 missingDependencies and dependents errors into readable messages", () => {
       const catalog = getPlatformModuleCatalog(buildTerms());
       const nameByKey = new Map<OfficeModuleKey, string>(
@@ -264,11 +284,142 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
         status: 409,
         code: "MODULE_HAS_DEPENDENTS",
         message: "Has dependents",
-        details: [{ field: "dependents", message: "orders" }],
+        details: [
+          { field: "dependents", message: "roles" },
+          { field: "dependents", message: "theme" },
+        ],
       });
       expect(formatPlatformModuleApiError(dependentsErr, nameByKey, "Fallback")).toBe(
-        "Still required by enabled modules: Orders."
+        "Still required by enabled modules: Roles & Permissions, Theme."
       );
+
+      const officeConfigMissingErr = new ApiError({
+        status: 409,
+        code: "MODULE_DEPENDENCY_MISSING",
+        message: "Missing dependencies",
+        details: [{ field: "missingDependencies", message: "office_config" }],
+      });
+      expect(formatPlatformModuleApiError(officeConfigMissingErr, nameByKey, "Fallback")).toBe(
+        "Missing required dependencies: Office Config."
+      );
+    });
+
+    it("renders Tenant Labels, Plan & Quota panel, and Office Config module links regardless of office_config", () => {
+      const perms: PermissionKey[] = [
+        "platform.tenant.module.read",
+        "platform.tenant.module.update",
+        "platform.office.module.read",
+        "platform.office.module.update",
+      ];
+
+      const tenantHtml = renderView(
+        React.createElement(PlatformTenantConfigView, { tenantSlug: "sst" }),
+        perms,
+        (qc) => {
+          qc.setQueryData(queryKeys.platform.tenants.modules(TENANT_ID), {
+            tenantId: TENANT_ID,
+            granted: ["orders", "clients"],
+          } satisfies PlatformTenantModulesDto);
+          qc.setQueryData(queryKeys.platform.tenants.labels(TENANT_ID), {
+            tenantId: TENANT_ID,
+            labels: { clients: { nav: "Partners", singular: "Partner", plural: "Partners" } },
+            terms: { office: { singular: "Branch", plural: "Branches" } },
+            version: 0,
+            updatedAt: null,
+            updatedBy: null,
+          });
+        }
+      );
+      expect(tenantHtml).toContain("Plan &amp; Quota");
+      expect(tenantHtml).toContain("Tenant Labels &amp; Structure Words");
+      expect(tenantHtml).toContain("Structure Words");
+      expect(tenantHtml).toContain("Branch");
+      expect(tenantHtml).toContain("Save Labels");
+
+      expect(
+        validateStructureTermsDraft({
+          tenant: { singular: "", plural: "" },
+          office: { singular: "Branch", plural: "" },
+          member: { singular: "", plural: "" },
+        })
+      ).toEqual({
+        "terms.office.plural": "Enter both singular and plural, or clear both to use defaults",
+      });
+
+      expect(
+        toStructureTermsPayload({
+          tenant: { singular: "", plural: "" },
+          office: { singular: " Branch ", plural: " Branches " },
+          member: { singular: "", plural: "" },
+        })
+      ).toEqual({
+        office: { singular: "Branch", plural: "Branches" },
+      });
+
+      expect(
+        diffTenantLabelsAndTerms(
+          {
+            tenantId: TENANT_ID,
+            labels: {},
+            terms: {},
+            version: 0,
+            updatedAt: null,
+            updatedBy: null,
+          },
+          {
+            tenantId: TENANT_ID,
+            labels: {},
+            terms: { office: { singular: "Branch", plural: "Branches" } },
+            version: 1,
+            updatedAt: null,
+            updatedBy: null,
+          }
+        )
+      ).toEqual(["Office (Branch/Branches)"]);
+
+      const officeHtml = renderView(
+        React.createElement(PlatformOfficeConfigView, {
+          tenantSlug: "sst",
+          officeSlug: "chittagong-port-hub",
+        }),
+        perms,
+        (qc) => {
+          qc.setQueryData(queryKeys.platform.tenants.officeModules(TENANT_ID, OFFICE_ID), {
+            tenantId: TENANT_ID,
+            officeId: OFFICE_ID,
+            tenantGranted: ["orders", "clients"],
+            granted: ["orders"],
+            enabled: ["orders"],
+          } satisfies PlatformOfficeModulesDto);
+        }
+      );
+      expect(officeHtml).toContain(
+        "/platform/tenants/sst/offices/chittagong-port-hub/config/orders"
+      );
+
+      const modulePageHtml = renderView(
+        React.createElement(PlatformOfficeModuleConfigView, {
+          tenantSlug: "sst",
+          officeSlug: "chittagong-port-hub",
+          moduleKey: "orders",
+        }),
+        perms,
+        (qc) => {
+          qc.setQueryData(
+            queryKeys.platform.tenants.officeModuleConfig(TENANT_ID, OFFICE_ID, "orders"),
+            {
+              tenantId: TENANT_ID,
+              officeId: OFFICE_ID,
+              moduleKey: "orders",
+              config: { numbering: { prefix: "ORD-" }, defaultDeliveryFeeMinor: 5000 },
+              version: 0,
+              updatedAt: null,
+              updatedBy: null,
+            }
+          );
+        }
+      );
+      expect(modulePageHtml).toContain("Orders Configuration");
     });
   });
 });

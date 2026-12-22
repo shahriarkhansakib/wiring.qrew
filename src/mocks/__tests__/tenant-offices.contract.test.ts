@@ -1,5 +1,6 @@
 import { getMockDb } from "../db";
 import { describe, expect, it } from "vitest";
+import { SEED_IDS } from "@/lib/seed-ids";
 import { z } from "zod";
 import { api, isApiError } from "@/api";
 import {
@@ -13,6 +14,20 @@ import { rawRequest, setupMockApi } from "./helpers";
 const getStore = setupMockApi();
 
 const UNKNOWN_UUID_V7 = "0195a1b2-3c4d-7e8f-9a0b-999999999999";
+
+/** Tanvir with a custom tenant role that can create and update offices, but is not the Tenant Owner. */
+async function signInAsOfficeManager(tenantId: string): Promise<void> {
+  const role = await api.tenant.roles.create(tenantId, {
+    key: "office-manager",
+    name: "Office Manager",
+    scopeType: "tenant",
+    permissions: ["office.create", "office.update"],
+  });
+  const members = await api.tenant.workspace.listMembers(tenantId);
+  const member = members.find((m) => m.userId === SEED_IDS.user.tanvir)!;
+  await api.tenant.roles.attachMemberCustomRole(tenantId, member.id, { roleId: role.id });
+  getMockDb().setCurrentUser(SEED_IDS.user.tanvir);
+}
 
 function firstTenantId(): string {
   const tenant = getStore().getTenants()[0];
@@ -70,9 +85,31 @@ describe("Tenant Offices MSW contract (Qrew)", () => {
       );
       expect(Array.isArray(myOffices)).toBe(true);
     });
+
+    it("lets the Tenant Owner archive and restore an office", async () => {
+      const tenantId = firstTenantId();
+      const office = getStore().getOfficesByTenant(tenantId)[0];
+      getMockDb().setCurrentUser(SEED_IDS.user.rafiq);
+
+      for (const status of ["archived", "active"] as const) {
+        const updated = await api.tenant.workspace.updateOffice(tenantId, office.id, { status });
+        expect(updated.status).toBe(status);
+      }
+    });
   });
 
   describe("edge cases", () => {
+    it("lets someone who is not the Tenant Owner still rename an office", async () => {
+      const tenantId = firstTenantId();
+      const office = getStore().getOfficesByTenant(tenantId)[0];
+      await signInAsOfficeManager(tenantId);
+
+      const renamed = OfficeDtoSchema.parse(
+        await api.tenant.workspace.updateOffice(tenantId, office.id, { name: "Renamed by staff" })
+      );
+      expect(renamed.name).toBe("Renamed by staff");
+    });
+
     it("returns empty array when mock_empty is enabled", async () => {
       const tenantId = firstTenantId();
       setMockControls({ empty: true });
@@ -88,11 +125,12 @@ describe("Tenant Offices MSW contract (Qrew)", () => {
       expect(myOffices).toEqual([]);
     });
 
-    it("gives a non-owner only the offices assigned to them", async () => {
+    it("gives a member without tenant office.read only the offices assigned to them", async () => {
       const tenantId = firstTenantId();
       const db = getMockDb();
       const tenant = db.getTenantById(tenantId)!;
       tenant.qrewAccountUserId = UNKNOWN_UUID_V7 as typeof tenant.qrewAccountUserId;
+      db.setCurrentUser(SEED_IDS.user.tanvir);
       const userId = db.getCurrentUser().id;
       const assigned = db
         .getOfficesByTenant(tenantId)
@@ -127,6 +165,23 @@ describe("Tenant Offices MSW contract (Qrew)", () => {
   });
 
   describe("error cases", () => {
+    it("refuses archive and restore with 403 OFFICE_ARCHIVE_OWNER_ONLY for anyone else", async () => {
+      const tenantId = firstTenantId();
+      const office = getStore().getOfficesByTenant(tenantId)[0];
+      await signInAsOfficeManager(tenantId);
+
+      for (const status of ["archived", "active"] as const) {
+        const refused = await rawRequest(`/tenants/${tenantId}/offices/${office.id}`, {
+          method: "PATCH",
+          body: { status, name: "Should not apply" },
+        });
+        expect(refused.status).toBe(403);
+        expect(ApiErrorSchema.parse(refused.body).error.code).toBe("OFFICE_ARCHIVE_OWNER_ONLY");
+      }
+      const unchanged = getStore().getOfficesByTenant(tenantId).find((o) => o.id === office.id);
+      expect(unchanged).toMatchObject({ name: office.name, status: office.status });
+    });
+
     it("returns 422 on invalid tenantId or invalid office payload", async () => {
       const badTenant = await rawRequest("/tenants/not-a-uuid/offices");
       expect(badTenant.status).toBe(422);

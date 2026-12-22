@@ -8,13 +8,46 @@ import type { WorkspaceId } from "./types";
  */
 export const HTTP_ALLOWED_VIEWS: Readonly<Partial<Record<WorkspaceId, readonly string[]>>> = {
   "qrew-account": ["hub"],
-  platform: ["overview", "tenants", "coverage", "tenant-config", "office-config"],
+  platform: ["overview", "tenants", "coverage", "tenant-config", "office-config", "office-module-config"],
   tenant: ["overview", "offices", "members", "roles"],
   // `clients` is only the commerce Customers screen (e-commerce offices); logistics Clients has
   // no Qrew endpoint. `customers` is accepted as an alias.
-  office: ["dashboard", "overview", "products", "inventory", "orders", "customers", "clients"],
-  "office-config": ["overview", "fields", "custom-fields", "modules"],
-  "office-admin": ["overview", "roles", "roles-permissions"],
+  office: [
+    "dashboard",
+    "overview",
+    "products",
+    "inventory",
+    "orders",
+    "customers",
+    "clients",
+    "financials",
+    "wallets",
+    "requisitions",
+    "expenses",
+    "finances",
+    "files",
+    "invoices",
+  ],
+  "office-config": [
+    "overview",
+    "roles",
+    "roles-permissions",
+    "clients-config",
+    "customers-config",
+    "products-config",
+    "inventory-config",
+    "orders-config",
+    "finances-config",
+    "invoices-config",
+    "suppliers-config",
+    "channels-config",
+    "ops-files-config",
+    "files-config",
+    "workspace-tasks-config",
+    "wallets-config",
+    "expenses-config",
+  ],
+  "office-admin": ["overview", "staffs-management", "staff", "roles", "roles-permissions", "invoice-templates"],
 };
 
 /**
@@ -54,6 +87,24 @@ export function defaultHttpWorkspaceView(workspace: WorkspaceId): string | null 
     default:
       return null;
   }
+}
+
+/** Office Config pages that were removed: an old link lands on the overview. */
+const RETIRED_OFFICE_CONFIG_VIEWS: ReadonlySet<string> = new Set(["modules", "fields", "custom-fields"]);
+
+/**
+ * Where an old URL of a removed or moved page leads, in every mode. Invoice Templates moved to
+ * Office Admin. Returns `null` for a current view, or without both slugs.
+ */
+export function resolveRetiredViewRedirect(
+  workspace: WorkspaceId,
+  view: string,
+  params: { tenantSlug?: string; officeSlug?: string }
+): string | null {
+  if (workspace !== "office-config" || !params.tenantSlug || !params.officeSlug) return null;
+  const office = `${encodeURIComponent(params.tenantSlug)}/${encodeURIComponent(params.officeSlug)}`;
+  if (view === "invoice-templates") return `/office-admin/${office}/invoice-templates`;
+  return RETIRED_OFFICE_CONFIG_VIEWS.has(view) ? `/office-config/${office}/overview` : null;
 }
 
 /**

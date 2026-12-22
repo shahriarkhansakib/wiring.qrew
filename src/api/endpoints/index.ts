@@ -5,21 +5,26 @@ import { commerceOrdersApi } from "./commerce-orders";
 import { commerceProductImagesApi } from "./commerce-product-images";
 import { commerceProductsApi } from "./commerce-products";
 import { commerceStockApi } from "./commerce-stock";
+import { financesApi } from "./finances";
+import { invoicesApi } from "./invoices";
 import { landingApi } from "./landing";
 import { memberApi } from "./member";
+import { moduleConfigApi } from "./module-config";
 import { officeAdminSettingsApi } from "./office-admin-settings";
 import { officeConfigApi } from "./office-config";
 import { officeEcommerceApi } from "./office-ecommerce";
 import { officeFilesApi } from "./office-files";
+import { expenseReceiptsApi } from "./expense-receipts";
 import { officeFinancialsApi } from "./office-financials";
 import { officeInvoiceTemplatesApi } from "./office-invoice-templates";
 import { officeModulesApi } from "./office-modules";
 import { officeRecordsApi } from "./office-records";
 import { officeRolesApi } from "./office-roles";
 import { officeSettingsApi } from "./office-settings";
-import { officeTermsApi } from "./office-terms";
+import { opsFilesApi } from "./ops-files";
 import { permissionCatalogApi } from "./permission-catalog";
 import { platformAccessApi } from "./platform-access";
+import { platformDomainsApi } from "./platform-domains";
 import { platformModulesApi } from "./platform-modules";
 import { platformSettingsApi } from "./platform-settings";
 import { platformTenantsApi } from "./platform-tenants";
@@ -34,6 +39,7 @@ import { workflowsApi } from "./workflows";
 /** Typed endpoint functions, grouped the way the `/api/v1` paths are. */
 export const api = {
   auth: authApi,
+  invoices: invoicesApi,
   account: accountApi,
   commerce: {
     ...commerceProductsApi,
@@ -42,8 +48,10 @@ export const api = {
     ...commerceStockApi,
     ...commerceOrdersApi,
   },
+  finances: financesApi,
   platform: {
     tenants: platformTenantsApi,
+    domains: platformDomainsApi,
     modules: platformModulesApi,
     subscriptionPlans: subscriptionPlansApi,
   },
@@ -55,11 +63,12 @@ export const api = {
     modules: officeModulesApi,
     roles: officeRolesApi,
     settings: officeSettingsApi,
-    terms: officeTermsApi,
     files: officeFilesApi,
     ...officeFinancialsApi,
+    receipts: expenseReceiptsApi,
     ...officeRecordsApi,
   },
+  opsFiles: opsFilesApi,
   offices: {
     workflows: workflowsApi,
   },
@@ -70,6 +79,7 @@ export const api = {
   },
   permissionCatalog: permissionCatalogApi,
   member: memberApi,
+  moduleConfig: moduleConfigApi,
   landing: landingApi,
   profile: profileApi,
   tenant: {

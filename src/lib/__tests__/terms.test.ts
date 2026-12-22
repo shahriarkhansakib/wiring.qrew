@@ -1,10 +1,17 @@
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { resolveEffectiveOfficeLabels } from "@/contracts";
+import { SEED_IDS } from "../seed-ids";
+import { TermsContext } from "../terms-context";
 import {
   buildTerms,
+  buildTermsFromEffectiveTerms,
   DEFAULT_TERMS,
   formatTermCount,
   getTerm,
   terms,
+  useModuleLabel,
   useTerms,
   withArticle,
   type TermKey,
@@ -35,7 +42,14 @@ describe("terms dictionary and helpers", () => {
       expect(terms.Offices).toBe("Offices");
       expect(terms.Member).toBe("Member");
       expect(terms.Members).toBe("Members");
-      expect(useTerms()).toEqual(terms);
+
+      function DefaultTermsProbe() {
+        const t = useTerms();
+        return React.createElement("span", null, `${t.Tenant}|${t.Offices}`);
+      }
+      expect(renderToStaticMarkup(React.createElement(DefaultTermsProbe))).toContain(
+        "Tenant|Offices"
+      );
     });
 
     it("resolves singular and plural forms by count and optional capitalization", () => {
@@ -49,8 +63,8 @@ describe("terms dictionary and helpers", () => {
       expect(formatTermCount(0, "member", { capitalize: true })).toBe("0 Members");
     });
 
-    it("applies custom overrides cleanly through buildTerms and useTerms", () => {
-      const custom = useTerms({ tenant: "workspace", office: "depot" });
+    it("applies custom overrides cleanly through buildTerms and TermsProvider", () => {
+      const custom = buildTerms({ tenant: "workspace", office: "depot" });
       expect(custom.tenant).toBe("workspace");
       expect(custom.tenants).toBe("workspaces");
       expect(custom.Tenant).toBe("Workspace");
@@ -60,6 +74,59 @@ describe("terms dictionary and helpers", () => {
       expect(custom.Office).toBe("Depot");
       expect(custom.Offices).toBe("Depots");
       expect(custom.member).toBe("member");
+
+      function ProviderProbe() {
+        const t = useTerms();
+        const cust = useModuleLabel("clients");
+        return React.createElement("span", null, `${t.Offices}|${cust.nav}`);
+      }
+
+      const html = renderToStaticMarkup(
+        React.createElement(
+          TermsContext.Provider,
+          {
+            value: {
+              dictionary: buildTerms({
+                office: "branch",
+                offices: "branches",
+                member: "agent",
+                members: "agents",
+              }),
+              moduleLabels: {
+                clients: {
+                  nav: "Partners",
+                  singular: "Partner",
+                  plural: "Partners",
+                },
+              },
+              effectiveLabelsDto: null,
+              tenantLabelsDto: null,
+            },
+          },
+          React.createElement(ProviderProbe)
+        )
+      );
+      expect(html).toContain("Branches|Partners");
+
+      const resolved = resolveEffectiveOfficeLabels({
+        officeLabelsByModule: { clients: { nav: "Partners" } },
+      });
+      expect(resolved.clients.nav).toBe("Partners");
+      expect(resolved.clients.singular).toBe("Client");
+      expect(resolved.orders.nav).toBe("Orders");
+      expect(SEED_IDS.tenant.sst).toBeTruthy();
+
+      const fromEffective = buildTermsFromEffectiveTerms({
+        tenant: { singular: "Organization", plural: "Organizations" },
+        office: { singular: "HQ", plural: "HQs" },
+        member: { singular: "Agent", plural: "Agents" },
+      });
+      expect(fromEffective.tenant).toBe("organization");
+      expect(fromEffective.Tenant).toBe("Organization");
+      expect(fromEffective.office).toBe("HQ");
+      expect(fromEffective.Office).toBe("HQ");
+      expect(fromEffective.member).toBe("agent");
+      expect(fromEffective.Members).toBe("Agents");
     });
   });
 

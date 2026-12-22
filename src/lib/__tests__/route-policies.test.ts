@@ -139,7 +139,7 @@ describe("route-policies", () => {
               tenantId: SEED_IDS.tenant.sst,
               officeId: SEED_IDS.office.chittagong,
             },
-            permissions: ["office.ops.file.read", "office.crm.contact.read"],
+            permissions: ["office.ops.file.read", "office.client.read"],
           },
           {
             scope: {
@@ -155,7 +155,7 @@ describe("route-policies", () => {
           {
             tenantId: SEED_IDS.tenant.sst,
             officeId: SEED_IDS.office.chittagong,
-            modules: ["ops_files"],
+            modules: ["ops_files", "workspace_tasks"],
           },
         ],
       });
@@ -211,7 +211,7 @@ describe("route-policies", () => {
               "office.commerce.product.read",
               "office.commerce.order.read",
               "office.commerce.stock.read",
-              "office.crm.contact.read",
+              "office.client.read",
               "office.settings.read",
               "office.settings.update",
               "office.custom_field.read",
@@ -221,24 +221,78 @@ describe("route-policies", () => {
         ],
         entitlements: [{ tenantId, officeId, modules: ["products", "future_unknown_module"] }],
       });
-      const checkOffice = (view: string, officeMode: "ecommerce" | "standard") =>
-        evaluateRoutePolicy(getRoutePolicy("office", view), snapshot, { tenantId, officeId, officeMode }, NOW);
+      const checkOffice = (view: string) =>
+        evaluateRoutePolicy(getRoutePolicy("office", view), snapshot, { tenantId, officeId }, NOW);
       const checkConfig = (view: string) =>
         evaluateRoutePolicy(getRoutePolicy("office-config", view), snapshot, { tenantId, officeId }, NOW);
       const checkAdmin = (view: string) =>
         evaluateRoutePolicy(getRoutePolicy("office-admin", view), snapshot, { tenantId, officeId }, NOW);
 
-      expect(checkOffice("products", "ecommerce")).toEqual({ allowed: true });
-      expect(checkOffice("orders", "ecommerce")).toEqual({ allowed: false, reason: "not-entitled" });
-      expect(checkOffice("inventory", "ecommerce")).toEqual({ allowed: false, reason: "not-entitled" });
-      // E-commerce Customers needs `customers`, logistics Clients does not.
-      expect(checkOffice("clients", "ecommerce")).toEqual({ allowed: false, reason: "not-entitled" });
-      expect(checkOffice("clients", "standard")).toEqual({ allowed: true });
-      // Core pages remain accessible even when modules are missing.
-      expect(checkOffice("dashboard", "ecommerce")).toEqual({ allowed: true });
-      expect(checkConfig("overview")).toEqual({ allowed: true });
-      expect(checkConfig("fields")).toEqual({ allowed: false, reason: "not-entitled" });
-      expect(checkAdmin("roles")).toEqual({ allowed: false, reason: "not-entitled" });
+      expect(checkOffice("products")).toEqual({ allowed: true });
+      expect(checkOffice("orders")).toEqual({ allowed: false, reason: "not-entitled" });
+      expect(checkOffice("inventory")).toEqual({ allowed: false, reason: "not-entitled" });
+      expect(checkOffice("clients")).toEqual({ allowed: false, reason: "not-entitled" });
+      // Core office pages remain accessible even when modules are missing.
+      expect(checkOffice("dashboard")).toEqual({ allowed: true });
+      // Every office-config route requires `office_config` (plus its sub-module when applicable).
+      expect(checkConfig("overview")).toEqual({ allowed: false, reason: "not-entitled" });
+      expect(checkConfig("roles")).toEqual({ allowed: false, reason: "not-entitled" });
+      // The removed client-side pages have no policy of their own.
+      for (const view of ["modules", "fields", "custom-fields", "invoice-templates"]) {
+        expect(ROUTE_POLICIES["office-config"]?.[view]).toBeUndefined();
+      }
+      // Office Admin roles requires `office.role.read` and does not require `office_config`.
+      expect(checkAdmin("roles")).toEqual({ allowed: false, reason: "no-grant" });
+    });
+
+    it("gates every office-config view on office_config plus any sub-module", () => {
+      const tenantId = SEED_IDS.tenant.sst;
+      const officeId = SEED_IDS.office.chittagong;
+      const permissions = [
+        "office.settings.update",
+        "office.role.read",
+        "office.automation.workflow.read",
+        "office.invoice_template.read",
+      ] as const;
+
+      const withoutOfficeConfig = makeSnapshot({
+        grants: [{ scope: { type: "office", tenantId, officeId }, permissions: [...permissions] }],
+        entitlements: [{ tenantId, officeId, modules: ["roles", "products"] }],
+      });
+      for (const view of Object.keys(ROUTE_POLICIES["office-config"] ?? {})) {
+        expect(
+          evaluateRoutePolicy(getRoutePolicy("office-config", view), withoutOfficeConfig, { tenantId, officeId }, NOW),
+          `Expected ${view} to be not-entitled without office_config`
+        ).toEqual({ allowed: false, reason: "not-entitled" });
+      }
+
+      const withOfficeConfigOnly = makeSnapshot({
+        grants: [{ scope: { type: "office", tenantId, officeId }, permissions: [...permissions] }],
+        entitlements: [{ tenantId, officeId, modules: ["office_config"] }],
+      });
+      for (const view of ["overview", "workflows", "qrewflow", "financials-config", "staffs-config"]) {
+        expect(
+          evaluateRoutePolicy(getRoutePolicy("office-config", view), withOfficeConfigOnly, { tenantId, officeId }, NOW),
+          `Expected ${view} to be allowed with office_config`
+        ).toEqual({ allowed: true });
+      }
+      for (const view of ["roles", "roles-permissions", "theme", "dashboard-config", "products-config", "clients-config", "customers-config", "channels-config", "ops-files-config", "workspace-tasks-config"]) {
+        expect(
+          evaluateRoutePolicy(getRoutePolicy("office-config", view), withOfficeConfigOnly, { tenantId, officeId }, NOW),
+          `Expected ${view} to require its sub-module in addition to office_config`
+        ).toEqual({ allowed: false, reason: "not-entitled" });
+      }
+
+      const withAllConfigModules = makeSnapshot({
+        grants: [{ scope: { type: "office", tenantId, officeId }, permissions: [...permissions] }],
+        entitlements: [{ tenantId, officeId, modules: ["office_config", "roles", "theme", "dashboard_config", "products"] }],
+      });
+      expect(
+        evaluateRoutePolicy(getRoutePolicy("office-config", "roles"), withAllConfigModules, { tenantId, officeId }, NOW)
+      ).toEqual({ allowed: true });
+      expect(
+        evaluateRoutePolicy(getRoutePolicy("office-config", "products-config"), withAllConfigModules, { tenantId, officeId }, NOW)
+      ).toEqual({ allowed: true });
     });
 
     it("lets office staff pass each atomic route when its own module is enabled", () => {
@@ -252,11 +306,11 @@ describe("route-policies", () => {
               "office.commerce.product.read",
               "office.commerce.order.read",
               "office.commerce.stock.read",
-              "office.crm.contact.read",
+              "office.client.read",
             ],
           },
         ],
-        entitlements: [{ tenantId, officeId, modules: ["orders", "inventory", "products", "customers"] }],
+        entitlements: [{ tenantId, officeId, modules: ["orders", "inventory", "products", "clients"] }],
       });
       expect(
         evaluateRoutePolicy(getRoutePolicy("office", "products"), snapshot, { tenantId, officeId }, NOW)
@@ -268,14 +322,45 @@ describe("route-policies", () => {
         evaluateRoutePolicy(getRoutePolicy("office", "inventory"), snapshot, { tenantId, officeId }, NOW)
       ).toEqual({ allowed: true });
       expect(
-        evaluateRoutePolicy(
-          getRoutePolicy("office", "clients"),
-          snapshot,
-          { tenantId, officeId, officeMode: "ecommerce" },
-          NOW
-        )
+        evaluateRoutePolicy(getRoutePolicy("office", "clients"), snapshot, { tenantId, officeId }, NOW)
       ).toEqual({ allowed: true });
     });
+
+    it("gates Office Admin pages on their own module, never on office_config", () => {
+      const tenantId = SEED_IDS.tenant.sst;
+      const officeId = SEED_IDS.office.chittagong;
+      const scope = { tenantId, officeId };
+      const grants = [
+        {
+          scope: { type: "office" as const, tenantId, officeId },
+          permissions: ["office.role.read", "office.invoice_template.read"],
+        },
+      ];
+      const check = (view: string, modules: string[]) =>
+        evaluateRoutePolicy(
+          getRoutePolicy("office-admin", view),
+          makeSnapshot({ grants, entitlements: [{ ...scope, modules }] }),
+          scope,
+          NOW
+        );
+      expect(check("roles", ["roles"])).toEqual({ allowed: true });
+      expect(check("invoice-templates", ["invoice_templates"])).toEqual({ allowed: true });
+      expect(check("invoice-templates", ["invoices"])).toEqual({ allowed: false, reason: "not-entitled" });
+    });
+
+    it.each(["office.invoice.read", "office.wallet.read", "office.expense.read"])(
+      "lets a member who reads only %s land on the dashboard",
+      (permission) => {
+        const scope = { tenantId: SEED_IDS.tenant.sst, officeId: SEED_IDS.office.chittagong };
+        const snapshot = makeSnapshot({
+          grants: [{ scope: { type: "office", ...scope }, permissions: [permission] }],
+          entitlements: [{ ...scope, modules: ["invoices", "wallets", "expenses"] }],
+        });
+        expect(
+          evaluateRoutePolicy(getRoutePolicy("office", "dashboard"), snapshot, scope, NOW)
+        ).toEqual({ allowed: true });
+      }
+    );
 
     it("surfaces expired when snapshot.expiresAt is in the past, including authenticated routes", () => {
       const expiredSnapshot = makeSnapshot({ expiresAt: PAST });
@@ -313,7 +398,7 @@ describe("route-policies", () => {
               tenantId: SEED_IDS.tenant.sst,
               officeId: SEED_IDS.office.chittagong,
             },
-            permissions: ["office.ops.file.read", "office.crm.contact.read"],
+            permissions: ["office.ops.file.read", "office.client.read"],
           },
         ],
       });

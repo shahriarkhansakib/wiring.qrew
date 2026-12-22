@@ -51,6 +51,10 @@ describe("officeSettingsApi & fetchCommerceOfficeSettings", () => {
         currency: "JPY",
         minorUnits: 0,
       });
+      expect(CommerceOfficeSettingsDtoSchema.parse({ currency: "USD", minorUnits: 2 })).toEqual({
+        currency: "USD",
+        minorUnits: 2,
+      });
     });
   });
 

@@ -17,8 +17,13 @@ const HTTP_ALLOWED_ENDPOINT_FILES = [
   "commerce-orders.ts",
   "commerce-products.ts",
   "commerce-stock.ts",
+  "expense-receipts.ts",
+  "finances.ts",
+  "invoices.ts",
+  "office-financials.ts",
   "office-roles.ts",
   "office-settings.ts",
+  "ops-files.ts",
   "permission-catalog.ts",
   "platform-tenants.ts",
   "tenant-roles.ts",
@@ -90,7 +95,7 @@ function collectQrew1Exports(): Set<string> {
 
 function extractContractImports(source: string): string[] {
   const imports: string[] = [];
-  const importRegex = /import\s*\{([^}]*)\}\s*from\s*["']@\/contracts["'];/g;
+  const importRegex = /import\s*\{([^}]*)\}\s*from\s*["']@\/contracts(?:\/qrew1\/[^"']+)?["'];/g;
   for (const match of source.matchAll(importRegex)) {
     const block = match[1] ?? "";
     for (const rawPart of block.split(",")) {

@@ -355,3 +355,9 @@
     transition: none;
   }
 }
+
+@media print {
+  .topbar {
+    display: none;
+  }
+}

@@ -1,6 +1,5 @@
 import type { AccessSnapshotDto } from "@/contracts";
 import type { DataStore } from "@/lib/data-store";
-import type { OfficeOperatingMode } from "@/lib/office-sections-config";
 import { evaluateRoutePolicy, getRoutePolicy } from "@/lib/route-policies";
 import type { SidebarConfig, WorkspaceRuntimeContext } from "@/lib/workspace-config";
 import type {
@@ -11,8 +10,7 @@ import type {
 export function filterSidebarItems(
   items: SidebarConfig["items"],
   snapshot: AccessSnapshotDto | null,
-  ctx: Pick<WorkspaceRuntimeContext, "tenantId" | "officeId" | "deptId" | "userId">,
-  officeMode?: OfficeOperatingMode
+  ctx: Pick<WorkspaceRuntimeContext, "tenantId" | "officeId" | "deptId" | "userId">
 ): AuthorizedSidebarNavItem[] {
   if (!snapshot) return items;
   const scopeParams = {
@@ -20,7 +18,6 @@ export function filterSidebarItems(
     officeId: ctx.officeId,
     deptId: ctx.deptId,
     userId: ctx.userId,
-    officeMode,
   };
   return items.flatMap((item): AuthorizedSidebarNavItem[] => {
     const res = evaluateRoutePolicy(item.policy ?? null, snapshot, scopeParams);
@@ -83,9 +80,8 @@ export function filterSidebarConfig(
   ctx: Pick<WorkspaceRuntimeContext, "workspace" | "tenantId" | "officeId" | "deptId" | "userId">,
   store: DataStore
 ) {
-  const officeMode = ctx.officeId ? store.getOfficeWorkspaceConfig(ctx.officeId).mode : undefined;
   return {
-    items: filterSidebarItems(config.items, snapshot, ctx, officeMode),
+    items: filterSidebarItems(config.items, snapshot, ctx),
     footerAction: filterSidebarFooterAction(config.footerAction, snapshot, ctx),
     picker: filterSidebarPicker(config.picker, snapshot, ctx, store),
   };

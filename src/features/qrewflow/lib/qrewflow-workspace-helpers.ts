@@ -74,7 +74,7 @@ export function newWorkflow(id: string, name: string, folderId: string): Workflo
         data: {
           label: "Continue",
           triggerType: "manual",
-          allowedRoles: ["tenant_owner", "office_manager", "staff"],
+          allowedRoles: ["tenant_owner", "office_owner", "staff"],
           event: "",
         },
       },

@@ -22,6 +22,40 @@ function hasOldKeys(role: RoleDefinition): boolean {
   );
 }
 
+/** Qrew#130 replaced the `office.finance.invoice*` keys. `send` has no successor. */
+const REPLACED_INVOICE_KEYS: Readonly<Record<string, string | null>> = {
+  "office.finance.invoice.read": "office.invoice.read",
+  "office.finance.invoice.create": "office.invoice.general.create",
+  "office.finance.invoice.update": "office.invoice.general.update",
+  "office.finance.invoice.issue": "office.invoice.general.issue",
+  "office.finance.invoice.void": "office.invoice.general.void",
+  "office.finance.invoice.download": "office.invoice.export",
+  "office.finance.invoice.send": null,
+  "office.finance.invoice_template.read": "office.invoice_template.read",
+  "office.finance.invoice_template.create": "office.invoice_template.create",
+  "office.finance.invoice_template.update": "office.invoice_template.layout",
+  "office.finance.invoice_template.delete": "office.invoice_template.archive",
+  "office.finance.invoice_template.author_formula": "office.invoice_template.rows",
+};
+
+/**
+ * Qrew#95 renamed `office.crm.contact.*` to `office.client.*` and removed the CRM activity, pipeline
+ * and deal keys, and Qrew#130 replaced the invoice keys. Roles saved in the browser before that
+ * carry the old keys.
+ */
+// `import` and `export` are renamed too: Qrew's catalog keeps them as `office.client.import` and `office.client.export`.
+export function migrateRenamedOfficePermissions(permissions: string[]): string[] {
+  const next: string[] = [];
+  for (const perm of permissions) {
+    if (/^office\.crm\.(activity|pipeline|deal)\./.test(perm)) continue;
+    const replaced = REPLACED_INVOICE_KEYS[perm];
+    if (replaced === null) continue;
+    const renamed = replaced ?? perm.replace(/^office\.crm\.contact\./, "office.client.");
+    if (!next.includes(renamed)) next.push(renamed);
+  }
+  return next;
+}
+
 export function upgradeLegacyOfficeRoles(officeRoles?: RoleDefinition[]): RoleDefinition[] {
   const defaults = cloneValue(ACCESS_SEED.roles.office || []);
   if (!Array.isArray(officeRoles) || officeRoles.length === 0) {
@@ -29,7 +63,10 @@ export function upgradeLegacyOfficeRoles(officeRoles?: RoleDefinition[]): RoleDe
   }
 
   const defaultById = new Map(defaults.map((role) => [role.id, role]));
-  return officeRoles.map((role) => {
+  return officeRoles.map((stored) => {
+    const role: RoleDefinition = Array.isArray(stored.permissions)
+      ? { ...stored, permissions: migrateRenamedOfficePermissions(stored.permissions) }
+      : stored;
     const def = defaultById.get(role.id);
     if (!def) {
       return {
@@ -58,7 +95,11 @@ function ensureOfficeRolesReady(ctx: StoreContext): RoleDefinition[] {
     current.length > 0 &&
     current.every(
       (role) =>
-        role.scopeType && role.color && role.isSystem !== undefined && !(role.isSystem && hasOldKeys(role)),
+        role.scopeType &&
+        role.color &&
+        role.isSystem !== undefined &&
+        !(role.isSystem && hasOldKeys(role)) &&
+        !role.permissions?.some((perm) => perm.startsWith("office.crm.") || perm in REPLACED_INVOICE_KEYS),
     );
 
   if (!isCurrent) {

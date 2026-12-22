@@ -17,7 +17,7 @@ import {
 import type { FieldDefinitionDto, ProductDetailDto } from "@/contracts";
 import { parseMajorInput } from "@/lib/money";
 import { renderedErrorTargets } from "../commerce-field-definitions-helpers";
-import { mapCommerceApiErrors } from "../commerce-products-helpers";
+import { mapCommerceApiErrors, parseLowStockInput } from "../commerce-products-helpers";
 import { CustomFieldsForm } from "../CustomFieldsForm";
 
 interface AddVariantFormProps {
@@ -47,7 +47,7 @@ export function AddVariantForm({
 
   const [newSku, setNewSku] = useState("");
   const [newPrice, setNewPrice] = useState("0");
-  const [newLowStock, setNewLowStock] = useState("0");
+  const [newLowStock, setNewLowStock] = useState("");
   const [newInitialStock, setNewInitialStock] = useState("0");
   const [newOptions, setNewOptions] = useState<Record<string, string>>({});
   const [newVariantFields, setNewVariantFields] = useState<Record<string, unknown>>({});
@@ -63,6 +63,11 @@ export function AddVariantForm({
       setAddFieldErrors({ priceMinor: parsedPrice.message });
       return;
     }
+    const lowStock = parseLowStockInput(newLowStock);
+    if (!lowStock.ok) {
+      setAddFieldErrors({ lowStockThreshold: "Must be 0 or greater" });
+      return;
+    }
     try {
       await addVariant.mutateAsync({
         productId: product.id,
@@ -70,7 +75,7 @@ export function AddVariantForm({
           sku: newSku.trim(),
           options: newOptions,
           priceMinor: parsedPrice.minor,
-          lowStockThreshold: Number.parseInt(newLowStock || "0", 10) || 0,
+          lowStockThreshold: lowStock.value,
           initialStock: Number.parseInt(newInitialStock || "0", 10) || 0,
           fields: newVariantFields,
         },
@@ -79,7 +84,7 @@ export function AddVariantForm({
       onAdded();
       setNewSku("");
       setNewPrice("0");
-      setNewLowStock("0");
+      setNewLowStock("");
       setNewInitialStock("0");
       setNewOptions({});
       setNewVariantFields({});
@@ -153,6 +158,7 @@ export function AddVariantForm({
                 label="Low-stock threshold"
                 type="number"
                 min={0}
+                placeholder="Uses the default"
                 value={newLowStock}
                 error={addFieldErrors.lowStockThreshold}
                 onChange={(e) => setNewLowStock(e.target.value)}

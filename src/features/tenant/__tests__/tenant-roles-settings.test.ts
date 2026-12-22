@@ -73,7 +73,7 @@ describe("Tenant Roles & Settings helpers", () => {
 
     it("groups eligible permissions by category, filters selected-only, and flags sensitive keys", () => {
       const selected = new Set(["office.ops.file.read"]);
-      const groups = groupPermissionsByCategory(SAMPLE_CATALOG, "tenant", "", true, selected);
+      const groups = groupPermissionsByCategory(SAMPLE_CATALOG, "office", "", true, selected);
 
       expect(groups).toHaveLength(1);
       expect(groups[0]?.category).toBe("Files");
@@ -86,11 +86,15 @@ describe("Tenant Roles & Settings helpers", () => {
   });
 
   describe("edge cases", () => {
-    it("excludes platform permissions and tenant.owner.transfer from tenant/office roles", () => {
+    it("keeps each role to its own side and never offers owner-only permissions", () => {
       expect(isEligiblePermission(SAMPLE_CATALOG[1]!, "tenant")).toBe(false);
       expect(isEligiblePermission(SAMPLE_CATALOG[3]!, "tenant")).toBe(false);
       expect(isEligiblePermission(SAMPLE_CATALOG[0]!, "office")).toBe(false);
       expect(isEligiblePermission(SAMPLE_CATALOG[2]!, "office")).toBe(true);
+      expect(isEligiblePermission(SAMPLE_CATALOG[2]!, "tenant")).toBe(false);
+      expect(
+        isEligiblePermission({ ...SAMPLE_CATALOG[2]!, key: "office.owner.manage" }, "office")
+      ).toBe(false);
     });
 
     it("compares permission sets regardless of order", () => {

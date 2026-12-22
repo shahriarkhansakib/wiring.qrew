@@ -28,7 +28,7 @@ function makeSnapshot(permissions: string[]): AccessSnapshotDto {
       name: "Staff",
     },
     grants: [{ scope: { type: "office", tenantId: TENANT_ID, officeId: OFFICE_ID }, permissions }],
-    entitlements: [{ tenantId: TENANT_ID, officeId: OFFICE_ID, modules: ["commerce"] }],
+    entitlements: [{ tenantId: TENANT_ID, officeId: OFFICE_ID, modules: ["clients"] }],
     issuedAt: "2026-01-01T00:00:00.000Z",
     expiresAt: "2099-01-01T00:00:00.000Z",
   };
@@ -53,14 +53,14 @@ describe("Commerce customers helpers", () => {
       expect(formatCustomerCustomFieldValue("Dhaka", { type: "text" })).toBe("Dhaka");
     });
 
-    it("gates actions with office.crm.contact.* keys", () => {
+    it("gates actions with office.client.* keys", () => {
       const scope = { type: "office" as const, tenantId: TENANT_ID, officeId: OFFICE_ID };
-      const readOnlySnap = makeSnapshot(["office.crm.contact.read"]);
+      const readOnlySnap = makeSnapshot(["office.client.read"]);
 
-      expect(can(readOnlySnap, "office.crm.contact.read", scope).allowed).toBe(true);
-      expect(can(readOnlySnap, "office.crm.contact.create", scope).allowed).toBe(false);
-      expect(can(readOnlySnap, "office.crm.contact.update", scope).allowed).toBe(false);
-      expect(can(readOnlySnap, "office.crm.contact.archive", scope).allowed).toBe(false);
+      expect(can(readOnlySnap, "office.client.read", scope).allowed).toBe(true);
+      expect(can(readOnlySnap, "office.client.create", scope).allowed).toBe(false);
+      expect(can(readOnlySnap, "office.client.update", scope).allowed).toBe(false);
+      expect(can(readOnlySnap, "office.client.archive", scope).allowed).toBe(false);
     });
   });
 
@@ -164,8 +164,8 @@ describe("Commerce customers helpers", () => {
         )
       );
 
-      expect(html).toContain("Archived customer");
-      expect(html).not.toContain("Save customer");
+      expect(html).toContain("Archived client");
+      expect(html).not.toContain("Save client");
       expect(html).toContain("disabled");
     });
   });

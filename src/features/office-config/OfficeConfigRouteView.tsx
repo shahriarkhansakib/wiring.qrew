@@ -5,13 +5,12 @@ import { useRouteResolution } from "@/components/shell/useRouteResolution";
 import { BlankTitledPage } from "@/components/ui/Badges";
 import { QrewFlowView } from "@/features/qrewflow";
 import { OFFICE_CONFIG_VIEW_TO_PAGE_ID } from "@/lib/office-sections-config";
+import { MODULE_KEY_BY_CONFIG_VIEW } from "@/lib/module-labels";
 import { getWorkspacePageTitle } from "@/lib/routes";
-import { InvoiceTemplatesView } from "./InvoiceTemplatesView";
 import { OfficeConfigDashboardView } from "./OfficeConfigDashboardView";
-import { OfficeCustomFieldsView } from "./OfficeCustomFieldsView";
-import { OfficeModulesView } from "./OfficeModulesView";
+import { OfficeModuleConfigView } from "./OfficeModuleConfigView";
+import { OfficeRolesPermissionsView } from "./OfficeRolesPermissionsView";
 import { OfficeSectionConfigView } from "./OfficeSectionConfigView";
-import { OfficeTermsView } from "./OfficeTermsView";
 import { OfficeThemeView } from "./OfficeThemeView";
 
 /** Route boundary of /office-config: slugs in, ids down. The shell shows "not found". */
@@ -43,17 +42,8 @@ export function OfficeConfigRouteView({
   if (view === "workflows" || view === "qrewflow") {
     return <QrewFlowView key={officeId} officeId={officeId} />;
   }
-  if (view === "invoice-templates") {
-    return <InvoiceTemplatesView key={officeId} officeId={officeId} tenantId={tenantId} />;
-  }
-  if (view === "fields" || view === "custom-fields") {
-    return <OfficeCustomFieldsView key={officeId} officeId={officeId} tenantId={tenantId} />;
-  }
-  if (view === "modules") {
-    return <OfficeModulesView key={officeId} officeId={officeId} tenantId={tenantId} />;
-  }
-  if (view === "labels-terms" || view === "terms") {
-    return <OfficeTermsView key={officeId} officeId={officeId} tenantId={tenantId} />;
+  if (view === "roles-permissions" || view === "roles") {
+    return <OfficeRolesPermissionsView key={officeId} officeId={officeId} tenantId={tenantId} />;
   }
   if (view === "theme") {
     return (
@@ -61,6 +51,19 @@ export function OfficeConfigRouteView({
         key={officeId}
         officeId={officeId}
         tenantId={tenantId}
+      />
+    );
+  }
+
+  const moduleKey = MODULE_KEY_BY_CONFIG_VIEW[view];
+  if (moduleKey) {
+    return (
+      <OfficeModuleConfigView
+        key={`${officeId}_${moduleKey}`}
+        tenantId={tenantId}
+        officeId={officeId}
+        moduleKey={moduleKey}
+        context="office"
       />
     );
   }

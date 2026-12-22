@@ -1,0 +1,435 @@
+.editorShell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  color: var(--text-primary);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-2-5);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.toolbarGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.formulaBarSticky {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  background-color: var(--bg-canvas);
+  padding: var(--space-1) 0;
+}
+
+.formulaBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-2-5);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+}
+
+.formulaFx {
+  font-family: var(--font-mono);
+  font-size: var(--type-sm-size);
+  font-weight: var(--weight-semibold);
+  color: var(--text-link);
+  flex-shrink: 0;
+}
+
+.formulaTargetBadge {
+  font-size: var(--type-sm-size);
+  font-weight: var(--weight-medium);
+  color: var(--text-secondary);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: var(--space-0-5) var(--space-2);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.formulaInputWrap {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.formulaInput {
+  font-family: var(--font-mono);
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.workspaceWithSidebar {
+  grid-template-columns: minmax(0, 1fr) 296px;
+}
+
+.mainCanvas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.tableOuter {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+}
+
+.docTable {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-size: var(--type-table-size);
+  line-height: var(--type-table-lh);
+}
+
+.docTable th,
+.docTable td {
+  border-bottom: 1px solid var(--border-subtle);
+  padding: var(--space-1-5) var(--space-2);
+  vertical-align: middle;
+}
+
+.thCell {
+  position: relative;
+  background-color: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: var(--type-label-size);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--type-label-tracking);
+  text-transform: uppercase;
+  white-space: nowrap;
+  width: var(--local-col-width, auto);
+  min-width: 56px;
+}
+
+.thInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.thLabelGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.resizeHandle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+  background-color: transparent;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.resizeHandle:hover,
+.resizeHandle:active {
+  background-color: var(--accent-border);
+}
+
+.thDragCell {
+  width: 32px;
+  background-color: var(--bg-subtle);
+}
+
+.dragCell {
+  width: 32px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.thActionsCell {
+  width: 76px;
+  text-align: right;
+  background-color: var(--bg-subtle);
+}
+
+.alignLeft {
+  text-align: left;
+}
+
+.alignCenter {
+  text-align: center;
+}
+
+.alignRight {
+  text-align: right;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.sectionBanner td {
+  background-color: var(--accent-subtle);
+  color: var(--text-primary);
+  border-top: 1px solid var(--accent-border);
+  border-bottom: 1px solid var(--accent-border);
+}
+
+.sectionDragOver td {
+  background-color: var(--bg-surface-active);
+  outline: 2px dashed var(--accent-default);
+  outline-offset: -2px;
+}
+
+.sectionBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.sectionTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.sectionTitleInput {
+  max-width: 280px;
+  font-weight: var(--weight-semibold);
+}
+
+.sectionTitleStatic {
+  font-weight: var(--weight-semibold);
+  font-size: var(--type-h3-size);
+  color: var(--text-primary);
+}
+
+.emptySectionRow td {
+  background-color: var(--bg-canvas);
+  color: var(--text-muted);
+  font-size: var(--type-sm-size);
+  text-align: center;
+  padding: var(--space-4) var(--space-3);
+}
+
+.rowItem {
+  background-color: var(--bg-surface);
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.rowItem:hover {
+  background-color: var(--bg-surface-hover);
+}
+
+.rowSelected {
+  background-color: var(--accent-subtle);
+}
+
+.rowLocked td {
+  background-color: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.rowDragOver {
+  outline: 2px solid var(--accent-default);
+  outline-offset: -2px;
+}
+
+.serialCell {
+  color: var(--text-muted);
+}
+
+.editableCell {
+  background-color: transparent;
+}
+
+.calculatedCell {
+  background-color: var(--bg-subtle);
+}
+
+.cellWrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  min-width: 0;
+}
+
+.inputWithFx {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.fxTriggerButton {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: var(--type-label-size);
+  color: var(--text-link);
+}
+
+.cellButton {
+  width: 100%;
+  justify-content: space-between;
+  gap: var(--space-1-5);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.fxCue {
+  font-family: var(--font-mono);
+  font-size: var(--type-label-size);
+  font-weight: var(--weight-semibold);
+  color: var(--text-link);
+  background-color: var(--accent-subtle);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-xs);
+  padding: 0 var(--space-1);
+  line-height: var(--leading-none);
+  flex-shrink: 0;
+}
+
+.cellSelected {
+  outline: 2px solid var(--accent-default);
+  outline-offset: -2px;
+  background-color: var(--accent-subtle);
+}
+
+.cellError {
+  outline: 1px solid var(--status-danger-border);
+  background-color: var(--status-danger-bg);
+}
+
+.inlineErrorText {
+  font-size: var(--type-sm-size);
+  color: var(--status-danger-text);
+  line-height: var(--type-sm-lh);
+}
+
+.rowActions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-0-5);
+}
+
+.dragHandle {
+  cursor: grab;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-1);
+  border-radius: var(--radius-xs);
+}
+
+.dragHandle:hover {
+  color: var(--text-primary);
+  background-color: var(--bg-subtle);
+}
+
+.dragHandle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.summaryRow td {
+  background-color: var(--bg-canvas);
+  color: var(--text-secondary);
+  font-size: var(--type-table-size);
+  font-weight: var(--weight-medium);
+}
+
+.chargeRow td {
+  background-color: var(--status-info-bg);
+  color: var(--text-primary);
+}
+
+.subtotalRow td {
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+  border-top: 1px solid var(--border-default);
+}
+
+.columnTotalsRow td {
+  background-color: var(--bg-subtle);
+  font-weight: var(--weight-semibold);
+  border-top: 1px solid var(--border-default);
+}
+
+.grandTotalRow td {
+  background-color: var(--accent-subtle);
+  color: var(--text-primary);
+  font-weight: var(--weight-bold);
+  font-size: var(--type-body-size);
+  border-top: 1px solid var(--accent-border);
+  border-bottom: 0;
+}
+
+.modalGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.modalFull {
+  grid-column: 1 / -1;
+}
+
+.usageList {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--type-sm-size);
+}
+
+@media (max-width: 1023px) {
+  .workspaceWithSidebar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 639px) {
+  .modalGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .formulaBar {
+    flex-wrap: wrap;
+  }
+}

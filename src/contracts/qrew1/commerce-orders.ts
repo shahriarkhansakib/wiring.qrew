@@ -1,8 +1,8 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/commerce-orders.ts
-// Commit: ad3640d6c94681d2b0ce04253c4abf899c1dae35
+// Commit: 109f29e0945502a6d3ebe1f865b168d39d5fb74b (refactor/95-clients-module, Qrew#99)
 // Whole file copied verbatim. The one change from the source: relative imports drop
-// the `.js` suffix (`./commerce-products.js` -> `./commerce-products`, `./common.js` -> `./common`).
+// the .js suffix.
 import { z } from 'zod';
 import { MAX_STOCK } from './commerce-products';
 import { createPaginatedResponseSchema, PaginationQuerySchema, UuidV7Schema } from './common';
@@ -43,7 +43,7 @@ export const CreateOrderRequestSchema = z.strictObject({
   shippingAddress: FreeTextSchema.nullable().default(null),
   note: FreeTextSchema.nullable().default(null),
   discountMinor: MoneyMinorSchema.default(0),
-  deliveryFeeMinor: MoneyMinorSchema.default(0),
+  deliveryFeeMinor: MoneyMinorSchema.optional(),
 });
 export type CreateOrderRequest = z.infer<typeof CreateOrderRequestSchema>;
 
@@ -90,6 +90,8 @@ export const OrderDtoSchema = z.object({
   officeId: UuidV7Schema,
   /** Counts up from 1001 in each office. */
   number: z.number().int(),
+  /** Formatted order number using the office's orders numbering config (e.g. `#1001` or `ORD-1001`). */
+  displayNumber: z.string(),
   customerId: UuidV7Schema,
   customerName: z.string(),
   customerPhone: z.string().nullable(),

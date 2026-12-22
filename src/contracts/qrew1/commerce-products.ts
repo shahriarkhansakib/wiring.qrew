@@ -1,8 +1,8 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/commerce-products.ts
-// Commit: fa88c8e1d7807196b36fba7e3038121f63604054
+// Commit: 109f29e0945502a6d3ebe1f865b168d39d5fb74b (refactor/95-clients-module, Qrew#99)
 // Whole file copied verbatim. The one change from the source: relative imports drop
-// the `.js` suffix (`./common.js` -> `./common`).
+// the .js suffix.
 import { z } from 'zod';
 import { createPaginatedResponseSchema, PaginationQuerySchema, UuidV7Schema } from './common';
 
@@ -32,7 +32,7 @@ export const CreateVariantRequestSchema = z.strictObject({
   priceMinor: PriceMinorSchema,
   /** Recorded as an `opening` stock movement. */
   initialStock: StockQuantitySchema.default(0),
-  lowStockThreshold: StockQuantitySchema.default(0),
+  lowStockThreshold: StockQuantitySchema.optional(),
   fields: CustomFieldsSchema.default({}),
 });
 export type CreateVariantRequest = z.infer<typeof CreateVariantRequestSchema>;

@@ -46,7 +46,7 @@ describe("UUIDv7 ids and slug routes", () => {
         d.users, d.tenants, d.offices, d.tenantMembers, d.officeStaff, d.departments,
         d.departmentMembers, d.memberTasks, d.memberActivity, d.roles.platform, d.roles.tenant,
         d.roles.office, d.tenantStudioRoles ?? [], d.auditLogs, d.operationalFiles,
-        d.invoiceTemplates, d.subscriptionPlans ?? [], INITIAL_EXPENSES,
+        d.subscriptionPlans ?? [], INITIAL_EXPENSES,
       ];
       records.forEach((list) => expectUuidV7(list.map((record) => record.id)));
     });
@@ -62,7 +62,7 @@ describe("UUIDv7 ids and slug routes", () => {
       const rows: object[] = [
         ...d.offices, ...d.tenantMembers, ...d.officeStaff, ...d.departments,
         ...d.departmentMembers, ...d.memberTasks, ...d.memberActivity,
-        ...d.operationalFiles, ...d.invoiceTemplates, ...(d.tenantStudioRoles ?? []),
+        ...d.operationalFiles, ...(d.tenantStudioRoles ?? []),
       ];
       for (const row of rows) {
         for (const [key, ids] of Object.entries(known)) {
@@ -167,7 +167,6 @@ describe("UUIDv7 ids and slug routes", () => {
       expect(store.getOfficesByTenant("ten_ctg")).toEqual([]);
       expect(store.getTenantMembers(null)).toEqual([]);
       expect(store.getTenantBySlug(SEED_IDS.tenant.sst)).toBeNull();
-      expect(() => store.createInvoiceTemplate("off_ctg_port", {})).toThrow("Office not found");
     });
 
     it("re-seeds when saved data is corrupt", () => {

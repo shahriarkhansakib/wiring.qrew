@@ -30,6 +30,8 @@ vi.mock("@/components/providers/AccessProvider", () => ({
   useAccess: () => mockUseAccess(),
 }));
 
+vi.mock("@/api", () => ({ useClientHost: () => ({ kind: "qrew" }) }));
+
 vi.mock("../useShellSignOut", () => ({
   useShellSignOut: (memberTenantSlug?: string | null) => mockUseShellSignOut(memberTenantSlug),
 }));

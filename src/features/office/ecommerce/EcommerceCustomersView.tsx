@@ -34,7 +34,7 @@ import { CustomerDetailDrawer } from "./CustomerDetailDrawer";
 import { CustomFieldsUnavailable } from "./CustomFieldsUnavailable";
 import { EcommercePageSkeleton } from "./ecommerce-ui";
 import { CustomerEditorModal } from "./modals/CustomerEditorModal";
-import { useTerms } from "@/lib/terms";
+import { useModuleLabel, useTerms } from "@/lib/terms";
 
 const PAGE_SIZE = 20;
 
@@ -46,14 +46,17 @@ export function EcommerceCustomersView({
   readonly officeId: string;
 }) {
   const terms = useTerms();
+  const clientsLabel = useModuleLabel("clients");
+  const singularLower = clientsLabel.singular.toLowerCase();
+  const pluralLower = clientsLabel.plural.toLowerCase();
   const { showToast } = useUiFeedback();
   const officeScope = useMemo(
     () => ({ type: "office" as const, tenantId, officeId }),
     [tenantId, officeId]
   );
 
-  const canUpdatePerm = useCan("office.crm.contact.update", officeScope).allowed;
-  const canArchivePerm = useCan("office.crm.contact.archive", officeScope).allowed;
+  const canUpdatePerm = useCan("office.client.update", officeScope).allowed;
+  const canArchivePerm = useCan("office.client.archive", officeScope).allowed;
 
   const [status, setStatus] = useState<CatalogStatus>("active");
   const [search, setSearch] = useState("");
@@ -90,10 +93,10 @@ export function EcommerceCustomersView({
   if (customersQuery.error) {
     return (
       <Stack gap="4">
-        <PageHeader title="Customers" />
+        <PageHeader title={clientsLabel.nav} />
         <OfficeQueryErrorAlert
           error={customersQuery.error}
-          title="Could not load customers"
+          title={`Could not load ${pluralLower}`}
           onRetry={() => void customersQuery.refetch()}
         />
       </Stack>
@@ -130,11 +133,11 @@ export function EcommerceCustomersView({
       showToast(`${archiveTarget.name} archived.`, "success");
       setArchiveTarget(null);
     } catch (error) {
-      const mapped = mapCommerceApiErrors(error, "Could not archive customer.", {
+      const mapped = mapCommerceApiErrors(error, `Could not archive ${singularLower}.`, {
         renderedFields: [],
       });
       if (mapped.isUnauthorized) return;
-      showToast(mapped.formError ?? "Could not archive customer.", "danger");
+      showToast(mapped.formError ?? `Could not archive ${singularLower}.`, "danger");
     }
   }
 
@@ -147,7 +150,7 @@ export function EcommerceCustomersView({
   const columns: DataTableColumn<CustomerDto>[] = [
     {
       key: "name",
-      header: "Customer",
+      header: clientsLabel.singular,
       render: (c) => (
         <Button variant="ghost" size="sm" onClick={() => setDetailCustomerId(c.id)}>
           {c.name}
@@ -216,10 +219,10 @@ export function EcommerceCustomersView({
   return (
     <Stack gap="4">
       <PageHeader
-        title="Customers"
-        description={`Manage ${terms.office} customer profiles, contact numbers, and custom attributes.`}
+        title={clientsLabel.nav}
+        description={`Manage ${terms.office} ${singularLower} profiles, contact numbers, and custom attributes.`}
         actions={
-          <Can permission="office.crm.contact.create" scope={officeScope}>
+          <Can permission="office.client.create" scope={officeScope}>
             <Button
               onClick={() => {
                 setEditing(null);
@@ -228,7 +231,7 @@ export function EcommerceCustomersView({
               data-testid="add-customer-btn"
             >
               <QrewIcon name="plus" size={15} />
-              <span>Add customer</span>
+              <span>{`Add ${singularLower}`}</span>
             </Button>
           </Can>
         }
@@ -241,7 +244,7 @@ export function EcommerceCustomersView({
       <Toolbar>
         <Input
           placeholder="Search name, phone, or email"
-          aria-label="Search customers"
+          aria-label={`Search ${pluralLower}`}
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
@@ -266,18 +269,18 @@ export function EcommerceCustomersView({
         columns={columns}
         rows={customers}
         rowKey={(c) => c.id}
-        emptyTitle={status === "archived" ? "No archived customers" : "No customers yet"}
+        emptyTitle={status === "archived" ? `No archived ${pluralLower}` : `No ${pluralLower} yet`}
         emptyDescription={
           status === "archived"
-            ? "Archived customers remain readable for past orders."
-            : "Add customers to track orders and contact records."
+            ? `Archived ${pluralLower} remain readable for past orders.`
+            : `Add ${pluralLower} to track orders and contact records.`
         }
       />
 
       {meta.totalPages > 1 ? (
         <Stack direction="horizontal" justify="between" align="center">
           <span>
-            Page {meta.page} of {meta.totalPages} ({meta.totalItems} customers)
+            {`Page ${meta.page} of ${meta.totalPages} (${meta.totalItems} ${pluralLower})`}
           </span>
           <Stack direction="horizontal" gap="2">
             <Button
@@ -332,8 +335,8 @@ export function EcommerceCustomersView({
 
       <ConfirmDialog
         open={Boolean(archiveTarget)}
-        title="Archive customer"
-        description={`Archive ${archiveTarget?.name ?? ""}? Archived customers cannot be edited or picked for new orders while preserving order history.`}
+        title={`Archive ${singularLower}`}
+        description={`Archive ${archiveTarget?.name ?? ""}? Archived ${pluralLower} cannot be edited or picked for new orders while preserving order history.`}
         confirmLabel="Archive"
         variant="danger"
         loading={archiveMutation.isPending}

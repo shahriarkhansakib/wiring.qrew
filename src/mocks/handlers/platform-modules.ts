@@ -50,7 +50,6 @@ export const platformModuleHandlers = [
     if (currentMockControls().empty) {
       return HttpResponse.json({
         tenantId: tenant.id,
-        allowModuleToggle: false,
         granted: [],
       });
     }

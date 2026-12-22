@@ -1,167 +1,122 @@
 import { describe, expect, it } from "vitest";
 import { api, isApiError } from "@/api";
-import { ACTIVE_OFFICE_MODULE_KEYS, ApiErrorSchema, OfficeModuleDtoSchema } from "@/contracts";
+import {
+  ACTIVE_OFFICE_MODULE_KEYS,
+  ApiErrorSchema,
+  OfficeModulesDtoSchema,
+  type OfficeModuleKey,
+} from "@/contracts";
 import { SEED_IDS } from "@/lib/seed-ids";
 import { rawRequest, setupMockApi } from "./helpers";
 
 const getStore = setupMockApi();
 
+const TENANT = SEED_IDS.tenant.sst;
+const OFFICE = SEED_IDS.office.chittagong;
+const BASE = `/tenants/${TENANT}/offices/${OFFICE}`;
+
+/** Switches modules off as the platform console would (dependents listed by the caller). */
+async function disableModules(...off: OfficeModuleKey[]) {
+  const store = getStore();
+  const user = store.getCurrentUser().id;
+  store.setCurrentUser(SEED_IDS.user.sakib);
+  await api.platform.modules.updateOfficeModules(TENANT, OFFICE, {
+    granted: [...ACTIVE_OFFICE_MODULE_KEYS],
+    enabled: ACTIVE_OFFICE_MODULE_KEYS.filter((key) => !off.includes(key)),
+  });
+  store.setCurrentUser(user);
+}
+
 describe("Office Modules MSW contract", () => {
   describe("happy paths", () => {
-    it("lists all 15 active modules, disables a leaf module (204), and re-enables it (200)", async () => {
-      const store = getStore();
-      store.setCurrentUser(SEED_IDS.user.rafiq);
+    it("lists every active module with its granted and enabled state", async () => {
+      getStore().setCurrentUser(SEED_IDS.user.rafiq);
+      const list = OfficeModulesDtoSchema.parse(await api.office.modules.listOfficeModules(TENANT, OFFICE));
+      expect(list.modules.map((m) => m.moduleKey)).toEqual([...ACTIVE_OFFICE_MODULE_KEYS]);
+      expect(list.modules.every((m) => m.granted && m.enabled)).toBe(true);
+    });
 
-      const initial = OfficeModuleDtoSchema.array().parse(
-        await api.office.modules.listOfficeModules(SEED_IDS.tenant.sst, SEED_IDS.office.chittagong)
-      );
-      expect(initial.map((m) => m.moduleKey)).toEqual([...ACTIVE_OFFICE_MODULE_KEYS]);
+    it("leaves a granted but disabled module out of entitlements and permissions", async () => {
+      getStore().setCurrentUser(SEED_IDS.user.rafiq);
+      await disableModules("invoice_templates");
 
-      const deleted = await api.office.modules.disableOfficeModule(
-        SEED_IDS.tenant.sst,
-        SEED_IDS.office.chittagong,
-        "suppliers"
-      );
-      expect(deleted).toBeUndefined();
-
-      const afterDisable = await api.office.modules.listOfficeModules(
-        SEED_IDS.tenant.sst,
-        SEED_IDS.office.chittagong
-      );
-      expect(afterDisable.map((m) => m.moduleKey)).not.toContain("suppliers");
-
-      const snapDisabled = await api.account.getAccessSnapshot();
-      const chittagongDisabled = snapDisabled.entitlements.find(
-        (e) => e.officeId === SEED_IDS.office.chittagong
-      );
-      expect(chittagongDisabled?.modules).not.toContain("suppliers");
-
-      const enabled = OfficeModuleDtoSchema.parse(
-        await api.office.modules.enableOfficeModule(
-          SEED_IDS.tenant.sst,
-          SEED_IDS.office.chittagong,
-          "suppliers"
-        )
-      );
-      expect(enabled.moduleKey).toBe("suppliers");
-      expect(enabled.enabledBy).not.toBeNull();
-
-      const snapEnabled = await api.account.getAccessSnapshot();
-      const chittagongEnabled = snapEnabled.entitlements.find(
-        (e) => e.officeId === SEED_IDS.office.chittagong
-      );
-      expect(chittagongEnabled?.modules).toContain("suppliers");
+      const snapshot = await api.account.getAccessSnapshot();
+      const entitlement = snapshot.entitlements.find((e) => e.officeId === OFFICE);
+      const grant = snapshot.grants.find((g) => g.scope.type === "office" && g.scope.officeId === OFFICE);
+      expect(entitlement?.modules).not.toContain("invoice_templates");
+      expect(grant?.permissions.some((p) => p.startsWith("office.invoice_template."))).toBe(false);
+      expect(grant?.permissions).toContain("office.invoice.general.create");
     });
   });
 
   describe("edge cases", () => {
-    it("treats enabling an already-enabled module as idempotent and allows disabling a full dependency chain", async () => {
-      const store = getStore();
-      store.setCurrentUser(SEED_IDS.user.sakib);
+    it("keeps the template list open to invoice staff while the builder is off", async () => {
+      getStore().setCurrentUser(SEED_IDS.user.rafiq);
+      await disableModules("invoice_templates");
+      expect((await rawRequest(`${BASE}/invoice-templates`)).status).toBe(200);
+    });
 
-      const first = OfficeModuleDtoSchema.parse(
-        await api.office.modules.enableOfficeModule(
-          SEED_IDS.tenant.sst,
-          SEED_IDS.office.chittagong,
-          "products"
-        )
-      );
-      expect(first.moduleKey).toBe("products");
-
-      const list = await api.office.modules.listOfficeModules(
-        SEED_IDS.tenant.sst,
-        SEED_IDS.office.chittagong
-      );
-      expect(list).toHaveLength(ACTIVE_OFFICE_MODULE_KEYS.length);
-
-      for (const key of ["channels", "orders", "inventory", "suppliers", "products"] as const) {
-        await api.office.modules.disableOfficeModule(
-          SEED_IDS.tenant.sst,
-          SEED_IDS.office.chittagong,
-          key
-        );
-      }
-
-      const afterChain = await api.office.modules.listOfficeModules(
-        SEED_IDS.tenant.sst,
-        SEED_IDS.office.chittagong
-      );
-      expect(afterChain.map((m) => m.moduleKey)).not.toContain("products");
+    it("has no route to switch a module from the client side", async () => {
+      getStore().setCurrentUser(SEED_IDS.user.rafiq);
+      const res = await rawRequest(`${BASE}/modules/suppliers`, { method: "PUT" });
+      expect(res.status).toBe(404);
     });
   });
 
   describe("error cases", () => {
-    it("returns 403 FORBIDDEN when the active user lacks office.module.* permissions", async () => {
-      const store = getStore();
-      store.setCurrentUser(SEED_IDS.user.nusrat);
+    it("refuses a disabled module's routes with 403 MODULE_DISABLED", async () => {
+      getStore().setCurrentUser(SEED_IDS.user.rafiq);
+      await disableModules("invoice_templates");
 
-      await expect(
-        api.office.modules.listOfficeModules(SEED_IDS.tenant.sst, SEED_IDS.office.chittagong)
-      ).rejects.toSatisfy((err: unknown) => isApiError(err) && err.status === 403);
-
-      await expect(
-        api.office.modules.enableOfficeModule(
-          SEED_IDS.tenant.sst,
-          SEED_IDS.office.chittagong,
-          "suppliers"
-        )
-      ).rejects.toSatisfy((err: unknown) => isApiError(err) && err.status === 403);
-
-      await expect(
-        api.office.modules.disableOfficeModule(
-          SEED_IDS.tenant.sst,
-          SEED_IDS.office.chittagong,
-          "suppliers"
-        )
-      ).rejects.toSatisfy((err: unknown) => isApiError(err) && err.status === 403);
+      const res = await rawRequest(`${BASE}/invoice-templates`, {
+        method: "POST",
+        body: { name: "Blocked", code: "BLK" },
+      });
+      expect(res.status).toBe(403);
+      expect(ApiErrorSchema.parse(res.body).error.code).toBe("MODULE_DISABLED");
     });
 
-    it("returns 404 MODULE_NOT_FOUND for an unknown or reserved moduleKey", async () => {
-      const store = getStore();
-      store.setCurrentUser(SEED_IDS.user.rafiq);
-
-      for (const badKey of ["unknown_module", "analytics"] as const) {
-        const putRes = await rawRequest(
-          `/tenants/${SEED_IDS.tenant.sst}/offices/${SEED_IDS.office.chittagong}/modules/${badKey}`,
-          { method: "PUT" }
-        );
-        expect(putRes.status).toBe(404);
-        expect(ApiErrorSchema.parse(putRes.body).error.code).toBe("MODULE_NOT_FOUND");
-
-        const delRes = await rawRequest(
-          `/tenants/${SEED_IDS.tenant.sst}/offices/${SEED_IDS.office.chittagong}/modules/${badKey}`,
-          { method: "DELETE" }
-        );
-        expect(delRes.status).toBe(404);
-        expect(ApiErrorSchema.parse(delRes.body).error.code).toBe("MODULE_NOT_FOUND");
-      }
+    it.each([
+      ["finances", "finances/summary"],
+      ["ops_files", "modules/ops_files/workflow"],
+      ["products", "field-definitions?entity=product"],
+    ] as const)("refuses %s routes while it is off", async (moduleKey, path) => {
+      getStore().setCurrentUser(SEED_IDS.user.rafiq);
+      // Dependents go off with it.
+      await disableModules(moduleKey, "inventory", "orders", "channels", "suppliers");
+      const res = await rawRequest(`${BASE}/${path}`);
+      expect(res.status).toBe(403);
+      expect(ApiErrorSchema.parse(res.body).error.code).toBe("MODULE_DISABLED");
     });
 
-    it("returns 409 for dependency violations on disable and enable", async () => {
-      const store = getStore();
-      store.setCurrentUser(SEED_IDS.user.rafiq);
+    it("leaves the fields of a disabled module out of the full list", async () => {
+      getStore().setCurrentUser(SEED_IDS.user.rafiq);
+      await disableModules("ops_files");
+      const res = await rawRequest(`${BASE}/field-definitions`);
+      expect(res.status).toBe(200);
+      expect((res.body as { entity: string }[]).map((d) => d.entity)).not.toContain("file");
+    });
 
-      const disableProducts = await rawRequest(
-        `/tenants/${SEED_IDS.tenant.sst}/offices/${SEED_IDS.office.chittagong}/modules/products`,
-        { method: "DELETE" }
-      );
-      expect(disableProducts.status).toBe(409);
-      expect(ApiErrorSchema.parse(disableProducts.body).error.code).toBe("MODULE_HAS_DEPENDENTS");
+    it("refuses role writes without the roles module but keeps the role list readable", async () => {
+      getStore().setCurrentUser(SEED_IDS.user.rafiq);
+      await disableModules("roles");
 
-      for (const key of ["channels", "orders", "inventory", "suppliers", "products"] as const) {
-        await api.office.modules.disableOfficeModule(
-          SEED_IDS.tenant.sst,
-          SEED_IDS.office.chittagong,
-          key
-        );
+      expect((await rawRequest(`${BASE}/roles`)).status).toBe(200);
+      const write = await rawRequest(`${BASE}/roles`, {
+        method: "POST",
+        body: { name: "Packer", key: "packer" },
+      });
+      expect(write.status).toBe(403);
+    });
+
+    it("refuses the module list without office.module.read", async () => {
+      getStore().setCurrentUser(SEED_IDS.user.nusrat);
+      try {
+        await api.office.modules.listOfficeModules(TENANT, OFFICE);
+        expect.unreachable("should have been refused");
+      } catch (error) {
+        expect(isApiError(error) && error.status).toBe(403);
       }
-
-      const enableOrders = await rawRequest(
-        `/tenants/${SEED_IDS.tenant.sst}/offices/${SEED_IDS.office.chittagong}/modules/orders`,
-        { method: "PUT" }
-      );
-      expect(enableOrders.status).toBe(409);
-      expect(ApiErrorSchema.parse(enableOrders.body).error.code).toBe("MODULE_DEPENDENCY_MISSING");
     });
   });
 });

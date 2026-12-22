@@ -223,6 +223,85 @@ export function apiFetch<TSchema extends z.ZodType | null>(
   return performFetch(getApiBaseUrl(), path, request, false);
 }
 
+/** The same, against an absolute `/api/v1` base: for server code, which has no page origin. */
+export function serverApiFetch<TSchema extends z.ZodType | null>(
+  baseUrl: string,
+  path: string,
+  request: ApiRequest<TSchema>
+): Promise<ApiResult<TSchema>> {
+  return performFetch(baseUrl, path, request, false);
+}
+
+export interface BinaryApiRequest {
+  query?: Record<string, QueryValue>;
+  accept?: string;
+  headers?: Record<string, string>;
+  signal?: AbortSignal;
+}
+
+export interface BinaryApiResponse {
+  readonly blob: Blob;
+  readonly filename: string | null;
+  readonly contentType: string | null;
+}
+
+function parseContentDispositionFilename(header: string | null): string | null {
+  if (!header) return null;
+  const utf8 = /filename\*\s*=\s*(?:UTF-8|utf-8)''([^;]+)/i.exec(header);
+  if (utf8?.[1]) {
+    try { return decodeURIComponent(utf8[1].trim().replace(/^"|"$/g, "")); } catch { return utf8[1].trim(); }
+  }
+  return /filename\s*=\s*"([^"]+)"/i.exec(header)?.[1] ?? /filename\s*=\s*([^;\s]+)/i.exec(header)?.[1] ?? null;
+}
+
+/** Fetches a binary file (e.g. an invoice PDF) from `/api/v1` and normalizes failures to `ApiError`. */
+export async function apiFetchBinary(
+  path: string,
+  request: BinaryApiRequest = {}
+): Promise<BinaryApiResponse> {
+  const { query, accept = "application/octet-stream", headers, signal } = request;
+  try {
+    await ensureMockReady();
+  } catch (cause) {
+    throw new ApiError({
+      status: 0,
+      code: CLIENT_ERROR_CODES.mockUnavailable,
+      message: "The mock API could not start. Reload the page to try again.",
+      cause,
+    });
+  }
+  let response: Response;
+  try {
+    response = await fetch(buildUrl(path, query, getApiBaseUrl()), {
+      method: "GET",
+      credentials: "include",
+      signal,
+      headers: { Accept: accept, ...(headers ?? {}) },
+    });
+  } catch (cause) {
+    if (signal?.aborted) throw cause;
+    throw new ApiError({
+      status: 0,
+      code: CLIENT_ERROR_CODES.network,
+      message: "Could not reach the server. Check your connection and try again.",
+      cause,
+    });
+  }
+  if (!response.ok) {
+    let payload: unknown;
+    try { payload = await readJson(response); } catch { payload = undefined; }
+    const error = parseErrorPayload(response.status, payload, false);
+    if (response.status === 401) notifyUnauthorized(error, path);
+    else if (response.status === 403) notifyForbidden(error, path);
+    throw error;
+  }
+  return {
+    blob: await response.blob(),
+    filename: parseContentDispositionFilename(response.headers.get("Content-Disposition")),
+    contentType: response.headers.get("Content-Type"),
+  };
+}
+
 /**
  * Calls Qrew's same-origin Better Auth endpoints under `/api/auth/*` (proxied via
  * `QREW_BACKEND_ORIGIN` in `http` mode, answered by MSW in `mock` mode).
@@ -305,7 +384,7 @@ export async function apiUploadPresigned(
     throw new ApiError({
       status: response.status,
       code: CLIENT_ERROR_CODES.invalidResponse,
-      message: `Image upload failed with status ${response.status}.`,
+      message: `The upload failed with status ${response.status}.`,
     });
   }
 }

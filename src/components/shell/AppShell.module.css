@@ -116,3 +116,24 @@
     transition: none;
   }
 }
+
+@media print {
+  .sidebarBackdrop,
+  .underConstructionBanner {
+    display: none;
+  }
+
+  .mainWrapper,
+  :global(html[data-sidebar-collapsed="true"]) .mainWrapper {
+    margin-left: 0;
+    width: 100%;
+    min-height: auto;
+  }
+
+  .contentArea {
+    padding: 0;
+    max-width: none;
+    margin: 0;
+    overflow: visible;
+  }
+}

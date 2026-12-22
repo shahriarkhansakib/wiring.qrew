@@ -5,6 +5,7 @@ import React, { useId } from "react";
 export type InputSize = "sm" | "md" | "lg";
 
 export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> {
+  ref?: React.Ref<HTMLInputElement>;
   label?: string;
   hint?: string;
   error?: string;
@@ -15,6 +16,7 @@ export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElem
 }
 
 export function Input({
+  ref,
   id,
   label,
   hint,
@@ -64,6 +66,7 @@ export function Input({
           </span>
         ) : null}
         <input
+          ref={ref}
           id={inputId}
           required={required}
           aria-invalid={error ? true : undefined}

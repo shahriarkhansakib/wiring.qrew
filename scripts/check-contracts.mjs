@@ -2,10 +2,12 @@
 /**
  * API contract checks, run by `pnpm check:contracts`:
  *   - every file in `src/contracts/qrew1/` matches its SHA-256 in `src/contracts/qrew1/manifest.json`;
+ *   - every file in `src/lib/formula/` (Qrew's formula engine) matches its own `manifest.json`;
  *   - every file in `src/contracts/proposed/` names its upstream qrew1 issue in an `@upstream`
  *     header (`pending` while no issue exists yet);
- *   - every mock handler file that serves `/api/v1` has a contract test.
- * Run with `--update-qrew1` after an intentional verbatim re-sync from `qrew1`.
+ *   - every mock handler file that serves `/api/v1` has a contract test;
+ *   - the removed OpenAPI spec, its registry and its generator have not come back.
+ * Run with `--update-qrew1` or `--update-formula` after an intentional verbatim re-sync from `qrew1`.
  */
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -14,10 +16,17 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const QREW1_DIR = "src/contracts/qrew1";
-const QREW1_MANIFEST = `${QREW1_DIR}/manifest.json`;
+const FORMULA_DIR = "src/lib/formula";
 const PROPOSED_DIR = "src/contracts/proposed";
 const HANDLERS_DIR = "src/mocks/handlers";
 const TESTS_DIR = "src/mocks/__tests__";
+/** Removed on purpose: Qrew generates its spec from its real routes at `/api/openapi.json`. */
+export const REMOVED_PATHS = [
+  "public/spec",
+  "scripts/generate-openapi.mjs",
+  "scripts/generate-openapi.test.mjs",
+  "src/contracts/registry",
+];
 /** Handler files that serve no endpoint of their own. */
 export const EXEMPT_HANDLERS = ["controls", "index", "not-found"];
 
@@ -43,73 +52,82 @@ function hashFile(rootDir, rel) {
   return crypto.createHash("sha256").update(read(rootDir, rel), "utf8").digest("hex");
 }
 
-export function buildQrew1Manifest({ rootDir = DEFAULT_ROOT } = {}) {
-  const files = sourceFiles(rootDir, QREW1_DIR);
+/** Folders copied verbatim from Qrew, each locked by a SHA-256 manifest of its own. */
+const COPIES = {
+  qrew1: {
+    dir: QREW1_DIR,
+    update: "--update-qrew1",
+    kind: "qrew1 contracts",
+    never: "Never edit src/contracts/qrew1/ by hand; put UI additions in src/contracts/proposed/",
+  },
+  formula: {
+    dir: FORMULA_DIR,
+    update: "--update-formula",
+    kind: "formula engine files",
+    never: "Never edit src/lib/formula/ by hand; change it in Qrew and re-sync",
+  },
+};
+
+const manifestPath = (copy) => `${copy.dir}/manifest.json`;
+
+function buildManifest(copy, rootDir) {
+  const files = sourceFiles(rootDir, copy.dir);
   return {
-    source: QREW1_DIR,
-    generatedBy: "node scripts/check-contracts.mjs --update-qrew1",
-    files: Object.fromEntries(files.map((file) => [file, hashFile(rootDir, `${QREW1_DIR}/${file}`)])),
+    source: copy.dir,
+    generatedBy: `node scripts/check-contracts.mjs ${copy.update}`,
+    files: Object.fromEntries(files.map((file) => [file, hashFile(rootDir, `${copy.dir}/${file}`)])),
   };
 }
 
-export function writeQrew1Manifest({ rootDir = DEFAULT_ROOT } = {}) {
-  const manifest = buildQrew1Manifest({ rootDir });
-  const full = path.join(rootDir, QREW1_MANIFEST);
+function writeManifest(copy, rootDir) {
+  const manifest = buildManifest(copy, rootDir);
+  const full = path.join(rootDir, manifestPath(copy));
   fs.mkdirSync(path.dirname(full), { recursive: true });
   fs.writeFileSync(full, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
   return manifest;
 }
 
-function checkQrew1Manifest(rootDir) {
-  const qrew1Files = sourceFiles(rootDir, QREW1_DIR);
-  const manifestFull = path.join(rootDir, QREW1_MANIFEST);
-  const manifestExists = fs.existsSync(manifestFull);
-  if (qrew1Files.length === 0 && !manifestExists) return [];
+export const buildQrew1Manifest = ({ rootDir = DEFAULT_ROOT } = {}) => buildManifest(COPIES.qrew1, rootDir);
+export const writeQrew1Manifest = ({ rootDir = DEFAULT_ROOT } = {}) => writeManifest(COPIES.qrew1, rootDir);
+export const writeFormulaManifest = ({ rootDir = DEFAULT_ROOT } = {}) => writeManifest(COPIES.formula, rootDir);
 
+function checkManifest(copy, rootDir) {
+  const manifestRel = manifestPath(copy);
+  const copied = sourceFiles(rootDir, copy.dir);
+  const manifestExists = fs.existsSync(path.join(rootDir, manifestRel));
+  if (copied.length === 0 && !manifestExists) return [];
+
+  const resync = `see src/contracts/AGENTS.md (or run \`pnpm check:contracts -- ${copy.update}\` after an intentional re-sync)`;
   if (!manifestExists) {
-    return [
-      `${QREW1_MANIFEST} is missing. Verbatim qrew1 contracts require a SHA-256 manifest; see src/contracts/AGENTS.md (or run \`pnpm check:contracts -- --update-qrew1\` after an intentional re-sync).`,
-    ];
+    return [`${manifestRel} is missing. Verbatim ${copy.kind} require a SHA-256 manifest; ${resync}.`];
   }
 
   let parsed;
   try {
-    parsed = JSON.parse(read(rootDir, QREW1_MANIFEST));
+    parsed = JSON.parse(read(rootDir, manifestRel));
   } catch (error) {
-    return [
-      `${QREW1_MANIFEST} is not valid JSON (${error.message}). See src/contracts/AGENTS.md (or run \`pnpm check:contracts -- --update-qrew1\` after an intentional re-sync).`,
-    ];
+    return [`${manifestRel} is not valid JSON (${error.message}); ${resync}.`];
   }
 
   if (!parsed || typeof parsed !== "object" || !parsed.files || typeof parsed.files !== "object" || Array.isArray(parsed.files)) {
-    return [
-      `${QREW1_MANIFEST} must contain a \`files\` object mapping filenames to SHA-256 hashes. See src/contracts/AGENTS.md.`,
-    ];
+    return [`${manifestRel} must contain a \`files\` object mapping filenames to SHA-256 hashes. See src/contracts/AGENTS.md.`];
   }
 
   const problems = [];
   const recorded = parsed.files;
 
-  for (const file of qrew1Files) {
-    const rel = `${QREW1_DIR}/${file}`;
+  for (const file of copied) {
+    const rel = `${copy.dir}/${file}`;
     if (!(file in recorded)) {
-      problems.push(
-        `${rel} is not recorded in ${QREW1_MANIFEST}. Never edit src/contracts/qrew1/ by hand; see src/contracts/AGENTS.md (or run \`pnpm check:contracts -- --update-qrew1\` after an intentional re-sync).`,
-      );
-      continue;
-    }
-    if (hashFile(rootDir, rel) !== recorded[file]) {
-      problems.push(
-        `${rel} SHA-256 does not match ${QREW1_MANIFEST}. Never edit src/contracts/qrew1/ by hand; put UI additions in src/contracts/proposed/ (see src/contracts/AGENTS.md), or run \`pnpm check:contracts -- --update-qrew1\` after an intentional re-sync.`,
-      );
+      problems.push(`${rel} is not recorded in ${manifestRel}. ${copy.never}; ${resync}.`);
+    } else if (hashFile(rootDir, rel) !== recorded[file]) {
+      problems.push(`${rel} SHA-256 does not match ${manifestRel}. ${copy.never}; ${resync}.`);
     }
   }
 
   for (const file of Object.keys(recorded).sort()) {
-    if (!qrew1Files.includes(file)) {
-      problems.push(
-        `${QREW1_DIR}/${file} is listed in ${QREW1_MANIFEST} but no longer exists. See src/contracts/AGENTS.md (or run \`pnpm check:contracts -- --update-qrew1\` after an intentional re-sync).`,
-      );
+    if (!copied.includes(file)) {
+      problems.push(`${copy.dir}/${file} is listed in ${manifestRel} but no longer exists; ${resync}.`);
     }
   }
 
@@ -127,7 +145,16 @@ export function servesApi(text) {
 }
 
 export function checkContracts({ rootDir = DEFAULT_ROOT } = {}) {
-  const problems = [...checkQrew1Manifest(rootDir)];
+  const problems = Object.values(COPIES).flatMap((copy) => checkManifest(copy, rootDir));
+
+  for (const rel of REMOVED_PATHS) {
+    if (fs.existsSync(path.join(rootDir, rel))) {
+      problems.push(
+        `${rel} was removed on purpose; delete it (in a merge conflict, accept the deletion). ` +
+          "Qrew's `/api/openapi.json` is the only API spec.",
+      );
+    }
+  }
 
   for (const file of sourceFiles(rootDir, PROPOSED_DIR)) {
     const rel = `${PROPOSED_DIR}/${file}`;
@@ -153,11 +180,12 @@ export function checkContracts({ rootDir = DEFAULT_ROOT } = {}) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  if (process.argv.includes("--update-qrew1")) {
-    const manifest = writeQrew1Manifest();
-    console.log(
-      `✓ updated ${QREW1_MANIFEST} (${Object.keys(manifest.files).length} files)`,
-    );
+  const updates = Object.values(COPIES).filter((copy) => process.argv.includes(copy.update));
+  if (updates.length > 0) {
+    for (const copy of updates) {
+      const manifest = writeManifest(copy, DEFAULT_ROOT);
+      console.log(`✓ updated ${manifestPath(copy)} (${Object.keys(manifest.files).length} files)`);
+    }
     process.exit(0);
   }
   const problems = checkContracts();
@@ -167,6 +195,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exit(1);
   }
   console.log(
-    "✓ qrew1 manifest matches, proposed contracts name their upstream issue, and every handler has a contract test",
+    "✓ qrew1 and formula manifests match, proposed contracts name their upstream issue, every handler has a contract test, and there is no local API spec",
   );
 }

@@ -34,9 +34,19 @@ export function canOpenTenantOverview(
   return policy.permissions.some((key) => context.membership.permissions.includes(key));
 }
 
-/** The active offices of a `my-offices` response, in the order the API returned them. */
-export function openableOffices<T extends { status: string }>(offices: readonly T[]): T[] {
-  return offices.filter((office) => office.status === "active");
+/**
+ * Whether a `my-offices` row is one the person is assigned to. Only those open: a row the list
+ * holds for a tenant permission (`assignmentStatus: null`) has no office pages behind it.
+ */
+export function isAssignedOffice(office: { assignmentStatus?: string | null }): boolean {
+  return office.assignmentStatus === undefined || office.assignmentStatus === "active";
+}
+
+/** The active offices the person belongs to, in the order the API returned them. */
+export function openableOffices<T extends { status: string; assignmentStatus?: string | null }>(
+  offices: readonly T[],
+): T[] {
+  return offices.filter((office) => office.status === "active" && isAssignedOffice(office));
 }
 
 /**

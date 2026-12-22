@@ -1,5 +1,6 @@
 "use client";
 
+import { useClientHost } from "@/api";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { API_MODE, type ApiMode } from "@/api/config";
@@ -28,7 +29,9 @@ export function isChatbotEnabled(mode: ApiMode = API_MODE): boolean {
 }
 
 export function QrewChatbot() {
-  if (!isChatbotEnabled()) return null;
+  const host = useClientHost();
+  // The assistant is Qrew's own: a client address never shows it.
+  if (!isChatbotEnabled() || host.kind !== "qrew") return null;
   return <QrewChatbotInner />;
 }
 

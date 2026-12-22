@@ -36,7 +36,7 @@ export function TenantRoleMembersTab({
     return members.filter(
       (m) =>
         m.roleId === selectedRole.id ||
-        m.roleName.trim().toLowerCase() === normalizedName ||
+        m.roleName?.trim().toLowerCase() === normalizedName ||
         m.customRoles.some((cr) => cr.id === selectedRole.id)
     );
   }, [members, selectedRole]);
@@ -47,7 +47,7 @@ export function TenantRoleMembersTab({
     return members.filter(
       (m) =>
         m.roleId !== selectedRole.id &&
-        m.roleName.trim().toLowerCase() !== normalizedName &&
+        m.roleName?.trim().toLowerCase() !== normalizedName &&
         !m.customRoles.some((cr) => cr.id === selectedRole.id)
     );
   }, [isCustomTenantRole, members, selectedRole]);
@@ -80,7 +80,7 @@ export function TenantRoleMembersTab({
                   ? [{ value: "", label: `All ${terms.tenant} ${terms.members} already hold this role` }]
                   : attachableMembers.map((m) => ({
                       value: m.id,
-                      label: `${m.name} (${m.roleName})`,
+                      label: `${m.name} (${m.roleName ?? "No role"})`,
                     }))
               }
               onChange={(e) => setSelectedMembershipId(e.target.value)}
@@ -113,7 +113,7 @@ export function TenantRoleMembersTab({
             const currentBaseRoleId =
               member.roleId ??
               tenantRoles.find(
-                (r) => r.name.trim().toLowerCase() === member.roleName.trim().toLowerCase()
+                (r) => r.name.trim().toLowerCase() === member.roleName?.trim().toLowerCase()
               )?.id ??
               "";
             return (

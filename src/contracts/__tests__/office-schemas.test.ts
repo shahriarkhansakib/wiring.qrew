@@ -1,36 +1,41 @@
 import { describe, expect, it } from "vitest";
 import {
+  AdjustWalletRequestSchema,
   AdvanceOfficeFileStageRequestSchema,
+  ApproveRequisitionRequestSchema,
   ArchiveOfficeClientRequestSchema,
   ArchiveOfficeFileRequestSchema,
+  CreateExpenseCategoryRequestSchema,
+  CreateExpenseRequestSchema,
   CreateOfficeClientRequestSchema,
-  CreateOfficeExpenseRequestSchema,
   CreateOfficeFileRequestSchema,
-  CreateOfficeRequisitionRequestSchema,
+  CreateRequisitionRequestSchema,
+  CreateWalletRequestSchema,
+  ExpenseCategoryTokenSchema,
+  ExpenseDtoSchema,
+  ExpenseTotalsDtoSchema,
   IsoDateTimeSchema,
-  MAX_MINOR_AMOUNT,
+  MAX_MONEY_MINOR,
   OFFICE_ERROR_CODES,
   OFFICE_PERMISSION_KEYS,
   OfficeClientDtoSchema,
   OfficeConfiguredFieldsSchema,
-  OfficeExpenseDtoSchema,
   OfficeFileDtoSchema,
-  OfficeRequisitionDtoSchema,
   OfficeRouteParamsSchema,
   OfficeSettingsDtoSchema,
   OfficeStaffDtoSchema,
-  OfficeWalletDtoSchema,
-  OfficeWalletTransactionDtoSchema,
-  TransitionOfficeRequisitionRequestSchema,
-  TransitionRequisitionResponseSchema,
+  RejectRequisitionRequestSchema,
+  RequisitionDtoSchema,
+  SettleWalletRequestSchema,
+  UpdateExpenseCategoryRequestSchema,
   UpdateOfficeClientRequestSchema,
   UpdateOfficeFileRequestSchema,
-  UpdateOfficeRequisitionAmountRequestSchema,
   UpdateOfficeSettingsRequestSchema,
   UpdateOfficeStaffRequestSchema,
+  VoidExpenseRequestSchema,
+  WalletDtoSchema,
+  WalletStatementDtoSchema,
   buildConfiguredFieldsSchema,
-  isValidRequisitionTransition,
-  resolveRequisitionActionTarget,
   validateOfficeConfiguredFields,
   type OfficeConfiguredFieldRule,
 } from "../index";
@@ -133,94 +138,102 @@ describe("Office workspace proposed Zod schemas", () => {
       expect(ArchiveOfficeFileRequestSchema.parse({ archived: true }).archived).toBe(true);
     });
 
-    it("validates allowed requisition state transitions and atomic disburse response", () => {
-      expect(isValidRequisitionTransition("pending", resolveRequisitionActionTarget("approve"))).toBe(true);
-      expect(isValidRequisitionTransition("pending", resolveRequisitionActionTarget("reject"))).toBe(true);
-      expect(isValidRequisitionTransition("approved", resolveRequisitionActionTarget("disburse"))).toBe(true);
-      expect(isValidRequisitionTransition("approved", resolveRequisitionActionTarget("reject"))).toBe(true);
-
-      const requisition = OfficeRequisitionDtoSchema.parse({
-        id: UUID_V7_REQ,
-        officeId: UUID_V7_OFFICE,
-        requisitionNo: "REQ-001",
-        requestedByUserId: UUID_V7_USER,
-        requestedByName: "Golam Moula",
-        fileId: UUID_V7_FILE,
-        fileLabel: "FILE-122602",
-        purpose: "Port clearance fees",
-        currency: "USD",
-        amountMinor: 567700,
-        status: "disbursed",
-        decidedBy: UUID_V7_STAFF,
-        decidedByName: "Finance Lead",
-        decidedAt: "2026-12-03T09:00:00.000Z",
-        rejectionReason: null,
-        fields: { category: "Port & Customs" },
-        requestedAt: "2026-12-03T08:00:00.000Z",
-        disbursedAt: "2026-12-03T10:00:00.000Z",
-        updatedAt: "2026-12-03T10:00:00.000Z",
-      });
-
-      const ledgerTransaction = OfficeWalletTransactionDtoSchema.parse({
-        id: UUID_V7_TXN,
-        officeId: UUID_V7_OFFICE,
-        walletId: UUID_V7_WALLET,
-        userId: UUID_V7_USER,
-        type: "credit",
-        currency: "USD",
-        amountMinor: 567700,
-        balanceAfterMinor: -31665900,
-        description: "Disbursed funds for Req: Port clearance fees",
-        referenceType: "requisition",
-        referenceId: UUID_V7_REQ,
-        occurredAt: "2026-12-03T10:00:00.000Z",
-      });
-
-      const wallet = OfficeWalletDtoSchema.parse({
+    it("validates Qrew wallets, statement, requisitions, expense categories, and expenses schemas", () => {
+      const wallet = WalletDtoSchema.parse({
         id: UUID_V7_WALLET,
-        officeId: UUID_V7_OFFICE,
-        userId: UUID_V7_USER,
-        staffName: "Golam Moula",
-        staffEmail: "golammoula927@gmail.com",
-        officeRole: "Owner",
-        staffStatus: "active",
-        currency: "USD",
+        ownerMembershipId: UUID_V7_USER,
+        name: "Golam Moula",
         balanceMinor: -31665900,
-        updatedAt: "2026-12-03T10:00:00.000Z",
+        createdAt: "2026-12-03T10:00:00.000Z",
       });
-
-      const disbursed = TransitionRequisitionResponseSchema.parse({
-        requisition,
-        ledgerTransaction,
-      });
-      expect(disbursed.ledgerTransaction?.type).toBe("credit");
       expect(wallet.balanceMinor).toBe(-31665900);
 
-      const approved = TransitionRequisitionResponseSchema.parse({
-        requisition: { ...requisition, status: "approved", disbursedAt: null },
-        ledgerTransaction: null,
+      const statement = WalletStatementDtoSchema.parse({
+        items: [
+          {
+            id: UUID_V7_TXN,
+            walletId: UUID_V7_WALLET,
+            kind: "disbursement",
+            amountMinor: 567700,
+            balanceAfterMinor: -31665900,
+            requisitionId: UUID_V7_REQ,
+            expenseId: null,
+            reason: null,
+            note: "Disbursed",
+            performedBy: UUID_V7_STAFF,
+            createdAt: "2026-12-03T10:00:00.000Z",
+          },
+        ],
+        meta: { page: 1, pageSize: 25, totalItems: 1, totalPages: 1 },
+        balanceMinor: -31665900,
       });
-      expect(approved.ledgerTransaction).toBeNull();
+      expect(statement.balanceMinor).toBe(-31665900);
 
-      const rejected = TransitionRequisitionResponseSchema.parse({
-        requisition: {
-          ...requisition,
-          status: "rejected",
-          disbursedAt: null,
-          rejectionReason: "Duplicate request",
-        },
-        ledgerTransaction: null,
+      const req = RequisitionDtoSchema.parse({
+        id: UUID_V7_REQ,
+        number: "REQ-0001",
+        walletId: UUID_V7_WALLET,
+        fileId: UUID_V7_FILE,
+        requestedBy: UUID_V7_USER,
+        requestedAmountMinor: 500000,
+        approvedAmountMinor: 400000,
+        purpose: "Port clearance fees",
+        status: "disbursed",
+        decisions: [
+          {
+            step: 1,
+            decision: "approve",
+            decidedBy: UUID_V7_STAFF,
+            reason: "Approved partial",
+            createdAt: "2026-12-03T09:00:00.000Z",
+          },
+        ],
+        disbursedBy: UUID_V7_STAFF,
+        disbursedAt: "2026-12-03T10:00:00.000Z",
+        createdAt: "2026-12-03T08:00:00.000Z",
       });
-      expect(rejected.requisition.rejectionReason).toBe("Duplicate request");
-      expect(
-        TransitionOfficeRequisitionRequestSchema.parse({
-          action: "reject",
-          rejectionReason: "Over budget",
-        }).rejectionReason
-      ).toBe("Over budget");
+      expect(req.approvedAmountMinor).toBe(400000);
+
+      expect(ApproveRequisitionRequestSchema.parse({ approvedAmountMinor: 400000 }).approvedAmountMinor).toBe(400000);
+      expect(RejectRequisitionRequestSchema.parse({ reason: "Over budget" }).reason).toBe("Over budget");
+      expect(SettleWalletRequestSchema.parse({ kind: "return", amountMinor: 5000 }).kind).toBe("return");
+      expect(AdjustWalletRequestSchema.parse({ amountMinor: -1000, reason: "Correction" }).amountMinor).toBe(-1000);
+      expect(CreateWalletRequestSchema.parse({ ownerMembershipId: UUID_V7_USER }).ownerMembershipId).toBe(UUID_V7_USER);
+      expect(ExpenseCategoryTokenSchema.parse("fuel_cost")).toBe("FUEL_COST");
+      expect(CreateExpenseCategoryRequestSchema.parse({ name: "Fuel", token: "fuel" }).token).toBe("FUEL");
+      expect(UpdateExpenseCategoryRequestSchema.parse({ name: "Fuel & Gas" }).name).toBe("Fuel & Gas");
+      expect(VoidExpenseRequestSchema.parse({ reason: "Duplicate entry" }).reason).toBe("Duplicate entry");
+
+      const exp = ExpenseDtoSchema.parse({
+        id: UUID_V7_EXP,
+        number: "EXP-0001",
+        walletId: UUID_V7_WALLET,
+        categoryId: UUID_V7_STAFF,
+        categoryToken: "FUEL",
+        categoryName: "Fuel",
+        amountMinor: 32432400,
+        description: "Customs clearance",
+        spentOn: "2026-12-03",
+        fileId: UUID_V7_FILE,
+        clientId: UUID_V7_CLIENT,
+        status: "recorded",
+        voidReason: null,
+        voidedAt: null,
+        createdBy: UUID_V7_USER,
+        createdAt: "2026-12-03T09:00:00.000Z",
+      });
+      expect(exp.amountMinor).toBe(32432400);
+
+      const totals = ExpenseTotalsDtoSchema.parse({
+        fileId: UUID_V7_FILE,
+        from: null,
+        to: null,
+        categories: [{ categoryId: UUID_V7_STAFF, token: "FUEL", name: "Fuel", totalMinor: 32432400 }],
+      });
+      expect(totals.categories[0]?.totalMinor).toBe(32432400);
     });
 
-    it("accepts nullable labels when clientId or fileId is null and expense_reversal ledger entries", () => {
+    it("accepts nullable labels on OfficeFileDto and validates Client and Staff DTOs", () => {
       const unlinkedFile = OfficeFileDtoSchema.parse({
         id: UUID_V7_FILE,
         officeId: UUID_V7_OFFICE,
@@ -246,84 +259,6 @@ describe("Office workspace proposed Zod schemas", () => {
       });
       expect(unlinkedFile.clientId).toBeNull();
       expect(unlinkedFile.clientName).toBeNull();
-
-      const unlinkedReq = OfficeRequisitionDtoSchema.parse({
-        id: UUID_V7_REQ,
-        officeId: UUID_V7_OFFICE,
-        requisitionNo: "REQ-002",
-        requestedByUserId: UUID_V7_USER,
-        requestedByName: "Golam Moula",
-        fileId: null,
-        fileLabel: null,
-        purpose: "General office supplies",
-        currency: "BDT",
-        amountMinor: 150000,
-        status: "pending",
-        decidedBy: null,
-        decidedByName: null,
-        decidedAt: null,
-        rejectionReason: null,
-        fields: {},
-        requestedAt: "2026-12-03T08:00:00.000Z",
-        disbursedAt: null,
-        updatedAt: "2026-12-03T08:00:00.000Z",
-      });
-      expect(unlinkedReq.fileLabel).toBeNull();
-
-      const unlinkedExp = OfficeExpenseDtoSchema.parse({
-        id: UUID_V7_EXP,
-        officeId: UUID_V7_OFFICE,
-        recordNo: "REC-002",
-        spentByUserId: UUID_V7_USER,
-        spentByName: "Golam Moula",
-        fileId: null,
-        fileLabel: null,
-        currency: "BDT",
-        amountMinor: 50000,
-        description: "Courier",
-        lifecycleStatus: "active",
-        fields: {},
-        spentAt: "2026-12-03T09:00:00.000Z",
-        createdAt: "2026-12-03T09:00:00.000Z",
-      });
-      expect(unlinkedExp.fileLabel).toBeNull();
-
-      const reversalTxn = OfficeWalletTransactionDtoSchema.parse({
-        id: UUID_V7_TXN,
-        officeId: UUID_V7_OFFICE,
-        walletId: UUID_V7_WALLET,
-        userId: UUID_V7_USER,
-        type: "credit",
-        currency: "BDT",
-        amountMinor: 50000,
-        balanceAfterMinor: -150000,
-        description: "Reversal for archived expense REC-002",
-        referenceType: "expense_reversal",
-        referenceId: UUID_V7_EXP,
-        occurredAt: "2026-12-03T11:00:00.000Z",
-      });
-      expect(reversalTxn.referenceType).toBe("expense_reversal");
-      expect(reversalTxn.balanceAfterMinor).toBe(-150000);
-    });
-
-    it("validates Expense, Client, and Staff DTOs and write payloads", () => {
-      const exp = OfficeExpenseDtoSchema.parse({
-        id: UUID_V7_EXP,
-        officeId: UUID_V7_OFFICE,
-        recordNo: "REC-001",
-        spentByUserId: UUID_V7_USER,
-        spentByName: "Golam Moula",
-        fileId: UUID_V7_FILE,
-        fileLabel: "FILE-122602",
-        currency: "USD",
-        amountMinor: 32432400,
-        description: "Customs clearance",
-        lifecycleStatus: "active",
-        fields: { category: "Port & Customs" },
-        spentAt: "2026-12-03T09:00:00.000Z",
-        createdAt: "2026-12-03T09:00:00.000Z",
-      });
-      expect(exp.amountMinor).toBe(32432400);
 
       const client = OfficeClientDtoSchema.parse({
         id: UUID_V7_CLIENT,
@@ -375,7 +310,7 @@ describe("Office workspace proposed Zod schemas", () => {
       expect(update.currency).toBe("USD");
 
       expect(
-        CreateOfficeRequisitionRequestSchema.parse({
+        CreateRequisitionRequestSchema.parse({
           fileId: UUID_V7_FILE,
           purpose: "Port clearance fees",
           amountMinor: 567700,
@@ -383,10 +318,12 @@ describe("Office workspace proposed Zod schemas", () => {
       ).toBe(567700);
 
       expect(
-        CreateOfficeExpenseRequestSchema.parse({
+        CreateExpenseRequestSchema.parse({
+          categoryId: UUID_V7_STAFF,
           fileId: UUID_V7_FILE,
           amountMinor: 120000,
           description: "Customs handling",
+          spentOn: "2026-12-03",
         }).amountMinor
       ).toBe(120000);
 
@@ -411,8 +348,9 @@ describe("Office workspace proposed Zod schemas", () => {
       expect(Object.values(OFFICE_PERMISSION_KEYS)).toContain("office.ops.file.archive");
       expect(Object.values(OFFICE_PERMISSION_KEYS)).toContain("office.settings.read");
       expect(Object.values(OFFICE_PERMISSION_KEYS)).toContain("office.settings.update");
-      expect(OFFICE_PERMISSION_KEYS.requisitionsApprove).toBe("office.finance.requisition.approve");
-      expect(OFFICE_PERMISSION_KEYS.requisitionsDisburse).toBe("office.finance.requisition.disburse");
+      expect(OFFICE_PERMISSION_KEYS.requisitionsApprove).toBe("office.requisition.approve");
+      expect(OFFICE_PERMISSION_KEYS.requisitionsDisburse).toBe("office.requisition.disburse");
+      expect(OFFICE_PERMISSION_KEYS.expenseCategoriesManage).toBe("office.expense_category.manage");
     });
   });
 
@@ -430,12 +368,12 @@ describe("Office workspace proposed Zod schemas", () => {
     it("accepts empty configured fields object and boundary MAX_MINOR_AMOUNT integers", () => {
       expect(OfficeConfiguredFieldsSchema.parse({})).toEqual({});
       expect(
-        CreateOfficeRequisitionRequestSchema.parse({
+        CreateRequisitionRequestSchema.parse({
           purpose: "Max ceiling disbursement",
-          amountMinor: MAX_MINOR_AMOUNT,
+          amountMinor: MAX_MONEY_MINOR,
         }).amountMinor
-      ).toBe(MAX_MINOR_AMOUNT);
-      expect(UpdateOfficeRequisitionAmountRequestSchema.parse({ amountMinor: 1 }).amountMinor).toBe(1);
+      ).toBe(MAX_MONEY_MINOR);
+      expect(AdjustWalletRequestSchema.parse({ amountMinor: -1, reason: "Rounding" }).amountMinor).toBe(-1);
     });
 
     it("rejects lowercase or unknown currency codes and allows repeating the same currency at schema level", () => {
@@ -461,19 +399,14 @@ describe("Office workspace proposed Zod schemas", () => {
     });
 
     it("allows signed negative wallet balances when expenses exceed disbursements", () => {
-      const wallet = OfficeWalletDtoSchema.parse({
+      const wallet = WalletDtoSchema.parse({
         id: UUID_V7_WALLET,
-        officeId: UUID_V7_OFFICE,
-        userId: UUID_V7_USER,
-        staffName: "Golam Moula",
-        staffEmail: "golammoula927@gmail.com",
-        officeRole: "Owner",
-        staffStatus: "active",
-        currency: "USD",
-        balanceMinor: -MAX_MINOR_AMOUNT,
-        updatedAt: "2026-12-03T10:00:00.000Z",
+        ownerMembershipId: UUID_V7_USER,
+        name: "Golam Moula",
+        balanceMinor: -MAX_MONEY_MINOR,
+        createdAt: "2026-12-03T10:00:00.000Z",
       });
-      expect(wallet.balanceMinor).toBe(-MAX_MINOR_AMOUNT);
+      expect(wallet.balanceMinor).toBe(-MAX_MONEY_MINOR);
     });
   });
 
@@ -516,64 +449,48 @@ describe("Office workspace proposed Zod schemas", () => {
       expect(buildConfiguredFieldsSchema(SAMPLE_CLIENT_FIELD_CONFIG).safeParse({}).success).toBe(false);
     });
 
-    it("rejects zero, negative, float, and over-max amounts on requisitions and expenses", () => {
-      for (const badAmount of [0, -100, 12.5, MAX_MINOR_AMOUNT + 1]) {
+    it("rejects zero, negative, float, and over-max amounts on requisitions, expenses, and adjustments", () => {
+      for (const badAmount of [0, -100, 12.5, MAX_MONEY_MINOR + 1]) {
         expect(
-          CreateOfficeRequisitionRequestSchema.safeParse({
+          CreateRequisitionRequestSchema.safeParse({
             purpose: "Invalid amount",
             amountMinor: badAmount,
           }).success
         ).toBe(false);
 
         expect(
-          UpdateOfficeRequisitionAmountRequestSchema.safeParse({
-            amountMinor: badAmount,
-          }).success
-        ).toBe(false);
-
-        expect(
-          CreateOfficeExpenseRequestSchema.safeParse({
+          CreateExpenseRequestSchema.safeParse({
+            categoryId: UUID_V7_STAFF,
             amountMinor: badAmount,
             description: "Invalid expense",
           }).success
         ).toBe(false);
       }
+      expect(AdjustWalletRequestSchema.safeParse({ amountMinor: 0, reason: "Zero" }).success).toBe(false);
+      expect(AdjustWalletRequestSchema.safeParse({ amountMinor: 100, reason: "   " }).success).toBe(false);
+      expect(RejectRequisitionRequestSchema.safeParse({ reason: "   " }).success).toBe(false);
+      expect(VoidExpenseRequestSchema.safeParse({ reason: "   " }).success).toBe(false);
+      expect(ExpenseCategoryTokenSchema.safeParse("1BAD").success).toBe(false);
     });
 
-    it("rejects unknown statuses on requisitions, files, and wallets", () => {
+    it("rejects unknown statuses on requisitions", () => {
       expect(
-        OfficeRequisitionDtoSchema.safeParse({
+        RequisitionDtoSchema.safeParse({
           id: UUID_V7_REQ,
-          officeId: UUID_V7_OFFICE,
-          requisitionNo: "REQ-001",
-          requestedByUserId: UUID_V7_USER,
-          requestedByName: "Golam Moula",
+          number: "REQ-0001",
+          walletId: UUID_V7_WALLET,
           fileId: UUID_V7_FILE,
-          fileLabel: "FILE-122602",
+          requestedBy: UUID_V7_USER,
+          requestedAmountMinor: 100,
+          approvedAmountMinor: null,
           purpose: "Test",
-          currency: "USD",
-          amountMinor: 100,
           status: "unknown_status",
-          lifecycleStatus: "active",
-          fields: {},
-          requestedAt: "2026-12-03T08:00:00.000Z",
+          decisions: [],
+          disbursedBy: null,
           disbursedAt: null,
-          updatedAt: "2026-12-03T08:00:00.000Z",
+          createdAt: "2026-12-03T08:00:00.000Z",
         }).success
       ).toBe(false);
-
-      expect(
-        TransitionOfficeRequisitionRequestSchema.safeParse({ action: "unknown" }).success
-      ).toBe(false);
-    });
-
-    it("flags invalid requisition lifecycle transitions", () => {
-      expect(isValidRequisitionTransition("pending", "disbursed")).toBe(false);
-      expect(isValidRequisitionTransition("approved", "approved")).toBe(false);
-      expect(isValidRequisitionTransition("disbursed", "approved")).toBe(false);
-      expect(isValidRequisitionTransition("disbursed", "rejected")).toBe(false);
-      expect(isValidRequisitionTransition("rejected", "approved")).toBe(false);
-      expect(isValidRequisitionTransition("rejected", "disbursed")).toBe(false);
     });
 
     it("rejects empty update payloads and unknown strict keys", () => {
@@ -589,14 +506,7 @@ describe("Office workspace proposed Zod schemas", () => {
       ).toBe(false);
 
       expect(
-        TransitionOfficeRequisitionRequestSchema.safeParse({
-          action: "disburse",
-          extraField: "nope",
-        }).success
-      ).toBe(false);
-
-      expect(
-        CreateOfficeRequisitionRequestSchema.safeParse({
+        CreateRequisitionRequestSchema.safeParse({
           purpose: "Client must not choose currency",
           currency: "USD",
           amountMinor: 1000,
@@ -604,7 +514,8 @@ describe("Office workspace proposed Zod schemas", () => {
       ).toBe(false);
 
       expect(
-        CreateOfficeExpenseRequestSchema.safeParse({
+        CreateExpenseRequestSchema.safeParse({
+          categoryId: UUID_V7_STAFF,
           currency: "USD",
           amountMinor: 1000,
           description: "Client must not choose currency",
@@ -640,73 +551,6 @@ describe("Office workspace proposed Zod schemas", () => {
 
       expect(OfficeConfiguredFieldsSchema.safeParse({ "123bad": "value" }).success).toBe(false);
       expect(OfficeConfiguredFieldsSchema.safeParse({ nested: { bad: true } }).success).toBe(false);
-    });
-
-    it("rejects missing rejectionReason on reject, mismatched TransitionRequisitionResponse, and non-positive ledger amountMinor", () => {
-      expect(TransitionOfficeRequisitionRequestSchema.safeParse({ action: "reject" }).success).toBe(false);
-      expect(
-        TransitionOfficeRequisitionRequestSchema.safeParse({ action: "reject", rejectionReason: "   " }).success
-      ).toBe(false);
-
-      const baseReq = {
-        id: UUID_V7_REQ,
-        officeId: UUID_V7_OFFICE,
-        requisitionNo: "REQ-003",
-        requestedByUserId: UUID_V7_USER,
-        requestedByName: "Golam Moula",
-        fileId: null,
-        fileLabel: null,
-        purpose: "Test",
-        currency: "USD",
-        amountMinor: 1000,
-        status: "disbursed" as const,
-        decidedBy: UUID_V7_STAFF,
-        decidedByName: "Approver",
-        decidedAt: "2026-12-03T09:00:00.000Z",
-        rejectionReason: null,
-        fields: {},
-        requestedAt: "2026-12-03T08:00:00.000Z",
-        disbursedAt: "2026-12-03T10:00:00.000Z",
-        updatedAt: "2026-12-03T10:00:00.000Z",
-      };
-
-      const sampleTxn = {
-        id: UUID_V7_TXN,
-        officeId: UUID_V7_OFFICE,
-        walletId: UUID_V7_WALLET,
-        userId: UUID_V7_USER,
-        type: "credit" as const,
-        currency: "USD",
-        amountMinor: 1000,
-        balanceAfterMinor: 1000,
-        description: "Disbursement",
-        referenceType: "requisition" as const,
-        referenceId: UUID_V7_REQ,
-        occurredAt: "2026-12-03T10:00:00.000Z",
-      };
-
-      expect(
-        TransitionRequisitionResponseSchema.safeParse({
-          requisition: baseReq,
-          ledgerTransaction: null,
-        }).success
-      ).toBe(false);
-
-      expect(
-        TransitionRequisitionResponseSchema.safeParse({
-          requisition: { ...baseReq, status: "approved", disbursedAt: null },
-          ledgerTransaction: sampleTxn,
-        }).success
-      ).toBe(false);
-
-      for (const badAmount of [0, -500]) {
-        expect(
-          OfficeWalletTransactionDtoSchema.safeParse({
-            ...sampleTxn,
-            amountMinor: badAmount,
-          }).success
-        ).toBe(false);
-      }
     });
   });
 });

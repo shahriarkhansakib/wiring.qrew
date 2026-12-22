@@ -1,8 +1,10 @@
 // Copied from qrew1 (never edited here).
 export * from "./qrew1/auth";
 export * from "./qrew1/authz";
+export * from "./qrew1/client-domains";
 export * from "./qrew1/commerce";
 export * from "./qrew1/currency";
+export * from "./qrew1/module-config";
 export * from "./qrew1/modules";
 export * from "./qrew1/commerce-customers";
 export * from "./qrew1/commerce-orders";
@@ -11,11 +13,17 @@ export * from "./qrew1/commerce-stock";
 export * from "./qrew1/common";
 export * from "./qrew1/platform";
 export * from "./qrew1/tenancy";
+export * from "./qrew1/files";
+export * from "./qrew1/invoices";
+export * from "./qrew1/finances";
+export * from "./qrew1/numbering";
+export * from "./qrew1/wallets";
 
 // Proposed additions to qrew1 (written here first).
 export * from "./proposed/account-hub";
 export * from "./proposed/auth";
 export * from "./proposed/platform-tenants";
+export * from "./proposed/platform-domains";
 export * from "./proposed/platform-access";
 export * from "./proposed/platform-settings";
 export * from "./proposed/permission-keys";
@@ -23,13 +31,10 @@ export { CurrencyCodeSchema, type CurrencyCode } from "./proposed/currency";
 export * from "./proposed/subscription-plans";
 export * from "./proposed/office-common";
 export * from "./proposed/office-files";
-export * from "./proposed/office-financials";
 export * from "./proposed/office-records";
 export * from "./proposed/office-settings";
 export * from "./proposed/office-admin-settings";
-export * from "./proposed/office-terms";
 export * from "./proposed/office-config";
-export * from "./proposed/office-invoice-templates";
 export * from "./proposed/office-ecommerce";
 export * from "./proposed/office-ecommerce-crm";
 export * from "./proposed/workflows";

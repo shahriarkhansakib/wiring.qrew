@@ -25,6 +25,7 @@ import {
   Textarea,
 } from "@/components/ui";
 import { useTerms } from "@/lib/terms";
+import { hasPaymentSettingsChanges } from "./office-admin-settings-helpers";
 import styles from "./OfficePaymentSettingsView.module.css";
 
 export function OfficePaymentSettingsView({ officeId, tenantId }: { officeId: string; tenantId: string }) {
@@ -46,13 +47,10 @@ export function OfficePaymentSettingsView({ officeId, tenantId }: { officeId: st
   const codEnabled = draftCodEnabled ?? query.data?.cashOnDeliveryEnabled ?? true;
   const instructions = draftInstructions ?? query.data?.cashOnDeliveryInstructions ?? "";
 
-  const hasChanges = useMemo(() => {
-    if (!query.data) return false;
-    return (
-      codEnabled !== query.data.cashOnDeliveryEnabled ||
-      instructions !== query.data.cashOnDeliveryInstructions
-    );
-  }, [query.data, codEnabled, instructions]);
+  const hasChanges = useMemo(
+    () => hasPaymentSettingsChanges(query.data, codEnabled, instructions),
+    [query.data, codEnabled, instructions]
+  );
 
   if (query.isPending) {
     return (

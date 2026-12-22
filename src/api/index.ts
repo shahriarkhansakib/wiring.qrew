@@ -44,6 +44,7 @@ export {
   useTenantResetPassword,
   useTenantSignIn,
   useTenantSignOut,
+  useTenantVerifyTwoFactor,
   useVerifySignInTwoFactor,
   type UniversalSignInResult,
   type VerifySignInTwoFactorInput,
@@ -58,15 +59,30 @@ export {
   useUpdateOfficeFile,
 } from "./hooks/office-files";
 export {
-  useArchiveOfficeExpense,
+  useAdjustOfficeWallet,
+  useApproveOfficeRequisition,
+  useArchiveExpenseCategory,
+  useAttachExpenseReceipt,
+  useDeleteExpenseReceipt,
+  useExpenseReceiptLink,
+  useExpenseReceipts,
+  useCreateExpenseCategory,
   useCreateOfficeExpense,
   useCreateOfficeRequisition,
+  useCreateOfficeWallet,
+  useDisburseOfficeRequisition,
+  useExpenseCategories,
+  useExpenseTotals,
   useOfficeExpenses,
   useOfficeRequisitions,
-  useOfficeWalletTransactions,
+  useOfficeWallet,
+  useOfficeWalletStatement,
   useOfficeWallets,
-  useTransitionOfficeRequisition,
-  useUpdateOfficeRequisitionAmount,
+  useQrewOfficeFiles,
+  useRejectOfficeRequisition,
+  useSettleOfficeWallet,
+  useUpdateExpenseCategory,
+  useVoidOfficeExpense,
 } from "./hooks/office-financials";
 export {
   useArchiveOfficeClient,
@@ -76,20 +92,13 @@ export {
   useUpdateOfficeClient,
   useUpdateOfficeStaff,
 } from "./hooks/office-records";
-export {
-  useCommerceOfficeSettings,
-  useOfficeSettings,
-  usePlatformOfficeCurrency,
-  useUpdateOfficeSettings,
-  useUpdatePlatformOfficeCurrency,
-} from "./hooks/office-settings";
+export { useCommerceOfficeSettings, useOfficeSettings, usePlatformOfficeCurrency, useUpdateOfficeSettings, useUpdatePlatformOfficeCurrency } from "./hooks/office-settings";
 export {
   useOfficeDeliverySettings,
   useOfficePaymentSettings,
   useUpdateOfficeDeliverySettings,
   useUpdateOfficePaymentSettings,
 } from "./hooks/office-admin-settings";
-export { useOfficeTerms, useUpdateOfficeTerms } from "./hooks/office-terms";
 export {
   useAssignOfficeMember,
   useAttachOfficeCustomRole,
@@ -180,6 +189,16 @@ export {
   type TenantOfficesState,
 } from "./hooks/platform-tenants";
 export {
+  useAddPlatformTenantDomain,
+  useCheckPlatformEmailSender,
+  useCheckPlatformTenantDomain,
+  useConfigurePlatformEmailSender,
+  usePlatformTenantDomains,
+  useRemovePlatformTenantDomain,
+  useSetPrimaryPlatformTenantDomain,
+  useUpdatePlatformTenantBrand,
+} from "./hooks/platform-domains";
+export {
   usePlatformOfficeModules,
   usePlatformTenantModules,
   useUpdatePlatformOfficeModules,
@@ -196,20 +215,35 @@ export {
   type PlanTenantsState,
 } from "./hooks/subscription-plans";
 export {
+  useApplyTemplateUpgrade,
+  useCreateInvoice,
+  useCreateInvoiceRevision,
+  useDownloadInvoicePdf,
+  useInvoice,
+  useInvoiceRevision,
+  useInvoiceRevisions,
+  useInvoiceTemplateUpgrade,
+  useInvoices,
+  useIssueInvoice,
+  usePreviewInvoiceRevision,
+  useUpdateInvoice,
+  useVoidInvoice,
+} from "./hooks/invoices";
+export {
   useArchiveInvoiceTemplate,
   useCreateInvoiceTemplate,
-  useDeleteInvoiceTemplate,
-  useDuplicateInvoiceTemplate,
-  useOfficeInvoiceTemplateResources,
-  useOfficeInvoiceTemplates,
-  useSetDefaultInvoiceTemplate,
+  useInvoiceNumberPreview,
+  useInvoiceTemplate,
+  useInvoiceTemplates,
+  useInvoiceTemplateVersion,
+  useInvoiceTemplateVersions,
+  usePublishInvoiceTemplate,
+  useRestoreInvoiceTemplate,
+  useSaveInvoiceNumbering,
+  useSaveInvoiceTemplateDraft,
   useUpdateInvoiceTemplate,
 } from "./hooks/office-invoice-templates";
-export {
-  useDisableOfficeModule,
-  useEnableOfficeModule,
-  useOfficeModules,
-} from "./hooks/office-modules";
+export { useOfficeModules } from "./hooks/office-modules";
 export {
   useClearRenamedOfficeFields,
   useOfficeConfig,
@@ -246,16 +280,19 @@ export {
   usePlatformUsers,
   useUpdatePlatformUser,
 } from "./hooks/platform-access";
-export {
-  usePlatformSettings,
-  useUpdatePlatformSettings,
-} from "./hooks/platform-settings";
+export { usePlatformSettings, useUpdatePlatformSettings } from "./hooks/platform-settings";
 export {
   useResetTenantThemePackage,
   useTenantThemePackage,
   useUpdateTenantThemePackage,
 } from "./hooks/theme-packages";
 export { usePermissionCatalog } from "./hooks/permission-catalog";
+export {
+  useRolePermissionCatalog,
+  useSetupFieldDefinitions,
+  useSetupOfficeName,
+} from "./hooks/office-setup";
+export { SetupScopeProvider, useSetupScope, type SetupScope } from "./setup-scope";
 export {
   buildPermissionCatalog,
   type PermissionCatalog,
@@ -269,6 +306,7 @@ export {
   useMemberWorkspace,
   useUpdateMemberTaskStatus,
 } from "./hooks/member";
+export { useClientHost } from "./hooks/client-host";
 export { usePlatformLanding, useTenantLanding } from "./hooks/landing";
 export {
   useChangePassword,
@@ -294,7 +332,11 @@ export {
 } from "./hooks/tenant-roles";
 export { useTenantSettings, useUpdateTenantSettings } from "./hooks/tenant-settings";
 export {
+  useAddTenantMemberToOffice,
+  useAssignableOfficeRoles,
+  useAssignOfficeOwner,
   useCreateTenantWorkspaceOffice,
+  useTransferOfficeOwnership,
   useInviteTenantMember,
   useRemoveTenantMember,
   useRevokeTenantInvitation,
@@ -306,4 +348,49 @@ export {
   useUpdateTenantMemberStatus,
   useUpdateTenantWorkspaceOffice,
 } from "./hooks/tenant-workspace";
+export {
+  useCreatePlatformFieldDefinition,
+  useOfficeEffectiveLabels,
+  useOfficeModuleConfig,
+  usePlatformFieldDefinitions,
+  usePlatformTenantLabels,
+  useRetirePlatformFieldDefinition,
+  useTenantInterfaceLabels,
+  useUpdateOfficeModuleConfig,
+  useUpdatePlatformFieldDefinition,
+  useUpdatePlatformTenantLabels,
+} from "./hooks/module-config";
+export type { ModuleConfigContextMode } from "./endpoints/module-config";
+export {
+  useArchiveOpsFile,
+  useCancelOpsFile,
+  useCompleteOpsFile,
+  useCreateOpsFile,
+  useCreateOpsFileStage,
+  useMoveOpsFileStage,
+  useOpsFile,
+  useOpsFileHistory,
+  useOpsFiles,
+  useOpsFileWorkflow,
+  useReorderOpsFileStages,
+  useReplaceOpsFileTransitions,
+  useRetireOpsFileStage,
+  useSetOpsFileStageRequiredFields,
+  useUpdateOpsFile,
+  useUpdateOpsFileStage,
+} from "./hooks/ops-files";
 export { createQueryClient } from "./query-client";
+export {
+  useAdjustLedger,
+  useArchivePaymentMethod,
+  useClientLedger,
+  useCreatePaymentMethod,
+  useFinanceBalances,
+  useFinancePayments,
+  useFinanceSummary,
+  usePaymentMethods,
+  useRecordPayment,
+  useRenamePaymentMethod,
+  useReorderPaymentMethods,
+  useVoidPayment,
+} from "./hooks/finances";

@@ -67,6 +67,8 @@ export const WORKSPACE_BLANK_TITLES: Record<string, Record<string, string>> = {
   },
   "office-config": {
     overview: "Overview",
+    "roles-permissions": "Roles and Permissions",
+    roles: "Roles and Permissions",
     "dashboard-config": "Dashboard Config",
     "customers-config": "Customers Config",
     "clients-config": "Clients Config",
@@ -74,11 +76,15 @@ export const WORKSPACE_BLANK_TITLES: Record<string, Record<string, string>> = {
     "inventory-config": "Inventory Config",
     "suppliers-config": "Suppliers Config",
     "orders-config": "Orders Config",
+    "finances-config": "Finances Config",
+    "invoices-config": "Invoices Config",
+    "channels-config": "Channels Config",
+    "ops-files-config": "Operations Files Config",
     "files-config": "Files Config",
+    "workspace-tasks-config": "Workspace Tasks Config",
+    "wallets-config": "Wallets Config", "expenses-config": "Expenses Config",
     "financials-config": "Financials Config",
     "staffs-config": "Staffs Config",
-    "labels-terms": "Labels and Terms",
-    terms: "Labels and Terms",
     theme: "Theme",
   },
   office: {
@@ -86,7 +92,9 @@ export const WORKSPACE_BLANK_TITLES: Record<string, Record<string, string>> = {
     overview: "Dashboard",
     clients: "Clients",
     files: "Files",
-    financials: "Financials",
+    finances: "Finances",
+    invoices: "Invoices",
+    financials: "Financials", wallets: "Wallets", requisitions: "Requisitions", expenses: "Expenses",
     staffs: "Staffs",
     staff: "Staffs",
     orders: "Orders",
@@ -96,15 +104,13 @@ export const WORKSPACE_BLANK_TITLES: Record<string, Record<string, string>> = {
   },
   "office-admin": {
     overview: "Overview",
-    "roles-permissions": "Roles and Permissions",
-    roles: "Roles and Permissions",
+    roles: "Roles",
+    "roles-permissions": "Roles",
     "delivery-settings": "Delivery Settings",
-    delivery: "Delivery Settings",
     "payment-settings": "Payment Settings",
-    payment: "Payment Settings",
-    invoice: "Invoice",
     "staffs-management": "Staffs Management",
     staff: "Staffs Management",
+    "invoice-templates": "Invoice Templates",
   },
 };
 
@@ -133,7 +139,6 @@ export function getWorkspacePageTitle(workspace: WorkspaceId, view: string): str
   }
   if (
     workspace === "office-config" &&
-    view !== "invoice-templates" &&
     view !== "workflows" &&
     view !== "qrewflow"
   ) {
@@ -197,8 +202,7 @@ export const routes = {
     `/platform/tenants/${encodeURIComponent(tenantSlug)}/offices/${encodeURIComponent(
       officeSlug
     )}/config`,
-  platformOfficeModuleConfig: (tenantSlug: TenantSlug | string, officeSlug: OfficeSlug | string, moduleKey: string) =>
-    `/platform/tenants/${encodeURIComponent(tenantSlug)}/offices/${encodeURIComponent(officeSlug)}/config/${encodeURIComponent(moduleKey)}`,
+  platformOfficeModuleConfig: (tenantSlug: TenantSlug = DEFAULT_CONTEXT_SLUGS.tenant, officeSlug: OfficeSlug = DEFAULT_CONTEXT_SLUGS.office, moduleKey: string = "orders") => `/platform/tenants/${encodeURIComponent(tenantSlug)}/offices/${encodeURIComponent(officeSlug)}/config/${encodeURIComponent(moduleKey)}`,
   superAdmin: (view: string = "overview") => `/super-admin/${encodeURIComponent(view)}`,
   tenant: (tenantSlug: TenantSlug = DEFAULT_CONTEXT_SLUGS.tenant, view: string = "overview") =>
     `/tenant/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(view)}`,
@@ -222,6 +226,10 @@ export const routes = {
     `/office/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(
       officeSlug
     )}/${encodeURIComponent(view)}`,
+  officeFile: (t: string, o: string, fileId: string) =>
+    `/office/${encodeURIComponent(t)}/${encodeURIComponent(o)}/files/${encodeURIComponent(fileId)}`,
+  officeInvoice: (t: string, o: string, invoiceId: string) =>
+    `/office/${encodeURIComponent(t)}/${encodeURIComponent(o)}/invoices/${encodeURIComponent(invoiceId)}`,
   officeAdmin: (
     tenantSlug: TenantSlug = DEFAULT_CONTEXT_SLUGS.tenant,
     officeSlug: OfficeSlug = DEFAULT_CONTEXT_SLUGS.office,
@@ -357,7 +365,7 @@ export function parseRouteFromPathname(
       if (segments[3] === "offices" && segments[4] && segments[5] === "config") {
         return {
           workspace: "platform",
-          view: "office-config",
+          view: segments[6] ? "office-module-config" : "office-config",
           tenantSlug: segments[2] as TenantSlug,
           officeSlug: segments[4] as OfficeSlug,
           isLanding: false,
@@ -657,7 +665,6 @@ export function mapHashToPath(
     pathPart === "office-admin-departments" ||
     pathPart === "office-admin-roles" ||
     pathPart === "office-admin-activity" ||
-    pathPart === "office-admin-invoice" ||
     pathPart === "office-admin-staffs-management"
   ) {
     let view = "overview";
@@ -665,8 +672,6 @@ export function mapHashToPath(
       view = pathPart.replace("office-admin/", "") || "overview";
     } else if (pathPart === "office-admin-staff" || pathPart === "office-admin-staffs-management") {
       view = "staffs-management";
-    } else if (pathPart === "office-admin-invoice") {
-      view = "invoice";
     }
     return routes.officeAdmin(tenantSlug, officeSlug, view);
   }
@@ -723,11 +728,7 @@ export function mapHashToPath(
     view = "archive";
   } else if (pathPart === "platform-users") {
     view = "platform-access";
-  } else if (
-    pathPart === "roles-permissions" ||
-    pathPart === "platform-roles" ||
-    pathPart === "permission-access"
-  ) {
+  } else if (pathPart === "roles-permissions" || pathPart === "platform-roles" || pathPart === "permission-access") {
     view = "permission-access";
   } else if (pathPart === "template-defaults" || pathPart === "templates-defaults") {
     view = "template-defaults";

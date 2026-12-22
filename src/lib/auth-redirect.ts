@@ -1,3 +1,4 @@
+import { readClientTenantSlug } from "./client-host";
 import { routes } from "./routes";
 import type { TenantSlug } from "./slugs";
 
@@ -93,6 +94,15 @@ export function isPublicAuthPath(pathname: string): boolean {
 }
 
 /**
+ * `/sign-in`, except on a client address, which has no universal sign-in: there it is the
+ * tenant's own page. Browser only.
+ */
+export function universalSignInPath(): string {
+  const clientTenant = readClientTenantSlug();
+  return clientTenant ? routes.tenantSignIn(clientTenant) : routes.signIn();
+}
+
+/**
  * Resolves the appropriate sign-in URL (`/t/{slug}/sign-in` for `/t/{slug}/...` routes or
  * active tenant-member sessions, `/sign-in` for universal routes) with a safe `?next=` return path.
  */
@@ -107,7 +117,7 @@ export function resolveSignInUrlForPath(
     ? routes.tenantSignIn(memberSlug)
     : tenantMatch
       ? routes.tenantSignIn(decodeURIComponent(tenantMatch[1]))
-      : routes.signIn();
+      : universalSignInPath();
 
   const safeNext = sanitizeReturnPath(currentPath);
   const queryParts: string[] = [];

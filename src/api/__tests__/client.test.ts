@@ -1,7 +1,7 @@
 import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { apiFetch, apiUploadPresigned, setOnForbidden, setOnUnauthorized } from "../client";
+import { apiFetch, apiFetchBinary, apiUploadPresigned, setOnForbidden, setOnUnauthorized } from "../client";
 import { ApiError, CLIENT_ERROR_CODES } from "../errors";
 import { shouldRetry } from "../query-client";
 import { server } from "@/mocks/node";
@@ -393,6 +393,88 @@ describe("apiUploadPresigned", () => {
       await expect(
         apiUploadPresigned("http://storage.test/bucket/key.jpg", new Blob(["x"]))
       ).rejects.toMatchObject({ status: 403 });
+    });
+  });
+});
+
+describe("apiFetchBinary", () => {
+  describe("happy paths", () => {
+    it("returns the binary blob, content type, and parsed filename", async () => {
+      server.use(
+        http.get(`${TEST_API_BASE_URL}/test/file`, () =>
+          new HttpResponse(new Uint8Array([0x25, 0x50, 0x44, 0x46]), {
+            status: 200,
+            headers: {
+              "Content-Type": "application/pdf",
+              "Content-Disposition": 'attachment; filename="INV-0001.pdf"',
+            },
+          })
+        )
+      );
+      const res = await apiFetchBinary("/test/file", { accept: "application/pdf" });
+      expect(res.filename).toBe("INV-0001.pdf");
+      expect(res.contentType).toBe("application/pdf");
+      expect(res.blob.size).toBe(4);
+    });
+  });
+
+  describe("edge cases", () => {
+    it("prefers UTF-8 filename* over ASCII fallback", async () => {
+      server.use(
+        http.get(`${TEST_API_BASE_URL}/test/file`, () =>
+          new HttpResponse(new Uint8Array([1, 2]), {
+            status: 200,
+            headers: {
+              "Content-Type": "application/pdf",
+              "Content-Disposition": `attachment; filename="____.pdf"; filename*=UTF-8''${encodeURIComponent("চালান-১.pdf")}`,
+            },
+          })
+        )
+      );
+      const res = await apiFetchBinary("/test/file", { query: { revision: 2 } });
+      expect(res.filename).toBe("চালান-১.pdf");
+    });
+
+    it("returns null filename when Content-Disposition is missing", async () => {
+      server.use(
+        http.get(`${TEST_API_BASE_URL}/test/file`, () =>
+          new HttpResponse(new Uint8Array([1]), { status: 200 })
+        )
+      );
+      const res = await apiFetchBinary("/test/file");
+      expect(res.filename).toBeNull();
+    });
+  });
+
+  describe("error cases", () => {
+    it("parses JSON ApiError envelope on non-2xx responses", async () => {
+      server.use(
+        http.get(`${TEST_API_BASE_URL}/test/file`, () =>
+          HttpResponse.json(
+            {
+              error: {
+                code: "INVOICE_NOT_PRINTABLE",
+                message: "Cannot export",
+                requestId: "req_1",
+              },
+            },
+            { status: 409 }
+          )
+        )
+      );
+      await expect(apiFetchBinary("/test/file")).rejects.toMatchObject({
+        status: 409,
+        code: "INVOICE_NOT_PRINTABLE",
+        message: "Cannot export",
+      });
+    });
+
+    it("rejects with NETWORK_ERROR when no response arrives", async () => {
+      server.use(http.get(`${TEST_API_BASE_URL}/test/file`, () => HttpResponse.error()));
+      await expect(apiFetchBinary("/test/file")).rejects.toMatchObject({
+        status: 0,
+        code: CLIENT_ERROR_CODES.network,
+      });
     });
   });
 });

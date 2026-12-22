@@ -196,15 +196,17 @@ export function toTenantWithRoleDto(
         : "active";
 
   const roleMap: Record<string, string> = {
-    "tenant admin": "tenant_admin",
+    "tenant owner": "tenant_owner",
     "tenant manager": "tenant_manager",
     "tenant member": "tenant_member",
   };
   const roleKey = isOwner
     ? "tenant_owner"
     : membership
-      ? roleMap[membership.tenantRole.toLowerCase()] ??
-        membership.tenantRole.toLowerCase().replace(/\s+/g, "_")
+      ? membership.tenantRole === ""
+        ? null
+        : roleMap[membership.tenantRole.toLowerCase()] ??
+          membership.tenantRole.toLowerCase().replace(/\s+/g, "_")
       : "tenant_owner";
 
   return {

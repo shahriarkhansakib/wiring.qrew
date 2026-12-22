@@ -1,3 +1,4 @@
+import { OWNER_ONLY_PERMISSION_KEYS } from "@/lib/built-in-roles";
 import { isApiError, type PermissionCatalog } from "@/api";
 import type { PermissionCatalogItemDto, RoleDto } from "@/contracts";
 import { isSensitivePermissionKey } from "@/lib/permission-sensitivity";
@@ -44,13 +45,13 @@ export function slugifyRoleKey(value: string): string {
 }
 
 /** Qrew's rule for which keys a custom role of this scope may hold. */
+/** A role's own side plus shared keys; owner-only actions are never granted through a role. */
 export function isEligiblePermission(
   perm: PermissionCatalogItemDto,
   scopeType: RoleScope
 ): boolean {
-  if (perm.key === "tenant.owner.transfer") return false;
-  if (scopeType === "office") return perm.scopeType === "office" || perm.scopeType === "shared";
-  return perm.scopeType !== "platform";
+  if (OWNER_ONLY_PERMISSION_KEYS.has(perm.key)) return false;
+  return perm.scopeType === scopeType || perm.scopeType === "shared";
 }
 
 export function flattenCatalogPermissions(

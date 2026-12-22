@@ -17,8 +17,8 @@ export type ThemeMode = "light" | "dark" | "system";
 export type DensityMode = "comfortable" | "compact";
 
 export type PlatformRole = "Platform Owner" | "Platform Admin" | "Platform User" | string;
-export type TenantRole = "Tenant Admin" | "Tenant Manager" | "Tenant Member" | string;
-export type OfficeRole = "Office Manager" | "Office Supervisor" | "Office Staff" | string;
+export type TenantRole = "Tenant Owner" | "Tenant Manager" | "Tenant Member" | string;
+export type OfficeRole = "Office Owner" | "Office Supervisor" | "Office Staff" | string;
 
 export interface PanelUserInfo {
   name: string;
@@ -124,5 +124,6 @@ export type IconName =
   | "upload"
   | "download"
   | "lock"
+  | "unlock"
   | "filter"
   | "eyeOff";

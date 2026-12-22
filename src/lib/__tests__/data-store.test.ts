@@ -47,14 +47,14 @@ describe("DataStore RBAC and cascade invariants", () => {
     expect(() =>
       store.addTenantMember(SEED_IDS.tenant.apex, {
         userId: owner!.id,
-        tenantRole: "Tenant Admin",
+        tenantRole: "Tenant Owner",
       })
     ).toThrow(/Business Rule Violation/);
 
     // Existing Tenant Admin cannot be promoted to Platform Owner
     const tenantAdminMember = store
       .getTenantMembers(SEED_IDS.tenant.sst)
-      .find((tm) => tm.tenantRole === "Tenant Admin");
+      .find((tm) => tm.tenantRole === "Tenant Owner");
     expect(tenantAdminMember).toBeDefined();
 
     expect(() =>
@@ -104,49 +104,6 @@ describe("DataStore RBAC and cascade invariants", () => {
     expect(store.getOfficesByTenant(SEED_IDS.tenant.sst)).toHaveLength(0);
     expect(store.getTenantMembers(SEED_IDS.tenant.sst)).toHaveLength(0);
     expect(store.getAuditLogs().length).toBe(beforeAuditCount + 1);
-  });
-
-  it("supports full Invoice Template lifecycle including headerGrid & archival", () => {
-    const store = createTestStore();
-    const created = store.createInvoiceTemplate(SEED_IDS.office.chittagong, {
-      name: "Test Berth Invoice",
-      type: "custom",
-      code: "INV-TEST-01",
-      headerGrid: {
-        colsCount: 2,
-        rowsCount: 1,
-        cells: [
-          {
-            id: "c_0_0",
-            row: 0,
-            col: 0,
-            colspan: 1,
-            rowspan: 1,
-            empty: false,
-            key: "GRT",
-            label: "GRT",
-            value: "4200",
-          },
-          { id: "c_0_1", row: 0, col: 1, colspan: 1, rowspan: 1, empty: true },
-        ],
-      },
-    });
-
-    expect(created.type).toBe("custom");
-    expect(created.headerGrid?.cells[0]?.value).toBe("4200");
-
-    store.archiveInvoiceTemplate(created.id);
-    expect(store.getInvoiceTemplateById(created.id)?.status).toBe("Archived");
-
-    store.unarchiveInvoiceTemplate(created.id);
-    expect(store.getInvoiceTemplateById(created.id)?.status).toBe("Active");
-
-    const duplicated = store.duplicateInvoiceTemplate(created.id);
-    expect(duplicated.id).not.toBe(created.id);
-    expect(duplicated.name).toContain("(Copy)");
-
-    expect(store.deleteInvoiceTemplate(created.id)).toBe(true);
-    expect(store.getInvoiceTemplateById(created.id)).toBeNull();
   });
 
   it("supports custom subscription tier creation, renaming, deletion with tenant reassignment, and reset", () => {
@@ -256,13 +213,13 @@ describe("DataStore RBAC and cascade invariants", () => {
 
     const ctgRoles = store.getOfficeRoles(SEED_IDS.office.chittagong, SEED_IDS.tenant.sst);
     expect(ctgRoles.map((r) => r.name)).toContain("Finance & Billing Officer");
-    expect(ctgRoles.some((r) => r.isSystem && r.key === "office_manager")).toBe(true);
+    expect(ctgRoles.some((r) => r.isSystem && r.key === "office_owner")).toBe(true);
 
     const dhkRoles = store.getOfficeRoles(SEED_IDS.office.dhaka, SEED_IDS.tenant.apex);
     expect(dhkRoles.map((r) => r.name)).not.toContain("Finance & Billing Officer");
 
     expect(() =>
-      store.addOfficeStaff(SEED_IDS.office.chittagong, { userId: SEED_IDS.user.sakib, officeRole: "Office Manager" })
+      store.addOfficeStaff(SEED_IDS.office.chittagong, { userId: SEED_IDS.user.sakib, officeRole: "Office Owner" })
     ).toThrow(/ADR-0006/);
 
     expect(() => store.updateOfficeRole("d94bb344-188f-7da9-bc03-1a9c3605760b", { name: "Renamed Mgr" })).toThrow(

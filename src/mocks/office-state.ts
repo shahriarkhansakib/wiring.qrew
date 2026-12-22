@@ -3,17 +3,18 @@ import {
   OFFICE_ERROR_CODES as CODES,
   OfficeRouteParamsSchema,
   type CurrencyCode,
+  type ExpenseCategoryDto,
+  type ExpenseDto,
   type OfficeClientDto,
   type OfficeConfiguredFieldRule,
-  type OfficeExpenseDto,
   type OfficeFacilityConfigDto,
   type OfficeFileDto,
-  type OfficeRequisitionDto,
   type OfficeStaffDto,
-  type OfficeWalletDto,
-  type OfficeWalletTransactionDto,
   type PaginationMeta,
   type PaginationQuery,
+  type RequisitionDto,
+  type WalletDto,
+  type WalletTransactionDto,
 } from "@/contracts";
 import { type DataStore } from "@/lib/data-store";
 import type { OfficePageId, OfficeWorkspaceConfig } from "@/lib/office-sections-config";
@@ -22,6 +23,7 @@ import type { WorkflowVersionRecord } from "@/lib/types";
 import { errorResponse, validationErrorResponse } from "./http";
 import { seedOfficeEcommerceState } from "./office-ecommerce-seed";
 import type { OfficeEcommerceMockState } from "./office-ecommerce-state";
+import { seedDefaultExpenseCategories, seedDefaultWalletTransactions } from "./office-financials-helpers";
 
 export interface OfficeWorkflowStage {
   key: string;
@@ -45,17 +47,17 @@ export interface OfficeMockState {
   files: OfficeFileDto[];
   clients: OfficeClientDto[];
   staffs: OfficeStaffDto[];
-  requisitions: OfficeRequisitionDto[];
-  expenses: OfficeExpenseDto[];
-  wallets: OfficeWalletDto[];
-  transactions: OfficeWalletTransactionDto[];
+  requisitions: RequisitionDto[];
+  expenseCategories: ExpenseCategoryDto[];
+  expenses: ExpenseDto[];
+  wallets: WalletDto[];
+  transactions: WalletTransactionDto[];
   ecommerce: OfficeEcommerceMockState;
   configDraft: OfficeWorkspaceConfig | null;
   configFacilityDraft: OfficeFacilityConfigDto | null;
   configVersion: number;
   configUpdatedAt: string;
   configPublishedAt: string | null;
-  issuedInvoiceTemplateIds: Set<string>;
   seq: { file: number; client: number; req: number; exp: number; staff: number };
 }
 
@@ -215,9 +217,9 @@ function seedOfficeState(db: DataStore, officeId: string): OfficeMockState {
       officeId,
       userId: newUuidV7(),
       staffCode: `STF-${String(idx).padStart(3, "0")}`,
-      name: idx === 1 ? "Staff Member" : "Office Manager",
+      name: idx === 1 ? "Staff Member" : "Office Owner",
       email: idx === 1 ? "staff@qrew.test" : "manager@qrew.test",
-      officeRole: idx === 1 ? "Staff" : "Office Manager",
+      officeRole: idx === 1 ? "Staff" : "Office Owner",
       staffStatus: "active",
       currency,
       walletBalanceMinor: idx === 1 ? 50000 : 100000,
@@ -227,18 +229,17 @@ function seedOfficeState(db: DataStore, officeId: string): OfficeMockState {
     });
   }
 
-  const wallets: OfficeWalletDto[] = staffs.map((s) => ({
+  const wallets: WalletDto[] = staffs.map((s) => ({
     id: newUuidV7(),
-    officeId,
-    userId: s.userId,
-    staffName: s.name,
-    staffEmail: s.email,
-    officeRole: s.officeRole,
-    staffStatus: s.staffStatus,
-    currency,
+    ownerMembershipId: s.userId,
+    name: s.name,
     balanceMinor: s.walletBalanceMinor,
-    updatedAt: createdAt,
+    createdAt,
   }));
+
+  const transactions = seedDefaultWalletTransactions(wallets, createdAt);
+
+  const expenseCategories = seedDefaultExpenseCategories(createdAt);
 
   const clientId = newUuidV7();
   const clients: OfficeClientDto[] = [
@@ -283,27 +284,22 @@ function seedOfficeState(db: DataStore, officeId: string): OfficeMockState {
   ];
 
   const requester = staffs[0];
-  const requisitions: OfficeRequisitionDto[] = [
+  const requesterWallet = wallets[0];
+  const requisitions: RequisitionDto[] = [
     {
       id: newUuidV7(),
-      officeId,
-      requisitionNo: "REQ-001",
-      requestedByUserId: requester.userId,
-      requestedByName: requester.name,
+      number: "REQ-0001",
+      walletId: requesterWallet.id,
       fileId,
-      fileLabel: files[0].fileCode,
+      requestedBy: requester.userId,
+      requestedAmountMinor: 25000,
+      approvedAmountMinor: null,
       purpose: "Port clearance advance",
-      currency,
-      amountMinor: 25000,
       status: "pending",
-      decidedBy: null,
-      decidedByName: null,
-      decidedAt: null,
-      rejectionReason: null,
-      fields: {},
-      requestedAt: createdAt,
+      decisions: [],
+      disbursedBy: null,
       disbursedAt: null,
-      updatedAt: createdAt,
+      createdAt,
     },
   ];
 
@@ -317,16 +313,16 @@ function seedOfficeState(db: DataStore, officeId: string): OfficeMockState {
     clients,
     staffs,
     requisitions,
+    expenseCategories,
     expenses: [],
     wallets,
-    transactions: [],
+    transactions,
     ecommerce: seedOfficeEcommerceState(db, officeId, currency, newUuidV7),
     configDraft: null,
     configFacilityDraft: null,
     configVersion: 1,
     configUpdatedAt: createdAt,
     configPublishedAt: createdAt,
-    issuedInvoiceTemplateIds: new Set<string>(),
     seq: { file: 2, client: 2, req: 2, exp: 1, staff: staffs.length + 1 },
   };
 }
@@ -385,14 +381,4 @@ export function resolveActor(
   }
   const fallback = state.staffs[1] ?? state.staffs[0];
   return { userId: fallback.userId, name: fallback.name };
-}
-
-/** Records that an invoice template is referenced by an issued invoice (used by delete guard). */
-export function markInvoiceTemplateInUse(
-  db: DataStore,
-  officeId: string,
-  templateId: string
-): void {
-  const { state } = resolveOffice(db, { officeId }) as { state?: OfficeMockState };
-  state?.issuedInvoiceTemplateIds.add(templateId);
 }

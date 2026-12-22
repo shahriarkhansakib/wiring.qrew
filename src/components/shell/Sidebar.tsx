@@ -247,7 +247,10 @@ export function Sidebar({
     items: authorizedItems,
     footerAction: authorizedFooterAction,
     picker: authorizedPicker,
-  } = useMemo(() => filterSidebarConfig(config, snapshot, ctx, store), [config, snapshot, ctx, store]);
+  } = useMemo(
+    () => filterSidebarConfig(config, snapshot, ctx, store),
+    [config, snapshot, ctx, store]
+  );
 
   return (
     <aside
@@ -276,6 +279,7 @@ export function Sidebar({
               <Image
                 src={config.logoImg}
                 alt={config.brandName}
+                unoptimized={config.logoImg.startsWith("https:")}
                 width={32}
                 height={32}
                 className={styles.brandLogoImg}

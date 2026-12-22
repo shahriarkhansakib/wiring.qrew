@@ -9,7 +9,7 @@ import { errorResponse, validationErrorResponse } from "../http";
 const storeCredentials = new WeakMap<DataStore, Map<string, string>>();
 
 /** Per-DataStore accepted invitation emails (test-isolated). */
-const storeAcceptedInvites = new WeakMap<DataStore, Map<string, { name: string; email: string }>>();
+const storeAcceptedInvites = new WeakMap<DataStore, Map<string, { name: string; email: string; tenantId: string }>>();
 
 export interface BetterAuthTwoFactorState {
   enabled: boolean;
@@ -84,7 +84,9 @@ export function getCredentialsMap(db: DataStore): Map<string, string> {
   return map;
 }
 
-export function getAcceptedInvitesMap(db: DataStore): Map<string, { name: string; email: string }> {
+export function getAcceptedInvitesMap(
+  db: DataStore,
+): Map<string, { name: string; email: string; tenantId: string }> {
   let map = storeAcceptedInvites.get(db);
   if (!map) {
     map = new Map();

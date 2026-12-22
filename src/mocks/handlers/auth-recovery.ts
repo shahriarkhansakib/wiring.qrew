@@ -135,6 +135,7 @@ export const authRecoveryHandlers = [
       acceptedInvites.set(MOCK_RESET_STAFF_EMAIL, {
         name: "Staff Member",
         email: MOCK_RESET_STAFF_EMAIL,
+        tenantId: tenant.id,
       });
     }
     return HttpResponse.json({ reset: true as const });

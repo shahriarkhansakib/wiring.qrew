@@ -1,7 +1,8 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/currency.ts
-// Commit: cf7de1318f46a59406bd369d0889ff1e2fda28ca
-// Whole file copied verbatim.
+// Commit: 0fc1dab75b2facc3ab9c086e9eb3c7c81e190e05 (feat/84-module-stages, Qrew#163)
+// Whole file copied verbatim. The one change from the source: relative imports drop
+// the .js suffix.
 import { z } from 'zod';
 
 /**

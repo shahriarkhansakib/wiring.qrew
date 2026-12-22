@@ -55,7 +55,7 @@ vi.mock("@/components/providers/QrewThemeProvider", () => ({
 
 function makeSnapshot(
   permissions: readonly PermissionKey[],
-  scopeType: "tenant" | "platform" = "tenant"
+  scopeType: "office" | "platform" = "office"
 ): AccessSnapshotDto {
   const now = Date.now();
   return {
@@ -72,7 +72,7 @@ function makeSnapshot(
         scope:
           scopeType === "platform"
             ? { type: "platform" }
-            : { type: "tenant", tenantId: TENANT_ID },
+            : { type: "office", tenantId: TENANT_ID, officeId: OFFICE_ID },
         permissions: [...permissions],
       },
     ],
@@ -101,11 +101,11 @@ function makeAdminConfig(pkgOverrides?: Partial<TenantThemePackage>): AdminTheme
 
 function renderThemeView(options: {
   permissions: readonly PermissionKey[];
-  scopeType?: "tenant" | "platform";
+  scopeType?: "office" | "platform";
   pkgOverrides?: Partial<TenantThemePackage>;
   officeDefaultsStore?: OfficeThemeDefaultsStore;
 }): string {
-  activeSnapshot = makeSnapshot(options.permissions, options.scopeType ?? "tenant");
+  activeSnapshot = makeSnapshot(options.permissions, options.scopeType ?? "office");
   activeAdminConfig = makeAdminConfig(options.pkgOverrides);
   activeOfficeDefaultsStore =
     options.officeDefaultsStore ?? getDefaultOfficeThemeDefaultsStore();

@@ -11,12 +11,13 @@ export interface PlatformModuleCatalogItem {
   readonly category: "feature" | "admin";
   readonly description: string;
   readonly dependsOn: readonly OfficeModuleKey[];
+  readonly dependents: readonly OfficeModuleKey[];
 }
 
 export function getPlatformModuleCatalog(
   terms: TermsDictionary
 ): readonly PlatformModuleCatalogItem[] {
-  const items: Omit<PlatformModuleCatalogItem, "dependsOn">[] = [
+  const items: Omit<PlatformModuleCatalogItem, "dependsOn" | "dependents">[] = [
     {
       moduleKey: "products",
       name: "Products",
@@ -30,10 +31,10 @@ export function getPlatformModuleCatalog(
       description: `Stock levels, low-stock alerts, and stock movements for this ${terms.office}.`,
     },
     {
-      moduleKey: "customers",
-      name: "Customers",
+      moduleKey: "clients",
+      name: "Clients",
       category: "feature",
-      description: `Customer directory and profiles for this ${terms.office}.`,
+      description: `Client directory and profiles for this ${terms.office}.`,
     },
     {
       moduleKey: "orders",
@@ -66,22 +67,46 @@ export function getPlatformModuleCatalog(
       description: `Task queues and operational assignments for this ${terms.office}.`,
     },
     {
+      moduleKey: "wallets",
+      name: "Wallets",
+      category: "feature",
+      description: `${terms.Member} wallets, requisitions and balances for this ${terms.office}.`,
+    },
+    {
+      moduleKey: "expenses",
+      name: "Expenses",
+      category: "feature",
+      description: `Expenses paid from wallets and expense categories for this ${terms.office}.`,
+    },
+    {
+      moduleKey: "finances",
+      name: "Finances",
+      category: "feature",
+      description: `Client ledger, payments and client credit for this ${terms.office}.`,
+    },
+    {
+      moduleKey: "invoices",
+      name: "Invoices",
+      category: "feature",
+      description: `Invoices with calculated totals and PDF export for this ${terms.office}.`,
+    },
+    {
+      moduleKey: "office_config",
+      name: `${terms.Office} Config`,
+      category: "admin",
+      description: `Configuration center for ${terms.office} roles, module settings and theme defaults.`,
+    },
+    {
       moduleKey: "roles",
       name: "Roles & Permissions",
       category: "admin",
-      description: `Custom role studio and permission assignment in ${terms.Office} Config.`,
+      description: `Custom roles and permission assignment in ${terms.Office} Admin and ${terms.Office} Config.`,
     },
     {
       moduleKey: "members",
       name: "Staff Management",
       category: "admin",
       description: `Staff directory and ${terms.member} management in ${terms.Office} Admin.`,
-    },
-    {
-      moduleKey: "custom_fields",
-      name: "Custom Fields",
-      category: "admin",
-      description: `Custom field definitions in ${terms.Office} Config.`,
     },
     {
       moduleKey: "settings",
@@ -99,7 +124,7 @@ export function getPlatformModuleCatalog(
       moduleKey: "invoice_templates",
       name: "Invoice Templates",
       category: "admin",
-      description: `Printable and custom invoice templates in ${terms.Office} Config.`,
+      description: `Printable and custom invoice templates in ${terms.Office} Admin.`,
     },
     {
       moduleKey: "dashboard_config",
@@ -112,6 +137,13 @@ export function getPlatformModuleCatalog(
   return items.map((item) => ({
     ...item,
     dependsOn: OFFICE_MODULE_DEPENDENCIES[item.moduleKey],
+    dependents: (
+      Object.entries(OFFICE_MODULE_DEPENDENCIES) as Array<
+        [OfficeModuleKey, readonly OfficeModuleKey[]]
+      >
+    )
+      .filter(([, deps]) => deps.includes(item.moduleKey))
+      .map(([candidate]) => candidate),
   }));
 }
 
@@ -175,4 +207,13 @@ export function formatPlatformModuleApiError(
     }
   }
   return err.message || fallback;
+}
+
+export function formatModuleRelationText(
+  prefix: string,
+  keys: readonly OfficeModuleKey[],
+  nameByKey: ReadonlyMap<OfficeModuleKey, string>
+): string | null {
+  if (keys.length === 0) return null;
+  return `${prefix}: ${keys.map((k) => nameByKey.get(k) ?? k).join(", ")}`;
 }

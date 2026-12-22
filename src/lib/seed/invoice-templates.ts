@@ -1,253 +1,260 @@
+import type { InvoiceDocument, Row, Section } from "@/lib/formula";
 import { SEED_IDS } from "../seed-ids";
-import type { InvoiceTemplate } from "../types/office-config";
 
-export const INVOICE_TEMPLATES_SEED: InvoiceTemplate[] = [
+/** A seed template of the mock's invoice template API. The mock publishes each as version 1. */
+export interface InvoiceTemplateSeed {
+  id: string;
+  officeId: string;
+  name: string;
+  code: string;
+  description: string;
+  isDefault: boolean;
+  createdAt: string;
+  document: InvoiceDocument;
+}
+
+type RowSeed = [key: string, description: string, amount: string];
+interface SectionSeed {
+  key: string;
+  title: string;
+  rows: RowSeed[];
+  charges?: [key: string, label: string, rate: string][];
+}
+
+const token = (id: string) => `{{$tok:${id}}}`;
+
+/** Stable UUIDv7 ids: the same key of the same template always gets the same one. */
+function idsOf(template: number) {
+  const seen = new Map<string, string>();
+  return (key: string): string => {
+    let id = seen.get(key);
+    if (!id) {
+      const serial = String(seen.size + 1).padStart(12, "0");
+      id = `01960000-0000-7${String(template).padStart(3, "0")}-8000-${serial}`;
+      seen.set(key, id);
+    }
+    return id;
+  };
+}
+
+function documentOf(
+  template: number,
+  header: [label: string, value: string][],
+  constants: [id: string, label: string, value: string][],
+  sections: SectionSeed[],
+): InvoiceDocument {
+  const id = idsOf(template);
+  const description = id("column:description");
+  const amountColumn = id("column:amount");
+  const column = {
+    width: null,
+    options: [],
+    formula: null,
+    totaled: false,
+    decimals: null,
+  } satisfies Partial<InvoiceDocument["columns"][number]>;
+
+  const row = (section: string, [key, text, amount]: RowSeed): Row => ({
+    id: id(`row:${section}:${key}`),
+    origin: "template",
+    locked: false,
+    cells: { [description]: text, [amountColumn]: amount },
+    formula: null,
+  });
+
+  const section = ({ key, title, rows, charges = [] }: SectionSeed): Section => ({
+    id: id(`section:${key}`),
+    baseId: id(`base:${key}`),
+    title,
+    rows: rows.map((seed) => row(key, seed)),
+    charges: charges.map(([chargeKey, label, rate]) => ({
+      id: id(`charge:${chargeKey}`),
+      label,
+      formula: `${token(id(`base:${key}`))} * ${token(id(`constant:${rate}`))}`,
+    })),
+    subtotal: { label: "Section Total", formula: null },
+  });
+
+  return {
+    header: {
+      cols: 2,
+      rows: Math.max(1, Math.ceil(header.length / 2)),
+      cells: header.map(([label, value], index) => ({
+        id: id(`header:${index}`),
+        row: Math.floor(index / 2),
+        col: index % 2,
+        rowspan: 1,
+        colspan: 1,
+        label,
+        source:
+          label === "Client"
+            ? { kind: "client", field: "name" }
+            : { kind: "input", type: "text", defaultValue: value },
+      })),
+    },
+    constants: constants.map(([key, label, value]) => ({ id: id(`constant:${key}`), label, value })),
+    columns: [
+      { ...column, id: id("column:serial"), label: "SL", type: "serial", role: null, align: "left" },
+      {
+        ...column,
+        id: description,
+        label: "Description",
+        type: "text",
+        role: "description",
+        align: "left",
+      },
+      {
+        ...column,
+        id: amountColumn,
+        label: "Amount",
+        type: "number",
+        role: "amount",
+        align: "right",
+        totaled: true,
+      },
+    ],
+    sections: sections.map(section),
+    reservedRows: [],
+    grandTotal: { id: id("total"), label: "TOTAL", formula: null },
+  };
+}
+
+const VAT: [string, string, string] = ["vat_rate", "VAT rate", "0.15"];
+const SOURCE_TAX: [string, string, string] = ["source_tax_rate", "Source tax rate", "0.08"];
+
+export const INVOICE_TEMPLATES_SEED: InvoiceTemplateSeed[] = [
   {
     id: "c83a9a64-0a8d-73db-85d9-aff0cc6fca11",
     officeId: SEED_IDS.office.chittagong,
-    tenantId: SEED_IDS.tenant.sst,
     name: "PDA",
+    code: "PDA",
     description: "Proforma Disbursement Account for Chittagong Port calls",
-    code: "PDA-2026-001",
-    tag: "STANDARD",
     isDefault: true,
-    status: "Active",
-    currency: "USD",
-    currencySymbol: "$",
-    updatedAt: "Nov 19, 2026",
-    createdAt: "2026-10-10",
-    headerFields: [
-      { key: "NAME", label: "Name", value: "MV Banglar Samriddhi Port Call" },
-      { key: "STATUS", label: "Status", value: "Active" },
-      { key: "CLIENTID", label: "Client", value: "Apex Shipping Lines Ltd." },
-      { key: "TERMINAL", label: "Terminal", value: "NCT Berth 4" },
-      { key: "VOYAGE_NO", label: "Voyage No", value: "V-2026-08" },
-      { key: "PORT", label: "Port", value: "Chittagong Port" },
-      { key: "ARRIVAL", label: "Arrival", value: "2026-11-20" },
-      { key: "NRT", label: "NRT", value: "1800" },
-      { key: "BERTHING", label: "Berthing", value: "2026-11-21" },
-      { key: "GRT", label: "GRT", value: "3500" },
-      { key: "DEPARTURE", label: "Departure", value: "2026-11-25" },
-      { key: "NAME_OF_VESSEL", label: "Name Of Vessel", value: "MV Banglar Samriddhi" },
-    ],
-    globalConstants: {
-      DOLLAR_RATE: 121,
-      PORT_DUES_PER_GRT: 0.31,
-      IN_OUT_WARD: 2500,
-      MMD: 1150,
-      LEVY_FUND_BDT: 2000,
-      LIGHT_DUES_PER_NRT: 12.5,
-      NOC: 1150,
-      WAIVER: 2500,
-      SOURCE_TAX_RATE: 0.08,
-    },
-    localConstants: {
-      AGENCY_BASE: 500.0,
-    },
-    sections: [
-      {
-        id: "sec_port_tariff",
-        title: "AS PER PORT TARIFF",
-        color: "green",
-        rows: [
-          { id: "r_port_1", token: "PORT_DUES", name: "PORT DUES", equation: "0", sl: 1, editable: "NOT EDITABLE" },
-          { id: "r_port_2", token: "PILOT", name: "PILOT-1 UNIT MANDATORY PAY", equation: "1230", sl: 2, editable: "NOT EDITABLE" },
-          { id: "r_port_3", token: "TUGBOAT", name: "PORT TUG HIRE 1 UNIT MANDATORY PAY", equation: "800", sl: 3, editable: "NOT EDITABLE" },
-        ],
-        charges: [
-          { id: "c_port_vat", token: "ON_1_VAT", name: "Vat", equation: "0", editable: "NOT EDITABLE" },
-        ],
-        subtotal: { token: "SEC_PORT_TARIFF_TOTAL", label: "Section Total", equation: "= PORT_DUES + PILOT + TUGBOAT" },
-      },
-      {
-        id: "sec_as_tariff",
-        title: "AS PER TARIFF",
-        color: "blue",
-        rows: [
-          { id: "r_tar_1", token: "LEVY_FUND", name: "Levy Fund", equation: "16.53", sl: 4, editable: "NOT EDITABLE" },
-          { id: "r_tar_2", token: "LIGHT_DUES", name: "Light Dues", equation: "0", sl: 5, editable: "NOT EDITABLE" },
-          { id: "r_tar_3", token: "IN_OUT_MMD_NOC", name: "IN /OUT WARD AND MMD NOC CHARGE", equation: "30.17", sl: 6, editable: "NOT EDITABLE" },
-          { id: "r_tar_4", token: "WAIVER_CLEARANCE", name: "Waiver Clearance", equation: "20.66", sl: 7, editable: "NOT EDITABLE" },
-        ],
-        charges: [],
-        subtotal: { token: "SEC_AS_TARIFF_TOTAL", label: "Section Total", equation: "= LEVY_FUND + LIGHT_DUES + IN_OUT_MMD_NOC + WAIVER_CLEARANCE" },
-      },
-      {
-        id: "sec_private",
-        title: "PRIVATE SERVICE",
-        color: "orange",
-        rows: [
-          { id: "r_pvt_1", token: "PRIVATE_PILOT", name: "PRIVATE PILOT IN/OUT WARD", equation: "0", sl: 8, editable: "NOT EDITABLE" },
-          { id: "r_pvt_2", token: "TUG_BOAT", name: "TUG BOAT 2 UNITS 2200-2400 HP BERTHING & UNBERTHING", equation: "0", sl: 9, editable: "NOT EDITABLE" },
-          { id: "r_pvt_3", token: "SOURCE_TAX", name: "Source Tax", equation: "0", sl: 10, editable: "NOT EDITABLE" },
-          { id: "r_pvt_4", token: "AGENCY_FEE", name: "Agency Fee", equation: "0", sl: 11, editable: "NOT EDITABLE" },
-        ],
-        charges: [
-          { id: "c_pvt_st", token: "PVT_SOURCE_TAX", name: "Source Tax", equation: "0", editable: "NOT EDITABLE" },
-          { id: "c_pvt_vat", token: "PVT_VAT", name: "Vat", equation: "0", editable: "NOT EDITABLE" },
-        ],
-        subtotal: { token: "SEC_PRIVATE_TOTAL", label: "Section Total", equation: "= PRIVATE_PILOT + TUG_BOAT + SOURCE_TAX + AGENCY_FEE" },
-      },
-    ],
-    grandTotal: {
-      token: "TOTAL",
-      label: "TOTAL",
-      equation: "= SEC_PORT_TARIFF_TOTAL + SEC_AS_TARIFF_TOTAL + SEC_PRIVATE_TOTAL",
-    },
+    createdAt: "2026-10-10T00:00:00.000Z",
+    document: documentOf(1,
+      [
+        ["Name Of Vessel", "MV Banglar Samriddhi"],
+        ["Client", ""],
+        ["Port", "Chittagong Port"],
+        ["Terminal", "NCT Berth 4"],
+        ["Arrival", "2026-11-20"],
+        ["Departure", "2026-11-25"],
+        ["GRT", "3500"],
+        ["NRT", "1800"],
+      ],
+      [VAT, SOURCE_TAX],
+      [
+        {
+          key: "port",
+          title: "AS PER PORT TARIFF",
+          rows: [
+            ["port_dues", "PORT DUES", "1085"],
+            ["pilot", "PILOT-1 UNIT MANDATORY PAY", "1230"],
+            ["tug", "PORT TUG HIRE 1 UNIT MANDATORY PAY", "800"],
+          ],
+          charges: [["port_vat", "Vat", "vat_rate"]],
+        },
+        {
+          key: "tariff",
+          title: "AS PER TARIFF",
+          rows: [
+            ["levy", "Levy Fund", "16.53"],
+            ["light", "Light Dues", "185.95"],
+            ["ward", "IN /OUT WARD AND MMD NOC CHARGE", "30.17"],
+            ["waiver", "Waiver Clearance", "20.66"],
+          ],
+        },
+        {
+          key: "private",
+          title: "PRIVATE SERVICE",
+          rows: [
+            ["private_pilot", "PRIVATE PILOT IN/OUT WARD", "0"],
+            ["private_tug", "TUG BOAT 2 UNITS 2200-2400 HP BERTHING & UNBERTHING", "0"],
+            ["agency", "Agency Fee", "500"],
+          ],
+          charges: [
+            ["private_tax", "Source Tax", "source_tax_rate"],
+            ["private_vat", "Vat", "vat_rate"],
+          ],
+        },
+      ],
+    ),
   },
   {
     id: "95b48295-1588-77fc-9485-58963f0ef16e",
     officeId: SEED_IDS.office.chittagong,
-    tenantId: SEED_IDS.tenant.sst,
     name: "FDA",
+    code: "FDA",
     description: "Final Disbursement Account for completed vessel clearance",
-    code: "FDA-2026-001",
-    tag: "STANDARD",
     isDefault: false,
-    status: "Active",
-    currency: "USD",
-    currencySymbol: "$",
-    updatedAt: "Oct 22, 2026",
-    createdAt: "2026-09-15",
-    headerFields: [
-      { key: "NAME", label: "Name", value: "Final Disbursement Clearance" },
-      { key: "STATUS", label: "Status", value: "Completed" },
-      { key: "CLIENTID", label: "Client", value: "Apex Shipping Lines Ltd." },
-      { key: "TERMINAL", label: "Terminal", value: "NCT Berth 4" },
-      { key: "VOYAGE_NO", label: "Voyage No", value: "V-2026-07" },
-      { key: "PORT", label: "Port", value: "Chittagong Port" },
-      { key: "ARRIVAL", label: "Arrival", value: "2026-10-18" },
-      { key: "NRT", label: "NRT", value: "2100" },
-      { key: "BERTHING", label: "Berthing", value: "2026-10-19" },
-      { key: "GRT", label: "GRT", value: "4200" },
-      { key: "DEPARTURE", label: "Departure", value: "2026-10-22" },
-      { key: "NAME_OF_VESSEL", label: "Name Of Vessel", value: "MV Banglar Agradoot" },
-    ],
-    globalConstants: {
-      DOLLAR_RATE: 121,
-      PORT_DUES_PER_GRT: 0.31,
-      IN_OUT_WARD: 2500,
-      MMD: 1150,
-    },
-    localConstants: {},
-    sections: [
-      {
-        id: "sec_fda_port",
-        title: "AS PER PORT TARIFF",
-        color: "green",
-        rows: [
-          { id: "r_fda_1", token: "FDA_PORT_DUES", name: "PORT DUES", equation: "1302", sl: 1, editable: "NOT EDITABLE" },
-          { id: "r_fda_2", token: "FDA_PILOT", name: "PILOT-1 UNIT MANDATORY PAY", equation: "1230", sl: 2, editable: "NOT EDITABLE" },
-        ],
-        charges: [],
-        subtotal: { token: "SEC_FDA_PORT_TOTAL", label: "Section Total", equation: "= FDA_PORT_DUES + FDA_PILOT" },
-      },
-    ],
-    grandTotal: {
-      token: "TOTAL",
-      label: "TOTAL",
-      equation: "= SEC_FDA_PORT_TOTAL",
-    },
+    createdAt: "2026-09-15T00:00:00.000Z",
+    document: documentOf(2,
+      [
+        ["Name Of Vessel", "MV Banglar Agradoot"],
+        ["Client", ""],
+        ["Port", "Chittagong Port"],
+        ["Voyage No", "V-2026-07"],
+      ],
+      [],
+      [
+        {
+          key: "port",
+          title: "AS PER PORT TARIFF",
+          rows: [
+            ["port_dues", "PORT DUES", "1302"],
+            ["pilot", "PILOT-1 UNIT MANDATORY PAY", "1230"],
+          ],
+        },
+      ],
+    ),
   },
   {
     id: "13911ac7-e9bd-7560-a41f-e0c509a0ec6a",
     officeId: SEED_IDS.office.chittagong,
-    tenantId: SEED_IDS.tenant.sst,
-    name: "expense1",
+    name: "Expense billing",
+    code: "EXP",
     description: "Standard operational field expense billing",
-    code: "EXPENSE1-2026-001",
-    tag: "STANDARD",
     isDefault: false,
-    status: "Active",
-    currency: "USD",
-    currencySymbol: "$",
-    updatedAt: "Oct 22, 2026",
-    createdAt: "2026-09-20",
-    headerFields: [
-      { key: "NAME", label: "Name", value: "Fleet Expense Allocation" },
-      { key: "STATUS", label: "Status", value: "Active" },
-      { key: "CLIENTID", label: "Client", value: "General Port Fleet" },
-      { key: "TERMINAL", label: "Terminal", value: "Fleet Anchorage B" },
-      { key: "VOYAGE_NO", label: "Voyage No", value: "EXP-2026-03" },
-      { key: "PORT", label: "Port", value: "Chittagong Port" },
-      { key: "ARRIVAL", label: "Arrival", value: "2026-10-15" },
-      { key: "NRT", label: "NRT", value: "950" },
-      { key: "BERTHING", label: "Berthing", value: "2026-10-16" },
-      { key: "GRT", label: "GRT", value: "1850" },
-      { key: "DEPARTURE", label: "Departure", value: "2026-10-22" },
-      { key: "NAME_OF_VESSEL", label: "Name Of Vessel", value: "MT Chittagong Pioneer" },
-    ],
-    globalConstants: {
-      DOLLAR_RATE: 121,
-    },
-    localConstants: {},
-    sections: [
-      {
-        id: "sec_exp_1",
-        title: "OPERATIONAL EXPENSES",
-        color: "blue",
-        rows: [
-          { id: "r_exp_1", token: "FUEL_COST", name: "Tugboat Marine Diesel Bunkering", equation: "2400", sl: 1, editable: "EDITABLE" },
-          { id: "r_exp_2", token: "CREW_ALLOW", name: "Deck Crew Shift Allowance", equation: "650", sl: 2, editable: "EDITABLE" },
-        ],
-        charges: [],
-        subtotal: { token: "SEC_EXP_TOTAL", label: "Section Total", equation: "= FUEL_COST + CREW_ALLOW" },
-      },
-    ],
-    grandTotal: {
-      token: "TOTAL",
-      label: "TOTAL",
-      equation: "= SEC_EXP_TOTAL",
-    },
+    createdAt: "2026-09-20T00:00:00.000Z",
+    document: documentOf(3,
+      [
+        ["Client", ""],
+        ["Terminal", "Fleet Anchorage B"],
+      ],
+      [],
+      [
+        {
+          key: "operations",
+          title: "OPERATIONAL EXPENSES",
+          rows: [
+            ["fuel", "Tugboat Marine Diesel Bunkering", "2400"],
+            ["crew", "Deck Crew Shift Allowance", "650"],
+          ],
+        },
+      ],
+    ),
   },
   {
     id: "31464009-c301-70e6-8f83-95e257b181d3",
     officeId: SEED_IDS.office.chittagong,
-    tenantId: SEED_IDS.tenant.sst,
-    name: "template11",
+    name: "Freight retainer",
+    code: "RET",
     description: "Standard container freight retainer billing",
-    code: "INV-26-001",
-    tag: "STANDARD",
     isDefault: false,
-    status: "Active",
-    currency: "USD",
-    currencySymbol: "$",
-    updatedAt: "Nov 19, 2026",
-    createdAt: "2026-10-01",
-    headerFields: [
-      { key: "NAME", label: "Name", value: "Container Freight Retainer" },
-      { key: "STATUS", label: "Status", value: "Active" },
-      { key: "CLIENTID", label: "Client", value: "Pacific Ocean Transport Inc." },
-      { key: "TERMINAL", label: "Terminal", value: "CCT Berth 2" },
-      { key: "VOYAGE_NO", label: "Voyage No", value: "V-2026-11" },
-      { key: "PORT", label: "Port", value: "Chittagong Port" },
-      { key: "ARRIVAL", label: "Arrival", value: "2026-11-12" },
-      { key: "NRT", label: "NRT", value: "2400" },
-      { key: "BERTHING", label: "Berthing", value: "2026-11-13" },
-      { key: "GRT", label: "GRT", value: "4800" },
-      { key: "DEPARTURE", label: "Departure", value: "2026-11-18" },
-      { key: "NAME_OF_VESSEL", label: "Name Of Vessel", value: "MV Pacific Voyager" },
-    ],
-    globalConstants: {
-      DOLLAR_RATE: 121,
-    },
-    localConstants: {},
-    sections: [
-      {
-        id: "sec_t11_1",
-        title: "AS PER TARIFF",
-        color: "green",
-        rows: [
-          { id: "r_t11_1", token: "RETAINER_FEE", name: "Quarterly Terminal Access Retainer", equation: "5000", sl: 1, editable: "EDITABLE" },
-        ],
-        charges: [],
-        subtotal: { token: "SEC_T11_TOTAL", label: "Section Total", equation: "= RETAINER_FEE" },
-      },
-    ],
-    grandTotal: {
-      token: "TOTAL",
-      label: "TOTAL",
-      equation: "= SEC_T11_TOTAL",
-    },
+    createdAt: "2026-10-01T00:00:00.000Z",
+    document: documentOf(4,
+      [
+        ["Client", ""],
+        ["Terminal", "CCT Berth 2"],
+      ],
+      [],
+      [
+        {
+          key: "retainer",
+          title: "AS PER TARIFF",
+          rows: [["retainer", "Quarterly Terminal Access Retainer", "5000"]],
+        },
+      ],
+    ),
   },
 ];

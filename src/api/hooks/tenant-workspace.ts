@@ -2,8 +2,11 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
+  AddTenantMemberToOfficeRequest,
+  AssignOfficeOwnerRequest,
   CreateInvitationRequest,
   CreateOfficeRequest,
+  TransferOfficeOwnershipRequest,
   UpdateMemberStatusRequest,
   UpdateOfficeRequest,
 } from "@/contracts";
@@ -19,6 +22,15 @@ function invalidateTenantCrossQueries(
   void qc.invalidateQueries({ queryKey: queryKeys.account.tenants.all });
   void qc.invalidateQueries({ queryKey: queryKeys.landing.all });
   void qc.invalidateQueries({ queryKey: ["offices"] });
+}
+
+/** Ownership and office membership change what the signed-in person can open. */
+function invalidateOfficeAccess(
+  qc: ReturnType<typeof useQueryClient>,
+  tenantId: string
+): Promise<void> {
+  invalidateTenantCrossQueries(qc, tenantId);
+  return qc.invalidateQueries({ queryKey: queryKeys.account.access() });
 }
 
 export function useTenantSummary(tenantId: string, options?: { enabled?: boolean }) {
@@ -38,11 +50,12 @@ export function useTenantWorkspaceOffices(tenantId: string) {
 }
 
 /** The offices the signed-in session can enter. Members without `office:list` use this one. */
-export function useMyOffices(tenantId: string) {
+export function useMyOffices(tenantId: string, options?: { refetchOnMount?: "always" }) {
   return useQuery({
     queryKey: queryKeys.tenant.offices.mine(tenantId),
     queryFn: ({ signal }) => api.tenant.workspace.listMyOffices(tenantId, signal),
     enabled: Boolean(tenantId),
+    ...options,
   });
 }
 
@@ -128,5 +141,41 @@ export function useRemoveTenantMember(tenantId: string) {
     onSuccess: () => {
       invalidateTenantCrossQueries(qc, tenantId);
     },
+  });
+}
+
+export function useAssignOfficeOwner(tenantId: string, officeId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: AssignOfficeOwnerRequest) =>
+      api.tenant.workspace.assignOfficeOwner(tenantId, officeId, body),
+    onSuccess: () => invalidateOfficeAccess(qc, tenantId),
+  });
+}
+
+export function useTransferOfficeOwnership(tenantId: string, officeId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: TransferOfficeOwnershipRequest) =>
+      api.tenant.workspace.transferOfficeOwnership(tenantId, officeId, body),
+    onSuccess: () => invalidateOfficeAccess(qc, tenantId),
+  });
+}
+
+export function useAssignableOfficeRoles(tenantId: string, officeId: string) {
+  return useQuery({
+    queryKey: queryKeys.tenant.offices.assignableRoles(tenantId, officeId),
+    queryFn: ({ signal }) =>
+      api.tenant.workspace.listAssignableOfficeRoles(tenantId, officeId, signal),
+    enabled: Boolean(tenantId && officeId),
+  });
+}
+
+export function useAddTenantMemberToOffice(tenantId: string, officeId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: AddTenantMemberToOfficeRequest) =>
+      api.tenant.workspace.addMemberToOffice(tenantId, officeId, body),
+    onSuccess: () => invalidateOfficeAccess(qc, tenantId),
   });
 }

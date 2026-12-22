@@ -10,6 +10,20 @@ export const CUSTOM_FIELD_ENTITY_TABS: readonly {
   { id: "customer", label: "Customers" },
 ];
 
+/** `file` custom field definitions are shown when the office has any, or via Ops Files module config. */
+const FILE_FIELD_ENTITY_TAB = { id: "file", label: "Files" } as const;
+
+export function getCustomFieldEntityTabs(
+  hasFileFields: boolean
+): readonly { readonly id: CustomFieldEntity; readonly label: string }[] {
+  return hasFileFields ? [...CUSTOM_FIELD_ENTITY_TABS, FILE_FIELD_ENTITY_TAB] : CUSTOM_FIELD_ENTITY_TABS;
+}
+
+export function isReadOnlyCustomFieldEntity(entity: CustomFieldEntity): boolean {
+  void entity;
+  return false;
+}
+
 export const CUSTOM_FIELD_TYPE_OPTIONS: readonly {
   readonly value: CustomFieldType;
   readonly label: string;

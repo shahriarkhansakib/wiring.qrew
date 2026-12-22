@@ -31,13 +31,6 @@ export function relabelOfficeCurrency(
   state.currency = nextCurrency;
   state.settingsUpdatedAt = now;
 
-  for (const wallet of state.wallets) {
-    wallet.currency = nextCurrency;
-    wallet.updatedAt = now;
-  }
-  for (const txn of state.transactions) {
-    txn.currency = nextCurrency;
-  }
   for (const staff of state.staffs) {
     staff.currency = nextCurrency;
     staff.updatedAt = now;
@@ -50,13 +43,6 @@ export function relabelOfficeCurrency(
         inv.currency = nextCurrency;
       }
     }
-  }
-  for (const req of state.requisitions) {
-    req.currency = nextCurrency;
-    req.updatedAt = now;
-  }
-  for (const exp of state.expenses) {
-    exp.currency = nextCurrency;
   }
   for (const product of state.ecommerce.products) {
     product.currency = nextCurrency;
@@ -72,12 +58,5 @@ export function relabelOfficeCurrency(
   wsConfig.currencySymbol = symbol;
   if (state.configDraft) {
     state.configDraft.currencyCode = nextCurrency;
-  }
-  for (const tpl of db.data.invoiceTemplates ?? []) {
-    if (tpl.officeId === state.officeId) {
-      tpl.currency = nextCurrency;
-      tpl.currencySymbol = symbol;
-      tpl.updatedAt = now;
-    }
   }
 }

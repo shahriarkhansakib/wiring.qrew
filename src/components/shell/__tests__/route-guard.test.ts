@@ -69,7 +69,7 @@ describe("RouteGuard & persona gating", () => {
           {
             tenantId: SEED_IDS.tenant.sst,
             officeId: SEED_IDS.office.chittagong,
-            modules: ["ops_files"],
+            modules: ["ops_files", "workspace_tasks"],
           },
         ],
       });
@@ -154,7 +154,7 @@ describe("RouteGuard & persona gating", () => {
       expect(
         resolveHttpDisallowedViewRedirect(
           "office",
-          "files",
+          "staffs",
           { tenantSlug: "test-shop", officeSlug: "main" },
           "http"
         )

@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { API_MODE } from "@/api";
+import { API_MODE, useClientHost } from "@/api";
 import { useQrewTheme } from "@/components/providers/QrewThemeProvider";
 import { useQrewStore } from "@/components/providers/StoreProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
@@ -16,6 +16,7 @@ import {
   type SidebarConfig,
   type WorkspaceRuntimeContext,
 } from "@/lib/workspace-config";
+import { InterfaceSwitch } from "./InterfaceSwitch";
 import { TopbarMockControls } from "./TopbarMockControls";
 import { TopbarNotifications } from "./TopbarNotifications";
 import { TopbarUserMenu } from "./TopbarUserMenu";
@@ -83,8 +84,11 @@ export function Topbar({
   // http mode has no demo chrome: no fake domain URL, no seed audit-log notifications, no
   // link to the marketing mock.
   const isHttp = API_MODE === "http";
-  const domainBadge = isHttp ? null : getDomainBadge(ctx, { isProfile, profileTab });
-  const recentLogs = !isHttp && notificationsOpen ? ctx.store.getAuditLogs().slice(0, 5) : [];
+  // A client address has no demo chrome either, and no way back to Qrew.
+  const onClientHost = useClientHost().kind !== "qrew";
+  const hideQrewChrome = onClientHost || isHttp;
+  const domainBadge = hideQrewChrome ? null : getDomainBadge(ctx, { isProfile, profileTab });
+  const recentLogs = !hideQrewChrome && notificationsOpen ? ctx.store.getAuditLogs().slice(0, 5) : [];
   const resolvedDark = theme.resolvedMode === "dark";
   const themeToggleLabel = resolvedDark ? "Switch to Light Mode" : "Switch to Dark Mode";
   const toggleTheme = () => {
@@ -136,6 +140,7 @@ export function Topbar({
                 <Image
                   src={sidebarConfig.logoImg}
                   alt={sidebarConfig.brandName}
+                  unoptimized={sidebarConfig.logoImg.startsWith("https:")}
                   width={28}
                   height={28}
                   className={styles.brandLogoImg}
@@ -146,7 +151,7 @@ export function Topbar({
                 className={styles.topbarBrandLogo}
                 style={{ "--local-topbar-logo-bg": sidebarConfig.logoBg }}
               >
-                {sidebarConfig.logoText || "Q"}
+                {sidebarConfig.logoText}
               </div>
             )}
             <div className={styles.topbarBrandInfo}>
@@ -158,7 +163,7 @@ export function Topbar({
           </Link>
         </div>
 
-        {isHttp ? null : (
+        {hideQrewChrome ? null : (
         <Link
           href={routes.landing()}
           className={`${styles.topbarPlatformBtn}${isProfile ? ` ${styles.topbarPlatformBtnHidden}` : ""}`}
@@ -181,6 +186,9 @@ export function Topbar({
           <span>Qrew Landing</span>
         </Link>
         )}
+        {isProfile ? null : (
+          <InterfaceSwitch workspace={ctx.workspace} tenantId={ctx.tenantId} />
+        )}
       </div>
 
       <div className={styles.topbarCenter} id="topbar-center">
@@ -197,7 +205,7 @@ export function Topbar({
 
       <div className={styles.topbarRight}>
         <div className={styles.topbarActions}>
-          {API_MODE === "mock" ? <TopbarMockControls /> : null}
+          {API_MODE === "mock" && !hideQrewChrome ? <TopbarMockControls /> : null}
 
           {governance.effectiveFeatures.allowModeSwitch ? (
             <Button
@@ -222,7 +230,7 @@ export function Topbar({
             </Button>
           ) : null}
 
-          {isHttp ? null : (
+          {hideQrewChrome ? null : (
             <>
           <Button
             ref={notificationsTriggerRef}
@@ -266,7 +274,10 @@ export function Topbar({
                 : { kind: "profile", path: pathname }
             );
           }}
-          onOpenProfile={() => {
+          onOpenProfile={
+            onClientHost
+              ? undefined
+              : () => {
             setOpenMenu(null);
             router.push(
               routes.profile(undefined, ctx.workspace, {
@@ -276,7 +287,8 @@ export function Topbar({
                 userId: ctx.userId,
               })
             );
-          }}
+          }
+          }
           onLogout={handleLogout}
         />
       </div>

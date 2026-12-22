@@ -1,5 +1,4 @@
-import { z } from "zod";
-import { OfficeModuleDtoSchema, type OfficeModuleDto, type OfficeModuleKey } from "@/contracts";
+import { OfficeModulesDtoSchema, type OfficeModulesDto } from "@/contracts";
 import { apiFetch } from "../client";
 
 function enc(id: string): string {
@@ -17,34 +16,10 @@ export const officeModulesApi = {
     tenantId: string,
     officeId: string,
     signal?: AbortSignal
-  ): Promise<OfficeModuleDto[]> {
+  ): Promise<OfficeModulesDto> {
     return apiFetch(modulesBase(tenantId, officeId), {
-      schema: z.array(OfficeModuleDtoSchema),
+      schema: OfficeModulesDtoSchema,
       signal,
-    });
-  },
-
-  /** PUT /api/v1/tenants/{tenantId}/offices/{officeId}/modules/{moduleKey} */
-  enableOfficeModule(
-    tenantId: string,
-    officeId: string,
-    moduleKey: OfficeModuleKey
-  ): Promise<OfficeModuleDto> {
-    return apiFetch(`${modulesBase(tenantId, officeId)}/${enc(moduleKey)}`, {
-      method: "PUT",
-      schema: OfficeModuleDtoSchema,
-    });
-  },
-
-  /** DELETE /api/v1/tenants/{tenantId}/offices/{officeId}/modules/{moduleKey} */
-  disableOfficeModule(
-    tenantId: string,
-    officeId: string,
-    moduleKey: OfficeModuleKey
-  ): Promise<void> {
-    return apiFetch(`${modulesBase(tenantId, officeId)}/${enc(moduleKey)}`, {
-      method: "DELETE",
-      schema: null,
     });
   },
 };

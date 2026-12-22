@@ -2,50 +2,32 @@
 
 import React from "react";
 import Link from "next/link";
-import { Button } from "@/components/ui";
 import { QrewIcon } from "@/components/ui/Icons";
+import styles from "./PlatformConfigGearButton.module.css";
 
 interface PlatformConfigGearButtonProps {
-  href: string | null;
-  className: string;
-  activeLabel: string;
-  comingSoonLabel: string;
+  href: string;
+  /** Visible text next to the gear, for example "Office config". */
+  label: string;
+  /** Longer accessible name and tooltip. */
+  description: string;
 }
 
+/** Labelled link from an All Tenants row to its admin config page. */
 export function PlatformConfigGearButton({
   href,
-  className,
-  activeLabel,
-  comingSoonLabel,
+  label,
+  description,
 }: PlatformConfigGearButtonProps) {
-  if (href) {
-    return (
-      <Link
-        href={href}
-        className={`action-icon-btn ${className}`}
-        title={activeLabel}
-        aria-label={activeLabel}
-      >
-        <QrewIcon name="settings" />
-      </Link>
-    );
-  }
-
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      iconOnly
-      className={`action-icon-btn ${className}`}
-      title={comingSoonLabel}
-      aria-label={comingSoonLabel}
-      aria-disabled="true"
-      onClick={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-      }}
+    <Link
+      href={href}
+      className={`qrew-ui-btn qrew-ui-btn--ghost qrew-ui-btn--sm ${styles.link}`}
+      title={description}
+      aria-label={description}
     >
       <QrewIcon name="settings" />
-    </Button>
+      <span>{label}</span>
+    </Link>
   );
 }

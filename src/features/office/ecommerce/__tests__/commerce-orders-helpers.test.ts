@@ -33,6 +33,7 @@ function makeOrder(overrides: Partial<OrderDto> = {}): OrderDto {
     tenantId: TENANT_ID,
     officeId: OFFICE_ID,
     number: 1001,
+    displayNumber: "#1001",
     customerId: CUSTOMER_ID,
     customerName: "Nadia Rahman",
     customerPhone: "+8801712345678",

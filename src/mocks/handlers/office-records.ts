@@ -215,15 +215,6 @@ export const officeRecordHandlers = [
     if (parsedBody.data.staffStatus !== undefined) staff.staffStatus = parsedBody.data.staffStatus;
     staff.updatedAt = now;
 
-    const wallet = resolved.state.wallets.find(
-      (w) => w.userId.toLowerCase() === staff.userId.toLowerCase()
-    );
-    if (wallet) {
-      wallet.officeRole = staff.officeRole;
-      wallet.staffStatus = staff.staffStatus;
-      wallet.updatedAt = now;
-    }
-
     notifyMockDbChanged();
     return HttpResponse.json(staff);
   }),

@@ -16,7 +16,7 @@ function makeSnapshot(overrides: Partial<AccessSnapshotDto> = {}): AccessSnapsho
     subject: { userId: USER_ID, email: "admin@qrew.io", name: "Admin" },
     grants: [
       {
-        scope: { type: "tenant", tenantId: TENANT_ID },
+        scope: { type: "office", tenantId: TENANT_ID, officeId: OFFICE_ID },
         permissions: ["office.commerce.product.read", "office.member.read"],
       },
     ],
@@ -48,24 +48,21 @@ describe("sidebar-authz filterSidebarItems", () => {
     const notEntitled = filterSidebarItems(
       items,
       makeSnapshot({ entitlements: [{ tenantId: TENANT_ID, officeId: OFFICE_ID, modules: [] }] }),
-      ctx,
-      "ecommerce"
+      ctx
     );
-    expect(notEntitled.map((i) => i.label)).toEqual(["Staffs"]);
+    expect(notEntitled).toEqual([]);
 
     const noGrant = filterSidebarItems(
       items,
-      makeSnapshot({ grants: [{ scope: { type: "tenant", tenantId: TENANT_ID }, permissions: [] }] }),
-      ctx,
-      "ecommerce"
+      makeSnapshot({ grants: [{ scope: { type: "office", tenantId: TENANT_ID, officeId: OFFICE_ID }, permissions: [] }] }),
+      ctx
     );
     expect(noGrant).toEqual([]);
 
     const expired = filterSidebarItems(
       items,
       makeSnapshot({ expiresAt: new Date(Date.now() - 60_000).toISOString() }),
-      ctx,
-      "ecommerce"
+      ctx
     );
     expect(expired.map((i) => ({ label: i.label, disabledReason: i.disabledReason }))).toEqual([
       { label: "Products", disabledReason: "expired" },
@@ -117,3 +114,4 @@ describe("sidebar-authz filterSidebarFooterAction", () => {
     expect(missing).toBeNull();
   });
 });
+

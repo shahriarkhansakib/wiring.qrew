@@ -12,8 +12,6 @@ import {
 } from "@/contracts";
 import { createDefaultOfficeWorkspaceConfig } from "@/lib/office-sections-config";
 import { ConfiguredFieldsInputs } from "../office-ui-helpers";
-import { OfficeFileModal } from "../files/OfficeFileModal";
-import { OfficeFilesView } from "../files/OfficeFilesView";
 import { OfficeClientsView } from "../records/OfficeClientsView";
 import { OfficeStaffsView } from "../records/OfficeStaffsView";
 
@@ -194,15 +192,6 @@ describe("Office dynamic configured fields (Issue #65)", () => {
     });
     qc.setQueryData(officeKeys.staffs.list(CUSTOM_OFFICE_ID, {}), { items: [staff], meta: META });
 
-    const filesHtml = renderWithQueryClient(
-      qc,
-      React.createElement(OfficeFilesView, { officeId: CUSTOM_OFFICE_ID })
-    );
-    expect(filesHtml).toContain("Vessel IMO");
-    expect(filesHtml).toContain("IMO-9482100");
-    expect(filesHtml).toContain("Express");
-    expect(filesHtml).toContain("Yes");
-
     const clientsHtml = renderWithQueryClient(
       qc,
       React.createElement(OfficeClientsView, { officeId: CUSTOM_OFFICE_ID })
@@ -221,40 +210,16 @@ describe("Office dynamic configured fields (Issue #65)", () => {
     expect(staffsHtml).toContain("Edit Fields");
   });
 
-  it("renders non-default form fields in OfficeFileModal and handles config loading/error states", async () => {
+  it("handles config loading and error states in OfficeClientsView", async () => {
     const qc = new QueryClient({
       defaultOptions: { queries: { retry: false, retryOnMount: false } },
     });
 
-    const modalHtml = renderWithQueryClient(
-      qc,
-      React.createElement(OfficeFileModal, {
-        open: true,
-        officeId: CUSTOM_OFFICE_ID,
-        file: null,
-        clients: [],
-        fieldConfigs: NON_DEFAULT_CONFIG.pages.files,
-        onClose: () => {},
-      })
-    );
-    expect(modalHtml).toContain("Vessel IMO");
-    expect(modalHtml).toContain("Gross Tonnage");
-    expect(modalHtml).toContain("Priority Tier");
-    expect(modalHtml).toContain("Express");
-    expect(modalHtml).toContain("Hazardous Cargo");
-
-    // Loading state disables New File & New Client
-    qc.setQueryData(officeKeys.files.list(CUSTOM_OFFICE_ID, { lifecycleStatus: "active" }), {
-      items: [],
-      meta: { ...META, totalItems: 0, totalPages: 0 },
-    });
+    // Loading state disables New Client
     qc.setQueryData(officeKeys.clients.list(CUSTOM_OFFICE_ID, { lifecycleStatus: "active" }), {
       items: [],
       meta: { ...META, totalItems: 0, totalPages: 0 },
     });
-    expect(
-      renderWithQueryClient(qc, React.createElement(OfficeFilesView, { officeId: CUSTOM_OFFICE_ID }))
-    ).toMatch(/<button[^>]*disabled=""[^>]*>New File<\/button>/);
     expect(
       renderWithQueryClient(
         qc,
@@ -278,7 +243,7 @@ describe("Office dynamic configured fields (Issue #65)", () => {
 
     const errHtml = renderWithQueryClient(
       qc,
-      React.createElement(OfficeFilesView, { officeId: CUSTOM_OFFICE_ID })
+      React.createElement(OfficeClientsView, { officeId: CUSTOM_OFFICE_ID })
     );
     expect(errHtml).toContain("Failed to load office field configuration");
     expect(errHtml).toContain("Config service down");
@@ -318,19 +283,15 @@ describe("Office dynamic configured fields (Issue #65)", () => {
     );
     expect(clientValidation.valid).toBe(true);
 
-    const qc = new QueryClient();
-    const fileModalHtml = renderWithQueryClient(
-      qc,
-      React.createElement(OfficeFileModal, {
-        open: true,
-        officeId: CUSTOM_OFFICE_ID,
-        file: null,
-        clients: [],
-        fieldConfigs: defaultFileFields,
-        onClose: () => {},
+    const fileFormHtml = renderToStaticMarkup(
+      React.createElement(ConfiguredFieldsInputs, {
+        fieldConfigs: defaultFileFields.filter((f) => !f.isSystem),
+        values: {},
+        onChange: () => {},
+        fieldErrors: {},
       })
     );
-    expect(fileModalHtml).toContain("Billing Terms");
+    expect(fileFormHtml).toContain("Billing Terms");
     const fileValidation = validateOfficeConfiguredFields(
       { billingTerms: "Net 30" },
       defaultFileFields.filter((f) => !f.isSystem)

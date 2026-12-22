@@ -1,16 +1,11 @@
 {
-  "src/features/office-config/FileDetailsGrid.tsx": {
-    "ceiling": 650,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
+  "src/features/platform/PlatformOfficeConfigView.tsx": {
+    "ceiling": 450,
+    "reason": "Added per-module Configure links alongside multi-line JSX for granted modules",
+    "issue": 236
   },
   "src/features/platform/PlatformTenantsView.tsx": {
     "ceiling": 650,
-    "reason": "legacy: split in its refactor issue",
-    "issue": 34
-  },
-  "src/lib/dag-formula-engine.ts": {
-    "ceiling": 500,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },
@@ -30,7 +25,7 @@
     "issue": 34
   },
   "src/lib/theme-governance.ts": {
-    "ceiling": 800,
+    "ceiling": 750,
     "reason": "legacy: split in its refactor issue",
     "issue": 34
   },

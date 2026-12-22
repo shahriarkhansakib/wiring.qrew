@@ -26,8 +26,21 @@ describe("http-route-availability", () => {
         ["office", "inventory"],
         ["office", "orders"],
         ["office", "clients"],
+        ["office", "files"],
+        ["office", "financials"],
+        ["office", "wallets"],
+        ["office", "requisitions"],
+        ["office", "expenses"],
+        ["office", "finances"],
         ["office-config", "overview"],
+        ["office-config", "roles"],
+        ["office-config", "roles-permissions"],
+        ["office-config", "wallets-config"],
+        ["office-config", "expenses-config"],
+        ["office-config", "finances-config"],
         ["office-admin", "overview"],
+        ["office-admin", "staffs-management"],
+        ["office-admin", "staff"],
         ["office-admin", "roles"],
         ["office-admin", "roles-permissions"],
       ];
@@ -103,7 +116,7 @@ describe("http-route-availability", () => {
       expect(
         resolveHttpDisallowedViewRedirect(
           "office",
-          "files",
+          "staffs",
           { tenantSlug: "test-shop", officeSlug: "main" },
           "http"
         )
@@ -111,7 +124,7 @@ describe("http-route-availability", () => {
       expect(
         resolveHttpDisallowedViewRedirect(
           "office-config",
-          "products-config",
+          "workflows",
           { tenantSlug: "test-shop", officeSlug: "main" },
           "http"
         )
@@ -144,13 +157,13 @@ describe("http-route-availability", () => {
       expect(
         resolveHttpDisallowedViewRedirect(
           "office",
-          "files",
+          "staffs",
           { tenantSlug: "test-shop", officeSlug: "main" },
           "mock"
         )
       ).toBeNull();
       expect(
-        resolveHttpDisallowedViewRedirect("office", "files", {}, "http")
+        resolveHttpDisallowedViewRedirect("office", "staffs", {}, "http")
       ).toBeNull();
     });
   });
@@ -158,18 +171,19 @@ describe("http-route-availability", () => {
   describe("error cases", () => {
     it("denies unlisted and newly added screens in http mode", () => {
       const denied: [WorkspaceId, string][] = [
-        ["office", "files"],
-        ["office", "financials"],
         ["office", "staffs"],
         ["office-admin", "invoice"],
+        ["office-admin", "delivery-settings"],
+        ["office-admin", "payment-settings"],
         ["tenant-super-admin", "settings"],
         ["platform", "audit-log"],
         ["platform", "archive"],
-        ["office-config", "products-config"],
+        ["office-config", "workflows"],
+        ["office-config", "theme"],
         ["super-admin", "overview"],
         ["department", "overview"],
         ["member", "overview"],
-        ["docs", "api-contracts"],
+        ["docs", "database-schema"],
         ["office", "brand-new-view"],
       ];
       for (const [workspace, view] of denied) {
