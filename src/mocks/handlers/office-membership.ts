@@ -26,9 +26,14 @@ function refuseNonMember(officeId: unknown) {
   return errorResponse(403, "FORBIDDEN", "You are not a member of this office");
 }
 
+/** Tenant-side routes under an office: their handlers check the tenant permission instead. */
+const TENANT_SIDE_ROUTE = /\/offices\/[^/]+\/(owner|ownership\/transfer|assignable-roles|tenant-members)$/;
+
 export const officeMembershipHandlers = [
-  http.all("*/api/v1/tenants/:tenantId/offices/:officeId/*", ({ params }) =>
-    refuseNonMember(params.officeId)
+  http.all("*/api/v1/tenants/:tenantId/offices/:officeId/*", ({ params, request }) =>
+    TENANT_SIDE_ROUTE.test(new URL(request.url).pathname)
+      ? undefined
+      : refuseNonMember(params.officeId)
   ),
   http.all("*/api/v1/offices/:officeId/*", ({ params }) => refuseNonMember(params.officeId)),
 ];

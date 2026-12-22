@@ -24,6 +24,7 @@ import {
   ownerProtectionRefusal,
   ownerRoleAssignmentRefusal,
 } from "../office-role-mappers";
+import { officeOwnerProtectedRefusal, ownsAnyOffice } from "../office-ownership";
 import { parseJsonBody } from "../office-state";
 
 /** Per-DataStore in-memory invitation list (test-isolated). */
@@ -334,6 +335,10 @@ export const tenantMemberHandlers = [
         );
       }
 
+      if (nextStatus !== "active" && ownsAnyOffice(db, tenant.id, existingMember.userId)) {
+        return officeOwnerProtectedRefusal();
+      }
+
       existingMember.status =
         nextStatus === "suspended" ? "Suspended" : nextStatus === "revoked" ? "Revoked" : "Active";
       notifyMockDbChanged();
@@ -368,6 +373,10 @@ export const tenantMemberHandlers = [
       // An owner changes role first; Qrew never deletes one outright.
       if (existingMember.tenantRole === "Tenant Owner") {
         return errorResponse(403, "OWNER_DELETE_FORBIDDEN", "Cannot permanently delete a Tenant Owner");
+      }
+
+      if (ownsAnyOffice(db, tenant.id, existingMember.userId)) {
+        return officeOwnerProtectedRefusal();
       }
 
       const user = db.data.users.find((u) => u.id === existingMember.userId);

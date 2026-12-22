@@ -323,7 +323,11 @@ export {
 } from "./hooks/tenant-roles";
 export { useTenantSettings, useUpdateTenantSettings } from "./hooks/tenant-settings";
 export {
+  useAddTenantMemberToOffice,
+  useAssignableOfficeRoles,
+  useAssignOfficeOwner,
   useCreateTenantWorkspaceOffice,
+  useTransferOfficeOwnership,
   useInviteTenantMember,
   useRemoveTenantMember,
   useRevokeTenantInvitation,

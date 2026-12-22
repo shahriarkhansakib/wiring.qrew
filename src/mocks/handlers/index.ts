@@ -22,6 +22,7 @@ import { officeFileHandlers } from "./office-files";
 import { officeFinancialHandlers } from "./office-financials";
 import { officeInvoiceTemplateHandlers } from "./office-invoice-templates";
 import { officeModuleHandlers } from "./office-modules";
+import { officeOwnershipHandlers } from "./office-ownership";
 import { officeRecordHandlers } from "./office-records";
 import { officeRequisitionHandlers } from "./office-requisitions";
 import { officeRoleHandlers } from "./office-roles";
@@ -92,6 +93,7 @@ export const handlers = [
   ...landingHandlers,
   ...profileHandlers,
   ...tenantOfficeHandlers,
+  ...officeOwnershipHandlers,
   ...tenantMemberHandlers,
   ...tenantRoleHandlers,
   ...tenantSettingsHandlers,

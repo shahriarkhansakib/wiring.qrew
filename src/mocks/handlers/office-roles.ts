@@ -20,6 +20,7 @@ import {
   toOfficeRoleDto,
   validateRolePermissionKeys,
 } from "../office-role-mappers";
+import { isOfficeOwnerStaff, officeOwnerProtectedRefusal, refuseOwnerChange } from "../office-ownership";
 import { parseJsonBody } from "../office-state";
 
 const ROLES_PATH = "*/api/v1/tenants/:tenantId/offices/:officeId/roles";
@@ -242,6 +243,7 @@ export const officeRoleHandlers = [
     const existingAssignment = db.data.officeStaff.find(
       (s) => s.officeId === officeRecord.id && s.userId === tenantMember.userId
     );
+    if (existingAssignment && isOfficeOwnerStaff(existingAssignment)) return officeOwnerProtectedRefusal();
     if (existingAssignment && existingAssignment.status.toLowerCase() !== "revoked") {
       return errorResponse(
         409,
@@ -294,8 +296,9 @@ export const officeRoleHandlers = [
 
     const parsedBody = UpdateOfficeAssignmentRequestSchema.safeParse(json.body);
     if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
-
     const roles = db.getOfficeRoles(officeRecord.id, officeRecord.tenantId);
+    const ownerRefusal = refuseOwnerChange(staffRecord, parsedBody.data); // before any write
+    if (ownerRefusal) return ownerRefusal;
     if (parsedBody.data.roleId !== undefined) {
       const role = parsedBody.data.roleId
         ? roles.find((r) => r.id === parsedBody.data.roleId)

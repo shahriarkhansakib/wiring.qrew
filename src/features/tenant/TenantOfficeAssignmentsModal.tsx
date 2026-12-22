@@ -3,16 +3,19 @@
 import React, { useMemo, useState } from "react";
 import {
   isApiError,
-  useAssignOfficeMember,
+  useAddTenantMemberToOffice,
+  useAssignableOfficeRoles,
   useOfficeRoles,
+  useTenantMembers,
   useTenantWorkspaceOffices,
   useUpdateOfficeAssignment,
 } from "@/api";
-import { useAccess } from "@/components/providers/AccessProvider";
+import { useAccess, useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Badge, Button, EmptyState, Select, Skeleton, Stack } from "@/components/ui";
 import type { OfficeAssignmentDto, TenantMemberDto } from "@/contracts";
 import { hasOfficeAccess } from "@/lib/access";
+import { OFFICE_OWNER_ROLE } from "@/lib/built-in-roles";
 import { NO_ROLE_LABEL, roleSelectState } from "@/lib/role-options";
 import { useTerms } from "@/lib/terms";
 
@@ -30,7 +33,8 @@ function OfficeAssignmentRow({
   const rolesQuery = useOfficeRoles(tenantId, canEnter ? assignment.officeId : "");
   const updateAssignment = useUpdateOfficeAssignment(tenantId, assignment.officeId);
   const roles = rolesQuery.data ?? [];
-  const roleState = roleSelectState(roles, assignment.roleId);
+  const roleState = roleSelectState(roles, assignment.roleId, assignment.roleName);
+  const isOwner = assignment.roleKey === OFFICE_OWNER_ROLE.key;
 
   const handleRoleChange = async (nextRoleId: string) => {
     try {
@@ -75,7 +79,7 @@ function OfficeAssignmentRow({
           aria-label={`Role in ${assignment.officeName}`}
           size="sm"
           value={assignment.roleId ?? ""}
-          disabled={!canEnter || rolesQuery.isLoading || updateAssignment.isPending || roleState.isOwner}
+          disabled={!canEnter || rolesQuery.isLoading || updateAssignment.isPending || isOwner}
           options={
             roles.length === 0
               ? [{ value: assignment.roleId ?? "", label: assignment.roleName ?? NO_ROLE_LABEL }]
@@ -83,15 +87,17 @@ function OfficeAssignmentRow({
           }
           onChange={(e) => void handleRoleChange(e.target.value)}
         />
-        <Button
-          size="sm"
-          variant={assignment.status === "active" ? "danger-soft" : "secondary"}
-          loading={updateAssignment.isPending}
-          disabled={!canEnter}
-          onClick={() => void handleToggleRevoke()}
-        >
-          {assignment.status === "active" ? "Revoke" : "Restore"}
-        </Button>
+        {isOwner ? null : (
+          <Button
+            size="sm"
+            variant={assignment.status === "active" ? "danger-soft" : "secondary"}
+            loading={updateAssignment.isPending}
+            disabled={!canEnter}
+            onClick={() => void handleToggleRevoke()}
+          >
+            {assignment.status === "active" ? "Revoke" : "Restore"}
+          </Button>
+        )}
       </Stack>
     </Stack>
   );
@@ -108,16 +114,17 @@ function AssignNewOfficeForm({
 }) {
   const terms = useTerms();
   const { showToast } = useUiFeedback();
-  const [selectedOfficeId, setSelectedOfficeId] = useState(availableOffices[0]?.id ?? "");
+  const [selectedOfficeId, setSelectedOfficeId] = useState("");
+  const [selectedRoleId, setSelectedRoleId] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const effectiveOfficeId = availableOffices.some((o) => o.id === selectedOfficeId)
     ? selectedOfficeId
     : (availableOffices[0]?.id ?? "");
 
-  const officeRolesQuery = useOfficeRoles(tenantId, effectiveOfficeId);
-  const assignMember = useAssignOfficeMember(tenantId, effectiveOfficeId);
-  const officeRoles = useMemo(() => officeRolesQuery.data ?? [], [officeRolesQuery.data]);
-  const [selectedRoleId, setSelectedRoleId] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const rolesQuery = useAssignableOfficeRoles(tenantId, effectiveOfficeId);
+  const addMember = useAddTenantMemberToOffice(tenantId, effectiveOfficeId);
+  const roles = rolesQuery.data ?? [];
+  const roleId = roles.find((r) => r.id === selectedRoleId)?.id ?? roles[0]?.id ?? "";
 
   if (availableOffices.length === 0) {
     return null;
@@ -125,16 +132,13 @@ function AssignNewOfficeForm({
 
   const handleAssign = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!effectiveOfficeId) return;
+    if (!effectiveOfficeId || !roleId) return;
     setError(null);
     try {
-      await assignMember.mutateAsync({
-        membershipId: member.id,
-        roleId: selectedRoleId || null,
-      });
-      showToast(`Assigned ${member.name} to ${terms.office}.`, "success");
+      await addMember.mutateAsync({ membershipId: member.id, roleId });
+      showToast(`Added ${member.name} to the ${terms.office}.`, "success");
     } catch (err) {
-      setError(isApiError(err) ? err.message : `Failed to assign ${terms.office} role.`);
+      setError(isApiError(err) ? err.message : `Failed to add to the ${terms.office}.`);
     }
   };
 
@@ -145,27 +149,46 @@ function AssignNewOfficeForm({
         <Select
           label={`Add to ${terms.Office}`}
           value={effectiveOfficeId}
-          onChange={(e) => {
-            setSelectedOfficeId(e.target.value);
-            setSelectedRoleId("");
-          }}
+          onChange={(e) => setSelectedOfficeId(e.target.value)}
           options={availableOffices.map((o) => ({ value: o.id, label: `${o.name} (${o.slug})` }))}
         />
-        <Select
-          label={`${terms.Office} Role`}
-          value={selectedRoleId}
-          disabled={officeRolesQuery.isLoading}
-          onChange={(e) => setSelectedRoleId(e.target.value)}
-          options={roleSelectState(officeRoles).options}
-        />
+        {rolesQuery.isError ? (
+          <Alert
+            variant="danger"
+            title="Unable to load roles"
+            description={
+              isApiError(rolesQuery.error) ? rolesQuery.error.message : "Could not load roles."
+            }
+            action={
+              <Button size="sm" variant="secondary" onClick={() => void rolesQuery.refetch()}>
+                Retry
+              </Button>
+            }
+          />
+        ) : rolesQuery.isLoading ? (
+          <Skeleton height="44px" />
+        ) : roles.length === 0 ? (
+          <Alert
+            variant="info"
+            title="No roles to give"
+            description={`Create a role in the ${terms.Office} Admin first.`}
+          />
+        ) : (
+          <Select
+            label={`${terms.Office} Role`}
+            value={roleId}
+            onChange={(e) => setSelectedRoleId(e.target.value)}
+            options={roles.map((r) => ({ value: r.id, label: r.name }))}
+          />
+        )}
         <Button
           type="submit"
           size="sm"
           variant="primary"
-          loading={assignMember.isPending}
-          disabled={!effectiveOfficeId || officeRolesQuery.isLoading}
+          loading={addMember.isPending}
+          disabled={!roleId}
         >
-          Assign {terms.Office} Role
+          Add to {terms.Office}
         </Button>
       </Stack>
     </form>
@@ -174,7 +197,7 @@ function AssignNewOfficeForm({
 
 export function ManageOfficeAssignmentsModalContent({
   tenantId,
-  member,
+  member: openedFor,
   onClose,
 }: {
   tenantId: string;
@@ -182,23 +205,18 @@ export function ManageOfficeAssignmentsModalContent({
   onClose: () => void;
 }) {
   const terms = useTerms();
+  const tenantScope = useMemo(() => ({ type: "tenant" as const, tenantId }), [tenantId]);
+  const canAddToOffice = useCan("tenant.office.member.assign", tenantScope).allowed;
+  // The modal keeps the row it was opened with; read the live one so changes show at once.
+  const membersQuery = useTenantMembers(tenantId);
+  const member = membersQuery.data?.find((m) => m.id === openedFor.id) ?? openedFor;
   const officesQuery = useTenantWorkspaceOffices(tenantId);
-  const activeOffices = useMemo(
-    () => (officesQuery.data ?? []).filter((o) => o.status === "active"),
-    [officesQuery.data]
-  );
-  const { snapshot } = useAccess();
-  const assignedOfficeIds = useMemo(
-    () => new Set(member.officeAssignments.map((a) => a.officeId)),
-    [member.officeAssignments]
-  );
-  const availableOffices = useMemo(
-    () =>
-      activeOffices.filter(
-        (o) => !assignedOfficeIds.has(o.id) && hasOfficeAccess(snapshot, o.id)
-      ),
-    [activeOffices, assignedOfficeIds, snapshot]
-  );
+  const availableOffices = useMemo(() => {
+    const joined = new Set(
+      member.officeAssignments.filter((a) => a.status === "active").map((a) => a.officeId)
+    );
+    return (officesQuery.data ?? []).filter((o) => o.status === "active" && !joined.has(o.id));
+  }, [officesQuery.data, member.officeAssignments]);
 
   return (
     <>
@@ -208,7 +226,7 @@ export function ManageOfficeAssignmentsModalContent({
             <EmptyState
               size="sm"
               title={`No ${terms.office} assignments`}
-              description={`Assign this ${terms.member} to one or more ${terms.offices} below.`}
+              description={`This ${terms.member} is not in any ${terms.office} yet.`}
             />
           ) : (
             <Stack direction="vertical" gap="2-5">
@@ -224,12 +242,22 @@ export function ManageOfficeAssignmentsModalContent({
 
           <Alert
             variant="info"
-            title={`Assigned ${terms.offices} only`}
-            description={`You can manage ${terms.office} roles only in the ${terms.offices} you are assigned to.`}
+            title={`Changing roles needs ${terms.office} access`}
+            description={`You can change or revoke roles only in the ${terms.offices} you are assigned to.`}
           />
 
-          {officesQuery.isLoading ? (
+          {!canAddToOffice ? null : officesQuery.isLoading ? (
             <Skeleton height="44px" />
+          ) : officesQuery.isError ? (
+            <Alert
+              variant="danger"
+              title={`Unable to load ${terms.offices}`}
+              description={
+                isApiError(officesQuery.error)
+                  ? officesQuery.error.message
+                  : `Could not load ${terms.offices}.`
+              }
+            />
           ) : (
             <AssignNewOfficeForm
               tenantId={tenantId}
