@@ -6,6 +6,7 @@ import {
   BetterAuthUpdateUserRequestSchema,
   ResendVerificationEmailRequestSchema,
   TenantMemberLoginRequestSchema,
+  TenantMemberTwoFactorRequestSchema,
   type AcceptInvitationResponseDto,
   type AccessContextDto,
   type AccessSnapshotDto,
@@ -15,16 +16,15 @@ import {
   type InvitationPreviewDto,
   type InvitationStatus,
 } from "@/contracts";
-import { routes } from "@/lib/routes";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { MOCK_DEMO_AUTH_ACCOUNTS, toDemoAuthPresetDto } from "../demo-credentials";
 import { errorResponse } from "../http";
 import { currentMockControls } from "../inject";
 import { buildAccessSnapshot } from "./access";
 import {
-  buildTenantPortalAccessContext,
   getAcceptedInvitesMap,
   getCredentialsMap,
+  getPendingChallengeEmail,
   getTwoFactorState,
   MOCK_ACCEPTED_INVITATION_TOKEN,
   MOCK_EXPIRED_INVITATION_TOKEN,
@@ -33,6 +33,7 @@ import {
   readJsonBody,
   readMockMfaFlag,
   resolveDefaultRedirectPath,
+  setPendingChallengeEmail,
   UNVERIFIED_DEMO_EMAIL,
 } from "./auth-helpers";
 import {
@@ -42,6 +43,13 @@ import {
   handleBetterAuthVerifyBackupCode,
   handleBetterAuthVerifyTotp,
 } from "./auth-two-factor-helpers";
+import {
+  companyAccessContext,
+  completeCompanySignIn,
+  companySignInRefusal,
+  companyTwoFactorFailure,
+} from "./company-sign-in";
+import { lookupMockHost } from "./public-host";
 
 const MOCK_INVITATION_ID = "01900000-0000-7000-8000-000000000201";
 const MOCK_MEMBERSHIP_ID = "01900000-0000-7000-8000-000000000202";
@@ -204,32 +212,48 @@ export const authHandlers = [
       return errorResponse(401, AUTH_ERROR_CODES.invalidCredentials, "Invalid email or password");
     }
 
-    const invited = getAcceptedInvitesMap(db).get(cleanEmail);
-    const matchedDemo = MOCK_DEMO_AUTH_ACCOUNTS.find(
-      (account) => account.email.toLowerCase() === cleanEmail,
-    );
-    const signedIn = db.signInDemoUser({
-      email: cleanEmail,
-      fallbackName: invited?.name ?? matchedDemo?.name ?? "Staff Member",
-      fallbackRole: "Tenant Member",
-    });
-    notifyMockDbChanged();
+    const refusal = companySignInRefusal(db, tenant, cleanEmail);
+    if (refusal) return refusal;
 
-    const offices = db.data.offices.filter((office) => office.tenantId === tenant.id);
-    const defaultOffice = offices[0] ?? null;
-    const defaultRedirectPath = defaultOffice
-      ? routes.office(tenant.slug, defaultOffice.slug, "overview")
-      : routes.tenant(tenant.slug, "overview");
+    const twoFactorState = getTwoFactorState(db, cleanEmail);
+    if (twoFactorState.enabled) {
+      twoFactorState.challengeAttempts = 0;
+      setPendingChallengeEmail(db, cleanEmail);
+      return HttpResponse.json({ twoFactorRequired: true as const });
+    }
 
-    return HttpResponse.json(
-      buildTenantPortalAccessContext({
-        tenant,
-        user: signedIn,
-        defaultOfficeId: defaultOffice?.id ?? null,
-        defaultRedirectPath,
-        actorKind: "tenant_member",
-      }),
-    );
+    return completeCompanySignIn(db, tenant, cleanEmail);
+  }),
+
+  http.post("*/api/v1/t/:tenantSlug/auth/two-factor", async ({ params, request }) => {
+    const tenantSlug = String(params.tenantSlug ?? "");
+    const db = getMockDb();
+    const tenant = db.getTenantBySlug(tenantSlug);
+    if (!tenant) {
+      return errorResponse(404, "TENANT_NOT_FOUND", `Tenant "${tenantSlug}" was not found.`);
+    }
+
+    const bodyResult = await readJsonBody(request, TenantMemberTwoFactorRequestSchema);
+    if ("response" in bodyResult) return bodyResult.response;
+
+    const email = getPendingChallengeEmail(db);
+    if (!email) {
+      return errorResponse(401, "INVALID_TWO_FACTOR_COOKIE", "Sign in again to get a new code");
+    }
+
+    const failure = companyTwoFactorFailure(db, email, bodyResult.data);
+    if (failure) return failure;
+
+    const refusal = companySignInRefusal(db, tenant, email);
+    if (refusal) return refusal;
+
+    setPendingChallengeEmail(db, null);
+    return completeCompanySignIn(db, tenant, email);
+  }),
+
+  http.get("*/api/v1/public/hosts/:hostname", ({ params }) => {
+    const body = lookupMockHost(getMockDb(), String(params.hostname ?? "").toLowerCase());
+    return body ? HttpResponse.json(body) : errorResponse(404, "NOT_FOUND", "Not found");
   }),
 
   http.post("*/api/v1/t/:tenantSlug/auth/logout", ({ params }) => {
@@ -258,21 +282,7 @@ export const authHandlers = [
     if (!tenant) {
       return errorResponse(404, "TENANT_NOT_FOUND", `Tenant "${tenantSlug}" was not found.`);
     }
-    const current = db.getCurrentUser();
-    const offices = db.data.offices.filter((office) => office.tenantId === tenant.id);
-    const defaultOffice = offices[0] ?? null;
-    const defaultRedirectPath = defaultOffice
-      ? routes.office(tenant.slug, defaultOffice.slug, "overview")
-      : routes.tenant(tenant.slug, "overview");
-    return HttpResponse.json(
-      buildTenantPortalAccessContext({
-        tenant,
-        user: current,
-        defaultOfficeId: defaultOffice?.id ?? null,
-        defaultRedirectPath,
-        actorKind: "tenant_member",
-      }),
-    );
+    return HttpResponse.json(companyAccessContext(db, tenant, db.getCurrentUser()));
   }),
 
   http.get("*/api/v1/t/:tenantSlug/invitations/preview", ({ params, request }) => {
@@ -345,7 +355,7 @@ export const authHandlers = [
 
     const email = "invited.staff@qrew.demo";
     getCredentialsMap(db).set(email, password);
-    getAcceptedInvitesMap(db).set(email, { name, email });
+    getAcceptedInvitesMap(db).set(email, { name, email, tenantId: tenant.id });
 
     const offices = db.data.offices.filter((office) => office.tenantId === tenant.id);
     const firstOffice = offices[0] ?? null;

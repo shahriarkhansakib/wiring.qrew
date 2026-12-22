@@ -102,3 +102,6 @@ See "Add an endpoint" in [`src/api/AGENTS.md`](../api/AGENTS.md). Validate every
 that parses every response, success and error, with its schema. Name it
 `__tests__/<handler file>.contract.test.ts`: `pnpm check:contracts` fails without it. Declare routes
 in their own file under `handlers/`, where that check looks.
+
+## Company sign-in and client address (#275)
+`handlers/company-sign-in.ts` refuses what Qrew refuses (no membership, platform admin, suspended tenant or member) and runs the two-factor step (any 6-digit code but `000000`). `handlers/public-host.ts` answers the address lookup for an active domain from the platform Domains & branding state, and for the demo address `app.sst.localhost`; every other hostname is a `404`.

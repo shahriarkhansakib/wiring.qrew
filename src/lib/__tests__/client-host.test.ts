@@ -42,6 +42,12 @@ describe("client addresses", () => {
       );
     });
 
+    it("sends a signed-out visitor of /profile on a client address to the tenant's sign-in", () => {
+      vi.stubGlobal("document", { cookie: `${CLIENT_TENANT_COOKIE}=acme` });
+
+      expect(resolveSignInUrlForPath("/profile")).toBe("/t/acme/sign-in?next=%2Fprofile");
+    });
+
     it("keeps the universal sign-in on Qrew's own addresses", () => {
       expect(universalSignInPath()).toBe("/sign-in");
     });
@@ -59,11 +65,25 @@ describe("client addresses", () => {
       expect(normalizeHost("[::1]:3000")).toBe("[::1]");
     });
 
-    it("counts only Vercel and local hosts as Qrew's own", () => {
-      for (const host of ["qrew.vercel.app", "localhost", "127.0.0.1", "[::1]"]) {
+    it("counts only deployments, IP addresses and dotless names as Qrew's own", () => {
+      for (const host of [
+        "qrew.vercel.app",
+        "someone.github.io",
+        "localhost",
+        "devbox",
+        "127.0.0.1",
+        "192.168.1.20",
+        "[::1]",
+      ]) {
         expect(isQrewHost(host), host).toBe(true);
       }
-      for (const host of ["vercel.app.client.example", "app.localhost", "evilvercel.app", ""]) {
+      for (const host of [
+        "vercel.app.client.example",
+        "app.localhost",
+        "app.acme.com",
+        "evilvercel.app",
+        "",
+      ]) {
         expect(isQrewHost(host), host).toBe(false);
       }
     });

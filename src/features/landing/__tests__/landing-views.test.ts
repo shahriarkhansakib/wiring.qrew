@@ -43,6 +43,7 @@ vi.mock("@/api", async (importOriginal) => {
     useTenantPortalSummary: (slug: string, options?: { enabled?: boolean }) =>
       mockPortalSummaryQuery(slug, options),
     useAccessSnapshot: (options?: { enabled?: boolean }) => mockAccessSnapshotQuery(options),
+    useClientHost: () => ({ kind: "qrew" }),
   };
 });
 

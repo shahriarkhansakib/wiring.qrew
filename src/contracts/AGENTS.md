@@ -23,6 +23,7 @@ them, and the mock backend (`src/mocks/`) validates every request with them.
 - **Office ownership re-sync (#271):** `tenancy.ts` was copied from Qrew `main` `52b94c0137f4f5fd972961c808432dd23ddc4027` (Qrew#158, #162): office `owner` on the tenant office list, assign and transfer ownership, assignable roles and add-to-office.
 - **Expense receipts re-sync (#292):** `wallets.ts` was copied from Qrew `main` `995c1e0f6d6625d4cb54af2bbd0378bfc3916ac7` (Qrew#114, PR Qrew#155): receipt schemas and limits. The mock's permission catalog gained the three `office.expense.receipt.*` keys (`4.2.0`).
 - **Client addresses (#274):** the proxy reads the public host lookup (`GET /api/v1/public/hosts/{hostname}`, `PublicHostDtoSchema` in `client-domains.ts`) on the server, through `src/api/server/public-host.ts`.
+- **Company sign-in re-sync (#275):** `tenancy.ts` (the #271 copy from `52b94c0`, which includes Qrew#160); `client-domains.ts` is the #276 copy from `995c1e0`, the same code: the company login may answer `{ twoFactorRequired: true }`, a new two-factor step, and the public client-address lookup. `tenancy.ts` also brought the office-owner and tenant-side role schemas (Qrew#161, #162); no screen uses them yet.
 - Each copied file's header names its source file, the commit and which exports it copies. The
   only change allowed in a copy: relative imports drop qrew1's `.js` suffix.
 - The rule for every screen: **copied schemas are never edited; UI needs beyond qrew1 go into
@@ -59,6 +60,7 @@ Contracts are designed in this repository, then adopted by qrew1.
 | `AuditScopeTypeSchema`, `AuditLogDtoSchema`, `AuditLogQuerySchema` | `authz.ts` | tenant audit logs (`GET /api/v1/tenants/{tenantId}/audit-logs`) |
 | `PrincipalTypeSchema`, `EntryScopeSchema`, `PlatformRoleKeySchema`, `AccessContextDtoSchema`, `PlatformStatusDtoSchema`, `UpdatePlatformSecuritySettingsRequestSchema`, `PlatformSecuritySettingsDtoSchema`, `ProvisionPlatformAdminRequestSchema`, `PlatformAdminAssignmentDtoSchema`, `PlatformAdminListItemDtoSchema`, `UpdatePlatformAdminStatusRequestSchema`, `PlatformTenantSummaryDtoSchema`, `TenantLifecycleStatusSchema`, `PlatformTenantListItemDtoSchema`, `PaginatedPlatformTenantsResponseSchema`, `OfficeLifecycleStatusSchema`, `PlatformTenantOfficeDtoSchema`, `PaginatedPlatformTenantOfficesResponseSchema`, `UpdatePlatformTenantStatusRequestSchema`, `PlatformSummaryDtoSchema` | `platform.ts` (from `910132d`, Qrew#71 & #72) | `GET /api/v1/access-context`, `GET /api/v1/platform/summary`, paginated `GET /api/v1/platform/tenants`, paginated `GET /api/v1/platform/tenants/{tenantId}/offices`, `PATCH /api/v1/platform/tenants/{tenantId}/status` |
 | `SlugSchema`, `CreateTenantRequestSchema`, `TenantDtoSchema`, `TenantWithRoleDtoSchema`, `CreateOfficeRequestSchema`, `UpdateOfficeRequestSchema`, `OfficeDtoSchema`, `OfficeWithRoleDtoSchema`, `InvitationStatusSchema`, `MembershipStatusSchema`, `TenantAccountTypeSchema`, `CreateInvitationRequestSchema`, `TenantInvitationDtoSchema`, `TenantPortalSummaryDtoSchema`, `InvitationPreviewDtoSchema`, `AcceptTenantInvitationRequestSchema`, `AcceptInvitationRequestSchema`, `AcceptInvitationResponseDtoSchema`, `TenantMemberLoginRequestSchema`, `OfficeAssignmentStatusSchema`, `AttachedRoleDtoSchema`, `AssignCustomRoleRequestSchema`, `OfficeAssignmentDtoSchema`, `TenantMemberDtoSchema`, `UpdateMemberRoleRequestSchema`, `UpdateMemberStatusRequestSchema`, `AssignOfficeMemberRequestSchema`, `UpdateOfficeAssignmentRequestSchema`, `TenantMemberForgotPasswordRequestSchema`, `TenantMemberResetPasswordRequestSchema`, `TenantPortalAccessContextDtoSchema`, `DEFAULT_SUMMARY_TIMEZONE`, `TenantSummaryDtoSchema` | `tenancy.ts` (from `910132d`, Qrew#72) | account-hub tenant list/create, portal slug redirect, tenant portal access context & member sign-in, staff invitation preview & accept, tenant offices (`my-offices` returns `OfficeWithRoleDto`), tenant members & invitations, office member role assignments, tenant member password reset, and `GET /api/v1/tenants/{tenantId}/summary` |
+| `TenantMemberLoginResponseDtoSchema`, `TenantMemberTwoFactorRequestSchema` | `tenancy.ts` (from `52b94c0`, Qrew#160) | company sign-in and its two-factor step |
 | Whole file | `wallets.ts` (from `995c1e0`, Qrew#110 & #114) | wallets, requisitions, expenses, categories and expense receipts (`/tenants/{tenantId}/offices/{officeId}/...`) |
 | Whole file | `finances.ts` (from `542b594`, Qrew#111) | client ledger, payments, client credit and payment methods; not wired to screens yet (#245) |
 | Whole file | `files.ts` (from `542b594`, Qrew#112) | operations files, stages, transitions and history; not wired to screens yet (#246) |
@@ -148,6 +150,14 @@ Account Hub rules:
 - **Slug uniqueness:** User-supplied `slug` on `POST /api/v1/tenants` is never auto-suffixed; a clash returns `409 TENANT_SLUG_TAKEN` with `details: [{ field: "slug", message }]`.
 - **Suspended portal redirect:** `GET /api/v1/t/{tenantSlug}` resolves suspended tenants (`status: "suspended"`) as 200 so `/t/[slug]` redirects to `/tenant/{slug}/overview`.
 - **Audit log description:** `AuditLogDto.metadata.description` carries the human-readable event text when present (mock populates it from `AuditLogEntry.description`).
+
+### Company sign-in and client addresses (`qrew1`, Qrew#159 & #160)
+
+| Endpoint | Success | Errors | Permission |
+| :--- | :--- | :--- | :--- |
+| `GET /api/v1/public/hosts/{hostname}` | 200 `PublicHostDto` | 404 `NOT_FOUND` (unknown, pending, removed or malformed), 429 | public |
+| `POST /api/v1/t/{tenantSlug}/auth/login` | 200 `TenantPortalAccessContextDto` or `{ twoFactorRequired: true }` | 401 `INVALID_CREDENTIALS`, 403 `TENANT_SUSPENDED` / `MEMBERSHIP_INACTIVE` / `EMAIL_NOT_VERIFIED` / `PLATFORM_ADMIN_CUSTOMER_ACCESS_DENIED`, 404 `TENANT_NOT_FOUND`, 422 | public |
+| `POST /api/v1/t/{tenantSlug}/auth/two-factor`, body `{ code, method }` | 200 `TenantPortalAccessContextDto` | 400 (too many attempts), 401 (wrong code or expired challenge), 403, 404, 429 | the challenge cookie from login |
 
 ### Auth (`/sign-in` & `/sign-up`, Issue #83)
 
