@@ -46,7 +46,8 @@ async function request(hostname: string): Promise<PublicHostLookup> {
     });
     return { kind: "active", host };
   } catch (error) {
-    return isApiError(error) && error.status === 404
+    // Only Qrew's own "not found": a 404 from a wrong origin is a fault, not a missing address.
+    return isApiError(error) && error.status === 404 && error.code === "NOT_FOUND"
       ? { kind: "not-set-up" }
       : { kind: "unavailable" };
   }

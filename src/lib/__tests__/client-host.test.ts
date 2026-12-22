@@ -86,6 +86,8 @@ describe("client addresses", () => {
       "/api/v1/super-admin/platform-users",
       "/api/v1/%70latform/tenants",
       "/api/v1/platform%2Ftenants",
+      "/api/v1/Platform/tenants",
+      "/api/v1/T/other/access-context",
       "/%2e%2e/platform",
       "/t/%E0%A4%A",
     ])("does not serve %s", (path) => {

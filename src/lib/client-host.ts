@@ -71,7 +71,10 @@ export function decideClientPath(pathname: string, tenantSlug: string): ClientPa
   } else if (root === "api" && second === "auth") {
     allowed = true;
   } else if (root === "api" && second === "v1" && third) {
-    allowed = third === "t" ? fourth === tenantSlug : !PLATFORM_API_ROOTS.has(third);
+    // Any case: the API's router is not ours to assume. Tenant ids (`/tenants/{id}`) cannot be
+    // checked here, since the lookup gives only a slug; Qrew authorizes those by session.
+    const area = third.toLowerCase();
+    allowed = area === "t" ? fourth === tenantSlug : !PLATFORM_API_ROOTS.has(area);
   }
   return allowed ? "allow" : "not-found";
 }

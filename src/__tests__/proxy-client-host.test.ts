@@ -16,7 +16,8 @@ const PRIMARY = {
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-const notSetUp = () => json({ error: { code: "NOT_FOUND", message: "Not found" } }, 404);
+const notSetUp = () =>
+  json({ error: { code: "NOT_FOUND", message: "Not found", requestId: "r1" } }, 404);
 
 const fetchMock = vi.fn<typeof fetch>();
 const answer = (body: unknown) => fetchMock.mockImplementation(async () => json(body));
@@ -142,6 +143,7 @@ describe("client addresses", () => {
     it.each([
       ["the API is down", () => Promise.reject(new TypeError("fetch failed"))],
       ["the API errors", async () => json({ error: { code: "X", message: "x" } }, 500)],
+      ["another server answers 404", async () => new Response("Not Found", { status: 404 })],
       ["the answer breaks the contract", async () => json({ hostname: HOST })],
     ])("shows an error page, not the app, when %s", async (_, respond) => {
       fetchMock.mockImplementation(respond);
