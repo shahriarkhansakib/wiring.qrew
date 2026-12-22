@@ -12,6 +12,8 @@ import type {
   UpdateFileRequest,
   UpdateFileStageRequest,
 } from "@/contracts";
+import { officeSetupApi } from "../endpoints/office-setup";
+import { setupQueryKey, useSetupScope } from "../setup-scope";
 import { api } from "../endpoints";
 import { queryKeys } from "../query-keys";
 
@@ -59,9 +61,10 @@ export function useOpsFileWorkflow(
   officeId: string,
   options?: { enabled?: boolean }
 ) {
+  const scope = useSetupScope();
   return useQuery({
-    queryKey: queryKeys.opsFiles.workflow(tenantId, officeId),
-    queryFn: ({ signal }) => api.opsFiles.getWorkflow(tenantId, officeId, signal),
+    queryKey: setupQueryKey(scope, queryKeys.opsFiles.workflow(tenantId, officeId)),
+    queryFn: ({ signal }) => officeSetupApi[scope].fileWorkflow.getWorkflow(tenantId, officeId, signal),
     enabled: Boolean(tenantId && officeId) && (options?.enabled ?? true),
   });
 }
@@ -135,65 +138,71 @@ export function useArchiveOpsFile(tenantId: string, officeId: string) {
 }
 
 export function useCreateOpsFileStage(tenantId: string, officeId: string) {
+  const scope = useSetupScope();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: CreateFileStageRequest) => api.opsFiles.createStage(tenantId, officeId, body),
+    mutationFn: (body: CreateFileStageRequest) => officeSetupApi[scope].fileWorkflow.createStage(tenantId, officeId, body),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: queryKeys.opsFiles.workflow(tenantId, officeId) });
+      void qc.invalidateQueries({ queryKey: setupQueryKey(scope, queryKeys.opsFiles.workflow(tenantId, officeId)) });
     },
   });
 }
 
 export function useUpdateOpsFileStage(tenantId: string, officeId: string) {
+  const scope = useSetupScope();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ stageId, body }: { stageId: string; body: UpdateFileStageRequest }) =>
-      api.opsFiles.updateStage(tenantId, officeId, stageId, body),
+      officeSetupApi[scope].fileWorkflow.updateStage(tenantId, officeId, stageId, body),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: queryKeys.opsFiles.all(tenantId, officeId) });
+      void qc.invalidateQueries({ queryKey: setupQueryKey(scope, queryKeys.opsFiles.all(tenantId, officeId)) });
     },
   });
 }
 
 export function useReorderOpsFileStages(tenantId: string, officeId: string) {
+  const scope = useSetupScope();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: ReorderFileStagesRequest) =>
-      api.opsFiles.reorderStages(tenantId, officeId, body),
+      officeSetupApi[scope].fileWorkflow.reorderStages(tenantId, officeId, body),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: queryKeys.opsFiles.workflow(tenantId, officeId) });
+      void qc.invalidateQueries({ queryKey: setupQueryKey(scope, queryKeys.opsFiles.workflow(tenantId, officeId)) });
     },
   });
 }
 
 export function useRetireOpsFileStage(tenantId: string, officeId: string) {
+  const scope = useSetupScope();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (stageId: string) => api.opsFiles.retireStage(tenantId, officeId, stageId),
+    mutationFn: (stageId: string) => officeSetupApi[scope].fileWorkflow.retireStage(tenantId, officeId, stageId),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: queryKeys.opsFiles.workflow(tenantId, officeId) });
+      void qc.invalidateQueries({ queryKey: setupQueryKey(scope, queryKeys.opsFiles.workflow(tenantId, officeId)) });
     },
   });
 }
 
 export function useReplaceOpsFileTransitions(tenantId: string, officeId: string) {
+  const scope = useSetupScope();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: ReplaceFileStageTransitionsRequest) =>
-      api.opsFiles.replaceTransitions(tenantId, officeId, body),
+      officeSetupApi[scope].fileWorkflow.replaceTransitions(tenantId, officeId, body),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: queryKeys.opsFiles.workflow(tenantId, officeId) });
+      void qc.invalidateQueries({ queryKey: setupQueryKey(scope, queryKeys.opsFiles.workflow(tenantId, officeId)) });
     },
   });
 }
 
 export function useSetOpsFileStageRequiredFields(tenantId: string, officeId: string) {
+  const scope = useSetupScope();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ stageId, body }: { stageId: string; body: SetStageRequiredFieldsRequest }) =>
-      api.opsFiles.setStageRequiredFields(tenantId, officeId, stageId, body),
+      officeSetupApi[scope].fileWorkflow.setStageRequiredFields(tenantId, officeId, stageId, body),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: queryKeys.opsFiles.workflow(tenantId, officeId) });
+      void qc.invalidateQueries({ queryKey: setupQueryKey(scope, queryKeys.opsFiles.workflow(tenantId, officeId)) });
     },
   });
 }

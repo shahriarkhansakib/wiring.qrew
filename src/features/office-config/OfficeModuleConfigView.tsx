@@ -10,7 +10,7 @@ import {
 } from "@/api";
 import { useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
-import { Alert, Button, PageHeader, Skeleton, Stack, Tabs } from "@/components/ui";
+import { Alert, Button, PageHeader, Skeleton, Stack } from "@/components/ui";
 import {
   CURRENCY_MINOR_UNITS,
   type OfficeModuleConfigDto,
@@ -32,8 +32,10 @@ import { ExpenseCategoriesSection } from "./ExpenseCategoriesSection";
 import { FileWorkflowConfigSection } from "./FileWorkflowConfigSection";
 import { ModuleLabelsSection } from "./ModuleLabelsSection";
 import { ModuleConfigSaveBar } from "./ModuleConfigSaveBar";
+import { ModuleConfigTabs, type ModuleConfigTab } from "./ModuleConfigTabs";
 import { ModuleSettingsSection } from "./ModuleSettingsSection";
 import { ModuleStatusSection } from "./ModuleStatusSection";
+import { OfficeRolesPermissionsView } from "./OfficeRolesPermissionsView";
 import { PaymentMethodsSection } from "./PaymentMethodsSection";
 import styles from "./OfficeModuleConfigView.module.css";
 
@@ -43,6 +45,8 @@ interface OfficeModuleConfigViewProps {
   readonly moduleKey: OfficeModuleKey;
   readonly context?: ModuleConfigContextMode;
   readonly headerPrefix?: React.ReactNode;
+  /** A further tab for setup that lives in another feature, such as invoice templates. */
+  readonly setupTab?: { readonly label: string; readonly content: React.ReactNode };
 }
 
 export function OfficeModuleConfigView({
@@ -51,6 +55,7 @@ export function OfficeModuleConfigView({
   moduleKey,
   context = "office",
   headerPrefix,
+  setupTab,
 }: OfficeModuleConfigViewProps) {
   const t = useTerms();
   const { moduleLabels } = useEffectiveLabels();
@@ -67,14 +72,14 @@ export function OfficeModuleConfigView({
   const canUpdate = useCan(context === "platform" ? "platform.office.module.update" : "office.settings.update", scope).allowed;
   const canManageMethodsPerm = useCan("office.finance.payment_methods.manage", scope).allowed;
   const canReadLedgerPerm = useCan("office.finance.ledger.read", scope).allowed;
-  const canManagePaymentMethods =
-    context === "office" && moduleKey === "finances" && canManageMethodsPerm;
+  // The platform mirrors the setup routes, gated by its own module keys instead of `office.*`.
+  const platform = context === "platform";
+  const canManagePaymentMethods = moduleKey === "finances" && (platform ? canUpdate : canManageMethodsPerm);
   const canReadPaymentMethods =
-    context === "office" &&
     moduleKey === "finances" &&
-    (canManagePaymentMethods || canReadLedgerPerm);
+    (platform ? canReadSettings : canManageMethodsPerm || canReadLedgerPerm);
   const canConfigureFileStages = useCan("office.ops.file.stages.configure", scope).allowed;
-  const hasStagesTab = context === "office" && moduleKey === "ops_files" && canConfigureFileStages;
+  const hasStagesTab = moduleKey === "ops_files" && (platform ? canReadSettings : canConfigureFileStages);
 
   const configQuery = useOfficeModuleConfig(tenantId, officeId, moduleKey, context, { enabled: canReadSettings });
   const settingsQuery = useCommerceOfficeSettings(
@@ -91,7 +96,7 @@ export function OfficeModuleConfigView({
     version: number;
     draft: ModuleConfigFormDraft;
   } | null>(null);
-  const [activeTab, setActiveTab] = useState<"general" | "status" | "payment-methods" | "stages">(
+  const [activeTab, setActiveTab] = useState<ModuleConfigTab>(
     moduleKey === "finances" && !canRead && canReadPaymentMethods
       ? "payment-methods"
       : moduleKey === "ops_files" && !canRead && hasStagesTab
@@ -270,7 +275,15 @@ export function OfficeModuleConfigView({
   }
 
   const hasStatusTab = moduleKey === "orders";
-  const hasPaymentMethodsTab = context === "office" && moduleKey === "finances" && canReadPaymentMethods;
+  const hasPaymentMethodsTab = canReadPaymentMethods;
+  const extraTab =
+    setupTab ??
+    (platform && moduleKey === "roles"
+      ? {
+          label: "Roles",
+          content: <OfficeRolesPermissionsView tenantId={tenantId} officeId={officeId} embedded />,
+        }
+      : undefined);
 
   return (
     <Stack gap="5" className={styles.page}>
@@ -299,41 +312,26 @@ export function OfficeModuleConfigView({
         />
       ) : null}
 
-      {hasStatusTab ? (
-        <Tabs
-          ariaLabel={`${effectiveNavLabel} configuration sections`}
-          activeId={activeTab}
-          onChange={(id) => setActiveTab(id === "status" ? "status" : "general")}
-          items={[
-            { id: "general", label: "Labels & Settings" },
-            { id: "status", label: "Status" },
-          ]}
-        />
-      ) : hasStagesTab && canRead ? (
-        <Tabs
-          ariaLabel={`${effectiveNavLabel} configuration sections`}
-          activeId={activeTab === "stages" ? "stages" : "general"}
-          onChange={(id) => setActiveTab(id === "stages" ? "stages" : "general")}
-          items={[
-            { id: "general", label: "Labels & Settings" },
-            { id: "stages", label: "Stages & Workflow" },
-          ]}
-        />
-      ) : hasPaymentMethodsTab && canRead ? (
-        <Tabs
-          ariaLabel={`${effectiveNavLabel} configuration sections`}
-          activeId={activeTab === "payment-methods" ? "payment-methods" : "general"}
-          onChange={(id) =>
-            setActiveTab(id === "payment-methods" ? "payment-methods" : "general")
-          }
-          items={[
-            { id: "general", label: "Labels & Settings" },
-            { id: "payment-methods", label: "Payment methods" },
-          ]}
-        />
-      ) : null}
+      <ModuleConfigTabs
+        moduleName={effectiveNavLabel}
+        activeTab={activeTab}
+        onChange={setActiveTab}
+        second={
+          hasStatusTab
+            ? { id: "status", label: "Status" }
+            : hasStagesTab && canRead
+              ? { id: "stages", label: "Stages & Workflow" }
+              : hasPaymentMethodsTab && canRead
+                ? { id: "payment-methods", label: "Payment methods" }
+                : extraTab
+                  ? { id: "setup", label: extraTab.label }
+                  : undefined
+        }
+      />
 
-      {hasStagesTab && (!canRead || activeTab === "stages") ? (
+      {extraTab && activeTab === "setup" ? (
+        extraTab.content
+      ) : hasStagesTab && (!canRead || activeTab === "stages") ? (
         <FileWorkflowConfigSection tenantId={tenantId} officeId={officeId} />
       ) : hasPaymentMethodsTab && (!canRead || activeTab === "payment-methods") ? (
         <PaymentMethodsSection
@@ -388,7 +386,7 @@ export function OfficeModuleConfigView({
       {customFieldEntities.length > 0 ? (
         <ModuleCustomFieldsSection tenantId={tenantId} officeId={officeId} entities={customFieldEntities} context={context} singularLabel={effectiveSingular} />
       ) : null}
-      {context === "office" && moduleKey === "expenses" ? (
+      {moduleKey === "expenses" ? (
         <ExpenseCategoriesSection tenantId={tenantId} officeId={officeId} />
       ) : null}
     </Stack>
