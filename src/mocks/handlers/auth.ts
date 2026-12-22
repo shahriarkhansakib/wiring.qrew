@@ -15,7 +15,6 @@ import {
   type DemoAuthPresetListResponse,
   type InvitationPreviewDto,
   type InvitationStatus,
-  type PublicHostDto,
 } from "@/contracts";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { MOCK_DEMO_AUTH_ACCOUNTS, toDemoAuthPresetDto } from "../demo-credentials";
@@ -50,10 +49,7 @@ import {
   companySignInRefusal,
   companyTwoFactorFailure,
 } from "./company-sign-in";
-
-/** The demo client address: open `http://app.sst.localhost:3000` to see a branded company page. */
-export const MOCK_CLIENT_HOSTNAME = "app.sst.localhost";
-const MOCK_CLIENT_TENANT_SLUG = "sst";
+import { lookupMockHost } from "./public-host";
 
 const MOCK_INVITATION_ID = "01900000-0000-7000-8000-000000000201";
 const MOCK_MEMBERSHIP_ID = "01900000-0000-7000-8000-000000000202";
@@ -256,19 +252,8 @@ export const authHandlers = [
   }),
 
   http.get("*/api/v1/public/hosts/:hostname", ({ params }) => {
-    const hostname = String(params.hostname ?? "").toLowerCase();
-    const tenant = getMockDb().getTenantBySlug(MOCK_CLIENT_TENANT_SLUG);
-    if (hostname !== MOCK_CLIENT_HOSTNAME || !tenant) {
-      return errorResponse(404, "NOT_FOUND", "Not found");
-    }
-    const body: PublicHostDto = {
-      hostname,
-      tenantSlug: tenant.slug,
-      brand: { displayName: tenant.name, logoUrl: null, iconUrl: null },
-      primaryHost: MOCK_CLIENT_HOSTNAME,
-      isPrimary: true,
-    };
-    return HttpResponse.json(body);
+    const body = lookupMockHost(getMockDb(), String(params.hostname ?? "").toLowerCase());
+    return body ? HttpResponse.json(body) : errorResponse(404, "NOT_FOUND", "Not found");
   }),
 
   http.post("*/api/v1/t/:tenantSlug/auth/logout", ({ params }) => {

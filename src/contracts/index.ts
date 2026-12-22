@@ -1,6 +1,7 @@
 // Copied from qrew1 (never edited here).
 export * from "./qrew1/auth";
 export * from "./qrew1/authz";
+export * from "./qrew1/client-domains";
 export * from "./qrew1/commerce";
 export * from "./qrew1/module-config";
 export * from "./qrew1/modules";
@@ -11,7 +12,6 @@ export * from "./qrew1/commerce-stock";
 export * from "./qrew1/common";
 export * from "./qrew1/platform";
 export * from "./qrew1/tenancy";
-export * from "./qrew1/client-domains";
 export * from "./qrew1/files";
 export * from "./qrew1/invoices";
 export * from "./qrew1/finances";
@@ -22,6 +22,7 @@ export * from "./qrew1/wallets";
 export * from "./proposed/account-hub";
 export * from "./proposed/auth";
 export * from "./proposed/platform-tenants";
+export * from "./proposed/platform-domains";
 export * from "./proposed/platform-access";
 export * from "./proposed/platform-settings";
 export * from "./proposed/permission-keys";

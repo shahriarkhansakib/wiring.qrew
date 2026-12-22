@@ -1,8 +1,7 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/client-domains.ts
-// Commit: 9976434037cb12ea566d2fadf7e2db2b4ed71923 (Qrew#159, Qrew#160)
-// Whole file copied verbatim. The one change from the source: relative imports drop
-// the .js suffix (./common.js -> ./common).
+// Commit: 995c1e0f6d6625d4cb54af2bbd0378bfc3916ac7
+// Whole file copied verbatim.
 import { z } from 'zod';
 
 const HOSTNAME_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])$/;

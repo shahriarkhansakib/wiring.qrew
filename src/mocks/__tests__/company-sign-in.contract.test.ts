@@ -7,7 +7,7 @@ import {
 } from "@/contracts";
 import { resolveTenantPostSignInDestination } from "@/features/auth/auth-helpers";
 import { getCredentialsMap, getTwoFactorState } from "../handlers/auth-helpers";
-import { MOCK_CLIENT_HOSTNAME } from "../handlers/auth";
+import { MOCK_CLIENT_HOSTNAME } from "../handlers/public-host";
 import { setupMockApi } from "./helpers";
 
 const getStore = setupMockApi();
@@ -54,6 +54,12 @@ describe("Company sign-in and client address contracts", () => {
   });
 
   describe("edge cases", () => {
+    it("serves the brand of an active domain saved in the platform's branding tab", async () => {
+      const host = PublicHostDtoSchema.parse(await api.auth.lookupPublicHost("app.sst.com"));
+
+      expect(host.brand.displayName).toBe("SST Logistics");
+    });
+
     it("accepts a backup code once", async () => {
       const state = getTwoFactorState(getStore(), OWNER.email);
       state.enabled = true;
