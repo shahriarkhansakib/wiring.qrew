@@ -74,6 +74,17 @@ describe("Tenant Offices MSW contract (Qrew)", () => {
   });
 
   describe("edge cases", () => {
+    it("lets someone who is not the Tenant Owner still rename an office", async () => {
+      const tenantId = firstTenantId();
+      const office = getStore().getOfficesByTenant(tenantId)[0];
+      getMockDb().setCurrentUser(SEED_IDS.user.tanvir);
+
+      const renamed = OfficeDtoSchema.parse(
+        await api.tenant.workspace.updateOffice(tenantId, office.id, { name: "Renamed by staff" })
+      );
+      expect(renamed.name).toBe("Renamed by staff");
+    });
+
     it("returns empty array when mock_empty is enabled", async () => {
       const tenantId = firstTenantId();
       setMockControls({ empty: true });
@@ -129,6 +140,23 @@ describe("Tenant Offices MSW contract (Qrew)", () => {
   });
 
   describe("error cases", () => {
+    it("refuses archive and restore with 403 OFFICE_ARCHIVE_OWNER_ONLY for anyone else", async () => {
+      const tenantId = firstTenantId();
+      const office = getStore().getOfficesByTenant(tenantId)[0];
+      getMockDb().setCurrentUser(SEED_IDS.user.tanvir);
+
+      for (const status of ["archived", "active"] as const) {
+        const refused = await rawRequest(`/tenants/${tenantId}/offices/${office.id}`, {
+          method: "PATCH",
+          body: { status, name: "Should not apply" },
+        });
+        expect(refused.status).toBe(403);
+        expect(ApiErrorSchema.parse(refused.body).error.code).toBe("OFFICE_ARCHIVE_OWNER_ONLY");
+      }
+      const unchanged = getStore().getOfficesByTenant(tenantId).find((o) => o.id === office.id);
+      expect(unchanged).toMatchObject({ name: office.name, status: office.status });
+    });
+
     it("returns 422 on invalid tenantId or invalid office payload", async () => {
       const badTenant = await rawRequest("/tenants/not-a-uuid/offices");
       expect(badTenant.status).toBe(422);

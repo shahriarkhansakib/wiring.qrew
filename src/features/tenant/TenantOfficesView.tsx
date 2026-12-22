@@ -50,6 +50,8 @@ export function TenantOfficesView({
   const tenantScope = useMemo(() => ({ type: "tenant" as const, tenantId }), [tenantId]);
   const canCreateOffice = useCan("office.create", tenantScope).allowed;
   const canUpdateOffice = useCan("office.update", tenantScope).allowed;
+  // Archive and restore are Tenant Owner only: a key no other role can hold.
+  const canArchiveOffice = useCan("tenant.owner.manage", tenantScope).allowed;
   const officeConfigPolicy = useMemo(() => getRoutePolicy("office-config", "overview"), []);
 
   const officesQuery = useTenantWorkspaceOffices(tenantId);
@@ -299,7 +301,7 @@ export function TenantOfficesView({
                           },
                         ]
                       : []),
-                    ...(canCreateOffice
+                    ...(canArchiveOffice
                       ? [
                           {
                             id: "toggle-status",
