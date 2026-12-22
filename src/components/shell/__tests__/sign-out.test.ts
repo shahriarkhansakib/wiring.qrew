@@ -187,3 +187,14 @@ describe("clean sign-out", () => {
     });
   });
 });
+
+describe("sign-out on a client address", () => {
+  describe("edge cases", () => {
+    it("sends a universal account to the tenant's sign-in", () => {
+      vi.stubGlobal("document", { cookie: "qrew_client_tenant=acme" });
+
+      expect(resolveSignOutDestination(null)).toBe("/t/acme/sign-in");
+      vi.unstubAllGlobals();
+    });
+  });
+});

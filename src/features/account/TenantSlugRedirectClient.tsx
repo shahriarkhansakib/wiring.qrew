@@ -13,6 +13,7 @@ import {
   Skeleton,
   Stack,
 } from "@/components/ui";
+import { universalSignInPath } from "@/lib/auth-redirect";
 import { landingHref, resolveLanding } from "@/lib/landing";
 import { routes } from "@/lib/routes";
 import { asTenantSlug, isUnauthorizedError } from "./account-helpers";
@@ -32,7 +33,7 @@ export function TenantSlugRedirectClient({ slug }: { slug: string }) {
 
   useEffect(() => {
     if (isUnauthorizedError(summaryQuery.error)) {
-      router.replace(routes.signIn());
+      router.replace(universalSignInPath());
       return;
     }
     if (summaryQuery.data && !accessPending) {
