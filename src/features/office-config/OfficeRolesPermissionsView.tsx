@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import React from "react";
-import { isApiError } from "@/api";
+import { isApiError, SetupScopeProvider, useSetupScope } from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
   Alert,
@@ -25,14 +25,19 @@ import { useTerms } from "@/lib/terms";
 export function OfficeRolesPermissionsView({
   officeId,
   tenantId,
+  embedded = false,
 }: {
   readonly officeId: string;
   readonly tenantId?: string | null;
+  /** Inside another page, which has the title. */
+  readonly embedded?: boolean;
 }) {
   const t = useTerms();
   const resolvedTenantId = tenantId ?? "";
   const { openModal, closeModal } = useUiFeedback();
   const studio = useOfficeRolesStudio(resolvedTenantId, officeId);
+  // Modals render outside this tree, so they are handed the scope again.
+  const setupScope = useSetupScope();
 
   if (studio.rolesQuery.isLoading || studio.catalogQuery.isLoading) {
     return (
@@ -89,13 +94,15 @@ export function OfficeRolesPermissionsView({
     openModal({
       title: `Create ${t.Office} Role`,
       content: (
-        <CreateOfficeRoleModalContent
-          tenantId={resolvedTenantId}
-          officeId={officeId}
-          roles={studio.roles}
-          onCreated={(roleId) => studio.setSelectedRoleId(roleId)}
-          onCancel={closeModal}
-        />
+        <SetupScopeProvider value={setupScope}>
+          <CreateOfficeRoleModalContent
+            tenantId={resolvedTenantId}
+            officeId={officeId}
+            roles={studio.roles}
+            onCreated={(roleId) => studio.setSelectedRoleId(roleId)}
+            onCancel={closeModal}
+          />
+        </SetupScopeProvider>
       ),
     });
   }
@@ -105,22 +112,26 @@ export function OfficeRolesPermissionsView({
     openModal({
       title: `Edit ${studio.activeRole.name}`,
       content: (
-        <EditOfficeRoleModalContent
-          tenantId={resolvedTenantId}
-          officeId={officeId}
-          role={studio.activeRole}
-          onCancel={closeModal}
-        />
+        <SetupScopeProvider value={setupScope}>
+          <EditOfficeRoleModalContent
+            tenantId={resolvedTenantId}
+            officeId={officeId}
+            role={studio.activeRole}
+            onCancel={closeModal}
+          />
+        </SetupScopeProvider>
       ),
     });
   }
 
   return (
     <Stack direction="vertical" gap="6">
-      <PageHeader
-        title={`${t.Office} Roles & Permissions`}
-        description={`Define role-based access control permissions for ${studio.officeName}.`}
-      />
+      {embedded ? null : (
+        <PageHeader
+          title={`${t.Office} Roles & Permissions`}
+          description={`Define role-based access control permissions for ${studio.officeName}.`}
+        />
+      )}
 
       <Section
         variant="surface"
