@@ -143,7 +143,8 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
       expect(html).toContain("3 of 19 modules granted");
       expect(html).toContain('data-testid="platform-tenant-module-office_config"');
       expect(html).toContain("Admin page");
-      expect(html).toContain("Required by:");
+      expect(html).toContain("Required by: Roles &amp; Permissions");
+      expect(html).toContain("Required by: Invoice Templates");
       expect(html).toContain("Requires: Products, Inventory, Clients");
       expect(html).toContain('href="/platform/tenants"');
     });
@@ -177,7 +178,7 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
       expect(html).toContain("Clients");
       expect(html).toContain('data-testid="platform-office-module-office_config"');
       expect(html).toContain("Admin page");
-      expect(html).toContain("Required by:");
+      expect(html).toContain("Required by: Inventory");
       expect(html).not.toContain('data-testid="platform-office-module-channels"');
       expect(html).toContain('href="/platform/tenants/sst/config"');
     });
@@ -202,7 +203,6 @@ describe("PlatformTenantConfigView & PlatformOfficeConfigView", () => {
         (qc) =>
           qc.setQueryData(queryKeys.platform.tenants.modules(TENANT_ID), {
             tenantId: TENANT_ID,
-            allowModuleToggle: false,
             granted: [],
           })
       );

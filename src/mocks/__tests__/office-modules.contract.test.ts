@@ -76,6 +76,27 @@ describe("Office Modules MSW contract", () => {
       expect(ApiErrorSchema.parse(res.body).error.code).toBe("MODULE_DISABLED");
     });
 
+    it.each([
+      ["finances", "finances/summary"],
+      ["ops_files", "modules/ops_files/workflow"],
+      ["products", "field-definitions?entity=product"],
+    ] as const)("refuses %s routes while it is off", async (moduleKey, path) => {
+      getStore().setCurrentUser(SEED_IDS.user.rafiq);
+      // Dependents go off with it.
+      await disableModules(moduleKey, "inventory", "orders", "channels", "suppliers");
+      const res = await rawRequest(`${BASE}/${path}`);
+      expect(res.status).toBe(403);
+      expect(ApiErrorSchema.parse(res.body).error.code).toBe("MODULE_DISABLED");
+    });
+
+    it("leaves the fields of a disabled module out of the full list", async () => {
+      getStore().setCurrentUser(SEED_IDS.user.rafiq);
+      await disableModules("ops_files");
+      const res = await rawRequest(`${BASE}/field-definitions`);
+      expect(res.status).toBe(200);
+      expect((res.body as { entity: string }[]).map((d) => d.entity)).not.toContain("file");
+    });
+
     it("refuses role writes without the roles module but keeps the role list readable", async () => {
       getStore().setCurrentUser(SEED_IDS.user.rafiq);
       await disableModules("roles");

@@ -59,7 +59,7 @@ function makeAccessSnapshot(
         permissions: [...permissions],
       },
     ],
-    entitlements: [{ tenantId, officeId, modules: ["custom_fields"] }],
+    entitlements: [{ tenantId, officeId, modules: [] }],
   };
 }
 

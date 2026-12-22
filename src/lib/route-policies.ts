@@ -87,6 +87,22 @@ const mod =
   (): string | readonly string[] =>
     keys.length === 1 ? keys[0] : keys;
 
+/** Whoever can read any office page may land on the dashboard, which is the default view. */
+const OFFICE_HOME_PERMISSIONS = [
+  OFFICE_PERMISSION_KEYS.settingsRead,
+  OFFICE_PERMISSION_KEYS.filesRead,
+  OFFICE_PERMISSION_KEYS.clientsRead,
+  OFFICE_PERMISSION_KEYS.ecommerceProductsRead,
+  OFFICE_PERMISSION_KEYS.ecommerceInventoryRead,
+  OFFICE_PERMISSION_KEYS.ecommerceOrdersRead,
+  OFFICE_PERMISSION_KEYS.staffsRead,
+  "office.finance.ledger.read",
+  "office.invoice.read",
+  "office.wallet.read",
+  "office.requisition.read",
+  "office.expense.read",
+] as const;
+
 /** The office dashboard is listed only for someone who can read one of its widgets. */
 export const OFFICE_DASHBOARD_NAV_POLICY: RouteAccessPolicy = officePerm(
   [OFFICE_PERMISSION_KEYS.ecommerceOrdersRead, OFFICE_PERMISSION_KEYS.ecommerceInventoryRead], "any"
@@ -185,32 +201,8 @@ export const ROUTE_POLICIES: Readonly<
     settings: tenantPerm(["tenant.update"]),
   },
   office: {
-    dashboard: officePerm(
-      [
-        OFFICE_PERMISSION_KEYS.settingsRead,
-        OFFICE_PERMISSION_KEYS.filesRead,
-        OFFICE_PERMISSION_KEYS.clientsRead,
-        OFFICE_PERMISSION_KEYS.ecommerceProductsRead,
-        OFFICE_PERMISSION_KEYS.ecommerceInventoryRead,
-        OFFICE_PERMISSION_KEYS.ecommerceOrdersRead,
-        OFFICE_PERMISSION_KEYS.staffsRead,
-        "office.finance.ledger.read",
-      ],
-      "any"
-    ),
-    overview: officePerm(
-      [
-        OFFICE_PERMISSION_KEYS.settingsRead,
-        OFFICE_PERMISSION_KEYS.filesRead,
-        OFFICE_PERMISSION_KEYS.clientsRead,
-        OFFICE_PERMISSION_KEYS.ecommerceProductsRead,
-        OFFICE_PERMISSION_KEYS.ecommerceInventoryRead,
-        OFFICE_PERMISSION_KEYS.ecommerceOrdersRead,
-        OFFICE_PERMISSION_KEYS.staffsRead,
-        "office.finance.ledger.read",
-      ],
-      "any"
-    ),
+    dashboard: officePerm(OFFICE_HOME_PERMISSIONS, "any"),
+    overview: officePerm(OFFICE_HOME_PERMISSIONS, "any"),
     clients: officePerm([OFFICE_PERMISSION_KEYS.clientsRead]),
     files: officePerm([OFFICE_PERMISSION_KEYS.filesRead]),
     finances: officePerm(["office.finance.ledger.read"], "all", mod("finances")),
@@ -242,6 +234,7 @@ export const ROUTE_POLICIES: Readonly<
         OFFICE_PERMISSION_KEYS.staffsRead,
         "office.member.add",
         "office.role.read",
+        OFFICE_PERMISSION_KEYS.invoiceTemplatesRead,
       ],
       "any"
     ),

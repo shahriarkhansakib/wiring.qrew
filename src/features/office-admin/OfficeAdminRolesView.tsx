@@ -221,7 +221,7 @@ export function OfficeAdminRolesView({
         <Alert
           variant="info"
           title="Read-only role directory"
-          description={`You do not have permission to create or edit roles. You can still assign existing roles in Staffs Management.`}
+          description="You do not have permission to create or edit roles. You can still assign existing roles in Staffs Management."
         />
       ) : null}
 

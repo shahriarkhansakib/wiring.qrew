@@ -340,79 +340,79 @@ export function PlatformOfficeConfigView({
           />
         ) : (
           <Stack gap="3">
-          <p className={styles.quotaText}>
-            {`Granted: the ${t.office} is entitled to the module. Granting does not switch it on.`}
-          </p>
-          <p className={styles.quotaText}>
-            {`Enabled: the module's pages and actions are on for this ${t.office}. Enabled needs Granted.`}
-          </p>
-          <div className={styles.moduleList}>
-            {tenantGrantedItems.map((item) => {
-              const isGranted = grantedSet.has(item.moduleKey);
-              const isEnabled = enabledSet.has(item.moduleKey);
-              const requiresText = formatModuleRelationText("Requires", item.dependsOn, nameByKey);
-              const requiredByText = formatModuleRelationText("Required by", item.dependents, nameByKey);
-              return (
-                <div
-                  key={item.moduleKey}
-                  className={styles.moduleRow}
-                  data-testid={`platform-office-module-${item.moduleKey}`}
-                >
-                  <div className={styles.moduleInfo}>
-                    <div className={styles.moduleTitleRow}>
-                      <span className={styles.moduleName}>{item.name}</span>
-                      <Badge variant={isGranted ? "success" : "neutral"}>
-                        {isGranted ? "Granted" : "Not granted"}
-                      </Badge>
-                      <Badge variant="neutral">
-                        {item.category === "admin" ? "Admin page" : "Feature"}
-                      </Badge>
-                      {isGranted ? (
-                        <Badge variant={isEnabled ? "success" : "neutral"}>
-                          {isEnabled ? "Enabled" : "Disabled"}
+            <p className={styles.quotaText}>
+              {`Granted: the ${t.office} is entitled to the module. Granting does not switch it on.`}
+            </p>
+            <p className={styles.quotaText}>
+              {`Enabled: the module's pages and actions are on for this ${t.office}. Enabled needs Granted.`}
+            </p>
+            <div className={styles.moduleList}>
+              {tenantGrantedItems.map((item) => {
+                const isGranted = grantedSet.has(item.moduleKey);
+                const isEnabled = enabledSet.has(item.moduleKey);
+                const requiresText = formatModuleRelationText("Requires", item.dependsOn, nameByKey);
+                const requiredByText = formatModuleRelationText("Required by", item.dependents, nameByKey);
+                return (
+                  <div
+                    key={item.moduleKey}
+                    className={styles.moduleRow}
+                    data-testid={`platform-office-module-${item.moduleKey}`}
+                  >
+                    <div className={styles.moduleInfo}>
+                      <div className={styles.moduleTitleRow}>
+                        <span className={styles.moduleName}>{item.name}</span>
+                        <Badge variant={isGranted ? "success" : "neutral"}>
+                          {isGranted ? "Granted" : "Not granted"}
                         </Badge>
+                        <Badge variant="neutral">
+                          {item.category === "admin" ? "Admin page" : "Feature"}
+                        </Badge>
+                        {isGranted ? (
+                          <Badge variant={isEnabled ? "success" : "neutral"}>
+                            {isEnabled ? "Enabled" : "Disabled"}
+                          </Badge>
+                        ) : null}
+                      </div>
+                      <p className={styles.moduleDescription}>{item.description}</p>
+                      {requiresText ? <p className={styles.moduleMeta}>{requiresText}</p> : null}
+                      {requiredByText ? <p className={styles.moduleMeta}>{requiredByText}</p> : null}
+                    </div>
+                    <div className={styles.moduleControls}>
+                      <div className={styles.controlGroup}>
+                        <span className={styles.controlLabel}>Granted</span>
+                        <Switch
+                          checked={isGranted}
+                          disabled={!canUpdate || updateMutation.isPending}
+                          ariaLabel={`Grant ${item.name}`}
+                          onCheckedChange={(checked) => handleToggleGrant(item, checked)}
+                        />
+                      </div>
+                      <div className={styles.controlGroup}>
+                        <span className={styles.controlLabel}>Enabled</span>
+                        <Switch
+                          checked={isEnabled}
+                          disabled={!canUpdate || updateMutation.isPending || !isGranted}
+                          ariaLabel={`Enable ${item.name}`}
+                          onCheckedChange={(checked) => handleToggleEnabled(item, checked)}
+                        />
+                      </div>
+                      {isGranted ? (
+                        <Link
+                          href={routes.platformOfficeModuleConfig(
+                            tenantSlug as TenantSlug,
+                            officeSlug as OfficeSlug,
+                            item.moduleKey
+                          )}
+                          className={styles.breadcrumbLink}
+                        >
+                          Configure
+                        </Link>
                       ) : null}
                     </div>
-                    <p className={styles.moduleDescription}>{item.description}</p>
-                    {requiresText ? <p className={styles.moduleMeta}>{requiresText}</p> : null}
-                    {requiredByText ? <p className={styles.moduleMeta}>{requiredByText}</p> : null}
                   </div>
-                  <div className={styles.moduleControls}>
-                    <div className={styles.controlGroup}>
-                      <span className={styles.controlLabel}>Granted</span>
-                      <Switch
-                        checked={isGranted}
-                        disabled={!canUpdate || updateMutation.isPending}
-                        ariaLabel={`Grant ${item.name}`}
-                        onCheckedChange={(checked) => handleToggleGrant(item, checked)}
-                      />
-                    </div>
-                    <div className={styles.controlGroup}>
-                      <span className={styles.controlLabel}>Enabled</span>
-                      <Switch
-                        checked={isEnabled}
-                        disabled={!canUpdate || updateMutation.isPending || !isGranted}
-                        ariaLabel={`Enable ${item.name}`}
-                        onCheckedChange={(checked) => handleToggleEnabled(item, checked)}
-                      />
-                    </div>
-                    {isGranted ? (
-                      <Link
-                        href={routes.platformOfficeModuleConfig(
-                          tenantSlug as TenantSlug,
-                          officeSlug as OfficeSlug,
-                          item.moduleKey
-                        )}
-                        className={styles.breadcrumbLink}
-                      >
-                        Configure
-                      </Link>
-                    ) : null}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
           </Stack>
         )}
       </Section>

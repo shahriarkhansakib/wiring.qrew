@@ -706,12 +706,10 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
       active: view === itemView,
       ...extra,
     });
-
-    const dashboardPolicy = getRoutePolicy("office", "dashboard") ? OFFICE_DASHBOARD_NAV_POLICY : null;
     const rawOfficeItems = [
       officeItem(pageOn("dashboard"), pages.dashboard.sidebarLabel, "dashboard", "overview", {
         active: view === "dashboard" || view === "overview",
-        policy: dashboardPolicy,
+        policy: OFFICE_DASHBOARD_NAV_POLICY,
       }),
       officeItem(
         pageOn("customers"),

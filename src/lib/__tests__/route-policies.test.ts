@@ -348,6 +348,20 @@ describe("route-policies", () => {
       expect(check("invoice-templates", ["invoices"])).toEqual({ allowed: false, reason: "not-entitled" });
     });
 
+    it.each(["office.invoice.read", "office.wallet.read", "office.expense.read"])(
+      "lets a member who reads only %s land on the dashboard",
+      (permission) => {
+        const scope = { tenantId: SEED_IDS.tenant.sst, officeId: SEED_IDS.office.chittagong };
+        const snapshot = makeSnapshot({
+          grants: [{ scope: { type: "office", ...scope }, permissions: [permission] }],
+          entitlements: [{ ...scope, modules: ["invoices", "wallets", "expenses"] }],
+        });
+        expect(
+          evaluateRoutePolicy(getRoutePolicy("office", "dashboard"), snapshot, scope, NOW)
+        ).toEqual({ allowed: true });
+      }
+    );
+
     it("surfaces expired when snapshot.expiresAt is in the past, including authenticated routes", () => {
       const expiredSnapshot = makeSnapshot({ expiresAt: PAST });
       expect(
