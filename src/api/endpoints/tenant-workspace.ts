@@ -1,25 +1,34 @@
 import { z } from "zod";
 import {
+  AssignableOfficeRoleDtoSchema,
   MembershipStatusSchema,
+  OfficeAssignmentDtoSchema,
   OfficeDtoSchema,
+  OfficeOwnershipResponseDtoSchema,
+  OfficeWithOwnerDtoSchema,
   OfficeWithRoleDtoSchema,
   TenantInvitationDtoSchema,
   TenantMemberDtoSchema,
   TenantSummaryDtoSchema,
   UuidV7Schema,
+  type AddTenantMemberToOfficeRequest,
+  type AssignOfficeOwnerRequest,
   type CreateInvitationRequest,
   type CreateOfficeRequest,
   type OfficeDto,
+  type OfficeWithOwnerDto,
   type OfficeWithRoleDto,
   type TenantInvitationDto,
   type TenantMemberDto,
   type TenantSummaryDto,
+  type TransferOfficeOwnershipRequest,
   type UpdateMemberStatusRequest,
   type UpdateOfficeRequest,
 } from "@/contracts";
 import { apiFetch } from "../client";
 
-const OfficeListSchema = z.array(OfficeDtoSchema);
+const OfficeListSchema = z.array(OfficeWithOwnerDtoSchema);
+const AssignableRoleListSchema = z.array(AssignableOfficeRoleDtoSchema);
 const OfficeWithRoleListSchema = z.array(OfficeWithRoleDtoSchema);
 const TenantMemberListSchema = z.array(TenantMemberDtoSchema);
 const TenantInvitationListSchema = z.array(TenantInvitationDtoSchema);
@@ -31,6 +40,10 @@ const UpdateMemberStatusResponseSchema = z.object({
   id: UuidV7Schema,
   status: MembershipStatusSchema,
 });
+function officePath(tenantId: string, officeId: string): string {
+  return `/tenants/${encodeURIComponent(tenantId)}/offices/${encodeURIComponent(officeId)}`;
+}
+
 const DeleteMemberResponseSchema = z.object({
   id: UuidV7Schema,
   email: z.string().email(),
@@ -46,7 +59,7 @@ export const tenantWorkspaceApi = {
     });
   },
 
-  listOffices(tenantId: string, signal?: AbortSignal): Promise<OfficeDto[]> {
+  listOffices(tenantId: string, signal?: AbortSignal): Promise<OfficeWithOwnerDto[]> {
     return apiFetch(`/tenants/${encodeURIComponent(tenantId)}/offices`, {
       schema: OfficeListSchema,
       signal,
@@ -78,6 +91,43 @@ export const tenantWorkspaceApi = {
         schema: OfficeDtoSchema,
       }
     );
+  },
+
+  /** Tenant Owner only: sets or changes the Office Owner. */
+  assignOfficeOwner(tenantId: string, officeId: string, body: AssignOfficeOwnerRequest) {
+    return apiFetch(`${officePath(tenantId, officeId)}/owner`, {
+      method: "PUT",
+      body,
+      schema: OfficeOwnershipResponseDtoSchema,
+    });
+  },
+
+  /** The Office Owner (or Tenant Owner) moves ownership to an active office member. */
+  transferOfficeOwnership(
+    tenantId: string,
+    officeId: string,
+    body: TransferOfficeOwnershipRequest
+  ) {
+    return apiFetch(`${officePath(tenantId, officeId)}/ownership/transfer`, {
+      method: "POST",
+      body,
+      schema: OfficeOwnershipResponseDtoSchema,
+    });
+  },
+
+  listAssignableOfficeRoles(tenantId: string, officeId: string, signal?: AbortSignal) {
+    return apiFetch(`${officePath(tenantId, officeId)}/assignable-roles`, {
+      schema: AssignableRoleListSchema,
+      signal,
+    });
+  },
+
+  addMemberToOffice(tenantId: string, officeId: string, body: AddTenantMemberToOfficeRequest) {
+    return apiFetch(`${officePath(tenantId, officeId)}/tenant-members`, {
+      method: "POST",
+      body,
+      schema: OfficeAssignmentDtoSchema,
+    });
   },
 
   listMembers(tenantId: string, signal?: AbortSignal): Promise<TenantMemberDto[]> {

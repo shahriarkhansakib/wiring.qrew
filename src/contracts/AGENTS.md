@@ -20,6 +20,7 @@ them, and the mock backend (`src/mocks/`) validates every request with them.
 - **Invoice engine re-sync (#249):** `modules.ts`, `module-config.ts` and the new `invoices.ts` were copied from Qrew `main` `bc2aea5` (Qrew#130): `invoices` is an active module key, `invoice_templates` depends on it, and the permission catalog is `4.0.0` (`office.invoice.*`, `office.invoice_template.*`). #252 removed `proposed/office-invoice-templates.ts` and added `invoices.ts` to the `@/contracts` barrel. The formula engine in `src/lib/formula/` is copied from `490985d` (Qrew#133: values out of the printable range are `INVALID_NUMBER`).
 - **Separate access re-sync (#270):** `tenancy.ts` was copied from Qrew `main` `f579fb28d8be93456441cfdd3160939f2168b2d2` (Qrew#138, PR Qrew#151): a member's role may be `null`, invitations, assignments and role changes accept no role, and `TenantSummaryDto` lost `todayOrders`. The mock's permission catalog is `4.1.0` (`office.module.*` are office-scoped; new owner-only keys).
 - **Module stages re-sync (#226):** `modules.ts`, `module-config.ts`, `commerce.ts` and the new `currency.ts` were copied from the Qrew#163 branch head `0fc1dab75b2facc3ab9c086e9eb3c7c81e190e05` (`feat/84-module-stages`, not merged when copied; re-sync against Qrew `main` before this merges): no `custom_fields` module, no `allowModuleToggle` or `officeAdminRoleManagement`, a platform office update sends both `granted` and `enabled`, and commerce settings carry `minorUnits`. `tenancy.ts` and `wallets.ts` differ upstream for other issues and were not re-synced.
+- **Office ownership re-sync (#271):** `tenancy.ts` was copied from Qrew `main` `52b94c0137f4f5fd972961c808432dd23ddc4027` (Qrew#158, #162): office `owner` on the tenant office list, assign and transfer ownership, assignable roles and add-to-office.
 - **Expense receipts re-sync (#292):** `wallets.ts` was copied from Qrew `main` `995c1e0f6d6625d4cb54af2bbd0378bfc3916ac7` (Qrew#114, PR Qrew#155): receipt schemas and limits. The mock's permission catalog gained the three `office.expense.receipt.*` keys (`4.2.0`).
 - Each copied file's header names its source file, the commit and which exports it copies. The
   only change allowed in a copy: relative imports drop qrew1's `.js` suffix.
@@ -118,6 +119,18 @@ Proposed upstream in [Qrew#9](https://github.com/shahriarkhansakib/Qrew/issues/9
 | `PUT /api/v1/platform/tenants/{tenantId}/modules` (`qrew1`) | 200 `PlatformTenantModulesDto` | 400, 401, 403, 404 `TENANT_NOT_FOUND`, 409 `MODULE_DEPENDENCY_MISSING` / `MODULE_HAS_DEPENDENTS`, 422 `VALIDATION_ERROR` | `platform.tenant.module.update` |
 | `GET /api/v1/platform/tenants/{tenantId}/offices/{officeId}/modules` (`qrew1`) | 200 `PlatformOfficeModulesDto` (`{ tenantId, officeId, tenantGranted, granted, enabled }`) | 401, 403, 404 `TENANT_NOT_FOUND` / `OFFICE_NOT_FOUND`, 422 `VALIDATION_ERROR` | `platform.office.module.read` |
 | `PUT /api/v1/platform/tenants/{tenantId}/offices/{officeId}/modules` (`qrew1`), body `{ granted, enabled }` | 200 `PlatformOfficeModulesDto` | 400, 401, 403, 404 `TENANT_NOT_FOUND` / `OFFICE_NOT_FOUND`, 409 `MODULE_NOT_GRANTED_TO_TENANT` / `MODULE_NOT_GRANTED_TO_OFFICE` / `MODULE_DEPENDENCY_MISSING` / `MODULE_HAS_DEPENDENTS`, 422 `VALIDATION_ERROR` | `platform.office.module.update` |
+
+### Office ownership (`qrew1`, Qrew#158 & #162)
+
+All under `/api/v1/tenants/{tenantId}/offices`. A previous owner stays an office member without a role; the owner cannot be revoked, re-roled, suspended or removed (`409 OFFICE_OWNER_PROTECTED`).
+
+| Endpoint | Success | Errors | Permission |
+| :--- | :--- | :--- | :--- |
+| `GET /` | 200 `OfficeWithOwnerDto[]` (`owner` or `null`) | 401, 403, 404 | `office.read` |
+| `PUT /{officeId}/owner` | 200 `OfficeOwnershipResponseDto` | 403 `TENANT_MEMBERSHIP_INACTIVE`, 404 `OFFICE_NOT_FOUND` / `MEMBERSHIP_NOT_FOUND`, 422 | `tenant.office.assign_owner` |
+| `POST /{officeId}/ownership/transfer` | 200 `OfficeOwnershipResponseDto` | 403 `OWNER_TRANSFER_FORBIDDEN`, 404 `OFFICE_ASSIGNMENT_NOT_FOUND`, 422 | `tenant.office.assign_owner`, or `office.owner.transfer` as the current owner |
+| `GET /{officeId}/assignable-roles` | 200 `AssignableOfficeRoleDto[]` (never Office Owner) | 403, 404 (archived too), 422 | `tenant.office.member.assign` |
+| `POST /{officeId}/tenant-members` | **201** `OfficeAssignmentDto` | 403 `OWNER_ROLE_ASSIGNMENT_FORBIDDEN` / `TENANT_MEMBERSHIP_INACTIVE`, 404 `OFFICE_NOT_FOUND` / `ROLE_NOT_FOUND` / `MEMBERSHIP_NOT_FOUND`, 409 `OFFICE_MEMBER_ALREADY_EXISTS`, 422 | `tenant.office.member.assign` |
 
 ### Account Hub & Tenant Portal (Issue #82)
 

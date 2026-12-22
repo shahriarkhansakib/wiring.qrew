@@ -4,7 +4,7 @@ import {
   CreateOfficeRequestSchema,
   UpdateOfficeRequestSchema,
   UuidV7Schema,
-  type OfficeDto,
+  type OfficeWithOwnerDto,
   type OfficeWithRoleDto,
 } from "@/contracts";
 import type { OfficeSlug } from "@/lib/slugs";
@@ -12,6 +12,7 @@ import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
 import { toOfficeDto } from "../mappers";
+import { officeOwnerDto } from "../office-ownership";
 import { buildOfficeAssignmentDto, toOfficeRoleDto } from "../office-role-mappers";
 import { parseJsonBody } from "../office-state";
 import { buildAccessSnapshot } from "./access";
@@ -45,9 +46,12 @@ export const tenantOfficeHandlers = [
       return errorResponse(404, "TENANT_NOT_FOUND", "Tenant not found");
     }
 
-    const body: OfficeDto[] = currentMockControls().empty
+    const body: OfficeWithOwnerDto[] = currentMockControls().empty
       ? []
-      : db.getOfficesByTenant(tenant.id).map(toOfficeDto);
+      : db.getOfficesByTenant(tenant.id).map((office) => ({
+          ...toOfficeDto(office),
+          owner: officeOwnerDto(db, office.id),
+        }));
     return HttpResponse.json(body);
   }),
 

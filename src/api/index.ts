@@ -283,10 +283,7 @@ export {
   usePlatformUsers,
   useUpdatePlatformUser,
 } from "./hooks/platform-access";
-export {
-  usePlatformSettings,
-  useUpdatePlatformSettings,
-} from "./hooks/platform-settings";
+export { usePlatformSettings, useUpdatePlatformSettings } from "./hooks/platform-settings";
 export {
   useResetTenantThemePackage,
   useTenantThemePackage,
@@ -337,7 +334,11 @@ export {
 } from "./hooks/tenant-roles";
 export { useTenantSettings, useUpdateTenantSettings } from "./hooks/tenant-settings";
 export {
+  useAddTenantMemberToOffice,
+  useAssignableOfficeRoles,
+  useAssignOfficeOwner,
   useCreateTenantWorkspaceOffice,
+  useTransferOfficeOwnership,
   useInviteTenantMember,
   useRemoveTenantMember,
   useRevokeTenantInvitation,

@@ -64,10 +64,16 @@ function refuseDisabledModule(request: Request, params: { tenantId?: unknown; of
   return errorResponse(403, "MODULE_DISABLED", `The "${moduleKey}" module is not enabled for this office`);
 }
 
+/** Tenant-side routes under an office: their handlers check the tenant permission instead. */
+const TENANT_SIDE_ROUTE = /\/offices\/[^/]+\/(owner|ownership\/transfer|assignable-roles|tenant-members)$/;
+
 export const officeMembershipHandlers = [
   http.all(
     "*/api/v1/tenants/:tenantId/offices/:officeId/*",
-    ({ params, request }) => refuseNonMember(params.officeId) ?? refuseDisabledModule(request, params)
+    ({ params, request }) =>
+      TENANT_SIDE_ROUTE.test(new URL(request.url).pathname)
+        ? undefined
+        : refuseNonMember(params.officeId) ?? refuseDisabledModule(request, params)
   ),
   http.all("*/api/v1/offices/:officeId/*", ({ params }) => refuseNonMember(params.officeId)),
 ];
