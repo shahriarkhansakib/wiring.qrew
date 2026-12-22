@@ -13,7 +13,7 @@ const getStore = setupMockApi();
 
 describe("Platform Tenant & Office Modules MSW contract", () => {
   describe("happy paths", () => {
-    it("grants three modules to a new tenant, then grants two to its new office (auto-enabled)", async () => {
+    it("grants three modules to a new tenant, then grants two to its new office without enabling them", async () => {
       const store = getStore();
       store.setCurrentUser(SEED_IDS.user.sakib);
 
@@ -32,16 +32,13 @@ describe("Platform Tenant & Office Modules MSW contract", () => {
         await api.platform.modules.getTenantModules(tenant.id)
       );
       expect(initialTenant.granted).toEqual([]);
-      expect(initialTenant.allowModuleToggle).toBe(false);
 
       const updatedTenant = PlatformTenantModulesDtoSchema.parse(
         await api.platform.modules.updateTenantModules(tenant.id, {
           granted: ["products", "inventory", "clients"],
-          allowModuleToggle: true,
         })
       );
       expect(updatedTenant.granted).toEqual(["products", "inventory", "clients"]);
-      expect(updatedTenant.allowModuleToggle).toBe(true);
 
       const initialOffice = PlatformOfficeModulesDtoSchema.parse(
         await api.platform.modules.getOfficeModules(tenant.id, office.id)
@@ -53,10 +50,17 @@ describe("Platform Tenant & Office Modules MSW contract", () => {
       const updatedOffice = PlatformOfficeModulesDtoSchema.parse(
         await api.platform.modules.updateOfficeModules(tenant.id, office.id, {
           granted: ["products", "inventory"],
+          enabled: [],
         })
       );
       expect(updatedOffice.granted).toEqual(["products", "inventory"]);
-      expect(updatedOffice.enabled).toEqual(["products", "inventory"]);
+      expect(updatedOffice.enabled).toEqual([]);
+
+      const switchedOn = await api.platform.modules.updateOfficeModules(tenant.id, office.id, {
+        granted: ["products", "inventory"],
+        enabled: ["products"],
+      });
+      expect(switchedOn.enabled).toEqual(["products"]);
     });
   });
 
@@ -69,7 +73,6 @@ describe("Platform Tenant & Office Modules MSW contract", () => {
         await api.platform.modules.getTenantModules(SEED_IDS.tenant.sst)
       );
       expect(seeded.granted).toEqual([...ACTIVE_OFFICE_MODULE_KEYS]);
-      expect(seeded.allowModuleToggle).toBe(true);
 
       const withoutSuppliers = seeded.granted.filter((k) => k !== "suppliers");
       await api.platform.modules.updateTenantModules(SEED_IDS.tenant.sst, {
@@ -128,7 +131,7 @@ describe("Platform Tenant & Office Modules MSW contract", () => {
       expect(rolesMissingRes.status).toBe(409);
       const rolesMissingErr = ApiErrorSchema.parse(rolesMissingRes.body).error;
       expect(rolesMissingErr.code).toBe("MODULE_DEPENDENCY_MISSING");
-      expect(rolesMissingErr.details?.map((d) => d.message)).toContain("office_config");
+      expect(rolesMissingErr.details?.map((d) => d.message)).toContain("members");
     });
 
     it("refuses expenses without wallets and finances without clients", async () => {
@@ -159,6 +162,16 @@ describe("Platform Tenant & Office Modules MSW contract", () => {
         granted: ["wallets", "expenses", "clients", "finances"],
       });
       expect(updated.granted).toEqual(["wallets", "expenses", "clients", "finances"]);
+    });
+
+    it("refuses to enable a module the office was not granted", async () => {
+      getStore().setCurrentUser(SEED_IDS.user.sakib);
+      const res = await rawRequest(
+        `/platform/tenants/${SEED_IDS.tenant.sst}/offices/${SEED_IDS.office.chittagong}/modules`,
+        { method: "PUT", body: { granted: ["products"], enabled: ["products", "clients"] } }
+      );
+      expect(res.status).toBe(409);
+      expect(ApiErrorSchema.parse(res.body).error.code).toBe("MODULE_NOT_GRANTED_TO_OFFICE");
     });
 
     it("returns 403 FORBIDDEN when a non-platform user calls platform module endpoints", async () => {

@@ -13,9 +13,8 @@ import {
   Section,
   Skeleton,
   Stack,
-  Switch,
 } from "@/components/ui";
-import { getOfficeAdminRoleSwitchState, roleColorFromKey } from "./office-roles-helpers";
+import { roleColorFromKey } from "./office-roles-helpers";
 import { OfficeRoleListRail } from "./OfficeRoleListRail";
 import { CreateOfficeRoleModalContent, EditOfficeRoleModalContent } from "./OfficeRoleModals";
 import { OfficeRolePermissionsPanel } from "./OfficeRolePermissionsPanel";
@@ -116,58 +115,12 @@ export function OfficeRolesPermissionsView({
     });
   }
 
-  const switchState = getOfficeAdminRoleSwitchState({
-    enabled: studio.officeAdminRoleManagement,
-    canUpdate: studio.canToggleAdminRoleManagement,
-    isLoading: studio.configSettingsQuery.isLoading,
-    isUpdating: studio.isUpdatingConfigSettings,
-  });
-
   return (
     <Stack direction="vertical" gap="6">
       <PageHeader
         title={`${t.Office} Roles & Permissions`}
         description={`Define role-based access control permissions for ${studio.officeName}.`}
       />
-
-      <Section
-        variant="surface"
-        title={`${t.Office} Admin Delegation`}
-        description={`Control whether ${t.Office} Admin may create, edit, and delete custom roles for this ${t.office}.`}
-        actions={
-          <Badge variant={switchState.checked ? "success" : "neutral"}>
-            {switchState.badgeLabel}
-          </Badge>
-        }
-      >
-        <Stack direction="vertical" gap="3">
-          {studio.configSettingsError ? (
-            <Alert
-              variant="danger"
-              title="Unable to update setting"
-              description={studio.configSettingsError}
-            />
-          ) : null}
-          {studio.configSettingsQuery.isError ? (
-            <Alert
-              variant="warning"
-              title="Could not load delegation setting"
-              description={
-                isApiError(studio.configSettingsQuery.error)
-                  ? studio.configSettingsQuery.error.message
-                  : "Unable to read config settings."
-              }
-            />
-          ) : null}
-          <Switch
-            checked={switchState.checked}
-            disabled={switchState.disabled}
-            onCheckedChange={(next) => void studio.toggleAdminRoleManagement(next)}
-            label={`${t.Office} Admin may create and edit roles`}
-            description={`When off (default), ${t.Office} Admin can view roles read-only and assign roles to staff.`}
-          />
-        </Stack>
-      </Section>
 
       <Section
         variant="surface"

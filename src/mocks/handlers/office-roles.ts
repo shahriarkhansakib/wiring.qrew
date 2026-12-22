@@ -15,7 +15,6 @@ import {
   isOwnerRole,
   ownerRoleAssignmentRefusal,
   parseUuidParam,
-  requireOfficeRoleWriteAllowed,
   resolveTenantAndOffice,
   toOfficeRoleDto,
   validateRolePermissionKeys,
@@ -54,8 +53,6 @@ export const officeRoleHandlers = [
     if ("response" in resolved) return resolved.response;
     const { officeRecord } = resolved;
 
-    const writeDenied = requireOfficeRoleWriteAllowed(db, resolved.tenantId, officeRecord.id);
-    if (writeDenied) return writeDenied;
 
     const json = await parseJsonBody(request);
     if ("response" in json) return json.response;
@@ -104,8 +101,6 @@ export const officeRoleHandlers = [
     if ("response" in resolved) return resolved.response;
     const { officeRecord } = resolved;
 
-    const writeDenied = requireOfficeRoleWriteAllowed(db, resolved.tenantId, officeRecord.id);
-    if (writeDenied) return writeDenied;
 
     const roleIdRes = parseUuidParam(params.roleId, "roleId", "role id");
     if ("response" in roleIdRes) return roleIdRes.response;
@@ -151,8 +146,6 @@ export const officeRoleHandlers = [
     if ("response" in resolved) return resolved.response;
     const { officeRecord } = resolved;
 
-    const writeDenied = requireOfficeRoleWriteAllowed(db, resolved.tenantId, officeRecord.id);
-    if (writeDenied) return writeDenied;
 
     const roleIdRes = parseUuidParam(params.roleId, "roleId", "role id");
     if ("response" in roleIdRes) return roleIdRes.response;

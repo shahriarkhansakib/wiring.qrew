@@ -167,7 +167,7 @@ describe("Platform views never link to customer-only workspaces", () => {
       const coverageHtml = renderPlatformView(React.createElement(PlatformBuildCoverageView));
       const hrefs = extractHrefs(coverageHtml);
       expect(hrefs.some(isCustomerRoute)).toBe(false);
-      expect(coverageHtml).toContain("/office-config/[tenantSlug]/[officeSlug]/fields");
+      expect(coverageHtml).toContain("/office-config/[tenantSlug]/[officeSlug]/theme");
     });
 
     it("does not emit customer links when tenants have zero offices or are suspended", () => {

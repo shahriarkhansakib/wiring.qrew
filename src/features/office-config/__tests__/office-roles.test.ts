@@ -4,7 +4,6 @@ import {
   countGrantedPermissions,
   extractOfficeCatalogCategories,
   filterOfficeCatalogCategories,
-  getOfficeAdminRoleSwitchState,
   isSensitivePermissionKey,
   mapOfficeRoleApiError,
   slugifyOfficeRoleKey,
@@ -66,47 +65,9 @@ describe("Office Roles helpers", () => {
       expect(slugifyOfficeRoleKey("Order Packer #1")).toBe("order-packer-1");
     });
 
-    it("computes Office Admin delegation switch state when enabled or off", () => {
-      expect(
-        getOfficeAdminRoleSwitchState({
-          enabled: false,
-          canUpdate: true,
-          isLoading: false,
-          isUpdating: false,
-        })
-      ).toEqual({ checked: false, disabled: false, badgeLabel: "Off" });
-
-      expect(
-        getOfficeAdminRoleSwitchState({
-          enabled: true,
-          canUpdate: true,
-          isLoading: false,
-          isUpdating: false,
-        })
-      ).toEqual({ checked: true, disabled: false, badgeLabel: "Enabled" });
-    });
   });
 
   describe("edge cases", () => {
-    it("disables the delegation switch while loading, updating, or when undefined", () => {
-      expect(
-        getOfficeAdminRoleSwitchState({
-          enabled: undefined,
-          canUpdate: true,
-          isLoading: true,
-          isUpdating: false,
-        })
-      ).toEqual({ checked: false, disabled: true, badgeLabel: "Off" });
-
-      expect(
-        getOfficeAdminRoleSwitchState({
-          enabled: true,
-          canUpdate: true,
-          isLoading: false,
-          isUpdating: true,
-        })
-      ).toEqual({ checked: true, disabled: true, badgeLabel: "Enabled" });
-    });
     it("returns empty categories when catalog is undefined or search has no match", () => {
       expect(extractOfficeCatalogCategories(undefined)).toEqual([]);
       const categories = extractOfficeCatalogCategories(SAMPLE_CATALOG);
@@ -144,15 +105,5 @@ describe("Office Roles helpers", () => {
       });
     });
 
-    it("disables the delegation switch when actor lacks office.settings.update", () => {
-      expect(
-        getOfficeAdminRoleSwitchState({
-          enabled: false,
-          canUpdate: false,
-          isLoading: false,
-          isUpdating: false,
-        })
-      ).toEqual({ checked: false, disabled: true, badgeLabel: "Off" });
-    });
   });
 });

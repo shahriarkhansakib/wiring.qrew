@@ -49,9 +49,9 @@ describe("Module Config & Labels MSW contract", () => {
       const tenantInterface = TenantInterfaceLabelsDtoSchema.parse(
         await api.moduleConfig.getTenantInterfaceLabels(SEED_IDS.tenant.sst)
       );
-      expect(tenantInterface.labels.clients.nav).toBe("Partners");
-      expect(tenantInterface.labels.orders.nav).toBe("Jobs");
-      expect(tenantInterface.labels.products.nav).toBe("Products");
+      expect(tenantInterface.labels.clients?.nav).toBe("Partners");
+      expect(tenantInterface.labels.orders?.nav).toBe("Jobs");
+      expect(tenantInterface.labels.products?.nav).toBe("Products");
       expect(tenantInterface.terms).toEqual({
         tenant: { singular: "Tenant", plural: "Tenants" },
         office: { singular: "Branch", plural: "Branches" },
@@ -65,9 +65,9 @@ describe("Module Config & Labels MSW contract", () => {
         )
       );
       // No inheritance: office without its own overrides stays on Qrew defaults, while receiving structure words.
-      expect(officeLabels.labels.clients.nav).toBe("Clients");
-      expect(officeLabels.labels.orders.nav).toBe("Orders");
-      expect(officeLabels.labels.products.nav).toBe("Products");
+      expect(officeLabels.labels.clients?.nav).toBe("Clients");
+      expect(officeLabels.labels.orders?.nav).toBe("Orders");
+      expect(officeLabels.labels.products?.nav).toBe("Products");
       expect(officeLabels.terms.office).toEqual({ singular: "Branch", plural: "Branches" });
     });
 
@@ -130,8 +130,8 @@ describe("Module Config & Labels MSW contract", () => {
           SEED_IDS.office.chittagong
         )
       );
-      expect(effective.labels.orders.nav).toBe("Shipments");
-      expect(effective.labels.orders["status.pending"]).toBe("Queued");
+      expect(effective.labels.orders?.nav).toBe("Shipments");
+      expect(effective.labels.orders?.["status.pending"]).toBe("Queued");
 
       const inventoryUpdated = OfficeModuleConfigDtoSchema.parse(
         await api.moduleConfig.updateOfficeModuleConfig(
@@ -211,7 +211,7 @@ describe("Module Config & Labels MSW contract", () => {
         SEED_IDS.tenant.sst,
         SEED_IDS.office.chittagong
       );
-      expect(effective.labels.clients.nav).toBe("Partners");
+      expect(effective.labels.clients?.nav).toBe("Partners");
 
       await api.moduleConfig.updateOfficeModuleConfig(
         SEED_IDS.tenant.sst,
@@ -225,7 +225,7 @@ describe("Module Config & Labels MSW contract", () => {
         SEED_IDS.tenant.sst,
         SEED_IDS.office.chittagong
       );
-      expect(effective.labels.clients.nav).toBe("Clients");
+      expect(effective.labels.clients?.nav).toBe("Clients");
 
       // Passing empty `terms: {}` resets structure words back to defaults.
       await api.moduleConfig.updatePlatformTenantLabels(SEED_IDS.tenant.sst, {

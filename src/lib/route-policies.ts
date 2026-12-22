@@ -8,7 +8,6 @@ import {
 import type { ApiMode } from "@/api/config";
 import { can, type AccessCheckResult } from "./access";
 import { isRouteAvailableInMode } from "./http-route-availability";
-import type { OfficeOperatingMode } from "./office-sections-config";
 import type { WorkspaceId } from "./types";
 
 export interface RoutePolicyScopeParams {
@@ -16,8 +15,6 @@ export interface RoutePolicyScopeParams {
   officeId?: string;
   deptId?: string;
   userId?: string;
-  /** How the office works: the `clients` view is Customers in e-commerce mode. */
-  officeMode?: OfficeOperatingMode;
 }
 
 export type RouteAccessPolicy =
@@ -89,6 +86,27 @@ const mod =
   (...keys: [OfficeModuleKey, ...OfficeModuleKey[]]) =>
   (): string | readonly string[] =>
     keys.length === 1 ? keys[0] : keys;
+
+/** Whoever can read any office page may land on the dashboard, which is the default view. */
+const OFFICE_HOME_PERMISSIONS = [
+  OFFICE_PERMISSION_KEYS.settingsRead,
+  OFFICE_PERMISSION_KEYS.filesRead,
+  OFFICE_PERMISSION_KEYS.clientsRead,
+  OFFICE_PERMISSION_KEYS.ecommerceProductsRead,
+  OFFICE_PERMISSION_KEYS.ecommerceInventoryRead,
+  OFFICE_PERMISSION_KEYS.ecommerceOrdersRead,
+  OFFICE_PERMISSION_KEYS.staffsRead,
+  "office.finance.ledger.read",
+  "office.invoice.read",
+  "office.wallet.read",
+  "office.requisition.read",
+  "office.expense.read",
+] as const;
+
+/** The office dashboard is listed only for someone who can read one of its widgets. */
+export const OFFICE_DASHBOARD_NAV_POLICY: RouteAccessPolicy = officePerm(
+  [OFFICE_PERMISSION_KEYS.ecommerceOrdersRead, OFFICE_PERMISSION_KEYS.ecommerceInventoryRead], "any"
+);
 
 export const ROUTE_POLICIES: Readonly<
   Partial<Record<WorkspaceId, Readonly<Record<string, RouteAccessPolicy>>>>
@@ -183,34 +201,9 @@ export const ROUTE_POLICIES: Readonly<
     settings: tenantPerm(["tenant.update"]),
   },
   office: {
-    dashboard: officePerm(
-      [
-        OFFICE_PERMISSION_KEYS.settingsRead,
-        OFFICE_PERMISSION_KEYS.filesRead,
-        OFFICE_PERMISSION_KEYS.clientsRead,
-        OFFICE_PERMISSION_KEYS.ecommerceProductsRead,
-        OFFICE_PERMISSION_KEYS.ecommerceInventoryRead,
-        OFFICE_PERMISSION_KEYS.ecommerceOrdersRead,
-        OFFICE_PERMISSION_KEYS.staffsRead,
-        "office.finance.ledger.read",
-      ],
-      "any"
-    ),
-    overview: officePerm(
-      [
-        OFFICE_PERMISSION_KEYS.settingsRead,
-        OFFICE_PERMISSION_KEYS.filesRead,
-        OFFICE_PERMISSION_KEYS.clientsRead,
-        OFFICE_PERMISSION_KEYS.ecommerceProductsRead,
-        OFFICE_PERMISSION_KEYS.ecommerceInventoryRead,
-        OFFICE_PERMISSION_KEYS.ecommerceOrdersRead,
-        OFFICE_PERMISSION_KEYS.staffsRead,
-        "office.finance.ledger.read",
-      ],
-      "any"
-    ),
-    // The e-commerce Clients screen (UI label Customers) needs the `clients` module; logistics Clients does not. Unknown mode needs it.
-    clients: officePerm([OFFICE_PERMISSION_KEYS.clientsRead], "all", ({ officeMode }) => (officeMode === "standard" ? null : "clients")),
+    dashboard: officePerm(OFFICE_HOME_PERMISSIONS, "any"),
+    overview: officePerm(OFFICE_HOME_PERMISSIONS, "any"),
+    clients: officePerm([OFFICE_PERMISSION_KEYS.clientsRead]),
     files: officePerm([OFFICE_PERMISSION_KEYS.filesRead]),
     finances: officePerm(["office.finance.ledger.read"], "all", mod("finances")),
     invoices: officePerm(["office.invoice.read"], "all", mod("invoices")),
@@ -225,8 +218,8 @@ export const ROUTE_POLICIES: Readonly<
     wallets: officePerm([OFFICE_PERMISSION_KEYS.walletsRead], "all", mod("wallets")),
     requisitions: officePerm([OFFICE_PERMISSION_KEYS.requisitionsRead], "all", mod("wallets")),
     expenses: officePerm([OFFICE_PERMISSION_KEYS.expensesRead], "all", mod("expenses")),
-    staffs: officePerm([OFFICE_PERMISSION_KEYS.staffsRead]),
-    staff: officePerm([OFFICE_PERMISSION_KEYS.staffsRead]),
+    staffs: officePerm([OFFICE_PERMISSION_KEYS.staffsRead], "all", mod("members")),
+    staff: officePerm([OFFICE_PERMISSION_KEYS.staffsRead], "all", mod("members")),
     products: officePerm([OFFICE_PERMISSION_KEYS.ecommerceProductsRead]),
     inventory: officePerm([OFFICE_PERMISSION_KEYS.ecommerceInventoryRead]),
     suppliers: officePerm([OFFICE_PERMISSION_KEYS.ecommerceSuppliersRead]),
@@ -241,6 +234,7 @@ export const ROUTE_POLICIES: Readonly<
         OFFICE_PERMISSION_KEYS.staffsRead,
         "office.member.add",
         "office.role.read",
+        OFFICE_PERMISSION_KEYS.invoiceTemplatesRead,
       ],
       "any"
     ),
@@ -264,24 +258,24 @@ export const ROUTE_POLICIES: Readonly<
       "any",
       mod("members")
     ),
-    roles: officePerm(["office.role.read"], "any"),
-    "roles-permissions": officePerm(["office.role.read"], "any"),
+    roles: officePerm(["office.role.read"], "any", mod("roles")),
+    "roles-permissions": officePerm(["office.role.read"], "any", mod("roles")),
+    "invoice-templates": officePerm([OFFICE_PERMISSION_KEYS.invoiceTemplatesRead, "platform.office.manage"], "any", mod("invoice_templates")),
     "delivery-settings": officePerm(
       [OFFICE_PERMISSION_KEYS.settingsManage, OFFICE_PERMISSION_KEYS.settingsRead],
-      "any"
+      "any",
+      mod("settings")
     ),
     "payment-settings": officePerm(
       [OFFICE_PERMISSION_KEYS.settingsManage, OFFICE_PERMISSION_KEYS.settingsRead],
-      "any"
+      "any",
+      mod("settings")
     ),
   },
   "office-config": {
     overview: officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config")),
     "roles-permissions": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "roles")),
     roles: officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "roles")),
-    fields: officePerm(["office.custom_field.read", "platform.office.manage"], "any", mod("office_config", "custom_fields")),
-    "custom-fields": officePerm(["office.custom_field.read", "platform.office.manage"], "any", mod("office_config", "custom_fields")),
-    modules: officePerm(["office.module.read", "platform.office.manage"], "any", mod("office_config")),
     "dashboard-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "dashboard_config")),
     "customers-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "clients")),
     "clients-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "clients")),
@@ -301,7 +295,6 @@ export const ROUTE_POLICIES: Readonly<
     "staffs-config": officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config")),
     workflows: officePerm(["office.automation.workflow.read", "platform.office.manage"], "any", mod("office_config")),
     qrewflow: officePerm(["office.automation.workflow.read", "platform.office.manage"], "any", mod("office_config")),
-    "invoice-templates": officePerm([OFFICE_PERMISSION_KEYS.invoiceTemplatesRead, "platform.office.manage"], "any", mod("office_config", "invoice_templates")),
     theme: officePerm([OFFICE_PERMISSION_KEYS.settingsManage, "platform.office.manage"], "any", mod("office_config", "theme")),
   },
   department: {

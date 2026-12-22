@@ -110,6 +110,7 @@ export const WORKSPACE_BLANK_TITLES: Record<string, Record<string, string>> = {
     "payment-settings": "Payment Settings",
     "staffs-management": "Staffs Management",
     staff: "Staffs Management",
+    "invoice-templates": "Invoice Templates",
   },
 };
 
@@ -138,7 +139,6 @@ export function getWorkspacePageTitle(workspace: WorkspaceId, view: string): str
   }
   if (
     workspace === "office-config" &&
-    view !== "invoice-templates" &&
     view !== "workflows" &&
     view !== "qrewflow"
   ) {

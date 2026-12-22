@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { officeKeys, useCreateOfficeRole, useUpdateOfficeRole } from "@/api";
+import { useCreateOfficeRole, useUpdateOfficeRole } from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, Input, Select, Stack } from "@/components/ui";
 import type { RoleDto } from "@/contracts";
@@ -26,7 +25,6 @@ export function CreateAdminOfficeRoleModalContent({
   onCancel,
 }: CreateRoleProps) {
   const terms = useTerms();
-  const queryClient = useQueryClient();
   const { showToast, closeModal } = useUiFeedback();
   const createRole = useCreateOfficeRole(tenantId, officeId);
 
@@ -55,9 +53,6 @@ export function CreateAdminOfficeRoleModalContent({
       const mapped = mapOfficeAdminRoleError(error, `Unable to create ${terms.office} role.`);
       setFormError(mapped.formError ?? mapped.fieldErrors.permissions ?? null);
       setFieldErrors({ name: mapped.fieldErrors.name, key: mapped.fieldErrors.key });
-      if (mapped.isDisabledError) {
-        void queryClient.invalidateQueries({ queryKey: officeKeys.modules.all(tenantId, officeId) });
-      }
     }
   }
 
@@ -144,7 +139,6 @@ export function EditAdminOfficeRoleModalContent({
   role,
   onCancel,
 }: EditRoleProps) {
-  const queryClient = useQueryClient();
   const { showToast, closeModal } = useUiFeedback();
   const updateRole = useUpdateOfficeRole(tenantId, officeId);
 
@@ -167,9 +161,6 @@ export function EditAdminOfficeRoleModalContent({
       const mapped = mapOfficeAdminRoleError(error, "Unable to update role.");
       setFormError(mapped.formError);
       setNameError(mapped.fieldErrors.name);
-      if (mapped.isDisabledError) {
-        void queryClient.invalidateQueries({ queryKey: officeKeys.modules.all(tenantId, officeId) });
-      }
     }
   }
 

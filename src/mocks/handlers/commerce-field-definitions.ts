@@ -4,7 +4,9 @@ import {
   ListFieldDefinitionsQuerySchema,
   UpdateFieldDefinitionRequestSchema,
   UuidV7Schema,
+  type CustomFieldEntity,
   type CustomFieldType,
+  type OfficeModuleKey,
   type FieldDefinitionDto,
 } from "@/contracts";
 import { uuidV7 } from "@/lib/uuid-v7";
@@ -14,11 +16,28 @@ import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
 import { resolveTenantAndOffice } from "../office-role-mappers";
 import { parseJsonBody } from "../office-state";
+import { getEnabledOfficeModuleKeys } from "../office-modules-state";
 
 const OFFICE_BASE = "*/api/v1/tenants/:tenantId/offices/:officeId";
 const FIELDS_PATH = `${OFFICE_BASE}/field-definitions`;
 const FIELD_PATH = `${FIELDS_PATH}/:fieldId`;
 const FIELD_RETIRE_PATH = `${FIELD_PATH}/retire`;
+
+/** Fields follow their entity's module (Qrew `CUSTOM_FIELD_ENTITY_MODULES`). */
+const ENTITY_MODULES: Readonly<Record<CustomFieldEntity, OfficeModuleKey>> = {
+  product: "products",
+  variant: "products",
+  customer: "clients",
+  file: "ops_files",
+};
+
+function usableEntity(tenantId: string, officeId: string) {
+  const enabled = getEnabledOfficeModuleKeys(getMockDb(), tenantId, officeId);
+  return (entity: CustomFieldEntity) => enabled.includes(ENTITY_MODULES[entity]);
+}
+
+const moduleDisabled = () =>
+  errorResponse(403, "MODULE_DISABLED", "The module of this field's records is not enabled");
 
 function isSelectType(type: CustomFieldType): boolean {
   return type === "select" || type === "multiselect";
@@ -66,6 +85,12 @@ export const commerceFieldDefinitionHandlers = [
     });
     if (!parsedQuery.success) return validationErrorResponse(parsedQuery.error);
 
+    const usable = usableEntity(resolved.tenantId, resolved.officeRecord.id);
+    const asked = parsedQuery.data.entity;
+    if (asked ? !usable(asked) : !(Object.keys(ENTITY_MODULES) as CustomFieldEntity[]).some(usable)) {
+      return moduleDisabled();
+    }
+
     if (currentMockControls().empty) {
       return HttpResponse.json([]);
     }
@@ -75,6 +100,7 @@ export const commerceFieldDefinitionHandlers = [
       .filter(
         (d) =>
           d.retiredAt === null &&
+          usable(d.entity) &&
           (!parsedQuery.data.entity || d.entity === parsedQuery.data.entity)
       )
       .sort((a, b) => a.sortOrder - b.sortOrder);
@@ -95,6 +121,9 @@ export const commerceFieldDefinitionHandlers = [
 
     const optionsError = validateOptionsForType(parsed.data.type, parsed.data.options);
     if (optionsError) return optionsError;
+    if (!usableEntity(resolved.tenantId, resolved.officeRecord.id)(parsed.data.entity)) {
+      return moduleDisabled();
+    }
 
     const state = getCommerceOfficeState(db, resolved.tenantId, resolved.officeRecord.id);
     const duplicate = state.fieldDefinitions.find(
@@ -150,6 +179,9 @@ export const commerceFieldDefinitionHandlers = [
     if (!existing) {
       return errorResponse(404, "FIELD_DEFINITION_NOT_FOUND", "Field definition not found");
     }
+    if (!usableEntity(resolved.tenantId, resolved.officeRecord.id)(existing.entity)) {
+      return moduleDisabled();
+    }
     if (existing.retiredAt !== null) {
       return errorResponse(
         409,
@@ -187,6 +219,9 @@ export const commerceFieldDefinitionHandlers = [
     const existing = state.fieldDefinitions.find((d) => d.id === fieldIdResult.id);
     if (!existing) {
       return errorResponse(404, "FIELD_DEFINITION_NOT_FOUND", "Field definition not found");
+    }
+    if (!usableEntity(resolved.tenantId, resolved.officeRecord.id)(existing.entity)) {
+      return moduleDisabled();
     }
     if (existing.retiredAt !== null) {
       return errorResponse(

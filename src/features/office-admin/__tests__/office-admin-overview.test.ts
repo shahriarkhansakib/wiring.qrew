@@ -74,7 +74,7 @@ describe("OfficeAdminOverviewView links without office_config", () => {
 
       activeSnapshot = makeSnapshot(
         ["office.role.read", "office.member.read"],
-        ["members"]
+        ["members", "roles"]
       );
       const html = renderToStaticMarkup(
         React.createElement(
@@ -95,6 +95,9 @@ describe("OfficeAdminOverviewView links without office_config", () => {
       expect(html).toContain('href="/office-admin/sst/chittagong-port-hub/roles"');
       expect(html).toContain('href="/office-admin/sst/chittagong-port-hub/staffs-management"');
       expect(html).not.toContain("/office-config/");
+      // Settings is off, so its pages are neither linked nor read.
+      expect(html).not.toContain("delivery-settings");
+      expect(html).not.toContain("payment-settings");
     });
   });
 });

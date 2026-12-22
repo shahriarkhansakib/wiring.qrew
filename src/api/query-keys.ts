@@ -55,8 +55,6 @@ export const officeKeys = {
       ["tenants", tenantId, "offices", officeId, "modules", moduleKey, "config"] as const,
     labels: (tenantId: string, officeId: string) =>
       ["tenants", tenantId, "offices", officeId, "labels"] as const,
-    configSettings: (tenantId: string, officeId: string) =>
-      ["tenants", tenantId, "offices", officeId, "config", "settings"] as const,
   },
   roles: {
     all: (officeId: string) => ["offices", officeId, "roles"] as const,

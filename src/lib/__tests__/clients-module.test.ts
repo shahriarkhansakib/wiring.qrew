@@ -33,7 +33,7 @@ function checkClients(snapshot: AccessSnapshotDto) {
   return evaluateRoutePolicy(
     getRoutePolicy("office", "clients"),
     snapshot,
-    { tenantId, officeId, officeMode: "ecommerce" },
+    { tenantId, officeId },
     NOW
   );
 }

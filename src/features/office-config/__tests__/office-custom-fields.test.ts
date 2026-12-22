@@ -8,7 +8,6 @@ import { UiFeedbackProvider } from "@/components/providers/UiFeedbackProvider";
 import type { AccessScope, AccessSnapshotDto, FieldDefinitionDto, PermissionKey } from "@/contracts";
 import { can as evaluateCan, type CanOptions } from "@/lib/access";
 import { OfficeCustomFieldModal } from "../OfficeCustomFieldModal";
-import { OfficeCustomFieldsView } from "../OfficeCustomFieldsView";
 import { mapCustomFieldApiError, slugifyCustomFieldKey } from "../office-custom-fields-helpers";
 
 const TENANT_ID = "019a0000-0000-7000-8000-000000000001";
@@ -60,7 +59,7 @@ function makeAccessSnapshot(
         permissions: [...permissions],
       },
     ],
-    entitlements: [{ tenantId, officeId, modules: ["custom_fields"] }],
+    entitlements: [{ tenantId, officeId, modules: [] }],
   };
 }
 
@@ -92,50 +91,8 @@ function renderWithProviders(
   );
 }
 
-describe("OfficeCustomFieldsView & helpers", () => {
+describe("Custom field modal & helpers", () => {
   describe("happy paths", () => {
-    it("renders Products/Variants/Customers tabs, active fields, action buttons, and Live Form Preview", () => {
-      const seeded: FieldDefinitionDto[] = [
-        {
-          id: "019a0000-0000-7000-8000-000000000011",
-          tenantId: TENANT_ID,
-          officeId: OFFICE_ID,
-          entity: "product",
-          key: "fabric",
-          label: "Fabric",
-          type: "select",
-          required: true,
-          options: ["Cotton", "Linen", "Silk"],
-          sortOrder: 10,
-          retiredAt: null,
-          createdAt: "2026-03-01T10:00:00.000Z",
-          updatedAt: "2026-03-01T10:00:00.000Z",
-        },
-      ];
-
-      const html = renderWithProviders(
-        React.createElement(OfficeCustomFieldsView, { tenantId: TENANT_ID, officeId: OFFICE_ID }),
-        [
-          "office.custom_field.read",
-          "office.custom_field.create",
-          "office.custom_field.update",
-          "office.custom_field.retire",
-        ],
-        seeded
-      );
-
-      expect(html).toContain("Products");
-      expect(html).toContain("Variants");
-      expect(html).toContain("Customers");
-      expect(html).toContain("Add Field");
-      expect(html).toContain("Fabric");
-      expect(html).toContain("Cotton, Linen, Silk");
-      expect(html).toContain("Live Form Preview");
-      expect(html).toContain("Select Fabric");
-      expect(html).toContain("Edit Fabric");
-      expect(html).toContain("Retire Fabric");
-    });
-
     it("locks key and type in Edit modal while keeping Create modal editable", () => {
       const existingField: FieldDefinitionDto = {
         id: "019a0000-0000-7000-8000-000000000011",
@@ -185,17 +142,10 @@ describe("OfficeCustomFieldsView & helpers", () => {
   });
 
   describe("edge cases", () => {
-    it("slugifies labels into valid custom field keys and renders empty state when no active fields exist", () => {
+    it("slugifies labels into valid custom field keys", () => {
       expect(slugifyCustomFieldKey("Fabric")).toBe("fabric");
       expect(slugifyCustomFieldKey("Care Level #1!")).toBe("care_level_1");
       expect(slugifyCustomFieldKey("123_leading_digits")).toBe("leading_digits");
-
-      const emptyHtml = renderWithProviders(
-        React.createElement(OfficeCustomFieldsView, { tenantId: TENANT_ID, officeId: OFFICE_ID }),
-        ["office.custom_field.read", "office.custom_field.create"],
-        []
-      );
-      expect(emptyHtml).toContain("No custom fields defined");
     });
   });
 
@@ -211,41 +161,6 @@ describe("OfficeCustomFieldsView & helpers", () => {
       const mapped = mapCustomFieldApiError(err, "Fallback");
       expect(mapped.formError).toBeNull();
       expect(mapped.fieldErrors.key).toMatch(/already in use/i);
-    });
-
-    it("gates screen and actions on office.custom_field.* permissions", () => {
-      const deniedHtml = renderWithProviders(
-        React.createElement(OfficeCustomFieldsView, { tenantId: TENANT_ID, officeId: OFFICE_ID }),
-        []
-      );
-      expect(deniedHtml).toContain("Access denied");
-      expect(deniedHtml).not.toContain("Add Field");
-
-      const readOnlyHtml = renderWithProviders(
-        React.createElement(OfficeCustomFieldsView, { tenantId: TENANT_ID, officeId: OFFICE_ID }),
-        ["office.custom_field.read"],
-        [
-          {
-            id: "019a0000-0000-7000-8000-000000000012",
-            tenantId: TENANT_ID,
-            officeId: OFFICE_ID,
-            entity: "product",
-            key: "brand",
-            label: "Brand",
-            type: "text",
-            required: false,
-            options: [],
-            sortOrder: 10,
-            retiredAt: null,
-            createdAt: "2026-03-01T10:00:00.000Z",
-            updatedAt: "2026-03-01T10:00:00.000Z",
-          },
-        ]
-      );
-      expect(readOnlyHtml).toContain("Brand");
-      expect(readOnlyHtml).not.toContain("Add Field");
-      expect(readOnlyHtml).not.toContain("Edit Brand");
-      expect(readOnlyHtml).not.toContain("Retire Brand");
     });
   });
 });
