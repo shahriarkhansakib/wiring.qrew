@@ -1,7 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
-import { useOfficeSettings, useOfficeWalletTransactions, useOfficeWallets } from "@/api";
+import {
+  useCommerceOfficeSettings,
+  useOfficeSettings,
+  useOfficeWalletTransactions,
+  useOfficeWallets,
+} from "@/api";
 import {
   Badge,
   Button,
@@ -15,10 +20,18 @@ import { OfficeQueryErrorAlert } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
 import { useTerms } from "@/lib/terms";
 
-export function OfficeWalletsView({ officeId }: { officeId: string }) {
+export function OfficeWalletsView({
+  officeId,
+  tenantId,
+}: {
+  officeId: string;
+  tenantId?: string;
+}) {
   const terms = useTerms();
   const [selectedWallet, setSelectedWallet] = useState<OfficeWalletDto | null>(null);
-  const settingsQuery = useOfficeSettings(officeId);
+  const commerceSettingsQuery = useCommerceOfficeSettings(tenantId ?? "", tenantId ? officeId : "");
+  const legacySettingsQuery = useOfficeSettings(tenantId ? "" : officeId);
+  const settingsQuery = tenantId ? commerceSettingsQuery : legacySettingsQuery;
   const walletsQuery = useOfficeWallets(officeId);
   const txnsQuery = useOfficeWalletTransactions(officeId, selectedWallet?.id ?? "");
 
@@ -164,7 +177,13 @@ export function OfficeWalletsView({ officeId }: { officeId: string }) {
         </div>
       </div>
 
-      {walletsQuery.isError ? (
+      {settingsQuery.isError ? (
+        <OfficeQueryErrorAlert
+          title={`Failed to load ${terms.office} settings`}
+          error={settingsQuery.error}
+          onRetry={() => settingsQuery.refetch()}
+        />
+      ) : walletsQuery.isError ? (
         <OfficeQueryErrorAlert error={walletsQuery.error} onRetry={() => walletsQuery.refetch()} />
       ) : (
         <DataTable
@@ -174,7 +193,7 @@ export function OfficeWalletsView({ officeId }: { officeId: string }) {
           columns={walletColumns}
           rows={walletsQuery.data?.items ?? []}
           rowKey={(row) => row.id}
-          isLoading={walletsQuery.isPending}
+          isLoading={walletsQuery.isPending || settingsQuery.isPending}
           emptyTitle="No staff wallets"
           emptyDescription={`Staff wallets are provisioned automatically for ${terms.office} ${terms.members}.`}
         />

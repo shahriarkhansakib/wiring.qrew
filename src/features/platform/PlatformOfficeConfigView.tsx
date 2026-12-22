@@ -384,6 +384,9 @@ export function PlatformOfficeConfigView({
                         />
                       </div>
                     ) : null}
+                    {isGranted && item.moduleKey === "settings" ? (
+                      <Link href={routes.platformOfficeModuleConfig(tenantSlug, officeSlug, "settings")} className={styles.breadcrumbLink} data-testid="configure-settings-module">Configure</Link>
+                    ) : null}
                   </div>
                 </div>
               );

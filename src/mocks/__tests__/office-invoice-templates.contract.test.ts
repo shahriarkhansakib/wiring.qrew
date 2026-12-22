@@ -70,8 +70,8 @@ describe("Office Invoice Templates MSW contract", () => {
       );
       expect(created.name).toBe("Customs Clearance Pro");
       expect(created.status).toBe("Active");
-      expect(created.currency).toBe("USD");
-      expect(created.currencySymbol).toBe("$");
+      expect(created.currency).toBe("BDT");
+      expect(created.currencySymbol).toBe("৳");
 
       const updated = InvoiceTemplateDtoSchema.parse(
         await api.office.invoiceTemplates.update(officeId, created.id, {

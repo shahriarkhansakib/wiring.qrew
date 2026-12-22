@@ -26,18 +26,18 @@ export function OfficeRouteView({
 
   switch (view) {
     case "files":
-      return <OfficeFilesView officeId={officeId!} />;
+      return <OfficeFilesView officeId={officeId!} tenantId={tenantId} />;
     case "requisitions":
-      return <OfficeRequisitionsView officeId={officeId!} />;
+      return <OfficeRequisitionsView officeId={officeId!} tenantId={tenantId} />;
     case "expenses":
-      return <OfficeExpensesView officeId={officeId!} />;
+      return <OfficeExpensesView officeId={officeId!} tenantId={tenantId} />;
     case "wallets":
-      return <OfficeWalletsView officeId={officeId!} />;
+      return <OfficeWalletsView officeId={officeId!} tenantId={tenantId} />;
     case "financials":
-      return <OfficeFinancialsView officeId={officeId!} />;
+      return <OfficeFinancialsView officeId={officeId!} tenantId={tenantId} />;
     case "staff":
     case "staffs":
-      return <OfficeStaffsView officeId={officeId!} />;
+      return <OfficeStaffsView officeId={officeId!} tenantId={tenantId} />;
     default:
       return (
         <EcommerceWorkspaceView

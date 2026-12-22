@@ -12,9 +12,11 @@ type FinancialsTab = "requisitions" | "expenses" | "wallets";
 
 export function OfficeFinancialsView({
   officeId,
+  tenantId,
   initialTab = "requisitions",
 }: {
   officeId: string;
+  tenantId?: string;
   initialTab?: FinancialsTab;
 }) {
   const terms = useTerms();
@@ -32,9 +34,15 @@ export function OfficeFinancialsView({
           { id: "wallets", label: "Wallets" },
         ]}
       />
-      {activeTab === "requisitions" ? <OfficeRequisitionsView officeId={officeId} /> : null}
-      {activeTab === "expenses" ? <OfficeExpensesView officeId={officeId} /> : null}
-      {activeTab === "wallets" ? <OfficeWalletsView officeId={officeId} /> : null}
+      {activeTab === "requisitions" ? (
+        <OfficeRequisitionsView officeId={officeId} tenantId={tenantId} />
+      ) : null}
+      {activeTab === "expenses" ? (
+        <OfficeExpensesView officeId={officeId} tenantId={tenantId} />
+      ) : null}
+      {activeTab === "wallets" ? (
+        <OfficeWalletsView officeId={officeId} tenantId={tenantId} />
+      ) : null}
     </div>
   );
 }

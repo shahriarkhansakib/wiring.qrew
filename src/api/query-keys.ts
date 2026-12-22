@@ -145,6 +145,8 @@ export const queryKeys = {
       modules: (tenantId: string) => ["platform", "tenants", tenantId, "modules"] as const,
       officeModules: (tenantId: string, officeId: string) =>
         ["platform", "tenants", tenantId, "offices", officeId, "modules"] as const,
+      officeCurrency: (tenantId: string, officeId: string) =>
+        ["platform", "tenants", tenantId, "offices", officeId, "currency"] as const,
     },
     subscriptionPlans: {
       all: ["platform", "subscription-plans"] as const,

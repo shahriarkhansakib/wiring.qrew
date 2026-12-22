@@ -2,6 +2,7 @@
 export * from "./qrew1/auth";
 export * from "./qrew1/authz";
 export * from "./qrew1/commerce";
+export * from "./qrew1/currency";
 export * from "./qrew1/modules";
 export * from "./qrew1/commerce-customers";
 export * from "./qrew1/commerce-orders";
@@ -18,15 +19,7 @@ export * from "./proposed/platform-tenants";
 export * from "./proposed/platform-access";
 export * from "./proposed/platform-settings";
 export * from "./proposed/permission-keys";
-export {
-  CURRENCY_CODES,
-  CURRENCY_MINOR_UNITS,
-  CurrencyCodeSchema,
-  isCurrencyCode,
-  MAX_MINOR_AMOUNT,
-  MinorAmountSchema,
-  type CurrencyCode,
-} from "./proposed/currency";
+export { CurrencyCodeSchema, type CurrencyCode } from "./proposed/currency";
 export * from "./proposed/subscription-plans";
 export * from "./proposed/office-common";
 export * from "./proposed/office-files";

@@ -10,7 +10,6 @@ import {
 import { Can, useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
-  Alert,
   Badge,
   Button,
   ConfirmDialog,
@@ -86,7 +85,7 @@ export function EcommerceCustomersView({
     [customerFields]
   );
 
-  if (customersQuery.isPending) return <EcommercePageSkeleton />;
+  if (customersQuery.isPending || settingsQuery.isPending) return <EcommercePageSkeleton />;
 
   if (customersQuery.error) {
     return (
@@ -96,6 +95,19 @@ export function EcommerceCustomersView({
           error={customersQuery.error}
           title="Could not load customers"
           onRetry={() => void customersQuery.refetch()}
+        />
+      </Stack>
+    );
+  }
+
+  if (settingsQuery.error) {
+    return (
+      <Stack gap="4">
+        <PageHeader title="Customers" />
+        <OfficeQueryErrorAlert
+          error={settingsQuery.error}
+          title={`Could not load ${terms.office} currency`}
+          onRetry={() => void settingsQuery.refetch()}
         />
       </Stack>
     );
@@ -221,19 +233,6 @@ export function EcommerceCustomersView({
           </Can>
         }
       />
-
-      {settingsQuery.isError ? (
-        <Alert
-          variant="warning"
-          title={`${terms.Office} currency unavailable`}
-          description={`Could not load ${terms.office} currency settings. Customer totals will use order currency or neutral formatting.`}
-          action={
-            <Button size="sm" variant="secondary" onClick={() => void settingsQuery.refetch()}>
-              Retry
-            </Button>
-          }
-        />
-      ) : null}
 
       {fieldsUnavailable ? (
         <CustomFieldsUnavailable onRetry={() => void fieldsQuery.refetch()} />

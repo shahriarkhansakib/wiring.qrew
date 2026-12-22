@@ -96,6 +96,8 @@ const ROUTES: readonly [api: object, fn: string, args: unknown[], route: string,
   [officeRolesApi, "detachCustomRole", ["T", "O", "A", "R"], `DELETE ${office}/members/A/custom-roles/R`, assignmentRoles],
 
   [officeSettingsApi, "getCommerce", ["T", "O"], `GET ${commerce}/settings`, { one: "CommerceOfficeSettingsDtoSchema" }],
+  [officeSettingsApi, "getPlatformCurrency", ["T", "O"], "GET /platform/tenants/T/offices/O/currency", { one: "CommerceOfficeSettingsDtoSchema" }],
+  [officeSettingsApi, "updatePlatformCurrency", ["T", "O", body], "PUT /platform/tenants/T/offices/O/currency", { one: "CommerceOfficeSettingsDtoSchema" }],
   [officeModulesApi, "listOfficeModules", ["T", "O"], `GET ${office}/modules`, { list: "OfficeModuleDtoSchema" }],
   [officeModulesApi, "enableOfficeModule", ["T", "O", "M"], `PUT ${office}/modules/M`, { one: "OfficeModuleDtoSchema" }],
   [officeModulesApi, "disableOfficeModule", ["T", "O", "M"], `DELETE ${office}/modules/M`, "no body"],

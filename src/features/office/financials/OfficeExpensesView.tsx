@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import {
   useArchiveOfficeExpense,
+  useCommerceOfficeSettings,
   useCreateOfficeExpense,
   useOfficeExpenses,
   useOfficeFiles,
@@ -32,9 +33,11 @@ import { useTerms } from "@/lib/terms";
 
 export function OfficeExpensesView({
   officeId,
+  tenantId,
   initialLifecycleStatus = "active",
 }: {
   officeId: string;
+  tenantId?: string;
   initialLifecycleStatus?: OfficeRecordLifecycleStatus;
 }) {
   const terms = useTerms();
@@ -50,7 +53,9 @@ export function OfficeExpensesView({
   const [pendingExpenseId, setPendingExpenseId] = useState<string | null>(null);
 
   const expensesQuery = useOfficeExpenses(officeId, { lifecycleStatus });
-  const settingsQuery = useOfficeSettings(officeId);
+  const commerceSettingsQuery = useCommerceOfficeSettings(tenantId ?? "", tenantId ? officeId : "");
+  const legacySettingsQuery = useOfficeSettings(tenantId ? "" : officeId);
+  const settingsQuery = tenantId ? commerceSettingsQuery : legacySettingsQuery;
   const filesQuery = useOfficeFiles(officeId, { lifecycleStatus: "active" });
   const createMutation = useCreateOfficeExpense(officeId);
   const archiveMutation = useArchiveOfficeExpense(officeId);
@@ -239,7 +244,13 @@ export function OfficeExpensesView({
 
       {actionError ? <Alert variant="danger" title="Action failed" description={actionError} /> : null}
 
-      {expensesQuery.isError ? (
+      {settingsQuery.isError ? (
+        <OfficeQueryErrorAlert
+          title={`Failed to load ${terms.office} settings`}
+          error={settingsQuery.error}
+          onRetry={() => settingsQuery.refetch()}
+        />
+      ) : expensesQuery.isError ? (
         <OfficeQueryErrorAlert error={expensesQuery.error} onRetry={() => expensesQuery.refetch()} />
       ) : (
         <DataTable
@@ -249,7 +260,7 @@ export function OfficeExpensesView({
           columns={columns}
           rows={expensesQuery.data?.items ?? []}
           rowKey={(row) => row.id}
-          isLoading={expensesQuery.isPending}
+          isLoading={expensesQuery.isPending || settingsQuery.isPending}
           emptyTitle={`No ${lifecycleStatus} expenses`}
           emptyDescription="Recorded expenses will debit the spender's wallet."
         />

@@ -1,11 +1,10 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { UpdateOfficeSettingsRequest } from "@/contracts";
-import { API_MODE } from "../config";
+import type { UpdateOfficeCurrencyRequest, UpdateOfficeSettingsRequest } from "@/contracts";
 import { api } from "../endpoints";
 import { fetchCommerceOfficeSettings } from "../endpoints/office-settings";
-import { officeKeys } from "../query-keys";
+import { officeKeys, queryKeys } from "../query-keys";
 
 export function useOfficeSettings(officeId: string) {
   return useQuery({
@@ -16,18 +15,14 @@ export function useOfficeSettings(officeId: string) {
 }
 
 /**
- * Reads the office currency for commerce screens. In `http` mode it calls Qrew's
- * `/tenants/{tenantId}/offices/{officeId}/commerce/settings` endpoint; in `mock`/`hybrid`
- * it reads `/offices/{officeId}/settings`.
+ * Reads the office currency from `/tenants/{tenantId}/offices/{officeId}/commerce/settings`
+ * (open to any active office member regardless of Products module state, Qrew#143).
  */
 export function useCommerceOfficeSettings(tenantId: string, officeId: string) {
-  const isHttp = API_MODE === "http";
   return useQuery({
-    queryKey: isHttp
-      ? officeKeys.settings.commerce(tenantId, officeId)
-      : officeKeys.settings.detail(officeId),
-    queryFn: ({ signal }) => fetchCommerceOfficeSettings(tenantId, officeId, signal, API_MODE),
-    enabled: isHttp ? Boolean(tenantId && officeId) : Boolean(officeId),
+    queryKey: officeKeys.settings.commerce(tenantId, officeId),
+    queryFn: ({ signal }) => fetchCommerceOfficeSettings(tenantId, officeId, signal),
+    enabled: Boolean(tenantId && officeId),
   });
 }
 
@@ -43,6 +38,34 @@ export function useUpdateOfficeSettings(officeId: string) {
         queryClient.invalidateQueries({ queryKey: officeKeys.staffs.all(officeId) }),
         queryClient.invalidateQueries({ queryKey: officeKeys.requisitions.all(officeId) }),
         queryClient.invalidateQueries({ queryKey: officeKeys.expenses.all(officeId) }),
+      ]),
+  });
+}
+
+export function usePlatformOfficeCurrency(
+  tenantId: string,
+  officeId: string,
+  options?: { enabled?: boolean }
+) {
+  return useQuery({
+    queryKey: queryKeys.platform.tenants.officeCurrency(tenantId, officeId),
+    queryFn: ({ signal }) => api.office.settings.getPlatformCurrency(tenantId, officeId, signal),
+    enabled: (options?.enabled ?? true) && Boolean(tenantId && officeId),
+  });
+}
+
+export function useUpdatePlatformOfficeCurrency(tenantId: string, officeId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: UpdateOfficeCurrencyRequest) =>
+      api.office.settings.updatePlatformCurrency(tenantId, officeId, body),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.platform.tenants.officeCurrency(tenantId, officeId),
+        }),
+        queryClient.invalidateQueries({ queryKey: officeKeys.all(officeId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.commerce.all(tenantId, officeId) }),
       ]),
   });
 }

@@ -163,6 +163,10 @@ describe("commerce-orders-helpers", () => {
 
       const listQc = new QueryClient({ defaultOptions: { queries: { retryOnMount: false } } });
       listQc.setQueryData(
+        queryKeys.office.settings.commerce(TENANT_ID, OFFICE_ID),
+        { currency: "BDT", minorUnits: 2 }
+      );
+      listQc.setQueryData(
         queryKeys.commerce.orders(TENANT_ID, OFFICE_ID, { page: 1, pageSize: 20 }),
         {
           items: [webOrder, adminOrder],

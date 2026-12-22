@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import {
+  useCommerceOfficeSettings,
   useCreateOfficeRequisition,
   useOfficeFiles,
   useOfficeRequisitions,
@@ -39,9 +40,11 @@ const STATUS_BADGE: Record<RequisitionStatus, BadgeVariant> = {
 
 export function OfficeRequisitionsView({
   officeId,
+  tenantId,
   currentActorUserId,
 }: {
   officeId: string;
+  tenantId?: string;
   currentActorUserId?: string;
 }) {
   const terms = useTerms();
@@ -65,7 +68,9 @@ export function OfficeRequisitionsView({
     officeId,
     statusFilter === "all" ? {} : { status: statusFilter }
   );
-  const settingsQuery = useOfficeSettings(officeId);
+  const commerceSettingsQuery = useCommerceOfficeSettings(tenantId ?? "", tenantId ? officeId : "");
+  const legacySettingsQuery = useOfficeSettings(tenantId ? "" : officeId);
+  const settingsQuery = tenantId ? commerceSettingsQuery : legacySettingsQuery;
   const staffsQuery = useOfficeStaffs(officeId);
   const filesQuery = useOfficeFiles(officeId, { lifecycleStatus: "active" });
   const createMutation = useCreateOfficeRequisition(officeId);
@@ -314,7 +319,13 @@ export function OfficeRequisitionsView({
 
       {actionError ? <Alert variant="danger" title="Action blocked" description={actionError} /> : null}
 
-      {reqQuery.isError ? (
+      {settingsQuery.isError ? (
+        <OfficeQueryErrorAlert
+          title={`Failed to load ${terms.office} settings`}
+          error={settingsQuery.error}
+          onRetry={() => settingsQuery.refetch()}
+        />
+      ) : reqQuery.isError ? (
         <OfficeQueryErrorAlert error={reqQuery.error} onRetry={() => reqQuery.refetch()} />
       ) : (
         <DataTable
@@ -324,7 +335,7 @@ export function OfficeRequisitionsView({
           columns={columns}
           rows={reqQuery.data?.items ?? []}
           rowKey={(row) => row.id}
-          isLoading={reqQuery.isPending}
+          isLoading={reqQuery.isPending || settingsQuery.isPending}
           emptyTitle="No requisitions"
           emptyDescription="Submit a requisition to request funds."
         />

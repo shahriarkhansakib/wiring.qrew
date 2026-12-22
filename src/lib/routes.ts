@@ -197,6 +197,8 @@ export const routes = {
     `/platform/tenants/${encodeURIComponent(tenantSlug)}/offices/${encodeURIComponent(
       officeSlug
     )}/config`,
+  platformOfficeModuleConfig: (tenantSlug: TenantSlug | string, officeSlug: OfficeSlug | string, moduleKey: string) =>
+    `/platform/tenants/${encodeURIComponent(tenantSlug)}/offices/${encodeURIComponent(officeSlug)}/config/${encodeURIComponent(moduleKey)}`,
   superAdmin: (view: string = "overview") => `/super-admin/${encodeURIComponent(view)}`,
   tenant: (tenantSlug: TenantSlug = DEFAULT_CONTEXT_SLUGS.tenant, view: string = "overview") =>
     `/tenant/${encodeURIComponent(tenantSlug)}/${encodeURIComponent(view)}`,

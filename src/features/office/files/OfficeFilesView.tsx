@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import {
   useArchiveOfficeFile,
+  useCommerceOfficeSettings,
   useOfficeClients,
   useOfficeConfig,
   useOfficeFiles,
@@ -27,7 +28,13 @@ import styles from "../office-views.module.css";
 import { OfficeFileModal } from "./OfficeFileModal";
 import { useTerms } from "@/lib/terms";
 
-export function OfficeFilesView({ officeId }: { officeId: string }) {
+export function OfficeFilesView({
+  officeId,
+  tenantId,
+}: {
+  officeId: string;
+  tenantId?: string;
+}) {
   const terms = useTerms();
   const [lifecycleStatus, setLifecycleStatus] = useState<OfficeRecordLifecycleStatus>("active");
   const [search, setSearch] = useState("");
@@ -41,7 +48,9 @@ export function OfficeFilesView({ officeId }: { officeId: string }) {
     ...(search.trim() ? { search: search.trim() } : {}),
   });
   const configQuery = useOfficeConfig(officeId);
-  const settingsQuery = useOfficeSettings(officeId);
+  const commerceSettingsQuery = useCommerceOfficeSettings(tenantId ?? "", tenantId ? officeId : "");
+  const legacySettingsQuery = useOfficeSettings(tenantId ? "" : officeId);
+  const settingsQuery = tenantId ? commerceSettingsQuery : legacySettingsQuery;
   const clientsQuery = useOfficeClients(officeId, { lifecycleStatus: "active" });
   const archiveMutation = useArchiveOfficeFile(officeId);
 
@@ -193,6 +202,12 @@ export function OfficeFilesView({ officeId }: { officeId: string }) {
           error={configQuery.error}
           onRetry={() => configQuery.refetch()}
         />
+      ) : settingsQuery.isError ? (
+        <OfficeQueryErrorAlert
+          title={`Failed to load ${terms.office} settings`}
+          error={settingsQuery.error}
+          onRetry={() => settingsQuery.refetch()}
+        />
       ) : filesQuery.isError ? (
         <OfficeQueryErrorAlert error={filesQuery.error} onRetry={() => filesQuery.refetch()} />
       ) : (
@@ -206,7 +221,7 @@ export function OfficeFilesView({ officeId }: { officeId: string }) {
           columns={columns}
           rows={filesQuery.data?.items ?? []}
           rowKey={(row) => row.id}
-          isLoading={filesQuery.isPending || configQuery.isPending}
+          isLoading={filesQuery.isPending || configQuery.isPending || settingsQuery.isPending}
           emptyTitle={`No ${lifecycleStatus} files`}
           emptyDescription="Create a file to start tracking QrewFlow stages and expenses."
         />

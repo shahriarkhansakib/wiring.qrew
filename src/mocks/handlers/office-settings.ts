@@ -1,11 +1,19 @@
 import { HttpResponse, http } from "msw";
 import {
+  CURRENCY_MINOR_UNITS,
   OFFICE_ERROR_CODES as CODES,
+  UpdateOfficeCurrencyRequestSchema,
   UpdateOfficeSettingsRequestSchema,
+  UuidV7Schema,
+  type CommerceOfficeSettingsDto,
   type OfficeSettingsDto,
+  type PermissionKey,
 } from "@/contracts";
+import { can } from "@/lib/access";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
+import { getPlatformOfficeModulesState } from "../office-modules-state";
+import { relabelOfficeCurrency } from "../office-currency-helpers";
 import {
   hasOfficeMoneyRecords,
   nowIso,
@@ -13,8 +21,11 @@ import {
   resolveOffice,
   type OfficeMockState,
 } from "../office-state";
+import { buildAccessSnapshot } from "./access";
 
 const SETTINGS_PATH = "*/api/v1/offices/:officeId/settings";
+const COMMERCE_SETTINGS_PATH = "*/api/v1/tenants/:tenantId/offices/:officeId/commerce/settings";
+const PLATFORM_CURRENCY_PATH = "*/api/v1/platform/tenants/:tenantId/offices/:officeId/currency";
 
 function toOfficeSettingsDto(state: OfficeMockState): OfficeSettingsDto {
   return {
@@ -22,6 +33,74 @@ function toOfficeSettingsDto(state: OfficeMockState): OfficeSettingsDto {
     currency: state.currency,
     updatedAt: state.settingsUpdatedAt,
   };
+}
+
+function toCommerceOfficeSettingsDto(state: OfficeMockState): CommerceOfficeSettingsDto {
+  return {
+    currency: state.currency,
+    minorUnits: CURRENCY_MINOR_UNITS[state.currency] ?? 2,
+  };
+}
+
+function resolveTenantOffice(
+  rawParams: Record<string, unknown>,
+  options?: { requireSettingsGrant?: boolean; permission?: PermissionKey }
+) {
+  const db = getMockDb();
+  if (options?.permission) {
+    const snapshot = buildAccessSnapshot(db);
+    const check = can(snapshot, options.permission, { type: "platform" });
+    if (!check.allowed) {
+      return {
+        response: errorResponse(403, "FORBIDDEN", `Missing permission "${options.permission}"`),
+      };
+    }
+  }
+
+  const tenantParsed = UuidV7Schema.safeParse(rawParams.tenantId);
+  if (!tenantParsed.success) {
+    return {
+      response: errorResponse(422, CODES.validationError, "Invalid tenantId", [
+        { field: "tenantId", message: "Expected a UUIDv7 tenantId" },
+      ]),
+    };
+  }
+  const officeParsed = UuidV7Schema.safeParse(rawParams.officeId);
+  if (!officeParsed.success) {
+    return {
+      response: errorResponse(422, CODES.validationError, "Invalid officeId", [
+        { field: "officeId", message: "Expected a UUIDv7 officeId" },
+      ]),
+    };
+  }
+
+  const tenant = db.getTenantById(tenantParsed.data);
+  if (!tenant) {
+    return { response: errorResponse(404, "TENANT_NOT_FOUND", "Tenant was not found") };
+  }
+  const office = db
+    .getOfficesByTenant(tenant.id)
+    .find((o) => o.id.toLowerCase() === officeParsed.data.toLowerCase());
+  if (!office) {
+    return { response: errorResponse(404, CODES.officeNotFound, "Office was not found") };
+  }
+
+  if (options?.requireSettingsGrant) {
+    const modules = getPlatformOfficeModulesState(db, tenant.id, office.id);
+    if (!modules.granted.includes("settings")) {
+      return {
+        response: errorResponse(
+          403,
+          "MODULE_NOT_GRANTED",
+          "The settings module is not granted to this office"
+        ),
+      };
+    }
+  }
+
+  const resolved = resolveOffice(db, { officeId: office.id });
+  if ("response" in resolved) return resolved;
+  return { db, state: resolved.state };
 }
 
 export const officeSettingsHandlers = [
@@ -74,5 +153,54 @@ export const officeSettingsHandlers = [
 
     notifyMockDbChanged();
     return HttpResponse.json(toOfficeSettingsDto(state));
+  }),
+
+  http.get(COMMERCE_SETTINGS_PATH, ({ params }) => {
+    const resolved = resolveTenantOffice(params);
+    if ("response" in resolved) return resolved.response;
+    return HttpResponse.json(toCommerceOfficeSettingsDto(resolved.state));
+  }),
+
+  http.get(PLATFORM_CURRENCY_PATH, ({ params }) => {
+    const resolved = resolveTenantOffice(params, {
+      requireSettingsGrant: true,
+      permission: "platform.office.module.read",
+    });
+    if ("response" in resolved) return resolved.response;
+    return HttpResponse.json(toCommerceOfficeSettingsDto(resolved.state));
+  }),
+
+  http.put(PLATFORM_CURRENCY_PATH, async ({ params, request }) => {
+    const resolved = resolveTenantOffice(params, {
+      requireSettingsGrant: true,
+      permission: "platform.office.module.update",
+    });
+    if ("response" in resolved) return resolved.response;
+
+    const json = await parseJsonBody(request);
+    if ("response" in json) return json.response;
+
+    const parsedBody = UpdateOfficeCurrencyRequestSchema.safeParse(json.body);
+    if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
+
+    const { db, state } = resolved;
+    const nextCurrency = parsedBody.data.currency;
+    if (nextCurrency === state.currency) {
+      return HttpResponse.json(toCommerceOfficeSettingsDto(state));
+    }
+
+    const oldDecimals = CURRENCY_MINOR_UNITS[state.currency] ?? 2;
+    const newDecimals = CURRENCY_MINOR_UNITS[nextCurrency] ?? 2;
+    if (oldDecimals !== newDecimals && hasOfficeMoneyRecords(state)) {
+      return errorResponse(
+        409,
+        "CURRENCY_DECIMALS_LOCKED",
+        `Cannot change currency from ${state.currency} (${oldDecimals} decimals) to ${nextCurrency} (${newDecimals} decimals) because this office already has recorded amounts; changing decimal places would alter existing values`
+      );
+    }
+
+    relabelOfficeCurrency(db, state, nextCurrency);
+    notifyMockDbChanged();
+    return HttpResponse.json(toCommerceOfficeSettingsDto(state));
   }),
 ];

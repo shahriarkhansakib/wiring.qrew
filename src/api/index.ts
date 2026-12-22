@@ -79,7 +79,9 @@ export {
 export {
   useCommerceOfficeSettings,
   useOfficeSettings,
+  usePlatformOfficeCurrency,
   useUpdateOfficeSettings,
+  useUpdatePlatformOfficeCurrency,
 } from "./hooks/office-settings";
 export {
   useOfficeDeliverySettings,
