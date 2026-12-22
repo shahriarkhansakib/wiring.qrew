@@ -4,8 +4,8 @@
 Route-agnostic `InvoiceDocumentEditor` component shared by the template builder and invoice editor, built on `InvoiceDocument` (`@/contracts/qrew1/invoices`) and `@/lib/formula` (`computeDocument`, `validateDocument`, `renderFormula`, `parseDisplayFormula`).
 
 ## How
-- `ops/` contains pure, structurally-shared operations (`header-ops.ts`, `document-ops.ts`, `formula-helpers.ts`, `history.ts`, `numeric-input.ts`, `column-width.ts`, `delete-prefs.ts`) tested independently of React.
-- `InvoiceDocumentEditor.tsx` orchestrates `EditorToolbar`, sticky `FormulaBar`, `HeaderGridSection`, `DocumentTable` (`DocumentRowItem` + `SectionHeaderRow` + `SectionFooterRows`), sticky `TokenSidebar`, and modals (`HeaderCellModal`, `ColumnConfigModal`, `ReservedRowModal`, `DeleteUsageModal`).
+- `ops/` contains pure, structurally-shared operations (`header-ops.ts`, `document-ops.ts`, `formula-helpers.ts`, `formula-tokens.ts`, `formula-editing.ts`, `history.ts`, `numeric-input.ts`, `column-width.ts`, `delete-prefs.ts`) tested independently of React.
+- `InvoiceDocumentEditor.tsx` orchestrates `EditorToolbar`, sticky `FormulaBar` (with cursor-aware insertion, `FormulaAutocomplete`, `FormulaKeypad` for `@qrew/formula` functions, local draft undo/redo, and cycle guards), `HeaderGridSection`, `DocumentTable` (`DocumentRowItem` + `SectionHeaderRow` + `SectionFooterRows`), sticky `TokenSidebar` (Token Pool with live computed values, inline constant add/edit/delete, collapsible `TokenSectionTree`, `TokenLegendModal`, pinned Grand Total footer, and cycle guards), and modals (`HeaderCellModal`, `ColumnConfigModal`, `ReservedRowModal`, `DeleteUsageModal`).
 - All delete actions (column, section, row, charge, constant, reserved row, header row/col) route through `DeleteUsageModal` with per-template `"Don't ask again for this template"` persisted in `localStorage` (`documentKey`); items with `usages.length > 0` always force the formula-breakage warning modal.
 - Every permission-controlled action is gated by `capabilities` (hidden or read-only when off).
 - `reservedCatalog: false` (invoices) hides adding and deleting reserved catalog rows; inserting one stays.

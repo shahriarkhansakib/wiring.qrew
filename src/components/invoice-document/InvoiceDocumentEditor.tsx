@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useRef } from "react";
 import { Alert } from "@/components/ui";
 import { ColumnConfigModal } from "./ColumnConfigModal";
 import { DeleteUsageModal } from "./DeleteUsageModal";
 import { DocumentTable } from "./DocumentTable";
 import { EditorToolbar } from "./EditorToolbar";
-import { FormulaBar } from "./FormulaBar";
+import { FormulaBar, type FormulaBarHandle } from "./FormulaBar";
 import { HeaderCellModal } from "./HeaderCellModal";
 import { HeaderGridSection } from "./HeaderGridSection";
 import {
@@ -23,11 +23,13 @@ import {
   toggleRowLocked,
   updateCharge,
   updateColumn,
+  updateConstant,
   updateGrandTotal,
   updateReservedRow,
   updateRowCell,
   updateSection,
 } from "./ops/document-ops";
+import { formatTokenReference } from "./ops/formula-editing";
 import { findFormulaUsages } from "./ops/formula-helpers";
 import { deleteHeaderCol, deleteHeaderRow, updateHeaderCell } from "./ops/header-ops";
 import { ReservedRowModal } from "./ReservedRowModal";
@@ -46,6 +48,7 @@ export function InvoiceDocumentEditor({
   capabilities: rawCaps,
 }: InvoiceDocumentEditorProps) {
   const caps = useMemo(() => resolveCapabilities(rawCaps), [rawCaps]);
+  const formulaBarRef = useRef<FormulaBarHandle>(null);
   const state = useInvoiceDocumentState(
     document,
     onChange,
@@ -83,10 +86,14 @@ export function InvoiceDocumentEditor({
 
       <div className={styles.formulaBarSticky}>
         <FormulaBar
+          ref={formulaBarRef}
           canEditFormulas={caps.formulas}
+          targetKey={state.targetKey}
           targetLabel={state.targetLabel}
           draft={state.formulaDraft}
           parseError={state.formulaParseError}
+          tokens={state.tokenPool.allTokens}
+          cyclicReasons={state.cyclicReasons}
           onChangeDraft={state.setFormulaDraft}
           onCommit={state.handleCommitFormula}
           onClearSelection={() => {
@@ -248,17 +255,25 @@ export function InvoiceDocumentEditor({
         {showSidebar ? (
           <TokenSidebar
             document={document}
-            labels={state.labels}
+            tokenPool={state.tokenPool}
+            cyclicReasons={state.cyclicReasons}
             capabilities={caps}
             hasActiveFormula={state.selectedTarget !== null}
-            onInsertTokenName={(name) =>
-              state.setFormulaDraft((prev) => `${prev}[${name.replaceAll("]", "]]")}]`)
-            }
+            onInsertTokenName={(name) => {
+              if (formulaBarRef.current) {
+                formulaBarRef.current.insertToken(name);
+              } else {
+                state.setFormulaDraft((prev) => `${prev}${formatTokenReference(name)}`);
+              }
+            }}
             onAddConstant={(label, val) => {
               const res = addConstant(document, label, val);
               if (res.error) state.setNotice(res.error);
               else state.commitDoc(res.document);
             }}
+            onUpdateConstant={(constantId, patch) =>
+              state.commitDoc(updateConstant(document, constantId, patch))
+            }
             onRequestDeleteConstant={(constantId, name) =>
               state.requestDelete({
                 kind: "constant",

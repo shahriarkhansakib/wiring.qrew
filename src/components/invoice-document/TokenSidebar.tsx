@@ -1,25 +1,26 @@
 "use client";
 
 import React, { useState } from "react";
-import { Badge, Button, EmptyState, Input, QrewIcon, Select } from "@/components/ui";
-import {
-  EXCHANGE_RATE_TOKEN,
-  type InvoiceDocument,
-  type Row,
-  type TokenId,
-  type TokenLabels,
-} from "@/lib/formula";
+import { DecimalStringSchema } from "@/contracts/qrew1/invoices";
+import { Button, Input, QrewIcon, Tooltip } from "@/components/ui";
+import type { InvoiceDocument, Row, TokenId } from "@/lib/formula";
+import type { FormulaTokenItem, TokenCategory, TokenPoolData } from "./ops/formula-tokens";
 import { isValidNumericInput } from "./ops/numeric-input";
+import { TokenLegendModal } from "./TokenLegendModal";
+import { TokenSectionTree } from "./TokenSectionTree";
+import { TokenSidebarReservedTab } from "./TokenSidebarReservedTab";
 import type { InvoiceDocumentCapabilities } from "./types";
 import styles from "./TokenSidebar.module.css";
 
 interface TokenSidebarProps {
   document: InvoiceDocument;
-  labels: TokenLabels;
+  tokenPool: TokenPoolData;
+  cyclicReasons: ReadonlyMap<TokenId, string>;
   capabilities: InvoiceDocumentCapabilities;
   hasActiveFormula: boolean;
   onInsertTokenName: (name: string) => void;
   onAddConstant: (label: string, value: string) => void;
+  onUpdateConstant: (constantId: TokenId, patch: { label?: string; value?: string }) => void;
   onRequestDeleteConstant: (constantId: TokenId, label: string) => void;
   onOpenNewReservedRow: () => void;
   onEditReservedRow: (row: Row) => void;
@@ -28,13 +29,24 @@ interface TokenSidebarProps {
   onClose: () => void;
 }
 
+const CATEGORY_DOT_CLASS: Record<TokenCategory, string> = {
+  constant: styles.dotConstant!,
+  header: styles.dotHeader!,
+  column: styles.dotColumn!,
+  row: styles.dotRow!,
+  section: styles.dotSection!,
+  grandTotal: styles.dotGrandTotal!,
+};
+
 export function TokenSidebar({
   document,
-  labels,
+  tokenPool,
+  cyclicReasons,
   capabilities,
   hasActiveFormula,
   onInsertTokenName,
   onAddConstant,
+  onUpdateConstant,
   onRequestDeleteConstant,
   onOpenNewReservedRow,
   onEditReservedRow,
@@ -45,40 +57,75 @@ export function TokenSidebar({
   const [tab, setTab] = useState<"tokens" | "reserved">(
     capabilities.formulas || capabilities.constants ? "tokens" : "reserved",
   );
+  const [legendOpen, setLegendOpen] = useState(false);
   const [showConstForm, setShowConstForm] = useState(false);
   const [constLabel, setConstLabel] = useState("");
   const [constValue, setConstValue] = useState("0");
-  const [targetSectionId, setTargetSectionId] = useState(document.sections[0]?.id ?? "");
+  const [editingConstId, setEditingConstId] = useState<TokenId | null>(null);
+  const [editConstLabel, setEditConstLabel] = useState("");
+  const [editConstValue, setEditConstValue] = useState("0");
 
-  const effectiveSectionId =
-    document.sections.some((s) => s.id === targetSectionId)
-      ? targetSectionId
-      : (document.sections[0]?.id ?? "");
+  const canInsert = capabilities.formulas && hasActiveFormula;
+  const keepFocus = (e: React.MouseEvent) => e.preventDefault();
 
-  const descCol =
-    document.columns.find((c) => c.role === "description") ??
-    document.columns.find((c) => c.type === "text");
+  const renderTokenRow = (
+    token: FormulaTokenItem,
+    extraActions?: React.ReactNode,
+  ) => {
+    const cyclicReason = cyclicReasons.get(token.id);
+    const isCyclic = Boolean(cyclicReason);
+    const rowClasses = [styles.tokenRow, isCyclic ? styles.tokenRowCyclic : ""]
+      .filter(Boolean)
+      .join(" ");
 
-  const renderTokenChip = (id: TokenId, sub?: string) => {
-    const name = labels[id] ?? id;
-    return (
-      <div key={id} className={styles.tokenRow}>
-        <div className={styles.tokenInfo}>
-          <span className={styles.tokenName}>{name}</span>
-          {sub ? <span className={styles.tokenSub}>{sub}</span> : null}
+    const content = (
+      <div key={token.id} className={rowClasses}>
+        <div className={styles.tokenLeft}>
+          <span
+            className={`${styles.categoryDot} ${CATEGORY_DOT_CLASS[token.category]}`}
+            aria-hidden="true"
+          />
+          <div className={styles.tokenInfo}>
+            <span className={`${styles.tokenName} ${isCyclic ? styles.tokenNameCyclic : ""}`}>
+              {token.name}
+            </span>
+            <span className={styles.tokenSub}>{token.subLabel}</span>
+          </div>
         </div>
-        {capabilities.formulas && hasActiveFormula ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => onInsertTokenName(name)}
-            title={`Insert [${name}]`}
-          >
-            Insert
-          </Button>
-        ) : null}
+
+        <div className={styles.tokenRight}>
+          {token.liveValue !== null ? (
+            <span className={styles.tokenValue}>{token.liveValue}</span>
+          ) : null}
+          {isCyclic ? (
+            <span className={styles.cyclicWarnIcon} aria-hidden="true">
+              <QrewIcon name="alert" size={12} />
+            </span>
+          ) : canInsert ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              onMouseDown={keepFocus}
+              onClick={() => onInsertTokenName(token.name)}
+              title={`Insert [${token.name}]`}
+            >
+              Insert
+            </Button>
+          ) : null}
+          {extraActions}
+        </div>
       </div>
     );
+
+    if (cyclicReason) {
+      return (
+        <Tooltip key={token.id} content={cyclicReason} placement="top">
+          {content}
+        </Tooltip>
+      );
+    }
+
+    return content;
   };
 
   return (
@@ -86,15 +133,27 @@ export function TokenSidebar({
       <div className={styles.header}>
         <div className={styles.titleRow}>
           <h3 className={styles.title}>Document toolbox</h3>
-          <Button
-            size="sm"
-            variant="ghost"
-            iconOnly
-            aria-label="Close toolbox"
-            onClick={onClose}
-          >
-            <QrewIcon name="close" size={14} />
-          </Button>
+          <div className={styles.headerActions}>
+            <Button
+              size="sm"
+              variant="ghost"
+              iconOnly
+              aria-label="Token pool legend"
+              title="Token pool legend"
+              onClick={() => setLegendOpen(true)}
+            >
+              <QrewIcon name="info" size={14} />
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              iconOnly
+              aria-label="Close toolbox"
+              onClick={onClose}
+            >
+              <QrewIcon name="close" size={14} />
+            </Button>
+          </div>
         </div>
 
         <div className={styles.tabRow}>
@@ -152,172 +211,157 @@ export function TokenSidebar({
                       size="sm"
                       variant="primary"
                       onClick={() => {
-                        if (!constLabel.trim()) return;
-                        onAddConstant(constLabel.trim(), constValue.trim() || "0");
+                        const label = constLabel.trim();
+                        const val = constValue.trim() || "0";
+                        if (!label || !DecimalStringSchema.safeParse(val).success) return;
+                        onAddConstant(label, val);
                         setConstLabel("");
                         setConstValue("0");
                         setShowConstForm(false);
                       }}
                     >
-                      Save
+                      Add constant
                     </Button>
                   </div>
                 </div>
               ) : null}
 
+              {tokenPool.constants.length === 0 ? (
+                <span className={styles.sectionHint}>No constants defined yet.</span>
+              ) : (
+                <div className={styles.tokenList}>
+                  {tokenPool.constants.map((c) => {
+                    if (editingConstId === c.id && capabilities.constants) {
+                      return (
+                        <div key={c.id} className={styles.constantForm}>
+                          <Input
+                            size="sm"
+                            aria-label="Constant name"
+                            value={editConstLabel}
+                            onChange={(e) => setEditConstLabel(e.target.value)}
+                          />
+                          <Input
+                            size="sm"
+                            inputMode="decimal"
+                            aria-label="Constant value"
+                            value={editConstValue}
+                            onChange={(e) => {
+                              if (isValidNumericInput(e.target.value)) {
+                                setEditConstValue(e.target.value);
+                              }
+                            }}
+                          />
+                          <div className={styles.formButtons}>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setEditingConstId(null)}
+                            >
+                              Cancel
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              onClick={() => {
+                                const label = editConstLabel.trim();
+                                const value = editConstValue.trim() || "0";
+                                if (!label || !DecimalStringSchema.safeParse(value).success) return;
+                                onUpdateConstant(c.id, { label, value });
+                                setEditingConstId(null);
+                              }}
+                            >
+                              Save
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    return renderTokenRow(
+                      c,
+                      capabilities.constants ? (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            iconOnly
+                            aria-label={`Edit constant ${c.name}`}
+                            onClick={() => {
+                              setEditingConstId(c.id);
+                              setEditConstLabel(c.name);
+                              setEditConstValue(c.liveValue ?? "0");
+                            }}
+                          >
+                            <QrewIcon name="edit" size={12} />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            iconOnly
+                            aria-label={`Delete constant ${c.name}`}
+                            onClick={() => onRequestDeleteConstant(c.id, c.name)}
+                          >
+                            <QrewIcon name="trash" size={12} />
+                          </Button>
+                        </>
+                      ) : null,
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className={styles.group}>
+              <div className={styles.groupHeader}>
+                <span className={styles.groupTitle}>Header & Invoice</span>
+              </div>
+              <span className={styles.sectionHint}>
+                Exchange Rate and numeric header inputs.
+              </span>
               <div className={styles.tokenList}>
-                {renderTokenChip(EXCHANGE_RATE_TOKEN, "Invoice rate")}
-                {document.constants.map((c) => (
-                  <div key={c.id} className={styles.tokenRow}>
-                    <div className={styles.tokenInfo}>
-                      <span className={styles.tokenName}>{labels[c.id] ?? c.label}</span>
-                      <span className={styles.tokenSub}>= {c.value}</span>
-                    </div>
-                    <div className={styles.tokenActions}>
-                      {capabilities.formulas && hasActiveFormula ? (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => onInsertTokenName(labels[c.id] ?? c.label)}
-                        >
-                          Insert
-                        </Button>
-                      ) : null}
-                      {capabilities.constants ? (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          iconOnly
-                          aria-label={`Delete constant ${c.label}`}
-                          onClick={() => onRequestDeleteConstant(c.id, c.label)}
-                        >
-                          <QrewIcon name="trash" size={12} />
-                        </Button>
-                      ) : null}
-                    </div>
-                  </div>
-                ))}
+                {tokenPool.headerFields.map((item) => renderTokenRow(item))}
               </div>
             </div>
 
             <div className={styles.group}>
-              <span className={styles.groupTitle}>Number columns</span>
+              <div className={styles.groupHeader}>
+                <span className={styles.groupTitle}>Number Columns</span>
+              </div>
+              <span className={styles.sectionHint}>
+                Use inside row or column formulas.
+              </span>
               <div className={styles.tokenList}>
-                {document.columns
-                  .filter((c) => c.type === "number")
-                  .map((c) => renderTokenChip(c.id, c.role === "amount" ? "Amount" : "Column"))}
+                {tokenPool.numberColumns.map((col) => renderTokenRow(col))}
               </div>
             </div>
 
             <div className={styles.group}>
-              <span className={styles.groupTitle}>Sections</span>
-              <div className={styles.tokenList}>
-                {document.sections.map((s) => (
-                  <React.Fragment key={s.id}>
-                    {renderTokenChip(s.baseId, "Base")}
-                    {renderTokenChip(s.id, "Subtotal")}
-                    {s.charges.map((ch) => renderTokenChip(ch.id, "Charge"))}
-                  </React.Fragment>
-                ))}
+              <div className={styles.groupHeader}>
+                <span className={styles.groupTitle}>Sections</span>
               </div>
+              <TokenSectionTree
+                sections={tokenPool.sections}
+                renderTokenRow={(t) => renderTokenRow(t)}
+              />
             </div>
           </>
         ) : (
-          <div className={styles.group}>
-            {capabilities.reservedRows && capabilities.reservedCatalog !== false ? (
-              <Button
-                size="sm"
-                variant="primary"
-                leftIcon={<QrewIcon name="plus" size={14} />}
-                onClick={onOpenNewReservedRow}
-              >
-                New reserved row
-              </Button>
-            ) : null}
-
-            {document.sections.length > 1 ? (
-              <Select
-                label="Insert into section"
-                size="sm"
-                options={document.sections.map((s, idx) => ({
-                  value: s.id,
-                  label: s.title.trim() || `Section ${idx + 1}`,
-                }))}
-                value={effectiveSectionId}
-                onChange={(e) => setTargetSectionId(e.target.value)}
-              />
-            ) : null}
-
-            {document.reservedRows.length === 0 ? (
-              <EmptyState
-                size="sm"
-                title="No reserved rows"
-                description="Save reusable rows here to insert into sections."
-              />
-            ) : (
-              <div className={styles.tokenList}>
-                {document.reservedRows.map((r, idx) => {
-                  const title = (descCol ? r.cells[descCol.id]?.trim() : "") || `Reserved Row ${idx + 1}`;
-                  const populatedCount = Object.values(r.cells).filter((v) => v !== "").length;
-                  return (
-                    <div
-                      key={r.id}
-                      draggable={capabilities.reservedRows || capabilities.rows}
-                      onDragStart={(e) => {
-                        e.dataTransfer.setData("application/x-qrew-reserved", r.id);
-                      }}
-                      className={styles.tokenRow}
-                    >
-                      <div className={styles.tokenInfo}>
-                        <span className={styles.tokenName}>{title}</span>
-                        <span className={styles.tokenSub}>
-                          {populatedCount} field{populatedCount === 1 ? "" : "s"}
-                          {r.formula ? " · fx" : ""}
-                          {r.locked ? " · Locked" : ""}
-                        </span>
-                      </div>
-                      <div className={styles.tokenActions}>
-                        {r.locked ? <Badge variant="neutral">Locked</Badge> : null}
-                        {(capabilities.reservedRows || capabilities.rows) && effectiveSectionId ? (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => onInsertReservedRow(r.id, effectiveSectionId)}
-                          >
-                            Insert
-                          </Button>
-                        ) : null}
-                        {capabilities.reservedRows && capabilities.reservedCatalog !== false ? (
-                          <>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              iconOnly
-                              aria-label={`Edit reserved row ${title}`}
-                              onClick={() => onEditReservedRow(r)}
-                            >
-                              <QrewIcon name="edit" size={12} />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              iconOnly
-                              aria-label={`Delete reserved row ${title}`}
-                              onClick={() => onRequestDeleteReservedRow(r.id, title)}
-                            >
-                              <QrewIcon name="trash" size={12} />
-                            </Button>
-                          </>
-                        ) : null}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <TokenSidebarReservedTab
+            document={document}
+            capabilities={capabilities}
+            onOpenNewReservedRow={onOpenNewReservedRow}
+            onEditReservedRow={onEditReservedRow}
+            onInsertReservedRow={onInsertReservedRow}
+            onRequestDeleteReservedRow={onRequestDeleteReservedRow}
+          />
         )}
       </div>
+
+      {tab === "tokens" ? (
+        <div className={styles.pinnedFooter}>{renderTokenRow(tokenPool.grandTotal)}</div>
+      ) : null}
+
+      <TokenLegendModal open={legendOpen} onClose={() => setLegendOpen(false)} />
     </aside>
   );
 }

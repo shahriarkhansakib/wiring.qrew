@@ -13,7 +13,9 @@ export {
   type InvoiceDocumentValues,
 } from "./types";
 export * from "./ops/document-ops";
+export * from "./ops/formula-editing";
 export * from "./ops/formula-helpers";
+export * from "./ops/formula-tokens";
 export * from "./ops/header-ops";
 export * from "./ops/history";
 export {
