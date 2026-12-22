@@ -31,6 +31,7 @@ import { opsFileLinkedHandlers } from "./ops-file-linked";
 import { opsFileWorkflowHandlers } from "./ops-file-workflow";
 import { officeAdminSettingsHandlers } from "./office-admin-settings";
 import { platformAccessHandlers } from "./platform-access";
+import { platformDomainHandlers } from "./platform-domains";
 import { platformModuleHandlers } from "./platform-modules";
 import { platformOfficeSetupHandlers } from "./platform-office-setup";
 import { permissionCatalogHandlers } from "./permission-catalog";
@@ -58,6 +59,7 @@ export const handlers = [
   ...accountHandlers,
   ...accessHandlers,
   ...platformTenantHandlers,
+  ...platformDomainHandlers,
   ...platformModuleHandlers,
   ...platformOfficeSetupHandlers,
   ...summaryHandlers,
