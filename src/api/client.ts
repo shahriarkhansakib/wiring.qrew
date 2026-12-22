@@ -223,6 +223,15 @@ export function apiFetch<TSchema extends z.ZodType | null>(
   return performFetch(getApiBaseUrl(), path, request, false);
 }
 
+/** The same, against an absolute `/api/v1` base: for server code, which has no page origin. */
+export function serverApiFetch<TSchema extends z.ZodType | null>(
+  baseUrl: string,
+  path: string,
+  request: ApiRequest<TSchema>
+): Promise<ApiResult<TSchema>> {
+  return performFetch(baseUrl, path, request, false);
+}
+
 export interface BinaryApiRequest {
   query?: Record<string, QueryValue>;
   accept?: string;

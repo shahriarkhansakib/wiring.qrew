@@ -4,6 +4,7 @@
   "files": {
     "auth.ts": "04cea07f965b339d02e372f5efb88f8324c269cca7432acc611556df0ab08885",
     "authz.ts": "7a8632eaeb28ba7dd2dc52cdda881190c2cc58b4bedaa095d3c76d667204a1fe",
+    "client-domains.ts": "9f86f4025aad890ab61c1bf8f853d884e372a91429e33dbb6eac6a6ea02e3f26",
     "commerce-customers.ts": "5d0a2613eb9c2db0501faaeb5ebdc8396cbb543ca12a18b2f20e47a0a25c1c0b",
     "commerce-orders.ts": "36bf34bd388093a79c24e49be002f7f10184b7a87c61d43e35debc85af2760b2",
     "commerce-products.ts": "3c75ef1c4066bdc42d31e7f2e514890742b3098313c12742222eb1d18b28e257",

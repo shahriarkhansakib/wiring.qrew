@@ -4,6 +4,7 @@ export * from "./qrew1/authz";
 export * from "./qrew1/commerce";
 export * from "./qrew1/module-config";
 export * from "./qrew1/modules";
+export * from "./qrew1/client-domains";
 export * from "./qrew1/commerce-customers";
 export * from "./qrew1/commerce-orders";
 export * from "./qrew1/commerce-products";
