@@ -11,6 +11,7 @@ import {
 } from "@/api";
 import { useAccess } from "@/components/providers/AccessProvider";
 import { type ToastType, useUiFeedback } from "@/components/providers/UiFeedbackProvider";
+import { universalSignInPath } from "@/lib/auth-redirect";
 import { routes } from "@/lib/routes";
 
 /** `/t/{slug}/...` is a tenant portal session; every other route uses the universal account. */
@@ -32,9 +33,10 @@ export function signOutTenantSlug(
   return tenantPortalSlug(pathname) ?? sessionTenantSlug;
 }
 
-/** Explicit sign-out destination: `/t/{slug}/sign-in` for tenant members, `/sign-in` otherwise. */
+/** Explicit sign-out destination: `/t/{slug}/sign-in` for tenant members, `/sign-in` otherwise
+ * (on a client address, the tenant's page). */
 export function resolveSignOutDestination(memberTenantSlug: string | null): string {
-  return memberTenantSlug ? routes.tenantSignIn(memberTenantSlug) : routes.signIn();
+  return memberTenantSlug ? routes.tenantSignIn(memberTenantSlug) : universalSignInPath();
 }
 
 export interface ExecuteSignOutParams {
