@@ -30,6 +30,7 @@ import {
   indexErrorsByLocation,
   setTargetFormula,
 } from "./ops/formula-helpers";
+import { buildTokenPool, getCyclicTokenReasons, getTargetTokenId } from "./ops/formula-tokens";
 import { deleteHeaderCol, deleteHeaderRow } from "./ops/header-ops";
 import {
   canRedo,
@@ -253,6 +254,17 @@ export function useInvoiceDocumentState(
   );
 
   const targetLabel = selectedTarget ? getTargetLabel(document, selectedTarget, labels) : null;
+  const targetKey = selectedTarget
+    ? `${selectedTarget.kind}:${getTargetTokenId(document, selectedTarget)}`
+    : null;
+  const tokenPool = useMemo(
+    () => buildTokenPool(document, labels, computed, values, selectedTarget),
+    [document, labels, computed, values, selectedTarget],
+  );
+  const cyclicReasons = useMemo(
+    () => getCyclicTokenReasons(document, selectedTarget, labels),
+    [document, selectedTarget, labels],
+  );
 
   return {
     canUndo: canUndo(history),
@@ -281,7 +293,10 @@ export function useInvoiceDocumentState(
     labels,
     computed,
     errorsByLocation,
+    targetKey,
     targetLabel,
+    tokenPool,
+    cyclicReasons,
     handleSelectTarget,
     handleCommitFormula,
     requestDelete,

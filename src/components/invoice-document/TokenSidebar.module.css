@@ -34,6 +34,12 @@
   color: var(--text-primary);
 }
 
+.headerActions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-0-5);
+}
+
 .tabRow {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -72,6 +78,11 @@
   color: var(--text-muted);
 }
 
+.sectionHint {
+  font-size: var(--type-label-size);
+  color: var(--text-muted);
+}
+
 .tokenList {
   display: flex;
   flex-direction: column;
@@ -93,6 +104,54 @@
   background-color: var(--bg-surface-hover);
 }
 
+.tokenRowCyclic {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.tokenRowCyclic:hover {
+  background-color: var(--bg-surface);
+}
+
+.tokenLeft {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.categoryDot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+.dotConstant {
+  background-color: var(--brand-purple);
+}
+
+.dotHeader {
+  background-color: var(--brand-blue);
+}
+
+.dotColumn {
+  background-color: var(--brand-teal);
+}
+
+.dotRow {
+  background-color: var(--brand-orange);
+}
+
+.dotSection {
+  background-color: var(--status-info-text);
+}
+
+.dotGrandTotal {
+  background-color: var(--status-success-text);
+}
+
 .tokenInfo {
   display: flex;
   flex-direction: column;
@@ -109,10 +168,35 @@
   white-space: nowrap;
 }
 
+.tokenNameCyclic {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
 .tokenSub {
   font-size: var(--type-label-size);
   font-family: var(--font-mono);
   color: var(--text-muted);
+}
+
+.tokenRight {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+
+.tokenValue {
+  font-family: var(--font-mono);
+  font-size: var(--type-label-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.cyclicWarnIcon {
+  color: var(--status-warning-text);
+  display: inline-flex;
+  align-items: center;
 }
 
 .tokenActions {
@@ -136,6 +220,92 @@
   display: flex;
   justify-content: flex-end;
   gap: var(--space-1-5);
+}
+
+.sectionTree {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sectionCard {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.sectionCardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1-5);
+  padding: var(--space-1) var(--space-2);
+}
+
+.sectionToggleBtn {
+  min-width: 0;
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  gap: var(--space-1-5);
+}
+
+.sectionCardTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--weight-semibold);
+}
+
+.sectionCardBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  padding: var(--space-1-5) var(--space-2) var(--space-2);
+  border-top: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+}
+
+.sectionSubTabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.pinnedFooter {
+  flex-shrink: 0;
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--border-default);
+  background-color: var(--bg-subtle);
+}
+
+.legendList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2-5);
+}
+
+.legendItem {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.legendText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-5);
+}
+
+.legendTitle {
+  font-size: var(--type-sm-size);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.legendDesc {
+  font-size: var(--type-sm-size);
+  color: var(--text-secondary);
 }
 
 @media (max-width: 1023px) {
