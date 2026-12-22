@@ -4,11 +4,12 @@ import {
   FUNCTION_NAMES,
   type ComputedDocument,
   type FunctionName,
-  type InvoiceDocument,
   type TokenId,
   type TokenLabels,
 } from "@/lib/formula";
+import type { InvoiceDocument } from "@/lib/invoice-file-values";
 import type { FormulaTarget, InvoiceDocumentValues } from "../types";
+import { expenseCategoryTokens, fileCellToken } from "./file-tokens";
 
 export type TokenCategory =
   | "constant"
@@ -99,6 +100,8 @@ export function buildTokenPool(
   ];
 
   for (const cell of doc.header.cells) {
+    const fromFile = fileCellToken(cell, labels, values, computedHeaderById.get(cell.id) || null);
+    if (fromFile) headerFields.push(fromFile);
     if (cell.source.kind === "input" && cell.source.type === "number") {
       const fallback =
         values?.headerValues?.[cell.id] ??
@@ -113,6 +116,8 @@ export function buildTokenPool(
       });
     }
   }
+
+  headerFields.push(...expenseCategoryTokens(labels, values));
 
   const targetRowCells =
     selectedTarget?.kind === "row" && selectedTarget.sectionId !== null

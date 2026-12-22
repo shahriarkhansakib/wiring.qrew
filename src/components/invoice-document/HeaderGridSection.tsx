@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import { Badge, Button, DropdownMenu, Input, QrewIcon, type DropdownMenuEntry } from "@/components/ui";
-import type { DocumentError, HeaderCell, InvoiceDocument, TokenId } from "@/lib/formula";
+import type { DocumentError, TokenId } from "@/lib/formula";
+import type { HeaderCell, InvoiceDocument } from "@/lib/invoice-file-values";
 import {
   clearHeaderCell,
   getHeaderCellCapabilities,
@@ -40,6 +41,10 @@ function sourceSummary(cell: HeaderCell, values?: InvoiceDocumentValues): { text
     case "input": {
       const val = values?.headerValues?.[cell.id] ?? source.defaultValue;
       return { text: val || `Input (${source.type})`, isPlaceholder: !val };
+    }
+    case "file": {
+      const val = values?.headerValues?.[cell.id];
+      return { text: val || `File.${source.field}`, isPlaceholder: !val };
     }
     case "client": {
       const val = values?.headerValues?.[cell.id];

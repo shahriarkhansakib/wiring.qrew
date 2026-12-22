@@ -184,11 +184,20 @@ export const STATUS_VARIANTS = {
   void: "danger",
 } as const;
 
-/** Only active, published templates can start an invoice; the default comes first. */
+/**
+ * The problems that stop issuing or revising. A file value that no formula reads is reported
+ * while the invoice still computes, and the server accepts it.
+ */
+export function blockingProblems<T extends { code: string }>(problems: readonly T[]): T[] {
+  return problems.filter((p) => !p.code.startsWith("FILE_VALUE_"));
+}
+
+/** Only active, published templates of the kind can start an invoice; the default comes first. */
 export function creatableTemplates(
   items: readonly InvoiceTemplateListItemDto[],
+  kind: "general" | "file" = "general",
 ): InvoiceTemplateListItemDto[] {
   return items
-    .filter((t) => t.status === "active" && t.latestVersionNo > 0)
+    .filter((t) => t.kind === kind && t.status === "active" && t.latestVersionNo > 0)
     .sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || a.name.localeCompare(b.name));
 }

@@ -86,6 +86,7 @@ export function NumberingPanel({
               value={{ ...numbering[key], prefix: template.code }}
               defaultFormat={DEFAULT_INVOICE_NUMBERING[key].format}
               hidePrefix
+              allowFileNo={template.kind === "file"}
               disabled={readOnly}
               errors={errors[key]}
               onChange={({ format, resetPeriod }) => {

@@ -21,7 +21,7 @@ import { InvoiceRevisionHistory } from "./InvoiceRevisionHistory";
 import { IssueInvoiceModal } from "./IssueInvoiceModal";
 import styles from "./OfficeInvoices.module.css";
 import { PdfExportAction } from "./PdfExportAction";
-import { useInvoiceAccess } from "./useInvoiceAccess";
+import { accessForKind, useInvoiceAccess } from "./useInvoiceAccess";
 import { VoidInvoiceModal } from "./VoidInvoiceModal";
 
 interface InvoiceDetailViewProps {
@@ -39,14 +39,19 @@ export function InvoiceDetailView({
   officeSlug,
   invoiceId,
 }: InvoiceDetailViewProps) {
-  const access = useInvoiceAccess(tenantId, officeId);
-  const query = useInvoice(tenantId, officeId, invoiceId, { enabled: access.read });
+  const allAccess = useInvoiceAccess(tenantId, officeId);
+  const query = useInvoice(tenantId, officeId, invoiceId, { enabled: allAccess.read });
+  // Reading needs one key for both kinds; everything that changes an invoice follows its kind.
+  const access = accessForKind(allAccess, query.data?.kind ?? "general");
   const mine = useMyOffices(tenantId);
   const myOffice = mine.data?.find((o) => o.id === officeId);
   // Someone who is not assigned here (the organization's admin) reads the name from the full list.
   const all = useTenantWorkspaceOffices(mine.data && !myOffice ? tenantId : "");
   const officeName = (myOffice ?? all.data?.find((o) => o.id === officeId))?.name ?? "";
-  const templates = useInvoiceTemplates(access.create ? tenantId : "", officeId);
+  const templates = useInvoiceTemplates(
+    allAccess.create || allAccess.file.create ? tenantId : "",
+    officeId,
+  );
   const [revision, setRevision] = useState(0);
   const [revising, setRevising] = useState(false);
   const [viewTab, setViewTab] = useState<"document" | "history">("document");
@@ -144,6 +149,32 @@ export function InvoiceDetailView({
           }
         />
       </div>
+
+      {invoice.kind === "file" && invoice.fileId ? (
+        <div className={styles.noPrint}>
+          <Alert
+            variant="info"
+            title={`Invoice for file ${invoice.fileNumber ?? ""}`}
+            description={
+              invoice.status === "draft"
+                ? "File values are current. They are frozen when the invoice is issued."
+                : "File values are as they were frozen on this invoice."
+            }
+            action={
+              access.readFiles ? (
+                <Link href={routes.officeFile(tenantSlug, officeSlug, invoice.fileId)}>Open the file</Link>
+              ) : undefined
+            }
+          />
+        </div>
+      ) : null}
+      {!isDraftEditor && invoice.status === "draft" && invoice.problems.length > 0 ? (
+        <Alert
+          variant="warning"
+          title="This draft has problems"
+          description={invoice.problems.map((p) => p.message).join(" · ")}
+        />
+      ) : null}
 
       {isDraftEditor ? (
         <InvoiceDraftEditor

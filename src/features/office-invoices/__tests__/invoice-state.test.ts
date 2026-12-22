@@ -85,7 +85,7 @@ const saved = {
 } as unknown as InvoiceDto;
 
 const template = (name: string, latestVersionNo: number, isDefault: boolean, status = "active") =>
-  ({ name, latestVersionNo, isDefault, status }) as Parameters<typeof creatableTemplates>[0][number];
+  ({ kind: "general", name, latestVersionNo, isDefault, status }) as Parameters<typeof creatableTemplates>[0][number];
 
 describe("invoice editor state", () => {
   describe("happy paths", () => {

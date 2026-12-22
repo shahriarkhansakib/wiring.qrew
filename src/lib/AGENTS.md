@@ -32,6 +32,8 @@ Qrew, then run `node scripts/check-contracts.mjs --update-formula`. Current sour
 Invoice totals always come from it (`computeDocument`, decimal arithmetic), never from
 floating-point code.
 
+`invoice-file-values.ts` adds what `file` invoices need on top of it (Qrew#166): the `file` header source, filling file cells, `EXP_` tokens and the mapping to a document the engine can compute. The mock and the screens share it.
+
 ## Domain → module map
 
 Every domain owns its store functions (`src/lib/store/`), seed data (`src/lib/seed/`), and types (`src/lib/types/`). Each future API contract domain under `src/contracts/` maps onto a store domain module in this table (the screen-to-domain guide):

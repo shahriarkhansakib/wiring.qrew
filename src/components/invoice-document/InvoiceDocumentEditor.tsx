@@ -306,6 +306,7 @@ export function InvoiceDocumentEditor({
         open={state.editingHeaderCell !== null}
         cell={state.editingHeaderCell}
         clientFields={values?.clientFields}
+        fileFields={values?.kind === "file" ? (values.fileFields ?? []) : undefined}
         onClose={() => state.setEditingHeaderCell(null)}
         onSave={(label, source) => {
           if (state.editingHeaderCell) {

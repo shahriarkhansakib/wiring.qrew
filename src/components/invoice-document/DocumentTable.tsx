@@ -2,13 +2,8 @@
 
 import React, { useState } from "react";
 import { Button, Input } from "@/components/ui";
-import type {
-  Column,
-  ComputedDocument,
-  DocumentError,
-  InvoiceDocument,
-  TokenId,
-} from "@/lib/formula";
+import type { Column, ComputedDocument, DocumentError, TokenId } from "@/lib/formula";
+import type { InvoiceDocument } from "@/lib/invoice-file-values";
 import { DocumentRowItem } from "./DocumentRowItem";
 import { DocumentTableHead } from "./DocumentTableHead";
 import { SectionFooterRows } from "./SectionFooterRows";

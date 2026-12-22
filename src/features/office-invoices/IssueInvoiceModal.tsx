@@ -6,7 +6,7 @@ import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, DescriptionList, Input, Modal, Stack } from "@/components/ui";
 import type { ComputedInvoice, InvoiceDto, InvoiceProblem } from "@/contracts/qrew1/invoices";
 import { formatMoney } from "@/lib/money";
-import { problemLocationSummary, todayIsoDate } from "./invoice-helpers";
+import { problemLocationSummary, todayIsoDate , blockingProblems } from "./invoice-helpers";
 import styles from "./OfficeInvoices.module.css";
 
 interface IssueInvoiceModalProps {
@@ -60,7 +60,7 @@ export function IssueInvoiceModal({
     onClose();
   };
 
-  const hasFormulaBlockers = problems.length > 0 || !computed;
+  const hasFormulaBlockers = !computed || blockingProblems(problems).length > 0;
   const isNegative = computed ? computed.totalMinor < 0 : false;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -116,6 +116,9 @@ export function IssueInvoiceModal({
             ]}
           />
 
+          {!hasFormulaBlockers && problems.length > 0 ? (
+            <Alert variant="warning" title={problems.map((p) => p.message).join(" · ")} />
+          ) : null}
           {hasFormulaBlockers && (
             <Stack gap="2">
               <Alert

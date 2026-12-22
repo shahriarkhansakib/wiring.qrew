@@ -3,7 +3,8 @@
 import React, { useState } from "react";
 import { DecimalStringSchema } from "@/contracts/qrew1/invoices";
 import { Button, Input, QrewIcon, Tooltip } from "@/components/ui";
-import type { InvoiceDocument, Row, TokenId } from "@/lib/formula";
+import type { Row, TokenId } from "@/lib/formula";
+import type { InvoiceDocument } from "@/lib/invoice-file-values";
 import type { FormulaTokenItem, TokenCategory, TokenPoolData } from "./ops/formula-tokens";
 import { isValidNumericInput } from "./ops/numeric-input";
 import { TokenLegendModal } from "./TokenLegendModal";

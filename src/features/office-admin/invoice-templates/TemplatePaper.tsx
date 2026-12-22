@@ -2,7 +2,11 @@
 
 import React, { useMemo, useState } from "react";
 import { useSetupOfficeName } from "@/api";
-import { isValidNumericInput, type ClientFieldOption } from "@/components/invoice-document";
+import {
+  isValidNumericInput,
+  type ClientFieldOption,
+  type FileFieldOption,
+} from "@/components/invoice-document";
 import {
   InvoicePaper,
   type InvoicePaperInteractiveCell,
@@ -20,6 +24,7 @@ interface TemplatePaperProps {
   document: InvoiceDocument;
   currency: string;
   clientFields: readonly ClientFieldOption[];
+  fileFields?: readonly FileFieldOption[];
   paymentTerms?: string | null;
   interactive?: boolean;
 }
@@ -32,6 +37,7 @@ export function TemplatePaper({
   document,
   currency,
   clientFields,
+  fileFields,
   paymentTerms,
   interactive = false,
 }: TemplatePaperProps) {
@@ -46,10 +52,11 @@ export function TemplatePaper({
         currency,
         today,
         clientFields,
+        fileFields,
         paymentTerms,
         ...(interactive ? { headerOverrides, cellOverrides } : {}),
       }),
-    [document, currency, today, clientFields, paymentTerms, interactive, headerOverrides, cellOverrides],
+    [document, currency, today, clientFields, fileFields, paymentTerms, interactive, headerOverrides, cellOverrides],
   );
 
   const hasOverrides =

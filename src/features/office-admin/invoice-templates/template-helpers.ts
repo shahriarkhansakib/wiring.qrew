@@ -343,3 +343,5 @@ export function templateFieldErrors(error: {
   }
   return Object.keys(result).length > 0 ? result : { form: error.message };
 }
+
+export const KIND_LABELS = { general: "General", file: "File", order: "Order" } as const;

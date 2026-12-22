@@ -14,9 +14,11 @@ import {
   UpdateInvoiceNumberingRequestSchema,
   UpdateInvoiceTemplateDraftRequestSchema,
   UpdateInvoiceTemplateRequestSchema,
+  type InvoiceDocument,
   type InvoiceKind,
   type InvoiceNumbering,
 } from "@/contracts";
+import { usesFileValues } from "@/lib/invoice-file-values";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
@@ -92,6 +94,13 @@ function codeOrNumberConflict(
   );
 }
 
+function fileValuesRefused(kind: InvoiceKind, document: InvoiceDocument): Response | null {
+  if (kind === "file" || !usesFileValues(document)) return null;
+  return errorResponse(422, "VALIDATION_ERROR", "Only a file template can read file values or expenses", [
+    { field: "document", message: "Remove the file cells and EXP_ tokens" },
+  ]);
+}
+
 function save(template: MockInvoiceTemplate, patch: Partial<MockInvoiceTemplate>) {
   Object.assign(template, patch, { updatedAt: nowIso() });
   notifyMockDbChanged();
@@ -115,7 +124,7 @@ export const officeInvoiceTemplateHandlers = [
     const body = parsed.data;
 
     if (!(AVAILABLE_INVOICE_KINDS as readonly InvoiceKind[]).includes(body.kind)) {
-      return errorResponse(422, "VALIDATION_ERROR", "Only general templates can be created for now", [
+      return errorResponse(422, "VALIDATION_ERROR", "Only general and file templates can be created for now", [
         { field: "kind", message: `${body.kind} templates are not available yet` },
       ]);
     }
@@ -126,6 +135,8 @@ export const officeInvoiceTemplateHandlers = [
     if (source === undefined) {
       return errorResponse(404, "INVOICE_TEMPLATE_NOT_FOUND", "Invoice template was not found");
     }
+    const refused = source && fileValuesRefused(body.kind, source.document);
+    if (refused) return refused;
     // A copy gets the default formats: the source's own could print the source's numbers.
     const conflict = codeOrNumberConflict(state, {
       id: null,
@@ -214,6 +225,8 @@ export const officeInvoiceTemplateHandlers = [
 
     if (template.status === "archived") return archivedResponse();
     if (parsed.data.lockVersion !== template.lockVersion) return staleResponse();
+    const refused = fileValuesRefused(template.kind, parsed.data.document);
+    if (refused) return refused;
     if (JSON.stringify(parsed.data.document) !== JSON.stringify(template.document)) {
       save(template, { document: parsed.data.document, lockVersion: template.lockVersion + 1 });
     }
@@ -231,7 +244,7 @@ export const officeInvoiceTemplateHandlers = [
 
     if (template.status === "archived") return archivedResponse();
     if (parsed.data.lockVersion !== template.lockVersion) return staleResponse();
-    const problems = templateProblems(template.document);
+    const problems = templateProblems(template.kind, template.document);
     if (problems.length > 0) {
       return errorResponse(
         422,
@@ -306,7 +319,7 @@ export const officeInvoiceTemplateHandlers = [
 
     for (const series of ["draft", "issued"] as const) {
       const format = parseNumberFormat(parsed.data[series].format);
-      if (format.ok && numberFormatNeedsFileNo(format.parts)) {
+      if (template.kind !== "file" && format.ok && numberFormatNeedsFileNo(format.parts)) {
         return errorResponse(422, "VALIDATION_ERROR", "{FILE_NO} is only for file templates", [
           { field: `${series}.format`, message: "{FILE_NO} is only for file templates" },
         ]);
@@ -330,7 +343,13 @@ export const officeInvoiceTemplateHandlers = [
     const next = (series: keyof InvoiceNumbering) => {
       const format = parseNumberFormat(template.numbering[series].format);
       return format.ok
-        ? renderNumber(format.parts, { seq: 1, now: new Date(), prefix: template.code })
+        ? renderNumber(format.parts, {
+            seq: 1,
+            now: new Date(),
+            prefix: template.code,
+            // A sample: the real value is the number of the invoice's file.
+            ...(template.kind === "file" ? { fileNo: "FILE-0001" } : {}),
+          })
         : "";
     };
     return HttpResponse.json({ draft: next("draft"), issued: next("issued") });

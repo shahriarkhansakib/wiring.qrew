@@ -11,6 +11,8 @@ import {
   InvoiceDocumentEditor,
   READ_ONLY_CAPABILITIES,
   useDocumentAutosave,
+  useFileSources,
+  FileSourcesAlert,
   type ClientFieldOption,
 } from "@/components/invoice-document";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
@@ -21,10 +23,16 @@ import {
   type InvoiceProblem,
   type InvoiceTemplateDto,
 } from "@/contracts";
+import { SAMPLE_EXPENSE } from "./preview-helpers";
 import { NumberingPanel } from "./NumberingPanel";
 import { PublishDialog } from "./PublishDialog";
 import { SaveStatus } from "./SaveStatus";
-import { problemAnchor, refusedChange, templateCapabilities } from "./template-helpers";
+import {
+  KIND_LABELS,
+  problemAnchor,
+  refusedChange,
+  templateCapabilities,
+} from "./template-helpers";
 import { TemplatePaper } from "./TemplatePaper";
 import type { TemplatePermissions } from "./useTemplatePermissions";
 import { VersionsPanel } from "./VersionsPanel";
@@ -93,14 +101,21 @@ export function TemplateDraftSession({
     ],
     [clientDefinitions.data],
   );
+  const { sources: fileSources, status: sourcesStatus } = useFileSources(
+    tenantId,
+    officeId,
+    template.kind === "file",
+  );
   const values = useMemo(
     () => ({
+      ...fileSources,
+      resolveExpenseCategory: () => SAMPLE_EXPENSE,
       currency,
       minorDigits: CURRENCY_MINOR_UNITS[currency as keyof typeof CURRENCY_MINOR_UNITS] ?? 2,
       kind: template.kind,
       clientFields,
     }),
-    [currency, clientFields, template.kind],
+    [currency, clientFields, template.kind, fileSources],
   );
 
   const archived = template.status === "archived";
@@ -152,6 +167,7 @@ export function TemplateDraftSession({
         <div className={styles.builderTitle}>
           <h1 className={styles.heading}>{template.name}</h1>
           <Badge variant="mono">{template.code}</Badge>
+          <Badge variant="info">{KIND_LABELS[template.kind]}</Badge>
           <Badge variant="neutral">
             {template.latestVersionNo > 0 ? `v${template.latestVersionNo}` : "Not published"}
           </Badge>
@@ -226,6 +242,7 @@ export function TemplateDraftSession({
           document={document}
           currency={currency}
           clientFields={clientFields}
+          fileFields={fileSources.fileFields}
           paymentTerms={template.defaultPaymentTerms}
           interactive
         />
@@ -237,8 +254,10 @@ export function TemplateDraftSession({
           template={template}
           currency={currency}
           clientFields={clientFields}
+          fileFields={fileSources.fileFields}
         />
       ) : null}
+      {template.kind === "file" ? <FileSourcesAlert {...sourcesStatus} /> : null}
       <div hidden={tab !== "numbering"}>
         <NumberingPanel
           tenantId={tenantId}
@@ -256,6 +275,7 @@ export function TemplateDraftSession({
           template={template}
           document={document}
           problems={problems}
+          expenseCategories={fileSources.expenseCategories}
           autosave={autosave}
           onJump={jumpTo}
           onClose={() => setPublishing(false)}

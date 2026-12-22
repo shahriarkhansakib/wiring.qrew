@@ -2,7 +2,8 @@ import {
   MAX_INVOICE_HEADER_COLS,
   MAX_INVOICE_HEADER_ROWS,
 } from "@/contracts/qrew1/invoices";
-import type { HeaderCell, HeaderSource, InvoiceDocument, TokenId } from "@/lib/formula";
+import type { TokenId } from "@/lib/formula";
+import type { HeaderCell, HeaderSource, InvoiceDocument } from "@/lib/invoice-file-values";
 import { uuidV7 } from "@/lib/uuid-v7";
 
 type HeaderGrid = InvoiceDocument["header"];
