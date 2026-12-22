@@ -2,7 +2,9 @@
 
 import React, { useMemo } from "react";
 import {
+  API_MODE,
   isApiError,
+  usePlatformTenantDomains,
   useRemoveTenantMember,
   useRevokeTenantInvitation,
   useTenantInvitations,
@@ -54,6 +56,9 @@ export function TenantMembersView({
   const membersQuery = useTenantMembers(tenantId);
   const invitationsQuery = useTenantInvitations(tenantId);
   const portalQuery = useTenantPortalSummary(tenantSlug);
+  const domainsQuery = usePlatformTenantDomains(tenantId, {
+    enabled: API_MODE !== "http" && canInvite,
+  });
   const updateStatus = useUpdateTenantMemberStatus(tenantId);
   const removeMember = useRemoveTenantMember(tenantId);
   const revokeInvitation = useRevokeTenantInvitation(tenantId);
@@ -224,6 +229,21 @@ export function TenantMembersView({
           ) : undefined
         }
       />
+
+      {API_MODE !== "http" && canInvite && domainsQuery.data && !domainsQuery.data.inviteReadiness.ready ? (
+        <Alert
+          variant="warning"
+          title="Custom address or email sender not ready"
+          description={
+            !domainsQuery.data.inviteReadiness.hasActiveDomain &&
+            !domainsQuery.data.inviteReadiness.emailVerified
+              ? "No custom address is active and email sending is not verified yet. Invitations will use the default Qrew address and sender until setup is complete."
+              : !domainsQuery.data.inviteReadiness.hasActiveDomain
+                ? "No custom address is active yet. Invitation links will use the default Qrew address until an address is activated."
+                : "Email sending is not verified yet. Invitations will be sent from the default Qrew sender until email verification completes."
+          }
+        />
+      ) : null}
 
       <Section variant="surface">
         {members.length === 0 ? (

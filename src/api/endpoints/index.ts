@@ -24,6 +24,7 @@ import { officeSettingsApi } from "./office-settings";
 import { opsFilesApi } from "./ops-files";
 import { permissionCatalogApi } from "./permission-catalog";
 import { platformAccessApi } from "./platform-access";
+import { platformDomainsApi } from "./platform-domains";
 import { platformModulesApi } from "./platform-modules";
 import { platformSettingsApi } from "./platform-settings";
 import { platformTenantsApi } from "./platform-tenants";
@@ -50,6 +51,7 @@ export const api = {
   finances: financesApi,
   platform: {
     tenants: platformTenantsApi,
+    domains: platformDomainsApi,
     modules: platformModulesApi,
     subscriptionPlans: subscriptionPlansApi,
   },

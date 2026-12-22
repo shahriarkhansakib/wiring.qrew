@@ -2,8 +2,10 @@
 
 import React, { useMemo, useState } from "react";
 import {
+  API_MODE,
   useInviteTenantMember,
   useOfficeRoles,
+  usePlatformTenantDomains,
   useTenantRoles,
   useTenantWorkspaceOffices,
   useUpdateTenantMembershipRole,
@@ -31,6 +33,7 @@ export function InviteTenantMemberModalContent({
   const { showToast, closeModal } = useUiFeedback();
   const rolesQuery = useTenantRoles(tenantId);
   const officesQuery = useTenantWorkspaceOffices(tenantId);
+  const domainsQuery = usePlatformTenantDomains(tenantId, { enabled: API_MODE !== "http" });
   const inviteMutation = useInviteTenantMember(tenantId);
 
   const tenantRoles = useMemo(
@@ -101,6 +104,13 @@ export function InviteTenantMemberModalContent({
       <div className="modal-body" id="modal-body">
         <form id="tenant-invite-member-form" onSubmit={(e) => void handleSubmit(e)}>
           <Stack direction="vertical" gap="3">
+            {API_MODE !== "http" && domainsQuery.data && !domainsQuery.data.inviteReadiness.ready ? (
+              <Alert
+                variant="warning"
+                title="Custom address or email sender not ready"
+                description="Invitations will use the default Qrew address or sender until your custom address is active and email sending is verified."
+              />
+            ) : null}
             {formError ? (
               <Alert variant="danger" title="Could not send invitation" description={formError} />
             ) : null}

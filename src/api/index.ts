@@ -192,6 +192,16 @@ export {
   type TenantOfficesState,
 } from "./hooks/platform-tenants";
 export {
+  useAddPlatformTenantDomain,
+  useCheckPlatformEmailSender,
+  useCheckPlatformTenantDomain,
+  useConfigurePlatformEmailSender,
+  usePlatformTenantDomains,
+  useRemovePlatformTenantDomain,
+  useSetPrimaryPlatformTenantDomain,
+  useUpdatePlatformTenantBrand,
+} from "./hooks/platform-domains";
+export {
   usePlatformOfficeModules,
   usePlatformTenantModules,
   useUpdatePlatformOfficeModules,

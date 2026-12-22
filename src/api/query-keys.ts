@@ -183,6 +183,7 @@ export const queryKeys = {
         ["platform", "tenants", tenantId, "offices", query] as const,
       modules: (tenantId: string) => ["platform", "tenants", tenantId, "modules"] as const,
       labels: (tenantId: string) => ["platform", "tenants", tenantId, "labels"] as const,
+      domains: (tenantId: string) => ["platform", "tenants", tenantId, "domains"] as const,
       officeModules: (tenantId: string, officeId: string) =>
         ["platform", "tenants", tenantId, "offices", officeId, "modules"] as const,
       officeModuleConfig: (tenantId: string, officeId: string, moduleKey: string) =>
