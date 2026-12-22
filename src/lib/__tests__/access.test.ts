@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type AccessSnapshotDto } from "@/contracts";
-import { can, scopeCovers } from "../access";
+import { can, scopeCovers, moduleOfPermission } from "../access";
 import { SEED_IDS } from "../seed-ids";
 
 const ISSUED_AT = "2026-12-12T10:00:00.000Z";
@@ -49,7 +49,7 @@ function makeSnapshot(overrides: Partial<AccessSnapshotDto> = {}): AccessSnapsho
       {
         tenantId: SEED_IDS.tenant.sst,
         officeId: SEED_IDS.office.chittagong,
-        modules: ["ops_files", "products"],
+        modules: ["ops_files", "products", "clients"],
       },
       {
         tenantId: SEED_IDS.tenant.sst,
@@ -62,6 +62,34 @@ function makeSnapshot(overrides: Partial<AccessSnapshotDto> = {}): AccessSnapsho
     ...overrides,
   };
 }
+
+describe("moduleOfPermission", () => {
+  describe("happy paths", () => {
+    it.each([
+      ["office.member.add", "members"],
+      ["office.role.grant_permission", "roles"],
+      ["office.commerce.courier.book", "delivery"],
+      ["office.requisition.approve", "wallets"],
+      ["office.invoice.general.create", "invoices"],
+      ["office.invoice_template.layout", "invoice_templates"],
+    ] as const)("%s needs %s", (permission, moduleKey) => {
+      expect(moduleOfPermission(permission)).toBe(moduleKey);
+    });
+  });
+
+  describe("edge cases", () => {
+    it.each(["office.member.read", "office.role.read", "office.settings.update", "office.custom_field.create"])(
+      "%s is core",
+      (permission) => expect(moduleOfPermission(permission)).toBeNull()
+    );
+  });
+
+  describe("error cases", () => {
+    it("treats an unknown key as needing no module (the grant check still applies)", () => {
+      expect(moduleOfPermission("office.future.thing")).toBeNull();
+    });
+  });
+});
 
 describe("access engine (scopeCovers & can)", () => {
   describe("happy paths", () => {
@@ -211,9 +239,9 @@ describe("access engine (scopeCovers & can)", () => {
         allowed: false,
         reason: "not-entitled",
       });
+      // One custom field key covers several entities, so it needs no module of its own.
       expect(can(emptyModulesSnap, "office.custom_field.read", office, BEFORE_EXPIRY)).toEqual({
-        allowed: false,
-        reason: "not-entitled",
+        allowed: true,
       });
       expect(
         can(emptyModulesSnap, "office.invoice_template.read", office, BEFORE_EXPIRY)
@@ -221,9 +249,9 @@ describe("access engine (scopeCovers & can)", () => {
         allowed: false,
         reason: "not-entitled",
       });
-      // `office.client.read` is shared with logistics Clients; route policies gate e-commerce Clients on `clients`.
       expect(can(emptyModulesSnap, "office.client.read", office, BEFORE_EXPIRY)).toEqual({
-        allowed: true,
+        allowed: false,
+        reason: "not-entitled",
       });
       expect(
         can(emptyModulesSnap, "office.client.read", office, BEFORE_EXPIRY, {

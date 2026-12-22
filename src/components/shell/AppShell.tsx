@@ -284,7 +284,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         parsed={parsed}
         guardTenantId={guardTenantId}
         guardOfficeId={guardOfficeId}
-        officeMode={guardOfficeId ? store.getOfficeWorkspaceConfig(guardOfficeId).mode : undefined}
         shellCtxValue={shellCtxValue}
         handleProfileQuery={handleProfileQuery}
         mobileOpen={mobileOpen}
@@ -303,7 +302,6 @@ function AppShellFrame({
   parsed,
   guardTenantId,
   guardOfficeId,
-  officeMode,
   shellCtxValue,
   handleProfileQuery,
   mobileOpen,
@@ -316,7 +314,6 @@ function AppShellFrame({
   parsed: ReturnType<typeof parseRouteFromPathname>;
   guardTenantId: string;
   guardOfficeId: string;
-  officeMode: ReturnType<WorkspaceRuntimeContext["store"]["getOfficeWorkspaceConfig"]>["mode"] | undefined;
   shellCtxValue: ShellContextValue;
   handleProfileQuery: (next: ProfileQueryState) => void;
   mobileOpen: boolean;
@@ -346,7 +343,6 @@ function AppShellFrame({
       officeId={guardOfficeId}
       tenantSlug={parsed.tenantSlug ?? ctx.tenantSlug}
       officeSlug={parsed.officeSlug ?? ctx.officeSlug}
-      officeMode={officeMode}
       deptId={parsed.deptId ?? ctx.deptId}
       userId={parsed.userId ?? ctx.userId}
     >

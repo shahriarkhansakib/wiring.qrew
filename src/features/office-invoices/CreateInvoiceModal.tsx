@@ -99,7 +99,7 @@ export function CreateInvoiceModal({
           description="An invoice starts from a published template."
           action={
             canOpenBuilder ? (
-              <Link href={routes.officeConfig(tenantSlug as TenantSlug, officeSlug as OfficeSlug, "invoice-templates")}>
+              <Link href={routes.officeAdmin(tenantSlug as TenantSlug, officeSlug as OfficeSlug, "invoice-templates")}>
                 Open the template builder
               </Link>
             ) : undefined

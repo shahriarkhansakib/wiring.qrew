@@ -1,12 +1,9 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import {
   isApiError,
-  officeKeys,
   useDeleteOfficeRole,
-  useOfficeModules,
   useOfficeRoles,
   usePermissionCatalog,
   useUpdateOfficeRole,
@@ -31,7 +28,6 @@ import { useTerms } from "@/lib/terms";
 import {
   extractAdminOfficeCatalogCategories,
   filterAdminOfficeCatalogCategories,
-  getOfficeAdminRolesMode,
   isSensitivePermissionKey,
   mapOfficeAdminRoleError,
   roleColorFromKey,
@@ -52,7 +48,6 @@ export function OfficeAdminRolesView({
   readonly officeId: string;
 }) {
   const t = useTerms();
-  const queryClient = useQueryClient();
   const { openModal, closeModal, showToast, confirmDialog } = useUiFeedback();
   const officeScope = useMemo(
     () => ({ type: "office" as const, tenantId, officeId }),
@@ -66,7 +61,6 @@ export function OfficeAdminRolesView({
 
   const rolesQuery = useOfficeRoles(tenantId, officeId);
   const catalogQuery = usePermissionCatalog();
-  const modulesQuery = useOfficeModules(tenantId, officeId);
 
   const updateRole = useUpdateOfficeRole(tenantId, officeId);
   const deleteRole = useDeleteOfficeRole(tenantId, officeId);
@@ -81,15 +75,8 @@ export function OfficeAdminRolesView({
     [roles, selectedRoleId]
   );
 
-  const officeAdminRoleManagement = modulesQuery.data?.officeAdminRoleManagement ?? false;
-  const mode = getOfficeAdminRolesMode({
-    officeAdminRoleManagement,
-    canCreate,
-    canUpdate,
-    canGrantPermissions,
-    canDelete,
-  });
-  const isRoleReadOnly = Boolean(activeRole?.isSystem) || mode.isReadOnly;
+  const isDirectoryReadOnly = !canCreate && !canUpdate && !canGrantPermissions && !canDelete;
+  const isRoleReadOnly = Boolean(activeRole?.isSystem) || !canGrantPermissions;
 
   const categories = useMemo(
     () => extractAdminOfficeCatalogCategories(catalogQuery.data),
@@ -153,9 +140,6 @@ export function OfficeAdminRolesView({
     const msg = mapped.formError ?? mapped.fieldErrors.permissions ?? mapped.fieldErrors.name ?? fallback;
     setActionError(msg);
     showToast(msg, "danger");
-    if (mapped.isDisabledError) {
-      void queryClient.invalidateQueries({ queryKey: officeKeys.modules.all(tenantId, officeId) });
-    }
   }
 
   async function togglePermission(perm: PermissionCatalogItemDto) {
@@ -204,7 +188,7 @@ export function OfficeAdminRolesView({
   }
 
   function handleDeleteRole() {
-    if (!activeRole || activeRole.isSystem || !mode.canDelete) return;
+    if (!activeRole || activeRole.isSystem || !canDelete) return;
     confirmDialog({
       title: `Delete "${activeRole.name}"?`,
       message: "Custom roles cannot be recovered once deleted.",
@@ -233,11 +217,11 @@ export function OfficeAdminRolesView({
         description={`View and manage roles for this ${t.office}. Assign roles to staff in Staffs Management.`}
       />
 
-      {!mode.isDelegated ? (
+      {isDirectoryReadOnly ? (
         <Alert
           variant="info"
           title="Read-only role directory"
-          description={`${t.Office} Configuration has disabled creating and editing roles from ${t.Office} Admin. You can still assign existing roles in Staffs Management.`}
+          description={`You do not have permission to create or edit roles. You can still assign existing roles in Staffs Management.`}
         />
       ) : null}
 
@@ -255,7 +239,7 @@ export function OfficeAdminRolesView({
             title={`No ${t.office} roles found`}
             description={`No roles are defined for this ${t.office}.`}
             action={
-              mode.canCreate ? (
+              canCreate ? (
                 <Button type="button" variant="primary" onClick={openCreateModal}>
                   <QrewIcon name="plus" size={14} />
                   <span>New Role</span>
@@ -268,7 +252,7 @@ export function OfficeAdminRolesView({
             <OfficeAdminRoleListRail
               roles={roles}
               selectedRoleId={activeRole?.id ?? null}
-              canCreate={mode.canCreate}
+              canCreate={canCreate}
               onSelectRole={(roleId) => {
                 setActionError(null);
                 setSelectedRoleId(roleId);
@@ -296,9 +280,9 @@ export function OfficeAdminRolesView({
                     </p>
                   </div>
 
-                  {!activeRole.isSystem && mode.isDelegated ? (
+                  {!activeRole.isSystem ? (
                     <div className={styles.editorActions}>
-                      {mode.canUpdate ? (
+                      {canUpdate ? (
                         <Button
                           type="button"
                           size="sm"
@@ -309,7 +293,7 @@ export function OfficeAdminRolesView({
                           Edit Role
                         </Button>
                       ) : null}
-                      {mode.canDelete ? (
+                      {canDelete ? (
                         <Button
                           type="button"
                           size="sm"

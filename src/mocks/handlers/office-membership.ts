@@ -1,6 +1,8 @@
 import { http } from "msw";
+import type { OfficeModuleKey } from "@/contracts";
 import { getMockDb } from "../db";
 import { errorResponse } from "../http";
+import { getEnabledOfficeModuleKeys } from "../office-modules-state";
 
 /**
  * ADR-0011: every office route needs an active assignment to that office; a tenant role never
@@ -26,9 +28,45 @@ function refuseNonMember(officeId: unknown) {
   return errorResponse(403, "FORBIDDEN", "You are not a member of this office");
 }
 
+/** Qrew's office routes by the module they need; the first match wins. */
+const ROUTE_MODULES: ReadonlyArray<readonly [RegExp, OfficeModuleKey]> = [
+  [/\/commerce\/(stock|variants\/[^/]+\/stock)(\/|$)/, "inventory"],
+  [/\/commerce\/(products|variants)(\/|$)/, "products"],
+  [/\/commerce\/customers(\/|$)/, "clients"],
+  [/\/commerce\/orders(\/|$)/, "orders"],
+  [/\/files(\/|$)/, "ops_files"],
+  [/\/(wallets|requisitions)(\/|$)/, "wallets"],
+  [/\/(expenses|expense-categories)(\/|$)/, "expenses"],
+  [/\/invoice-templates(\/|$)/, "invoice_templates"],
+  [/\/invoices(\/|$)/, "invoices"],
+];
+/** Lists other pages pick from stay readable; only changing them needs the module. */
+const WRITE_ROUTE_MODULES: ReadonlyArray<readonly [RegExp, OfficeModuleKey]> = [
+  [/\/roles(\/|$)/, "roles"],
+  [/\/members(\/|$)/, "members"],
+];
+
+/** `403 MODULE_DISABLED` when the office may not use the module behind the route. */
+function refuseDisabledModule(request: Request, params: { tenantId?: unknown; officeId?: unknown }) {
+  const db = getMockDb();
+  const office = db.getOfficeById(String(params.officeId));
+  if (!office || office.tenantId !== params.tenantId) return undefined;
+  const path = new URL(request.url).pathname.split(`/offices/${office.id}`)[1] ?? "";
+  const candidates =
+    request.method === "GET" ? ROUTE_MODULES : [...ROUTE_MODULES, ...WRITE_ROUTE_MODULES];
+  // Invoice staff pick a template from the list, so it needs only `invoices` (Qrew#84).
+  const isTemplateList = request.method === "GET" && /^\/invoice-templates\/?$/.test(path);
+  const moduleKey = isTemplateList ? "invoices" : candidates.find(([pattern]) => pattern.test(path))?.[1];
+  if (!moduleKey || getEnabledOfficeModuleKeys(db, office.tenantId, office.id).includes(moduleKey)) {
+    return undefined;
+  }
+  return errorResponse(403, "MODULE_DISABLED", `The "${moduleKey}" module is not enabled for this office`);
+}
+
 export const officeMembershipHandlers = [
-  http.all("*/api/v1/tenants/:tenantId/offices/:officeId/*", ({ params }) =>
-    refuseNonMember(params.officeId)
+  http.all(
+    "*/api/v1/tenants/:tenantId/offices/:officeId/*",
+    ({ params, request }) => refuseNonMember(params.officeId) ?? refuseDisabledModule(request, params)
   ),
   http.all("*/api/v1/offices/:officeId/*", ({ params }) => refuseNonMember(params.officeId)),
 ];

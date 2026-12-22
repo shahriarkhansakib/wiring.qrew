@@ -61,13 +61,19 @@ export function OfficeAdminOverviewView({
     canReadMembers ? tenantId : "",
     canReadMembers ? officeId : ""
   );
-  const deliveryQuery = useOfficeDeliverySettings(isMock ? officeId : "");
-  const paymentQuery = useOfficePaymentSettings(isMock ? officeId : "");
+  const canOpenPage = (view: string) =>
+    evaluateRoutePolicy(getRoutePolicy("office-admin", view), snapshot, { tenantId, officeId })
+      .allowed;
+  const showDelivery = isMock && canOpenPage("delivery-settings");
+  const showPayment = isMock && canOpenPage("payment-settings");
+  const deliveryQuery = useOfficeDeliverySettings(showDelivery ? officeId : "");
+  const paymentQuery = useOfficePaymentSettings(showPayment ? officeId : "");
 
   const isLoading =
     (canReadRoles && rolesQuery.isPending) ||
     (canReadMembers && membersQuery.isPending) ||
-    (isMock && (deliveryQuery.isPending || paymentQuery.isPending));
+    (showDelivery && deliveryQuery.isPending) ||
+    (showPayment && paymentQuery.isPending);
 
   const rolesHref = routes.officeAdmin(
     tenantSlug as TenantSlug,
@@ -89,18 +95,10 @@ export function OfficeAdminOverviewView({
     officeSlug as OfficeSlug,
     "payment-settings"
   );
-  const canOpenAdminRoles = evaluateRoutePolicy(
-    getRoutePolicy("office-admin", "roles"),
-    snapshot,
-    { tenantId, officeId }
-  ).allowed;
-  const canOpenAdminStaff = evaluateRoutePolicy(
-    getRoutePolicy("office-admin", "staffs-management"),
-    snapshot,
-    { tenantId, officeId }
-  ).allowed;
+  const canOpenAdminRoles = canOpenPage("roles");
+  const canOpenAdminStaff = canOpenPage("staffs-management");
 
-  if (!canReadRoles && !canReadMembers && !isMock) {
+  if (!canReadRoles && !canReadMembers && !showDelivery && !showPayment) {
     return (
       <Stack gap="5" className={styles.page}>
         <PageHeader
@@ -174,7 +172,7 @@ export function OfficeAdminOverviewView({
     ? membersQuery.data!.filter((m) => m.status === "active").length
     : 0;
 
-  const hasAnyTile = hasRoles || hasMembers || isMock;
+  const hasAnyTile = hasRoles || hasMembers || showDelivery || showPayment;
 
   return (
     <Stack gap="5" className={styles.page}>
@@ -232,8 +230,7 @@ export function OfficeAdminOverviewView({
             )
           ) : null}
 
-          {isMock ? (
-            <>
+          {showDelivery ? (
               <Link href={deliveryHref} className={styles.tileLink}>
                 <Card className={styles.statusCard}>
                   <CardContent className={styles.statusCardBody}>
@@ -251,7 +248,9 @@ export function OfficeAdminOverviewView({
                   </CardContent>
                 </Card>
               </Link>
+          ) : null}
 
+          {showPayment ? (
               <Link href={paymentHref} className={styles.tileLink}>
                 <Card className={styles.statusCard}>
                   <CardContent className={styles.statusCardBody}>
@@ -269,7 +268,6 @@ export function OfficeAdminOverviewView({
                   </CardContent>
                 </Card>
               </Link>
-            </>
           ) : null}
         </Grid>
       )}

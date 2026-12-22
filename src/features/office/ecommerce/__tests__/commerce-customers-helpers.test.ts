@@ -28,7 +28,7 @@ function makeSnapshot(permissions: string[]): AccessSnapshotDto {
       name: "Staff",
     },
     grants: [{ scope: { type: "office", tenantId: TENANT_ID, officeId: OFFICE_ID }, permissions }],
-    entitlements: [{ tenantId: TENANT_ID, officeId: OFFICE_ID, modules: ["commerce"] }],
+    entitlements: [{ tenantId: TENANT_ID, officeId: OFFICE_ID, modules: ["clients"] }],
     issuedAt: "2026-01-01T00:00:00.000Z",
     expiresAt: "2099-01-01T00:00:00.000Z",
   };

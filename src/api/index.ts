@@ -232,13 +232,7 @@ export {
   useSaveInvoiceTemplateDraft,
   useUpdateInvoiceTemplate,
 } from "./hooks/office-invoice-templates";
-export {
-  useDisableOfficeModule,
-  useEnableOfficeModule,
-  useOfficeConfigSettings,
-  useOfficeModules,
-  useUpdateOfficeConfigSettings,
-} from "./hooks/office-modules";
+export { useOfficeModules } from "./hooks/office-modules";
 export {
   useClearRenamedOfficeFields,
   useOfficeConfig,

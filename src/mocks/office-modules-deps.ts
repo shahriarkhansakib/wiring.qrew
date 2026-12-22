@@ -5,7 +5,10 @@ export type ModuleStateMutationResult<T> =
   | {
       ok: false;
       status: 409;
-      code: "MODULE_DEPENDENCY_MISSING" | "MODULE_HAS_DEPENDENTS" | "MODULE_NOT_GRANTED_TO_TENANT";
+      code: | "MODULE_DEPENDENCY_MISSING"
+        | "MODULE_HAS_DEPENDENTS"
+        | "MODULE_NOT_GRANTED_TO_TENANT"
+        | "MODULE_NOT_GRANTED_TO_OFFICE";
       message: string;
       details: Array<{ field: string; message: string }>;
     };

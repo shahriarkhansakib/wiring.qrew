@@ -48,24 +48,21 @@ describe("sidebar-authz filterSidebarItems", () => {
     const notEntitled = filterSidebarItems(
       items,
       makeSnapshot({ entitlements: [{ tenantId: TENANT_ID, officeId: OFFICE_ID, modules: [] }] }),
-      ctx,
-      "ecommerce"
+      ctx
     );
-    expect(notEntitled.map((i) => i.label)).toEqual(["Staffs"]);
+    expect(notEntitled).toEqual([]);
 
     const noGrant = filterSidebarItems(
       items,
       makeSnapshot({ grants: [{ scope: { type: "office", tenantId: TENANT_ID, officeId: OFFICE_ID }, permissions: [] }] }),
-      ctx,
-      "ecommerce"
+      ctx
     );
     expect(noGrant).toEqual([]);
 
     const expired = filterSidebarItems(
       items,
       makeSnapshot({ expiresAt: new Date(Date.now() - 60_000).toISOString() }),
-      ctx,
-      "ecommerce"
+      ctx
     );
     expect(expired.map((i) => ({ label: i.label, disabledReason: i.disabledReason }))).toEqual([
       { label: "Products", disabledReason: "expired" },
@@ -118,55 +115,3 @@ describe("sidebar-authz filterSidebarFooterAction", () => {
   });
 });
 
-describe("sidebar-authz office-config & Modules gating", () => {
-  const ctx = { tenantId: TENANT_ID, officeId: OFFICE_ID, userId: USER_ID, deptId: "" };
-  const configItems = [
-    {
-      label: "Overview",
-      href: "/office-config/sst/chittagong/overview",
-      icon: "overview" as const,
-      active: true,
-      policy: getRoutePolicy("office-config", "overview"),
-    },
-    {
-      label: "Modules",
-      href: "/office-config/sst/chittagong/modules",
-      icon: "layers" as const,
-      active: false,
-      policy: getRoutePolicy("office-config", "modules"),
-    },
-  ];
-
-  it("hides all office-config items without office_config and hides Modules when allowModuleToggle is false", () => {
-    const withAll = makeSnapshot({
-      grants: [
-        {
-          scope: { type: "office", tenantId: TENANT_ID, officeId: OFFICE_ID },
-          permissions: ["office.settings.update", "office.module.read"],
-        },
-      ],
-      entitlements: [{ tenantId: TENANT_ID, officeId: OFFICE_ID, modules: ["office_config"] }],
-    });
-
-    expect(
-      filterSidebarItems(configItems, withAll, ctx, "ecommerce", { allowModuleToggle: true }).map((i) => i.label)
-    ).toEqual(["Overview", "Modules"]);
-
-    expect(
-      filterSidebarItems(configItems, withAll, ctx, "ecommerce", { allowModuleToggle: false }).map((i) => i.label)
-    ).toEqual(["Overview"]);
-
-    const withoutOfficeConfig = makeSnapshot({
-      grants: [
-        {
-          scope: { type: "office", tenantId: TENANT_ID, officeId: OFFICE_ID },
-          permissions: ["office.settings.update", "office.module.read"],
-        },
-      ],
-      entitlements: [{ tenantId: TENANT_ID, officeId: OFFICE_ID, modules: ["roles"] }],
-    });
-    expect(
-      filterSidebarItems(configItems, withoutOfficeConfig, ctx, "ecommerce", { allowModuleToggle: true })
-    ).toEqual([]);
-  });
-});

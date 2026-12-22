@@ -32,9 +32,6 @@ export const HTTP_ALLOWED_VIEWS: Readonly<Partial<Record<WorkspaceId, readonly s
     "overview",
     "roles",
     "roles-permissions",
-    "fields",
-    "custom-fields",
-    "modules",
     "clients-config",
     "customers-config",
     "products-config",
@@ -49,9 +46,8 @@ export const HTTP_ALLOWED_VIEWS: Readonly<Partial<Record<WorkspaceId, readonly s
     "workspace-tasks-config",
     "wallets-config",
     "expenses-config",
-    "invoice-templates",
   ],
-  "office-admin": ["overview", "staffs-management", "staff", "roles", "roles-permissions"],
+  "office-admin": ["overview", "staffs-management", "staff", "roles", "roles-permissions", "invoice-templates"],
 };
 
 /**
@@ -91,6 +87,24 @@ export function defaultHttpWorkspaceView(workspace: WorkspaceId): string | null 
     default:
       return null;
   }
+}
+
+/** Office Config pages that were removed: an old link lands on the overview. */
+const RETIRED_OFFICE_CONFIG_VIEWS: ReadonlySet<string> = new Set(["modules", "fields", "custom-fields"]);
+
+/**
+ * Where an old URL of a removed or moved page leads, in every mode. Invoice Templates moved to
+ * Office Admin. Returns `null` for a current view, or without both slugs.
+ */
+export function resolveRetiredViewRedirect(
+  workspace: WorkspaceId,
+  view: string,
+  params: { tenantSlug?: string; officeSlug?: string }
+): string | null {
+  if (workspace !== "office-config" || !params.tenantSlug || !params.officeSlug) return null;
+  const office = `${encodeURIComponent(params.tenantSlug)}/${encodeURIComponent(params.officeSlug)}`;
+  if (view === "invoice-templates") return `/office-admin/${office}/invoice-templates`;
+  return RETIRED_OFFICE_CONFIG_VIEWS.has(view) ? `/office-config/${office}/overview` : null;
 }
 
 /**

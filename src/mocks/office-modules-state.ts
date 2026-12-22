@@ -1,8 +1,5 @@
 import {
   ACTIVE_OFFICE_MODULE_KEYS,
-  OFFICE_MODULE_DEPENDENCIES,
-  type OfficeConfigSettingsDto,
-  type OfficeModuleDto,
   type OfficeModuleKey,
   type OfficeModulesDto,
   type PlatformOfficeModulesDto,
@@ -20,14 +17,18 @@ import {
 export type { ModuleStateMutationResult };
 
 interface TenantModuleState {
-  allowModuleToggle: boolean;
   granted: OfficeModuleKey[];
+}
+
+interface EnabledModule {
+  moduleKey: OfficeModuleKey;
+  enabledAt: string;
+  enabledBy: string | null;
 }
 
 interface OfficeModuleState {
   granted: OfficeModuleKey[];
-  enabled: OfficeModuleDto[];
-  officeAdminRoleManagement: boolean;
+  enabled: EnabledModule[];
 }
 
 interface StoreModuleState {
@@ -59,7 +60,6 @@ function getOrSeedTenantState(db: DataStore, tenantId: string): TenantModuleStat
   if (!entry) {
     const isSeeded = SEEDED_TENANT_IDS.has(tenantId);
     entry = {
-      allowModuleToggle: isSeeded,
       granted: isSeeded ? [...ACTIVE_OFFICE_MODULE_KEYS] : [],
     };
     tenants.set(tenantId, entry);
@@ -88,7 +88,6 @@ function getOrSeedOfficeState(
         enabledAt: "2026-03-01T10:00:00.000Z",
         enabledBy: null,
       })),
-      officeAdminRoleManagement: false,
     };
     offices.set(key, entry);
   }
@@ -96,20 +95,17 @@ function getOrSeedOfficeState(
 }
 
 /**
- * The tenant-side list: one entry per active module key with its plan grant and enabled state,
- * plus whether the tenant may toggle (qrew1 `OfficeModulesDto`). A new office has nothing granted.
+ * The tenant-side list: one entry per active module key with its grant and enabled state (qrew1
+ * `OfficeModulesDto`). A new office has nothing granted.
  */
 export function getOfficeModulesView(
   db: DataStore,
   tenantId: string,
   officeId: string
 ): OfficeModulesDto {
-  const tenantState = getOrSeedTenantState(db, tenantId);
   const officeState = getOrSeedOfficeState(db, tenantId, officeId);
   const enabledByKey = new Map(officeState.enabled.map((m) => [m.moduleKey, m] as const));
   return {
-    allowModuleToggle: tenantState.allowModuleToggle,
-    officeAdminRoleManagement: officeState.officeAdminRoleManagement,
     modules: ACTIVE_OFFICE_MODULE_KEYS.map((moduleKey) => {
       const record = enabledByKey.get(moduleKey);
       return {
@@ -124,13 +120,8 @@ export function getOfficeModulesView(
 }
 
 /** The list answered under `?mock_empty=1`: every module present, none granted or enabled. */
-export function getEmptyOfficeModulesView(
-  allowModuleToggle: boolean,
-  officeAdminRoleManagement = false
-): OfficeModulesDto {
+export function getEmptyOfficeModulesView(): OfficeModulesDto {
   return {
-    allowModuleToggle,
-    officeAdminRoleManagement,
     modules: ACTIVE_OFFICE_MODULE_KEYS.map((moduleKey) => ({
       moduleKey,
       granted: false,
@@ -141,102 +132,12 @@ export function getEmptyOfficeModulesView(
   };
 }
 
-export function getOfficeAdminRoleManagement(
-  db: DataStore,
-  tenantId: string,
-  officeId: string
-): boolean {
-  return getOrSeedOfficeState(db, tenantId, officeId).officeAdminRoleManagement;
-}
-
-export function setOfficeAdminRoleManagement(
-  db: DataStore,
-  tenantId: string,
-  officeId: string,
-  enabled: boolean
-): OfficeConfigSettingsDto {
-  const state = getOrSeedOfficeState(db, tenantId, officeId);
-  state.officeAdminRoleManagement = enabled;
-  return { officeAdminRoleManagement: state.officeAdminRoleManagement };
-}
-
 export function getEnabledOfficeModuleKeys(
   db: DataStore,
   tenantId: string,
   officeId: string
 ): OfficeModuleKey[] {
   return getOrSeedOfficeState(db, tenantId, officeId).enabled.map((m) => m.moduleKey);
-}
-
-export function isTenantModuleToggleAllowed(db: DataStore, tenantId: string): boolean {
-  return getOrSeedTenantState(db, tenantId).allowModuleToggle;
-}
-
-export function isOfficeModuleGranted(
-  db: DataStore,
-  tenantId: string,
-  officeId: string,
-  moduleKey: OfficeModuleKey
-): boolean {
-  return getOrSeedOfficeState(db, tenantId, officeId).granted.includes(moduleKey);
-}
-
-export function getMissingModuleDependencies(
-  db: DataStore,
-  tenantId: string,
-  officeId: string,
-  moduleKey: OfficeModuleKey
-): OfficeModuleKey[] {
-  const enabled = new Set(getEnabledOfficeModuleKeys(db, tenantId, officeId));
-  return OFFICE_MODULE_DEPENDENCIES[moduleKey].filter((dep) => !enabled.has(dep));
-}
-
-export function getEnabledModuleDependents(
-  db: DataStore,
-  tenantId: string,
-  officeId: string,
-  moduleKey: OfficeModuleKey
-): OfficeModuleKey[] {
-  const enabled = new Set(getEnabledOfficeModuleKeys(db, tenantId, officeId));
-  const dependents: OfficeModuleKey[] = [];
-  for (const [candidate, deps] of Object.entries(OFFICE_MODULE_DEPENDENCIES) as Array<
-    [OfficeModuleKey, readonly OfficeModuleKey[]]
-  >) {
-    if (enabled.has(candidate) && deps.includes(moduleKey)) {
-      dependents.push(candidate);
-    }
-  }
-  return dependents;
-}
-
-export function enableOfficeModuleState(
-  db: DataStore,
-  tenantId: string,
-  officeId: string,
-  moduleKey: OfficeModuleKey,
-  enabledBy: string | null
-): OfficeModuleDto {
-  const state = getOrSeedOfficeState(db, tenantId, officeId);
-  const existing = state.enabled.find((m) => m.moduleKey === moduleKey);
-  if (existing) return { ...existing };
-
-  const created: OfficeModuleDto = {
-    moduleKey,
-    enabledAt: new Date().toISOString(),
-    enabledBy,
-  };
-  state.enabled.push(created);
-  return { ...created };
-}
-
-export function disableOfficeModuleState(
-  db: DataStore,
-  tenantId: string,
-  officeId: string,
-  moduleKey: OfficeModuleKey
-): void {
-  const state = getOrSeedOfficeState(db, tenantId, officeId);
-  state.enabled = state.enabled.filter((m) => m.moduleKey !== moduleKey);
 }
 
 export function getPlatformTenantModulesState(
@@ -246,7 +147,6 @@ export function getPlatformTenantModulesState(
   const state = getOrSeedTenantState(db, tenantId);
   return {
     tenantId,
-    allowModuleToggle: state.allowModuleToggle,
     granted: [...state.granted],
   };
 }
@@ -258,32 +158,24 @@ export function updatePlatformTenantModulesState(
 ): ModuleStateMutationResult<PlatformTenantModulesDto> {
   const state = getOrSeedTenantState(db, tenantId);
 
-  if (body.granted !== undefined) {
-    const nextSet = new Set<OfficeModuleKey>(body.granted);
-    const prevSet = new Set<OfficeModuleKey>(state.granted);
-    const check = validateModuleDependencySet(nextSet, prevSet, "tenant grant");
-    if (!check.ok) return check;
+  const nextSet = new Set<OfficeModuleKey>(body.granted);
+  const prevSet = new Set<OfficeModuleKey>(state.granted);
+  const check = validateModuleDependencySet(nextSet, prevSet, "tenant grant");
+  if (!check.ok) return check;
 
-    state.granted = [...body.granted];
+  state.granted = [...body.granted];
 
-    // Cascade revoked modules out of every office in this tenant.
-    const tenantOffices = db.getOfficesByTenant(tenantId);
-    for (const office of tenantOffices) {
-      const officeState = getOrSeedOfficeState(db, tenantId, office.id);
-      officeState.granted = officeState.granted.filter((k) => nextSet.has(k));
-      officeState.enabled = officeState.enabled.filter((m) => nextSet.has(m.moduleKey));
-    }
-  }
-
-  if (body.allowModuleToggle !== undefined) {
-    state.allowModuleToggle = body.allowModuleToggle;
+  // Cascade revoked modules out of every office in this tenant.
+  for (const office of db.getOfficesByTenant(tenantId)) {
+    const officeState = getOrSeedOfficeState(db, tenantId, office.id);
+    officeState.granted = officeState.granted.filter((k) => nextSet.has(k));
+    officeState.enabled = officeState.enabled.filter((m) => nextSet.has(m.moduleKey));
   }
 
   return {
     ok: true,
     data: {
       tenantId,
-      allowModuleToggle: state.allowModuleToggle,
       granted: [...state.granted],
     },
   };
@@ -332,33 +224,18 @@ export function updatePlatformOfficeModulesState(
   const grantCheck = validateModuleDependencySet(nextGrantedSet, prevGrantedSet, "office grant");
   if (!grantCheck.ok) return grantCheck;
 
-  // Determine desired enabled set: explicit `enabled` (if provided) or keep existing enabled + auto-enable newly granted.
-  const desiredEnabledKeys: OfficeModuleKey[] =
-    body.enabled !== undefined
-      ? body.enabled.filter((k) => nextGrantedSet.has(k))
-      : [
-          ...new Set([
-            ...officeState.enabled
-              .map((m) => m.moduleKey)
-              .filter((k) => nextGrantedSet.has(k)),
-            ...body.granted.filter((k) => !prevGrantedSet.has(k)),
-          ]),
-        ];
-
-  if (body.enabled !== undefined) {
-    const outOfGranted = body.enabled.filter((k) => !nextGrantedSet.has(k));
-    if (outOfGranted.length > 0) {
-      return {
-        ok: false,
-        status: 409,
-        code: "MODULE_NOT_GRANTED_TO_TENANT",
-        message: `Cannot enable modules that are not granted to the office: ${outOfGranted.join(", ")}`,
-        details: outOfGranted.map((m) => ({ field: "enabled", message: m })),
-      };
-    }
+  const outOfGranted = body.enabled.filter((k) => !nextGrantedSet.has(k));
+  if (outOfGranted.length > 0) {
+    return {
+      ok: false,
+      status: 409,
+      code: "MODULE_NOT_GRANTED_TO_OFFICE",
+      message: `Modules must be granted to the office before enabling: ${outOfGranted.join(", ")}`,
+      details: outOfGranted.map((m) => ({ field: "enabled", message: m })),
+    };
   }
 
-  const nextEnabledSet = new Set<OfficeModuleKey>(desiredEnabledKeys);
+  const nextEnabledSet = new Set<OfficeModuleKey>(body.enabled);
   const prevEnabledSet = new Set<OfficeModuleKey>(officeState.enabled.map((m) => m.moduleKey));
   const enabledCheck = validateModuleDependencySet(nextEnabledSet, prevEnabledSet, "office enabled");
   if (!enabledCheck.ok) return enabledCheck;
@@ -366,7 +243,7 @@ export function updatePlatformOfficeModulesState(
   const existingByKey = new Map(officeState.enabled.map((m) => [m.moduleKey, m] as const));
   const nowIso = new Date().toISOString();
   officeState.granted = [...body.granted];
-  officeState.enabled = desiredEnabledKeys.map(
+  officeState.enabled = body.enabled.map(
     (moduleKey) =>
       existingByKey.get(moduleKey) ?? {
         moduleKey,

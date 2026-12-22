@@ -1,19 +1,12 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/commerce.ts
-// Commit: 542b594a2d8ba6b3099d565c2226d16a902ea16d
+// Commit: 0fc1dab75b2facc3ab9c086e9eb3c7c81e190e05 (feat/84-module-stages, Qrew#163)
 // Whole file copied verbatim. The one change from the source: relative imports drop
 // the .js suffix.
 import { z } from 'zod';
 import { UuidV7Schema } from './common';
+import { Iso4217CurrencyCodeSchema } from './currency';
 import { OfficeModuleKeySchema } from './modules';
-
-export const OfficeModuleDtoSchema = z.object({
-  moduleKey: OfficeModuleKeySchema,
-  enabledAt: z.string(),
-  /** Tenant membership id of the actor who enabled the module. */
-  enabledBy: UuidV7Schema.nullable(),
-});
-export type OfficeModuleDto = z.infer<typeof OfficeModuleDtoSchema>;
 
 export const OfficeModuleStateDtoSchema = z.object({
   moduleKey: OfficeModuleKeySchema,
@@ -29,20 +22,23 @@ export const OfficeModuleStateDtoSchema = z.object({
 export type OfficeModuleStateDto = z.infer<typeof OfficeModuleStateDtoSchema>;
 
 export const OfficeModulesDtoSchema = z.object({
-  /** `tenants.allow_module_toggle`: when false, enabling or disabling answers 403 MODULE_TOGGLE_DISABLED. */
-  allowModuleToggle: z.boolean(),
-  /** `offices.office_admin_role_management`: when false, only Office Config (`office.settings.update`) may write office roles. */
-  officeAdminRoleManagement: z.boolean(),
   /** One entry per active module key, so clients need no catalog of their own. */
   modules: z.array(OfficeModuleStateDtoSchema),
 });
 export type OfficeModulesDto = z.infer<typeof OfficeModulesDtoSchema>;
 
 export const CommerceOfficeSettingsDtoSchema = z.object({
-  /** ISO 4217 code of the office's money. Set when the office is created, never changed. */
-  currency: z.string().regex(/^[A-Z]{3}$/),
+  /** ISO 4217 code of the office's money. */
+  currency: Iso4217CurrencyCodeSchema,
+  /** Number of decimal places (minor-unit exponent) of `currency` (e.g. 2 for BDT/USD, 0 for JPY). */
+  minorUnits: z.number().int().min(0).max(4),
 });
 export type CommerceOfficeSettingsDto = z.infer<typeof CommerceOfficeSettingsDtoSchema>;
+
+export const UpdateOfficeCurrencyRequestSchema = z.strictObject({
+  currency: Iso4217CurrencyCodeSchema,
+});
+export type UpdateOfficeCurrencyRequest = z.infer<typeof UpdateOfficeCurrencyRequestSchema>;
 
 export const CustomFieldEntitySchema = z.enum(['product', 'variant', 'customer', 'file']);
 export type CustomFieldEntity = z.infer<typeof CustomFieldEntitySchema>;

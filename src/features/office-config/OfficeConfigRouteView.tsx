@@ -7,11 +7,8 @@ import { QrewFlowView } from "@/features/qrewflow";
 import { OFFICE_CONFIG_VIEW_TO_PAGE_ID } from "@/lib/office-sections-config";
 import { MODULE_KEY_BY_CONFIG_VIEW } from "@/lib/module-labels";
 import { getWorkspacePageTitle } from "@/lib/routes";
-import { InvoiceTemplatesView } from "./invoice-templates/InvoiceTemplatesView";
 import { OfficeConfigDashboardView } from "./OfficeConfigDashboardView";
-import { OfficeCustomFieldsView } from "./OfficeCustomFieldsView";
 import { OfficeModuleConfigView } from "./OfficeModuleConfigView";
-import { OfficeModulesView } from "./OfficeModulesView";
 import { OfficeRolesPermissionsView } from "./OfficeRolesPermissionsView";
 import { OfficeSectionConfigView } from "./OfficeSectionConfigView";
 import { OfficeThemeView } from "./OfficeThemeView";
@@ -45,17 +42,8 @@ export function OfficeConfigRouteView({
   if (view === "workflows" || view === "qrewflow") {
     return <QrewFlowView key={officeId} officeId={officeId} />;
   }
-  if (view === "invoice-templates") {
-    return <InvoiceTemplatesView key={officeId} officeId={officeId} tenantId={tenantId} />;
-  }
   if (view === "roles-permissions" || view === "roles") {
     return <OfficeRolesPermissionsView key={officeId} officeId={officeId} tenantId={tenantId} />;
-  }
-  if (view === "fields" || view === "custom-fields") {
-    return <OfficeCustomFieldsView key={officeId} officeId={officeId} tenantId={tenantId} />;
-  }
-  if (view === "modules") {
-    return <OfficeModulesView key={officeId} officeId={officeId} tenantId={tenantId} />;
   }
   if (view === "theme") {
     return (

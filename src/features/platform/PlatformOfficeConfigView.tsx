@@ -217,7 +217,7 @@ export function PlatformOfficeConfigView({
   }
 
   async function saveUpdate(
-    payload: { granted: OfficeModuleKey[]; enabled?: OfficeModuleKey[] },
+    payload: { granted: OfficeModuleKey[]; enabled: OfficeModuleKey[] },
     successMessage: string
   ) {
     setActionError(null);
@@ -245,12 +245,12 @@ export function PlatformOfficeConfigView({
         const nextGranted = [...new Set([...grantedSet, ...missing, item.moduleKey])];
         confirmDialog({
           title: `Grant ${item.name} with dependencies?`,
-          message: `${item.name} requires ${missingNames}. Grant and enable them together for ${office?.name}?`,
+          message: `${item.name} requires ${missingNames}. Grant them together for ${office?.name}? Nothing is enabled.`,
           confirmText: "Grant together",
           onConfirm: () => {
             void saveUpdate(
-              { granted: nextGranted },
-              `Granted and enabled ${item.name} with ${missingNames}`
+              { granted: nextGranted, enabled: [...enabledSet] },
+              `Granted ${item.name} with ${missingNames}`
             );
           },
         });
@@ -258,7 +258,7 @@ export function PlatformOfficeConfigView({
       }
 
       const nextGranted = [...new Set([...grantedSet, item.moduleKey])];
-      void saveUpdate({ granted: nextGranted }, `Granted and enabled ${item.name}`);
+      void saveUpdate({ granted: nextGranted, enabled: [...enabledSet] }, `Granted ${item.name}`);
       return;
     }
 
@@ -275,7 +275,8 @@ export function PlatformOfficeConfigView({
       message: `Revoking ${item.name} disables it for ${office?.name}.${depText}`,
       confirmText: dependents.length > 0 ? "Revoke together" : `Revoke ${item.name}`,
       onConfirm: () => {
-        void saveUpdate({ granted: nextGranted }, `Revoked ${item.name}`);
+        const nextEnabled = [...enabledSet].filter((k) => !toRemove.has(k));
+        void saveUpdate({ granted: nextGranted, enabled: nextEnabled }, `Revoked ${item.name}`);
       },
     });
   }
@@ -285,7 +286,9 @@ export function PlatformOfficeConfigView({
 
     if (nextChecked) {
       const missing = collectTransitiveMissingDependencies(item.moduleKey, enabledSet);
-      const nextEnabled = [...new Set([...enabledSet, ...missing, item.moduleKey])];
+      // A dependency that is not granted is left out, so the refusal names it.
+      const addable = missing.filter((k) => grantedSet.has(k));
+      const nextEnabled = [...new Set([...enabledSet, ...addable, item.moduleKey])];
       void saveUpdate({ granted: [...grantedSet], enabled: nextEnabled }, `Enabled ${item.name}`);
       return;
     }
@@ -336,6 +339,13 @@ export function PlatformOfficeConfigView({
             }
           />
         ) : (
+          <Stack gap="3">
+          <p className={styles.quotaText}>
+            {`Granted: the ${t.office} is entitled to the module. Granting does not switch it on.`}
+          </p>
+          <p className={styles.quotaText}>
+            {`Enabled: the module's pages and actions are on for this ${t.office}. Enabled needs Granted.`}
+          </p>
           <div className={styles.moduleList}>
             {tenantGrantedItems.map((item) => {
               const isGranted = grantedSet.has(item.moduleKey);
@@ -377,17 +387,15 @@ export function PlatformOfficeConfigView({
                         onCheckedChange={(checked) => handleToggleGrant(item, checked)}
                       />
                     </div>
-                    {isGranted ? (
-                      <div className={styles.controlGroup}>
-                        <span className={styles.controlLabel}>Enabled</span>
-                        <Switch
-                          checked={isEnabled}
-                          disabled={!canUpdate || updateMutation.isPending}
-                          ariaLabel={`Enable ${item.name}`}
-                          onCheckedChange={(checked) => handleToggleEnabled(item, checked)}
-                        />
-                      </div>
-                    ) : null}
+                    <div className={styles.controlGroup}>
+                      <span className={styles.controlLabel}>Enabled</span>
+                      <Switch
+                        checked={isEnabled}
+                        disabled={!canUpdate || updateMutation.isPending || !isGranted}
+                        ariaLabel={`Enable ${item.name}`}
+                        onCheckedChange={(checked) => handleToggleEnabled(item, checked)}
+                      />
+                    </div>
                     {isGranted ? (
                       <Link
                         href={routes.platformOfficeModuleConfig(
@@ -405,6 +413,7 @@ export function PlatformOfficeConfigView({
               );
             })}
           </div>
+          </Stack>
         )}
       </Section>
     </Stack>

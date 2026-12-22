@@ -115,9 +115,7 @@ describe("App Router paths & legacy hash mapping", () => {
     const expectedOfficeConfigLabels = [
       "Overview",
       "Workflows",
-      "Invoice Templates",
       "Roles and Permissions",
-      "Modules",
       "Theme",
       "Clients",
       "Products",
