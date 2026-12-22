@@ -184,6 +184,14 @@ export const STATUS_VARIANTS = {
   void: "danger",
 } as const;
 
+/**
+ * The problems that stop issuing or revising. A file value that no formula reads is reported
+ * while the invoice still computes, and the server accepts it.
+ */
+export function blockingProblems<T extends { code: string }>(problems: readonly T[]): T[] {
+  return problems.filter((p) => !p.code.startsWith("FILE_VALUE_"));
+}
+
 /** Only active, published templates of the kind can start an invoice; the default comes first. */
 export function creatableTemplates(
   items: readonly InvoiceTemplateListItemDto[],

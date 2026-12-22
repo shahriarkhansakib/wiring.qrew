@@ -1,8 +1,12 @@
 "use client";
 
 import React, { useMemo, useRef, useState } from "react";
-import { useUpdateInvoice } from "@/api";
-import { InvoiceDocumentEditor, useFileSources } from "@/components/invoice-document";
+import { useUpdateInvoice, useOpsFile } from "@/api";
+import {
+  FileSourcesAlert,
+  InvoiceDocumentEditor,
+  useFileSources,
+} from "@/components/invoice-document";
 import { useDocumentAutosave } from "@/components/invoice-document/useDocumentAutosave";
 import { InvoicePaper, type InvoicePaperMeta } from "@/components/invoice-paper";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
@@ -25,7 +29,7 @@ import {
   toSaveError,
   type InvoiceDraft,
 } from "./invoice-helpers";
-import { InvoiceRecipientFields } from "./InvoiceRecipientFields";
+import { DraftRecipientFields } from "./DraftRecipientFields";
 import { IssueInvoiceModal } from "./IssueInvoiceModal";
 import styles from "./OfficeInvoices.module.css";
 import { PdfExportAction } from "./PdfExportAction";
@@ -113,10 +117,15 @@ export function InvoiceDraftEditor({
   };
 
   const capabilities = useMemo(() => toCapabilities(access), [access]);
-  const fileSources = useFileSources(tenantId, officeId, invoice.kind === "file");
+  const { sources: fileSources, status: sourcesStatus } = useFileSources(
+    tenantId,
+    officeId,
+    invoice.kind === "file",
+  );
+  const file = useOpsFile(tenantId, officeId, access.readFiles ? (invoice.fileId ?? "") : "").data;
   const values = useMemo(
-    () => ({ ...toEditorValues(draft, saved), ...fileSources }),
-    [draft, saved, fileSources],
+    () => ({ ...toEditorValues(draft, saved, file), ...fileSources }),
+    [draft, saved, file, fileSources],
   );
   const hasUnsavedEdits = autosave.dirty || autosave.status === "failed";
   const computed = useMemo(
@@ -264,7 +273,8 @@ export function InvoiceDraftEditor({
           <div className={styles.noPrint}>
             <Stack gap="4">
               <Stack gap="3" className={styles.panel}>
-                <InvoiceRecipientFields
+                <DraftRecipientFields
+                  file={file}
                   tenantId={tenantId}
                   officeId={officeId}
                   clientsEnabled={access.clients}
@@ -300,6 +310,7 @@ export function InvoiceDraftEditor({
               </Stack>
 
               <div ref={editorRef}>
+                {invoice.kind === "file" ? <FileSourcesAlert {...sourcesStatus} /> : null}
                 <InvoiceDocumentEditor
                   document={draft.document}
                   onChange={(document) => change({ document })}

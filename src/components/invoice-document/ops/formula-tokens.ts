@@ -1,4 +1,12 @@
-import { dependencies, EXCHANGE_RATE_TOKEN, FUNCTION_NAMES, type ComputedDocument, type FunctionName, type TokenId, type TokenLabels } from "@/lib/formula";
+import {
+  dependencies,
+  EXCHANGE_RATE_TOKEN,
+  FUNCTION_NAMES,
+  type ComputedDocument,
+  type FunctionName,
+  type TokenId,
+  type TokenLabels,
+} from "@/lib/formula";
 import type { InvoiceDocument } from "@/lib/invoice-file-values";
 import type { FormulaTarget, InvoiceDocumentValues } from "../types";
 import { expenseCategoryTokens, fileCellToken } from "./file-tokens";

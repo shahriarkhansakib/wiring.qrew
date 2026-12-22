@@ -19,6 +19,7 @@ import {
   fileBillableError,
   fileClientError,
   fileNotFound,
+  fileValuesRefused,
   findInvoiceFile,
   invalidFileId,
   invoiceFile,
@@ -154,11 +155,7 @@ function applyUpdate(
     if (failed) return { response: failed };
   }
   if (invoice.kind !== "file" && usesFileValues(changes.document)) {
-    return {
-      response: errorResponse(422, "VALIDATION_ERROR", "Request validation failed", [
-        { field: "document", message: "Only a file invoice can read file values or expenses" },
-      ]),
-    };
+    return { response: fileValuesRefused() };
   }
   const file = invoiceFile(context, invoice);
   if (file && body.clientId !== invoice.clientId) {

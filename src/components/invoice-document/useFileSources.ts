@@ -38,5 +38,20 @@ export function useFileSources(tenantId: string, officeId: string, enabled: bool
     [enabled, categories.data],
   );
 
-  return { fileFields, expenseCategories };
+  // Stable while nothing changes, so it can be spread into memoized editor values.
+  const sources = useMemo(
+    () => ({ fileFields, expenseCategories }),
+    [fileFields, expenseCategories],
+  );
+  return {
+    sources,
+    status: {
+      loading: definitions.isLoading || categories.isLoading,
+      error: enabled ? (definitions.error ?? categories.error) : null,
+      onRetry: () => {
+        void definitions.refetch();
+        if (canReadCategories) void categories.refetch();
+      },
+    },
+  };
 }

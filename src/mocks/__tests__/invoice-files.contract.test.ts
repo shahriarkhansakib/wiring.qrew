@@ -177,6 +177,13 @@ describe("file invoice mock contracts", () => {
       expect(listed!.totalMinor).toBe(0);
     });
 
+    it("issues with a missing value no formula reads", async () => {
+      delete file().fields.weight;
+      const made = await create();
+      const issued = await api.invoices.issue(T, O, made.id, { lockVersion: made.lockVersion });
+      expect(issued.status).toBe("issued");
+    });
+
     it("still bills a completed file", async () => {
       file().lifecycle = "completed";
       expect((await create()).status).toBe("draft");
@@ -204,6 +211,37 @@ describe("file invoice mock contracts", () => {
         await failure(() =>
           api.invoices.update(T, O, made.id, body(made, { clientId: null })),
         ),
+      ).toEqual({ status: 422, code: "FILE_CLIENT_MISMATCH" });
+    });
+
+    it("refuses file values added by a general invoice's revision", async () => {
+      publishTemplate(getDb(), O, SEED_TEMPLATE_IDS.service);
+      const general = await api.invoices.create(T, O, {
+        templateId: SEED_TEMPLATE_IDS.service,
+        recipientName: "Rupsha Exports",
+      });
+      const issued = await api.invoices.issue(T, O, general.id, { lockVersion: general.lockVersion });
+      expect(
+        await failure(() =>
+          api.invoices.previewRevision(T, O, general.id, {
+            lockVersion: issued.lockVersion,
+            refreshHeader: false,
+            document: fileDocument(token),
+            headerValues: issued.headerValues,
+            recipientName: issued.recipientName,
+            dueDate: issued.dueDate,
+            paymentTerms: issued.paymentTerms,
+            exchangeRate: issued.exchangeRate,
+          }),
+        ),
+      ).toEqual({ status: 422, code: "VALIDATION_ERROR" });
+    });
+
+    it("will not issue once the file has another client", async () => {
+      const made = await create();
+      file().clientId = id(999);
+      expect(
+        await failure(() => api.invoices.issue(T, O, made.id, { lockVersion: made.lockVersion })),
       ).toEqual({ status: 422, code: "FILE_CLIENT_MISMATCH" });
     });
 

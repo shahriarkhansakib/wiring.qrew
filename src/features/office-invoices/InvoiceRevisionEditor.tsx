@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { isApiError, useCreateInvoiceRevision, usePreviewInvoiceRevision } from "@/api";
-import { InvoiceDocumentEditor, useFileSources } from "@/components/invoice-document";
+import { isApiError, useCreateInvoiceRevision, usePreviewInvoiceRevision, useOpsFile } from "@/api";
+import { FileSourcesAlert, InvoiceDocumentEditor, useFileSources } from "@/components/invoice-document";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
   Alert,
@@ -26,8 +26,8 @@ import type {
 import { computeDocument } from "@/lib/formula";
 import { engineDocumentFor } from "@/lib/invoice-file-values";
 import { currencyExponent, formatMoney } from "@/lib/money";
-import { typedHeaderValues } from "./draft-state";
-import { invoiceNumber, toRevisionCapabilities } from "./invoice-helpers";
+import { typedHeaderValues , resolvedHeaderValues } from "./draft-state";
+import { invoiceNumber, toRevisionCapabilities , blockingProblems } from "./invoice-helpers";
 import styles from "./OfficeInvoices.module.css";
 import type { useInvoiceAccess } from "./useInvoiceAccess";
 
@@ -88,13 +88,14 @@ export function InvoiceRevisionEditor({
 
   const capabilities = useMemo(() => toRevisionCapabilities(access), [access]);
 
-  const fileSources = useFileSources(tenantId, officeId, invoice.kind === "file");
+  const { sources: fileSources, status: sourcesStatus } = useFileSources(
+    tenantId,
+    officeId,
+    invoice.kind === "file",
+  );
+  const file = useOpsFile(tenantId, officeId, access.readFiles ? (invoice.fileId ?? "") : "").data;
   const editorValues = useMemo(() => {
-    const resolved: Record<string, string> = { ...headerValues };
-    for (const cell of document.header.cells) {
-      if (cell.source.kind !== "client" && cell.source.kind !== "file") continue;
-      resolved[cell.id] = invoice.computed?.header.cells.find((c) => c.id === cell.id)?.value ?? "";
-    }
+    const resolved = resolvedHeaderValues(document, headerValues, invoice.computed, file);
     const expenses = invoice.computed?.expenseValues ?? {};
     return {
       ...fileSources,
@@ -111,7 +112,7 @@ export function InvoiceRevisionEditor({
       currency: invoice.currency,
       kind: invoice.kind,
     };
-  }, [document.header.cells, dueDate, exchangeRate, fileSources, headerValues, invoice, paymentTerms]);
+  }, [document, dueDate, exchangeRate, file, fileSources, headerValues, invoice, paymentTerms]);
 
   const liveTotal = useMemo(() => {
     const result = computeDocument(engineDocumentFor(document, editorValues.headerValues), {
@@ -272,6 +273,7 @@ export function InvoiceRevisionEditor({
         />
       </Stack>
 
+      {invoice.kind === "file" ? <FileSourcesAlert {...sourcesStatus} /> : null}
       <InvoiceDocumentEditor
         document={document}
         onChange={setDocument}
@@ -318,7 +320,7 @@ export function InvoiceRevisionEditor({
 
             {preview && preview.problems.length > 0 && (
               <Alert
-                variant="danger"
+                variant={preview.computed ? "warning" : "danger"}
                 title="Fix formula errors before saving"
                 description={preview.problems.map((p) => p.message).join(" · ")}
               />
@@ -378,7 +380,7 @@ export function InvoiceRevisionEditor({
                 type="submit"
                 disabled={
                   !preview?.computed ||
-                  preview.problems.length > 0 ||
+                  blockingProblems(preview.problems).length > 0 ||
                   preview.computed.totalMinor < 0 ||
                   preview.differences.length === 0 ||
                   createMutation.isPending

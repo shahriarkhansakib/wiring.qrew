@@ -11,6 +11,7 @@ import {
   READ_ONLY_CAPABILITIES,
   useDocumentAutosave,
   useFileSources,
+  FileSourcesAlert,
   type ClientFieldOption,
 } from "@/components/invoice-document";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
@@ -97,7 +98,11 @@ export function TemplateDraftSession({
     ],
     [clientDefinitions.data],
   );
-  const fileSources = useFileSources(tenantId, officeId, template.kind === "file");
+  const { sources: fileSources, status: sourcesStatus } = useFileSources(
+    tenantId,
+    officeId,
+    template.kind === "file",
+  );
   const values = useMemo(
     () => ({
       ...fileSources,
@@ -249,6 +254,7 @@ export function TemplateDraftSession({
           fileFields={fileSources.fileFields}
         />
       ) : null}
+      {template.kind === "file" ? <FileSourcesAlert {...sourcesStatus} /> : null}
       <div hidden={tab !== "numbering"}>
         <NumberingPanel
           tenantId={tenantId}

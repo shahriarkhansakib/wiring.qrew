@@ -8,6 +8,7 @@ import {
   type PreviewInvoiceRevisionRequest,
 } from "@/contracts/qrew1/invoices";
 import { uuidV7 } from "@/lib/uuid-v7";
+import { usesFileValues } from "@/lib/invoice-file-values";
 import { notifyMockDbChanged } from "./db";
 import { todayDateString } from "./finances-state";
 import { errorResponse, validationErrorResponse } from "./http";
@@ -25,7 +26,7 @@ import {
   resolveActorMembershipId,
   takeIssuedNumber,
 } from "./invoices-revisions";
-import { fileClientError, invoiceFile } from "./invoices-file";
+import { fileClientError, fileValuesRefused, invoiceFile } from "./invoices-file";
 import { invoicePermission, type InvoiceAction } from "./invoices-permissions";
 import {
   computeInvoice,
@@ -78,6 +79,10 @@ export function createInvoiceLifecycleHandlers(deps: InvoiceLifecycleDeps) {
       if (!allowed(context, structure)) return { response: forbidden(structure) };
       const missing = changes.keys.find((key) => !allowed(context, key));
       if (missing) return { response: forbidden(missing) };
+    }
+
+    if (invoice.kind !== "file" && usesFileValues(changes.document)) {
+      return { response: fileValuesRefused() };
     }
 
     const next: StoredInvoice = { ...applied.next, document: changes.document };

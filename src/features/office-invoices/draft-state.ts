@@ -1,11 +1,12 @@
 import type { InvoiceDocumentValues } from "@/components/invoice-document";
+import type { FileDto } from "@/contracts";
 import type {
   ComputedInvoice,
   InvoiceDocument,
   InvoiceDto,
 } from "@/contracts/qrew1/invoices";
 import { computeDocument } from "@/lib/formula";
-import { engineDocumentFor } from "@/lib/invoice-file-values";
+import { engineDocumentFor, fileFieldText } from "@/lib/invoice-file-values";
 import { currencyExponent } from "@/lib/money";
 import { invoiceNumber, type InvoiceDraft } from "./invoice-helpers";
 
@@ -49,13 +50,43 @@ export function addsReservedRow(before: InvoiceDocument, after: InvoiceDocument)
   return after.sections.some((s) => s.rows.some((r) => r.origin === "reserved" && !known.has(r.id)));
 }
 
-/** What the editor computes with: typed values, plus the values the server resolved. */
-export function toEditorValues(draft: InvoiceDraft, saved: InvoiceDto): InvoiceDocumentValues {
-  const headerValues = { ...draft.headerValues };
-  for (const cell of draft.document.header.cells) {
-    if (cell.source.kind !== "client" && cell.source.kind !== "file") continue;
-    headerValues[cell.id] = saved.computed?.header.cells.find((c) => c.id === cell.id)?.value ?? "";
+/**
+ * Typed values plus what the server resolved for client and file cells. A draft that does not
+ * compute, or a file cell not saved yet, takes the file's own value.
+ */
+export function resolvedHeaderValues(
+  document: InvoiceDocument,
+  typed: Readonly<Record<string, string>>,
+  computed: ComputedInvoice | null,
+  file?: FileDto,
+): Record<string, string> {
+  const values = { ...typed };
+  for (const cell of document.header.cells) {
+    const { source } = cell;
+    if (source.kind !== "client" && source.kind !== "file") continue;
+    const printed = computed?.header.cells.find((c) => c.id === cell.id)?.value;
+    values[cell.id] = printed ?? (source.kind === "file" && file ? fromFile(file, source.field) : "");
   }
+  return values;
+}
+
+function fromFile(file: FileDto, field: string): string {
+  const builtIn: Record<string, string | null> = {
+    number: file.displayNumber,
+    title: file.title,
+    stage: file.stageName,
+    client_name: file.clientName,
+  };
+  return fileFieldText(Object.hasOwn(builtIn, field) ? builtIn[field] : file.fields[field]);
+}
+
+/** What the editor computes with: typed values, plus the values the server resolved. */
+export function toEditorValues(
+  draft: InvoiceDraft,
+  saved: InvoiceDto,
+  file?: FileDto,
+): InvoiceDocumentValues {
+  const headerValues = resolvedHeaderValues(draft.document, draft.headerValues, saved.computed, file);
   const expenses = saved.computed?.expenseValues ?? {};
   return {
     headerValues,

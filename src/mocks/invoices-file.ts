@@ -12,7 +12,7 @@ import {
 import { errorResponse } from "./http";
 import { getOpsFilesOfficeState } from "./ops-files-state";
 import { resolveOffice } from "./office-state";
-import type { InvoiceContext, StoredInvoice } from "./invoices-state";
+import { findClient, type InvoiceContext, type StoredInvoice } from "./invoices-state";
 
 export function findInvoiceFile(
   { db, tenantId, officeId }: InvoiceContext,
@@ -62,7 +62,10 @@ export function readFileValues(
     number: file.displayNumber,
     title: file.title,
     stage: file.stageName,
-    clientName: file.clientName,
+    // The client's name as it is now, not the copy the file holds.
+    clientName: file.clientId
+      ? (findClient(context, file.clientId)?.name ?? file.clientName)
+      : null,
     fields: file.fields,
     expenses: Object.fromEntries(
       (office?.expenseCategories ?? []).map(({ id, token }) => [
@@ -103,6 +106,12 @@ export function invoiceFile(
   invoice: Pick<StoredInvoice, "fileId">,
 ): FileDto | null {
   return (invoice.fileId && findInvoiceFile(context, invoice.fileId)) || null;
+}
+
+export function fileValuesRefused(): Response {
+  return errorResponse(422, "VALIDATION_ERROR", "Request validation failed", [
+    { field: "document", message: "Only a file invoice can read file values or expenses" },
+  ]);
 }
 
 export function invalidFileId(message: string): Response {

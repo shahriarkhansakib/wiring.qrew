@@ -20,6 +20,7 @@ export * from "./ops/formula-helpers";
 export * from "./ops/formula-tokens";
 export * from "./ops/header-ops";
 export * from "./ops/history";
+export { FileSourcesAlert } from "./FileSourcesAlert";
 export { useFileSources } from "./useFileSources";
 export {
   createDocumentAutosaver,
