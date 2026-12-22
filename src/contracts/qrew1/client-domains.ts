@@ -1,3 +1,7 @@
+// COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
+// Source: shahriarkhansakib/Qrew packages/contracts/src/client-domains.ts
+// Commit: 995c1e0f6d6625d4cb54af2bbd0378bfc3916ac7
+// Whole file copied verbatim.
 import { z } from 'zod';
 
 const HOSTNAME_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])$/;
