@@ -15,12 +15,20 @@ export const PROXY_SECRET_HEADER = "x-qrew-proxy-secret";
 /** A private folder name, so no route can ever match it: Next renders its normal not-found page. */
 export const NOT_FOUND_PATH = "/_client-host-not-found";
 
+/** Company sign-in and invitation accept, which Qrew rate limits like `/api/auth/*`. */
+const TENANT_SIGN_IN_PATH_RE = /^\/api\/v1\/t\/[^/]+\/(?:auth(?:\/|$)|invitations\/accept\/?$)/;
+
+/** The routes Qrew limits per visitor, which therefore need the proxy secret. */
 export function isAuthProxyPath(pathname: string): boolean {
-  return pathname === "/api/auth" || pathname.startsWith("/api/auth/");
+  return (
+    pathname === "/api/auth" ||
+    pathname.startsWith("/api/auth/") ||
+    TENANT_SIGN_IN_PATH_RE.test(pathname)
+  );
 }
 
 /**
- * The request headers to pass on, or `null` when they need no change. On `/api/auth/*` it attaches
+ * The request headers to pass on, or `null` when they need no change. On the sign-in routes it attaches
  * the server-only `x-qrew-proxy-secret` header so Qrew trusts `x-forwarded-for` for per-visitor
  * rate limiting. A brand header sent by the caller never reaches the app.
  */

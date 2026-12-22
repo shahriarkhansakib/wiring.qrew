@@ -1,9 +1,15 @@
 import { NextRequest } from "next/server";
 import { getRewrittenUrl, isRewrite } from "next/experimental/testing/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ACTIVE_TTL_MS, clearPublicHostCache, NOT_SET_UP_TTL_MS } from "@/api/server/public-host";
+import {
+  ACTIVE_TTL_MS,
+  clearPublicHostCache,
+  NOT_SET_UP_TTL_MS,
+  RETRY_TTL_MS,
+  STALE_MAX_MS,
+} from "@/api/server/public-host";
 import { CLIENT_BRAND_HEADER, CLIENT_TENANT_COOKIE, parseClientBrand } from "@/lib/client-host";
-import { NOT_FOUND_PATH, proxy } from "../proxy";
+import { NOT_FOUND_PATH, PROXY_SECRET_HEADER, proxy } from "../proxy";
 
 const HOST = "app.client.example";
 const PRIMARY = {
@@ -73,6 +79,24 @@ describe("client addresses", () => {
       expect(response.headers.get("cache-control")).toBe("no-store");
     });
 
+    it.each([HOST, "wiring-qrew.vercel.app"])(
+      "sends the proxy secret on the company sign-in routes of %s, over the caller's",
+      async (host) => {
+        vi.stubEnv("QREW_PROXY_SHARED_SECRET", "real-secret");
+
+        for (const path of [
+          "/api/v1/t/acme/auth/login",
+          "/api/v1/t/acme/auth/reset-password",
+          "/api/v1/t/acme/invitations/accept",
+        ]) {
+          const response = await get(path, { [PROXY_SECRET_HEADER]: "attacker" }, host);
+          expect(response.headers.get(`x-middleware-request-${PROXY_SECRET_HEADER}`), path).toBe(
+            "real-secret",
+          );
+        }
+      },
+    );
+
     it("answers /favicon.ico with the brand's icon", async () => {
       const response = await get("/favicon.ico");
 
@@ -107,6 +131,45 @@ describe("client addresses", () => {
       vi.advanceTimersByTime(ACTIVE_TTL_MS + 1);
       await get("/t/acme");
       expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([HOST, "wiring-qrew.vercel.app"])(
+      "keeps the secret off other tenant routes and strips a caller's when unset, on %s",
+      async (host) => {
+        vi.stubEnv("QREW_PROXY_SHARED_SECRET", "real-secret");
+        for (const path of ["/api/v1/t/acme/access-context", "/api/v1/t/acme/invitations/preview"]) {
+          const response = await get(path, {}, host);
+          expect(response.headers.get(`x-middleware-request-${PROXY_SECRET_HEADER}`)).toBeNull();
+        }
+
+        vi.stubEnv("QREW_PROXY_SHARED_SECRET", "");
+        const response = await get(
+          "/api/v1/t/acme/auth/login",
+          { [PROXY_SECRET_HEADER]: "attacker" },
+          host,
+        );
+        expect(response.headers.get("x-middleware-override-headers")).not.toBeNull();
+        expect(response.headers.get(`x-middleware-request-${PROXY_SECRET_HEADER}`)).toBeNull();
+      },
+    );
+
+    it.each([
+      ["a timeout", () => Promise.reject(new DOMException("Timed out", "TimeoutError"))],
+      ["a 429", async () => json({ error: { code: "RATE_LIMITED", message: "x", requestId: "r" } }, 429)],
+      ["a 500", async () => json({}, 500)],
+    ])("keeps serving the last good answer through %s, and retries soon", async (_, respond) => {
+      vi.useFakeTimers();
+      await get("/t/acme");
+      vi.advanceTimersByTime(ACTIVE_TTL_MS + 1);
+      fetchMock.mockImplementation(respond);
+
+      expect((await get("/t/acme")).status).toBe(200);
+      expect((await get("/t/acme")).status).toBe(200);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+
+      vi.advanceTimersByTime(RETRY_TTL_MS + 1);
+      answer({ ...PRIMARY, primaryHost: "app.primary.example", isPrimary: false });
+      expect((await get("/t/acme")).status).toBe(308);
     });
 
     it("asks again sooner for a host that was not set up", async () => {
@@ -153,6 +216,29 @@ describe("client addresses", () => {
       expect(response.status).toBe(503);
       expect(isRewrite(response)).toBe(false);
       expect(await response.text()).not.toMatch(/qrew|<form|<script/i);
+    });
+
+    it("gives up on the last good answer after an hour of failures", async () => {
+      vi.useFakeTimers();
+      await get("/t/acme");
+      fetchMock.mockImplementation(async () => json({}, 500));
+
+      vi.advanceTimersByTime(STALE_MAX_MS - 1);
+      expect((await get("/t/acme")).status).toBe(200);
+      vi.advanceTimersByTime(RETRY_TTL_MS + 1);
+      expect((await get("/t/acme")).status).toBe(503);
+    });
+
+    it("stops serving a removed address at once, even if lookups then fail", async () => {
+      vi.useFakeTimers();
+      await get("/t/acme");
+      vi.advanceTimersByTime(ACTIVE_TTL_MS + 1);
+      fetchMock.mockImplementation(async () => notSetUp());
+      expect((await get("/t/acme")).status).toBe(404);
+
+      vi.advanceTimersByTime(NOT_SET_UP_TTL_MS + 1);
+      fetchMock.mockImplementation(async () => json({}, 500));
+      expect((await get("/t/acme")).status).toBe(503);
     });
 
     it("does not cache a failed lookup", async () => {
