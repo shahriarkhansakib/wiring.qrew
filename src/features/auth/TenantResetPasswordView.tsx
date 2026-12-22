@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTenantResetPassword } from "@/api";
+import { useClientHost, useTenantResetPassword } from "@/api";
 import { useShellLayout } from "@/components/providers/ShellLayoutProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, Card, CardContent, Input, QrewIcon, Stack } from "@/components/ui";
@@ -11,6 +11,7 @@ import { routes } from "@/lib/routes";
 import { extractAuthApiErrors, validatePasswordConfirmation } from "./auth-helpers";
 import styles from "./Auth.module.css";
 import { AuthNavbar } from "./AuthNavbar";
+import { portalEyebrow, PortalName } from "./portal-identity";
 import { useCapturedResetToken } from "./useCapturedResetToken";
 
 export interface TenantResetPasswordViewProps {
@@ -24,6 +25,7 @@ export function TenantResetPasswordView({ tenantSlug }: TenantResetPasswordViewP
   const { setShellFlags } = useShellLayout();
   const { showToast } = useUiFeedback();
   const resetMutation = useTenantResetPassword(tenantSlug);
+  const host = useClientHost();
 
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -78,12 +80,14 @@ export function TenantResetPasswordView({ tenantSlug }: TenantResetPasswordViewP
           <CardContent className={styles.authCardBody}>
             <Stack gap="5">
               <Stack gap="1-5">
-                <span className={styles.eyebrow}>STAFF PORTAL · /t/{tenantSlug}</span>
-                <h1 className={styles.title}>Set a new staff password</h1>
+                <span className={styles.eyebrow}>
+                  {portalEyebrow("COMPANY PORTAL", tenantSlug, host)}
+                </span>
+                <h1 className={styles.title}>Set a new password</h1>
                 <p className={styles.subtitle}>
                   Choose a new password for your{" "}
-                  <code className={styles.inlineCode}>{tenantSlug}</code> staff account. Earlier
-                  sessions in this workspace will be signed out.
+                  <PortalName tenantSlug={tenantSlug} host={host} fallback="company" /> account. Earlier sessions
+                  in this workspace will be signed out.
                 </p>
               </Stack>
 
@@ -240,7 +244,7 @@ export function TenantResetPasswordView({ tenantSlug }: TenantResetPasswordViewP
                 </Link>
                 {" · "}
                 <Link href={routes.tenantSignIn(tenantSlug)} className={styles.authLink}>
-                  Back to staff sign in
+                  Back to sign in
                 </Link>
               </p>
             </Stack>

@@ -124,9 +124,13 @@ export function OfficeWalletsView({
     e.preventDefault();
     if (!settleTarget || !currencyReady || !officeCurrency) return;
     setSettleAmountError(null);
-    const parsed = parseMajorInput(settleAmountInput, officeCurrency);
-    if (!parsed.ok || parsed.minor <= 0) {
-      setSettleAmountError("Enter a valid positive amount.");
+    const parsed = parseMajorInput(settleAmountInput, officeCurrency, { noun: "amount" });
+    if (!parsed.ok) {
+      setSettleAmountError(parsed.message);
+      return;
+    }
+    if (parsed.minor <= 0) {
+      setSettleAmountError("Amount must be greater than 0");
       return;
     }
     try {
@@ -150,9 +154,13 @@ export function OfficeWalletsView({
     e.preventDefault();
     if (!adjustTarget || !currencyReady || !officeCurrency) return;
     setAdjustAmountError(null);
-    const parsed = parseMajorInput(adjustAmountInput, officeCurrency);
-    if (!parsed.ok || parsed.minor <= 0) {
-      setAdjustAmountError("Enter a valid positive amount.");
+    const parsed = parseMajorInput(adjustAmountInput, officeCurrency, { noun: "amount" });
+    if (!parsed.ok) {
+      setAdjustAmountError(parsed.message);
+      return;
+    }
+    if (parsed.minor <= 0) {
+      setAdjustAmountError("Amount must be greater than 0");
       return;
     }
     const signedMinor = adjustDirection === "debit" ? -parsed.minor : parsed.minor;

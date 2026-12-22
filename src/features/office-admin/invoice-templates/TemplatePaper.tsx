@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { useMyOffices, useTenantWorkspaceOffices } from "@/api";
+import { useSetupOfficeName } from "@/api";
 import {
   isValidNumericInput,
   type ClientFieldOption,
@@ -41,11 +41,7 @@ export function TemplatePaper({
   paymentTerms,
   interactive = false,
 }: TemplatePaperProps) {
-  const mine = useMyOffices(tenantId);
-  const own = mine.data?.find((office) => office.id === officeId);
-  // Someone configuring an office they are not assigned to (a platform administrator).
-  const all = useTenantWorkspaceOffices(mine.data && !own ? tenantId : "");
-  const officeName = own?.name ?? all.data?.find((office) => office.id === officeId)?.name ?? "";
+  const officeName = useSetupOfficeName(tenantId, officeId);
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
   const [headerOverrides, setHeaderOverrides] = useState<Record<string, string>>({});
   const [cellOverrides, setCellOverrides] = useState<Record<string, Record<string, string>>>({});

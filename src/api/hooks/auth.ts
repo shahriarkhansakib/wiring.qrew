@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient , type QueryClient } from "@tanstack/react-query";
 import type {
   AcceptTenantInvitationRequest,
   AccessContextDto,
@@ -16,6 +16,7 @@ import type {
   SignInRequest,
   TenantMemberForgotPasswordRequest,
   TenantMemberLoginRequest,
+  TenantMemberTwoFactorRequest,
   TenantMemberResetPasswordRequest,
 } from "@/contracts";
 import { setSigningOut } from "@/lib/auth-redirect";
@@ -243,16 +244,32 @@ export function useTenantAccessSnapshot(
   });
 }
 
+function invalidateTenantSession(queryClient: QueryClient, tenantSlug: string): void {
+  void queryClient.invalidateQueries({ queryKey: queryKeys.account.all });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.auth.tenantAccessContext(tenantSlug) });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.auth.tenantAccess(tenantSlug) });
+}
+
 /** Signs in a tenant staff member via `POST /api/v1/t/{tenantSlug}/auth/login`. */
 export function useTenantSignIn(tenantSlug: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: TenantMemberLoginRequest) => api.auth.tenantSignIn(tenantSlug, body),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.account.all });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.auth.tenantAccessContext(tenantSlug) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.auth.tenantAccess(tenantSlug) });
+    onSuccess: (result) => {
+      // A code is still to come: there is no session yet.
+      if ("twoFactorRequired" in result) return;
+      invalidateTenantSession(queryClient, tenantSlug);
     },
+  });
+}
+
+/** Finishes a company sign-in via `POST /api/v1/t/{tenantSlug}/auth/two-factor`. */
+export function useTenantVerifyTwoFactor(tenantSlug: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: TenantMemberTwoFactorRequest) =>
+      api.auth.tenantVerifyTwoFactor(tenantSlug, body),
+    onSuccess: () => invalidateTenantSession(queryClient, tenantSlug),
   });
 }
 

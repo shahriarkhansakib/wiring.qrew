@@ -279,6 +279,7 @@ export function Sidebar({
               <Image
                 src={config.logoImg}
                 alt={config.brandName}
+                unoptimized={config.logoImg.startsWith("https:")}
                 width={32}
                 height={32}
                 className={styles.brandLogoImg}

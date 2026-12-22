@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useAcceptInvitation, useInvitationPreview } from "@/api";
+import { useAcceptInvitation, useClientHost, useInvitationPreview } from "@/api";
 import { useShellLayout } from "@/components/providers/ShellLayoutProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
@@ -28,6 +28,7 @@ import {
 } from "./auth-helpers";
 import styles from "./Auth.module.css";
 import { AuthNavbar } from "./AuthNavbar";
+import { portalEyebrow } from "./portal-identity";
 
 export interface InvitationAcceptViewProps {
   tenantSlug: string;
@@ -55,6 +56,7 @@ export function InvitationAcceptView({ tenantSlug }: InvitationAcceptViewProps) 
 
   const previewQuery = useInvitationPreview(tenantSlug, token);
   const acceptMutation = useAcceptInvitation(tenantSlug);
+  const host = useClientHost();
 
   const apiErrors = extractAuthApiErrors(acceptMutation.error);
   const nameError = apiErrors.fieldErrors.name ?? blurErrors.name;
@@ -97,7 +99,9 @@ export function InvitationAcceptView({ tenantSlug }: InvitationAcceptViewProps) 
           <CardContent className={styles.authCardBody}>
             <Stack gap="5">
               <Stack gap="1-5">
-                <span className={styles.eyebrow}>STAFF INVITATION · /t/{tenantSlug}</span>
+                <span className={styles.eyebrow}>
+                  {portalEyebrow("STAFF INVITATION", tenantSlug, host)}
+                </span>
                 <h1 className={styles.title}>Accept your invitation</h1>
                 <p className={styles.subtitle}>
                   Set your name and password to activate your staff account.
@@ -252,7 +256,7 @@ export function InvitationAcceptView({ tenantSlug }: InvitationAcceptViewProps) 
               <p className={styles.footerSwitch}>
                 Already activated?{" "}
                 <Link href={routes.tenantSignIn(tenantSlug)} className={styles.authLink}>
-                  Go to staff sign in
+                  Go to sign in
                 </Link>
               </p>
             </Stack>

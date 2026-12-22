@@ -4,13 +4,13 @@ import { useMemo, useState } from "react";
 import {
   isApiError,
   useDeleteOfficeRole,
-  useMyOffices,
   useOfficeRoles,
-  usePermissionCatalog,
+  useRolePermissionCatalog,
+  useSetupOfficeName,
   useUpdateOfficeRole,
 } from "@/api";
-import { useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
+import { useSetupCan } from "@/components/providers/useSetupCan";
 import type { PermissionCatalogItemDto } from "@/contracts";
 import {
   extractOfficeCatalogCategories,
@@ -21,18 +21,13 @@ import {
 
 export function useOfficeRolesStudio(tenantId: string, officeId: string) {
   const { showToast, confirmDialog } = useUiFeedback();
-  const officeScope = useMemo(
-    () => ({ type: "office" as const, tenantId, officeId }),
-    [tenantId, officeId]
-  );
-
-  const canCreate = useCan("office.role.create", officeScope).allowed;
-  const canUpdate = useCan("office.role.update", officeScope).allowed;
-  const canGrantPermissions = useCan("office.role.grant_permission", officeScope).allowed;
-  const canDelete = useCan("office.role.delete", officeScope).allowed;
+  const canCreate = useSetupCan("office.role.create", "update", tenantId, officeId);
+  const canUpdate = useSetupCan("office.role.update", "update", tenantId, officeId);
+  const canGrantPermissions = useSetupCan("office.role.grant_permission", "update", tenantId, officeId);
+  const canDelete = useSetupCan("office.role.delete", "update", tenantId, officeId);
   const rolesQuery = useOfficeRoles(tenantId, officeId);
-  const tenantOfficesQuery = useMyOffices(tenantId);
-  const catalogQuery = usePermissionCatalog();
+  const officeName = useSetupOfficeName(tenantId, officeId) || officeId;
+  const catalogQuery = useRolePermissionCatalog(tenantId, officeId);
   const updateRole = useUpdateOfficeRole(tenantId, officeId);
   const deleteRole = useDeleteOfficeRole(tenantId, officeId);
 
@@ -42,11 +37,6 @@ export function useOfficeRolesStudio(tenantId: string, officeId: string) {
   const [permissionsError, setPermissionsError] = useState<string | null>(null);
 
   const roles = useMemo(() => rolesQuery.data ?? [], [rolesQuery.data]);
-
-  const officeName = useMemo(() => {
-    const fromList = (tenantOfficesQuery.data ?? []).find((o) => o.id === officeId)?.name;
-    return fromList ?? officeId;
-  }, [tenantOfficesQuery.data, officeId]);
 
   const activeRole = useMemo(
     () => roles.find((r) => r.id === selectedRoleId) ?? roles[0] ?? null,

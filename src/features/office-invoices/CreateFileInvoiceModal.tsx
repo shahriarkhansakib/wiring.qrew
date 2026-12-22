@@ -61,7 +61,11 @@ export function CreateFileInvoiceModal({
         ...(!file.clientId && name ? { recipientName: name } : {}),
       },
       {
-        onSuccess: (invoice) => router.push(routes.officeInvoice(tenantSlug, officeSlug, invoice.id)),
+        onSuccess: (invoice) => {
+          // Leaving with the dialog open freezes the page (#298).
+          onClose();
+          router.push(routes.officeInvoice(tenantSlug, officeSlug, invoice.id));
+        },
       },
     );
   };

@@ -108,6 +108,10 @@ export const officeKeys = {
     totals: (tenantId: string, officeId: string, query: ExpenseTotalsQuery) =>
       ["tenants", tenantId, "offices", officeId, "expenses", "totals", query] as const,
   },
+  expenseReceipts: {
+    list: (tenantId: string, officeId: string, expenseId: string) =>
+      ["tenants", tenantId, "offices", officeId, "expenses", "receipts", expenseId] as const,
+  },
   wallets: {
     all: (tenantId: string, officeId: string) =>
       ["tenants", tenantId, "offices", officeId, "wallets"] as const,
@@ -154,6 +158,7 @@ export const queryKeys = {
     accessContext: () => ["auth", "access-context"] as const,
     tenantAccessContext: (tenantSlug: string) => ["auth", "t", tenantSlug, "access-context"] as const,
     tenantAccess: (tenantSlug: string) => ["auth", "t", tenantSlug, "me", "access"] as const,
+    publicHost: (hostname: string) => ["auth", "public-host", hostname] as const,
     invitationPreview: (tenantSlug: string, token: string) =>
       ["auth", "t", tenantSlug, "invitations", "preview", token] as const,
   },
@@ -281,6 +286,8 @@ export const queryKeys = {
       all: (tenantId: string) => ["tenants", tenantId, "offices"] as const,
       list: (tenantId: string) => ["tenants", tenantId, "offices", "list"] as const,
       mine: (tenantId: string) => ["tenants", tenantId, "offices", "mine"] as const,
+      assignableRoles: (tenantId: string, officeId: string) =>
+        ["tenants", tenantId, "offices", officeId, "assignable-roles"] as const,
     },
     members: {
       all: (tenantId: string) => ["tenants", tenantId, "members"] as const,

@@ -1,5 +1,6 @@
 "use client";
 
+import { useClientHost } from "@/api";
 import React from "react";
 import Link from "next/link";
 import { useAccess } from "@/components/providers/AccessProvider";
@@ -52,6 +53,7 @@ function MemberExit({ tenantSlug }: { tenantSlug: string }) {
 /** Shown for an unknown slug or id. It never shows another record instead, and never redirects. */
 export function RouteNotFound({ missing }: { missing: RouteEntity }) {
   const { signInTenantSlug } = useAccess();
+  const host = useClientHost();
   const t = useTerms();
   const copy = getRouteNotFoundCopy(t);
   return (
@@ -62,11 +64,15 @@ export function RouteNotFound({ missing }: { missing: RouteEntity }) {
         action={
           signInTenantSlug ? (
             <MemberExit tenantSlug={signInTenantSlug} />
-          ) : (
+          ) : host.kind === "qrew" ? (
             <Link href={routes.landing()} className="btn btn-primary btn-sm">
               Go to the Qrew home page
             </Link>
-          )
+          ) : host.kind === "client" ? (
+            <Link href={routes.tenantSignIn(host.tenantSlug)} className="btn btn-primary btn-sm">
+              Go to sign in
+            </Link>
+          ) : null
         }
       />
     </main>

@@ -223,6 +223,15 @@ export function apiFetch<TSchema extends z.ZodType | null>(
   return performFetch(getApiBaseUrl(), path, request, false);
 }
 
+/** The same, against an absolute `/api/v1` base: for server code, which has no page origin. */
+export function serverApiFetch<TSchema extends z.ZodType | null>(
+  baseUrl: string,
+  path: string,
+  request: ApiRequest<TSchema>
+): Promise<ApiResult<TSchema>> {
+  return performFetch(baseUrl, path, request, false);
+}
+
 export interface BinaryApiRequest {
   query?: Record<string, QueryValue>;
   accept?: string;
@@ -375,7 +384,7 @@ export async function apiUploadPresigned(
     throw new ApiError({
       status: response.status,
       code: CLIENT_ERROR_CODES.invalidResponse,
-      message: `Image upload failed with status ${response.status}.`,
+      message: `The upload failed with status ${response.status}.`,
     });
   }
 }

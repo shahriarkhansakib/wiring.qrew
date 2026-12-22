@@ -3,7 +3,7 @@
 import React, { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { API_MODE, isApiError, useMyOffices, useTenantAccessContext, useTenantPortalSummary } from "@/api";
+import { API_MODE, isApiError, useClientHost, useMyOffices, useTenantAccessContext, useTenantPortalSummary } from "@/api";
 import {
   Alert,
   Button,
@@ -13,6 +13,7 @@ import {
   Skeleton,
   Stack,
 } from "@/components/ui";
+import { universalSignInPath } from "@/lib/auth-redirect";
 import { landingHref, resolveLanding } from "@/lib/landing";
 import { routes } from "@/lib/routes";
 import { asTenantSlug, isUnauthorizedError } from "./account-helpers";
@@ -22,6 +23,7 @@ import { useTerms } from "@/lib/terms";
 export function TenantSlugRedirectClient({ slug }: { slug: string }) {
   const terms = useTerms();
   const router = useRouter();
+  const host = useClientHost();
   const summaryQuery = useTenantPortalSummary(slug);
   // A signed-in member who cannot open the overview goes to their office. Signed out, the
   // overview's own guard still sends the visitor to sign-in.
@@ -32,7 +34,7 @@ export function TenantSlugRedirectClient({ slug }: { slug: string }) {
 
   useEffect(() => {
     if (isUnauthorizedError(summaryQuery.error)) {
-      router.replace(routes.signIn());
+      router.replace(universalSignInPath());
       return;
     }
     if (summaryQuery.data && !accessPending) {
@@ -98,9 +100,11 @@ export function TenantSlugRedirectClient({ slug }: { slug: string }) {
               title={`Sub-platform "/t/${slug}" not found`}
               description={`This ${terms.tenant} slug does not exist or is invalid.`}
               action={
-                <Link href={routes.account("hub")} className={styles.primaryLink}>
-                  Return to Qrew Account Hub
-                </Link>
+                host.kind === "qrew" ? (
+                  <Link href={routes.account("hub")} className={styles.primaryLink}>
+                    Return to Qrew Account Hub
+                  </Link>
+                ) : undefined
               }
             />
           </div>

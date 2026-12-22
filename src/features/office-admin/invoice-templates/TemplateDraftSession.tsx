@@ -2,9 +2,10 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import {
-  useCommerceFieldDefinitions,
   useCommerceOfficeSettings,
   useSaveInvoiceTemplateDraft,
+  useSetupFieldDefinitions,
+  useSetupScope,
 } from "@/api";
 import {
   InvoiceDocumentEditor,
@@ -84,8 +85,10 @@ export function TemplateDraftSession({
     },
   });
 
-  const settings = useCommerceOfficeSettings(tenantId, officeId);
-  const clientDefinitions = useCommerceFieldDefinitions(tenantId, officeId, "customer");
+  // Qrew has no platform route for the office's settings, so its currency is unknown there.
+  const platform = useSetupScope() === "platform";
+  const settings = useCommerceOfficeSettings(platform ? "" : tenantId, platform ? "" : officeId);
+  const clientDefinitions = useSetupFieldDefinitions(tenantId, officeId, "customer");
   const currency = settings.data?.currency ?? "USD";
   const clientFields = useMemo<ClientFieldOption[]>(
     () => [

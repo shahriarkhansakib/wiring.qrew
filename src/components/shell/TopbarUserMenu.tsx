@@ -18,7 +18,8 @@ interface TopbarUserMenuProps {
   open: boolean;
   user: TopbarUserInfo;
   onToggle: () => void;
-  onOpenProfile: () => void;
+  /** Absent on a client address: the profile page belongs to the Qrew account. */
+  onOpenProfile?: () => void;
   onLogout: () => void;
 }
 
@@ -71,7 +72,7 @@ export function TopbarUserMenu({
         <div
           className={`${styles.dropdownHeader} ${styles.dropdownHeaderClickable}`}
           id="dropdown-header-btn"
-          title="Click to edit profile"
+          title={onOpenProfile ? "Click to edit profile" : undefined}
           onClick={onOpenProfile}
         >
           <div className={styles.dropdownUserTitle} id="dropdown-user-title">
@@ -85,29 +86,31 @@ export function TopbarUserMenu({
           </div>
         </div>
 
-        <Button
-          variant="ghost"
-          size="sm"
-          className={styles.dropdownItem}
-          id="action-my-profile"
-          onClick={onOpenProfile}
-        >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
+        {onOpenProfile ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            className={styles.dropdownItem}
+            id="action-my-profile"
+            onClick={onOpenProfile}
           >
-            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-            <circle cx="12" cy="7" r="4" />
-          </svg>
-          My Profile
-        </Button>
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+            My Profile
+          </Button>
+        ) : null}
 
         <Button
           variant="ghost"

@@ -11,7 +11,12 @@ import {
   BetterAuthUpdateUserResponseSchema,
   DemoAuthPresetListResponseSchema,
   InvitationPreviewDtoSchema,
+  PublicHostDtoSchema,
+  TenantMemberLoginResponseDtoSchema,
   TenantPortalAccessContextDtoSchema,
+  type PublicHostDto,
+  type TenantMemberLoginResponseDto,
+  type TenantMemberTwoFactorRequest,
   type AcceptInvitationResponseDto,
   type AcceptTenantInvitationRequest,
   type AccessContextDto,
@@ -186,11 +191,33 @@ export const authApi = {
   tenantSignIn(
     tenantSlug: string,
     body: TenantMemberLoginRequest
-  ): Promise<TenantPortalAccessContextDto> {
+  ): Promise<TenantMemberLoginResponseDto> {
     return apiFetch(`/t/${encodeURIComponent(tenantSlug)}/auth/login`, {
       method: "POST",
       body,
+      schema: TenantMemberLoginResponseDtoSchema,
+    });
+  },
+
+  /** POST /api/v1/t/{tenantSlug}/auth/two-factor — finish a company sign-in with a code. */
+  tenantVerifyTwoFactor(
+    tenantSlug: string,
+    body: TenantMemberTwoFactorRequest
+  ): Promise<TenantPortalAccessContextDto> {
+    return apiFetch(`/t/${encodeURIComponent(tenantSlug)}/auth/two-factor`, {
+      method: "POST",
+      body,
       schema: TenantPortalAccessContextDtoSchema,
+      skipUnauthorizedRedirect: true,
+    });
+  },
+
+  /** GET /api/v1/public/hosts/{hostname} — which tenant a client address belongs to. */
+  lookupPublicHost(hostname: string, signal?: AbortSignal): Promise<PublicHostDto> {
+    return apiFetch(`/public/hosts/${encodeURIComponent(hostname)}`, {
+      schema: PublicHostDtoSchema,
+      signal,
+      skipUnauthorizedRedirect: true,
     });
   },
 

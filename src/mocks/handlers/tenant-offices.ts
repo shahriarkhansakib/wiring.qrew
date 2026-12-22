@@ -4,7 +4,7 @@ import {
   CreateOfficeRequestSchema,
   UpdateOfficeRequestSchema,
   UuidV7Schema,
-  type OfficeDto,
+  type OfficeWithOwnerDto,
   type OfficeWithRoleDto,
 } from "@/contracts";
 import type { OfficeSlug } from "@/lib/slugs";
@@ -12,6 +12,7 @@ import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
 import { toOfficeDto } from "../mappers";
+import { officeOwnerDto } from "../office-ownership";
 import { buildOfficeAssignmentDto, toOfficeRoleDto } from "../office-role-mappers";
 import { parseJsonBody } from "../office-state";
 import { buildAccessSnapshot } from "./access";
@@ -45,9 +46,12 @@ export const tenantOfficeHandlers = [
       return errorResponse(404, "TENANT_NOT_FOUND", "Tenant not found");
     }
 
-    const body: OfficeDto[] = currentMockControls().empty
+    const body: OfficeWithOwnerDto[] = currentMockControls().empty
       ? []
-      : db.getOfficesByTenant(tenant.id).map(toOfficeDto);
+      : db.getOfficesByTenant(tenant.id).map((office) => ({
+          ...toOfficeDto(office),
+          owner: officeOwnerDto(db, office.id),
+        }));
     return HttpResponse.json(body);
   }),
 
@@ -161,6 +165,26 @@ export const tenantOfficeHandlers = [
       return errorResponse(404, "TENANT_NOT_FOUND", "Tenant not found");
     }
 
+    const json = await parseJsonBody(request);
+    if ("response" in json) return json.response;
+
+    const parsedBody = UpdateOfficeRequestSchema.safeParse(json.body);
+    if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
+
+    const { name, slug, status } = parsedBody.data;
+    // Qrew: archive and restore are Tenant Owner only; `tenant.owner.manage` is held by that role alone.
+    if (
+      status !== undefined &&
+      !can(buildAccessSnapshot(db), "tenant.owner.manage", { type: "tenant", tenantId: tenant.id })
+        .allowed
+    ) {
+      return errorResponse(
+        403,
+        "OFFICE_ARCHIVE_OWNER_ONLY",
+        "Only the Tenant Owner can archive or restore an office"
+      );
+    }
+
     if (tenant.status.toLowerCase() === "suspended") {
       return errorResponse(409, "TENANT_ARCHIVED", "Suspended tenants cannot modify offices.");
     }
@@ -170,13 +194,6 @@ export const tenantOfficeHandlers = [
       return errorResponse(404, "OFFICE_NOT_FOUND", "Office not found");
     }
 
-    const json = await parseJsonBody(request);
-    if ("response" in json) return json.response;
-
-    const parsedBody = UpdateOfficeRequestSchema.safeParse(json.body);
-    if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
-
-    const { name, slug, status } = parsedBody.data;
     if (
       slug &&
       db

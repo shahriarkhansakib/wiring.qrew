@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { useCommerceFieldDefinitions, useExpenseCategories } from "@/api";
-import { useCan } from "@/components/providers/AccessProvider";
+import { useExpenseCategories, useSetupFieldDefinitions } from "@/api";
+import { useSetupCan } from "@/components/providers/useSetupCan";
 import type { ExpenseCategoryOption, FileFieldOption } from "./types";
 
 /**
@@ -10,12 +10,9 @@ import type { ExpenseCategoryOption, FileFieldOption } from "./types";
  * fields, and its expense categories for someone who may list them. Empty when `enabled` is off.
  */
 export function useFileSources(tenantId: string, officeId: string, enabled: boolean) {
-  const canReadCategories = useCan("office.expense_category.read", {
-    type: "office",
-    tenantId,
-    officeId,
-  }).allowed;
-  const definitions = useCommerceFieldDefinitions(enabled ? tenantId : "", officeId, "file");
+  // The builder also opens on the platform pages, where the office's keys and routes don't apply.
+  const canReadCategories = useSetupCan("office.expense_category.read", "read", tenantId, officeId);
+  const definitions = useSetupFieldDefinitions(enabled ? tenantId : "", officeId, "file");
   const categories = useExpenseCategories(tenantId, officeId, {
     enabled: enabled && canReadCategories,
   });
