@@ -137,7 +137,6 @@ All under `/api/v1/tenants/{tenantId}/offices`. A previous owner stays an office
 | `POST /{officeId}/ownership/transfer` | 200 `OfficeOwnershipResponseDto` | 403 `OWNER_TRANSFER_FORBIDDEN`, 404 `OFFICE_ASSIGNMENT_NOT_FOUND`, 422 | `tenant.office.assign_owner`, or `office.owner.transfer` as the current owner |
 | `GET /{officeId}/assignable-roles` | 200 `AssignableOfficeRoleDto[]` (never Office Owner) | 403, 404 (archived too), 422 | `tenant.office.member.assign` |
 | `POST /{officeId}/tenant-members` | **201** `OfficeAssignmentDto` | 403 `OWNER_ROLE_ASSIGNMENT_FORBIDDEN` / `TENANT_MEMBERSHIP_INACTIVE`, 404 `OFFICE_NOT_FOUND` / `ROLE_NOT_FOUND` / `MEMBERSHIP_NOT_FOUND`, 409 `OFFICE_MEMBER_ALREADY_EXISTS`, 422 | `tenant.office.member.assign` |
->>>>>>> origin/main
 
 ### Account Hub & Tenant Portal (Issue #82)
 
