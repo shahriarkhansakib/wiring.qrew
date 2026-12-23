@@ -86,8 +86,15 @@ export function usePaymentMethods(
 export function useRecordPayment(tenantId: string, officeId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ clientId, body }: { clientId: string; body: RecordPaymentRequest }) =>
-      api.finances.recordPayment(tenantId, officeId, clientId, body),
+    mutationFn: ({
+      clientId,
+      body,
+      idempotencyKey,
+    }: {
+      clientId: string;
+      body: RecordPaymentRequest;
+      idempotencyKey?: string;
+    }) => api.finances.recordPayment(tenantId, officeId, clientId, body, idempotencyKey),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: queryKeys.finances.all(tenantId, officeId) });
     },
@@ -108,8 +115,15 @@ export function useVoidPayment(tenantId: string, officeId: string) {
 export function useAdjustLedger(tenantId: string, officeId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ clientId, body }: { clientId: string; body: AdjustLedgerRequest }) =>
-      api.finances.adjustLedger(tenantId, officeId, clientId, body),
+    mutationFn: ({
+      clientId,
+      body,
+      idempotencyKey,
+    }: {
+      clientId: string;
+      body: AdjustLedgerRequest;
+      idempotencyKey?: string;
+    }) => api.finances.adjustLedger(tenantId, officeId, clientId, body, idempotencyKey),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: queryKeys.finances.all(tenantId, officeId) });
     },

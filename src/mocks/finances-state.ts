@@ -358,3 +358,13 @@ export function computeAllClientBalances(
 
   return result;
 }
+
+export function clientExistsInOffice(
+  db: DataStore,
+  tenantId: string,
+  officeId: string,
+  clientId: string
+): boolean {
+  const commerce = getCommerceOfficeState(db, tenantId, officeId);
+  return commerce.customers.some((c) => c.id.toLowerCase() === clientId.toLowerCase());
+}

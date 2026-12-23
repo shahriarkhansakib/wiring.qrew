@@ -173,13 +173,15 @@ export const financesApi = {
     tenantId: string,
     officeId: string,
     clientId: string,
-    body: RecordPaymentRequest
+    body: RecordPaymentRequest,
+    idempotencyKey?: string
   ): Promise<PaymentResultDto> {
     return apiFetch(
       `${financesBase(tenantId, officeId)}/clients/${encodeURIComponent(clientId)}/payments`,
       {
         method: "POST",
         body,
+        headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
         schema: PaymentResultDtoSchema,
       }
     );
@@ -207,13 +209,15 @@ export const financesApi = {
     tenantId: string,
     officeId: string,
     clientId: string,
-    body: AdjustLedgerRequest
+    body: AdjustLedgerRequest,
+    idempotencyKey?: string
   ): Promise<LedgerEntryDto> {
     return apiFetch(
       `${financesBase(tenantId, officeId)}/clients/${encodeURIComponent(clientId)}/adjustments`,
       {
         method: "POST",
         body,
+        headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
         schema: LedgerEntryDtoSchema,
       }
     );

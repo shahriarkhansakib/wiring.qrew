@@ -90,14 +90,14 @@ export function CreateExpenseModal({
       title="Record Expense"
       footer={
         <div className={styles.modalFooter}>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose} disabled={isPending}>
             Cancel
           </Button>
           <Button
             type="submit"
             form="create-expense-form"
             variant="primary"
-            disabled={!currencyReady || activeCategories.length === 0}
+            disabled={!currencyReady || activeCategories.length === 0 || isPending}
             loading={isPending}
           >
             Save Expense

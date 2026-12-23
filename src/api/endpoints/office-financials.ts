@@ -174,13 +174,15 @@ export const officeFinancialsApi = {
       tenantId: string,
       officeId: string,
       walletId: string,
-      body: SettleWalletRequest
+      body: SettleWalletRequest,
+      idempotencyKey?: string
     ): Promise<WalletTransactionDto> {
       return apiFetch(
         `${officeBase(tenantId, officeId)}/wallets/${encodeURIComponent(walletId)}/settlements`,
         {
           method: "POST",
           body,
+          headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
           schema: WalletTransactionDtoSchema,
         }
       );
@@ -191,13 +193,15 @@ export const officeFinancialsApi = {
       tenantId: string,
       officeId: string,
       walletId: string,
-      body: AdjustWalletRequest
+      body: AdjustWalletRequest,
+      idempotencyKey?: string
     ): Promise<WalletTransactionDto> {
       return apiFetch(
         `${officeBase(tenantId, officeId)}/wallets/${encodeURIComponent(walletId)}/adjustments`,
         {
           method: "POST",
           body,
+          headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
           schema: WalletTransactionDtoSchema,
         }
       );
@@ -223,11 +227,13 @@ export const officeFinancialsApi = {
     create(
       tenantId: string,
       officeId: string,
-      body: CreateRequisitionRequest
+      body: CreateRequisitionRequest,
+      idempotencyKey?: string
     ): Promise<RequisitionDto> {
       return apiFetch(`${officeBase(tenantId, officeId)}/requisitions`, {
         method: "POST",
         body,
+        headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
         schema: RequisitionDtoSchema,
       });
     },
@@ -303,11 +309,13 @@ export const officeFinancialsApi = {
     create(
       tenantId: string,
       officeId: string,
-      body: CreateExpenseRequest
+      body: CreateExpenseRequest,
+      idempotencyKey?: string
     ): Promise<ExpenseDto> {
       return apiFetch(`${officeBase(tenantId, officeId)}/expenses`, {
         method: "POST",
         body,
+        headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
         schema: ExpenseDtoSchema,
       });
     },

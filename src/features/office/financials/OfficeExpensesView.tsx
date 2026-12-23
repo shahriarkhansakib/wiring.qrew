@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   useCommerceCustomers,
   useCommerceOfficeSettings,
@@ -22,6 +22,7 @@ import {
 import type { CurrencyCode, ExpenseDto } from "@/contracts";
 import { parseMajorInput } from "@/lib/money";
 import { useTerms } from "@/lib/terms";
+import { useIdempotencyKey } from "@/lib/use-idempotency-key";
 import {
   OfficeQueryErrorAlert,
   ServerPaginationBar,
@@ -83,6 +84,15 @@ export function OfficeExpensesView({
   const [amountError, setAmountError] = useState<string | null>(null);
   const [spentOnError, setSpentOnError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const createIdempotency = useIdempotencyKey(createOpen, {
+    categoryId,
+    description,
+    amountInput,
+    spentOn,
+    fileId: selectedFile?.id ?? "",
+    clientId,
+  });
+  const createSubmittingRef = useRef(false);
 
   const expensesQuery = useOfficeExpenses(
     tenantId,
@@ -138,12 +148,14 @@ export function OfficeExpensesView({
     setSelectedFile((prev) => resolveSelectedFileOption(nextId, filesQuery.data?.items ?? [], prev));
 
   const handleCloseCreate = () => {
+    if (createMutation.isPending) return;
     setCreateOpen(false);
     setFileSearch("");
   };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (createMutation.isPending || createSubmittingRef.current) return;
     setAmountError(null);
     setSpentOnError(null);
     if (!currencyReady || !officeCurrency) return;
@@ -162,15 +174,20 @@ export function OfficeExpensesView({
       return;
     }
 
+    createSubmittingRef.current = true;
     try {
       const created = await createMutation.mutateAsync({
-        categoryId,
-        amountMinor: parsed.minor,
-        description: description.trim(),
-        spentOn,
-        ...(selectedFile?.id ? { fileId: selectedFile.id } : {}),
-        ...(clientId ? { clientId } : {}),
+        idempotencyKey: createIdempotency.key,
+        body: {
+          categoryId,
+          amountMinor: parsed.minor,
+          description: description.trim(),
+          spentOn,
+          ...(selectedFile?.id ? { fileId: selectedFile.id } : {}),
+          ...(clientId ? { clientId } : {}),
+        },
       });
+      createIdempotency.reset();
       setCategoryId("");
       setDescription("");
       setAmountInput("");
@@ -181,7 +198,10 @@ export function OfficeExpensesView({
       setCreateOpen(false);
       if (canUploadReceipts) setReceiptsTarget({ expense: created, justRecorded: true });
     } catch {
+      createIdempotency.markError();
       // surfaced via createMutation.error
+    } finally {
+      createSubmittingRef.current = false;
     }
   };
 

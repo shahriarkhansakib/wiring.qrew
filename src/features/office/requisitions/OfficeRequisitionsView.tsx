@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   useApproveOfficeRequisition,
   useCommerceOfficeSettings,
@@ -23,6 +23,7 @@ import {
 import type { CurrencyCode, RequisitionDto, RequisitionStatus } from "@/contracts";
 import { formatMoneyOrNeutral, parseMajorInput } from "@/lib/money";
 import { useTerms } from "@/lib/terms";
+import { useIdempotencyKey } from "@/lib/use-idempotency-key";
 import {
   MoneyActionConfirmDialog,
   OfficeQueryErrorAlert,
@@ -71,6 +72,12 @@ export function OfficeRequisitionsView({
   const [amountInput, setAmountInput] = useState("");
   const [selectedFile, setSelectedFile] = useState<SelectedFileOption | null>(null);
   const [amountError, setAmountError] = useState<string | null>(null);
+  const createIdempotency = useIdempotencyKey(createOpen, {
+    purpose,
+    amountInput,
+    fileId: selectedFile?.id ?? "",
+  });
+  const createSubmittingRef = useRef(false);
 
   const [approvedAmountInput, setApprovedAmountInput] = useState("");
   const [approveNote, setApproveNote] = useState("");
@@ -129,12 +136,14 @@ export function OfficeRequisitionsView({
     setSelectedFile((prev) => resolveSelectedFileOption(nextId, filesQuery.data?.items ?? [], prev));
 
   const handleCloseCreate = () => {
+    if (createMutation.isPending) return;
     setCreateOpen(false);
     setFileSearch("");
   };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (createMutation.isPending || createSubmittingRef.current) return;
     setAmountError(null);
     if (!currencyReady || !officeCurrency) return;
     const parsed = parseMajorInput(amountInput, officeCurrency, { noun: "amount" });
@@ -142,20 +151,15 @@ export function OfficeRequisitionsView({
       setAmountError(!parsed.ok ? parsed.message : "Amount must be greater than 0");
       return;
     }
+    createSubmittingRef.current = true;
     try {
       await createMutation.mutateAsync({
-        purpose: purpose.trim(),
-        amountMinor: parsed.minor,
-        ...(selectedFile?.id ? { fileId: selectedFile.id } : {}),
+        idempotencyKey: createIdempotency.key,
+        body: { purpose: purpose.trim(), amountMinor: parsed.minor, ...(selectedFile?.id ? { fileId: selectedFile.id } : {}) },
       });
-      setPurpose("");
-      setAmountInput("");
-      setSelectedFile(null);
-      setFileSearch("");
-      setCreateOpen(false);
-    } catch {
-      // surfaced via createMutation.error
-    }
+      createIdempotency.reset();
+      setPurpose(""); setAmountInput(""); setSelectedFile(null); setFileSearch(""); setCreateOpen(false);
+    } catch { createIdempotency.markError(); } finally { createSubmittingRef.current = false; }
   };
 
   const handleApproveSubmit = async (e: React.FormEvent) => {

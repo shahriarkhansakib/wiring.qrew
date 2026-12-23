@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   useCommerceCustomers,
+  useOfficeSummary,
   usePaymentMethods,
   useQrewOfficeFiles,
   useRecordPayment,
@@ -10,6 +11,8 @@ import {
 import { useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, Grid, Input, Modal, Select, Stack, Textarea } from "@/components/ui";
+import { todayIsoDateInTimeZone } from "@/lib/summary-format";
+import { useIdempotencyKey } from "@/lib/use-idempotency-key";
 import {
   buildLinkedFileOptions,
   resolveSelectedFileOption,
@@ -46,9 +49,19 @@ export function RecordPaymentModal({
     [tenantId, officeId]
   );
   const canReadFiles = useCan("office.ops.file.read", officeScope).allowed;
+  const canReadOffice = useCan("office.read", officeScope).allowed;
+  const canReadProfile = useCan("office.profile.read", officeScope).allowed;
+  const canReadOrders = useCan("office.commerce.order.read", officeScope).allowed;
+  const canReadStock = useCan("office.commerce.stock.read", officeScope).allowed;
+  const canReadSummary = canReadOffice || canReadProfile || canReadOrders || canReadStock;
 
   const [fileSearch, setFileSearch] = useState("");
   const [selectedFile, setSelectedFile] = useState<SelectedFileOption | null>(null);
+
+  const summaryQuery = useOfficeSummary(tenantId, officeId, {
+    enabled: open && canReadSummary,
+  });
+  const officeToday = todayIsoDateInTimeZone(summaryQuery.data?.timeZone);
 
   const methodsQuery = usePaymentMethods(tenantId, officeId, { enabled: open });
   const customersQuery = useCommerceCustomers(tenantId, officeId, {
@@ -83,11 +96,21 @@ export function RecordPaymentModal({
 
   const effectiveClientId = fixedClient?.id ?? clientId;
   const effectiveMethodId = methodId || activeMethods[0]?.id || "";
+  const idempotency = useIdempotencyKey(open, {
+    clientId: effectiveClientId,
+    amountInput,
+    paidOn,
+    methodId: effectiveMethodId,
+    fileId: selectedFile?.id ?? "",
+    reference,
+    note,
+  });
+  const submittingRef = useRef(false);
 
   function resetForm() {
     setClientId(fixedClient?.id ?? "");
     setAmountInput("");
-    setPaidOn(todayIsoDate());
+    setPaidOn(officeToday);
     setMethodId("");
     setFileSearch("");
     setSelectedFile(null);
@@ -112,6 +135,7 @@ export function RecordPaymentModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (recordMutation.isPending || submittingRef.current) return;
     setFormError(null);
     const errors: Record<string, string> = {};
 
@@ -124,6 +148,8 @@ export function RecordPaymentModal({
     }
     if (!paidOn) {
       errors.paidOn = "Enter the payment date";
+    } else if (paidOn > officeToday) {
+      errors.paidOn = "Payment date cannot be in the future";
     }
     if (!effectiveMethodId) {
       errors.methodId = "Select an active payment method";
@@ -134,9 +160,11 @@ export function RecordPaymentModal({
       return;
     }
 
+    submittingRef.current = true;
     try {
       const result = await recordMutation.mutateAsync({
         clientId: effectiveClientId,
+        idempotencyKey: idempotency.key,
         body: {
           amountMinor: parsedAmount.minor,
           paidOn,
@@ -146,14 +174,18 @@ export function RecordPaymentModal({
           ...(note.trim() ? { note: note.trim() } : {}),
         },
       });
+      idempotency.reset();
       showToast(`Recorded payment ${result.payment.number}`, "success");
       resetForm();
       onSuccess?.();
       onClose();
     } catch (err) {
+      idempotency.markError();
       const mapped = mapFinancesApiError(err, "Failed to record payment.");
       setFormError(mapped.formError);
       setFieldErrors(mapped.fieldErrors);
+    } finally {
+      submittingRef.current = false;
     }
   }
 
@@ -245,6 +277,7 @@ export function RecordPaymentModal({
             <Input
               label="Paid on"
               type="date"
+              max={officeToday}
               value={paidOn}
               disabled={recordMutation.isPending}
               error={fieldErrors.paidOn}

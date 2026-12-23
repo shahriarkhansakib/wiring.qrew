@@ -121,5 +121,33 @@ describe("Office Requisitions MSW contract", () => {
       );
       expect(missingReason.status).toBe(422);
     });
+
+    it("enforces Idempotency-Key replay and 409 reuse on create requisition", async () => {
+      const { tenantId, officeId } = firstTenantAndOffice();
+      const key = "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5d01";
+      const first = await api.office.requisitions.create(
+        tenantId,
+        officeId,
+        { purpose: "Idempotent port fee", amountMinor: 2500 },
+        key
+      );
+      const replay = await api.office.requisitions.create(
+        tenantId,
+        officeId,
+        { purpose: "Idempotent port fee", amountMinor: 2500 },
+        key
+      );
+      expect(replay.id).toBe(first.id);
+      expect(replay.number).toBe(first.number);
+
+      await expect(
+        api.office.requisitions.create(
+          tenantId,
+          officeId,
+          { purpose: "Different purpose", amountMinor: 2500 },
+          key
+        )
+      ).rejects.toMatchObject({ status: 409, code: "IDEMPOTENCY_KEY_REUSED" });
+    });
   });
 });

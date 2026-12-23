@@ -61,14 +61,14 @@ export function CreateRequisitionModal({
       title="New Requisition"
       footer={
         <div className={styles.modalFooter}>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose} disabled={isPending}>
             Cancel
           </Button>
           <Button
             type="submit"
             form="create-requisition-form"
             variant="primary"
-            disabled={!currencyReady}
+            disabled={!currencyReady || isPending}
             loading={isPending}
           >
             Submit

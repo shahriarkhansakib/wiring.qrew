@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useAdjustLedger } from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
@@ -13,6 +13,7 @@ import {
   Stack,
   Textarea,
 } from "@/components/ui";
+import { useIdempotencyKey } from "@/lib/use-idempotency-key";
 import {
   mapFinancesApiError,
   parseAdjustmentAmountInput,
@@ -49,6 +50,14 @@ export function AdjustLedgerModal({
   const [reason, setReason] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const idempotency = useIdempotencyKey(open, {
+    clientId,
+    direction,
+    amountInput,
+    occurredOn,
+    reason,
+  });
+  const submittingRef = useRef(false);
 
   function resetForm() {
     setDirection("charge");
@@ -67,6 +76,7 @@ export function AdjustLedgerModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (adjustMutation.isPending || submittingRef.current) return;
     setFormError(null);
     const errors: Record<string, string> = {};
 
@@ -87,23 +97,29 @@ export function AdjustLedgerModal({
       return;
     }
 
+    submittingRef.current = true;
     try {
       await adjustMutation.mutateAsync({
         clientId,
+        idempotencyKey: idempotency.key,
         body: {
           amountMinor: parsedAmount.minor,
           reason: trimmedReason,
           ...(occurredOn ? { occurredOn } : {}),
         },
       });
+      idempotency.reset();
       showToast(`Posted adjustment for ${clientName}`, "success");
       resetForm();
       onSuccess?.();
       onClose();
     } catch (err) {
+      idempotency.markError();
       const mapped = mapFinancesApiError(err, "Failed to post adjustment.");
       setFormError(mapped.formError);
       setFieldErrors(mapped.fieldErrors);
+    } finally {
+      submittingRef.current = false;
     }
   }
 

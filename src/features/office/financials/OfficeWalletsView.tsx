@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   useAdjustOfficeWallet,
   useCommerceOfficeSettings,
@@ -21,6 +21,7 @@ import {
 import type { CurrencyCode, SettlementKind, WalletDto } from "@/contracts";
 import { parseMajorInput } from "@/lib/money";
 import { useTerms } from "@/lib/terms";
+import { useIdempotencyKey } from "@/lib/use-idempotency-key";
 import { OfficeQueryErrorAlert, ServerPaginationBar } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
 import { buildWalletColumns } from "./office-wallet-columns";
@@ -66,6 +67,21 @@ export function OfficeWalletsView({
   const [adjustAmountInput, setAdjustAmountInput] = useState("");
   const [adjustReason, setAdjustReason] = useState("");
   const [adjustAmountError, setAdjustAmountError] = useState<string | null>(null);
+
+  const settleIdempotency = useIdempotencyKey(Boolean(settleTarget), {
+    walletId: settleTarget?.id ?? "",
+    kind: settleKind,
+    amountInput: settleAmountInput,
+    note: settleNote,
+  });
+  const adjustIdempotency = useIdempotencyKey(Boolean(adjustTarget), {
+    walletId: adjustTarget?.id ?? "",
+    direction: adjustDirection,
+    amountInput: adjustAmountInput,
+    reason: adjustReason,
+  });
+  const settleSubmittingRef = useRef(false);
+  const adjustSubmittingRef = useRef(false);
 
   const settingsQuery = useCommerceOfficeSettings(tenantId, officeId);
   const walletsQuery = useOfficeWallets(
@@ -122,6 +138,7 @@ export function OfficeWalletsView({
 
   const handleSettle = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (settleMutation.isPending || settleSubmittingRef.current) return;
     if (!settleTarget || !currencyReady || !officeCurrency) return;
     setSettleAmountError(null);
     const parsed = parseMajorInput(settleAmountInput, officeCurrency, { noun: "amount" });
@@ -133,25 +150,32 @@ export function OfficeWalletsView({
       setSettleAmountError("Amount must be greater than 0");
       return;
     }
+    settleSubmittingRef.current = true;
     try {
       await settleMutation.mutateAsync({
         walletId: settleTarget.id,
+        idempotencyKey: settleIdempotency.key,
         body: {
           kind: settleKind,
           amountMinor: parsed.minor,
           ...(settleNote.trim() ? { note: settleNote.trim() } : {}),
         },
       });
+      settleIdempotency.reset();
       setSettleTarget(null);
       setSettleAmountInput("");
       setSettleNote("");
     } catch {
+      settleIdempotency.markError();
       // surfaced via settleMutation.error
+    } finally {
+      settleSubmittingRef.current = false;
     }
   };
 
   const handleAdjust = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (adjustMutation.isPending || adjustSubmittingRef.current) return;
     if (!adjustTarget || !currencyReady || !officeCurrency) return;
     setAdjustAmountError(null);
     const parsed = parseMajorInput(adjustAmountInput, officeCurrency, { noun: "amount" });
@@ -164,19 +188,25 @@ export function OfficeWalletsView({
       return;
     }
     const signedMinor = adjustDirection === "debit" ? -parsed.minor : parsed.minor;
+    adjustSubmittingRef.current = true;
     try {
       await adjustMutation.mutateAsync({
         walletId: adjustTarget.id,
+        idempotencyKey: adjustIdempotency.key,
         body: {
           amountMinor: signedMinor,
           reason: adjustReason.trim(),
         },
       });
+      adjustIdempotency.reset();
       setAdjustTarget(null);
       setAdjustAmountInput("");
       setAdjustReason("");
     } catch {
+      adjustIdempotency.markError();
       // surfaced via adjustMutation.error
+    } finally {
+      adjustSubmittingRef.current = false;
     }
   };
 

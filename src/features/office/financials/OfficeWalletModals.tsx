@@ -142,14 +142,14 @@ export function SettleWalletModal({
       title={`Settle Wallet — ${target?.name ?? ""}`}
       footer={
         <div className={styles.modalFooter}>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose} disabled={isPending}>
             Cancel
           </Button>
           <Button
             type="submit"
             form="settle-wallet-form"
             variant="primary"
-            disabled={!currencyReady}
+            disabled={!currencyReady || isPending}
             loading={isPending}
           >
             Record Settlement
@@ -243,14 +243,14 @@ export function AdjustWalletModal({
       title={`Adjust Wallet — ${target?.name ?? ""}`}
       footer={
         <div className={styles.modalFooter}>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose} disabled={isPending}>
             Cancel
           </Button>
           <Button
             type="submit"
             form="adjust-wallet-form"
             variant="primary"
-            disabled={!currencyReady || !reason.trim()}
+            disabled={!currencyReady || !reason.trim() || isPending}
             loading={isPending}
           >
             Apply Adjustment

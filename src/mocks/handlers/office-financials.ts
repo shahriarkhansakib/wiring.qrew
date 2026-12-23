@@ -10,6 +10,12 @@ import {
 } from "@/contracts";
 import { notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
+import {
+  buildIdempotencyHash,
+  matchIdempotencyEntry,
+  parseOptionalIdempotencyKey,
+  recordIdempotencyEntry,
+} from "../idempotency";
 import { currentMockControls } from "../inject";
 import { officeExpenseHandlers } from "../office-expenses-handlers";
 import {
@@ -126,11 +132,21 @@ export const officeFinancialHandlers = [
     );
     if (!wallet) return errorResponse(404, "WALLET_NOT_FOUND", "Wallet not found");
 
+    const parsedKey = parseOptionalIdempotencyKey(request);
+    if ("response" in parsedKey) return parsedKey.response;
+
     const json = await parseJsonBody(request);
     if ("response" in json) return json.response;
 
     const parsedBody = SettleWalletRequestSchema.safeParse(json.body);
     if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
+
+    const requestHash = buildIdempotencyHash("wallets.settle", {
+      walletId: wallet.id.toLowerCase(),
+      body: parsedBody.data,
+    });
+    const replay = matchIdempotencyEntry(resolved.state, parsedKey.key, requestHash);
+    if (replay) return replay;
 
     const actor = resolveActor(request, resolved.state);
     const signedAmount =
@@ -138,13 +154,15 @@ export const officeFinancialHandlers = [
         ? -parsedBody.data.amountMinor
         : parsedBody.data.amountMinor;
 
+    const now = nowIso();
     const txn = postWalletEntry(resolved.state, wallet, {
       kind: parsedBody.data.kind,
       amountMinor: signedAmount,
       note: parsedBody.data.note ?? null,
       performedBy: actor.userId,
-      createdAt: nowIso(),
+      createdAt: now,
     });
+    recordIdempotencyEntry(resolved.state, parsedKey.key, requestHash, 201, txn, now);
     notifyMockDbChanged();
     return HttpResponse.json(txn, { status: 201 });
   }),
@@ -161,20 +179,32 @@ export const officeFinancialHandlers = [
     );
     if (!wallet) return errorResponse(404, "WALLET_NOT_FOUND", "Wallet not found");
 
+    const parsedKey = parseOptionalIdempotencyKey(request);
+    if ("response" in parsedKey) return parsedKey.response;
+
     const json = await parseJsonBody(request);
     if ("response" in json) return json.response;
 
     const parsedBody = AdjustWalletRequestSchema.safeParse(json.body);
     if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
 
+    const requestHash = buildIdempotencyHash("wallets.adjust", {
+      walletId: wallet.id.toLowerCase(),
+      body: parsedBody.data,
+    });
+    const replay = matchIdempotencyEntry(resolved.state, parsedKey.key, requestHash);
+    if (replay) return replay;
+
     const actor = resolveActor(request, resolved.state);
+    const now = nowIso();
     const txn = postWalletEntry(resolved.state, wallet, {
       kind: "adjustment",
       amountMinor: parsedBody.data.amountMinor,
       reason: parsedBody.data.reason,
       performedBy: actor.userId,
-      createdAt: nowIso(),
+      createdAt: now,
     });
+    recordIdempotencyEntry(resolved.state, parsedKey.key, requestHash, 201, txn, now);
     notifyMockDbChanged();
     return HttpResponse.json(txn, { status: 201 });
   }),

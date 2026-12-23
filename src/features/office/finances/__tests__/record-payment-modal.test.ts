@@ -22,6 +22,7 @@ vi.mock("@/api", async (importOriginal) => {
     ...actual,
     usePaymentMethods: () => mockMethodsQuery(),
     useCommerceCustomers: () => mockCustomersQuery(),
+    useOfficeSummary: () => ({ data: { timeZone: "Asia/Dhaka" }, isLoading: false }),
     useQrewOfficeFiles: () => mockFilesQuery(),
     useRecordPayment: () => ({ mutateAsync: vi.fn(), isPending: false }),
   };
@@ -133,6 +134,8 @@ describe("RecordPaymentModal & payment amount parsing", () => {
       expect(html).toContain("Could not load files");
       expect(html).toContain("You can still record this payment without linking a file.");
       expect(html).toContain("Record payment");
+      expect(html).toContain('type="date"');
+      expect(html).toContain("max=");
     });
   });
 });

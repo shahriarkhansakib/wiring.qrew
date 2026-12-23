@@ -21,7 +21,7 @@ import {
 } from "@/components/ui";
 import type { OrderDetailDto } from "@/contracts";
 import { formatMoney, formatMoneyOrNeutral, parseMajorInput } from "@/lib/money";
-import { uuidV7 } from "@/lib/uuid-v7";
+import { useIdempotencyKey } from "@/lib/use-idempotency-key";
 import {
   computeOrderEstimate,
   extractInsufficientStockMessages,
@@ -58,10 +58,6 @@ export function CreateCommerceOrderModal({
     [tenantId, officeId]
   );
 
-  // One Idempotency-Key per form opening; reused across retries of the same submit.
-  const [idempotencyKey] = useState(() => uuidV7());
-  const submittingRef = useRef(false);
-
   const customersQuery = useCommerceCustomers(
     open ? tenantId : "",
     open ? officeId : "",
@@ -93,6 +89,16 @@ export function CreateCommerceOrderModal({
 
   const customers = useMemo(() => customersQuery.data?.items ?? [], [customersQuery.data?.items]);
   const selectedCustomerId = customerId || customers[0]?.id || "";
+
+  const idempotency = useIdempotencyKey(open, {
+    selectedCustomerId,
+    lines,
+    discountInput,
+    deliveryFeeInput,
+    shippingAddress,
+    note,
+  });
+  const submittingRef = useRef(false);
 
   const availableVariants = useMemo(() => {
     const q = variantSearch.trim().toLowerCase();
@@ -208,7 +214,7 @@ export function CreateCommerceOrderModal({
     submittingRef.current = true;
     try {
       const created = await createOrderMutation.mutateAsync({
-        idempotencyKey,
+        idempotencyKey: idempotency.key,
         body: {
           customerId: selectedCustomerId,
           items: lines.map((line) => ({
@@ -221,12 +227,14 @@ export function CreateCommerceOrderModal({
           ...(usesDefaultDeliveryFee ? {} : { deliveryFeeMinor: parsedDeliveryFee.minor }),
         },
       });
+      idempotency.reset();
       showToast(
         `Order ${formatOrderNumber(created.number)} created (${formatMoney(created.totalMinor, created.currency)}).`,
         "success"
       );
       onCreated(created);
     } catch {
+      idempotency.markError();
       // surfaced via stockErrorInfo / mappedOrderErrors
     } finally {
       submittingRef.current = false;
@@ -328,22 +336,14 @@ export function CreateCommerceOrderModal({
               label={currency ? `Discount (${currency})` : "Discount"}
               value={discountInput}
               onChange={(e) => setDiscountInput(e.target.value)}
-              error={
-                !parsedDiscount.ok
-                  ? parsedDiscount.message
-                  : mappedOrderErrors.fieldErrors.discountMinor
-              }
+              error={!parsedDiscount.ok ? parsedDiscount.message : mappedOrderErrors.fieldErrors.discountMinor}
             />
             <Input
               label={currency ? `Delivery fee (${currency})` : "Delivery fee"}
               placeholder="Uses the default"
               value={deliveryFeeInput}
               onChange={(e) => setDeliveryFeeInput(e.target.value)}
-              error={
-                !parsedDeliveryFee.ok
-                  ? parsedDeliveryFee.message
-                  : mappedOrderErrors.fieldErrors.deliveryFeeMinor
-              }
+              error={!parsedDeliveryFee.ok ? parsedDeliveryFee.message : mappedOrderErrors.fieldErrors.deliveryFeeMinor}
             />
           </Grid>
 

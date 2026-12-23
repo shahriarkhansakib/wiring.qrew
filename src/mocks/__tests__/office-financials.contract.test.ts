@@ -283,5 +283,91 @@ describe("Office Financials MSW contract", () => {
       expect(doubleVoidRes.status).toBe(409);
       expect(ApiErrorSchema.parse(doubleVoidRes.body).error.code).toBe("EXPENSE_ALREADY_VOIDED");
     });
+
+    it("enforces Idempotency-Key replay and 409 reuse on create expense, settle wallet, and adjust wallet", async () => {
+      const { tenantId, officeId } = firstTenantAndOffice();
+      const cats = await api.office.expenseCategories.list(tenantId, officeId);
+      const activeCat = cats.items.find((c) => c.status === "active")!;
+      const wallets = await api.office.wallets.list(tenantId, officeId);
+      const wallet = wallets.items[0]!;
+
+      const expKey = "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5c01";
+      const firstExp = await api.office.expenses.create(
+        tenantId,
+        officeId,
+        { categoryId: activeCat.id, amountMinor: 1200, description: "Idempotent expense" },
+        expKey
+      );
+      const replayExp = await api.office.expenses.create(
+        tenantId,
+        officeId,
+        { categoryId: activeCat.id, amountMinor: 1200, description: "Idempotent expense" },
+        expKey
+      );
+      expect(replayExp.id).toBe(firstExp.id);
+
+      await expect(
+        api.office.expenses.create(
+          tenantId,
+          officeId,
+          { categoryId: activeCat.id, amountMinor: 1500, description: "Idempotent expense" },
+          expKey
+        )
+      ).rejects.toMatchObject({ status: 409, code: "IDEMPOTENCY_KEY_REUSED" });
+
+      const settleKey = "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5c02";
+      const firstSettle = await api.office.wallets.settle(
+        tenantId,
+        officeId,
+        wallet.id,
+        { kind: "return", amountMinor: 500, note: "Cash return" },
+        settleKey
+      );
+      const replaySettle = await api.office.wallets.settle(
+        tenantId,
+        officeId,
+        wallet.id,
+        { kind: "return", amountMinor: 500, note: "Cash return" },
+        settleKey
+      );
+      expect(replaySettle.id).toBe(firstSettle.id);
+
+      await expect(
+        api.office.wallets.settle(
+          tenantId,
+          officeId,
+          wallet.id,
+          { kind: "return", amountMinor: 600, note: "Cash return" },
+          settleKey
+        )
+      ).rejects.toMatchObject({ status: 409, code: "IDEMPOTENCY_KEY_REUSED" });
+
+      const adjustKey = "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5c03";
+      const firstAdjust = await api.office.wallets.adjust(
+        tenantId,
+        officeId,
+        wallet.id,
+        { amountMinor: 300, reason: "Idempotent adjustment" },
+        adjustKey
+      );
+      const replayAdjust = await api.office.wallets.adjust(
+        tenantId,
+        officeId,
+        wallet.id,
+        { amountMinor: 300, reason: "Idempotent adjustment" },
+        adjustKey
+      );
+      expect(replayAdjust.id).toBe(firstAdjust.id);
+
+      await expect(
+        api.office.wallets.adjust(
+          tenantId,
+          officeId,
+          wallet.id,
+          { amountMinor: 400, reason: "Idempotent adjustment" },
+          adjustKey
+        )
+      ).rejects.toMatchObject({ status: 409, code: "IDEMPOTENCY_KEY_REUSED" });
+    });
   });
 });
