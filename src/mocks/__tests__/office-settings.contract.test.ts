@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import { api } from "@/api";
 import {
   ApiErrorSchema,
+  CommerceOfficeSettingsDtoSchema,
   OFFICE_ERROR_CODES,
   OfficeSettingsDtoSchema,
 } from "@/contracts";
-import { DEFAULT_PLAN_CURRENCY } from "@/lib/data-store";
-import { resolveOffice } from "../office-state";
+import { SEED_IDS } from "@/lib/seed-ids";
+import { updatePlatformOfficeModulesState, updatePlatformTenantModulesState } from "../office-modules-state";
+import { DEFAULT_OFFICE_CURRENCY, resolveOffice } from "../office-state";
 import { rawRequest, setupMockApi } from "./helpers";
 
 const getStore = setupMockApi();
@@ -42,12 +44,70 @@ const UNKNOWN_UUID_V7 = "0195a1b2-3c4d-7e8f-9a0b-999999999999";
 
 describe("Office Settings MSW contract", () => {
   describe("happy paths", () => {
-    it("reads default office settings seeded with DEFAULT_PLAN_CURRENCY", async () => {
-      const officeId = firstOfficeId();
+    it("reads default office settings seeded with DEFAULT_OFFICE_CURRENCY (BDT)", async () => {
+      const { tenantId, officeId } = firstTenantAndOffice();
       const settings = OfficeSettingsDtoSchema.parse(await api.office.settings.get(officeId));
 
       expect(settings.officeId).toBe(officeId);
-      expect(settings.currency).toBe(DEFAULT_PLAN_CURRENCY);
+      expect(settings.currency).toBe(DEFAULT_OFFICE_CURRENCY);
+
+      const commerceSettings = CommerceOfficeSettingsDtoSchema.parse(
+        await api.office.settings.getCommerce(tenantId, officeId)
+      );
+      expect(commerceSettings).toEqual({ currency: "BDT", minorUnits: 2 });
+    });
+
+    it("relabels office currency via platform route while keeping issued invoice currency", async () => {
+      const store = getStore();
+      store.setCurrentUser(SEED_IDS.user.sakib);
+      const { tenantId, officeId } = firstTenantAndOffice();
+
+      updatePlatformTenantModulesState(store, tenantId, { granted: ["settings"] });
+      updatePlatformOfficeModulesState(
+        store,
+        tenantId,
+        officeId,
+        { granted: ["settings"], enabled: ["settings"] },
+        null
+      );
+
+      // Reading commerce/settings works even without products module granted
+      const before = CommerceOfficeSettingsDtoSchema.parse(
+        await api.office.settings.getCommerce(tenantId, officeId)
+      );
+      expect(before).toEqual({ currency: "BDT", minorUnits: 2 });
+
+      const resolved = resolveOffice(store, { officeId });
+      if ("response" in resolved) throw new Error("Expected resolved office");
+      resolved.state.files[0].invoices.push(
+        {
+          id: "0195a1b2-3c4d-7e8f-9a0b-000000000101",
+          invoiceNo: "INV-DRAFT-1",
+          status: "draft",
+          totalMinor: 100000,
+          currency: "BDT",
+          issuedAt: null,
+        },
+        {
+          id: "0195a1b2-3c4d-7e8f-9a0b-000000000102",
+          invoiceNo: "INV-ISSUED-1",
+          status: "issued",
+          totalMinor: 100000,
+          currency: "BDT",
+          issuedAt: "2026-12-01T10:00:00.000Z",
+        }
+      );
+
+      const updated = CommerceOfficeSettingsDtoSchema.parse(
+        await api.office.settings.updatePlatformCurrency(tenantId, officeId, { currency: "USD" })
+      );
+      expect(updated).toEqual({ currency: "USD", minorUnits: 2 });
+
+      expect(resolved.state.staffs[0].currency).toBe("USD");
+      expect(resolved.state.ecommerce.products[0].currency).toBe("USD");
+      expect(resolved.state.files[0].currency).toBe("USD");
+      expect(resolved.state.files[0].invoices[0].currency).toBe("USD");
+      expect(resolved.state.files[0].invoices[1].currency).toBe("BDT");
     });
 
     it("changes currency while the office has no money records and stamps new records", async () => {
@@ -55,12 +115,12 @@ describe("Office Settings MSW contract", () => {
       clearMoneyRecords(officeId);
 
       const updated = OfficeSettingsDtoSchema.parse(
-        await api.office.settings.update(officeId, { currency: "BDT" })
+        await api.office.settings.update(officeId, { currency: "USD" })
       );
-      expect(updated.currency).toBe("BDT");
+      expect(updated.currency).toBe("USD");
 
       const refetched = OfficeSettingsDtoSchema.parse(await api.office.settings.get(officeId));
-      expect(refetched.currency).toBe("BDT");
+      expect(refetched.currency).toBe("USD");
 
       const req = await api.office.requisitions.create(tenantId, officeId, {
         purpose: "Local courier",
@@ -99,6 +159,53 @@ describe("Office Settings MSW contract", () => {
   });
 
   describe("error cases", () => {
+    it("returns 409 CURRENCY_DECIMALS_LOCKED when changing decimals with existing amounts, and allows it when empty", async () => {
+      const store = getStore();
+      store.setCurrentUser(SEED_IDS.user.sakib);
+      const { tenantId, officeId } = firstTenantAndOffice();
+
+      updatePlatformTenantModulesState(store, tenantId, { granted: ["settings"] });
+      updatePlatformOfficeModulesState(
+        store,
+        tenantId,
+        officeId,
+        { granted: ["settings"], enabled: ["settings"] },
+        null
+      );
+
+      const refused = await rawRequest(`/platform/tenants/${tenantId}/offices/${officeId}/currency`, {
+        method: "PUT",
+        body: { currency: "JPY" },
+      });
+      expect(refused.status).toBe(409);
+      const err = ApiErrorSchema.parse(refused.body).error;
+      expect(err.code).toBe("CURRENCY_DECIMALS_LOCKED");
+      expect(err.message).toContain("decimals");
+
+      const afterRefusal = CommerceOfficeSettingsDtoSchema.parse(
+        await api.office.settings.getPlatformCurrency(tenantId, officeId)
+      );
+      expect(afterRefusal.currency).toBe("BDT");
+
+      clearMoneyRecords(officeId);
+      const jpy = CommerceOfficeSettingsDtoSchema.parse(
+        await api.office.settings.updatePlatformCurrency(tenantId, officeId, { currency: "JPY" })
+      );
+      expect(jpy).toEqual({ currency: "JPY", minorUnits: 0 });
+    });
+
+    it("returns 403 MODULE_NOT_GRANTED when settings module is not granted", async () => {
+      const store = getStore();
+      store.setCurrentUser(SEED_IDS.user.sakib);
+      const { tenantId, officeId } = firstTenantAndOffice();
+
+      updatePlatformOfficeModulesState(store, tenantId, officeId, { granted: [], enabled: [] }, null);
+
+      const res = await rawRequest(`/platform/tenants/${tenantId}/offices/${officeId}/currency`);
+      expect(res.status).toBe(403);
+      expect(ApiErrorSchema.parse(res.body).error.code).toBe("MODULE_NOT_GRANTED");
+    });
+
     it("returns 409 OFFICE_CURRENCY_LOCKED when changing currency after any money record exists", async () => {
       const { tenantId, officeId } = firstTenantAndOffice();
       const state = clearMoneyRecords(officeId);
@@ -107,7 +214,7 @@ describe("Office Settings MSW contract", () => {
       state.wallets[0].balanceMinor = 100;
       const lockedByWallet = await rawRequest(`/offices/${officeId}/settings`, {
         method: "PATCH",
-        body: { currency: "BDT" },
+        body: { currency: "USD" },
       });
       expect(lockedByWallet.status).toBe(409);
       expect(ApiErrorSchema.parse(lockedByWallet.body).error.code).toBe(
@@ -122,7 +229,7 @@ describe("Office Settings MSW contract", () => {
       });
       const lockedByReq = await rawRequest(`/offices/${officeId}/settings`, {
         method: "PATCH",
-        body: { currency: "BDT" },
+        body: { currency: "USD" },
       });
       expect(lockedByReq.status).toBe(409);
       expect(ApiErrorSchema.parse(lockedByReq.body).error.code).toBe(
@@ -140,7 +247,7 @@ describe("Office Settings MSW contract", () => {
       await api.office.expenses.void(tenantId, officeId, exp.id, { reason: "Void lock test" });
       const lockedByExpAndTxn = await rawRequest(`/offices/${officeId}/settings`, {
         method: "PATCH",
-        body: { currency: "BDT" },
+        body: { currency: "USD" },
       });
       expect(lockedByExpAndTxn.status).toBe(409);
       expect(ApiErrorSchema.parse(lockedByExpAndTxn.body).error.code).toBe(
@@ -160,7 +267,7 @@ describe("Office Settings MSW contract", () => {
       });
       const lockedByProduct = await rawRequest(`/offices/${officeId}/settings`, {
         method: "PATCH",
-        body: { currency: "BDT" },
+        body: { currency: "USD" },
       });
       expect(lockedByProduct.status).toBe(409);
       expect(ApiErrorSchema.parse(lockedByProduct.body).error.code).toBe(
@@ -178,7 +285,7 @@ describe("Office Settings MSW contract", () => {
       st.state.ecommerce.products = [];
       const lockedByOrder = await rawRequest(`/offices/${officeId}/settings`, {
         method: "PATCH",
-        body: { currency: "BDT" },
+        body: { currency: "USD" },
       });
       expect(lockedByOrder.status).toBe(409);
       expect(ApiErrorSchema.parse(lockedByOrder.body).error.code).toBe(

@@ -5,6 +5,7 @@ import {
   isApiError,
   useCommerceOfficeSettings,
   useOfficeModuleConfig,
+  usePlatformOfficeCurrency,
   useUpdateOfficeModuleConfig,
   type ModuleConfigContextMode,
 } from "@/api";
@@ -82,15 +83,15 @@ export function OfficeModuleConfigView({
   const hasStagesTab = moduleKey === "ops_files" && (platform ? canReadSettings : canConfigureFileStages);
 
   const configQuery = useOfficeModuleConfig(tenantId, officeId, moduleKey, context, { enabled: canReadSettings });
-  const settingsQuery = useCommerceOfficeSettings(
-    context === "office" && moduleKey === "orders" ? tenantId : "",
-    context === "office" && moduleKey === "orders" ? officeId : ""
-  );
+  const needsCurrency = moduleKey === "orders";
+  const officeCurrencyQuery = useCommerceOfficeSettings(needsCurrency && context === "office" ? tenantId : "", needsCurrency && context === "office" ? officeId : "");
+  const platformCurrencyQuery = usePlatformOfficeCurrency(needsCurrency && context === "platform" ? tenantId : "", needsCurrency && context === "platform" ? officeId : "", { enabled: needsCurrency && context === "platform" });
+  const settingsQuery = context === "platform" ? platformCurrencyQuery : officeCurrencyQuery;
   const updateMutation = useUpdateOfficeModuleConfig(tenantId, officeId, moduleKey, context);
 
-  const currencyCode = settingsQuery.data?.currency ?? "USD";
+  const currencyCode = settingsQuery.data?.currency ?? null;
   const currencyExponent =
-    CURRENCY_MINOR_UNITS[currencyCode as keyof typeof CURRENCY_MINOR_UNITS] ?? 2;
+    currencyCode ? (CURRENCY_MINOR_UNITS[currencyCode as keyof typeof CURRENCY_MINOR_UNITS] ?? 2) : 2;
 
   const [draftState, setDraftState] = useState<{
     version: number;
@@ -174,19 +175,24 @@ export function OfficeModuleConfigView({
     );
   }
 
-  if (canRead && (configQuery.isLoading || !serverConfig || !activeDraft)) {
-    if (configQuery.isError) {
-      const err = configQuery.error;
-      const isForbidden = isApiError(err) && err.status === 403;
+  const loadError = configQuery.isError
+    ? { err: configQuery.error, title: "Unable to load module configuration", retry: () => void configQuery.refetch() }
+    : needsCurrency && settingsQuery.isError
+      ? { err: settingsQuery.error, title: `Unable to load ${t.office} currency`, retry: () => void settingsQuery.refetch() }
+      : null;
+
+  if (canRead && (loadError || configQuery.isLoading || !serverConfig || !activeDraft || (needsCurrency && settingsQuery.isPending))) {
+    if (loadError) {
+      const isForbidden = isApiError(loadError.err) && loadError.err.status === 403;
       return (
         <Stack gap="5" className={styles.page}>
           {headerPrefix}
           {pageHeader}
           <Alert
             variant={isForbidden ? "warning" : "danger"}
-            title={isForbidden ? "Access denied" : "Unable to load module configuration"}
-            description={isApiError(err) ? err.message : "An unexpected error occurred while loading module configuration."}
-            action={isForbidden ? undefined : <Button size="sm" variant="secondary" onClick={() => void configQuery.refetch()}>Retry</Button>}
+            title={isForbidden ? "Access denied" : loadError.title}
+            description={isApiError(loadError.err) ? loadError.err.message : "An unexpected error occurred while loading module configuration."}
+            action={isForbidden ? undefined : <Button size="sm" variant="secondary" onClick={loadError.retry}>Retry</Button>}
           />
         </Stack>
       );
@@ -229,7 +235,7 @@ export function OfficeModuleConfigView({
       fieldErrors: nextFieldErrors,
       deliveryFeeMinor,
       lowStockThreshold,
-    } = validateModuleConfigDraft(moduleKey, activeDraft, currencyCode);
+    } = validateModuleConfigDraft(moduleKey, activeDraft, currencyCode ?? "");
 
     if (Object.keys(nextFieldErrors).length > 0) {
       setFieldErrors(nextFieldErrors);
@@ -354,7 +360,7 @@ export function OfficeModuleConfigView({
 
                 <ModuleSettingsSection
                   moduleKey={moduleKey}
-                  currencyCode={currencyCode}
+                  currencyCode={currencyCode ?? ""}
                   draft={activeDraft}
                   disabled={!canUpdate || updateMutation.isPending}
                   fieldErrors={fieldErrors}

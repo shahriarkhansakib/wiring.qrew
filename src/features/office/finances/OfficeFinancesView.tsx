@@ -2,28 +2,11 @@
 
 import React, { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import {
-  useCommerceOfficeSettings,
-  useFinanceBalances,
-  useFinanceSummary,
-} from "@/api";
+import { useCommerceOfficeSettings, useFinanceBalances, useFinanceSummary } from "@/api";
 import { useCan } from "@/components/providers/AccessProvider";
 import {
-  Alert,
-  Badge,
-  Button,
-  DataTable,
-  EmptyState,
-  Grid,
-  Input,
-  PageHeader,
-  SegmentedPills,
-  Select,
-  Skeleton,
-  Stack,
-  StatCard,
-  Tabs,
-  type DataTableColumn,
+  Alert, Badge, Button, DataTable, EmptyState, Grid, Input, PageHeader,
+  SegmentedPills, Select, Skeleton, Stack, StatCard, Tabs, type DataTableColumn,
 } from "@/components/ui";
 import type { BalanceFilter, ClientBalanceDto, PaymentDto } from "@/contracts";
 import { useEffectiveLabels, useTerms } from "@/lib/terms";
@@ -76,7 +59,6 @@ export function OfficeFinancesView({ tenantId, officeId }: OfficeFinancesViewPro
 
   const settingsQuery = useCommerceOfficeSettings(tenantId, officeId);
   const currencyCode = settingsQuery.data?.currency ?? null;
-  const effectiveCurrency = currencyCode ?? "USD";
 
   const summaryQuery = useFinanceSummary(tenantId, officeId, { enabled: canRead });
   const balancesQuery = useFinanceBalances(
@@ -104,6 +86,23 @@ export function OfficeFinancesView({ tenantId, officeId }: OfficeFinancesViewPro
           title="Access denied"
           description={`You do not have permission to view ${navLabel.toLowerCase()} for this ${terms.office}.`}
         />
+      </Stack>
+    );
+  }
+
+  if (settingsQuery.isPending) {
+    return (
+      <Stack gap="5" className={styles.page} role="status" aria-live="polite" aria-busy="true">
+        <PageHeader title={navLabel} />
+        <Skeleton height="96px" />
+      </Stack>
+    );
+  }
+  if (settingsQuery.isError || !currencyCode) {
+    return (
+      <Stack gap="5" className={styles.page}>
+        <PageHeader title={navLabel} />
+        <OfficeQueryErrorAlert error={settingsQuery.error} title={`Could not load ${terms.office} currency`} onRetry={() => void settingsQuery.refetch()} />
       </Stack>
     );
   }
@@ -369,7 +368,7 @@ export function OfficeFinancesView({ tenantId, officeId }: OfficeFinancesViewPro
         open={recordOpen}
         tenantId={tenantId}
         officeId={officeId}
-        currencyCode={effectiveCurrency}
+        currencyCode={currencyCode}
         fixedClient={recordClient}
         onClose={() => {
           setRecordOpen(false);

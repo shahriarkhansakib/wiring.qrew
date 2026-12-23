@@ -104,9 +104,9 @@ describe("OfficeModuleConfigView & helpers", () => {
         officeKeys.modules.config(TENANT_ID, OFFICE_ID, "orders"),
         makeOrdersConfig()
       );
-      qc.setQueryData(officeKeys.settings.detail(OFFICE_ID), {
-        officeId: OFFICE_ID,
+      qc.setQueryData(officeKeys.settings.commerce(TENANT_ID, OFFICE_ID), {
         currency: "BDT",
+        minorUnits: 2,
       });
 
       const html = renderWithProviders(

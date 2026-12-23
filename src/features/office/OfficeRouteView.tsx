@@ -47,7 +47,7 @@ export function OfficeRouteView({
       return <OfficeFinancesView key={officeId} tenantId={tenantId!} officeId={officeId!} />;
     case "staff":
     case "staffs":
-      return <OfficeStaffsView officeId={officeId!} />;
+      return <OfficeStaffsView officeId={officeId!} tenantId={tenantId} />;
     default:
       return (
         <EcommerceWorkspaceView

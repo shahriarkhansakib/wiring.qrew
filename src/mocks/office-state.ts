@@ -16,7 +16,7 @@ import {
   type WalletDto,
   type WalletTransactionDto,
 } from "@/contracts";
-import { DEFAULT_PLAN_CURRENCY, type DataStore } from "@/lib/data-store";
+import { type DataStore } from "@/lib/data-store";
 import type { OfficePageId, OfficeWorkspaceConfig } from "@/lib/office-sections-config";
 import { getDefaultPublishedWorkflowVersion } from "@/lib/store/workflows";
 import type { WorkflowVersionRecord } from "@/lib/types";
@@ -181,8 +181,9 @@ export function syncPublishedWorkflowVersion(
   }
 }
 
+export const DEFAULT_OFFICE_CURRENCY = "BDT" as const;
 function seedOfficeState(db: DataStore, officeId: string): OfficeMockState {
-  const currency: CurrencyCode = CurrencyCodeSchema.parse(DEFAULT_PLAN_CURRENCY);
+  const currency: CurrencyCode = CurrencyCodeSchema.parse(DEFAULT_OFFICE_CURRENCY);
   const createdAt = "2026-12-01T08:00:00.000Z";
 
   const { workflow, version } = getDefaultPublishedWorkflowVersion(db, officeId);
@@ -364,11 +365,8 @@ export function resolveOffice(
 export function hasOfficeMoneyRecords(state: OfficeMockState): boolean {
   return (
     state.wallets.some((w) => w.balanceMinor !== 0) ||
-    state.requisitions.length > 0 ||
-    state.expenses.length > 0 ||
-    state.transactions.length > 0 ||
-    state.ecommerce.products.length > 0 ||
-    state.ecommerce.orders.length > 0
+    state.requisitions.length > 0 || state.expenses.length > 0 ||
+    state.transactions.length > 0 || state.ecommerce.products.length > 0 || state.ecommerce.orders.length > 0
   );
 }
 

@@ -187,6 +187,8 @@ export const queryKeys = {
       domains: (tenantId: string) => ["platform", "tenants", tenantId, "domains"] as const,
       officeModules: (tenantId: string, officeId: string) =>
         ["platform", "tenants", tenantId, "offices", officeId, "modules"] as const,
+      officeCurrency: (tenantId: string, officeId: string) =>
+        ["platform", "tenants", tenantId, "offices", officeId, "currency"] as const,
       officeModuleConfig: (tenantId: string, officeId: string, moduleKey: string) =>
         ["platform", "tenants", tenantId, "offices", officeId, "modules", moduleKey, "config"] as const,
       officeFieldDefinitions: (tenantId: string, officeId: string, entity?: CustomFieldEntity) =>

@@ -204,10 +204,9 @@ describe("Office UI views & confirm flow", () => {
       ];
 
       const qc = new QueryClient();
-      qc.setQueryData(officeKeys.settings.detail(OFFICE_ID), {
-        officeId: OFFICE_ID,
+      qc.setQueryData(officeKeys.settings.commerce(TENANT_ID, OFFICE_ID), {
         currency: "USD",
-        updatedAt: "2026-12-03T00:00:00.000Z",
+        minorUnits: 2,
       });
       qc.setQueryData(officeKeys.requisitions.list(TENANT_ID, OFFICE_ID, { page: 1, pageSize: 25 }), {
         items: reqs,
@@ -297,10 +296,9 @@ describe("Office UI views & confirm flow", () => {
         officeId: OFFICE_ID,
         pages: { files: [], customers: [], staffs: [] },
       });
-      qc.setQueryData(officeKeys.settings.detail(OFFICE_ID), {
-        officeId: OFFICE_ID,
+      qc.setQueryData(officeKeys.settings.commerce(TENANT_ID, OFFICE_ID), {
         currency: "USD",
-        updatedAt: "2026-12-03T00:00:00.000Z",
+        minorUnits: 2,
       });
       qc.setQueryData(officeKeys.wallets.list(TENANT_ID, OFFICE_ID, { page: 1, pageSize: 25 }), {
         items: [wallet],
@@ -343,7 +341,10 @@ describe("Office UI views & confirm flow", () => {
         renderWithQueryClient(qc, React.createElement(OfficeClientsView, { officeId: OFFICE_ID }))
       ).toContain("Apex Shipping Lines Ltd.");
       expect(
-        renderWithQueryClient(qc, React.createElement(OfficeStaffsView, { officeId: OFFICE_ID }))
+        renderWithQueryClient(
+          qc,
+          React.createElement(OfficeStaffsView, { tenantId: TENANT_ID, officeId: OFFICE_ID })
+        )
       ).toContain("-$850");
     });
   });

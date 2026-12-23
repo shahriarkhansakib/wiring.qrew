@@ -12,7 +12,6 @@ import {
 import { useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
-  Alert,
   Badge,
   Button,
   ConfirmDialog,
@@ -89,7 +88,7 @@ export function EcommerceProductsView({
   const productIds = useMemo(() => items.map((p) => p.id), [items]);
   const detailsById = useCommerceProductDetails(tenantId, officeId, productIds);
 
-  if (productsQuery.isPending) return <EcommercePageSkeleton />;
+  if (productsQuery.isPending || settingsQuery.isPending) return <EcommercePageSkeleton />;
 
   if (productsQuery.error) {
     return (
@@ -99,6 +98,19 @@ export function EcommerceProductsView({
           error={productsQuery.error}
           title="Could not load products"
           onRetry={() => void productsQuery.refetch()}
+        />
+      </Stack>
+    );
+  }
+
+  if (settingsQuery.error) {
+    return (
+      <Stack gap="4">
+        <PageHeader title="Products" />
+        <OfficeQueryErrorAlert
+          error={settingsQuery.error}
+          title={`Could not load ${terms.office} currency`}
+          onRetry={() => void settingsQuery.refetch()}
         />
       </Stack>
     );
@@ -227,19 +239,6 @@ export function EcommerceProductsView({
           ) : undefined
         }
       />
-
-      {settingsQuery.isError ? (
-        <Alert
-          variant="warning"
-          title={`${terms.Office} currency unavailable`}
-          description={`Could not load ${terms.office} currency settings. Prices are shown without a currency symbol.`}
-          action={
-            <Button size="sm" variant="secondary" onClick={() => void settingsQuery.refetch()}>
-              Retry
-            </Button>
-          }
-        />
-      ) : null}
 
       {productFieldsUnavailable || variantFieldsUnavailable ? (
         <CustomFieldsUnavailable

@@ -34,7 +34,6 @@ export function CreateOfficeModalContent({
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
-  const [currency, setCurrency] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -60,7 +59,6 @@ export function CreateOfficeModalContent({
       const created = await createOfficeMutation.mutateAsync({
         name: cleanName,
         slug: cleanSlug,
-        ...(currency.trim() ? { currency: currency.trim().toUpperCase() } : {}),
       });
       closeModal();
       showToast(`${t.Office} "${created.name}" created.`, "success");
@@ -72,7 +70,7 @@ export function CreateOfficeModalContent({
       }
       const mapped = extractFieldErrors(
         err,
-        ["name", "slug", "currency"],
+        ["name", "slug"],
         `Failed to create ${t.office}.`
       );
       setFieldErrors(mapped.fieldErrors);
@@ -116,16 +114,6 @@ export function CreateOfficeModalContent({
                 setFormError(null);
               }}
               error={fieldErrors.slug}
-            />
-            <Input
-              label="Currency (optional ISO 4217)"
-              placeholder="e.g. BDT or USD"
-              value={currency}
-              onChange={(e) => {
-                setCurrency(e.target.value);
-                setFieldErrors((prev) => ({ ...prev, currency: "" }));
-              }}
-              error={fieldErrors.currency}
             />
           </Stack>
         </form>
