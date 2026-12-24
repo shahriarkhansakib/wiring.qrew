@@ -41,6 +41,8 @@ export interface EcommerceDashboardViewProps {
   readonly officeId: string;
   readonly tenantSlug: string;
   readonly officeSlug: string;
+  /** When embedded inside `OfficeDashboardView`, omit the top-level `PageHeader`. */
+  readonly embedded?: boolean;
 }
 
 export function EcommerceDashboardView({
@@ -48,6 +50,7 @@ export function EcommerceDashboardView({
   officeId,
   tenantSlug,
   officeSlug,
+  embedded = false,
 }: EcommerceDashboardViewProps) {
   const t = useTerms();
   const scope = useMemo(
@@ -139,10 +142,12 @@ export function EcommerceDashboardView({
   if (!hasAnalyticsAccess) {
     return (
       <Stack gap="5" className={styles.page}>
-        <PageHeader
-          title={`${t.Office} Dashboard`}
-          description={`Daily commerce performance for this ${t.office}.`}
-        />
+        {!embedded ? (
+          <PageHeader
+            title={`${t.Office} Dashboard`}
+            description={`Daily commerce performance for this ${t.office}.`}
+          />
+        ) : null}
         <Alert
           variant="warning"
           title="Access restricted"
@@ -154,10 +159,12 @@ export function EcommerceDashboardView({
 
   return (
     <Stack gap="5" className={styles.page}>
-      <PageHeader
-        title={`${t.Office} Dashboard`}
-        description={`Booked revenue, orders, top variants, and live low-stock alerts (${activeRange.from} to ${activeRange.to}, ${DEFAULT_SUMMARY_TIMEZONE}).`}
-      />
+      {!embedded ? (
+        <PageHeader
+          title={`${t.Office} Dashboard`}
+          description={`Booked revenue, orders, top variants, and live low-stock alerts (${activeRange.from} to ${activeRange.to}, ${DEFAULT_SUMMARY_TIMEZONE}).`}
+        />
+      ) : null}
 
       <div className={styles.rangeControls}>
         <div className={styles.presetGroup} role="group" aria-label="Analytics date range">

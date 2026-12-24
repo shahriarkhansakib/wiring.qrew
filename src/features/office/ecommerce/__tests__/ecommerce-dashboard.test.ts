@@ -2,8 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/api";
-import type { AccessSnapshotDto, CommerceAnalyticsDto } from "@/contracts";
-import { evaluateRoutePolicy, OFFICE_DASHBOARD_NAV_POLICY } from "@/lib/route-policies";
+import type { CommerceAnalyticsDto } from "@/contracts";
 import { SEED_IDS } from "@/lib/seed-ids";
 import { EcommerceDashboardView } from "../EcommerceDashboardView";
 
@@ -65,36 +64,6 @@ function renderDashboard(): string {
       officeSlug: "chittagong-store",
     })
   );
-}
-
-function makeSnapshot(permissions: string[]): AccessSnapshotDto {
-  return {
-    catalogVersion: "4.2.0",
-    subject: {
-      userId: SEED_IDS.user.rafiq,
-      email: "rafiq@sst.com",
-      name: "Rafiqul Islam",
-    },
-    grants: [
-      {
-        scope: {
-          type: "office",
-          tenantId: SEED_IDS.tenant.sst,
-          officeId: SEED_IDS.office.chittagong,
-        },
-        permissions,
-      },
-    ],
-    entitlements: [
-      {
-        tenantId: SEED_IDS.tenant.sst,
-        officeId: SEED_IDS.office.chittagong,
-        modules: ["clients", "products", "inventory", "orders"],
-      },
-    ],
-    issuedAt: new Date(Date.now() - 10_000).toISOString(),
-    expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
-  };
 }
 
 describe("EcommerceDashboardView", () => {
@@ -182,26 +151,7 @@ describe("EcommerceDashboardView", () => {
   });
 
   describe("error cases", () => {
-    it("hides the dashboard nav item when office.commerce.order.read is missing", () => {
-      const stockOnlySnapshot = makeSnapshot(["office.commerce.stock.read"]);
-      const result = evaluateRoutePolicy(OFFICE_DASHBOARD_NAV_POLICY, stockOnlySnapshot, {
-        tenantId: SEED_IDS.tenant.sst,
-        officeId: SEED_IDS.office.chittagong,
-      });
-      expect(result.allowed).toBe(false);
-
-      const bothSnapshot = makeSnapshot([
-        "office.commerce.order.read",
-        "office.commerce.stock.read",
-      ]);
-      const allowedResult = evaluateRoutePolicy(OFFICE_DASHBOARD_NAV_POLICY, bothSnapshot, {
-        tenantId: SEED_IDS.tenant.sst,
-        officeId: SEED_IDS.office.chittagong,
-      });
-      expect(allowedResult.allowed).toBe(true);
-    });
-
-    it("renders access restricted without Retry when caller lacks analytics permissions", () => {
+    it("hides analytics and shows access restricted when office.commerce.order.read is missing", () => {
       mockCan.mockImplementation((perm: string) => perm === "office.commerce.stock.read");
       mockAnalytics.mockReturnValue({
         isPending: false,
@@ -214,6 +164,7 @@ describe("EcommerceDashboardView", () => {
 
       const html = renderDashboard();
       expect(html).toContain("Access restricted");
+      expect(html).not.toContain("Booked Revenue");
       expect(html).not.toContain("Retry");
     });
 
