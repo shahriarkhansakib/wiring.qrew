@@ -4,6 +4,7 @@ import * as contracts from "@/contracts";
 import { apiFetch } from "../client";
 import { accountApi } from "../endpoints/account";
 import { authApi } from "../endpoints/auth";
+import { commerceAnalyticsApi } from "../endpoints/commerce-analytics";
 import { commerceCustomersApi } from "../endpoints/commerce-customers";
 import { commerceOrdersApi } from "../endpoints/commerce-orders";
 import { commerceProductsApi } from "../endpoints/commerce-products";
@@ -180,6 +181,7 @@ const ROUTES: readonly [api: object, fn: string, args: unknown[], route: string,
   [commerceStockApi, "listStockMovements", ["T", "O"], `GET ${commerce}/stock/movements`, { one: "StockMovementListDtoSchema" }],
   [commerceStockApi, "listLowStock", ["T", "O"], `GET ${commerce}/stock/low`, { one: "LowStockListDtoSchema" }],
   [commerceOrdersApi, "getOfficeSummary", ["T", "O"], `GET ${office}/summary`, { one: "OfficeSummaryDtoSchema" }],
+  [commerceAnalyticsApi, "getAnalytics", ["T", "O"], `GET ${commerce}/analytics`, { one: "CommerceAnalyticsDtoSchema" }],
   [commerceOrdersApi, "listOrders", ["T", "O"], `GET ${commerce}/orders`, { one: "OrderListDtoSchema" }],
   [commerceOrdersApi, "getOrder", ["T", "O", "R"], `GET ${commerce}/orders/R`, { one: "OrderDetailDtoSchema" }],
   [commerceOrdersApi, "createOrder", ["T", "O", body, "key"], `POST ${commerce}/orders`, { one: "OrderDetailDtoSchema" }],

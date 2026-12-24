@@ -18,7 +18,7 @@ import {
   StatCard,
   type DataTableColumn,
 } from "@/components/ui";
-import type { LedgerEntryDto, PaymentDto } from "@/contracts";
+import type { CurrencyCode, LedgerEntryDto, PaymentDto } from "@/contracts";
 import { OfficeQueryErrorAlert } from "../office-ui-helpers";
 import { AdjustLedgerModal } from "./AdjustLedgerModal";
 import {
@@ -28,6 +28,7 @@ import {
   formatSignedEntryAmount,
   validateDateRange,
 } from "./finances-helpers";
+import { LedgerCurrencySelect } from "./LedgerCurrencySelect";
 import styles from "./OfficeFinancesView.module.css";
 import { RecordPaymentModal } from "./RecordPaymentModal";
 import { VoidPaymentModal } from "./VoidPaymentModal";
@@ -39,7 +40,10 @@ interface ClientLedgerViewProps {
   readonly officeId: string;
   readonly clientId: string;
   readonly clientName: string;
-  readonly currencyCode: string | null;
+  readonly officeCurrency: string;
+  /** Every currency in use in the office. */
+  readonly currencies: readonly string[];
+  readonly initialCurrency: string | null;
   readonly onBack: () => void;
 }
 
@@ -48,7 +52,9 @@ export function ClientLedgerView({
   officeId,
   clientId,
   clientName,
-  currencyCode,
+  officeCurrency,
+  currencies,
+  initialCurrency,
   onBack,
 }: ClientLedgerViewProps) {
   const scope = useMemo(
@@ -59,6 +65,7 @@ export function ClientLedgerView({
   const canVoid = useCan("office.finance.ledger.void_payment", scope).allowed;
   const canAdjust = useCan("office.finance.ledger.adjust", scope).allowed;
 
+  const [currencyCode, setCurrencyCode] = useState(initialCurrency ?? officeCurrency);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [page, setPage] = useState(1);
@@ -75,6 +82,7 @@ export function ClientLedgerView({
     {
       page,
       pageSize: PAGE_SIZE,
+      currency: currencyCode as CurrencyCode,
       ...(from && !rangeError ? { from } : {}),
       ...(to && !rangeError ? { to } : {}),
     },
@@ -195,12 +203,12 @@ export function ClientLedgerView({
               <QrewIcon name="chevronLeft" size={14} />
               Back to balances
             </Button>
-            {canAdjust && currencyCode ? (
+            {canAdjust ? (
               <Button size="sm" variant="secondary" onClick={() => setAdjustOpen(true)}>
                 Manual adjustment
               </Button>
             ) : null}
-            {canRecord && currencyCode ? (
+            {canRecord ? (
               <Button size="sm" variant="primary" onClick={() => setRecordOpen(true)}>
                 Record payment
               </Button>
@@ -259,6 +267,14 @@ export function ClientLedgerView({
 
           <div className={styles.toolbarRow}>
             <div className={styles.filterGroup}>
+              <LedgerCurrencySelect
+                balances={statement.balances}
+                value={currencyCode}
+                onChange={(next) => {
+                  setCurrencyCode(next);
+                  setPage(1);
+                }}
+              />
               <div className={styles.dateField}>
                 <Input
                   label="From"
@@ -348,34 +364,31 @@ export function ClientLedgerView({
         </>
       ) : null}
 
-      {currencyCode ? (
-        <RecordPaymentModal
-          open={recordOpen}
-          tenantId={tenantId}
-          officeId={officeId}
-          currencyCode={currencyCode}
-          fixedClient={{ id: clientId, name: clientName }}
-          onClose={() => setRecordOpen(false)}
-        />
-      ) : null}
+      <RecordPaymentModal
+        open={recordOpen}
+        tenantId={tenantId}
+        officeId={officeId}
+        currencyCode={currencyCode}
+        currencies={currencies}
+        fixedClient={{ id: clientId, name: clientName }}
+        onClose={() => setRecordOpen(false)}
+      />
 
-      {currencyCode ? (
-        <AdjustLedgerModal
-          open={adjustOpen}
-          tenantId={tenantId}
-          officeId={officeId}
-          clientId={clientId}
-          clientName={clientName}
-          currencyCode={currencyCode}
-          onClose={() => setAdjustOpen(false)}
-        />
-      ) : null}
+      <AdjustLedgerModal
+        open={adjustOpen}
+        tenantId={tenantId}
+        officeId={officeId}
+        clientId={clientId}
+        clientName={clientName}
+        currencyCode={currencyCode}
+        currencies={currencies}
+        onClose={() => setAdjustOpen(false)}
+      />
 
       <VoidPaymentModal
         payment={voidTarget}
         tenantId={tenantId}
         officeId={officeId}
-        currencyCode={currencyCode}
         onClose={() => setVoidTarget(null)}
       />
     </Stack>

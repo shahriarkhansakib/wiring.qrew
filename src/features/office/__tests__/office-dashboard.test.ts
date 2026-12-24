@@ -7,13 +7,25 @@ import { SEED_IDS } from "@/lib/seed-ids";
 import { OfficeDashboardView } from "../OfficeDashboardView";
 
 const mockOfficeSummary = vi.fn();
+const mockCommerceAnalytics = vi.fn();
 const mockCan = vi.fn();
+const mockFiles = vi.fn();
+const mockRequisitions = vi.fn();
+const mockInvoices = vi.fn();
+const mockFinance = vi.fn();
+const mockSettings = vi.fn();
 
 vi.mock("@/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/api")>();
   return {
     ...actual,
     useOfficeSummary: () => mockOfficeSummary(),
+    useCommerceAnalytics: (...args: unknown[]) => mockCommerceAnalytics(...args),
+    useQrewOfficeFiles: (...args: unknown[]) => mockFiles(...args),
+    useOfficeRequisitions: (...args: unknown[]) => mockRequisitions(...args),
+    useInvoices: (...args: unknown[]) => mockInvoices(...args),
+    useFinanceSummary: (...args: unknown[]) => mockFinance(...args),
+    useCommerceOfficeSettings: (...args: unknown[]) => mockSettings(...args),
   };
 });
 
@@ -35,6 +47,33 @@ const FULL_SUMMARY: OfficeSummaryDto = {
   lowStockVariantCount: 3,
 };
 
+const WORK_PERMISSIONS = [
+  "office.ops.file.read",
+  "office.finance.ledger.read",
+  "office.requisition.read",
+  "office.invoice.read",
+];
+const SHOP_PERMISSIONS = ["office.commerce.order.read", "office.commerce.stock.read"];
+
+function allow(...permissions: string[]) {
+  mockCan.mockImplementation((perm: string) => permissions.includes(perm));
+}
+
+const ok = (data: unknown) => ({
+  isPending: false,
+  isError: false,
+  isFetching: false,
+  error: null,
+  data,
+  refetch: vi.fn(),
+});
+const failed = (status: number, message: string) => ({
+  ...ok(undefined),
+  isError: true,
+  error: new ApiError({ status, code: status === 403 ? "FORBIDDEN" : "INTERNAL_ERROR", message }),
+});
+const count = (totalItems: number) => ok({ data: [], meta: { totalItems } });
+
 function renderDashboard(): string {
   return renderToStaticMarkup(
     React.createElement(OfficeDashboardView, {
@@ -49,10 +88,52 @@ function renderDashboard(): string {
 describe("OfficeDashboardView", () => {
   beforeEach(() => {
     mockOfficeSummary.mockReset();
+    mockCommerceAnalytics.mockReset().mockReturnValue(
+      ok({
+        revenueByDay: [],
+        ordersByStatus: { pending: 0, confirmed: 0, shipped: 0, delivered: 0, cancelled: 0 },
+        totals: { revenueMinor: 0, orderCount: 0, averageOrderMinor: 0, newCustomers: 0 },
+        topVariants: [],
+        lowStockCount: 0,
+      })
+    );
     mockCan.mockReset();
+    mockFiles.mockReset().mockReturnValue(count(7));
+    mockRequisitions.mockReset().mockReturnValue(count(2));
+    mockInvoices.mockReset().mockReturnValue(count(0));
+    mockFinance.mockReset().mockReturnValue(ok({ totalOwedMinor: 85000 }));
+    mockSettings.mockReset().mockReturnValue(ok({ currency: "BDT" }));
   });
 
   describe("happy paths", () => {
+    it("shows an agency its own work, and asks for nothing about orders or stock", () => {
+      allow(...WORK_PERMISSIONS);
+      const html = renderDashboard();
+      expect(html).toMatch(/Open Files.*>7</);
+      expect(html).toMatch(/Owed by Clients.*850/);
+      expect(html).toContain("Balances in BDT");
+      expect(html).toMatch(/Requisitions waiting.*>2</);
+      for (const view of ["files", "finances", "requisitions", "invoices"]) {
+        expect(html).toContain(`href="/office/sst/chittagong-store/${view}"`);
+      }
+      expect(mockOfficeSummary).not.toHaveBeenCalled();
+    });
+
+    it("counts on the server, never by reading rows", () => {
+      allow(...WORK_PERMISSIONS);
+      renderDashboard();
+      expect(mockFiles.mock.calls[0][2]).toEqual({ lifecycle: "open", page: 1, pageSize: 1 });
+      expect(mockRequisitions.mock.calls[0][2]).toMatchObject({ status: "pending", pageSize: 1 });
+      expect(mockInvoices.mock.calls[0][2]).toMatchObject({ status: "draft", pageSize: 1 });
+    });
+
+    it("shows work and shop sections together, work first", () => {
+      allow(...WORK_PERMISSIONS, ...SHOP_PERMISSIONS);
+      mockOfficeSummary.mockReturnValue(ok(FULL_SUMMARY));
+      const html = renderDashboard();
+      expect(html.indexOf("Open Files")).toBeLessThan(html.indexOf("Pending Orders"));
+    });
+
     it("renders all permitted order and stock tiles with filtered links", () => {
       mockCan.mockReturnValue(true);
       mockOfficeSummary.mockReturnValue({
@@ -96,19 +177,29 @@ describe("OfficeDashboardView", () => {
       expect(html).not.toContain("Web Orders Today");
     });
 
-    it("renders empty state when no tiles are permitted or returned", () => {
-      mockCan.mockReturnValue(false);
-      mockOfficeSummary.mockReturnValue({
-        isPending: false,
-        isError: false,
-        data: { timeZone: "Asia/Dhaka" },
-        error: null,
-        refetch: vi.fn(),
-        isFetching: false,
-      });
+    it("shows zero as 0", () => {
+      allow("office.invoice.read");
+      expect(renderDashboard()).toMatch(/Draft Invoices.*>0</);
+    });
 
+    it("sends no request for a tile the person may not see", () => {
+      allow("office.requisition.read");
       const html = renderDashboard();
-      expect(html).toContain("No summary tiles available");
+      expect(html).toContain("Requisitions waiting");
+      expect(html).not.toContain("Open Files");
+      for (const hook of [mockFiles, mockInvoices, mockFinance, mockSettings, mockOfficeSummary]) {
+        expect(hook).not.toHaveBeenCalled();
+      }
+    });
+
+    it("welcomes someone without tiles with links to the pages they can open", () => {
+      allow("office.client.read", "office.expense.read");
+      const html = renderDashboard();
+      expect(html).toContain("Welcome");
+      expect(html).toContain('href="/office/sst/chittagong-store/clients"');
+      expect(html).toContain('href="/office/sst/chittagong-store/expenses"');
+      expect(html).not.toContain("/wallets");
+      expect(html).not.toMatch(/permission|role/i);
     });
 
     it("renders loading skeleton while summary is pending", () => {
@@ -128,6 +219,31 @@ describe("OfficeDashboardView", () => {
   });
 
   describe("error cases", () => {
+    it("keeps the other tiles when one request fails", () => {
+      allow(...WORK_PERMISSIONS);
+      mockFiles.mockReturnValue(failed(500, "Files down"));
+      const html = renderDashboard();
+      expect(html).toContain("Could not load Open Files");
+      expect(html).toContain("Files down");
+      expect(html).toContain("Requisitions waiting");
+    });
+
+    it("hides a tile the server refuses", () => {
+      allow(...WORK_PERMISSIONS);
+      mockFiles.mockReturnValue(failed(403, "No"));
+      const html = renderDashboard();
+      expect(html).not.toContain("Open Files");
+      expect(html).toContain("Draft Invoices");
+    });
+
+    it("never shows an amount when the currency could not be loaded", () => {
+      allow("office.finance.ledger.read");
+      mockSettings.mockReturnValue(failed(500, "Settings down"));
+      const html = renderDashboard();
+      expect(html).toContain("Settings down");
+      expect(html).not.toContain("850");
+    });
+
     it("renders inline alert with Retry on server error", () => {
       mockCan.mockReturnValue(true);
       mockOfficeSummary.mockReturnValue({

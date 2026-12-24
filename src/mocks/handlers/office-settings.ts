@@ -12,6 +12,9 @@ import {
 import { can } from "@/lib/access";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
+import { getFinancesOfficeState } from "../finances-state";
+import { getInvoiceTemplateState } from "../invoice-template-state";
+import { getInvoicesState } from "../invoices-state";
 import { getPlatformOfficeModulesState } from "../office-modules-state";
 import { relabelOfficeCurrency } from "../office-currency-helpers";
 import {
@@ -100,7 +103,7 @@ function resolveTenantOffice(
 
   const resolved = resolveOffice(db, { officeId: office.id });
   if ("response" in resolved) return resolved;
-  return { db, state: resolved.state };
+  return { db, tenant, state: resolved.state };
 }
 
 export const officeSettingsHandlers = [
@@ -179,7 +182,7 @@ export const officeSettingsHandlers = [
     const parsedBody = UpdateOfficeCurrencyRequestSchema.safeParse(json.body);
     if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
 
-    const { db, state } = resolved;
+    const { db, state, tenant } = resolved;
     const nextCurrency = parsedBody.data.currency;
     if (nextCurrency === state.currency) {
       return HttpResponse.json(toCommerceOfficeSettingsDto(state));
@@ -193,6 +196,24 @@ export const officeSettingsHandlers = [
         "CURRENCY_DECIMALS_LOCKED",
         `Cannot change currency from ${state.currency} (${oldDecimals} decimals) to ${nextCurrency} (${newDecimals} decimals) because this office already has recorded amounts; changing decimal places would alter existing values`
       );
+    }
+
+    // Its amounts would become indistinguishable from the office's own.
+    const finances = getFinancesOfficeState(db, tenant.id, state.officeId);
+    const invoices = getInvoicesState({ db, tenantId: tenant.id, officeId: state.officeId }).invoices;
+    if (
+      finances.entries.some((e) => e.currency === nextCurrency) ||
+      invoices.some((i) => i.status !== "draft" && i.currency === nextCurrency)
+    ) {
+      return errorResponse(
+        409,
+        "CURRENCY_IN_USE",
+        `Cannot change the office currency to ${nextCurrency}: payments, balances or issued invoices already use it beside ${state.currency}`
+      );
+    }
+    // Drafts and templates that named it join the office currency.
+    for (const item of [...invoices, ...getInvoiceTemplateState(db, state.officeId).templates]) {
+      if (item.currency === nextCurrency) item.currency = null;
     }
 
     relabelOfficeCurrency(db, state, nextCurrency);

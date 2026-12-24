@@ -1,6 +1,7 @@
 import { isApiError } from "@/api";
 import type { BadgeVariant } from "@/components/ui";
-import type { LedgerEntryKind, PaymentStatus } from "@/contracts";
+import { isCurrencyCode } from "@/contracts";
+import type { ClientBalanceDto, LedgerEntryKind, PaymentStatus } from "@/contracts";
 import { formatMoney, formatMoneyOrNeutral, parseMajorInput } from "@/lib/money";
 
 export interface FormattedBalance {
@@ -47,6 +48,39 @@ export function formatSignedBalance(
     badgeLabel: "Settled",
     badgeVariant: "neutral",
   };
+}
+
+/** Each currency once: the office's first, then the others by code. */
+export function currencyChoices(
+  officeCurrency: string | null,
+  ...sources: readonly (readonly { readonly currency: string }[])[]
+): string[] {
+  const others = [...new Set(sources.flat().map((item) => item.currency))]
+    .filter((code) => code !== officeCurrency)
+    .sort();
+  return officeCurrency ? [officeCurrency, ...others] : others;
+}
+
+/** The choices of a form that starts in `starting`, which is always one of them. */
+export function currencyOptions(
+  currencies: readonly string[],
+  starting: string,
+): { value: string; label: string }[] {
+  const codes = currencies.includes(starting) ? currencies : [...currencies, starting];
+  return codes.map((code) => ({ value: code, label: code }));
+}
+
+/** A currency from the address bar; `null` when it is not one. */
+export function knownCurrency(code: string | null): string | null {
+  return code && isCurrencyCode(code) ? code : null;
+}
+
+/** The currency to open a client's ledger in: the asked one, else one the client has a balance in. */
+export function ledgerCurrency(
+  client: Pick<ClientBalanceDto, "balanceMinor" | "balances">,
+  shown: string,
+): string {
+  return client.balanceMinor !== 0 ? shown : (client.balances[0]?.currency ?? shown);
 }
 
 export function formatSignedEntryAmount(

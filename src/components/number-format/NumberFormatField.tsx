@@ -25,6 +25,8 @@ export interface NumberFormatFieldProps {
   /** The caller fixes `value.prefix` (an invoice template's code), so there is nothing to type. */
   readonly hidePrefix?: boolean;
   readonly errors?: NumberFormatErrors;
+  /** The server's next number for this very format; without it the field shows an example. */
+  readonly nextNumber?: string;
   readonly sampleSeq?: number;
   readonly sampleDate?: Date;
   readonly sampleFileNo?: string;
@@ -39,6 +41,7 @@ export function NumberFormatField({
   disabled = false,
   hidePrefix = false,
   errors,
+  nextNumber,
   sampleSeq = 1,
   sampleDate,
   sampleFileNo = "FILE-0001",
@@ -158,14 +161,16 @@ export function NumberFormatField({
 
         <div className={styles.previewBox} aria-live="polite">
           <div className={styles.previewHeader}>
-            <span className={styles.previewLabel}>Next number preview</span>
+            <span className={styles.previewLabel}>
+              {nextNumber ? "Next number" : "Example number"}
+            </span>
             {preview.ok && preview.usingDefault ? (
               <Badge variant="neutral">Default</Badge>
             ) : null}
           </div>
           {preview.ok ? (
             <>
-              <code className={styles.previewValue}>{preview.preview}</code>
+              <code className={styles.previewValue}>{nextNumber ?? preview.preview}</code>
               {preview.prefixUnused ? (
                 <span className={styles.previewHint}>
                   Add {"{PREFIX}"} to the format to include this prefix.
