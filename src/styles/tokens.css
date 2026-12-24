@@ -183,6 +183,11 @@
 }
 
 @media print {
+  /* Without this, printing from dark mode paints the page margins black. */
+  html[data-mode="dark"] {
+    color-scheme: light;
+  }
+
   html,
   body {
     height: auto;
