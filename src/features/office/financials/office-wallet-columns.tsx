@@ -4,6 +4,7 @@ import React from "react";
 import { Button, type DataTableColumn } from "@/components/ui";
 import type { CurrencyCode, WalletDto } from "@/contracts";
 import { formatMoneyOrNeutral } from "@/lib/money";
+import { formatDhakaDate } from "@/lib/summary-format";
 import styles from "../office-views.module.css";
 
 export function buildWalletColumns({
@@ -66,7 +67,7 @@ export function buildWalletColumns({
       header: "Created",
       sortable: true,
       sortValue: (row) => row.createdAt,
-      render: (row) => <span className={styles.mono}>{row.createdAt.slice(0, 10)}</span>,
+      render: (row) => <span className={styles.mono}>{formatDhakaDate(row.createdAt)}</span>,
     },
     {
       key: "actions",

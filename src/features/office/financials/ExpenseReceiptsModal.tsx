@@ -9,6 +9,7 @@ import {
 } from "@/api";
 import { Alert, Button, ConfirmDialog, Input, Modal } from "@/components/ui";
 import { MAX_EXPENSE_RECEIPTS, type ExpenseDto, type ReceiptDto } from "@/contracts";
+import { formatDhakaDate } from "@/lib/summary-format";
 import { OfficeQueryErrorAlert } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
 import {
@@ -169,7 +170,7 @@ export function ExpenseReceiptsModal({
                         <div>
                           <div>{`${label} · ${receiptTypeLabel(receipt.contentType)}`}</div>
                           <div className={styles.muted}>
-                            {`${formatReceiptSize(receipt.bytes)} · ${receipt.createdAt.slice(0, 10)}`}
+                            {`${formatReceiptSize(receipt.bytes)} · ${formatDhakaDate(receipt.createdAt)}`}
                           </div>
                         </div>
                         <div className={styles.actionsRow}>

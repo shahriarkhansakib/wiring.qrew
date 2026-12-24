@@ -318,7 +318,8 @@ export function OfficeRequisitionsView({
           <DataTable
             ariaLabel={`${terms.Office} requisitions`}
             enableToolbar
-            searchPlaceholder="Search this page..."
+            pageOnly={(reqQuery.data?.meta.totalPages ?? 1) > 1}
+            searchPlaceholder={(reqQuery.data?.meta.totalPages ?? 1) > 1 ? "Search this page..." : "Search..."}
             columns={columns}
             rows={reqQuery.data?.items ?? []}
             rowKey={(row) => row.id}

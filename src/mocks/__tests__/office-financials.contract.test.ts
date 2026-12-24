@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/api";
 import {
   ApiErrorSchema,
@@ -163,6 +163,24 @@ describe("Office Financials MSW contract", () => {
   });
 
   describe("edge cases", () => {
+    afterEach(() => void vi.useRealTimers());
+
+    it("takes the day in Dhaka as today at 00:30, and the next day as the future", async () => {
+      const { tenantId, officeId } = firstTenantAndOffice();
+      const { items } = await api.office.expenseCategories.list(tenantId, officeId);
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-23T18:30:00.000Z") });
+      const spendOn = (spentOn?: string) =>
+        api.office.expenses.create(tenantId, officeId, {
+          categoryId: items[0]!.id,
+          amountMinor: 5000,
+          description: "Night ferry",
+          spentOn,
+        });
+      expect((await spendOn("2026-12-24")).spentOn).toBe("2026-12-24");
+      expect((await spendOn()).spentOn).toBe("2026-12-24");
+      await expect(spendOn("2026-12-25")).rejects.toMatchObject({ status: 422 });
+    });
+
     it("keeps old expenses visible after their category is archived", async () => {
       const { tenantId, officeId } = firstTenantAndOffice();
       const cat = await api.office.expenseCategories.create(tenantId, officeId, {
