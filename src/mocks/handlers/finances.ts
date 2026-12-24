@@ -7,7 +7,6 @@ import {
   ListPaymentsQuerySchema,
   RecordPaymentRequestSchema,
   VoidPaymentRequestSchema,
-  type PaymentDto,
 } from "@/contracts";
 import { todayIsoDateInTimeZone } from "@/lib/summary-format";
 import { uuidV7 } from "@/lib/uuid-v7";
@@ -15,12 +14,20 @@ import { getMockDb, notifyMockDbChanged } from "../db";
 import { paymentMethodHandlers } from "../finances-payment-methods";
 import {
   buildClientStatement,
-  clientExistsInOffice,
+  buildFinanceSummary,
   computeAllClientBalances,
+  toEntryDto,
+} from "../finances-ledger";
+import {
+  clientExistsInOffice,
+  financeOfficeCurrency,
   formatMoneyReceiptNumber,
   getFinancesOfficeState,
+  storedCurrency,
   todayDateString,
+  toPaymentDto,
   type StoredLedgerEntry,
+  type StoredPayment,
 } from "../finances-state";
 import { errorResponse, validationErrorResponse } from "../http";
 import {
@@ -46,35 +53,9 @@ export const financesHandlers = [
     const officeId = officeRecord.id;
     const state = getFinancesOfficeState(db, tenantId, officeId);
 
-    if (currentMockControls().empty) {
-      return HttpResponse.json({
-        totalOwedMinor: 0,
-        totalCreditMinor: 0,
-        collectedThisMonthMinor: 0,
-      });
-    }
-
-    const balances = computeAllClientBalances(db, tenantId, officeId, state);
-    let totalOwedMinor = 0;
-    let totalCreditMinor = 0;
-    for (const b of balances) {
-      if (b.balanceMinor > 0) totalOwedMinor += b.balanceMinor;
-      if (b.balanceMinor < 0) totalCreditMinor += Math.abs(b.balanceMinor);
-    }
-
-    const monthPrefix = todayDateString().slice(0, 7);
-    let collectedThisMonthMinor = 0;
-    for (const p of state.payments) {
-      if (p.status === "recorded" && p.paidOn.startsWith(monthPrefix)) {
-        collectedThisMonthMinor += p.amountMinor;
-      }
-    }
-
-    return HttpResponse.json({
-      totalOwedMinor,
-      totalCreditMinor,
-      collectedThisMonthMinor,
-    });
+    return HttpResponse.json(
+      buildFinanceSummary(db, tenantId, officeId, state, currentMockControls().empty),
+    );
   }),
 
   http.get(`${FINANCES_BASE}/balances`, ({ params, request }) => {
@@ -88,21 +69,22 @@ export const financesHandlers = [
     const { tenantId, officeRecord } = resolved;
     const officeId = officeRecord.id;
     const state = getFinancesOfficeState(db, tenantId, officeId);
-    const { search, filter, sort, order, page, pageSize } = parsedQuery.data;
+    const { search, filter, sort, order, page, pageSize, currency } = parsedQuery.data;
 
     let items = currentMockControls().empty
       ? []
-      : computeAllClientBalances(db, tenantId, officeId, state);
+      : computeAllClientBalances(db, tenantId, officeId, state, currency);
 
     if (search) {
       const q = search.toLowerCase();
       items = items.filter((b) => b.clientName.toLowerCase().includes(q));
     }
-    if (filter === "owed") {
-      items = items.filter((b) => b.balanceMinor > 0);
-    } else if (filter === "credit") {
-      items = items.filter((b) => b.balanceMinor < 0);
-    }
+    // Without a currency, a balance in any of them counts.
+    const matches = (minor: number) =>
+      filter === "owed" ? minor > 0 : filter === "credit" ? minor < 0 : minor !== 0;
+    items = items.filter((b) =>
+      currency ? matches(b.balanceMinor) : b.balances.some((x) => matches(x.balanceMinor)),
+    );
 
     const effectiveOrder = order ?? (sort === "name" ? "asc" : "desc");
     items.sort((a, b) => {
@@ -134,18 +116,17 @@ export const financesHandlers = [
     if (!parsedQuery.success) return validationErrorResponse(parsedQuery.error);
 
     const state = getFinancesOfficeState(db, tenantId, officeId);
-    const { from, to, page, pageSize } = parsedQuery.data;
-    const statement = buildClientStatement(state.entries, parsedClient.id, from, to);
-
-    const entries = currentMockControls().empty ? [] : statement.items;
-    const paged = paginate(entries, { page, pageSize });
+    const { from, to, page, pageSize, currency } = parsedQuery.data;
+    const statement = buildClientStatement(
+      currentMockControls().empty ? [] : state.entries,
+      parsedClient.id,
+      { officeCurrency: financeOfficeCurrency(db, officeId), currency, from, to },
+    );
+    const paged = paginate(statement.items, { page, pageSize });
 
     return HttpResponse.json({
+      ...statement,
       clientId: parsedClient.id,
-      openingBalanceMinor: currentMockControls().empty ? 0 : statement.openingBalanceMinor,
-      closingBalanceMinor: currentMockControls().empty ? 0 : statement.closingBalanceMinor,
-      balanceMinor: currentMockControls().empty ? 0 : statement.balanceMinor,
-      availableCreditMinor: currentMockControls().empty ? 0 : statement.availableCreditMinor,
       items: paged.items,
       meta: paged.meta,
     });
@@ -162,9 +143,14 @@ export const financesHandlers = [
     const { tenantId, officeRecord } = resolved;
     const officeId = officeRecord.id;
     const state = getFinancesOfficeState(db, tenantId, officeId);
-    const { from, to, methodId, clientId, fileId, status, page, pageSize } = parsedQuery.data;
+    const { from, to, methodId, clientId, fileId, status, page, pageSize, currency } =
+      parsedQuery.data;
+    const officeCurrency = financeOfficeCurrency(db, officeId);
 
-    let items = currentMockControls().empty ? [] : [...state.payments];
+    let items = currentMockControls().empty
+      ? []
+      : state.payments.map((p) => toPaymentDto(p, officeCurrency));
+    if (currency) items = items.filter((p) => p.currency === currency);
     if (from) items = items.filter((p) => p.paidOn >= from);
     if (to) items = items.filter((p) => p.paidOn <= to);
     if (methodId) items = items.filter((p) => p.methodId.toLowerCase() === methodId.toLowerCase());
@@ -177,15 +163,19 @@ export const financesHandlers = [
       return b.createdAt.localeCompare(a.createdAt);
     });
 
-    const totalMinor = items.reduce(
-      (sum, p) => (p.status === "recorded" ? sum + p.amountMinor : sum),
-      0
-    );
+    const recorded = items.filter((p) => p.status === "recorded");
+    const totals = [...new Set(recorded.map((p) => p.currency))].sort().map((code) => ({
+      currency: code,
+      totalMinor: recorded
+        .filter((p) => p.currency === code)
+        .reduce((sum, p) => sum + p.amountMinor, 0),
+    }));
 
     const paged = paginate(items, { page, pageSize });
     return HttpResponse.json({
       ...paged,
-      totalMinor,
+      totalMinor: totals.find((x) => x.currency === (currency ?? officeCurrency))?.totalMinor ?? 0,
+      totals,
     });
   }),
 
@@ -240,12 +230,15 @@ export const financesHandlers = [
     }
 
     const now = nowIso();
-    const payment: PaymentDto = {
+    const officeCurrency = financeOfficeCurrency(db, officeId);
+    const currency = storedCurrency(parsedBody.data.currency, officeCurrency);
+    const payment: StoredPayment = {
       id: uuidV7(),
       clientId: parsedClient.id,
       number: formatMoneyReceiptNumber(state.paymentSeq++),
       fileId: parsedBody.data.fileId ?? null,
       amountMinor: parsedBody.data.amountMinor,
+      currency,
       paidOn: parsedBody.data.paidOn,
       methodId: method.id,
       methodName: method.name,
@@ -264,6 +257,7 @@ export const financesHandlers = [
       clientId: parsedClient.id,
       kind: "payment",
       amountMinor: -parsedBody.data.amountMinor,
+      currency,
       occurredOn: parsedBody.data.paidOn,
       reason: null,
       paymentId: payment.id,
@@ -276,9 +270,8 @@ export const financesHandlers = [
     state.payments.push(payment);
     state.entries.push(storedEntry);
 
-    const statement = buildClientStatement(state.entries, parsedClient.id);
-    const entryDto = statement.items.find((e) => e.id === storedEntry.id)!;
-    const responseBody = { payment, entry: entryDto };
+    const entry = toEntryDto(state.entries, storedEntry, officeCurrency);
+    const responseBody = { payment: toPaymentDto(payment, officeCurrency), entry };
 
     recordIdempotencyEntry(state, parsedKey.key, requestHash, 201, responseBody, now);
     notifyMockDbChanged();
@@ -322,6 +315,7 @@ export const financesHandlers = [
       clientId: payment.clientId,
       kind: "payment_reversal",
       amountMinor: payment.amountMinor,
+      currency: payment.currency,
       occurredOn: todayDateString(),
       reason: parsedBody.data.reason,
       paymentId: payment.id,
@@ -332,11 +326,11 @@ export const financesHandlers = [
     };
     state.entries.push(storedEntry);
 
-    const statement = buildClientStatement(state.entries, payment.clientId);
-    const entryDto = statement.items.find((e) => e.id === storedEntry.id)!;
+    const officeCurrency = financeOfficeCurrency(db, officeId);
+    const entry = toEntryDto(state.entries, storedEntry, officeCurrency);
 
     notifyMockDbChanged();
-    return HttpResponse.json({ payment, entry: entryDto });
+    return HttpResponse.json({ payment: toPaymentDto(payment, officeCurrency), entry });
   }),
 
   http.post(`${FINANCES_BASE}/clients/:clientId/adjustments`, async ({ params, request }) => {
@@ -374,11 +368,13 @@ export const financesHandlers = [
     }
 
     const now = nowIso();
+    const officeCurrency = financeOfficeCurrency(db, officeId);
     const storedEntry: StoredLedgerEntry = {
       id: uuidV7(),
       clientId: parsedClient.id,
       kind: "adjustment",
       amountMinor: parsedBody.data.amountMinor,
+      currency: storedCurrency(parsedBody.data.currency, officeCurrency),
       occurredOn,
       reason: parsedBody.data.reason,
       paymentId: null,
@@ -388,10 +384,10 @@ export const financesHandlers = [
       createdAt: now,
     };
     state.entries.push(storedEntry);
-    const entryDto = buildClientStatement(state.entries, parsedClient.id).items.find((e) => e.id === storedEntry.id)!;
-    recordIdempotencyEntry(state, parsedKey.key, requestHash, 201, entryDto, now);
+    const entry = toEntryDto(state.entries, storedEntry, officeCurrency);
+    recordIdempotencyEntry(state, parsedKey.key, requestHash, 201, entry, now);
     notifyMockDbChanged();
-    return HttpResponse.json(entryDto, { status: 201 });
+    return HttpResponse.json(entry, { status: 201 });
   }),
 
   ...paymentMethodHandlers,

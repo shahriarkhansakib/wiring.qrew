@@ -1,5 +1,6 @@
 import { accountApi } from "./account";
 import { authApi } from "./auth";
+import { commerceAnalyticsApi } from "./commerce-analytics";
 import { commerceCustomersApi } from "./commerce-customers";
 import { commerceOrdersApi } from "./commerce-orders";
 import { commerceProductImagesApi } from "./commerce-product-images";
@@ -42,6 +43,7 @@ export const api = {
   invoices: invoicesApi,
   account: accountApi,
   commerce: {
+    ...commerceAnalyticsApi,
     ...commerceProductsApi,
     ...commerceProductImagesApi,
     ...commerceCustomersApi,

@@ -11,6 +11,7 @@ import {
 import { useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, Grid, Input, Modal, Select, Stack, Textarea } from "@/components/ui";
+import type { CurrencyCode } from "@/contracts";
 import { todayIsoDateInTimeZone } from "@/lib/summary-format";
 import { useIdempotencyKey } from "@/lib/use-idempotency-key";
 import {
@@ -19,6 +20,7 @@ import {
   type SelectedFileOption,
 } from "../office-ui-helpers";
 import {
+  currencyOptions,
   mapFinancesApiError,
   parsePaymentAmountInput,
   todayIsoDate,
@@ -28,7 +30,10 @@ interface RecordPaymentModalProps {
   readonly open: boolean;
   readonly tenantId: string;
   readonly officeId: string;
+  /** The currency the form starts in. */
   readonly currencyCode: string;
+  /** The choices; with one or none, there is nothing to choose. */
+  readonly currencies?: readonly string[];
   readonly fixedClient?: { readonly id: string; readonly name: string } | null;
   readonly onClose: () => void;
   readonly onSuccess?: () => void;
@@ -38,7 +43,8 @@ export function RecordPaymentModal({
   open,
   tenantId,
   officeId,
-  currencyCode,
+  currencyCode: defaultCurrency,
+  currencies = [],
   fixedClient,
   onClose,
   onSuccess,
@@ -86,6 +92,9 @@ export function RecordPaymentModal({
   );
 
   const [clientId, setClientId] = useState(fixedClient?.id ?? "");
+  const [pickedCurrency, setPickedCurrency] = useState<string | null>(null);
+  const currency = pickedCurrency ?? defaultCurrency;
+  const currencyChoice = currencyOptions(currencies, defaultCurrency);
   const [amountInput, setAmountInput] = useState("");
   const [paidOn, setPaidOn] = useState(todayIsoDate());
   const [methodId, setMethodId] = useState("");
@@ -98,6 +107,7 @@ export function RecordPaymentModal({
   const effectiveMethodId = methodId || activeMethods[0]?.id || "";
   const idempotency = useIdempotencyKey(open, {
     clientId: effectiveClientId,
+    currency,
     amountInput,
     paidOn,
     methodId: effectiveMethodId,
@@ -109,6 +119,7 @@ export function RecordPaymentModal({
 
   function resetForm() {
     setClientId(fixedClient?.id ?? "");
+    setPickedCurrency(null);
     setAmountInput("");
     setPaidOn(officeToday);
     setMethodId("");
@@ -142,7 +153,7 @@ export function RecordPaymentModal({
     if (!effectiveClientId) {
       errors.clientId = "Select a client";
     }
-    const parsedAmount = parsePaymentAmountInput(amountInput, currencyCode);
+    const parsedAmount = parsePaymentAmountInput(amountInput, currency);
     if (!parsedAmount.ok) {
       errors.amountMinor = parsedAmount.message;
     }
@@ -167,6 +178,7 @@ export function RecordPaymentModal({
         idempotencyKey: idempotency.key,
         body: {
           amountMinor: parsedAmount.minor,
+          currency: currency as CurrencyCode,
           paidOn,
           methodId: effectiveMethodId,
           ...(selectedFile?.id ? { fileId: selectedFile.id } : {}),
@@ -265,9 +277,21 @@ export function RecordPaymentModal({
             />
           )}
 
+          {currencyChoice.length > 1 ? (
+            <Select
+              label="Currency"
+              value={currency}
+              options={currencyChoice}
+              hint="A payment settles only what is owed in the same currency."
+              disabled={recordMutation.isPending}
+              error={fieldErrors.currency}
+              onChange={(e) => setPickedCurrency(e.target.value)}
+            />
+          ) : null}
+
           <Grid columns={{ base: 1, sm: 2 }} gap="4">
             <Input
-              label={`Amount (${currencyCode})`}
+              label={`Amount (${currency})`}
               value={amountInput}
               placeholder="0.00"
               disabled={recordMutation.isPending}

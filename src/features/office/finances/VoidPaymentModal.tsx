@@ -5,14 +5,14 @@ import { useVoidPayment } from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, Modal, Stack, Textarea } from "@/components/ui";
 import type { PaymentDto } from "@/contracts";
-import { formatAmountInOfficeCurrency, mapFinancesApiError } from "./finances-helpers";
+import { formatMoney } from "@/lib/money";
+import { mapFinancesApiError } from "./finances-helpers";
 import styles from "./OfficeFinancesView.module.css";
 
 interface VoidPaymentModalProps {
   readonly payment: PaymentDto | null;
   readonly tenantId: string;
   readonly officeId: string;
-  readonly currencyCode: string | null;
   readonly onClose: () => void;
   readonly onSuccess?: () => void;
 }
@@ -21,7 +21,6 @@ export function VoidPaymentModal({
   payment,
   tenantId,
   officeId,
-  currencyCode,
   onClose,
   onSuccess,
 }: VoidPaymentModalProps) {
@@ -108,7 +107,7 @@ export function VoidPaymentModal({
             <div className={styles.paymentPreview}>
               <strong className={styles.mono}>{payment.number}</strong>
               <span>
-                {formatAmountInOfficeCurrency(payment.amountMinor, currencyCode)} · {payment.methodName} · {payment.paidOn}
+                {formatMoney(payment.amountMinor, payment.currency)} · {payment.methodName} · {payment.paidOn}
               </span>
             </div>
 

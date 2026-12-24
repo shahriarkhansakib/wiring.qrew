@@ -1,7 +1,5 @@
 import {
   DEFAULT_PAYMENT_METHOD_NAMES,
-  type ClientBalanceDto,
-  type LedgerEntryDto,
   type LedgerEntryKind,
   type PaymentDto,
   type PaymentMethodDto,
@@ -9,12 +7,15 @@ import {
 import type { DataStore } from "@/lib/data-store";
 import { uuidV7 } from "@/lib/uuid-v7";
 import { getCommerceOfficeState } from "./commerce-products-state";
+import { resolveOffice } from "./office-state";
 
 export interface StoredLedgerEntry {
   id: string;
   clientId: string;
   kind: LedgerEntryKind;
   amountMinor: number;
+  /** `null` is the office currency, so a relabel moves it. */
+  currency: string | null;
   occurredOn: string;
   reason: string | null;
   paymentId: string | null;
@@ -24,9 +25,11 @@ export interface StoredLedgerEntry {
   createdAt: string;
 }
 
+export type StoredPayment = Omit<PaymentDto, "currency"> & { currency: string | null };
+
 export interface OfficeFinancesState {
   paymentMethods: PaymentMethodDto[];
-  payments: PaymentDto[];
+  payments: StoredPayment[];
   entries: StoredLedgerEntry[];
   paymentSeq: number;
 }
@@ -87,7 +90,7 @@ export function getFinancesOfficeState(
 
   const commerce = getCommerceOfficeState(db, tenantId, officeId);
   const customers = commerce.customers;
-  const payments: PaymentDto[] = [];
+  const payments: StoredPayment[] = [];
   const entries: StoredLedgerEntry[] = [];
   let paymentSeq = 1;
 
@@ -106,6 +109,7 @@ export function getFinancesOfficeState(
       clientId: c0.id,
       kind: "charge",
       amountMinor: 150_000,
+      currency: null,
       occurredOn: chargeDate,
       reason: "Order invoice charge",
       paymentId: null,
@@ -121,6 +125,7 @@ export function getFinancesOfficeState(
       number: mr,
       fileId: null,
       amountMinor: 90_000,
+      currency: null,
       paidOn: payDate,
       methodId: cashMethod.id,
       methodName: cashMethod.name,
@@ -139,6 +144,7 @@ export function getFinancesOfficeState(
       clientId: c0.id,
       kind: "payment",
       amountMinor: -90_000,
+      currency: null,
       occurredOn: payDate,
       reason: null,
       paymentId: payId,
@@ -161,6 +167,7 @@ export function getFinancesOfficeState(
       clientId: c1.id,
       kind: "charge",
       amountMinor: 40_000,
+      currency: null,
       occurredOn: chargeDate,
       reason: "Order invoice charge",
       paymentId: null,
@@ -176,6 +183,7 @@ export function getFinancesOfficeState(
       number: mr,
       fileId: null,
       amountMinor: 65_000,
+      currency: null,
       paidOn: payDate,
       methodId: bankMethod.id,
       methodName: bankMethod.name,
@@ -194,6 +202,7 @@ export function getFinancesOfficeState(
       clientId: c1.id,
       kind: "payment",
       amountMinor: -65_000,
+      currency: null,
       occurredOn: payDate,
       reason: null,
       paymentId: payId,
@@ -214,6 +223,7 @@ export function getFinancesOfficeState(
       clientId: c2.id,
       kind: "charge",
       amountMinor: 30_000,
+      currency: null,
       occurredOn: chargeDate,
       reason: "Order invoice charge",
       paymentId: null,
@@ -228,6 +238,7 @@ export function getFinancesOfficeState(
       clientId: c2.id,
       kind: "adjustment",
       amountMinor: -5_000,
+      currency: null,
       occurredOn: adjDate,
       reason: "Damaged item credit note",
       paymentId: null,
@@ -236,6 +247,21 @@ export function getFinancesOfficeState(
       createdBy: null,
       createdAt: `${adjDate}T16:00:00.000Z`,
     });
+  
+    entries.push({
+      id: uuidV7(),
+      clientId: c2.id,
+      kind: "charge",
+      amountMinor: 120_000,
+      currency: "USD",
+      occurredOn: chargeDate,
+      reason: "Invoice in US dollars",
+      paymentId: null,
+      sourceType: "invoice",
+      sourceId: uuidV7(),
+      createdBy: null,
+      createdAt: `${chargeDate}T09:15:00.000Z`,
+    });
   }
 
   state = { paymentMethods, payments, entries, paymentSeq };
@@ -243,120 +269,19 @@ export function getFinancesOfficeState(
   return state;
 }
 
-export function sortEntriesChronologically(entries: readonly StoredLedgerEntry[]): StoredLedgerEntry[] {
-  return [...entries].sort((a, b) => {
-    if (a.occurredOn !== b.occurredOn) return a.occurredOn.localeCompare(b.occurredOn);
-    if (a.createdAt !== b.createdAt) return a.createdAt.localeCompare(b.createdAt);
-    return a.id.localeCompare(b.id);
-  });
+/** The office's currency; amounts stored without one are in it. */
+export function financeOfficeCurrency(db: DataStore, officeId: string): string {
+  const resolved = resolveOffice(db, { officeId });
+  return "state" in resolved ? resolved.state.currency : "USD";
 }
 
-export function computeClientBalanceMinor(
-  entries: readonly StoredLedgerEntry[],
-  clientId: string
-): number {
-  let sum = 0;
-  for (const e of entries) {
-    if (e.clientId.toLowerCase() === clientId.toLowerCase()) {
-      sum += e.amountMinor;
-    }
-  }
-  return sum;
+/** What is stored for a requested currency: nothing for the office's own. */
+export function storedCurrency(requested: string | undefined, officeCurrency: string): string | null {
+  return requested && requested !== officeCurrency ? requested : null;
 }
 
-export function buildClientStatement(
-  entries: readonly StoredLedgerEntry[],
-  clientId: string,
-  from?: string,
-  to?: string
-): {
-  openingBalanceMinor: number;
-  closingBalanceMinor: number;
-  balanceMinor: number;
-  availableCreditMinor: number;
-  items: LedgerEntryDto[];
-} {
-  const clientEntries = sortEntriesChronologically(
-    entries.filter((e) => e.clientId.toLowerCase() === clientId.toLowerCase())
-  );
-
-  let running = 0;
-  let openingBalanceMinor = 0;
-  let closingBalanceMinor = 0;
-  const ranged: LedgerEntryDto[] = [];
-
-  for (const entry of clientEntries) {
-    running += entry.amountMinor;
-    if (from && entry.occurredOn < from) {
-      openingBalanceMinor += entry.amountMinor;
-      closingBalanceMinor += entry.amountMinor;
-      continue;
-    }
-    if (to && entry.occurredOn > to) {
-      continue;
-    }
-    closingBalanceMinor += entry.amountMinor;
-    ranged.push({
-      ...entry,
-      balanceAfterMinor: running,
-    });
-  }
-
-  const balanceMinor = running;
-  const availableCreditMinor = Math.max(0, -balanceMinor);
-
-  return {
-    openingBalanceMinor,
-    closingBalanceMinor,
-    balanceMinor,
-    availableCreditMinor,
-    items: ranged,
-  };
-}
-
-export function computeAllClientBalances(
-  db: DataStore,
-  tenantId: string,
-  officeId: string,
-  state: OfficeFinancesState
-): ClientBalanceDto[] {
-  const commerce = getCommerceOfficeState(db, tenantId, officeId);
-  const nameById = new Map<string, string>();
-  for (const c of commerce.customers) {
-    nameById.set(c.id.toLowerCase(), c.name);
-  }
-
-  const balancesByClient = new Map<string, number>();
-  for (const entry of state.entries) {
-    const key = entry.clientId.toLowerCase();
-    balancesByClient.set(key, (balancesByClient.get(key) ?? 0) + entry.amountMinor);
-  }
-
-  const lastPaymentByClient = new Map<string, string>();
-  for (const p of state.payments) {
-    if (p.status !== "recorded") continue;
-    const key = p.clientId.toLowerCase();
-    const prev = lastPaymentByClient.get(key);
-    if (!prev || p.paidOn > prev) {
-      lastPaymentByClient.set(key, p.paidOn);
-    }
-  }
-
-  const result: ClientBalanceDto[] = [];
-  for (const [key, balanceMinor] of balancesByClient.entries()) {
-    if (balanceMinor === 0) continue;
-    const originalId =
-      state.entries.find((e) => e.clientId.toLowerCase() === key)?.clientId ?? key;
-    result.push({
-      clientId: originalId,
-      clientName: nameById.get(key) ?? "Client",
-      balanceMinor,
-      availableCreditMinor: Math.max(0, -balanceMinor),
-      lastPaymentOn: lastPaymentByClient.get(key) ?? null,
-    });
-  }
-
-  return result;
+export function toPaymentDto(payment: StoredPayment, officeCurrency: string): PaymentDto {
+  return { ...payment, currency: payment.currency ?? officeCurrency };
 }
 
 export function clientExistsInOffice(

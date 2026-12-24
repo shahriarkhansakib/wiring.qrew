@@ -1,9 +1,7 @@
 import type {
   ComputedInvoice,
-  InvoiceDocument,
   InvoiceDto,
-  InvoiceHeaderValues,
-  InvoiceKind,
+  InvoiceFormulaWarning,
   InvoiceListItemDto,
   InvoiceProblem,
   InvoiceStatus,
@@ -12,10 +10,11 @@ import type { CustomerDto } from "@/contracts";
 import type { DataStore } from "@/lib/data-store";
 import { computeDocument, validateDocument, type DocumentError } from "@/lib/formula";
 import { engineDocumentFor, expenseTokens, referencedTokens } from "@/lib/invoice-file-values";
+import { rowLabels } from "@/lib/invoice-template-rows";
 import { currencyExponent } from "@/lib/money";
 import { uuidV7 } from "@/lib/uuid-v7";
 import { getCommerceOfficeState } from "./commerce-products-state";
-import { todayDateString } from "./finances-state";
+import { financeOfficeCurrency, todayDateString } from "./finances-state";
 import { fileInputs, invoiceFile } from "./invoices-file";
 import {
   getInvoiceTemplateState,
@@ -23,67 +22,15 @@ import {
 } from "./invoice-template-state";
 import { detectPdfWarnings } from "./invoices-pdf";
 import { resolveActorMembershipId, type FrozenValues } from "./invoices-revisions";
-import { nowIso, resolveOffice } from "./office-state";
+import type { InvoiceContext, OfficeInvoicesState, StoredInvoice } from "./invoices-types";
+import { nowIso } from "./office-state";
 
-export interface StoredInvoiceRevision {
-  id: string;
-  invoiceId: string;
-  revisionNo: number;
-  document: InvoiceDocument;
-  computedSnapshot: ComputedInvoice;
-  totalMinor: number;
-  reason: string | null;
-  authorId: string | null;
-  createdAt: string;
-}
-
-export interface StoredInvoice {
-  id: string;
-  kind: InvoiceKind;
-  templateId: string;
-  /** Set exactly when `kind` is `file`. */
-  fileId: string | null;
-  templateVersionNo: number;
-  status: InvoiceStatus;
-  draftNumber: string;
-  issuedNumber: string | null;
-  clientId: string | null;
-  recipientName: string | null;
-  document: InvoiceDocument;
-  headerValues: InvoiceHeaderValues;
-  issueDate: string | null;
-  dueDate: string | null;
-  paymentTerms: string | null;
-  exchangeRate: string | null;
-  lockVersion: number;
-  revisionNo: number;
-  computedSnapshot: ComputedInvoice | null;
-  totalMinor: number;
-  voidReason: string | null;
-  voidedAt: string | null;
-  voidedBy: string | null;
-  revisions: StoredInvoiceRevision[];
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface OfficeInvoicesState {
-  invoices: StoredInvoice[];
-  draftSeq: number;
-  issuedSeq: number;
-}
-
-export interface InvoiceContext {
-  db: DataStore;
-  tenantId: string;
-  officeId: string;
-}
+export type { InvoiceContext, OfficeInvoicesState, StoredInvoice, StoredInvoiceRevision } from "./invoices-types";
 
 const STATE_BY_DB = new WeakMap<DataStore, Map<string, OfficeInvoicesState>>();
 
 export function officeCurrency({ db, officeId }: InvoiceContext): string {
-  const resolved = resolveOffice(db, { officeId });
-  return "state" in resolved ? resolved.state.currency : "USD";
+  return financeOfficeCurrency(db, officeId);
 }
 
 export function findClient({ db, tenantId, officeId }: InvoiceContext, clientId: string): CustomerDto | undefined {
@@ -126,6 +73,8 @@ function seedState(context: InvoiceContext): OfficeInvoicesState {
       fileId: null,
       templateId: template.id,
       templateVersionNo: version.versionNo,
+      documentType: template.documentType,
+      currency: template.currency,
       status,
       draftNumber: draftNumber(template.code, seq),
       issuedNumber: status === "issued" ? `${template.code}-2026-${String(seq).padStart(4, "0")}` : null,
@@ -231,12 +180,19 @@ function toProblem(error: DocumentError): InvoiceProblem {
   return { code: error.code, message: error.message, location: error.location };
 }
 
+interface InvoiceResult {
+  computed: ComputedInvoice | null;
+  problems: InvoiceProblem[];
+  /** Template rows a formula names that are not on the invoice: each counts as 0. */
+  formulaWarnings: InvoiceFormulaWarning[];
+}
+
 export function computeInvoice(
   context: InvoiceContext,
   invoice: StoredInvoice,
   frozen?: FrozenValues,
-): { computed: ComputedInvoice | null; problems: InvoiceProblem[] } {
-  const currency = officeCurrency(context);
+): InvoiceResult {
+  const currency = invoice.currency ?? officeCurrency(context);
   const invoiceFields = {
     number: invoice.issuedNumber ?? invoice.draftNumber,
     issue_date: invoice.issueDate ?? "",
@@ -245,11 +201,14 @@ export function computeInvoice(
     ...(invoice.exchangeRate ? { exchange_rate: invoice.exchangeRate } : {}),
   };
   const headerValues = { ...invoice.headerValues, ...clientCellValues(context, invoice, frozen) };
-  const fromFile = fileInputs(context, invoice, currency, headerValues, frozen);
-  if (fromFile.blocked) return { computed: null, problems: fromFile.problems };
+  const fromFile = fileInputs(context, invoice, headerValues, frozen);
+  if (fromFile.blocked) return { computed: null, problems: fromFile.problems, formulaWarnings: [] };
 
   const engineDocument = engineDocumentFor(invoice.document, headerValues);
+  const version = templateVersion(context, invoice.templateId, invoice.templateVersionNo);
+  const templateRows = version ? rowLabels(version.document) : {};
   const result = computeDocument(engineDocument, {
+    templateRows,
     headerValues,
     invoiceFields,
     minorDigits: currencyExponent(currency),
@@ -257,13 +216,13 @@ export function computeInvoice(
   });
   const problems = [
     ...fromFile.problems,
-    ...validateDocument(engineDocument, { kind: invoice.kind })
+    ...validateDocument(engineDocument, { kind: invoice.kind, templateRows })
       .filter(({ location }) => !("sectionId" in location && location.sectionId === null))
       .map(toProblem),
   ];
   if (!result.ok) {
     if (!problems.some((p) => p.code === result.error.code)) problems.push(toProblem(result.error));
-    return { computed: null, problems };
+    return { computed: null, problems, formulaWarnings: [] };
   }
   const expenseValues = Object.fromEntries(
     expenseTokens(referencedTokens(invoice.document)).flatMap((token) => {
@@ -282,8 +241,20 @@ export function computeInvoice(
       paymentTerms: invoice.paymentTerms,
       exchangeRate: invoice.exchangeRate,
       ...(Object.keys(expenseValues).length > 0 ? { expenseValues } : {}),
+      ...(invoice.currency && Object.keys(expenseValues).length > 0
+        ? {
+            officeExpenseValues: Object.fromEntries(
+              Object.keys(expenseValues).map((token) => [token, fromFile.officeExpenses[token] ?? "0"]),
+            ),
+          }
+        : {}),
     },
     problems,
+    formulaWarnings: result.warnings.map(({ code, message, location }) => ({
+      code,
+      message,
+      location,
+    })),
   };
 }
 
@@ -308,6 +279,7 @@ export function toListItem(context: InvoiceContext, invoice: StoredInvoice): Inv
   return {
     id: invoice.id,
     kind: invoice.kind,
+    documentType: invoice.documentType,
     templateId: invoice.templateId,
     fileId: invoice.fileId,
     fileNumber: invoiceFile(context, invoice)?.displayNumber ?? null,
@@ -320,7 +292,10 @@ export function toListItem(context: InvoiceContext, invoice: StoredInvoice): Inv
     // A file draft that does not compute shows 0: its stored total is as old as its last save.
     totalMinor:
       computed?.totalMinor ?? (invoice.fileId && !isSnapshot ? 0 : invoice.totalMinor),
-    currency: officeCurrency(context),
+    currency:
+      (isSnapshot ? invoice.computedSnapshot?.currency : null) ??
+      invoice.currency ??
+      officeCurrency(context),
     issueDate: invoice.issueDate,
     dueDate: invoice.dueDate,
     revisionNo: invoice.revisionNo,
@@ -331,8 +306,8 @@ export function toListItem(context: InvoiceContext, invoice: StoredInvoice): Inv
 
 export function toInvoiceDto(context: InvoiceContext, invoice: StoredInvoice): InvoiceDto {
   const isSnapshot = invoice.status !== "draft";
-  const result = isSnapshot
-    ? { computed: invoice.computedSnapshot, problems: [] as InvoiceProblem[] }
+  const result: InvoiceResult = isSnapshot
+    ? { computed: invoice.computedSnapshot, problems: [], formulaWarnings: [] }
     : computeInvoice(context, invoice);
   const pdfWarnings = result.computed
     ? detectPdfWarnings(result.computed, invoiceRenderMeta(context, invoice))
@@ -362,6 +337,7 @@ export function newDraft(
   fileId: string | null = null,
 ): StoredInvoice {
   const state = getInvoicesState(context);
+  getInvoiceTemplateState(context.db, context.officeId).usedTemplateIds.add(template.id);
   state.draftSeq += 1;
   const versionNo = template.latestVersionNo;
   const due = new Date();
@@ -372,6 +348,8 @@ export function newDraft(
     fileId,
     templateId: template.id,
     templateVersionNo: versionNo,
+    documentType: template.documentType,
+    currency: template.currency,
     status: "draft",
     draftNumber: draftNumber(template.code, state.draftSeq),
     issuedNumber: null,

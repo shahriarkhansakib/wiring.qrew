@@ -2,6 +2,7 @@ import { accessHandlers } from "./access";
 import { accountHandlers } from "./account";
 import { authHandlers } from "./auth";
 import { authRecoveryHandlers } from "./auth-recovery";
+import { commerceAnalyticsHandlers } from "./commerce-analytics";
 import { commerceCustomerHandlers } from "./commerce-customers";
 import { commerceFieldDefinitionHandlers } from "./commerce-field-definitions";
 import { commerceOrderHandlers } from "./commerce-orders";
@@ -90,6 +91,7 @@ export const handlers = [
   ...commerceCustomerHandlers,
   ...commerceStockHandlers,
   ...commerceOrderHandlers,
+  ...commerceAnalyticsHandlers,
   ...workflowHandlers,
   ...platformAccessHandlers,
   ...permissionCatalogHandlers,

@@ -10,11 +10,14 @@ import {
   Input,
   Modal,
   SegmentedPills,
+  Select,
   Stack,
   Textarea,
 } from "@/components/ui";
+import type { CurrencyCode } from "@/contracts";
 import { useIdempotencyKey } from "@/lib/use-idempotency-key";
 import {
+  currencyOptions,
   mapFinancesApiError,
   parseAdjustmentAmountInput,
   todayIsoDate,
@@ -26,7 +29,10 @@ interface AdjustLedgerModalProps {
   readonly officeId: string;
   readonly clientId: string;
   readonly clientName: string;
+  /** The currency the form starts in. */
   readonly currencyCode: string;
+  /** The choices; with one or none, there is nothing to choose. */
+  readonly currencies?: readonly string[];
   readonly onClose: () => void;
   readonly onSuccess?: () => void;
 }
@@ -37,7 +43,8 @@ export function AdjustLedgerModal({
   officeId,
   clientId,
   clientName,
-  currencyCode,
+  currencyCode: defaultCurrency,
+  currencies = [],
   onClose,
   onSuccess,
 }: AdjustLedgerModalProps) {
@@ -45,6 +52,9 @@ export function AdjustLedgerModal({
   const adjustMutation = useAdjustLedger(tenantId, officeId);
 
   const [direction, setDirection] = useState<"charge" | "credit">("charge");
+  const [pickedCurrency, setPickedCurrency] = useState<string | null>(null);
+  const currency = pickedCurrency ?? defaultCurrency;
+  const currencyChoice = currencyOptions(currencies, defaultCurrency);
   const [amountInput, setAmountInput] = useState("");
   const [occurredOn, setOccurredOn] = useState(todayIsoDate());
   const [reason, setReason] = useState("");
@@ -53,6 +63,7 @@ export function AdjustLedgerModal({
   const idempotency = useIdempotencyKey(open, {
     clientId,
     direction,
+    currency,
     amountInput,
     occurredOn,
     reason,
@@ -61,6 +72,7 @@ export function AdjustLedgerModal({
 
   function resetForm() {
     setDirection("charge");
+    setPickedCurrency(null);
     setAmountInput("");
     setOccurredOn(todayIsoDate());
     setReason("");
@@ -80,7 +92,7 @@ export function AdjustLedgerModal({
     setFormError(null);
     const errors: Record<string, string> = {};
 
-    const parsedAmount = parseAdjustmentAmountInput(amountInput, direction, currencyCode);
+    const parsedAmount = parseAdjustmentAmountInput(amountInput, direction, currency);
     if (!parsedAmount.ok) {
       errors.amountMinor = parsedAmount.message;
     }
@@ -104,6 +116,7 @@ export function AdjustLedgerModal({
         idempotencyKey: idempotency.key,
         body: {
           amountMinor: parsedAmount.minor,
+          currency: currency as CurrencyCode,
           reason: trimmedReason,
           ...(occurredOn ? { occurredOn } : {}),
         },
@@ -168,9 +181,21 @@ export function AdjustLedgerModal({
             ]}
           />
 
+          {currencyChoice.length > 1 ? (
+            <Select
+              label="Currency"
+              value={currency}
+              options={currencyChoice}
+              hint="This changes the balance in this currency only."
+              disabled={adjustMutation.isPending}
+              error={fieldErrors.currency}
+              onChange={(e) => setPickedCurrency(e.target.value)}
+            />
+          ) : null}
+
           <Grid columns={{ base: 1, sm: 2 }} gap="4">
             <Input
-              label={`Amount (${currencyCode})`}
+              label={`Amount (${currency})`}
               value={amountInput}
               placeholder="0.00"
               disabled={adjustMutation.isPending}

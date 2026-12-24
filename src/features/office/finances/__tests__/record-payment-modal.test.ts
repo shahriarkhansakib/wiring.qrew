@@ -34,7 +34,7 @@ const SAMPLE_FILE = {
   title: "Chittagong Port Shipment",
 };
 
-function renderModal(): string {
+function renderModal(currencies?: readonly string[]): string {
   return renderToStaticMarkup(
     React.createElement(
       UiFeedbackProvider,
@@ -44,6 +44,7 @@ function renderModal(): string {
         tenantId: SEED_IDS.tenant.sst,
         officeId: SEED_IDS.office.chittagong,
         currencyCode: "BDT",
+        currencies,
         onClose: vi.fn(),
       })
     )
@@ -70,6 +71,12 @@ describe("RecordPaymentModal & payment amount parsing", () => {
   });
 
   describe("happy paths", () => {
+    it("asks for the currency only when there is more than one", () => {
+      expect(renderModal(["BDT", "USD"])).toContain("settles only what is owed in the same currency");
+      expect(renderModal(["BDT"])).not.toContain("settles only what is owed in the same currency");
+      expect(renderModal()).toContain("Amount (BDT)");
+    });
+
     it("renders searchable file picker with file number and title instead of a raw UUIDv7 input", () => {
       const html = renderModal();
       expect(html).toContain("Search files (optional)");

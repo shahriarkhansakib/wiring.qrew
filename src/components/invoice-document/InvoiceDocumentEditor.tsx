@@ -32,6 +32,7 @@ import {
 import { formatTokenReference } from "./ops/formula-editing";
 import { findFormulaUsages } from "./ops/formula-helpers";
 import { deleteHeaderCol, deleteHeaderRow, updateHeaderCell } from "./ops/header-ops";
+import { isPermanentDelete } from "./ops/row-permissions";
 import { ReservedRowModal } from "./ReservedRowModal";
 import { TokenSidebar } from "./TokenSidebar";
 import { resolveCapabilities, type InvoiceDocumentEditorProps } from "./types";
@@ -46,6 +47,7 @@ export function InvoiceDocumentEditor({
   onChangeValues,
   errors: externalErrors,
   capabilities: rawCaps,
+  history,
 }: InvoiceDocumentEditorProps) {
   const caps = useMemo(() => resolveCapabilities(rawCaps), [rawCaps]);
   const formulaBarRef = useRef<FormulaBarHandle>(null);
@@ -56,6 +58,7 @@ export function InvoiceDocumentEditor({
     externalErrors,
     caps,
     documentKey,
+    history,
   );
 
   const docLevelErrors = state.errorsByLocation.get("document") ?? [];
@@ -159,7 +162,7 @@ export function InvoiceDocumentEditor({
             onSelectFormulaTarget={state.handleSelectTarget}
             onEditColumn={(col) => state.setColumnModal({ open: true, column: col })}
             onResizeColumn={(colId, width) =>
-              state.commitDoc(updateColumn(document, colId, { width }))
+              state.commitDoc(updateColumn(document, colId, { width }), `width:${colId}`)
             }
             onReorderColumn={(colId, toIndex) =>
               state.commitDoc(reorderColumn(document, colId, toIndex))
@@ -173,7 +176,7 @@ export function InvoiceDocumentEditor({
               })
             }
             onUpdateSectionTitle={(secId, title) =>
-              state.commitDoc(updateSection(document, secId, { title }))
+              state.commitDoc(updateSection(document, secId, { title }), `title:${secId}`)
             }
             onMoveSection={(secId, toIndex) =>
               state.commitDoc(reorderSection(document, secId, toIndex))
@@ -211,7 +214,10 @@ export function InvoiceDocumentEditor({
               else state.commitDoc(res.document);
             }}
             onCellChange={(secId, rowId, colId, val) =>
-              state.commitDoc(updateRowCell(document, secId, rowId, colId, val))
+              state.commitDoc(
+                updateRowCell(document, secId, rowId, colId, val),
+                `cell:${rowId}:${colId}`,
+              )
             }
             onToggleLock={(secId, rowId) =>
               state.commitDoc(toggleRowLocked(document, secId, rowId))
@@ -226,10 +232,14 @@ export function InvoiceDocumentEditor({
                 rowId,
                 name: state.labels[rowId] ?? "Row",
                 usages: findFormulaUsages(document, [rowId]),
+                permanent: isPermanentDelete(document, rowId, caps, history),
               })
             }
             onUpdateChargeLabel={(secId, chargeId, label) =>
-              state.commitDoc(updateCharge(document, secId, chargeId, { label }))
+              state.commitDoc(
+                updateCharge(document, secId, chargeId, { label }),
+                `charge:${chargeId}`,
+              )
             }
             onRequestDeleteCharge={(secId, chargeId) =>
               state.requestDelete({
@@ -241,9 +251,14 @@ export function InvoiceDocumentEditor({
               })
             }
             onUpdateSubtotalLabel={(secId, subtotalLabel) =>
-              state.commitDoc(updateSection(document, secId, { subtotalLabel }))
+              state.commitDoc(
+                updateSection(document, secId, { subtotalLabel }),
+                `subtotal:${secId}`,
+              )
             }
-            onUpdateGrandTotalLabel={(label) => state.commitDoc(updateGrandTotal(document, { label }))}
+            onUpdateGrandTotalLabel={(label) =>
+              state.commitDoc(updateGrandTotal(document, { label }), "grandTotal")
+            }
             onDropReservedRow={(reservedId, secId) => {
               const res = insertReservedRowIntoSection(document, reservedId, secId);
               if (res.error) state.setNotice(res.error);
@@ -357,6 +372,11 @@ export function InvoiceDocumentEditor({
         itemName={state.pendingDelete?.name ?? ""}
         usages={state.pendingDelete?.usages ?? []}
         canSkipConfirm={Boolean(documentKey)}
+        countsAsZero={
+          state.pendingDelete?.kind === "row" &&
+          Object.hasOwn(values?.templateRows ?? {}, state.pendingDelete.rowId)
+        }
+        permanent={state.pendingDelete?.kind === "row" && state.pendingDelete.permanent}
         onCancel={() => state.setPendingDelete(null)}
         onConfirm={state.handleConfirmDelete}
       />

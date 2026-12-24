@@ -1,6 +1,6 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/numbering.ts
-// Commit: 542b594a2d8ba6b3099d565c2226d16a902ea16d
+// Commit: e21d79e1ed93dadcac0b638e3f6241246330da35 (Qrew#181)
 // Whole file copied verbatim. The one change from the source: relative imports drop
 // the .js suffix.
 import { z } from 'zod';
@@ -20,6 +20,8 @@ export type NumberFormatPart =
   | { readonly kind: 'prefix' }
   | { readonly kind: 'year'; readonly digits: 2 | 4 }
   | { readonly kind: 'month' }
+  | { readonly kind: 'monthName' }
+  | { readonly kind: 'day' }
   | { readonly kind: 'seq'; readonly padding: number }
   | { readonly kind: 'fileNo' };
 
@@ -31,7 +33,8 @@ const TOKEN = /^\{([A-Z_]+)(?::(\d+))?\}/;
 
 /**
  * Parse a format such as `INV-{YYYY}-{SEQ:4}`.
- * Tokens: `{PREFIX}`, `{YYYY}`, `{YY}`, `{MM}`, `{SEQ}` / `{SEQ:n}` (exactly one), `{FILE_NO}`.
+ * Tokens: `{PREFIX}`, `{YYYY}`, `{YY}`, `{MM}`, `{MMM}` (`JAN`), `{DD}`, `{SEQ}` / `{SEQ:n}`
+ * (exactly one), `{FILE_NO}`.
  * Everything else is literal text; braces are only valid as part of a token.
  */
 export function parseNumberFormat(format: string): ParsedNumberFormat {
@@ -75,6 +78,10 @@ export function parseNumberFormat(format: string): ParsedNumberFormat {
       part = { kind: 'year', digits: 2 };
     } else if (name === 'MM') {
       part = { kind: 'month' };
+    } else if (name === 'MMM') {
+      part = { kind: 'monthName' };
+    } else if (name === 'DD') {
+      part = { kind: 'day' };
     } else if (name === 'FILE_NO') {
       part = { kind: 'fileNo' };
     } else {
@@ -106,6 +113,22 @@ export const NumberFormatSchema = z
     }
   });
 
+/** What `{MMM}` prints, January first. */
+export const NUMBER_MONTH_NAMES = [
+  'JAN',
+  'FEB',
+  'MAR',
+  'APR',
+  'MAY',
+  'JUN',
+  'JUL',
+  'AUG',
+  'SEP',
+  'OCT',
+  'NOV',
+  'DEC',
+] as const;
+
 export interface NumberFormatInput {
   readonly seq: number;
   readonly now: Date;
@@ -129,6 +152,10 @@ function renderPart(part: NumberFormatPart, input: NumberFormatInput): string {
       return part.digits === 4 ? year : year.slice(-2);
     case 'month':
       return String(input.now.getUTCMonth() + 1).padStart(2, '0');
+    case 'monthName':
+      return NUMBER_MONTH_NAMES[input.now.getUTCMonth()] as string;
+    case 'day':
+      return String(input.now.getUTCDate()).padStart(2, '0');
     case 'seq':
       return String(input.seq).padStart(part.padding, '0');
     case 'fileNo':
@@ -136,7 +163,10 @@ function renderPart(part: NumberFormatPart, input: NumberFormatInput): string {
   }
 }
 
-/** Render parsed parts. A `{SEQ:n}` wider than its padding grows; it is never truncated. Dates are UTC. */
+/**
+ * Render parsed parts. A `{SEQ:n}` wider than its padding grows; it is never truncated. The date
+ * parts are read from `now` as UTC, so the caller passes the office's calendar date at midnight UTC.
+ */
 export function renderNumber(parts: readonly NumberFormatPart[], input: NumberFormatInput): string {
   let out = '';
   for (const part of parts) {
@@ -154,7 +184,7 @@ export function formatNumber(format: string, input: NumberFormatInput): string {
   return renderNumber(parsed.parts, input);
 }
 
-/** The counter period a date falls in: `all`, `YYYY` or `YYYY-MM` (UTC). */
+/** The counter period a date falls in: `all`, `YYYY` or `YYYY-MM`, read as `renderNumber` does. */
 export function numberPeriodKey(resetPeriod: NumberResetPeriod, now: Date): string {
   const year = String(now.getUTCFullYear()).padStart(4, '0');
   if (resetPeriod === 'yearly') {
@@ -176,12 +206,12 @@ export function numberResetProblem(
   resetPeriod: NumberResetPeriod,
 ): string | null {
   const hasYear = parts.some((part) => part.kind === 'year');
-  const hasMonth = parts.some((part) => part.kind === 'month');
+  const hasMonth = parts.some((part) => part.kind === 'month' || part.kind === 'monthName');
   if (resetPeriod === 'yearly' && !hasYear) {
     return 'A yearly reset needs {YYYY} or {YY} in the format';
   }
   if (resetPeriod === 'monthly' && !(hasYear && hasMonth)) {
-    return 'A monthly reset needs {YYYY} or {YY}, and {MM}, in the format';
+    return 'A monthly reset needs {YYYY} or {YY}, and {MM} or {MMM}, in the format';
   }
   return null;
 }

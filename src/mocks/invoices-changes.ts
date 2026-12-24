@@ -1,4 +1,5 @@
 import type { InvoiceDocument, InvoiceRow } from "@/contracts/qrew1/invoices";
+import { catalogItem } from "@/lib/invoice-catalog";
 
 /**
  * What a submitted invoice document changes, as Qrew#126 gates it: each kind of change needs its
@@ -31,15 +32,6 @@ function sameCells(a: InvoiceRow["cells"], b: InvoiceRow["cells"], columns: Read
   return ids.every((id) => (a[id] ?? "") === (b[id] ?? ""));
 }
 
-/** A new row counts as reserved when it matches a catalog row; blank catalog cells may be filled. */
-function findCatalogRow(row: InvoiceRow, catalog: readonly InvoiceRow[]): InvoiceRow | undefined {
-  return catalog.find(
-    (entry) =>
-      entry.formula === row.formula &&
-      Object.entries(entry.cells).every(([id, value]) => value === "" || row.cells[id] === value),
-  );
-}
-
 /** True when the ids both lists share come in a different order. */
 function reordered(before: readonly string[], after: readonly string[]): boolean {
   const inAfter = new Set(after);
@@ -70,8 +62,9 @@ export function classifyInvoiceChanges(
     rows: section.rows.map((row): InvoiceRow => {
       const previous = storedRows.get(row.id);
       if (!previous) {
-        const catalog = row.origin === "reserved" ? findCatalogRow(row, catalogRows) : undefined;
+        const catalog = catalogItem(row, stored.reservedRows, stored.columns);
         keys.add(catalog ? "office.invoice.rows.reserved" : "office.invoice.rows.custom");
+        if (!catalog && row.formula !== null) keys.add("office.invoice.structure.formulas");
         return { ...row, origin: catalog ? "reserved" : "custom", locked: catalog?.locked ?? false };
       }
       keptIds.add(row.id);
