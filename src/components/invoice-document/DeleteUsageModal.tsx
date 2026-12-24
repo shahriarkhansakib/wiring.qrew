@@ -12,6 +12,8 @@ interface DeleteUsageModalProps {
   canSkipConfirm?: boolean;
   /** A line of the template on an invoice: the formulas go on without it. */
   countsAsZero?: boolean;
+  /** Undo cannot bring it back: that needs a permission the person does not have. */
+  permanent?: boolean;
   onCancel: () => void;
   onConfirm: (dontAskAgain: boolean) => void;
 }
@@ -21,6 +23,7 @@ function DeleteUsageModalBody({
   usages,
   canSkipConfirm,
   countsAsZero,
+  permanent,
   onCancel,
   onConfirm,
 }: Omit<DeleteUsageModalProps, "open">) {
@@ -43,6 +46,13 @@ function DeleteUsageModalBody({
         </>
       }
     >
+      {permanent ? (
+        <Alert
+          variant="warning"
+          title="You cannot undo this"
+          description="Bringing it back needs a permission you do not have."
+        />
+      ) : null}
       {usages.length > 0 ? (
         <div>
           <Alert
@@ -62,8 +72,11 @@ function DeleteUsageModalBody({
         </div>
       ) : (
         <div className={styles.cellWrap}>
-          <p>Remove &ldquo;{itemName}&rdquo; from this document? You can undo this action.</p>
-          {canSkipConfirm ? (
+          <p>
+            Remove &ldquo;{itemName}&rdquo; from this document?
+            {permanent ? null : " You can undo this action."}
+          </p>
+          {canSkipConfirm && !permanent ? (
             <Checkbox
               label="Don't ask again in this document"
               checked={dontAskAgain}
@@ -82,6 +95,7 @@ export function DeleteUsageModal({
   usages,
   canSkipConfirm,
   countsAsZero,
+  permanent,
   onCancel,
   onConfirm,
 }: DeleteUsageModalProps) {
@@ -93,6 +107,7 @@ export function DeleteUsageModal({
       usages={usages}
       canSkipConfirm={canSkipConfirm}
       countsAsZero={countsAsZero}
+      permanent={permanent}
       onCancel={onCancel}
       onConfirm={onConfirm}
     />

@@ -11,6 +11,7 @@ import {
   deleteReservedRow,
   deleteRow,
   deleteSection,
+  withoutRow,
 } from "./ops/document-ops";
 import {
   commitDisplayFormula,
@@ -44,7 +45,15 @@ import { useUndoKeys } from "./useUndoKeys";
 export type PendingDelete =
   | { kind: "column"; columnId: TokenId; name: string; usages: FormulaUsage[] }
   | { kind: "section"; sectionId: TokenId; name: string; usages: FormulaUsage[] }
-  | { kind: "row"; sectionId: TokenId; rowId: TokenId; name: string; usages: FormulaUsage[] }
+  | {
+      kind: "row";
+      sectionId: TokenId;
+      rowId: TokenId;
+      name: string;
+      usages: FormulaUsage[];
+      /** Undo cannot bring it back. */
+      permanent: boolean;
+    }
   | { kind: "charge"; sectionId: TokenId; chargeId: TokenId; name: string; usages: FormulaUsage[] }
   | { kind: "constant"; constantId: TokenId; name: string; usages: FormulaUsage[] }
   | { kind: "reservedRow"; rowId: TokenId; name: string; usages: FormulaUsage[] }
@@ -163,7 +172,11 @@ export function useInvoiceDocumentState(
           commitDoc(deleteSection(document, target.sectionId));
           break;
         case "row":
-          commitDoc(deleteRow(document, target.sectionId, target.rowId));
+          if (target.permanent && external?.rewriteDocument) {
+            external.rewriteDocument((doc) => withoutRow(doc, target.rowId));
+          } else {
+            commitDoc(deleteRow(document, target.sectionId, target.rowId));
+          }
           break;
         case "charge":
           commitDoc(deleteCharge(document, target.sectionId, target.chargeId));
@@ -188,12 +201,13 @@ export function useInvoiceDocumentState(
         }
       }
     },
-    [document, commitDoc],
+    [document, commitDoc, external],
   );
 
   const requestDelete = useCallback(
     (target: PendingDelete) => {
-      if (target.usages.length === 0 && shouldSkipDeleteConfirm(documentKey)) {
+      const permanent = target.kind === "row" && target.permanent;
+      if (!permanent && target.usages.length === 0 && shouldSkipDeleteConfirm(documentKey)) {
         executeDelete(target);
         return;
       }

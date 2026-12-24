@@ -107,6 +107,11 @@ export interface EditHistoryControls {
   readonly canRedo: boolean;
   readonly undo: () => unknown;
   readonly redo: () => unknown;
+  /**
+   * For a screen that saves every edit: changes all steps at once. A deleted row that Qrew would
+   * not take back leaves the history this way, after a question.
+   */
+  readonly rewriteDocument?: (update: (document: InvoiceDocument) => InvoiceDocument) => void;
 }
 
 export interface InvoiceDocumentEditorProps {

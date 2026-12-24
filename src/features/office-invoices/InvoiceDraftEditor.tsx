@@ -110,6 +110,8 @@ export function InvoiceDraftEditor({
     canRedo: history.canRedo,
     undo: () => step(history.undo()),
     redo: () => step(history.redo()),
+    rewriteDocument: (update) =>
+      step(history.rewrite((value) => ({ ...value, document: update(value.document) }))),
   };
 
   const flushAndOpen = async (openModal: () => void, actionLabel: string) => {

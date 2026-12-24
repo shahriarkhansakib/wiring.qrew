@@ -11,8 +11,10 @@ import {
   deleteRow,
   insertReservedRowIntoSection,
   updateRowCell,
+  withoutRow,
 } from "../ops/document-ops";
 import { findFormulaUsages } from "../ops/formula-helpers";
+import { isPermanentDelete } from "../ops/row-permissions";
 import { resolveCapabilities, type InvoiceDocumentEditorProps } from "../types";
 import { useComputedDocument } from "../useComputedDocument";
 import { useUndoKeys } from "../useUndoKeys";
@@ -83,9 +85,12 @@ export function InvoiceDocumentFill({
     onChange(result.document);
   };
 
+  const isPermanent = (rowId: string) => isPermanentDelete(document, rowId, caps, history);
+
   const remove = (sectionId: string, rowId: string) => {
     focusAfter.current = `[data-fill-section="${sectionId}"]`;
-    onChange(deleteRow(document, sectionId, rowId));
+    if (isPermanent(rowId)) history.rewriteDocument?.((doc) => withoutRow(doc, rowId));
+    else onChange(deleteRow(document, sectionId, rowId));
   };
 
   const askOrRemove = (sectionId: string, rowId: string, name: string) => {
@@ -93,7 +98,7 @@ export function InvoiceDocumentFill({
     const breaks =
       !Object.hasOwn(values?.templateRows ?? {}, rowId) &&
       findFormulaUsages(document, [rowId]).length > 0;
-    if (breaks) setPendingDelete({ sectionId, rowId, name });
+    if (breaks || isPermanent(rowId)) setPendingDelete({ sectionId, rowId, name });
     else remove(sectionId, rowId);
   };
 
@@ -182,6 +187,10 @@ export function InvoiceDocumentFill({
         open={pendingDelete !== null}
         itemName={pendingDelete?.name ?? ""}
         usages={pendingDelete ? findFormulaUsages(document, [pendingDelete.rowId]) : []}
+        countsAsZero={
+          pendingDelete !== null && Object.hasOwn(values?.templateRows ?? {}, pendingDelete.rowId)
+        }
+        permanent={pendingDelete !== null && isPermanent(pendingDelete.rowId)}
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => {
           if (pendingDelete) remove(pendingDelete.sectionId, pendingDelete.rowId);

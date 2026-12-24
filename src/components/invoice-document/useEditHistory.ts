@@ -9,6 +9,7 @@ import {
   pushHistory,
   redoHistory,
   replacePresent,
+  rewriteHistory,
   undoHistory,
   type HistoryState,
 } from "./ops/history";
@@ -35,6 +36,12 @@ export function useEditHistory<T>(initial: () => T) {
       setHistory((h) => pushHistory(h, next, DEFAULT_HISTORY_LIMIT, group)),
     replace: (update: (present: T) => T) =>
       setHistory((h) => replacePresent(h, update(h.present))),
+    /** Applies `update` to every step and returns the value it leaves on the screen. */
+    rewrite: (update: (value: T) => T): T => {
+      const next = rewriteHistory(history, update);
+      setHistory(next);
+      return next.present;
+    },
     undo: () => step(undoHistory(history)),
     redo: () => step(redoHistory(history)),
   };
