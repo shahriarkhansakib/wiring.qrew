@@ -22,6 +22,7 @@ import { formatMoney } from "@/lib/money";
 import { routes } from "@/lib/routes";
 import { useEffectiveLabels } from "@/lib/terms";
 import { CreateInvoiceModal } from "./CreateInvoiceModal";
+import { DraftTotal } from "./DraftTotal";
 import { invoiceNumber, STATUS_LABELS, STATUS_VARIANTS } from "./invoice-helpers";
 import styles from "./OfficeInvoices.module.css";
 import { useInvoiceAccess } from "./useInvoiceAccess";
@@ -77,9 +78,9 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
     },
     { enabled: access.read },
   );
-  // Names only: the list carries template ids, and listing templates needs a create key.
+  // Names only: the list carries template ids.
   const canCreateAny = access.create || access.file.create;
-  const templates = useInvoiceTemplates(canCreateAny ? tenantId : "", officeId);
+  const templates = useInvoiceTemplates(canCreateAny || access.readTemplates ? tenantId : "", officeId);
   const files = useOpsFiles(tenantId, officeId, { pageSize: 100 }, { enabled: access.readFiles });
   const templateName = (id: string) => templates.data?.items.find((t) => t.id === id)?.name ?? "—";
 
@@ -125,7 +126,12 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
       key: "totalMinor",
       header: "Total",
       align: "right",
-      render: (row) => <span className={styles.mono}>{formatMoney(row.totalMinor, row.currency)}</span>,
+      render: (row) =>
+        row.status === "draft" && row.totalMinor === 0 ? (
+          <DraftTotal tenantId={tenantId} officeId={officeId} invoice={row} />
+        ) : (
+          <span className={styles.mono}>{formatMoney(row.totalMinor, row.currency)}</span>
+        ),
     },
     {
       key: "status",

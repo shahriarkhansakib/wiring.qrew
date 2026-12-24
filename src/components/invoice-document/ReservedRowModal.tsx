@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { Alert, Button, Checkbox, Input, Modal, Select } from "@/components/ui";
 import type { Column, Row, TokenId, TokenLabels } from "@/lib/formula";
 import { commitDisplayFormula, displayFormula } from "./ops/formula-helpers";
-import { isValidNumericInput } from "./ops/numeric-input";
+import { isValidNumericInput, sanitizeTransientNumeric } from "./ops/numeric-input";
 import styles from "./InvoiceDocumentEditor.module.css";
 
 interface ReservedRowModalProps {
@@ -118,6 +118,10 @@ function ReservedRowForm({
                 const next = e.target.value;
                 if (col.type === "number" && !isValidNumericInput(next)) return;
                 setCells((prev) => ({ ...prev, [col.id]: next }));
+              }}
+              onBlur={() => {
+                if (col.type !== "number") return;
+                setCells((prev) => ({ ...prev, [col.id]: sanitizeTransientNumeric(prev[col.id] ?? "") }));
               }}
             />
           );

@@ -6,7 +6,7 @@ import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, DescriptionList, Input, Modal, Stack } from "@/components/ui";
 import type { ComputedInvoice, InvoiceDto, InvoiceProblem } from "@/contracts/qrew1/invoices";
 import { formatMoney } from "@/lib/money";
-import { problemLocationSummary, todayIsoDate , blockingProblems } from "./invoice-helpers";
+import { blockingProblems, problemLocationSummary, staleInvoiceTitle, todayIsoDate } from "./invoice-helpers";
 import styles from "./OfficeInvoices.module.css";
 
 interface IssueInvoiceModalProps {
@@ -165,9 +165,9 @@ export function IssueInvoiceModal({
             <Stack gap="2">
               <Alert
                 variant="danger"
-                title={submitError.message}
+                title={staleInvoiceTitle(submitError.code) ?? submitError.message}
                 action={
-                  submitError.code === "INVOICE_VERSION_CONFLICT" && onReload ? (
+                  staleInvoiceTitle(submitError.code) && onReload ? (
                     <Button
                       type="button"
                       size="sm"

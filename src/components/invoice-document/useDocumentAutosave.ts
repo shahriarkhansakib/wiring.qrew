@@ -40,13 +40,20 @@ export interface DocumentAutosaver<TPayload, TResult extends { lockVersion: numb
 
 export const AUTOSAVE_DELAY_MS = 800;
 
-/** Templates and invoices name their stale-draft `409` differently. */
+/**
+ * Saving again can never succeed: someone else saved, issued, voided or archived it. Templates
+ * and invoices name their stale-draft `409` differently.
+ */
 const CONFLICT_CODES: ReadonlySet<unknown> = new Set([
   "STALE_LOCK_VERSION",
   "INVOICE_VERSION_CONFLICT",
+  "INVOICE_NOT_DRAFT",
+  "INVOICE_NOT_ISSUED",
+  "INVOICE_ALREADY_VOID",
+  "RECORD_ARCHIVED",
 ]);
 
-const isStaleLock = (error: unknown): boolean =>
+export const isStaleDocument = (error: unknown): boolean =>
   CONFLICT_CODES.has((error as { code?: unknown } | null)?.code);
 
 export function createDocumentAutosaver<TPayload, TResult extends { lockVersion: number }>(
@@ -83,7 +90,7 @@ export function createDocumentAutosaver<TPayload, TResult extends { lockVersion:
         // Newer edits replace the payload that failed; either way nothing is lost.
         waiting ??= { payload };
         clearTimer();
-        publish(isStaleLock(error) ? "conflict" : "failed", error);
+        publish(isStaleDocument(error) ? "conflict" : "failed", error);
         return;
       }
     }
