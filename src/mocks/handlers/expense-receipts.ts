@@ -23,6 +23,7 @@ import {
 } from "../expense-receipts-state";
 import { errorResponse, validationErrorResponse } from "../http";
 import { currentMockControls } from "../inject";
+import { visibleMoney } from "../money-visibility";
 import { parseUuidParam, resolveTenantOfficeState } from "../office-financials-helpers";
 import { nowIso, parseJsonBody, resolveActor } from "../office-state";
 import { buildAccessSnapshot } from "./access";
@@ -75,7 +76,7 @@ function resolve(
   }
   const parsedId = parseUuidParam(params.expenseId, "expenseId");
   if (parsedId.response) return { response: parsedId.response };
-  const expense = resolved.state.expenses.find(
+  const expense = visibleMoney(request, resolved).expenses().find(
     (e) => e.id.toLowerCase() === parsedId.id.toLowerCase()
   );
   if (!expense) return { response: errorResponse(404, "EXPENSE_NOT_FOUND", "Expense not found") };

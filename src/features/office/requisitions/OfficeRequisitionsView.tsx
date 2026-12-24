@@ -2,7 +2,6 @@
 
 import React, { useMemo, useState } from "react";
 import {
-  useApproveOfficeRequisition,
   useCommerceOfficeSettings,
   useCreateOfficeRequisition,
   useDisburseOfficeRequisition,
@@ -39,6 +38,8 @@ import {
   CreateRequisitionModal,
   RejectRequisitionModal,
 } from "./OfficeRequisitionModals";
+import { useApproveRequisition } from "./useApproveRequisition";
+import { useSeesEveryRequisition } from "./useSeesEveryRequisition";
 
 const PAGE_SIZE = 25;
 
@@ -57,13 +58,13 @@ export function OfficeRequisitionsView({
   const canApprove = useCan("office.requisition.approve", scope).allowed;
   const canReject = useCan("office.requisition.reject", scope).allowed;
   const canDisburse = useCan("office.requisition.disburse", scope).allowed;
+  const seesEveryone = useSeesEveryRequisition(scope);
   const canReadFiles = useCan("office.ops.file.read", scope).allowed;
 
   const [statusFilter, setStatusFilter] = useState<"all" | RequisitionStatus>("all");
   const [page, setPage] = useState(1);
   const [fileSearch, setFileSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
-  const [approveTarget, setApproveTarget] = useState<RequisitionDto | null>(null);
   const [rejectTarget, setRejectTarget] = useState<RequisitionDto | null>(null);
   const [disburseTarget, setDisburseTarget] = useState<RequisitionDto | null>(null);
 
@@ -72,9 +73,6 @@ export function OfficeRequisitionsView({
   const [selectedFile, setSelectedFile] = useState<SelectedFileOption | null>(null);
   const [amountError, setAmountError] = useState<string | null>(null);
 
-  const [approvedAmountInput, setApprovedAmountInput] = useState("");
-  const [approveNote, setApproveNote] = useState("");
-  const [approveAmountError, setApproveAmountError] = useState<string | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -101,12 +99,19 @@ export function OfficeRequisitionsView({
   );
 
   const createMutation = useCreateOfficeRequisition(tenantId, officeId);
-  const approveMutation = useApproveOfficeRequisition(tenantId, officeId);
   const rejectMutation = useRejectOfficeRequisition(tenantId, officeId);
   const disburseMutation = useDisburseOfficeRequisition(tenantId, officeId);
 
   const officeCurrency = settingsQuery.data?.currency as CurrencyCode | undefined;
   const currencyReady = Boolean(officeCurrency) && !settingsQuery.isError;
+
+  const approval = useApproveRequisition({
+    tenantId,
+    officeId,
+    officeCurrency,
+    currencyReady,
+    onActionError: setActionError,
+  });
 
   const memberNameById = useMemo(() => {
     const map = new Map<string, string>();
@@ -158,39 +163,6 @@ export function OfficeRequisitionsView({
     }
   };
 
-  const handleApproveSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!approveTarget) return;
-    setApproveAmountError(null);
-    setActionError(null);
-
-    let approvedAmountMinor: number | undefined;
-    if (approvedAmountInput.trim()) {
-      if (!currencyReady || !officeCurrency) return;
-      const parsed = parseMajorInput(approvedAmountInput, officeCurrency, { noun: "amount" });
-      if (!parsed.ok || parsed.minor <= 0) {
-        setApproveAmountError(!parsed.ok ? parsed.message : "Amount must be greater than 0");
-        return;
-      }
-      approvedAmountMinor = parsed.minor;
-    }
-
-    try {
-      await approveMutation.mutateAsync({
-        requisitionId: approveTarget.id,
-        body: {
-          ...(approvedAmountMinor !== undefined ? { approvedAmountMinor } : {}),
-          ...(approveNote.trim() ? { note: approveNote.trim() } : {}),
-        },
-      });
-      setApproveTarget(null);
-      setApprovedAmountInput("");
-      setApproveNote("");
-    } catch (err) {
-      setActionError(extractApiErrors(err).formError ?? "Approval failed.");
-    }
-  };
-
   const handleRejectConfirm = async () => {
     if (!rejectTarget) return;
     setActionError(null);
@@ -218,22 +190,18 @@ export function OfficeRequisitionsView({
   };
 
   const anyMutating =
-    approveMutation.isPending || rejectMutation.isPending || disburseMutation.isPending;
+    approval.isPending || rejectMutation.isPending || disburseMutation.isPending;
 
   const columns: DataTableColumn<RequisitionDto>[] = buildRequisitionColumns({
     officeCurrency,
+    showRequester: seesEveryone,
     memberNameById,
     fileLabelById,
     canApprove,
     canDisburse,
     canReject,
     anyMutating,
-    onApprove: (row) => {
-      setApproveTarget(row);
-      setApprovedAmountInput("");
-      setApproveNote("");
-      setApproveAmountError(null);
-    },
+    onApprove: approval.open,
     onDisburse: (row) => setDisburseTarget(row),
     onReject: (row) => {
       setRejectTarget(row);
@@ -270,11 +238,13 @@ export function OfficeRequisitionsView({
       <div className={styles.header}>
         <div className={styles.titleGroup}>
           <div className={styles.actionsRow}>
-            <h1 className={styles.title}>Requisitions</h1>
+            <h1 className={styles.title}>{seesEveryone ? "Requisitions" : "My Requisitions"}</h1>
             {officeCurrency ? <Badge variant="mono">{officeCurrency}</Badge> : null}
           </div>
           <p className={styles.subtitle}>
-            Approve, reject, or disburse funds directly into staff wallets.
+            {seesEveryone
+              ? "Approve, reject, or disburse funds directly into staff wallets."
+              : "Money you asked for, and what was decided."}
           </p>
         </div>
         {canCreate ? (
@@ -359,20 +329,7 @@ export function OfficeRequisitionsView({
         />
       ) : null}
 
-      <ApproveRequisitionModal
-        target={approveTarget}
-        officeCurrency={officeCurrency}
-        currencyReady={currencyReady}
-        approvedAmountInput={approvedAmountInput}
-        onApprovedAmountChange={setApprovedAmountInput}
-        note={approveNote}
-        onNoteChange={setApproveNote}
-        amountError={approveAmountError}
-        approveError={approveMutation.error}
-        onClose={() => setApproveTarget(null)}
-        onSubmit={handleApproveSubmit}
-        isPending={approveMutation.isPending}
-      />
+      <ApproveRequisitionModal {...approval.modalProps} />
 
       <RejectRequisitionModal
         target={rejectTarget}

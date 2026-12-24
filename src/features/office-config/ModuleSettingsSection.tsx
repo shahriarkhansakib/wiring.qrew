@@ -1,11 +1,13 @@
 "use client";
 
 import React from "react";
+import { useSetupScope } from "@/api";
 import { Grid, Input, Section } from "@/components/ui";
 import type { OfficeModuleKey } from "@/contracts";
 import { MODULE_NUMBERING_DEFAULTS } from "@/lib/module-labels";
 import type { ModuleConfigFormDraft } from "./module-config-helpers";
 import { ModuleNumberingSection } from "./ModuleNumberingSection";
+import { WalletsMoneyRulesSection } from "./WalletsMoneyRulesSection";
 
 interface ModuleSettingsSectionProps {
   readonly moduleKey: OfficeModuleKey;
@@ -24,6 +26,7 @@ export function ModuleSettingsSection({
   fieldErrors,
   onChange,
 }: ModuleSettingsSectionProps) {
+  const setupScope = useSetupScope();
   if (moduleKey === "orders") {
     return (
       <Section
@@ -80,13 +83,22 @@ export function ModuleSettingsSection({
 
   if (MODULE_NUMBERING_DEFAULTS[moduleKey]) {
     return (
-      <ModuleNumberingSection
-        moduleKey={moduleKey}
-        draft={draft}
-        disabled={disabled}
-        fieldErrors={fieldErrors}
-        onChange={onChange}
-      />
+      <>
+        <ModuleNumberingSection
+          moduleKey={moduleKey}
+          draft={draft}
+          disabled={disabled}
+          fieldErrors={fieldErrors}
+          onChange={onChange}
+        />
+        {moduleKey === "wallets" && setupScope === "platform" ? (
+          <WalletsMoneyRulesSection
+            value={draft.moneyRules}
+            disabled={disabled}
+            onChange={(moneyRules) => onChange({ moneyRules })}
+          />
+        ) : null}
+      </>
     );
   }
 

@@ -51,6 +51,7 @@ const WORK_PERMISSIONS = [
   "office.ops.file.read",
   "office.finance.ledger.read",
   "office.requisition.read",
+  "office.requisition.read_all",
   "office.invoice.read",
 ];
 const SHOP_PERMISSIONS = ["office.commerce.order.read", "office.commerce.stock.read"];
@@ -183,13 +184,21 @@ describe("OfficeDashboardView", () => {
     });
 
     it("sends no request for a tile the person may not see", () => {
-      allow("office.requisition.read");
+      allow("office.requisition.read", "office.requisition.approve");
       const html = renderDashboard();
       expect(html).toContain("Requisitions waiting");
       expect(html).not.toContain("Open Files");
       for (const hook of [mockFiles, mockInvoices, mockFinance, mockSettings, mockOfficeSummary]) {
         expect(hook).not.toHaveBeenCalled();
       }
+    });
+
+    it("does not tell someone who sees only their own requests to decide on them", () => {
+      allow("office.requisition.read");
+      const html = renderDashboard();
+      expect(html).not.toContain("Requisitions waiting");
+      expect(html).toContain('href="/office/sst/chittagong-store/requisitions"');
+      expect(mockRequisitions).not.toHaveBeenCalled();
     });
 
     it("welcomes someone without tiles with links to the pages they can open", () => {

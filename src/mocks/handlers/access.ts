@@ -7,6 +7,7 @@ import type {
 } from "@/contracts";
 import type { DataStore } from "@/lib/data-store";
 import { getMockDb } from "../db";
+import { getOfficeModuleConfigState } from "../module-config-state";
 import { getEnabledOfficeModuleKeys } from "../office-modules-state";
 import { moduleOfPermission } from "@/lib/access";
 import {
@@ -14,6 +15,12 @@ import {
   ownerPermissionKeys,
   PERMISSION_CATALOG_VERSION,
 } from "../permission-catalog-data";
+
+/** What the Wallets switch `ownMoneyOnly` leaves to the Office Owner. */
+const OWN_MONEY_WITHHELD: ReadonlySet<string> = new Set([
+  "office.wallet.read_all",
+  "office.expense.read_all",
+]);
 
 const SNAPSHOT_TTL_MS = 15 * 60 * 1000;
 
@@ -75,8 +82,17 @@ const OFFICE_SUPERVISOR_KEYS = [
   "office.finance.expense.create",
   "office.finance.expense.void",
   "office.finance.wallet.read",
+  "office.wallet.read",
+  "office.wallet.read_all",
   "office.expense.read",
+  "office.expense.read_all",
+  "office.expense.create",
+  "office.expense_category.read",
   "office.requisition.read",
+  "office.requisition.read_all",
+  "office.requisition.create",
+  "office.requisition.approve",
+  "office.requisition.reject",
   "office.finance.ledger.read",
   "office.invoice_template.read",
   "office.invoice.read",
@@ -113,8 +129,12 @@ const OFFICE_STAFF_KEYS = [
   "office.finance.expense.read",
   "office.finance.expense.create",
   "office.finance.wallet.read",
+  "office.wallet.read",
   "office.expense.read",
+  "office.expense.create",
+  "office.expense_category.read",
   "office.requisition.read",
+  "office.requisition.create",
   "office.finance.ledger.read",
   "office.invoice_template.read",
   "office.invoice.read",
@@ -242,6 +262,14 @@ export function buildAccessSnapshot(db: DataStore): AccessSnapshotDto {
       const usableModules: ReadonlySet<string> = new Set(
         getEnabledOfficeModuleKeys(db, assignment.tenantId, assignment.officeId)
       );
+      const { controls } = getOfficeModuleConfigState(
+        db,
+        assignment.tenantId,
+        assignment.officeId,
+        "wallets"
+      ).config as { controls?: { ownMoneyOnly?: boolean } };
+      const ownMoneyOnly =
+        controls?.ownMoneyOnly === true && assignment.officeRole !== "Office Owner";
       const officePermissions = resolveOfficeAssignmentPermissions(
         db,
         assignment.tenantId,
@@ -249,6 +277,7 @@ export function buildAccessSnapshot(db: DataStore): AccessSnapshotDto {
         assignment.officeRole,
         assignment.customRoleIds
       ).filter((permission) => {
+        if (ownMoneyOnly && OWN_MONEY_WITHHELD.has(permission)) return false;
         const moduleKey = moduleOfPermission(permission);
         return !moduleKey || usableModules.has(moduleKey);
       });
