@@ -26,7 +26,7 @@ export function TenantRolesView({ tenantId }: { readonly tenantId: string }) {
   if (studio.rolesQuery.isLoading || studio.catalogQuery.isLoading) {
     return (
       <Stack direction="vertical" gap="6">
-        <PageHeader title="Roles & Permissions" />
+        <PageHeader title={`${terms.Tenant} Roles`} />
         <div className={styles.split}>
           <div className={styles.loadingRail}>
             <Skeleton height="36px" />
@@ -44,7 +44,7 @@ export function TenantRolesView({ tenantId }: { readonly tenantId: string }) {
     const isForbidden = isApiError(queryError) && queryError.status === 403;
     return (
       <Stack direction="vertical" gap="6">
-        <PageHeader title="Roles & Permissions" />
+        <PageHeader title={`${terms.Tenant} Roles`} />
         <Alert
           variant="danger"
           title={isForbidden ? "Access denied" : "Unable to load roles and permissions"}
@@ -75,27 +75,15 @@ export function TenantRolesView({ tenantId }: { readonly tenantId: string }) {
   return (
     <Stack direction="vertical" gap="6">
       <PageHeader
-        title="Roles & Permissions"
-        description={`Configure ${terms.tenant}-wide and ${terms.office}-scoped roles using the canonical permission catalog.`}
-        actions={
-          <Button
-            type="button"
-            size="sm"
-            variant="secondary"
-            onClick={studio.handleExportCatalogJson}
-            disabled={studio.catalogItems.length === 0}
-          >
-            <QrewIcon name="download" size={14} />
-            <span>Export JSON ({studio.catalogItems.length})</span>
-          </Button>
-        }
+        title={`${terms.Tenant} Roles`}
+        description={`Configure ${terms.tenant}-wide and ${terms.office}-scoped roles.`}
       />
 
       <Section
         id="roles"
         variant="surface"
         title="Roles"
-        description={`Each role is a named set of permissions from the canonical permission catalog. Custom roles can be assigned to ${terms.tenant} ${terms.members}.`}
+        description={`Each role is a named set of permissions. Custom roles can be assigned to ${terms.tenant} ${terms.members}.`}
         actions={
           <Badge variant="neutral">
             {studio.roles.filter((r) => !r.isSystem).length} custom ·{" "}

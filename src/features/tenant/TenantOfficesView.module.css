@@ -94,16 +94,6 @@ a.officeNameLink:hover {
   border-radius: var(--radius-xs);
 }
 
-.idBadge {
-  font-family: var(--font-mono);
-  font-size: var(--type-label-size);
-  line-height: var(--type-label-lh);
-  color: var(--text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .colMeta {
   display: flex;
   align-items: center;

@@ -50,3 +50,6 @@ Migrated to `src/api` hooks and MSW mocks using Qrew's verbatim contracts in `sr
     - `domain` must be unique across tenants (case-insensitive); a collision returns `409 TENANT_DOMAIN_TAKEN`.
     - Plan pricing uses integer minor units (`monthlyPriceMinor`, `annualPriceMinor` + ISO 4217 `currency`) formatted via `formatMoney()`.
     - Who may edit settings: not enforced in mock mode (`#3`).
+
+## Client wording
+Clients never read an internal code here: no UUIDs, role keys or permission keys. Permissions show `permissionLabel()` (`src/lib/permission-sensitivity.ts`); search still matches the key, for support. A new role's key is made from its name, and the "Short name" field appears only when that fails (a name without Latin letters, or a key the server refuses). Office Admin → Roles follows the same rule. Platform screens keep the codes.

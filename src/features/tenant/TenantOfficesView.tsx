@@ -78,7 +78,7 @@ export function TenantOfficesView({
   if (officesQuery.isLoading || portalQuery.isLoading) {
     return (
       <Stack direction="vertical" gap="5">
-        <PageHeader title={`Facility ${t.Offices}`} />
+        <PageHeader title={t.Offices} />
         <Skeleton height="56px" />
         <Skeleton height="92px" />
         <Skeleton height="92px" />
@@ -94,7 +94,7 @@ export function TenantOfficesView({
     const isForbidden = isApiError(queryError) && queryError.status === 403;
     return (
       <Stack direction="vertical" gap="5">
-        <PageHeader title={`Facility ${t.Offices}`} />
+        <PageHeader title={t.Offices} />
         <Alert
           variant="danger"
           title={isForbidden ? "Access denied" : `Unable to load ${t.offices}`}
@@ -185,7 +185,7 @@ export function TenantOfficesView({
   return (
     <Stack direction="vertical" gap="5">
       <PageHeader
-        title={`Facility ${t.Offices}`}
+        title={t.Offices}
         actions={
           canCreateOffice ? (
             <Button
@@ -209,7 +209,7 @@ export function TenantOfficesView({
                 <Input
                   id="tree-search-input"
                   leftIcon={<QrewIcon name="search" />}
-                  placeholder={`Search ${t.offices}, slugs, or IDs...`}
+                  placeholder={`Search ${t.offices}...`}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
@@ -278,7 +278,7 @@ export function TenantOfficesView({
                       ? [
                           {
                             id: "configure",
-                            label: "Configure Facility Specs",
+                            label: `Configure ${t.Office}`,
                             icon: <QrewIcon name="settings" />,
                             onSelect: () =>
                               router.push(
@@ -323,7 +323,7 @@ export function TenantOfficesView({
                             <Link
                               href={routes.office(brandedTenantSlug, officeSlug)}
                               className={styles.officeNameLink}
-                              title={`Open ${t.Office} Facility Workspace`}
+                              title={`Open ${t.Office}`}
                             >
                               {off.name}
                             </Link>
@@ -335,9 +335,6 @@ export function TenantOfficesView({
                               {off.name}
                             </span>
                           )}
-                          <span className={styles.idBadge} title={`${t.Office} Identifier`}>
-                            {off.id}
-                          </span>
                         </div>
                       </div>
 
