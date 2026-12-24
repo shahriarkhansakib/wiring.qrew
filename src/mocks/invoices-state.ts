@@ -1,6 +1,7 @@
 import type {
   ComputedInvoice,
   InvoiceDto,
+  InvoiceFormulaWarning,
   InvoiceListItemDto,
   InvoiceProblem,
   InvoiceStatus,
@@ -9,6 +10,7 @@ import type { CustomerDto } from "@/contracts";
 import type { DataStore } from "@/lib/data-store";
 import { computeDocument, validateDocument, type DocumentError } from "@/lib/formula";
 import { engineDocumentFor, expenseTokens, referencedTokens } from "@/lib/invoice-file-values";
+import { rowLabels } from "@/lib/invoice-template-rows";
 import { currencyExponent } from "@/lib/money";
 import { uuidV7 } from "@/lib/uuid-v7";
 import { getCommerceOfficeState } from "./commerce-products-state";
@@ -178,11 +180,18 @@ function toProblem(error: DocumentError): InvoiceProblem {
   return { code: error.code, message: error.message, location: error.location };
 }
 
+interface InvoiceResult {
+  computed: ComputedInvoice | null;
+  problems: InvoiceProblem[];
+  /** Template rows a formula names that are not on the invoice: each counts as 0. */
+  formulaWarnings: InvoiceFormulaWarning[];
+}
+
 export function computeInvoice(
   context: InvoiceContext,
   invoice: StoredInvoice,
   frozen?: FrozenValues,
-): { computed: ComputedInvoice | null; problems: InvoiceProblem[] } {
+): InvoiceResult {
   const currency = invoice.currency ?? officeCurrency(context);
   const invoiceFields = {
     number: invoice.issuedNumber ?? invoice.draftNumber,
@@ -193,10 +202,13 @@ export function computeInvoice(
   };
   const headerValues = { ...invoice.headerValues, ...clientCellValues(context, invoice, frozen) };
   const fromFile = fileInputs(context, invoice, headerValues, frozen);
-  if (fromFile.blocked) return { computed: null, problems: fromFile.problems };
+  if (fromFile.blocked) return { computed: null, problems: fromFile.problems, formulaWarnings: [] };
 
   const engineDocument = engineDocumentFor(invoice.document, headerValues);
+  const version = templateVersion(context, invoice.templateId, invoice.templateVersionNo);
+  const templateRows = version ? rowLabels(version.document) : {};
   const result = computeDocument(engineDocument, {
+    templateRows,
     headerValues,
     invoiceFields,
     minorDigits: currencyExponent(currency),
@@ -204,13 +216,13 @@ export function computeInvoice(
   });
   const problems = [
     ...fromFile.problems,
-    ...validateDocument(engineDocument, { kind: invoice.kind })
+    ...validateDocument(engineDocument, { kind: invoice.kind, templateRows })
       .filter(({ location }) => !("sectionId" in location && location.sectionId === null))
       .map(toProblem),
   ];
   if (!result.ok) {
     if (!problems.some((p) => p.code === result.error.code)) problems.push(toProblem(result.error));
-    return { computed: null, problems };
+    return { computed: null, problems, formulaWarnings: [] };
   }
   const expenseValues = Object.fromEntries(
     expenseTokens(referencedTokens(invoice.document)).flatMap((token) => {
@@ -238,6 +250,11 @@ export function computeInvoice(
         : {}),
     },
     problems,
+    formulaWarnings: result.warnings.map(({ code, message, location }) => ({
+      code,
+      message,
+      location,
+    })),
   };
 }
 
@@ -289,8 +306,8 @@ export function toListItem(context: InvoiceContext, invoice: StoredInvoice): Inv
 
 export function toInvoiceDto(context: InvoiceContext, invoice: StoredInvoice): InvoiceDto {
   const isSnapshot = invoice.status !== "draft";
-  const result = isSnapshot
-    ? { computed: invoice.computedSnapshot, problems: [] as InvoiceProblem[] }
+  const result: InvoiceResult = isSnapshot
+    ? { computed: invoice.computedSnapshot, problems: [], formulaWarnings: [] }
     : computeInvoice(context, invoice);
   const pdfWarnings = result.computed
     ? detectPdfWarnings(result.computed, invoiceRenderMeta(context, invoice))

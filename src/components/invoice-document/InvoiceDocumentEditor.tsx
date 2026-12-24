@@ -370,6 +370,10 @@ export function InvoiceDocumentEditor({
         itemName={state.pendingDelete?.name ?? ""}
         usages={state.pendingDelete?.usages ?? []}
         canSkipConfirm={Boolean(documentKey)}
+        countsAsZero={
+          state.pendingDelete?.kind === "row" &&
+          Object.hasOwn(values?.templateRows ?? {}, state.pendingDelete.rowId)
+        }
         onCancel={() => state.setPendingDelete(null)}
         onConfirm={state.handleConfirmDelete}
       />

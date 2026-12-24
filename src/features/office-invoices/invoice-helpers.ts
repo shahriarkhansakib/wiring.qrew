@@ -42,6 +42,14 @@ export function toCapabilities(can: InvoicePermissions): InvoiceDocumentCapabili
 }
 
 /**
+ * Whether Edit offers anything Fill does not: moving lines, formulas, sections or columns. Fill
+ * adds and deletes lines itself, so those keys alone do not open the technical editor.
+ */
+export function canUseEditMode(caps: InvoiceDocumentCapabilities): boolean {
+  return caps.arrange || caps.formulas || caps.sections || caps.columns;
+}
+
+/**
  * Capabilities while revising an issued invoice: `values` from `revise.values`; every other
  * capability requires `revise.values`, `revise.structure`, AND its own key. `rows` and
  * `reservedCatalog` stay `false`.

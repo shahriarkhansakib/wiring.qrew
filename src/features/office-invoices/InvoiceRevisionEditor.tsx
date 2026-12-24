@@ -8,10 +8,12 @@ import {
   completeHeaderNumbers,
   FileSourcesAlert,
   InvoiceDocumentEditor,
+  InvoiceDocumentFill,
   sanitizeTransientNumeric,
   saveErrorReasons,
   useEditHistory,
   useFileSources,
+  type InvoiceDocumentValues,
 } from "@/components/invoice-document";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
@@ -32,14 +34,17 @@ import type {
 } from "@/contracts/qrew1/invoices";
 import { computeDocument } from "@/lib/formula";
 import { engineDocumentFor } from "@/lib/invoice-file-values";
+import { templateRowsOf } from "@/lib/invoice-template-rows";
 import { currencyExponent, formatMoney } from "@/lib/money";
 import { sameData } from "@/lib/same-data";
 import { headerGroup, resolvedHeaderValues, typedHeaderValues } from "./draft-state";
 import {
+  canUseEditMode,
   invoiceNumber,
   staleInvoiceTitle,
   toRevisionCapabilities,
 } from "./invoice-helpers";
+import { InvoiceModeTabs, type InvoiceMode } from "./InvoiceModeTabs";
 import { RevisionReviewModal } from "./RevisionReviewModal";
 import { useLeaveGuard } from "./useLeaveGuard";
 import styles from "./OfficeInvoices.module.css";
@@ -108,6 +113,9 @@ export function InvoiceRevisionEditor({
   } | null>(null);
 
   const capabilities = useMemo(() => toRevisionCapabilities(access), [access]);
+  const canEdit = canUseEditMode(capabilities);
+  const [mode, setMode] = useState<InvoiceMode>("fill");
+  const [templateRows] = useState(() => templateRowsOf(latest));
 
   const { sources: fileSources, status: sourcesStatus } = useFileSources(
     tenantId,
@@ -126,6 +134,7 @@ export function InvoiceRevisionEditor({
     const expenses = invoice.computed?.expenseValues ?? {};
     return {
       ...fileSources,
+      templateRows,
       headerValues: resolved,
       resolveExpenseCategory: (id: string) => expenses[id],
       invoiceFields: {
@@ -139,20 +148,34 @@ export function InvoiceRevisionEditor({
       currency: invoice.currency,
       kind: invoice.kind,
     };
-  }, [document, dueDate, exchangeRate, file, fileSources, headerValues, invoice, paymentTerms]);
+  }, [document, dueDate, exchangeRate, file, fileSources, headerValues, invoice, paymentTerms, templateRows]);
 
   const liveTotal = useMemo(() => {
     const result = computeDocument(
       engineDocumentFor(completeDocumentNumbers(document), editorValues.headerValues),
       {
         headerValues: editorValues.headerValues,
+        templateRows,
         resolveExpenseCategory: editorValues.resolveExpenseCategory,
         invoiceFields: editorValues.invoiceFields,
         minorDigits: currencyExponent(invoice.currency),
       },
     );
     return result.ok ? result.value.totalMinor : null;
-  }, [document, editorValues, invoice.currency]);
+  }, [document, editorValues, invoice.currency, templateRows]);
+
+  const editorProps = {
+    document,
+    history,
+    onChange: (next: InvoiceDocument, group?: string) => change({ document: next }, group),
+    values: editorValues,
+    onChangeValues: (next: InvoiceDocumentValues) =>
+      change(
+        { headerValues: typedHeaderValues(document, next.headerValues ?? {}) },
+        headerGroup(editorValues.headerValues, next.headerValues),
+      ),
+    capabilities,
+  };
 
   const buildRequest = (): PreviewInvoiceRevisionRequest => {
     const text = (v: string) => v.trim() || null;
@@ -309,20 +332,16 @@ export function InvoiceRevisionEditor({
       </Stack>
 
       {invoice.kind === "file" ? <FileSourcesAlert {...sourcesStatus} /> : null}
-      <InvoiceDocumentEditor
-        document={document}
-        documentKey={invoice.id}
-        history={history}
-        onChange={(next, group) => change({ document: next }, group)}
-        values={editorValues}
-        onChangeValues={(next) =>
-          change(
-            { headerValues: typedHeaderValues(document, next.headerValues ?? {}) },
-            headerGroup(editorValues.headerValues, next.headerValues),
-          )
-        }
-        capabilities={capabilities}
+      <InvoiceModeTabs
+        modes={canEdit ? ["fill", "edit"] : ["fill"]}
+        active={mode}
+        onChange={setMode}
       />
+      {canEdit && mode === "edit" ? (
+        <InvoiceDocumentEditor {...editorProps} documentKey={invoice.id} />
+      ) : (
+        <InvoiceDocumentFill {...editorProps} />
+      )}
 
       <div className={styles.modalActions}>
         <Button type="button" variant="secondary" onClick={() => (dirty ? setConfirmCancel(true) : onCancel())} disabled={previewMutation.isPending}>

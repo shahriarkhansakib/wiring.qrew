@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/api";
 import type { InvoiceDocument, InvoiceDto } from "@/contracts/qrew1/invoices";
-import { addsReservedRow, currentComputed, toPayload, typedHeaderValues, withServerRowFlags } from "../draft-state";
+import { addsReservedRow, currentResult, toPayload, typedHeaderValues, withServerRowFlags } from "../draft-state";
 import {
   buildAuthorNameMap,
   creatableTemplates,
@@ -96,8 +96,8 @@ describe("invoice editor state", () => {
     it("computes totals locally while edits are unsaved", () => {
       const draft = toDraft(saved);
       draft.document.sections[0]!.rows[0]!.cells[D.quantity] = "2";
-      expect(currentComputed(draft, saved, true)?.totalMinor).toBe(300_000);
-      expect(currentComputed(draft, saved, false)).toBeNull();
+      expect(currentResult(draft, saved, true, {}).computed?.totalMinor).toBe(300_000);
+      expect(currentResult(draft, saved, false, {}).computed).toBeNull();
     });
 
     it("offers only active published templates, the default first", () => {

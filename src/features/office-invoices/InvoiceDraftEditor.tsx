@@ -5,26 +5,28 @@ import { isApiError, useOpsFile } from "@/api";
 import {
   FileSourcesAlert,
   InvoiceDocumentEditor,
+  InvoiceDocumentFill,
   useEditHistory,
   useFileSources,
   type EditHistoryControls,
+  type InvoiceDocumentValues,
 } from "@/components/invoice-document";
 import { InvoicePaper, type InvoicePaperMeta } from "@/components/invoice-paper";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
-import { Alert, Button, Stack, Tabs } from "@/components/ui";
+import { Alert, Button, Stack } from "@/components/ui";
 import type { InvoiceDto } from "@/contracts/qrew1/invoices";
-import { formatMoney } from "@/lib/money";
+import { templateRowsOf } from "@/lib/invoice-template-rows";
 import {
   addsReservedRow,
-  currentComputed,
+  currentResult,
   headerGroup,
   toEditorValues,
   toPayload,
   typedHeaderValues,
 } from "./draft-state";
 import {
+  canUseEditMode,
   invoiceNumber,
-  safePdfFilename,
   staleInvoiceTitle,
   toCapabilities,
   toDraft,
@@ -33,10 +35,13 @@ import {
   type InvoiceDraft,
 } from "./invoice-helpers";
 import { DraftRecipientFields } from "./DraftRecipientFields";
+import { DraftStatusBar } from "./DraftStatusBar";
 import { DraftTermsFields } from "./DraftTermsFields";
+import { invoiceWarnings } from "./invoice-warnings";
+import { InvoiceModeTabs, type InvoiceMode } from "./InvoiceModeTabs";
+import { InvoiceWarnings } from "./InvoiceWarnings";
 import { IssueInvoiceModal } from "./IssueInvoiceModal";
 import styles from "./OfficeInvoices.module.css";
-import { PdfExportAction } from "./PdfExportAction";
 import { TemplateUpgradeNotice } from "./TemplateUpgradeNotice";
 import type { useInvoiceAccess } from "./useInvoiceAccess";
 import { useInvoiceDraftSave } from "./useInvoiceDraftSave";
@@ -66,7 +71,9 @@ export function InvoiceDraftEditor({
   const { showToast } = useUiFeedback();
   const history = useEditHistory<InvoiceDraft>(() => toDraft(invoice));
   const draft = history.value;
-  const [tab, setTab] = useState<"edit" | "preview">("edit");
+  const [chosenMode, setChosenMode] = useState<InvoiceMode>("fill");
+  /** Names of the template lines, also of those deleted since the page was opened. */
+  const [firstRows] = useState(() => templateRowsOf(invoice));
   const [issueOpen, setIssueOpen] = useState(false);
   const [voidOpen, setVoidOpen] = useState(false);
   const [highlightedProblem, setHighlightedProblem] = useState<DocumentError | null>(null);
@@ -130,6 +137,12 @@ export function InvoiceDraftEditor({
   };
 
   const capabilities = useMemo(() => toCapabilities(access), [access]);
+  const canEdit = canUseEditMode(capabilities);
+  const mode = chosenMode === "edit" && !canEdit ? "fill" : chosenMode;
+  const templateRows = useMemo(
+    () => ({ ...templateRowsOf(saved), ...firstRows }),
+    [saved, firstRows],
+  );
   const { sources: fileSources, status: sourcesStatus } = useFileSources(
     tenantId,
     officeId,
@@ -137,14 +150,21 @@ export function InvoiceDraftEditor({
   );
   const file = useOpsFile(tenantId, officeId, access.readFiles ? (invoice.fileId ?? "") : "").data;
   const values = useMemo(
-    () => ({ ...toEditorValues(draft, saved, file), ...fileSources }),
-    [draft, saved, file, fileSources],
+    () => ({ ...toEditorValues(draft, saved, file), ...fileSources, templateRows }),
+    [draft, saved, file, fileSources, templateRows],
   );
   const hasUnsavedEdits = autosave.dirty || autosave.status === "failed";
-  const computed = useMemo(
-    () => currentComputed(draft, saved, hasUnsavedEdits),
-    [draft, saved, hasUnsavedEdits],
+  const { computed, formulaWarnings } = useMemo(
+    () => currentResult(draft, saved, hasUnsavedEdits, templateRows),
+    [draft, saved, hasUnsavedEdits, templateRows],
   );
+  const warnings = invoiceWarnings({
+    clientId: draft.clientId,
+    recipientName: draft.recipientName,
+    computed,
+    formulaWarnings,
+    problems: saved.problems,
+  });
   const failure = autosave.status === "failed" ? toSaveError(autosave.error, draft.document) : null;
   const errors: DraftFieldErrors = { ...fieldErrors, ...failure?.fields };
   const staleCode = isApiError(autosave.error) ? autosave.error.code : undefined;
@@ -159,6 +179,20 @@ export function InvoiceDraftEditor({
     })) ?? []),
     ...(highlightedProblem ? [highlightedProblem] : []),
   ];
+
+  const editorProps = {
+    document: draft.document,
+    history: historyControls,
+    onChange: (document: InvoiceDraft["document"], group?: string) => change({ document }, group),
+    values,
+    onChangeValues: (next: InvoiceDocumentValues) =>
+      change(
+        { headerValues: typedHeaderValues(draft.document, next.headerValues ?? {}) },
+        headerGroup(values.headerValues, next.headerValues),
+      ),
+    errors: rowErrors,
+    capabilities,
+  };
 
   const statusText =
     autosave.status === "conflict"
@@ -224,62 +258,29 @@ export function InvoiceDraftEditor({
         onApplied={() => void onReload()}
       />
 
-      <div className={`${styles.statusBar} ${styles.noPrint}`}>
-        <span role="status">{statusText}</span>
-        <div className={styles.actionGroup}>
-          <span className={styles.total}>
-            {computed ? formatMoney(computed.totalMinor, computed.currency) : "Total unavailable"}
-          </span>
-          {computed && (
-            <Button type="button" size="sm" variant="secondary" onClick={() => void handleDraftPrint()}>
-              Print
-            </Button>
-          )}
-          {computed && access.exportPdf && (
-            <PdfExportAction
-              tenantId={tenantId}
-              officeId={officeId}
-              invoiceId={invoice.id}
-              fallbackFilename={safePdfFilename(invoiceNumber(saved))}
-              pdfWarnings={saved.pdfWarnings}
-              onPrint={() => void handleDraftPrint()}
-            />
-          )}
-          {access.voidInvoice && (
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() => void flushAndOpen(() => setVoidOpen(true), "voiding")}
-            >
-              Void
-            </Button>
-          )}
-          {access.issue && (
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => void flushAndOpen(() => setIssueOpen(true), "issuing")}
-            >
-              Issue invoice
-            </Button>
-          )}
-        </div>
-      </div>
+      <DraftStatusBar
+        tenantId={tenantId}
+        officeId={officeId}
+        invoice={saved}
+        computed={computed}
+        access={access}
+        statusText={statusText}
+        onPrint={() => void handleDraftPrint()}
+        onVoid={() => void flushAndOpen(() => setVoidOpen(true), "voiding")}
+        onIssue={() => void flushAndOpen(() => setIssueOpen(true), "issuing")}
+      />
 
       <div className={styles.noPrint}>
-        <Tabs
-          ariaLabel="Invoice views"
-          activeId={tab}
-          onChange={(id) => setTab(id === "preview" ? "preview" : "edit")}
-          items={[
-            { id: "edit", label: "Edit" },
-            { id: "preview", label: "Preview" },
-          ]}
-        />
+        <InvoiceWarnings warnings={warnings} />
       </div>
 
-      {tab === "preview" ? (
+      <InvoiceModeTabs
+        modes={canEdit ? ["fill", "preview", "edit"] : ["fill", "preview"]}
+        active={mode}
+        onChange={setChosenMode}
+      />
+
+      {mode === "preview" ? (
         computed ? (
           <InvoicePaper invoice={computed} meta={paperMeta} />
         ) : (
@@ -306,21 +307,11 @@ export function InvoiceDraftEditor({
 
               <div ref={editorRef}>
                 {invoice.kind === "file" ? <FileSourcesAlert {...sourcesStatus} /> : null}
-                <InvoiceDocumentEditor
-                  document={draft.document}
-                  documentKey={invoice.id}
-                  history={historyControls}
-                  onChange={(document, group) => change({ document }, group)}
-                  values={values}
-                  onChangeValues={(next) =>
-                    change(
-                      { headerValues: typedHeaderValues(draft.document, next.headerValues ?? {}) },
-                      headerGroup(values.headerValues, next.headerValues),
-                    )
-                  }
-                  errors={rowErrors}
-                  capabilities={capabilities}
-                />
+                {mode === "edit" ? (
+                  <InvoiceDocumentEditor {...editorProps} documentKey={invoice.id} />
+                ) : (
+                  <InvoiceDocumentFill {...editorProps} />
+                )}
               </div>
             </Stack>
           </div>
@@ -344,12 +335,13 @@ export function InvoiceDraftEditor({
         currency={saved.currency}
         computed={computed}
         problems={saved.problems}
+        warnings={warnings}
         onIssued={() => {
           discarding.current = true;
           void onReload();
         }}
         onJumpToProblem={(problem) => {
-          setTab("edit");
+          setChosenMode(problem.location.kind === "cell" ? "fill" : "edit");
           setHighlightedProblem({
             code: problem.code as DocumentError["code"],
             message: problem.message,

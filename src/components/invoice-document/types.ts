@@ -1,5 +1,6 @@
 import type { DocumentError, InvoiceFields, InvoiceKind, TokenId } from "@/lib/formula";
 import type { InvoiceDocument } from "@/lib/invoice-file-values";
+import type { TemplateRows } from "@/lib/invoice-template-rows";
 
 export interface InvoiceDocumentCapabilities {
   headerFields: boolean;
@@ -97,6 +98,8 @@ export interface InvoiceDocumentValues {
   currency?: string;
   kind?: InvoiceKind;
   resolveExpenseCategory?: (tokenId: string) => string | undefined;
+  /** Invoices only: rows of the template, which count as 0 once removed. */
+  templateRows?: TemplateRows;
 }
 
 export interface EditHistoryControls {

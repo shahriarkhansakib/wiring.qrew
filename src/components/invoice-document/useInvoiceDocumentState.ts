@@ -1,8 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { computeDocument, validateDocument, type Column, type DocumentError, type Row, type TokenId } from "@/lib/formula";
-import { engineDocumentFor } from "@/lib/invoice-file-values";
+import { useCallback, useMemo, useState } from "react";
+import type { Column, DocumentError, Row, TokenId } from "@/lib/formula";
 import type { HeaderCell, InvoiceDocument } from "@/lib/invoice-file-values";
 import { setSkipDeleteConfirm, shouldSkipDeleteConfirm } from "./ops/delete-prefs";
 import {
@@ -14,13 +13,10 @@ import {
   deleteSection,
 } from "./ops/document-ops";
 import {
-  buildTokenLabels,
   commitDisplayFormula,
   displayFormula,
-  formatDocumentError,
   getTargetFormula,
   getTargetLabel,
-  indexErrorsByLocation,
   setTargetFormula,
 } from "./ops/formula-helpers";
 import { buildTokenPool, getCyclicTokenReasons, getTargetTokenId } from "./ops/formula-tokens";
@@ -35,7 +31,6 @@ import {
   syncExternalHistory,
   undoHistory,
 } from "./ops/history";
-import { completeDocumentNumbers, completeHeaderNumbers } from "./ops/numeric-input";
 import type {
   EditHistoryControls,
   FormulaTarget,
@@ -43,6 +38,8 @@ import type {
   InvoiceDocumentCapabilities,
   InvoiceDocumentValues,
 } from "./types";
+import { useComputedDocument } from "./useComputedDocument";
+import { useUndoKeys } from "./useUndoKeys";
 
 export type PendingDelete =
   | { kind: "column"; columnId: TokenId; name: string; usages: FormulaUsage[] }
@@ -100,23 +97,7 @@ export function useInvoiceDocumentState(
     onChange(next.present);
   }, [external, history, onChange]);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey)) return;
-      const key = e.key.toLowerCase();
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA") return;
-      if (key === "z" && !e.shiftKey) {
-        e.preventDefault();
-        handleUndo();
-      } else if ((key === "z" && e.shiftKey) || key === "y") {
-        e.preventDefault();
-        handleRedo();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleUndo, handleRedo]);
+  useUndoKeys(handleUndo, handleRedo);
 
   const [sidebarOpen, setSidebarOpen] = useState(
     caps.formulas || caps.constants || caps.reservedRows,
@@ -136,43 +117,11 @@ export function useInvoiceDocumentState(
   });
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
 
-  const expenseCategories = values?.expenseCategories;
-  const labels = useMemo(
-    () => buildTokenLabels(document, expenseCategories),
-    [document, expenseCategories],
+  const { labels, computed, errorsByLocation } = useComputedDocument(
+    document,
+    values,
+    externalErrors,
   );
-
-  const { computed, engineErrors } = useMemo(() => {
-    const minorDigits = values?.minorDigits ?? 2;
-    const kind = values?.kind ?? "general";
-    const headerValues =
-      values?.headerValues && completeHeaderNumbers(document, values.headerValues);
-    const engineDocument = engineDocumentFor(completeDocumentNumbers(document), headerValues);
-    const validationErrors = validateDocument(engineDocument, { kind });
-    const computeRes = computeDocument(engineDocument, {
-      headerValues,
-      invoiceFields: values?.invoiceFields,
-      minorDigits,
-      resolveExpenseCategory: values?.resolveExpenseCategory,
-    });
-    const combined: DocumentError[] = [...validationErrors];
-    if (!computeRes.ok) combined.push(computeRes.error);
-    return {
-      computed: computeRes.ok ? computeRes.value : null,
-      engineErrors: combined,
-    };
-  }, [document, values]);
-
-  const allErrors = useMemo(
-    () =>
-      [...engineErrors, ...(externalErrors ?? [])].map((err) => ({
-        ...err,
-        message: formatDocumentError(err, labels),
-      })),
-    [engineErrors, externalErrors, labels],
-  );
-
-  const errorsByLocation = useMemo(() => indexErrorsByLocation(allErrors), [allErrors]);
 
   const handleSelectTarget = useCallback(
     (target: FormulaTarget) => {

@@ -10,6 +10,8 @@ interface DeleteUsageModalProps {
   itemName: string;
   usages: readonly FormulaUsage[];
   canSkipConfirm?: boolean;
+  /** A line of the template on an invoice: the formulas go on without it. */
+  countsAsZero?: boolean;
   onCancel: () => void;
   onConfirm: (dontAskAgain: boolean) => void;
 }
@@ -18,6 +20,7 @@ function DeleteUsageModalBody({
   itemName,
   usages,
   canSkipConfirm,
+  countsAsZero,
   onCancel,
   onConfirm,
 }: Omit<DeleteUsageModalProps, "open">) {
@@ -45,7 +48,11 @@ function DeleteUsageModalBody({
           <Alert
             variant="warning"
             title={`Used by ${usages.length} formula${usages.length === 1 ? "" : "s"}`}
-            description="Deleting this item will break the formulas below until they are updated."
+            description={
+              countsAsZero
+                ? "Once deleted, it counts as 0 in the formulas below."
+                : "Deleting this item will break the formulas below until they are updated."
+            }
           />
           <ul className={styles.usageList}>
             {usages.map((u, idx) => (
@@ -74,6 +81,7 @@ export function DeleteUsageModal({
   itemName,
   usages,
   canSkipConfirm,
+  countsAsZero,
   onCancel,
   onConfirm,
 }: DeleteUsageModalProps) {
@@ -84,6 +92,7 @@ export function DeleteUsageModal({
       itemName={itemName}
       usages={usages}
       canSkipConfirm={canSkipConfirm}
+      countsAsZero={countsAsZero}
       onCancel={onCancel}
       onConfirm={onConfirm}
     />
