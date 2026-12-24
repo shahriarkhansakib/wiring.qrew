@@ -99,9 +99,19 @@ export interface InvoiceDocumentValues {
   resolveExpenseCategory?: (tokenId: string) => string | undefined;
 }
 
+export interface EditHistoryControls {
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
+  readonly undo: () => unknown;
+  readonly redo: () => unknown;
+}
+
 export interface InvoiceDocumentEditorProps {
   document: InvoiceDocument;
-  onChange: (next: InvoiceDocument) => void;
+  /** `group` names the place being typed in, for one undo step per place. */
+  onChange: (next: InvoiceDocument, group?: string) => void;
+  /** Undo kept by the screen; without it the editor keeps its own, for the document only. */
+  history?: EditHistoryControls;
   documentKey?: string;
   values?: InvoiceDocumentValues;
   onChangeValues?: (next: InvoiceDocumentValues) => void;

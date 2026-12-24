@@ -49,6 +49,18 @@ describe("invoice template builder helpers", () => {
       ]);
     });
 
+    it("finds no change when the database only reordered the keys", () => {
+      const reorder = (value: unknown): unknown =>
+        Array.isArray(value)
+          ? value.map(reorder)
+          : value && typeof value === "object"
+            ? Object.fromEntries(
+                Object.entries(value).reverse().map(([key, part]) => [key, reorder(part)]),
+              )
+            : value;
+      expect(diffTemplateDocuments(seed(), reorder(seed()) as InvoiceDocument)).toEqual([]);
+    });
+
     it("maps every key to the parts it may change", () => {
       expect(templateCapabilities({ ...NO_KEYS, rows: true })).toMatchObject({
         rows: true,
