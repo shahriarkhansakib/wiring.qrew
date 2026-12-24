@@ -52,7 +52,10 @@ export function CreateInvoiceModal({
         ...(name ? { recipientName: name } : {}),
       },
       {
-        onSuccess: (invoice) => router.push(routes.officeInvoice(tenantSlug, officeSlug, invoice.id)),
+        onSuccess: (invoice) => {
+          onClose();
+          router.push(routes.officeInvoice(tenantSlug, officeSlug, invoice.id));
+        },
       },
     );
   };

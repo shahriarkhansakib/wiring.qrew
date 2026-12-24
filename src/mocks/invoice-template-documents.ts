@@ -153,6 +153,12 @@ function partAtoms(part: NumberFormatPart, prefix: string): Atom[] {
       return digits(part.digits);
     case "month":
       return [one("01"), one(DIGITS)];
+    case "monthName": {
+      const letters = one("abcdefghijklmnopqrstuvwxyz");
+      return [letters, letters, letters];
+    }
+    case "day":
+      return [one("0123"), one(DIGITS)];
     case "seq":
       return [...digits(part.padding - 1), { chars: DIGITS, repeats: true }];
     case "fileNo":

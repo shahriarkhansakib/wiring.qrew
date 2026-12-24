@@ -101,7 +101,7 @@ jobs:
           run=false
           if [ "${{ github.event_name }}" != "pull_request" ]; then
             run=true
-          elif git diff --name-only HEAD^1 HEAD | grep -Eq '^(src/components/shell/|src/styles/|next\.config\.ts$|scripts/smoke-render\.mjs$|\.github/workflows/ci\.yml$)|\.module\.css$'; then
+          elif git diff --name-only HEAD^1 HEAD | grep -Eq '^(src/components/shell/|src/styles/|next\.config\.ts$|scripts/smoke-render.*\.mjs$|\.github/workflows/ci\.yml$)|\.module\.css$'; then
             run=true
           fi
           echo "run=$run" >> "$GITHUB_OUTPUT"

@@ -147,6 +147,7 @@ export {
   useCommerceStockMovements,
   useReceiveCommerceStock,
 } from "./hooks/commerce-stock";
+export { useCommerceAnalytics } from "./hooks/commerce-analytics";
 export {
   useCancelCommerceOrder,
   useCommerceOrder,

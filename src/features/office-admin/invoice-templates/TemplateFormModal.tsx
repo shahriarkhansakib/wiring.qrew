@@ -1,10 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { isApiError, useCreateInvoiceTemplate, useUpdateInvoiceTemplate } from "@/api";
 import { Alert, Button, Input, Modal, Select, Stack, Textarea } from "@/components/ui";
 import { CreateInvoiceTemplateRequestSchema, type InvoiceTemplateListItemDto } from "@/contracts";
-import { KIND_LABELS, templateFieldErrors, type TemplateFieldErrors } from "./template-helpers";
+import { useTerms } from "@/lib/terms";
+import {
+  KIND_LABELS,
+  templateCurrencyOptions,
+  templateFieldErrors,
+  type TemplateFieldErrors,
+} from "./template-helpers";
+import { useTemplateOfficeCurrency } from "./useTemplateOfficeCurrency";
 
 export type TemplateFormMode =
   | { kind: "create" }
@@ -19,7 +26,7 @@ interface TemplateFormModalProps {
   onCreated: (templateId: string) => void;
 }
 
-const TITLES = { create: "New template", duplicate: "Duplicate template", rename: "Rename template" };
+const TITLES = { create: "New template", duplicate: "Duplicate template", rename: "Edit template" };
 
 export function TemplateFormModal({
   tenantId,
@@ -28,6 +35,7 @@ export function TemplateFormModal({
   onClose,
   onCreated,
 }: TemplateFormModalProps) {
+  const terms = useTerms();
   const create = useCreateInvoiceTemplate(tenantId, officeId);
   const update = useUpdateInvoiceTemplate(tenantId, officeId);
   const source = mode.kind === "create" ? null : mode.template;
@@ -38,6 +46,15 @@ export function TemplateFormModal({
   const [description, setDescription] = useState(source?.description ?? "");
   // A copy keeps its source's kind, and a kind never changes after creation.
   const [kind, setKind] = useState<"general" | "file">(source?.kind === "file" ? "file" : "general");
+  const officeCurrency = useTemplateOfficeCurrency(tenantId, officeId);
+  // Empty until chosen: the source's, else the office's.
+  const [pickedCurrency, setPickedCurrency] = useState("");
+  const currency = pickedCurrency || source?.currency || officeCurrency || "";
+  const currencyFixed = mode.kind === "rename" && !mode.template.canChangeCurrencyAndType;
+  const currencyOptions = useMemo(
+    () => templateCurrencyOptions(officeCurrency, terms.office),
+    [officeCurrency, terms.office],
+  );
   const [errors, setErrors] = useState<TemplateFieldErrors>({});
   const pending = create.isPending || update.isPending;
 
@@ -48,6 +65,7 @@ export function TemplateFormModal({
       code,
       description,
       kind,
+      ...(pickedCurrency ? { currency: pickedCurrency } : {}),
       ...(mode.kind === "duplicate" ? { sourceTemplateId: mode.template.id } : {}),
     });
     if (!parsed.success) {
@@ -68,6 +86,9 @@ export function TemplateFormModal({
           name: parsed.data.name,
           code: parsed.data.code,
           description: parsed.data.description,
+          ...(pickedCurrency && pickedCurrency !== mode.template.currency
+            ? { currency: parsed.data.currency }
+            : {}),
         };
         await update.mutateAsync({ templateId: mode.template.id, body });
         onClose();
@@ -120,6 +141,19 @@ export function TemplateFormModal({
               onChange={(e) => setKind(e.target.value === "file" ? "file" : "general")}
             />
           ) : null}
+          <Select
+            label="Currency"
+            value={currency}
+            options={currencyOptions}
+            disabled={currencyFixed}
+            error={errors.currency}
+            hint={
+              currencyFixed
+                ? "This template already has invoices, so its currency cannot change. Duplicate it to bill in another one."
+                : "Every invoice made from this template is in this currency."
+            }
+            onChange={(e) => setPickedCurrency(e.target.value)}
+          />
           <Input
             label="Code"
             value={code}

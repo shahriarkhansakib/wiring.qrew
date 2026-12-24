@@ -1,0 +1,211 @@
+.page {
+  width: 100%;
+  max-width: var(--content-max-width);
+  min-width: 0;
+}
+
+.rangeControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.presetGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.customRangeFields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.dateField {
+  min-width: 0;
+}
+
+.tileLink {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  border-radius: var(--radius-md);
+}
+
+.tileLink:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: var(--space-0-5);
+}
+
+.chartScroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.barChart {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-1);
+  min-height: 168px;
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.barCol {
+  flex: 1 0 12px;
+  min-width: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.barTrack {
+  width: 100%;
+  height: 136px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background-color: var(--bg-subtle);
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+}
+
+.barFill {
+  width: 100%;
+  height: var(--local-bar-height, 0%);
+  background-color: var(--accent-default);
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+  transition: height var(--motion-duration-base) var(--motion-ease-standard);
+}
+
+.barTick {
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-lh);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.barTickHidden {
+  visibility: hidden;
+}
+
+.chartCaption {
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-secondary);
+}
+
+.statusBarTrack {
+  display: flex;
+  width: 100%;
+  height: 12px;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.statusSegment {
+  height: 100%;
+  width: var(--local-segment-width, 0%);
+  min-width: 0;
+  transition: width var(--motion-duration-base) var(--motion-ease-standard);
+}
+
+.statusPending {
+  background-color: var(--status-warning-text);
+}
+
+.statusConfirmed {
+  background-color: var(--status-info-text);
+}
+
+.statusShipped {
+  background-color: var(--accent-default);
+}
+
+.statusDelivered {
+  background-color: var(--status-success-text);
+}
+
+.statusCancelled {
+  background-color: var(--status-danger-text);
+}
+
+.statusGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-2-5);
+}
+
+.statusCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2-5) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background-color: var(--bg-subtle);
+  text-decoration: none;
+  color: var(--text-primary);
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.statusCard:hover {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--border-strong);
+}
+
+.statusCard:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: var(--space-0-5);
+}
+
+.statusLabelWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.statusDot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+.statusLabel {
+  font-size: var(--type-table-size);
+  line-height: var(--type-table-lh);
+  color: var(--text-secondary);
+}
+
+.statusCount {
+  font-size: var(--type-h3-size);
+  line-height: var(--type-h3-lh);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--type-mono-size);
+  line-height: var(--type-mono-lh);
+}
+
+.numeric {
+  font-variant-numeric: tabular-nums;
+}

@@ -14,7 +14,7 @@ import {
   splitHeaderCell,
   swapHeaderCells,
 } from "./ops/header-ops";
-import { isValidNumericInput } from "./ops/numeric-input";
+import { isValidNumericInput, sanitizeTransientNumeric } from "./ops/numeric-input";
 import type { InvoiceDocumentCapabilities, InvoiceDocumentValues } from "./types";
 import styles from "./HeaderGridSection.module.css";
 
@@ -231,6 +231,18 @@ export function HeaderGridSection({
                                 ...(values?.headerValues ?? {}),
                                 [cell.id]: nextVal,
                               },
+                            });
+                          }}
+                          onBlur={() => {
+                            const raw = values?.headerValues?.[cell.id];
+                            if (raw === undefined || cell.source.kind !== "input" || cell.source.type !== "number") {
+                              return;
+                            }
+                            const complete = sanitizeTransientNumeric(raw);
+                            if (complete === raw) return;
+                            onChangeValues?.({
+                              ...values,
+                              headerValues: { ...values?.headerValues, [cell.id]: complete },
                             });
                           }}
                         />
