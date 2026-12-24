@@ -285,7 +285,8 @@ export function OfficeExpensesView({
           <DataTable
             ariaLabel={`${terms.Office} expenses`}
             enableToolbar
-            searchPlaceholder="Search this page..."
+            pageOnly={(expensesQuery.data?.meta.totalPages ?? 1) > 1}
+            searchPlaceholder={(expensesQuery.data?.meta.totalPages ?? 1) > 1 ? "Search this page..." : "Search..."}
             columns={columns}
             rows={expensesQuery.data?.items ?? []}
             rowKey={(row) => row.id}

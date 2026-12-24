@@ -26,7 +26,8 @@ Shared, presentation-first UI primitives reused across Qrew workspaces and refer
 | `Checkbox` | [checkbox.tsx](checkbox.tsx) | Accessible binary form selection with label and optional helper description. |
 | `ConfirmDialog` | [confirm-dialog.tsx](confirm-dialog.tsx) | Confirmation dialog built on `Modal` with default/danger variants, safe Cancel focus, async loading, and optional `"Don't ask again"` toggle. |
 | `DescriptionList` | [description-list.tsx](description-list.tsx) | Responsive `<dl>` key-value metadata grid (`columns` or `minItemWidth`, `plain`/`bordered`). |
-| `Drawer` | [drawer.tsx](drawer.tsx) | Slide-over side panel (`left` or `right`) with Escape dismissal, backdrop click close, and entry/exit transitions. |
+| `DataTable` | [DataTable.tsx](DataTable.tsx) | The one list table: search, sorting, column show/hide, and per-column tools behind one header button (`DataTableHeaderMenu`). Pass `pageOnly` when the rows are one page of a longer server list, so sorting and counts say they cover this page only. |
+| `Drawer` | [drawer.tsx](drawer.tsx) | Slide-over side panel (`left` or `right`) with Escape dismissal, backdrop click close, and entry/exit transitions. `size="lg"` for content with a table. |
 | `DropdownMenu` | [dropdown-menu.tsx](dropdown-menu.tsx) | Keyboard-accessible contextual action menu portaled to `document.body` with viewport collision positioning, separators, and destructive items. |
 | `EmptyState` | [empty-state.tsx](empty-state.tsx) | Centered empty-list state with configurable `icon`, `title`, `description`, `action`, `variant` (`plain`/`dashed`/`card`), and `size`. |
 | `Grid` | [grid.tsx](grid.tsx) | Responsive CSS grid (`columns` `1`–`4` or `{ base, sm, md, lg }`, or clamped fluid `minItemWidth` with `auto-fit`/`auto-fill`). |

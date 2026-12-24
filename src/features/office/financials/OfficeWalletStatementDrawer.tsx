@@ -59,6 +59,17 @@ export function OfficeWalletStatementDrawer({
 }) {
   const txnColumns: DataTableColumn<WalletTransactionDto>[] = [
     {
+      key: "createdAt",
+      header: "Date",
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => row.createdAt.slice(0, 10),
+      sortValue: (row) => row.createdAt,
+      render: (row, ctx) => (
+        <span className={styles.mono}>{ctx.highlight(row.createdAt.slice(0, 10))}</span>
+      ),
+    },
+    {
       key: "kind",
       header: "Kind",
       sortable: true,
@@ -114,6 +125,7 @@ export function OfficeWalletStatementDrawer({
 
   return (
     <Drawer
+      size="lg"
       open={Boolean(selectedWallet)}
       onClose={onClose}
       title={selectedWallet ? `${selectedWallet.name} — Statement` : "Wallet Statement"}
@@ -130,7 +142,8 @@ export function OfficeWalletStatementDrawer({
           <DataTable
             ariaLabel="Wallet statement transactions"
             enableToolbar
-            searchPlaceholder="Search this page..."
+            pageOnly={(meta?.totalPages ?? 1) > 1}
+            searchPlaceholder={(meta?.totalPages ?? 1) > 1 ? "Search this page..." : "Search..."}
             columns={txnColumns}
             rows={[...items]}
             rowKey={(row) => row.id}
