@@ -93,7 +93,7 @@ are visible.
   violations must be fixed, and fixed violations must prune/update the baseline.
 - If the diff touches `src/components/shell/`, `src/styles/`, any `*.module.css`, or `next.config.ts`
   (or if the issue or a reviewer explicitly asks), `pnpm test:smoke` must be run and light, dark,
-  and `375px` screenshots attached to the PR (**should-fix** if missing). Logic/data-only PRs do
+  and `360px` / `1366px` screenshots attached to the PR (**should-fix** if missing). Logic/data-only PRs do
   not need screenshots.
 
 ## Tests
