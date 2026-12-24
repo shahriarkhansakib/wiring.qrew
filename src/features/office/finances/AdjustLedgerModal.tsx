@@ -16,6 +16,7 @@ import {
 } from "@/components/ui";
 import type { CurrencyCode } from "@/contracts";
 import {
+  currencyOptions,
   mapFinancesApiError,
   parseAdjustmentAmountInput,
   todayIsoDate,
@@ -52,6 +53,7 @@ export function AdjustLedgerModal({
   const [direction, setDirection] = useState<"charge" | "credit">("charge");
   const [pickedCurrency, setPickedCurrency] = useState<string | null>(null);
   const currency = pickedCurrency ?? defaultCurrency;
+  const currencyChoice = currencyOptions(currencies, defaultCurrency);
   const [amountInput, setAmountInput] = useState("");
   const [occurredOn, setOccurredOn] = useState(todayIsoDate());
   const [reason, setReason] = useState("");
@@ -162,11 +164,11 @@ export function AdjustLedgerModal({
             ]}
           />
 
-          {currencies.length > 1 ? (
+          {currencyChoice.length > 1 ? (
             <Select
               label="Currency"
               value={currency}
-              options={currencies.map((code) => ({ value: code, label: code }))}
+              options={currencyChoice}
               hint="This changes the balance in this currency only."
               disabled={adjustMutation.isPending}
               error={fieldErrors.currency}

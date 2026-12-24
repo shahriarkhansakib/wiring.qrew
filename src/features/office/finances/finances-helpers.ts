@@ -61,6 +61,15 @@ export function currencyChoices(
   return officeCurrency ? [officeCurrency, ...others] : others;
 }
 
+/** The choices of a form that starts in `starting`, which is always one of them. */
+export function currencyOptions(
+  currencies: readonly string[],
+  starting: string,
+): { value: string; label: string }[] {
+  const codes = currencies.includes(starting) ? currencies : [...currencies, starting];
+  return codes.map((code) => ({ value: code, label: code }));
+}
+
 /** A currency from the address bar; `null` when it is not one. */
 export function knownCurrency(code: string | null): string | null {
   return code && isCurrencyCode(code) ? code : null;

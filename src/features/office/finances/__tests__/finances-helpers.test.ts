@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ApiError } from "@/api";
 import {
   currencyChoices,
+  currencyOptions,
   formatLedgerKind,
   formatPaymentStatus,
   formatSignedBalance,
@@ -22,6 +23,12 @@ describe("finances-helpers", () => {
         ["BDT", "AED", "USD"],
       );
       expect(currencyChoices(null, [])).toEqual([]);
+    });
+
+    it("always offers the currency a form starts in", () => {
+      const codes = (starting: string) => currencyOptions(["BDT", "EUR"], starting).map((o) => o.value);
+      expect(codes("BDT")).toEqual(["BDT", "EUR"]);
+      expect(codes("USD")).toEqual(["BDT", "EUR", "USD"]);
     });
 
     it("opens a ledger where the client has a balance", () => {

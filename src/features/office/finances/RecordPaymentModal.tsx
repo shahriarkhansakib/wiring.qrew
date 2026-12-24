@@ -17,6 +17,7 @@ import {
   type SelectedFileOption,
 } from "../office-ui-helpers";
 import {
+  currencyOptions,
   mapFinancesApiError,
   parsePaymentAmountInput,
   todayIsoDate,
@@ -80,6 +81,7 @@ export function RecordPaymentModal({
   const [clientId, setClientId] = useState(fixedClient?.id ?? "");
   const [pickedCurrency, setPickedCurrency] = useState<string | null>(null);
   const currency = pickedCurrency ?? defaultCurrency;
+  const currencyChoice = currencyOptions(currencies, defaultCurrency);
   const [amountInput, setAmountInput] = useState("");
   const [paidOn, setPaidOn] = useState(todayIsoDate());
   const [methodId, setMethodId] = useState("");
@@ -242,11 +244,11 @@ export function RecordPaymentModal({
             />
           )}
 
-          {currencies.length > 1 ? (
+          {currencyChoice.length > 1 ? (
             <Select
               label="Currency"
               value={currency}
-              options={currencies.map((code) => ({ value: code, label: code }))}
+              options={currencyChoice}
               hint="A payment settles only what is owed in the same currency."
               disabled={recordMutation.isPending}
               error={fieldErrors.currency}
