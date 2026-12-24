@@ -276,7 +276,7 @@ describe("OfficeModuleConfigView & helpers", () => {
           qc
         );
         expect(html).toContain("A new format applies from the next number and does not restart the sequence.");
-        expect(html).toContain("Next number preview");
+        expect(html).toContain("Example number");
       }
     });
   });

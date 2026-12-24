@@ -49,7 +49,7 @@ export function InvoiceDetailView({
   const all = useTenantWorkspaceOffices(mine.data && !myOffice ? tenantId : "");
   const officeName = (myOffice ?? all.data?.find((o) => o.id === officeId))?.name ?? "";
   const templates = useInvoiceTemplates(
-    allAccess.create || allAccess.file.create ? tenantId : "",
+    allAccess.create || allAccess.file.create || allAccess.readTemplates ? tenantId : "",
     officeId,
   );
   const [revision, setRevision] = useState(0);
@@ -189,7 +189,7 @@ export function InvoiceDetailView({
         />
       ) : revising && invoice.status === "issued" && access.reviseValues ? (
         <InvoiceRevisionEditor
-          key={`${invoice.id}-rev-${invoice.lockVersion}-${revision}`}
+          key={`${invoice.id}-rev-${revision}`}
           tenantId={tenantId}
           officeId={officeId}
           invoice={invoice}

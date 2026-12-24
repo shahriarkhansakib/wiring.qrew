@@ -166,13 +166,14 @@ describe("invoice editor state", () => {
             { field: "rows.abc", message: "This row is locked" },
           ],
         }),
+        document(),
       );
       expect(view.fields.exchangeRate).toBe("Exchange rate must be above 0");
       expect(view.lockedRowIds).toEqual(["abc"]);
     });
 
     it("titles a 403 as a change you cannot make", () => {
-      const view = toSaveError(new ApiError({ status: 403, code: "FORBIDDEN", message: "You need a key" }));
+      const view = toSaveError(new ApiError({ status: 403, code: "FORBIDDEN", message: "You need a key" }), document());
       expect(view.title).toBe("You cannot make this change");
       expect(view.description).toBe("You need a key");
     });

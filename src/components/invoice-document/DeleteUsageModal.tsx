@@ -58,7 +58,7 @@ function DeleteUsageModalBody({
           <p>Remove &ldquo;{itemName}&rdquo; from this document? You can undo this action.</p>
           {canSkipConfirm ? (
             <Checkbox
-              label="Don't ask again for this template"
+              label="Don't ask again in this document"
               checked={dontAskAgain}
               onChange={(e) => setDontAskAgain(e.target.checked)}
             />

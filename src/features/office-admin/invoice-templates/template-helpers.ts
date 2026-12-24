@@ -8,6 +8,7 @@ import {
   type InvoiceNumbering,
   type InvoiceProblemLocation,
 } from "@/contracts";
+import { canonicalJson, sameData } from "@/lib/same-data";
 export {
   applyPreviewOverrides,
   buildPreviewInvoice,
@@ -43,15 +44,6 @@ export function templateCapabilities(keys: TemplateEditKeys): InvoiceDocumentCap
 export type DraftPart = keyof TemplateEditKeys;
 
 type Row = InvoiceDocument["reservedRows"][number];
-
-/** Equal as data: the order of an object's keys does not count. */
-const canonical = (value: unknown) =>
-  JSON.stringify(value, (_key, part: unknown) =>
-    part && typeof part === "object" && !Array.isArray(part)
-      ? Object.fromEntries(Object.entries(part).sort(([a], [b]) => a.localeCompare(b)))
-      : part,
-  );
-const same = (a: unknown, b: unknown) => canonical(a) === canonical(b);
 
 /** Rows without cells of removed columns or empty cells, keys in one order. */
 function comparableRows(rows: readonly Row[], columnIds: ReadonlySet<string>) {
@@ -92,26 +84,26 @@ function layoutOf(document: InvoiceDocument) {
 export function changedDraftParts(before: InvoiceDocument, after: InvoiceDocument): DraftPart[] {
   const columnIds = new Set(after.columns.map((c) => c.id));
   const parts: DraftPart[] = [];
-  if (!same(before.header, after.header)) parts.push("headerFields");
+  if (!sameData(before.header, after.header)) parts.push("headerFields");
   const oldFormulas = new Map(before.columns.map((c) => [c.id, c.formula]));
   if (
-    !same(sectionContents(before, columnIds), sectionContents(after, columnIds)) ||
+    !sameData(sectionContents(before, columnIds), sectionContents(after, columnIds)) ||
     after.columns.some((c) => c.formula !== (oldFormulas.get(c.id) ?? null)) ||
     before.grandTotal.formula !== after.grandTotal.formula
   ) {
     parts.push("rows");
   }
   if (
-    !same(
+    !sameData(
       comparableRows(before.reservedRows, columnIds),
       comparableRows(after.reservedRows, columnIds),
     )
   ) {
     parts.push("reservedItems");
   }
-  if (!same(layoutOf(before), layoutOf(after))) parts.push("layout");
-  if (parts.length === 0 && !same(before, after)) {
-    parts.push(same(before.reservedRows, after.reservedRows) ? "rows" : "reservedItems");
+  if (!sameData(layoutOf(before), layoutOf(after))) parts.push("layout");
+  if (parts.length === 0 && !sameData(before, after)) {
+    parts.push(sameData(before.reservedRows, after.reservedRows) ? "rows" : "reservedItems");
   }
   return parts;
 }
@@ -153,31 +145,31 @@ function parts(document: InvoiceDocument): Record<string, Item[]> {
     "Header field": document.header.cells.map((c) => ({
       id: c.id,
       label: c.label,
-      value: JSON.stringify(c),
+      value: canonicalJson(c),
     })),
-    Constant: document.constants.map((c) => ({ id: c.id, label: c.label, value: JSON.stringify(c) })),
-    Column: document.columns.map((c) => ({ id: c.id, label: c.label, value: JSON.stringify(c) })),
+    Constant: document.constants.map((c) => ({ id: c.id, label: c.label, value: canonicalJson(c) })),
+    Column: document.columns.map((c) => ({ id: c.id, label: c.label, value: canonicalJson(c) })),
     Section: document.sections.map((s) => ({
       id: s.id,
       label: s.title || "Untitled section",
-      value: JSON.stringify([s.title, s.subtotal]),
+      value: canonicalJson([s.title, s.subtotal]),
     })),
     Row: document.sections.flatMap((s) =>
-      s.rows.map((r) => ({ id: r.id, label: rowName(r.cells), value: JSON.stringify([s.id, r]) })),
+      s.rows.map((r) => ({ id: r.id, label: rowName(r.cells), value: canonicalJson([s.id, r]) })),
     ),
     Charge: document.sections.flatMap((s) =>
-      s.charges.map((c) => ({ id: c.id, label: c.label, value: JSON.stringify(c) })),
+      s.charges.map((c) => ({ id: c.id, label: c.label, value: canonicalJson(c) })),
     ),
     "Reserved row": document.reservedRows.map((r) => ({
       id: r.id,
       label: rowName(r.cells),
-      value: JSON.stringify(r),
+      value: canonicalJson(r),
     })),
     Total: [
       {
         id: document.grandTotal.id,
         label: document.grandTotal.label,
-        value: JSON.stringify(document.grandTotal),
+        value: canonicalJson(document.grandTotal),
       },
     ],
   };
@@ -205,7 +197,7 @@ export function diffTemplateDocuments(
       changes.push({ kind: "removed", label: `${name}: ${item.label}` });
     }
   }
-  if (changes.length === 0 && JSON.stringify(previous) !== JSON.stringify(next)) {
+  if (changes.length === 0 && !sameData(previous, next)) {
     changes.push({ kind: "changed", label: "Order or layout of the document" });
   }
   return changes;

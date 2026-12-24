@@ -11,7 +11,7 @@
     - **Draft and versions:** the draft autosaves with `lockVersion` (`409 STALE_LOCK_VERSION` offers a reload, never overwrites). It may hold formula errors; publishing lists every one (`422`) and jumps to it. An unchanged draft cannot be published (`409 NOTHING_TO_PUBLISH`). Versions never change; existing invoices keep theirs.
     - **Default:** only a published, active template (`409 TEMPLATE_NOT_PUBLISHED`); the first published one becomes it; archiving clears it.
     - **Archived templates** are read-only (`409 RECORD_ARCHIVED`).
-    - **Code and numbers:** unique per office (`409 TEMPLATE_CODE_TAKEN`); two templates whose formats could print the same number conflict (`409 INVOICE_NUMBER_FORMAT_CONFLICT`). `{FILE_NO}` is refused. Numbering applies at once and is not versioned.
+    - **Code and numbers:** unique per office (`409 TEMPLATE_CODE_TAKEN`); two templates whose formats could print the same number conflict (`409 INVOICE_NUMBER_FORMAT_CONFLICT`). `{FILE_NO}` is refused. Numbering applies at once and is not versioned. "Next number" is Qrew's preview of the saved format; an edited format shows an example. Leaving with unsaved formats asks first.
     - **Who may edit:** `office.invoice_template.read` / `create` / `publish` / `numbering` / `archive`; a draft save needs a key per changed part: header table `header_fields`; rows, charges and every formula `rows`; reserved rows `reserved_items`; columns, sections, constants and total label `layout` (not enforced in mock mode, #3).
     - **Unpublished changes** in the list is computed in the browser (draft against latest version): the list DTO has no such field.
 

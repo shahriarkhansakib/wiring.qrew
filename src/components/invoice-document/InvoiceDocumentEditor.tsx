@@ -46,6 +46,7 @@ export function InvoiceDocumentEditor({
   onChangeValues,
   errors: externalErrors,
   capabilities: rawCaps,
+  history,
 }: InvoiceDocumentEditorProps) {
   const caps = useMemo(() => resolveCapabilities(rawCaps), [rawCaps]);
   const formulaBarRef = useRef<FormulaBarHandle>(null);
@@ -56,6 +57,7 @@ export function InvoiceDocumentEditor({
     externalErrors,
     caps,
     documentKey,
+    history,
   );
 
   const docLevelErrors = state.errorsByLocation.get("document") ?? [];
@@ -159,7 +161,7 @@ export function InvoiceDocumentEditor({
             onSelectFormulaTarget={state.handleSelectTarget}
             onEditColumn={(col) => state.setColumnModal({ open: true, column: col })}
             onResizeColumn={(colId, width) =>
-              state.commitDoc(updateColumn(document, colId, { width }))
+              state.commitDoc(updateColumn(document, colId, { width }), `width:${colId}`)
             }
             onReorderColumn={(colId, toIndex) =>
               state.commitDoc(reorderColumn(document, colId, toIndex))
@@ -173,7 +175,7 @@ export function InvoiceDocumentEditor({
               })
             }
             onUpdateSectionTitle={(secId, title) =>
-              state.commitDoc(updateSection(document, secId, { title }))
+              state.commitDoc(updateSection(document, secId, { title }), `title:${secId}`)
             }
             onMoveSection={(secId, toIndex) =>
               state.commitDoc(reorderSection(document, secId, toIndex))
@@ -211,7 +213,10 @@ export function InvoiceDocumentEditor({
               else state.commitDoc(res.document);
             }}
             onCellChange={(secId, rowId, colId, val) =>
-              state.commitDoc(updateRowCell(document, secId, rowId, colId, val))
+              state.commitDoc(
+                updateRowCell(document, secId, rowId, colId, val),
+                `cell:${rowId}:${colId}`,
+              )
             }
             onToggleLock={(secId, rowId) =>
               state.commitDoc(toggleRowLocked(document, secId, rowId))
@@ -229,7 +234,10 @@ export function InvoiceDocumentEditor({
               })
             }
             onUpdateChargeLabel={(secId, chargeId, label) =>
-              state.commitDoc(updateCharge(document, secId, chargeId, { label }))
+              state.commitDoc(
+                updateCharge(document, secId, chargeId, { label }),
+                `charge:${chargeId}`,
+              )
             }
             onRequestDeleteCharge={(secId, chargeId) =>
               state.requestDelete({
@@ -241,9 +249,14 @@ export function InvoiceDocumentEditor({
               })
             }
             onUpdateSubtotalLabel={(secId, subtotalLabel) =>
-              state.commitDoc(updateSection(document, secId, { subtotalLabel }))
+              state.commitDoc(
+                updateSection(document, secId, { subtotalLabel }),
+                `subtotal:${secId}`,
+              )
             }
-            onUpdateGrandTotalLabel={(label) => state.commitDoc(updateGrandTotal(document, { label }))}
+            onUpdateGrandTotalLabel={(label) =>
+              state.commitDoc(updateGrandTotal(document, { label }), "grandTotal")
+            }
             onDropReservedRow={(reservedId, secId) => {
               const res = insertReservedRowIntoSection(document, reservedId, secId);
               if (res.error) state.setNotice(res.error);

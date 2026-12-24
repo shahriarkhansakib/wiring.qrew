@@ -2,6 +2,8 @@ export interface HistoryState<T> {
   past: T[];
   present: T;
   future: T[];
+  /** What the last step edited; more typing in the same place joins that step. */
+  group?: string;
 }
 
 export const DEFAULT_HISTORY_LIMIT = 50;
@@ -14,8 +16,12 @@ export function pushHistory<T>(
   state: HistoryState<T>,
   next: T,
   limit: number = DEFAULT_HISTORY_LIMIT,
+  group?: string,
 ): HistoryState<T> {
   if (Object.is(state.present, next)) return state;
+  if (group !== undefined && group === state.group && state.past.length > 0) {
+    return { past: state.past, present: next, future: [], group };
+  }
   const nextPast =
     state.past.length >= limit
       ? [...state.past.slice(state.past.length - limit + 1), state.present]
@@ -24,6 +30,7 @@ export function pushHistory<T>(
     past: nextPast,
     present: next,
     future: [],
+    group,
   };
 }
 
@@ -34,6 +41,11 @@ export function syncExternalHistory<T>(state: HistoryState<T>, external: T): His
     present: external,
     future: [],
   };
+}
+
+/** Swaps the present without adding a step, such as for what the server decides. */
+export function replacePresent<T>(state: HistoryState<T>, present: T): HistoryState<T> {
+  return Object.is(state.present, present) ? state : { ...state, present };
 }
 
 export function canUndo<T>(state: HistoryState<T>): boolean {
