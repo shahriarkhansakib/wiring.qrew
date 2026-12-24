@@ -43,6 +43,13 @@ export function TenantRoleDisplayTab({
   onActiveTabChange,
 }: TenantRoleDisplayTabProps) {
   const terms = useTerms();
+  // The key is made from the name. People see it only when that fails: a name without Latin
+  // letters or digits (Bangla, for example), or a key the server refuses.
+  const needsKey =
+    isCreating &&
+    (keyTouched ||
+      Boolean(fieldErrors.key) ||
+      (effectiveDraft.name.trim() !== "" && !slugifyRoleKey(effectiveDraft.name)));
   return (
     <Stack direction="vertical" gap="4">
       <Input
@@ -66,27 +73,24 @@ export function TenantRoleDisplayTab({
         placeholder="Operations Lead"
       />
 
-      <Input
-        id="custom-role-key"
-        label="Role key"
-        type="text"
-        required
-        minLength={2}
-        maxLength={63}
-        disabled={!isCreating}
-        value={effectiveDraft.key}
-        error={fieldErrors.key}
-        hint={
-          isCreating
-            ? "Lowercase letters, numbers, hyphens or underscores. Cannot be changed later."
-            : "Role keys are permanent identifiers."
-        }
-        onChange={(e) => {
-          onKeyTouched();
-          onDraftChange((prev) => ({ ...prev, key: e.target.value }));
-        }}
-        placeholder="ops-lead"
-      />
+      {needsKey ? (
+        <Input
+          id="custom-role-key"
+          label="Short name in English letters"
+          type="text"
+          required
+          minLength={2}
+          maxLength={63}
+          value={effectiveDraft.key}
+          error={fieldErrors.key}
+          hint="Lowercase letters, numbers, hyphens or underscores. Cannot be changed later."
+          onChange={(e) => {
+            onKeyTouched();
+            onDraftChange((prev) => ({ ...prev, key: e.target.value }));
+          }}
+          placeholder="ops-lead"
+        />
+      ) : null}
 
       <div className={styles.scopeGrid}>
         <Select

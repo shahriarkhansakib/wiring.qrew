@@ -101,18 +101,19 @@ function renderOfficesView(permissions: readonly PermissionKey[] | null): string
 }
 
 describe("TenantOfficesView Configure menu gating", () => {
-  it("shows Configure Facility Specs when office-config.overview policy passes and hides it when unauthorized or snapshot is missing", () => {
+  it("shows Configure Office when office-config.overview policy passes and hides it when unauthorized or snapshot is missing", () => {
     const allowedHtml = renderOfficesView(["office.settings.update"]);
-    expect(allowedHtml).toContain("Configure Facility Specs");
+    expect(allowedHtml).toContain("Configure Office");
+    expect(allowedHtml).not.toContain(OFFICE_ID);
 
     const deniedHtml = renderOfficesView(["office.commerce.product.read"]);
-    expect(deniedHtml).not.toContain("Configure Facility Specs");
+    expect(deniedHtml).not.toContain("Configure Office");
 
     const missingHtml = renderOfficesView(null);
-    expect(missingHtml).not.toContain("Configure Facility Specs");
+    expect(missingHtml).not.toContain("Configure Office");
   });
 
-  it("hides Configure Facility Specs when office_config module is missing", () => {
+  it("hides Configure Office when office_config module is missing", () => {
     activeSnapshot = {
       ...makeSnapshot(["office.settings.update"]),
       entitlements: [{ tenantId: TENANT_ID, officeId: OFFICE_ID, modules: [] }],
@@ -149,6 +150,6 @@ describe("TenantOfficesView Configure menu gating", () => {
         )
       )
     );
-    expect(html).not.toContain("Configure Facility Specs");
+    expect(html).not.toContain("Configure Office");
   });
 });

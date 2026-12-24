@@ -25,6 +25,7 @@ import {
 } from "@/components/ui";
 import type { PermissionCatalogItemDto } from "@/contracts";
 import { useTerms } from "@/lib/terms";
+import { permissionLabel } from "@/lib/permission-sensitivity";
 import {
   extractAdminOfficeCatalogCategories,
   filterAdminOfficeCatalogCategories,
@@ -92,7 +93,7 @@ export function OfficeAdminRolesView({
     return (
       <Stack gap="6">
         <PageHeader
-          title={`${t.Office} Roles`}
+          title="Roles"
           description={`View and manage custom roles for this ${t.office}.`}
         />
         <div className={styles.split}>
@@ -109,7 +110,7 @@ export function OfficeAdminRolesView({
     return (
       <Stack gap="6">
         <PageHeader
-          title={`${t.Office} Roles`}
+          title="Roles"
           description={`View and manage custom roles for this ${t.office}.`}
         />
         <Alert
@@ -213,15 +214,15 @@ export function OfficeAdminRolesView({
   return (
     <Stack gap="6">
       <PageHeader
-        title={`${t.Office} Roles`}
-        description={`View and manage roles for this ${t.office}. Assign roles to staff in Staffs Management.`}
+        title="Roles"
+        description={`View and manage roles for this ${t.office}. Assign them on the ${t.Members} page.`}
       />
 
       {isDirectoryReadOnly ? (
         <Alert
           variant="info"
           title="Read-only role directory"
-          description="You do not have permission to create or edit roles. You can still assign existing roles in Staffs Management."
+          description={`You can't create or edit roles. If you may assign them, do it on the ${t.Members} page.`}
         />
       ) : null}
 
@@ -276,7 +277,7 @@ export function OfficeAdminRolesView({
                       </Badge>
                     </div>
                     <p className={styles.editorDesc}>
-                      <code>{activeRole.key}</code>
+                      {activeRole.permissions.length} permissions
                     </p>
                   </div>
 
@@ -325,7 +326,7 @@ export function OfficeAdminRolesView({
                     <Input
                       type="search"
                       aria-label="Filter permissions"
-                      placeholder="Filter permissions by key or description..."
+                      placeholder="Filter permissions..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                     />
@@ -354,14 +355,13 @@ export function OfficeAdminRolesView({
                             return (
                               <div key={perm.key} className={styles.permCard}>
                                 <div className={styles.permCardText}>
-                                  <span className={styles.permTitle}>{perm.description}</span>
-                                  <span className={styles.permKey}>{perm.key}</span>
+                                  <span className={styles.permTitle}>{permissionLabel(perm)}</span>
                                   {isSensitivePermissionKey(perm.key) ? (
                                     <Badge variant="warning">Sensitive</Badge>
                                   ) : null}
                                 </div>
                                 <Switch
-                                  ariaLabel={perm.key}
+                                  ariaLabel={permissionLabel(perm)}
                                   checked={checked}
                                   disabled={isRoleReadOnly || updateRole.isPending}
                                   onCheckedChange={() => void togglePermission(perm)}

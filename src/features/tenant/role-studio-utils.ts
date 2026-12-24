@@ -127,18 +127,6 @@ export function groupPermissionsByCategory(
     .filter((group) => group.items.length > 0);
 }
 
-export function triggerCatalogJsonDownload(catalogItems: readonly PermissionCatalogItemDto[]): void {
-  const blob = new Blob([JSON.stringify(catalogItems, null, 2) + "\n"], {
-    type: "application/json",
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "permission-catalog.json";
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
 export interface TenantRoleFieldErrors {
   readonly name?: string;
   readonly key?: string;
