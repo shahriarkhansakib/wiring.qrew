@@ -3,10 +3,10 @@
 import React from "react";
 import { useOfficeConfig } from "@/api";
 import { BlankTitledPage } from "@/components/ui";
-import { OfficeDashboardView } from "../OfficeDashboardView";
 import { OfficeClientsView } from "../records/OfficeClientsView";
 import { EcommercePageSkeleton } from "./ecommerce-ui";
 import { EcommerceCustomersView } from "./EcommerceCustomersView";
+import { EcommerceDashboardView } from "./EcommerceDashboardView";
 import { EcommerceInventoryView } from "./EcommerceInventoryView";
 import { EcommerceOrdersView } from "./EcommerceOrdersView";
 import { EcommerceProductsView } from "./EcommerceProductsView";
@@ -33,7 +33,7 @@ export function EcommerceWorkspaceView({
     case "overview":
       if (isStandard) return <BlankTitledPage title="Dashboard" />;
       return (
-        <OfficeDashboardView
+        <EcommerceDashboardView
           key={officeId}
           tenantId={tenantId}
           officeId={officeId}
