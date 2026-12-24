@@ -2,24 +2,19 @@
 
 import React from "react";
 import Link from "next/link";
-import { isApiError, useOfficeSummary } from "@/api";
 import { useCan } from "@/components/providers/AccessProvider";
-import {
-  Alert,
-  Button,
-  EmptyState,
-  Grid,
-  PageHeader,
-  QrewIcon,
-  Section,
-  Skeleton,
-  Stack,
-  StatCard,
-} from "@/components/ui";
+import { useModuleLabel } from "@/components/providers/TermsProvider";
+import { EmptyState, Grid, PageHeader, Stack } from "@/components/ui";
 import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
-import { formatTodayInTimeZone } from "@/lib/summary-format";
 import { useTerms } from "@/lib/terms";
+import { OfficeShopSummary } from "./OfficeShopSummary";
+import {
+  DraftInvoicesTile,
+  OpenFilesTile,
+  OwedByClientsTile,
+  PendingRequisitionsTile,
+} from "./OfficeWorkTiles";
 import styles from "./OfficeDashboardView.module.css";
 
 export interface OfficeDashboardViewProps {
@@ -29,206 +24,98 @@ export interface OfficeDashboardViewProps {
   officeSlug: string;
 }
 
-export function OfficeDashboardView({
-  tenantId,
-  officeId,
-  tenantSlug,
-  officeSlug,
-}: OfficeDashboardViewProps) {
+export function OfficeDashboardView(props: OfficeDashboardViewProps) {
+  const { tenantId, officeId, tenantSlug, officeSlug } = props;
   const t = useTerms();
   const scope = { type: "office" as const, tenantId, officeId };
+  // `useCan` also checks that the permission's module is on, so each tile needs one check.
+  const canReadFiles = useCan("office.ops.file.read", scope).allowed;
+  const canReadLedger = useCan("office.finance.ledger.read", scope).allowed;
+  const canReadRequisitions = useCan("office.requisition.read", scope).allowed;
+  const canReadInvoices = useCan("office.invoice.read", scope).allowed;
   const canReadOrders = useCan("office.commerce.order.read", scope).allowed;
   const canReadStock = useCan("office.commerce.stock.read", scope).allowed;
 
-  // No widget to show means no summary request: the person cannot read what it counts.
-  const hasWidgets = canReadOrders || canReadStock;
-  const summaryQuery = useOfficeSummary(tenantId, officeId, { enabled: hasWidgets });
-
-  const ordersHref = routes.office(tenantSlug as TenantSlug, officeSlug as OfficeSlug, "orders");
-  const inventoryHref = routes.office(
-    tenantSlug as TenantSlug,
-    officeSlug as OfficeSlug,
-    "inventory"
-  );
-
-  if (!hasWidgets) {
-    return (
-      <Stack gap="5" className={styles.page}>
-        <PageHeader
-          title={`${t.Office} Dashboard`}
-          description={`Today's activity and stock alerts for this ${t.office}.`}
-        />
-        <EmptyState
-          variant="card"
-          icon="shield"
-          title="No summary tiles available"
-          description={`Your role does not include order or stock summary permissions for this ${t.office}.`}
-        />
-      </Stack>
-    );
-  }
-
-  if (summaryQuery.isPending) {
-    return (
-      <Stack gap="5" className={styles.page} role="status" aria-live="polite" aria-busy="true">
-        <span className="sr-only">Loading {t.office} dashboard…</span>
-        <PageHeader
-          title={`${t.Office} Dashboard`}
-          description={`Today's activity and stock alerts for this ${t.office}.`}
-        />
-        <Grid columns={{ base: 1, sm: 2, lg: 4 }} gap="4">
-          {[0, 1, 2, 3].map((idx) => (
-            <Skeleton key={idx} height="104px" />
-          ))}
-        </Grid>
-        <Skeleton height="160px" />
-      </Stack>
-    );
-  }
-
-  if (summaryQuery.isError || !summaryQuery.data) {
-    const err = summaryQuery.error;
-    const isForbidden = isApiError(err) && err.isForbidden;
-    return (
-      <Stack gap="5" className={styles.page}>
-        <PageHeader
-          title={`${t.Office} Dashboard`}
-          description={`Today's activity and stock alerts for this ${t.office}.`}
-        />
-        <Alert
-          variant={isForbidden ? "warning" : "danger"}
-          title={isForbidden ? "Access denied" : `Unable to load ${t.office} summary`}
-          description={isApiError(err) ? err.message : `Could not load ${t.office} summary.`}
-          action={
-            isForbidden ? undefined : (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => void summaryQuery.refetch()}
-                loading={summaryQuery.isFetching}
-              >
-                Retry
-              </Button>
-            )
-          }
-        />
-      </Stack>
-    );
-  }
-
-  const summary = summaryQuery.data;
-  const todayLabel = formatTodayInTimeZone(summary.timeZone);
-  const showByStatus = canReadOrders && summary.todayOrdersByStatus !== undefined;
-  const showPending = canReadOrders && summary.pendingOrders !== undefined;
-  const showBySource = canReadOrders && summary.todayOrdersBySource !== undefined;
-  const showLowStock = canReadStock && summary.lowStockVariantCount !== undefined;
-
-  const hasAnyTile = showByStatus || showPending || showBySource || showLowStock;
-
-  const todayTotal = showByStatus
-    ? Object.values(summary.todayOrdersByStatus!).reduce((acc, n) => acc + n, 0)
-    : 0;
+  const hrefTo = (view: string) =>
+    routes.office(tenantSlug as TenantSlug, officeSlug as OfficeSlug, view);
+  const hasWorkTiles = canReadFiles || canReadLedger || canReadRequisitions || canReadInvoices;
+  const hasShopTiles = canReadOrders || canReadStock;
+  const tile = { tenantId, officeId };
 
   return (
     <Stack gap="5" className={styles.page}>
       <PageHeader
         title={`${t.Office} Dashboard`}
-        description={`Summary for ${todayLabel} (${summary.timeZone}).`}
+        description={`What needs attention in this ${t.office}.`}
       />
-
-      {!hasAnyTile ? (
-        <EmptyState
-          variant="card"
-          icon="shield"
-          title="No summary tiles available"
-          description={`Your role does not include order or stock summary permissions for this ${t.office}.`}
-        />
-      ) : (
-        <>
-          <Grid columns={{ base: 1, sm: 2, lg: 4 }} gap="4">
-            {showByStatus ? (
-              <Link href={ordersHref} className={styles.tileLink}>
-                <StatCard
-                  label="Today's Orders"
-                  value={todayTotal}
-                  hint={`${todayLabel} (${summary.timeZone})`}
-                  icon={<QrewIcon name="check" size={16} />}
-                />
-              </Link>
-            ) : null}
-
-            {showPending ? (
-              <Link href={`${ordersHref}?status=pending`} className={styles.tileLink}>
-                <StatCard
-                  label="Pending Orders"
-                  value={summary.pendingOrders!}
-                  hint="Unconfirmed orders"
-                  icon={<QrewIcon name="activity" size={16} />}
-                />
-              </Link>
-            ) : null}
-
-            {showBySource ? (
-              <Link href={`${ordersHref}?source=web`} className={styles.tileLink}>
-                <StatCard
-                  label="Web Orders Today"
-                  value={summary.todayOrdersBySource!.web}
-                  hint={`Staff orders: ${summary.todayOrdersBySource!.admin}`}
-                  icon={<QrewIcon name="globe" size={16} />}
-                />
-              </Link>
-            ) : null}
-
-            {showLowStock ? (
-              <Link href={inventoryHref} className={styles.tileLink}>
-                <StatCard
-                  label="Low-Stock Variants"
-                  value={summary.lowStockVariantCount!}
-                  hint="At or below threshold"
-                  icon={<QrewIcon name="alert" size={16} />}
-                />
-              </Link>
-            ) : null}
-          </Grid>
-
-          {showByStatus ? (
-            <Section variant="surface" title={`Today's orders by status (${todayLabel})`}>
-              <div className={styles.breakdownGrid}>
-                {(
-                  Object.entries(summary.todayOrdersByStatus!) as [
-                    keyof NonNullable<typeof summary.todayOrdersByStatus>,
-                    number,
-                  ][]
-                ).map(([status, count]) => (
-                  <Link
-                    key={status}
-                    href={`${ordersHref}?status=${status}`}
-                    className={styles.breakdownItem}
-                  >
-                    <span className={styles.breakdownLabel}>{status}</span>
-                    <span className={styles.breakdownValue}>{count}</span>
-                  </Link>
-                ))}
-              </div>
-            </Section>
+      {hasWorkTiles ? (
+        <Grid columns={{ base: 1, sm: 2, lg: 4 }} gap="4">
+          {canReadFiles ? <OpenFilesTile {...tile} href={hrefTo("files")} /> : null}
+          {canReadLedger ? <OwedByClientsTile {...tile} href={hrefTo("finances")} /> : null}
+          {canReadRequisitions ? (
+            <PendingRequisitionsTile {...tile} href={hrefTo("requisitions")} />
           ) : null}
-
-          {showBySource ? (
-            <Section variant="surface" title={`Web vs staff orders (${todayLabel})`}>
-              <div className={styles.breakdownGrid}>
-                <Link href={`${ordersHref}?source=web`} className={styles.breakdownItem}>
-                  <span className={styles.breakdownLabel}>Web orders</span>
-                  <span className={styles.breakdownValue}>{summary.todayOrdersBySource!.web}</span>
-                </Link>
-                <Link href={`${ordersHref}?source=admin`} className={styles.breakdownItem}>
-                  <span className={styles.breakdownLabel}>Staff orders</span>
-                  <span className={styles.breakdownValue}>{summary.todayOrdersBySource!.admin}</span>
-                </Link>
-              </div>
-            </Section>
-          ) : null}
-        </>
-      )}
+          {canReadInvoices ? <DraftInvoicesTile {...tile} href={hrefTo("invoices")} /> : null}
+        </Grid>
+      ) : null}
+      {hasShopTiles ? <OfficeShopSummary {...props} /> : null}
+      {!hasWorkTiles && !hasShopTiles ? <WelcomeLinks scope={scope} hrefTo={hrefTo} /> : null}
     </Stack>
+  );
+}
+
+/** For someone whose pages have no tile: a way to those pages instead of an empty dashboard. */
+function WelcomeLinks({
+  scope,
+  hrefTo,
+}: {
+  scope: { type: "office"; tenantId: string; officeId: string };
+  hrefTo: (view: string) => string;
+}) {
+  const pages = [
+    {
+      view: "clients",
+      label: useModuleLabel("clients").nav,
+      allowed: useCan("office.client.read", scope).allowed,
+    },
+    {
+      view: "products",
+      label: useModuleLabel("products").nav,
+      allowed: useCan("office.commerce.product.read", scope).allowed,
+    },
+    {
+      view: "wallets",
+      label: useModuleLabel("wallets").nav,
+      allowed: useCan("office.wallet.read", scope).allowed,
+    },
+    {
+      view: "expenses",
+      label: useModuleLabel("expenses").nav,
+      allowed: useCan("office.expense.read", scope).allowed,
+    },
+  ].filter((page) => page.allowed);
+
+  return (
+    <>
+      <EmptyState
+        variant="card"
+        icon="overview"
+        title="Welcome"
+        description={
+          pages.length > 0
+            ? "Pick a page to start."
+            : "Your pages appear in the menu when they are ready."
+        }
+      />
+      {pages.length > 0 ? (
+        <nav aria-label="Your pages" className={styles.breakdownGrid}>
+          {pages.map((page) => (
+            <Link key={page.view} href={hrefTo(page.view)} className={styles.breakdownItem}>
+              {page.label}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+    </>
   );
 }
