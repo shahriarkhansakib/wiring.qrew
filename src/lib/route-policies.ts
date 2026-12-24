@@ -103,11 +103,6 @@ const OFFICE_HOME_PERMISSIONS = [
   "office.expense.read",
 ] as const;
 
-/** The office dashboard is listed only for someone who can read one of its widgets. */
-export const OFFICE_DASHBOARD_NAV_POLICY: RouteAccessPolicy = officePerm(
-  [OFFICE_PERMISSION_KEYS.ecommerceOrdersRead, OFFICE_PERMISSION_KEYS.ecommerceInventoryRead], "any"
-);
-
 export const ROUTE_POLICIES: Readonly<
   Partial<Record<WorkspaceId, Readonly<Record<string, RouteAccessPolicy>>>>
 > = {
