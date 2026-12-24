@@ -20,28 +20,25 @@
   overflow: hidden;
 }
 
-.watermark {
-  position: absolute;
-  top: var(--space-8);
-  right: var(--space-8);
-  font-size: var(--type-display-size);
-  line-height: var(--leading-none);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--type-label-tracking);
+/* The one draft / void marker. It sits in the text flow, so no number or name can end up under it. */
+.stamp {
+  flex: none;
+  margin: var(--space-1-5) 0;
   padding: var(--space-1-5) var(--space-3);
   border: 2px solid currentColor;
   border-radius: var(--radius-sm);
-  opacity: 0.14;
-  transform: rotate(-6deg);
-  pointer-events: none;
-  user-select: none;
+  font-size: var(--type-h1-size);
+  line-height: var(--leading-none);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--type-label-tracking);
+  transform: rotate(-4deg);
 }
 
-.watermarkDraft {
+.stampDraft {
   color: var(--text-secondary);
 }
 
-.watermarkVoid {
+.stampVoid {
   color: var(--status-danger-text);
 }
 
@@ -100,12 +97,11 @@
 .statusRow {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
-.statusDraft,
-.statusVoid,
 .revisionBadge {
   display: inline-flex;
   align-items: center;
@@ -116,18 +112,6 @@
   font-weight: var(--type-label-weight);
   letter-spacing: var(--type-label-tracking);
   text-transform: uppercase;
-}
-
-.statusDraft {
-  background-color: var(--bg-subtle);
-  color: var(--text-secondary);
-  border: 1px solid var(--border-default);
-}
-
-.statusVoid {
-  background-color: var(--status-danger-bg);
-  color: var(--status-danger-text);
-  border: 1px solid var(--status-danger-border);
 }
 
 .revisionBadge {
@@ -458,25 +442,23 @@
     background-color: var(--print-paper-subtle);
   }
 
-  .statusDraft,
   .revisionBadge {
     background-color: var(--print-paper-draft-bg);
     color: var(--print-paper-draft-ink);
     border-color: var(--print-paper-border);
   }
 
-  .statusVoid,
   .voidNotice {
     background-color: var(--print-paper-void-bg);
     color: var(--print-paper-void-ink);
     border-color: var(--print-paper-void-border);
   }
 
-  .watermarkDraft {
+  .stampDraft {
     color: var(--print-paper-draft-ink);
   }
 
-  .watermarkVoid {
+  .stampVoid {
     color: var(--print-paper-void-ink);
   }
 
