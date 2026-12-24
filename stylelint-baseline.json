@@ -1,15 +1,60 @@
 {
   "src/components/chatbot/QrewChatbot.module.css": {
+    "media-feature-name-value-allowed-list": 1,
     "qrew/known-tokens": 17,
     "scale-unlimited/declaration-strict-value": 4
   },
+  "src/components/shell/AppShell.module.css": {
+    "media-feature-name-value-allowed-list": 4
+  },
+  "src/components/shell/Sidebar.module.css": {
+    "media-feature-name-value-allowed-list": 1
+  },
+  "src/components/shell/SidebarPanels.module.css": {
+    "media-feature-name-value-allowed-list": 1
+  },
+  "src/components/shell/Topbar.module.css": {
+    "media-feature-name-value-allowed-list": 5
+  },
+  "src/components/shell/TopbarNotifications.module.css": {
+    "media-feature-name-value-allowed-list": 1
+  },
+  "src/components/shell/TopbarUserMenu.module.css": {
+    "media-feature-name-value-allowed-list": 2
+  },
   "src/components/theme/ThemeBuilder.module.css": {
+    "media-feature-name-value-allowed-list": 1,
     "qrew/known-tokens": 14,
     "scale-unlimited/declaration-strict-value": 1
   },
   "src/components/theme/ThemeCustomizer.module.css": {
+    "media-feature-name-value-allowed-list": 1,
     "qrew/known-tokens": 21,
     "scale-unlimited/declaration-strict-value": 1
+  },
+  "src/features/member/Member.module.css": {
+    "media-feature-name-value-allowed-list": 2
+  },
+  "src/features/office-admin/OfficeAdminRolesView.module.css": {
+    "media-feature-name-value-allowed-list": 2
+  },
+  "src/features/office-admin/OfficeAdminStaffView.module.css": {
+    "media-feature-name-value-allowed-list": 1
+  },
+  "src/features/office-config/OfficeCustomFieldsView.module.css": {
+    "media-feature-name-value-allowed-list": 1
+  },
+  "src/features/office-config/OfficeRolesPermissionsView.module.css": {
+    "media-feature-name-value-allowed-list": 2
+  },
+  "src/features/office/ecommerce/ecommerce.module.css": {
+    "media-feature-name-value-allowed-list": 1
+  },
+  "src/features/platform/PlanModals.module.css": {
+    "media-feature-name-value-allowed-list": 3
+  },
+  "src/features/platform/PlansEntitlementsView.module.css": {
+    "media-feature-name-value-allowed-list": 6
   },
   "src/features/platform/PlatformArchiveView.module.css": {
     "qrew/known-tokens": 2
@@ -17,12 +62,50 @@
   "src/features/platform/PlatformModals.module.css": {
     "qrew/known-tokens": 1
   },
+  "src/features/profile/ProfileView.module.css": {
+    "media-feature-name-value-allowed-list": 1
+  },
+  "src/features/profile/components/SecurityTab.module.css": {
+    "media-feature-name-value-allowed-list": 1
+  },
+  "src/features/qrewflow/QrewFlowView.module.css": {
+    "media-feature-name-value-allowed-list": 1
+  },
+  "src/features/super-admin/SuperAdminPermissionCatalogView.module.css": {
+    "media-feature-name-value-allowed-list": 1
+  },
   "src/features/super-admin/SuperAdminThemeSettingsView.module.css": {
     "qrew/known-tokens": 2
+  },
+  "src/features/tenant/TenantRolesView.module.css": {
+    "media-feature-name-value-allowed-list": 2
+  },
+  "src/features/ui-components/overview/overview.module.css": {
+    "media-feature-name-value-allowed-list": 1
+  },
+  "src/features/ui-components/overview/tokens.module.css": {
+    "media-feature-name-value-allowed-list": 1
+  },
+  "src/features/ui-components/table/FolderGroupView.module.css": {
+    "media-feature-name-value-allowed-list": 1
+  },
+  "src/features/ui-components/table/GroupByMenuControl.module.css": {
+    "media-feature-name-value-allowed-list": 1
+  },
+  "src/features/ui-components/table/TableModals.module.css": {
+    "media-feature-name-value-allowed-list": 1
+  },
+  "src/features/ui-components/table/TreeGroupView.module.css": {
+    "media-feature-name-value-allowed-list": 1
+  },
+  "src/features/ui-components/table/table-shell.module.css": {
+    "media-feature-name-value-allowed-list": 2
   },
   "src/styles/components.css": {
     "color-no-hex": 18,
     "declaration-property-value-disallowed-list": 4,
+    "media-feature-name-value-allowed-list": 10,
+    "qrew/border-colors": 1,
     "scale-unlimited/declaration-strict-value": 166
   },
   "src/styles/ui-primitives.css": {

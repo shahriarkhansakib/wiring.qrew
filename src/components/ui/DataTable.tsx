@@ -50,6 +50,11 @@ export interface DataTableProps<T> {
   toolbarActions?: React.ReactNode;
   onResetFilters?: () => void;
   ariaLabel?: string;
+  /**
+   * The rows are one page of a longer list on the server. Search, filters and sorting then cover
+   * this page only, and the table says so.
+   */
+  pageOnly?: boolean;
 }
 
 function HighlightedText({
@@ -99,6 +104,7 @@ export function DataTable<T>({
   toolbarActions,
   onResetFilters,
   ariaLabel,
+  pageOnly = false,
 }: DataTableProps<T>) {
   const [filters, setFilters] = useState<DataTableFilterState>(createEmptyFilterState);
   const [internalSort, setInternalSort] = useState<DataTableSortState | null>(defaultSort);
@@ -150,6 +156,11 @@ export function DataTable<T>({
     });
   };
 
+  const handleSelectSort = (next: DataTableSortState | null) => {
+    if (onSort && next) onSort(next.key);
+    else setInternalSort(next);
+  };
+
   const handleReset = () => {
     setFilters(createEmptyFilterState());
     onSearchChange?.("");
@@ -193,11 +204,9 @@ export function DataTable<T>({
           columnVisibility={columnVisibility}
           onToggleColumn={handleToggleColumn}
           sort={activeSort}
-          onSelectSort={(next) => {
-            if (onSort && next) onSort(next.key);
-            else setInternalSort(next);
-          }}
+          onSelectSort={handleSelectSort}
           toolbarActions={toolbarActions}
+          pageOnly={pageOnly}
         />
       ) : null}
 
@@ -208,13 +217,16 @@ export function DataTable<T>({
               {visibleColumns.map((col) => (
                 <DataTableHeaderCell
                   key={col.key}
-                  colKey={col.key}
                   header={col.header}
                   align={col.align}
                   sortable={Boolean(col.sortable && (onSort || !isControlledSort))}
                   filterable={Boolean(col.filterable)}
                   sortDirection={activeSort?.key === col.key ? activeSort.direction : undefined}
                   onSort={() => handleSortClick(col.key)}
+                  onSelectSort={(direction) =>
+                    handleSelectSort(direction ? { key: col.key, direction } : null)
+                  }
+                  pageOnly={pageOnly}
                   includeValue={filters.columnFilters[col.key] ?? ""}
                   excludeValue={filters.excludeFilters[col.key] ?? ""}
                   emptyOnly={Boolean(filters.emptyFilters[col.key])}

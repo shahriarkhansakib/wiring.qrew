@@ -183,6 +183,12 @@
 }
 
 @media print {
+  /* Printing from dark mode paints the page margins black otherwise. The theme engine sets
+     color-scheme inline on <html>, so only !important can override it here. */
+  html {
+    color-scheme: light !important;
+  }
+
   html,
   body {
     height: auto;

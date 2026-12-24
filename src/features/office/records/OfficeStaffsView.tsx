@@ -109,7 +109,7 @@ export function OfficeStaffsView({
     },
     {
       key: "name",
-      header: `Staff ${terms.Member}`,
+      header: terms.Member,
       sortable: true,
       filterable: true,
       filterValue: (row) => `${row.name} ${row.email}`,
@@ -204,12 +204,12 @@ export function OfficeStaffsView({
       <div className={styles.header}>
         <div className={styles.titleGroup}>
           <div className={styles.actionsRow}>
-            <h1 className={styles.title}>Staffs</h1>
+            <h1 className={styles.title}>{terms.Members}</h1>
             {settingsQuery.data?.currency ? (
               <Badge variant="mono">{settingsQuery.data.currency}</Badge>
             ) : null}
           </div>
-          <p className={styles.subtitle}>Manage {terms.office} staff roles, availability, and wallet balances.</p>
+          <p className={styles.subtitle}>Roles, availability and wallet balances in this {terms.office}.</p>
         </div>
       </div>
 
@@ -243,18 +243,18 @@ export function OfficeStaffsView({
         <OfficeQueryErrorAlert error={staffsQuery.error} onRetry={() => staffsQuery.refetch()} />
       ) : (
         <DataTable
-          ariaLabel={`${terms.Office} staffs`}
+          ariaLabel={`${terms.Office} ${terms.members}`}
           enableToolbar
           searchQuery={search}
           onSearchChange={setSearch}
           searchPlaceholder="Search by name, email, or code..."
-          searchAriaLabel="Search staffs"
+          searchAriaLabel={`Search ${terms.members}`}
           columns={columns}
           rows={staffsQuery.data?.items ?? []}
           rowKey={(row) => row.id}
           isLoading={staffsQuery.isPending || configQuery.isPending || settingsQuery.isPending}
-          emptyTitle={`No staff ${terms.members}`}
-          emptyDescription={`Assign staff ${terms.members} to this ${terms.office} to manage roles and wallets.`}
+          emptyTitle={`No ${terms.members}`}
+          emptyDescription={`Assign ${terms.members} to this ${terms.office} to manage roles and wallets.`}
         />
       )}
 

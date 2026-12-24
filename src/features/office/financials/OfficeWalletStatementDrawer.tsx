@@ -9,6 +9,7 @@ import type {
   WalletTransactionKind,
 } from "@/contracts";
 import { formatMoneyOrNeutral } from "@/lib/money";
+import { formatDhakaDate } from "@/lib/summary-format";
 import { OfficeQueryErrorAlert, ServerPaginationBar } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
 
@@ -55,6 +56,17 @@ export function WalletStatementTable({
   onRetry,
 }: WalletStatementProps) {
   const txnColumns: DataTableColumn<WalletTransactionDto>[] = [
+    {
+      key: "createdAt",
+      header: "Date",
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => formatDhakaDate(row.createdAt),
+      sortValue: (row) => row.createdAt,
+      render: (row, ctx) => (
+        <span className={styles.mono}>{ctx.highlight(formatDhakaDate(row.createdAt))}</span>
+      ),
+    },
     {
       key: "kind",
       header: "Kind",
@@ -116,7 +128,8 @@ export function WalletStatementTable({
       <DataTable
         ariaLabel="Wallet statement transactions"
         enableToolbar
-        searchPlaceholder="Search this page..."
+        pageOnly={(meta?.totalPages ?? 1) > 1}
+        searchPlaceholder={(meta?.totalPages ?? 1) > 1 ? "Search this page..." : "Search..."}
         columns={txnColumns}
         rows={[...items]}
         rowKey={(row) => row.id}
@@ -146,6 +159,7 @@ export function OfficeWalletStatementDrawer({
 }) {
   return (
     <Drawer
+      size="lg"
       open={Boolean(selectedWallet)}
       onClose={onClose}
       title={selectedWallet ? `${selectedWallet.name} — Statement` : "Wallet Statement"}

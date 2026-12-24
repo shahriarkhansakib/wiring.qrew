@@ -1,7 +1,7 @@
 # Office Admin (`src/features/office-admin/`)
 
 ## Data
-- **Overview, Staffs Management, and Roles:** Migrated to `@/api` hooks (`useOfficeRoles`, `useOfficeMembers`, `useCreateOfficeRole`, `useUpdateOfficeRole`, `useDeleteOfficeRole`, `useAssignOfficeMember`, `useUpdateOfficeAssignment`, `useAttachOfficeCustomRole`, `useDetachOfficeCustomRole`, `usePermissionCatalog`, `useTenantMembers`) backed by `src/contracts/qrew1/authz.ts`, `src/contracts/qrew1/commerce.ts`, and `src/contracts/qrew1/tenancy.ts`. No `useQrewStore`, `data-store`, or `seed-data` imports.
+- **Overview, Members, and Roles:** Migrated to `@/api` hooks (`useOfficeRoles`, `useOfficeMembers`, `useCreateOfficeRole`, `useUpdateOfficeRole`, `useDeleteOfficeRole`, `useAssignOfficeMember`, `useUpdateOfficeAssignment`, `useAttachOfficeCustomRole`, `useDetachOfficeCustomRole`, `usePermissionCatalog`, `useTenantMembers`) backed by `src/contracts/qrew1/authz.ts`, `src/contracts/qrew1/commerce.ts`, and `src/contracts/qrew1/tenancy.ts`. No `useQrewStore`, `data-store`, or `seed-data` imports.
 - **Invoice Templates are shared with the platform (#272):** `index.ts` exports `InvoiceTemplatesView`. Its hooks read `useSetupScope()`, so under the platform provider they call the platform routes; it must not call other office-only routes there (office settings, `my offices`).
 - **Delivery & Payment Settings (mock mode only):** Wired to `@/api` hooks (`useOfficeDeliverySettings`, `useUpdateOfficeDeliverySettings`, `useOfficePaymentSettings`, `useUpdateOfficePaymentSettings`) backed by `src/contracts/proposed/office-admin-settings.ts`. Out of `HTTP_ALLOWED_VIEWS`.
 
