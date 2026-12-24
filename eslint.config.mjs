@@ -3,6 +3,7 @@ import eslintComments from "@eslint-community/eslint-plugin-eslint-comments";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import qrew from "./scripts/eslint-import-boundaries.mjs";
+import qrewUi from "./scripts/eslint-shared-components.mjs";
 import qrewTerms from "./scripts/eslint-ui-terms.mjs";
 
 const STYLE_PROP_MESSAGE =
@@ -66,6 +67,7 @@ const FETCH_MESSAGE =
 // Disable comments cannot bypass these, anywhere in src/.
 const UNDISABLEABLE_EVERYWHERE = [
   "qrew/import-boundaries",
+  "qrew-ui/use-shared-components",
   "qrew-terms/no-legacy-terms",
   "qrew-terms/no-hardcoded-domain-terms",
   "no-restricted-globals",
@@ -139,6 +141,27 @@ const eslintConfig = defineConfig([
     plugins: { qrew },
     rules: {
       "qrew/import-boundaries": "error",
+    },
+  },
+  {
+    // Shared components (see "Sharing" in .agents/rules/ui-design-standards.md).
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      // They are the shared components, and the theme engine is a portable copy.
+      "src/components/ui/**",
+      "src/theme/**",
+      // Documents laid out for print, not lists.
+      "src/components/invoice-document/**",
+      "src/components/invoice-paper/**",
+      // Grids where every cell is a control, not lists.
+      "src/features/office-config/FileTransitionsMatrix.tsx",
+      "src/features/platform/PlanEntitlementMatrix.tsx",
+      // The component gallery.
+      "src/features/ui-components/**",
+    ],
+    plugins: { "qrew-ui": qrewUi },
+    rules: {
+      "qrew-ui/use-shared-components": "error",
     },
   },
   {

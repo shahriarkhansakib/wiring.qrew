@@ -3,6 +3,7 @@
  *   - `qrew/no-ad-hoc-tokens`: custom properties are defined only in `src/styles/tokens.css` and
  *     `src/theme/` (switched off there by the config), except `--local-*` in a CSS Module.
  *   - `qrew/known-tokens`: `var(--name)` names a token those files declare.
+ *   - `qrew/border-colors`: the colour inside a `border` or `outline` shorthand comes from a token.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -96,6 +97,38 @@ const knownTokens = rule(KNOWN, knownMessages, (root, report) => {
   root.walkAtRules((atRule) => check(atRule, atRule.params));
 });
 
-const plugins = [createPlugin(AD_HOC, noAdHocTokens), createPlugin(KNOWN, knownTokens)];
+const BORDER = "qrew/border-colors";
+const borderMessages = {
+  rejected: (part, prop) =>
+    `Unexpected literal "${part}" in "${prop}". Use a border token, such as 1px solid var(--border-subtle).`,
+};
+const BORDER_PROPS = /^(?:border(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?|outline)$/i;
+/** One part of a shorthand: a word, or a function with up to three levels of brackets. */
+const BORDER_PART = /[^\s()]+(?:\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))?/g;
+const BORDER_WORDS =
+  /^(?:none|hidden|solid|dashed|dotted|double|groove|ridge|inset|outset|auto|thin|medium|thick|currentcolor|transparent|inherit|initial|unset|revert|revert-layer)$/i;
+/** System colours, which `@media (forced-colors: active)` needs instead of tokens. */
+const SYSTEM_COLORS =
+  /^(?:highlight|highlighttext|canvas|canvastext|buttonface|buttontext|buttonborder|field|fieldtext|graytext|linktext|visitedtext|activetext|selecteditem|selecteditemtext|mark|marktext)$/i;
+const isBorderPartAllowed = (part) =>
+  /^(?:[-+.\d]|var\(|(?:calc|min|max|clamp)\()/i.test(part) ||
+  /^color-mix\(.*(?:var\(--|currentcolor)/i.test(part) ||
+  BORDER_WORDS.test(part) ||
+  SYSTEM_COLORS.test(part) ||
+  // `color-no-hex` already reports these; reporting them here would count them twice.
+  part.startsWith("#");
+const borderColors = rule(BORDER, borderMessages, (root, report) => {
+  root.walkDecls(BORDER_PROPS, (decl) => {
+    const parts = decl.value.replace(/\s+/g, " ").match(BORDER_PART) ?? [];
+    const literal = parts.find((part) => !isBorderPartAllowed(part));
+    if (literal) report(decl, borderColors.messages.rejected(literal, decl.prop));
+  });
+});
+
+const plugins = [
+  createPlugin(AD_HOC, noAdHocTokens),
+  createPlugin(KNOWN, knownTokens),
+  createPlugin(BORDER, borderColors),
+];
 
 export default plugins;
