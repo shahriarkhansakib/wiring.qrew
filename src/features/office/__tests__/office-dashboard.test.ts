@@ -7,6 +7,7 @@ import { SEED_IDS } from "@/lib/seed-ids";
 import { OfficeDashboardView } from "../OfficeDashboardView";
 
 const mockOfficeSummary = vi.fn();
+const mockCommerceAnalytics = vi.fn();
 const mockCan = vi.fn();
 const mockFiles = vi.fn();
 const mockRequisitions = vi.fn();
@@ -19,6 +20,7 @@ vi.mock("@/api", async (importOriginal) => {
   return {
     ...actual,
     useOfficeSummary: () => mockOfficeSummary(),
+    useCommerceAnalytics: (...args: unknown[]) => mockCommerceAnalytics(...args),
     useQrewOfficeFiles: (...args: unknown[]) => mockFiles(...args),
     useOfficeRequisitions: (...args: unknown[]) => mockRequisitions(...args),
     useInvoices: (...args: unknown[]) => mockInvoices(...args),
@@ -86,6 +88,15 @@ function renderDashboard(): string {
 describe("OfficeDashboardView", () => {
   beforeEach(() => {
     mockOfficeSummary.mockReset();
+    mockCommerceAnalytics.mockReset().mockReturnValue(
+      ok({
+        revenueByDay: [],
+        ordersByStatus: { pending: 0, confirmed: 0, shipped: 0, delivered: 0, cancelled: 0 },
+        totals: { revenueMinor: 0, orderCount: 0, averageOrderMinor: 0, newCustomers: 0 },
+        topVariants: [],
+        lowStockCount: 0,
+      })
+    );
     mockCan.mockReset();
     mockFiles.mockReset().mockReturnValue(count(7));
     mockRequisitions.mockReset().mockReturnValue(count(2));

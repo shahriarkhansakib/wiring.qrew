@@ -9,6 +9,7 @@ import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import { useTerms } from "@/lib/terms";
 import { OfficeShopSummary } from "./OfficeShopSummary";
+import { EcommerceDashboardView } from "./ecommerce/EcommerceDashboardView";
 import {
   DraftInvoicesTile,
   OpenFilesTile,
@@ -59,6 +60,7 @@ export function OfficeDashboardView(props: OfficeDashboardViewProps) {
         </Grid>
       ) : null}
       {hasShopTiles ? <OfficeShopSummary {...props} /> : null}
+      {canReadOrders && canReadStock ? <EcommerceDashboardView {...props} embedded /> : null}
       {!hasWorkTiles && !hasShopTiles ? <WelcomeLinks scope={scope} hrefTo={hrefTo} /> : null}
     </Stack>
   );
