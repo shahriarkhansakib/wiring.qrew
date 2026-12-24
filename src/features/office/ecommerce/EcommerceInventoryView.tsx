@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useCommerceLowStock, useCommerceProductDetails, useCommerceProducts } from "@/api";
 import { useCan } from "@/components/providers/AccessProvider";
 import {
@@ -52,9 +53,12 @@ export function EcommerceInventoryView({
   const canReceivePerm = useCan("office.commerce.stock.receive", officeScope).allowed;
   const canReadMovementsPerm = useCan("office.commerce.stock.read_movements", officeScope).allowed;
 
+  const searchParams = useSearchParams();
+  const initialLowStock = searchParams?.get("lowStock") === "1";
+
   const [tab, setTab] = useState("stock");
   const [search, setSearch] = useState("");
-  const [lowStockOnly, setLowStockOnly] = useState(false);
+  const [lowStockOnly, setLowStockOnly] = useState(initialLowStock);
   const [stockPage, setStockPage] = useState(1);
   const [lowStockPage, setLowStockPage] = useState(1);
 

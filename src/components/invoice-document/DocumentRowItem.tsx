@@ -3,7 +3,7 @@
 import React from "react";
 import { Button, Input, QrewIcon, Select } from "@/components/ui";
 import type { Column, DocumentError, Row, TokenId } from "@/lib/formula";
-import { isValidNumericInput } from "./ops/numeric-input";
+import { isValidNumericInput, sanitizeTransientNumeric } from "./ops/numeric-input";
 import { canDeleteRow, canEditRowCells } from "./ops/row-permissions";
 import type { FormulaTarget, InvoiceDocumentCapabilities } from "./types";
 import styles from "./InvoiceDocumentEditor.module.css";
@@ -192,6 +192,11 @@ export const DocumentRowItem = React.memo(function DocumentRowItem({
                       const next = e.target.value;
                       if (col.type === "number" && !isValidNumericInput(next)) return;
                       onCellChange(sectionId, row.id, col.id, next);
+                    }}
+                    onBlur={() => {
+                      if (col.type !== "number" || !rowEditable) return;
+                      const complete = sanitizeTransientNumeric(rawValue);
+                      if (complete !== rawValue) onCellChange(sectionId, row.id, col.id, complete);
                     }}
                   />
                   {canEditRowFormula ? (

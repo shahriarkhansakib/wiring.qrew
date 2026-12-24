@@ -48,6 +48,24 @@ describe("classifyInvoiceChanges", () => {
       expect(InvoiceDocumentSchema.safeParse(result.document).success).toBe(true);
     });
 
+    it("asks for the formula key when a line with its own formula comes back", () => {
+      const row = { id: uuidV7(), origin: "template" as const, locked: false, cells: {}, formula: "2 * 3" };
+      expect(edit((d) => d.sections[0]!.rows.push(row)).keys.toSorted()).toEqual([
+        "office.invoice.rows.custom",
+        "office.invoice.structure.formulas",
+      ]);
+    });
+
+    it("knows a reserved line by its description, not by what the client claims", () => {
+      const copy = (description: string) => {
+        const row = { ...structuredClone(stored.reservedRows[0]!), id: uuidV7(), origin: "custom" as const };
+        row.cells = { ...row.cells, [D.rate]: "5", [D.description]: description };
+        return edit((d) => d.sections[0]!.rows.push(row)).keys;
+      };
+      expect(copy("Travel")).toEqual(["office.invoice.rows.reserved"]);
+      expect(copy("Taxi")).toEqual(["office.invoice.rows.custom"]);
+    });
+
     it("keeps the stored catalog", () => {
       expect(edit((d) => (d.reservedRows = [])).document.reservedRows).toEqual(stored.reservedRows);
     });

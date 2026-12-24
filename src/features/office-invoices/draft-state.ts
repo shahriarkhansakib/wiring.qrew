@@ -1,25 +1,72 @@
-import type { InvoiceDocumentValues } from "@/components/invoice-document";
+import {
+  completeDocumentNumbers,
+  completeHeaderNumbers,
+  sanitizeTransientNumeric,
+  type InvoiceDocumentValues,
+} from "@/components/invoice-document";
 import type { FileDto } from "@/contracts";
-import type {
-  ComputedInvoice,
-  InvoiceDocument,
-  InvoiceDto,
+import {
+  UpdateInvoiceRequestSchema,
+  type ComputedInvoice,
+  type InvoiceDocument,
+  type InvoiceDto,
+  type InvoiceFormulaWarning,
 } from "@/contracts/qrew1/invoices";
 import { computeDocument } from "@/lib/formula";
 import { engineDocumentFor, fileFieldText } from "@/lib/invoice-file-values";
+import type { TemplateRows } from "@/lib/invoice-template-rows";
 import { currencyExponent } from "@/lib/money";
-import { invoiceNumber, type InvoiceDraft } from "./invoice-helpers";
+import { invoiceNumber, type DraftFieldErrors, type InvoiceDraft } from "./invoice-helpers";
 
-/** What a save sends: blank text becomes "not set". */
+/** What a save sends: blank text becomes "not set", and half-typed numbers are completed. */
 export function toPayload(draft: InvoiceDraft): InvoiceDraft {
   const text = (value: string | null) => value?.trim() || null;
   return {
     ...draft,
+    document: completeDocumentNumbers(draft.document),
+    headerValues: completeHeaderNumbers(draft.document, draft.headerValues),
     recipientName: text(draft.recipientName),
     dueDate: text(draft.dueDate),
     paymentTerms: text(draft.paymentTerms),
-    exchangeRate: text(draft.exchangeRate),
+    exchangeRate: text(sanitizeTransientNumeric(draft.exchangeRate ?? "")),
   };
+}
+
+/** The payload with the named fields as last saved, so the rest can be saved without them. */
+export function withoutFields(
+  payload: InvoiceDraft,
+  fields: DraftFieldErrors,
+  saved: InvoiceDraft,
+): InvoiceDraft {
+  const next = { ...payload };
+  if (fields.dueDate) next.dueDate = saved.dueDate;
+  if (fields.paymentTerms) next.paymentTerms = saved.paymentTerms;
+  if (fields.exchangeRate) next.exchangeRate = saved.exchangeRate;
+  // A client and a typed recipient exclude each other, so they go back together.
+  if (fields.clientId || fields.recipientName) {
+    next.clientId = saved.clientId;
+    next.recipientName = saved.recipientName;
+  }
+  return next;
+}
+
+/** The fields the contract refuses, with the reason to show beside each. */
+export function invalidFields(payload: InvoiceDraft): DraftFieldErrors {
+  const result = UpdateInvoiceRequestSchema.safeParse({ ...payload, lockVersion: 0 });
+  const errors: DraftFieldErrors = {};
+  for (const issue of result.success ? [] : result.error.issues) {
+    const [field] = issue.path;
+    if (
+      field === "dueDate" ||
+      field === "paymentTerms" ||
+      field === "exchangeRate" ||
+      field === "recipientName" ||
+      field === "clientId"
+    ) {
+      errors[field] ??= issue.message;
+    }
+  }
+  return errors;
 }
 
 /**
@@ -115,31 +162,46 @@ export function typedHeaderValues(
   return Object.fromEntries(Object.entries(values).filter(([id]) => inputs.has(id)));
 }
 
-/**
- * The server's totals while it has every edit; otherwise the same engine run locally. `null`
- * while a formula error stops the computation.
- */
-export function currentComputed(
+export interface CurrentResult {
+  /** `null` while a formula error stops the computation. */
+  readonly computed: ComputedInvoice | null;
+  readonly formulaWarnings: readonly InvoiceFormulaWarning[];
+}
+
+/** The server's result while it has every edit; otherwise the same engine run locally. */
+export function currentResult(
   draft: InvoiceDraft,
   saved: InvoiceDto,
   hasUnsavedEdits: boolean,
-): ComputedInvoice | null {
-  if (!hasUnsavedEdits) return saved.computed;
-  const values = toEditorValues(draft, saved);
-  const result = computeDocument(engineDocumentFor(draft.document, values.headerValues), {
+  templateRows: TemplateRows,
+): CurrentResult {
+  if (!hasUnsavedEdits) return saved;
+  const complete = toPayload(draft);
+  const values = toEditorValues(complete, saved);
+  const result = computeDocument(engineDocumentFor(complete.document, values.headerValues), {
+    templateRows,
     headerValues: values.headerValues,
     resolveExpenseCategory: values.resolveExpenseCategory,
     invoiceFields: values.invoiceFields,
     minorDigits: currencyExponent(saved.currency),
   });
-  if (!result.ok) return null;
-  return {
+  if (!result.ok) return { computed: null, formulaWarnings: [] };
+  const computed: ComputedInvoice = {
     ...result.value,
     currency: saved.currency,
     billedTo: draft.recipientName ?? saved.billedTo,
     issueDate: draft.issueDate,
     dueDate: draft.dueDate,
     paymentTerms: draft.paymentTerms,
-    exchangeRate: draft.exchangeRate,
+    exchangeRate: complete.exchangeRate,
   };
+  return { computed, formulaWarnings: result.warnings };
+}
+
+/** The undo step for typing in one header cell. */
+export function headerGroup(
+  before: Readonly<Record<string, string>> = {},
+  after: Readonly<Record<string, string>> = {},
+): string {
+  return `header:${Object.keys(after).find((id) => after[id] !== before[id]) ?? ""}`;
 }

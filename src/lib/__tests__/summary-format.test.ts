@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatIsoDateShort, formatTodayInTimeZone } from "../summary-format";
+import { formatDhakaDate, formatIsoDateShort, formatTodayInTimeZone } from "../summary-format";
 
 describe("summary-format", () => {
   describe("happy paths", () => {
@@ -15,6 +15,12 @@ describe("summary-format", () => {
   });
 
   describe("edge cases", () => {
+    it("gives the day in Dhaka between midnight and 6:00", () => {
+      expect(formatDhakaDate("2026-12-23T18:30:00.000Z")).toBe("2026-12-24"); // 00:30
+      expect(formatDhakaDate("2026-12-23T17:59:59.999Z")).toBe("2026-12-23"); // 23:59
+      expect(formatDhakaDate("2026-12-31T20:00:00.000Z")).toBe("2027-01-01");
+    });
+
     it("handles empty or short date strings", () => {
       expect(formatIsoDateShort("")).toBe("—");
       expect(formatIsoDateShort("2026")).toBe("2026");
@@ -22,6 +28,10 @@ describe("summary-format", () => {
   });
 
   describe("error cases", () => {
+    it("shows a dash for something that is not a date", () => {
+      expect(formatDhakaDate("")).toBe("—");
+    });
+
     it("falls back to UTC when timeZone is invalid", () => {
       const fixed = new Date("2026-12-16T20:00:00.000Z");
       expect(formatTodayInTimeZone("Invalid/Zone", fixed)).toBe("Dec 16");

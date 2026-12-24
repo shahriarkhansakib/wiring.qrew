@@ -3,6 +3,7 @@ import { isApiError, type PermissionCatalog } from "@/api";
 import type { PermissionCatalogItemDto } from "@/contracts";
 import { isSensitivePermissionKey } from "@/lib/permission-sensitivity";
 import { roleColorFromKey } from "@/lib/role-colors";
+import { roleKeyError } from "@/lib/role-key-error";
 
 export { isSensitivePermissionKey, roleColorFromKey };
 
@@ -33,6 +34,7 @@ export function mapOfficeAdminRoleError(
       fieldErrors.permissions = detail.message;
     }
   }
+  fieldErrors.key ??= roleKeyError(error.code);
   const hasFieldError = Boolean(fieldErrors.name || fieldErrors.key || fieldErrors.permissions);
   return { formError: hasFieldError ? null : error.message, fieldErrors };
 }

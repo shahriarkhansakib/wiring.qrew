@@ -1,8 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { computeDocument, validateDocument, type Column, type DocumentError, type Row, type TokenId } from "@/lib/formula";
-import { engineDocumentFor } from "@/lib/invoice-file-values";
+import { useCallback, useMemo, useState } from "react";
+import type { Column, DocumentError, Row, TokenId } from "@/lib/formula";
 import type { HeaderCell, InvoiceDocument } from "@/lib/invoice-file-values";
 import { setSkipDeleteConfirm, shouldSkipDeleteConfirm } from "./ops/delete-prefs";
 import {
@@ -12,15 +11,13 @@ import {
   deleteReservedRow,
   deleteRow,
   deleteSection,
+  withoutRow,
 } from "./ops/document-ops";
 import {
-  buildTokenLabels,
   commitDisplayFormula,
   displayFormula,
-  formatDocumentError,
   getTargetFormula,
   getTargetLabel,
-  indexErrorsByLocation,
   setTargetFormula,
 } from "./ops/formula-helpers";
 import { buildTokenPool, getCyclicTokenReasons, getTargetTokenId } from "./ops/formula-tokens";
@@ -29,22 +26,34 @@ import {
   canRedo,
   canUndo,
   createHistory,
+  DEFAULT_HISTORY_LIMIT,
   pushHistory,
   redoHistory,
   syncExternalHistory,
   undoHistory,
 } from "./ops/history";
 import type {
+  EditHistoryControls,
   FormulaTarget,
   FormulaUsage,
   InvoiceDocumentCapabilities,
   InvoiceDocumentValues,
 } from "./types";
+import { useComputedDocument } from "./useComputedDocument";
+import { useUndoKeys } from "./useUndoKeys";
 
 export type PendingDelete =
   | { kind: "column"; columnId: TokenId; name: string; usages: FormulaUsage[] }
   | { kind: "section"; sectionId: TokenId; name: string; usages: FormulaUsage[] }
-  | { kind: "row"; sectionId: TokenId; rowId: TokenId; name: string; usages: FormulaUsage[] }
+  | {
+      kind: "row";
+      sectionId: TokenId;
+      rowId: TokenId;
+      name: string;
+      usages: FormulaUsage[];
+      /** Undo cannot bring it back. */
+      permanent: boolean;
+    }
   | { kind: "charge"; sectionId: TokenId; chargeId: TokenId; name: string; usages: FormulaUsage[] }
   | { kind: "constant"; constantId: TokenId; name: string; usages: FormulaUsage[] }
   | { kind: "reservedRow"; rowId: TokenId; name: string; usages: FormulaUsage[] }
@@ -53,11 +62,12 @@ export type PendingDelete =
 
 export function useInvoiceDocumentState(
   document: InvoiceDocument,
-  onChange: (next: InvoiceDocument) => void,
+  onChange: (next: InvoiceDocument, group?: string) => void,
   values: InvoiceDocumentValues | undefined,
   externalErrors: readonly DocumentError[] | undefined,
   caps: InvoiceDocumentCapabilities,
   documentKey?: string,
+  external?: EditHistoryControls,
 ) {
   const [history, setHistory] = useState(() => createHistory(document));
 
@@ -66,45 +76,37 @@ export function useInvoiceDocumentState(
   }
 
   const commitDoc = useCallback(
-    (next: InvoiceDocument) => {
+    (next: InvoiceDocument, group?: string) => {
       if (Object.is(next, document)) return;
-      setHistory((prev) => pushHistory(prev, next));
-      onChange(next);
+      setHistory((prev) => pushHistory(prev, next, DEFAULT_HISTORY_LIMIT, group));
+      onChange(next, group);
     },
     [document, onChange],
   );
 
   const handleUndo = useCallback(() => {
+    if (external) {
+      external.undo();
+      return;
+    }
     if (!canUndo(history)) return;
     const next = undoHistory(history);
     setHistory(next);
     onChange(next.present);
-  }, [history, onChange]);
+  }, [external, history, onChange]);
 
   const handleRedo = useCallback(() => {
+    if (external) {
+      external.redo();
+      return;
+    }
     if (!canRedo(history)) return;
     const next = redoHistory(history);
     setHistory(next);
     onChange(next.present);
-  }, [history, onChange]);
+  }, [external, history, onChange]);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey)) return;
-      const key = e.key.toLowerCase();
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA") return;
-      if (key === "z" && !e.shiftKey) {
-        e.preventDefault();
-        handleUndo();
-      } else if ((key === "z" && e.shiftKey) || key === "y") {
-        e.preventDefault();
-        handleRedo();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleUndo, handleRedo]);
+  useUndoKeys(handleUndo, handleRedo);
 
   const [sidebarOpen, setSidebarOpen] = useState(
     caps.formulas || caps.constants || caps.reservedRows,
@@ -124,41 +126,11 @@ export function useInvoiceDocumentState(
   });
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
 
-  const expenseCategories = values?.expenseCategories;
-  const labels = useMemo(
-    () => buildTokenLabels(document, expenseCategories),
-    [document, expenseCategories],
+  const { labels, computed, errorsByLocation } = useComputedDocument(
+    document,
+    values,
+    externalErrors,
   );
-
-  const { computed, engineErrors } = useMemo(() => {
-    const minorDigits = values?.minorDigits ?? 2;
-    const kind = values?.kind ?? "general";
-    const engineDocument = engineDocumentFor(document, values?.headerValues);
-    const validationErrors = validateDocument(engineDocument, { kind });
-    const computeRes = computeDocument(engineDocument, {
-      headerValues: values?.headerValues,
-      invoiceFields: values?.invoiceFields,
-      minorDigits,
-      resolveExpenseCategory: values?.resolveExpenseCategory,
-    });
-    const combined: DocumentError[] = [...validationErrors];
-    if (!computeRes.ok) combined.push(computeRes.error);
-    return {
-      computed: computeRes.ok ? computeRes.value : null,
-      engineErrors: combined,
-    };
-  }, [document, values]);
-
-  const allErrors = useMemo(
-    () =>
-      [...engineErrors, ...(externalErrors ?? [])].map((err) => ({
-        ...err,
-        message: formatDocumentError(err, labels),
-      })),
-    [engineErrors, externalErrors, labels],
-  );
-
-  const errorsByLocation = useMemo(() => indexErrorsByLocation(allErrors), [allErrors]);
 
   const handleSelectTarget = useCallback(
     (target: FormulaTarget) => {
@@ -200,7 +172,11 @@ export function useInvoiceDocumentState(
           commitDoc(deleteSection(document, target.sectionId));
           break;
         case "row":
-          commitDoc(deleteRow(document, target.sectionId, target.rowId));
+          if (target.permanent && external?.rewriteDocument) {
+            external.rewriteDocument((doc) => withoutRow(doc, target.rowId));
+          } else {
+            commitDoc(deleteRow(document, target.sectionId, target.rowId));
+          }
           break;
         case "charge":
           commitDoc(deleteCharge(document, target.sectionId, target.chargeId));
@@ -225,12 +201,13 @@ export function useInvoiceDocumentState(
         }
       }
     },
-    [document, commitDoc],
+    [document, commitDoc, external],
   );
 
   const requestDelete = useCallback(
     (target: PendingDelete) => {
-      if (target.usages.length === 0 && shouldSkipDeleteConfirm(documentKey)) {
+      const permanent = target.kind === "row" && target.permanent;
+      if (!permanent && target.usages.length === 0 && shouldSkipDeleteConfirm(documentKey)) {
         executeDelete(target);
         return;
       }
@@ -265,8 +242,8 @@ export function useInvoiceDocumentState(
   );
 
   return {
-    canUndo: canUndo(history),
-    canRedo: canRedo(history),
+    canUndo: external ? external.canUndo : canUndo(history),
+    canRedo: external ? external.canRedo : canRedo(history),
     commitDoc,
     handleUndo,
     handleRedo,

@@ -102,7 +102,7 @@ as a comment before implementing them.
 - No screenshots on logic/data-only PRs (a person checks the Vercel preview), **except** PRs
   touching `src/components/shell/`, `src/styles/`, any `*.module.css`, or `next.config.ts` (or when
   the issue or a reviewer explicitly asks) **must** run `pnpm test:smoke` and attach light, dark,
-  and `375px` screenshots to the PR.
+  and `360px` / `1366px` screenshots to the PR.
 
 ## 6. Check (quick, quiet)
 
@@ -144,7 +144,7 @@ restate the plan:
 - **How to test:** list the route(s) and a short click path (omit uncreated Vercel preview URLs at
   `gh pr create` time rather than guessing them), then a **Checks:** line with the local results,
   for example `Checks: lint, lint:css, typecheck, test: pass`.
-- **Screenshots:** attach light, dark, and `375px` screenshots (plus `pnpm test:smoke` output) when
+- **Screenshots:** attach light, dark, `360px`, and `1366px` screenshots (plus `pnpm test:smoke` output) when
   touching `src/components/shell/`, `src/styles/`, any `*.module.css`, or `next.config.ts`, or when
   the issue or a reviewer explicitly asks. Delete the section on logic/data-only PRs.
 - **Backend notes:** keep the section, briefly; write "none" when nothing applies.

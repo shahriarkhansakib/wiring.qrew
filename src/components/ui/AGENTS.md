@@ -26,16 +26,17 @@ Shared, presentation-first UI primitives reused across Qrew workspaces and refer
 | `Checkbox` | [checkbox.tsx](checkbox.tsx) | Accessible binary form selection with label and optional helper description. |
 | `ConfirmDialog` | [confirm-dialog.tsx](confirm-dialog.tsx) | Confirmation dialog built on `Modal` with default/danger variants, safe Cancel focus, async loading, and optional `"Don't ask again"` toggle. |
 | `DescriptionList` | [description-list.tsx](description-list.tsx) | Responsive `<dl>` key-value metadata grid (`columns` or `minItemWidth`, `plain`/`bordered`). |
-| `Drawer` | [drawer.tsx](drawer.tsx) | Slide-over side panel (`left` or `right`) with Escape dismissal, backdrop click close, and entry/exit transitions. |
+| `DataTable` | [DataTable.tsx](DataTable.tsx) | The one list table: search, sorting, column show/hide, and per-column tools behind one header button (`DataTableHeaderMenu`). Pass `pageOnly` when the rows are one page of a longer server list, so sorting and counts say they cover this page only. |
+| `Drawer` | [drawer.tsx](drawer.tsx) | Slide-over side panel (`left` or `right`) with Escape dismissal, backdrop click close, and entry/exit transitions. `size="lg"` for content with a table. |
 | `DropdownMenu` | [dropdown-menu.tsx](dropdown-menu.tsx) | Keyboard-accessible contextual action menu portaled to `document.body` with viewport collision positioning, separators, and destructive items. |
 | `EmptyState` | [empty-state.tsx](empty-state.tsx) | Centered empty-list state with configurable `icon`, `title`, `description`, `action`, `variant` (`plain`/`dashed`/`card`), and `size`. |
 | `Grid` | [grid.tsx](grid.tsx) | Responsive CSS grid (`columns` `1`–`4` or `{ base, sm, md, lg }`, or clamped fluid `minItemWidth` with `auto-fit`/`auto-fill`). |
 | `QrewIcon` | [Icons.tsx](Icons.tsx) | Workspace and action SVG icon set keyed by `IconName`. |
 | `Input` | [input.tsx](input.tsx) | Text input field with label pairing, required marker, left icon, right slot, hint, and inline validation error. |
-| `Modal` | [modal.tsx](modal.tsx) | Accessible modal built on native `<dialog>` (`showModal()`) with dimmed/blurred backdrop, pinned header/footer, scrollable middle body, and `@starting-style` transitions. |
+| `Modal` | [modal.tsx](modal.tsx) | Accessible modal built on native `<dialog>` (`showModal()`) with dimmed/blurred backdrop, pinned header/footer, scrollable middle body, and `@starting-style` transitions. Closes when its route is hidden by Next (`cacheComponents` keeps left pages mounted) and counts as dismissed on return; `onClosed` runs once it has left the screen (print after it). |
 | `PageHeader` | [page-header.tsx](page-header.tsx) | Semantic `<header>` with `<h1>`, optional `breadcrumbs` / `backLink`, `badge`, `description`, and responsive `actions`. |
 | `Section` | [section.tsx](section.tsx) | Semantic `<section aria-labelledby>` grouping a titled block (`plain` or `surface` framed) with `badge`, `description`, and `actions`. |
-| `SegmentedPills` | [SegmentedPills.tsx](SegmentedPills.tsx) | Accessible `tablist` switcher with animated selection glider for mutually exclusive view or filter pills. |
+| `SegmentedPills` | [SegmentedPills.tsx](SegmentedPills.tsx) | Accessible `tablist` switcher with animated selection glider for mutually exclusive view or filter pills. One row; it scrolls inside its track when it does not fit. |
 | `Select` | [select.tsx](select.tsx) | Styled native select dropdown with label, hint, and validation state. |
 | `Separator` | [separator.tsx](separator.tsx) | Horizontal (with optional centered label) or vertical hairline divider. |
 | `Skeleton` | [skeleton.tsx](skeleton.tsx) | Shimmering loading placeholders (`text`, `rect`, `circle`). |

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import styles from "./SegmentedPills.module.css";
 
 export interface SegmentedPillOption {
   id: string;
@@ -36,7 +37,12 @@ export function SegmentedPills({
     const trackEl = trackRef.current;
     const gliderEl = gliderRef.current;
     const activeBtn = btnRefs.current[activeId];
-    if (!trackEl || !gliderEl || !activeBtn) return;
+    if (!trackEl || !gliderEl) return;
+    if (!activeBtn) {
+      // No option matches: nothing may look selected.
+      gliderEl.style.width = "0px";
+      return;
+    }
 
     const left = activeBtn.offsetLeft;
     const width = activeBtn.offsetWidth;
@@ -83,11 +89,11 @@ export function SegmentedPills({
     <div
       id={id}
       ref={trackRef}
-      className={`segmented-pills-track ${className}`.trim()}
+      className={`${styles.track} ${className}`.trim()}
       role="tablist"
       aria-label={ariaLabel}
     >
-      <div className="segmented-pills-glider" ref={gliderRef} aria-hidden="true" />
+      <div className={styles.glider} ref={gliderRef} aria-hidden="true" />
       {options.map((opt) => {
         const isActive = opt.id === activeId;
         return (
@@ -100,7 +106,7 @@ export function SegmentedPills({
             ref={(el) => {
               btnRefs.current[opt.id] = el;
             }}
-            className={`segmented-pill-btn ${isActive ? "active" : ""}`.trim()}
+            className={`${styles.pill} ${isActive ? styles.active : ""}`.trim()}
             onClick={() => onChange(opt.id)}
           >
             {opt.label}

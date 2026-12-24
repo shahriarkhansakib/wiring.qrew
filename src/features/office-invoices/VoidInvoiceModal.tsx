@@ -5,6 +5,7 @@ import { isApiError, useVoidInvoice } from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, Modal, Stack, Textarea } from "@/components/ui";
 import type { InvoiceDto, InvoiceStatus } from "@/contracts/qrew1/invoices";
+import { staleInvoiceTitle } from "./invoice-helpers";
 import styles from "./OfficeInvoices.module.css";
 
 interface VoidInvoiceModalProps {
@@ -93,9 +94,9 @@ export function VoidInvoiceModal({
           {submitError && (
             <Alert
               variant="danger"
-              title={submitError.message}
+              title={staleInvoiceTitle(submitError.code) ?? submitError.message}
               action={
-                submitError.code === "INVOICE_VERSION_CONFLICT" && onReload ? (
+                staleInvoiceTitle(submitError.code) && onReload ? (
                   <Button
                     type="button"
                     size="sm"

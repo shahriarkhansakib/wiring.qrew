@@ -98,8 +98,8 @@ export function OfficeAdminStaffView({
     return (
       <Stack gap="5" className={styles.page}>
         <PageHeader
-          title="Staffs Management"
-          description={`Assign ${t.office} roles and manage staff access for this ${t.office}.`}
+          title={t.Members}
+          description={`Assign roles and manage who can use this ${t.office}.`}
         />
         <Skeleton height="280px" />
       </Stack>
@@ -112,13 +112,13 @@ export function OfficeAdminStaffView({
     return (
       <Stack gap="5" className={styles.page}>
         <PageHeader
-          title="Staffs Management"
-          description={`Assign ${t.office} roles and manage staff access for this ${t.office}.`}
+          title={t.Members}
+          description={`Assign roles and manage who can use this ${t.office}.`}
         />
         <Alert
           variant={isForbidden ? "warning" : "danger"}
-          title={isForbidden ? "Access denied" : `Unable to load ${t.office} staff`}
-          description={isApiError(queryError) ? queryError.message : `Could not load ${t.office} staff.`}
+          title={isForbidden ? "Access denied" : `Unable to load ${t.office} ${t.members}`}
+          description={isApiError(queryError) ? queryError.message : `Could not load ${t.office} ${t.members}.`}
           action={
             isForbidden ? undefined : (
               <Button
@@ -206,8 +206,8 @@ export function OfficeAdminStaffView({
   return (
     <Stack gap="5" className={styles.page}>
       <PageHeader
-        title="Staffs Management"
-        description={`Assign ${t.office} roles and manage staff access for this ${t.office}.`}
+        title={t.Members}
+        description={`Assign roles and manage who can use this ${t.office}.`}
       />
 
       {actionError ? (
@@ -258,13 +258,13 @@ export function OfficeAdminStaffView({
 
       <Section
         variant="surface"
-        title={`Assigned Staff (${assignments.length})`}
-        description={`Update base roles or attach additional custom roles for ${t.office} staff.`}
+        title={`Assigned ${t.Members} (${assignments.length})`}
+        description={`Change a role, or add custom roles.`}
       >
         {assignments.length === 0 ? (
           <EmptyState
             icon="users"
-            title={`No staff assigned to this ${t.office}`}
+            title={`No ${t.members} assigned to this ${t.office}`}
             description={`Assign a ${t.tenant} ${t.member} above to grant ${t.office} access.`}
           />
         ) : (
