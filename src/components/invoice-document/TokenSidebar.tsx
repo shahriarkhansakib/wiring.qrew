@@ -6,7 +6,7 @@ import { Button, Input, QrewIcon, Tooltip } from "@/components/ui";
 import type { Row, TokenId } from "@/lib/formula";
 import type { InvoiceDocument } from "@/lib/invoice-file-values";
 import type { FormulaTokenItem, TokenCategory, TokenPoolData } from "./ops/formula-tokens";
-import { isValidNumericInput } from "./ops/numeric-input";
+import { isValidNumericInput, sanitizeTransientNumeric } from "./ops/numeric-input";
 import { TokenLegendModal } from "./TokenLegendModal";
 import { TokenSectionTree } from "./TokenSectionTree";
 import { TokenSidebarReservedTab } from "./TokenSidebarReservedTab";
@@ -213,7 +213,7 @@ export function TokenSidebar({
                       variant="primary"
                       onClick={() => {
                         const label = constLabel.trim();
-                        const val = constValue.trim() || "0";
+                        const val = sanitizeTransientNumeric(constValue) || "0";
                         if (!label || !DecimalStringSchema.safeParse(val).success) return;
                         onAddConstant(label, val);
                         setConstLabel("");
@@ -265,7 +265,7 @@ export function TokenSidebar({
                               variant="primary"
                               onClick={() => {
                                 const label = editConstLabel.trim();
-                                const value = editConstValue.trim() || "0";
+                                const value = sanitizeTransientNumeric(editConstValue) || "0";
                                 if (!label || !DecimalStringSchema.safeParse(value).success) return;
                                 onUpdateConstant(c.id, { label, value });
                                 setEditingConstId(null);

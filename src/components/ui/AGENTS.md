@@ -32,7 +32,7 @@ Shared, presentation-first UI primitives reused across Qrew workspaces and refer
 | `Grid` | [grid.tsx](grid.tsx) | Responsive CSS grid (`columns` `1`–`4` or `{ base, sm, md, lg }`, or clamped fluid `minItemWidth` with `auto-fit`/`auto-fill`). |
 | `QrewIcon` | [Icons.tsx](Icons.tsx) | Workspace and action SVG icon set keyed by `IconName`. |
 | `Input` | [input.tsx](input.tsx) | Text input field with label pairing, required marker, left icon, right slot, hint, and inline validation error. |
-| `Modal` | [modal.tsx](modal.tsx) | Accessible modal built on native `<dialog>` (`showModal()`) with dimmed/blurred backdrop, pinned header/footer, scrollable middle body, and `@starting-style` transitions. |
+| `Modal` | [modal.tsx](modal.tsx) | Accessible modal built on native `<dialog>` (`showModal()`) with dimmed/blurred backdrop, pinned header/footer, scrollable middle body, and `@starting-style` transitions. Closes when its route is hidden by Next (`cacheComponents` keeps left pages mounted) and counts as dismissed on return; `onClosed` runs once it has left the screen (print after it). |
 | `PageHeader` | [page-header.tsx](page-header.tsx) | Semantic `<header>` with `<h1>`, optional `breadcrumbs` / `backLink`, `badge`, `description`, and responsive `actions`. |
 | `Section` | [section.tsx](section.tsx) | Semantic `<section aria-labelledby>` grouping a titled block (`plain` or `surface` framed) with `badge`, `description`, and `actions`. |
 | `SegmentedPills` | [SegmentedPills.tsx](SegmentedPills.tsx) | Accessible `tablist` switcher with animated selection glider for mutually exclusive view or filter pills. One row; it scrolls inside its track when it does not fit. |

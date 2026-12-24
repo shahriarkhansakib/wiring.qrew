@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useId, useRef } from "react";
+import React, { useEffect, useId, useLayoutEffect, useRef } from "react";
 import { Button } from "./button";
 import { canTransitionDisplay } from "./drawer";
 
@@ -9,6 +9,8 @@ export type ModalSize = "sm" | "md" | "lg" | "xl";
 export interface ModalProps {
   open: boolean;
   onClose: () => void;
+  /** The dialog has left the screen, its exit animation included. */
+  onClosed?: () => void;
   title: string;
   description?: string;
   size?: ModalSize;
@@ -56,6 +58,19 @@ export function getModalAriaProps(
     : { "aria-labelledby": titleId };
 }
 
+/** Settles when the element's running animations have ended, or after 400 ms. */
+function whenAnimationsEnd(el: HTMLElement): Promise<unknown> {
+  const animations =
+    typeof el.getAnimations === "function" ? el.getAnimations({ subtree: true }) : [];
+  if (animations.length === 0) return Promise.resolve();
+  return Promise.race([
+    Promise.allSettled(animations.map((a) => a.finished)),
+    new Promise<void>((resolve) => {
+      window.setTimeout(resolve, 400);
+    }),
+  ]);
+}
+
 /**
  * Accessible modal dialog built on the native `<dialog>` element (`showModal()`).
  * Renders in the browser top layer with pinned header/footer, scrollable middle body,
@@ -64,6 +79,7 @@ export function getModalAriaProps(
 export function Modal({
   open,
   onClose,
+  onClosed,
   title,
   description,
   size = "md",
@@ -84,12 +100,40 @@ export function Modal({
   const openRef = useRef(open);
   const dismissibleRef = useRef(canDismiss);
   const onCloseRef = useRef(onClose);
+  const onClosedRef = useRef(onClosed);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const hiddenWhileOpen = useRef(false);
+  const dismissedOnReturn = useRef(false);
 
   useEffect(() => {
     openRef.current = open;
     dismissibleRef.current = canDismiss;
     onCloseRef.current = onClose;
+    onClosedRef.current = onClosed;
   });
+
+  // Next keeps a route that was left mounted but hidden (`cacheComponents`): effects are cleaned
+  // up and state stays. An open `<dialog>` would keep blocking the next page from the top layer,
+  // so it closes with its page and counts as dismissed when the page is shown again. The timer
+  // tells that apart from React's immediate unmount and remount in development.
+  useLayoutEffect(() => {
+    const el = dialogRef.current;
+    clearTimeout(hideTimer.current);
+    if (hiddenWhileOpen.current) {
+      hiddenWhileOpen.current = false;
+      if (openRef.current && dismissibleRef.current) {
+        dismissedOnReturn.current = true;
+        onCloseRef.current();
+      }
+    }
+    return () => {
+      if (!el?.open) return;
+      el.close();
+      hideTimer.current = setTimeout(() => {
+        hiddenWhileOpen.current = true;
+      }, 0);
+    };
+  }, []);
 
   // Sync `closedby` attribute so Chromium/Firefox support light-dismiss or lock cleanly.
   useEffect(() => {
@@ -104,6 +148,9 @@ export function Modal({
     if (!el) return;
 
     let cancelled = false;
+
+    if (!open) dismissedOnReturn.current = false;
+    else if (dismissedOnReturn.current) return;
 
     if (open) {
       el.removeAttribute("data-closing");
@@ -121,9 +168,6 @@ export function Modal({
     }
 
     el.setAttribute("data-closing", "");
-    const animations =
-      typeof el.getAnimations === "function" ? el.getAnimations({ subtree: true }) : [];
-
     const finishClose = () => {
       if (cancelled) return;
       el.removeAttribute("data-closing");
@@ -132,16 +176,7 @@ export function Modal({
       }
     };
 
-    if (animations.length === 0) {
-      finishClose();
-    } else {
-      void Promise.race([
-        Promise.allSettled(animations.map((a) => a.finished)),
-        new Promise<void>((resolve) => {
-          window.setTimeout(resolve, 400);
-        }),
-      ]).then(finishClose);
-    }
+    void whenAnimationsEnd(el).then(finishClose);
 
     return () => {
       cancelled = true;
@@ -165,11 +200,16 @@ export function Modal({
     };
 
     const handleClose = () => {
+      // Closed and opened again before this event arrived.
+      if (el.open) return;
       el.returnValue = "";
       el.removeAttribute("data-closing");
       if (openRef.current) {
         onCloseRef.current();
       }
+      void whenAnimationsEnd(el).then(() => {
+        if (!el.open) onClosedRef.current?.();
+      });
     };
 
     el.addEventListener("cancel", handleCancel);

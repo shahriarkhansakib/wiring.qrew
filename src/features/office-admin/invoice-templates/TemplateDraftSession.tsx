@@ -2,13 +2,16 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import {
+  isApiError,
   useCommerceOfficeSettings,
   useSaveInvoiceTemplateDraft,
   useSetupFieldDefinitions,
   useSetupScope,
 } from "@/api";
 import {
+  completeDocumentNumbers,
   InvoiceDocumentEditor,
+  saveErrorReasons,
   READ_ONLY_CAPABILITIES,
   useDocumentAutosave,
   useFileSources,
@@ -54,6 +57,14 @@ interface TemplateDraftSessionProps {
   onReload: () => void;
 }
 
+/** Which part was refused and why, when the server says so. */
+function failureText(error: unknown, document: InvoiceDocument): string {
+  if (isApiError(error) && error.details.length > 0) {
+    return `${saveErrorReasons(error.details, document).join(". ")}.`;
+  }
+  return error instanceof Error ? error.message : "The request failed.";
+}
+
 /** The working draft on screen: it is the truth here, and the server only follows it. */
 export function TemplateDraftSession({
   tenantId,
@@ -71,6 +82,7 @@ export function TemplateDraftSession({
   // Publishing found that someone else saved since: the same as an autosave conflict.
   const [stale, setStale] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const [numberingDirty, setNumberingDirty] = useState(false);
   const discarding = useRef(false);
 
   const saveDraft = useSaveInvoiceTemplateDraft(tenantId, officeId, template.id);
@@ -135,7 +147,7 @@ export function TemplateDraftSession({
       return;
     }
     setDocument(next);
-    autosave.schedule(next);
+    autosave.schedule(completeDocumentNumbers(next));
   }
 
   function jumpTo(problem: InvoiceProblem) {
@@ -159,7 +171,7 @@ export function TemplateDraftSession({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => (unsaveable ? setConfirmLeave(true) : onBack())}
+            onClick={() => (unsaveable || numberingDirty ? setConfirmLeave(true) : onBack())}
           >
             Back to templates
           </Button>
@@ -193,7 +205,11 @@ export function TemplateDraftSession({
       {conflict ? (
         <Alert
           variant="warning"
-          title="Someone else saved this draft"
+          title={
+            isApiError(autosave.error) && autosave.error.code === "RECORD_ARCHIVED"
+              ? "This template was archived"
+              : "Someone else saved this draft"
+          }
           description="Your latest changes were not saved over theirs. Reload to see the saved draft; your unsaved changes will be discarded."
           action={
             <Button
@@ -213,7 +229,7 @@ export function TemplateDraftSession({
         <Alert
           variant="danger"
           title="Could not save the draft"
-          description={`${autosave.error instanceof Error ? autosave.error.message : "The request failed."} Your changes are still here.`}
+          description={`${failureText(autosave.error, document)} Your changes are still here.`}
           action={
             <Button variant="secondary" size="sm" onClick={() => void autosave.flush()}>
               Retry
@@ -265,6 +281,7 @@ export function TemplateDraftSession({
           template={template}
           readOnly={archived || !permissions.numbering}
           canPreview={permissions.numbering}
+          onDirtyChange={setNumberingDirty}
         />
       </div>
 
@@ -294,7 +311,11 @@ export function TemplateDraftSession({
           onBack();
         }}
         title="Leave without saving?"
-        description="Your latest changes to this draft are not saved and will be lost."
+        description={
+          unsaveable
+            ? "Your latest changes to this draft are not saved and will be lost."
+            : "Your number format changes are not saved and will be lost. Save them on the Numbering tab."
+        }
         confirmLabel="Leave"
         variant="danger"
       />
