@@ -32,6 +32,8 @@ export interface DrawerProps {
   children: React.ReactNode;
   footer?: React.ReactNode;
   side?: "right" | "left";
+  /** `lg` for content with a table. */
+  size?: "md" | "lg";
 }
 
 export function Drawer({
@@ -42,6 +44,7 @@ export function Drawer({
   children,
   footer,
   side = "right",
+  size = "md",
 }: DrawerProps) {
   const titleId = useId();
   const descId = useId();
@@ -127,6 +130,9 @@ export function Drawer({
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
         className="qrew-ui-drawer-panel"
+        style={
+          size === "lg" ? ({ "--local-drawer-width": "760px" } as React.CSSProperties) : undefined
+        }
       >
         <div className="qrew-ui-drawer-header">
           <div style={{ minWidth: 0 }}>

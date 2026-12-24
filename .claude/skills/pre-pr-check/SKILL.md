@@ -31,7 +31,7 @@ anyway. When CI fails, fix the cause and re-run locally only what failed.
 | Typecheck | `pnpm typecheck` | always |
 | Run unit tests | `pnpm exec vitest related --run --reporter=dot <changed src files>` (tests that import the changed files); the full `pnpm test` only when `src/lib/`, `src/api/`, `src/contracts/`, `src/mocks/` or a config changed | always |
 | Build + warning check | `pnpm build` (piped to log) + `node scripts/check-build-warnings.mjs <log>` | when touching routing (`src/app/` routes), config files, `next.config.ts`, `src/components/shell/`, `src/styles/`, or any `*.module.css`; otherwise CI covers it |
-| Smoke render | `pnpm test:smoke` | when touching `src/components/shell/`, `src/styles/`, any `*.module.css`, or `next.config.ts`, or when the issue or a reviewer explicitly asks (attach light, dark, and `375px` screenshots to the PR; no screenshots on logic/data-only PRs) |
+| Smoke render | `pnpm test:smoke` | when touching `src/components/shell/`, `src/styles/`, any `*.module.css`, or `next.config.ts`, or when the issue or a reviewer explicitly asks (attach light, dark, `360px`, and `1366px` screenshots to the PR; no screenshots on logic/data-only PRs) |
 
 ## 2. Confirm before pushing
 

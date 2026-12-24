@@ -66,7 +66,7 @@ export function TemplateList({ tenantId, officeId, permissions, onOpen }: Templa
     if (permissions.layout && active) {
       list.push({
         id: "rename",
-        label: "Rename",
+        label: "Edit details",
         onSelect: () => setForm({ kind: "rename", template: row }),
       });
     }
@@ -135,6 +135,13 @@ export function TemplateList({ tenantId, officeId, permissions, onOpen }: Templa
       sortable: true,
       sortValue: (row) => row.kind,
       render: (row) => <Badge variant="neutral">{KIND_LABELS[row.kind]}</Badge>,
+    },
+    {
+      key: "currency",
+      header: "Currency",
+      sortable: true,
+      sortValue: (row) => row.currency,
+      render: (row) => <Badge variant="mono">{row.currency}</Badge>,
     },
     {
       key: "version",

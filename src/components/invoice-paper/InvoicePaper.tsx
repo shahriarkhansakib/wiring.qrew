@@ -62,7 +62,7 @@ export function InvoicePaper({ invoice, meta, className, interactive }: InvoiceP
 
   const isDraft = meta.status === "draft";
   const isVoid = meta.status === "void";
-  const watermarkText = isVoid ? "VOID" : isDraft ? "DRAFT" : null;
+  const stampText = isVoid ? "VOID" : isDraft ? "DRAFT" : null;
 
   const headerRows = invoice.header.cells.length > 0 ? buildHeaderGridRows(invoice.header) : [];
   const colWidths = computeColumnWidths(invoice.columns);
@@ -84,15 +84,6 @@ export function InvoicePaper({ invoice, meta, className, interactive }: InvoiceP
   return (
     <div className={styles.scrollFrame}>
       <article className={paperClassName} data-status={meta.status}>
-        {watermarkText && (
-          <div
-            className={`${styles.watermark} ${isVoid ? styles.watermarkVoid : styles.watermarkDraft}`}
-            aria-hidden="true"
-          >
-            {watermarkText}
-          </div>
-        )}
-
         <header className={styles.titleBlock}>
           <div className={styles.titleLeft}>
             {issuerName && <h1 className={styles.issuerName}>{issuerName}</h1>}
@@ -106,10 +97,15 @@ export function InvoicePaper({ invoice, meta, className, interactive }: InvoiceP
           </div>
 
           <div className={styles.titleRight}>
-            {(isDraft || isVoid || revision > 0) && (
+            {(stampText || revision > 0) && (
               <div className={styles.statusRow}>
-                {isDraft && <span className={styles.statusDraft}>DRAFT</span>}
-                {isVoid && <span className={styles.statusVoid}>VOID</span>}
+                {stampText && (
+                  <span
+                    className={`${styles.stamp} ${isVoid ? styles.stampVoid : styles.stampDraft}`}
+                  >
+                    {stampText}
+                  </span>
+                )}
                 {revision > 0 && <span className={styles.revisionBadge}>Revision {revision}</span>}
               </div>
             )}

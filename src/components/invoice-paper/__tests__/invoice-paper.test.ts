@@ -68,12 +68,13 @@ describe("InvoicePaper", () => {
       );
       expect(draftHtml).toContain("DRAFT");
       expect(draftHtml).not.toContain("Revision 0");
+      expect(draftHtml.match(/>DRAFT</g)).toHaveLength(1);
 
       const voidSample = INVOICE_PAPER_SAMPLES.find((s) => s.id === "void")!;
       const voidHtml = renderToStaticMarkup(
         React.createElement(InvoicePaper, { invoice: voidSample.invoice, meta: voidSample.meta })
       );
-      expect(voidHtml).toContain("VOID");
+      expect(voidHtml.match(/>VOID</g)).toHaveLength(1);
       expect(voidHtml).toContain("Revision 1");
       expect(voidHtml).toContain("Superseded by revised PO #PO-4490");
     });
@@ -91,6 +92,18 @@ describe("InvoicePaper", () => {
   });
 
   describe("edge cases", () => {
+    it("shows the marker beside the revision on a revised draft, and none on an issued invoice", () => {
+      const { invoice, meta } = INVOICE_PAPER_SAMPLES.find((s) => s.id === "short")!;
+      const render = (overrides: Partial<typeof meta>) =>
+        renderToStaticMarkup(
+          React.createElement(InvoicePaper, { invoice, meta: { ...meta, ...overrides } })
+        );
+      const revised = render({ status: "draft", revision: 2 });
+      expect(revised.match(/>DRAFT</g)).toHaveLength(1);
+      expect(revised).toContain("Revision 2");
+      expect(render({ status: "issued", revision: 0 })).not.toMatch(/>(DRAFT|VOID)</);
+    });
+
     it("renders all 100 rows and exact formula-computed grand total", () => {
       const longSample = INVOICE_PAPER_SAMPLES.find((s) => s.id === "long")!;
       const html = renderToStaticMarkup(
@@ -150,6 +163,18 @@ describe("InvoicePaper", () => {
   });
 
   describe("error cases", () => {
+    it("still marks a draft that has no number, dates or recipient", () => {
+      const { invoice, meta } = INVOICE_PAPER_SAMPLES.find((s) => s.id === "short")!;
+      const html = renderToStaticMarkup(
+        React.createElement(InvoicePaper, {
+          invoice: { ...invoice, billedTo: "", issueDate: null, dueDate: null } as ComputedInvoice,
+          meta: { ...meta, status: "draft", invoiceNumber: null, issueDate: null, dueDate: null },
+        })
+      );
+      expect(html.match(/>DRAFT</g)).toHaveLength(1);
+      expect(html).not.toContain("Invoice #");
+    });
+
     it("omits missing optional values without printing undefined, null, or empty labels", () => {
       const minimal = INVOICE_PAPER_SAMPLES.find((s) => s.id === "minimal")!;
       const html = renderToStaticMarkup(

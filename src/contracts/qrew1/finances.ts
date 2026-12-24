@@ -1,10 +1,17 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/finances.ts
-// Commit: 542b594a2d8ba6b3099d565c2226d16a902ea16d
+// Commit: e21d79e1ed93dadcac0b638e3f6241246330da35 (Qrew#181)
 // Whole file copied verbatim. The one change from the source: relative imports drop
 // the .js suffix.
 import { z } from 'zod';
 import { createPaginatedResponseSchema, PaginationQuerySchema, UuidV7Schema } from './common';
+import { Iso4217CurrencyCodeSchema } from './currency';
+
+/*
+ * Balances are per client and currency, and a payment never settles another currency. The fields
+ * named without a currency (`balanceMinor`, `totalMinor`, ...) are in the office currency, or in
+ * the `currency` a query asks for; the arrays beside them hold one entry per currency.
+ */
 
 /** Largest amount one request may carry, in minor units (a trillion). */
 export const MAX_LEDGER_AMOUNT_MINOR = 1_000_000_000_000;
@@ -76,6 +83,8 @@ export const RecordPaymentRequestSchema = z.strictObject({
   methodId: UuidV7Schema,
   /** The file the payment is for. Stored as given until Files can check it. */
   fileId: UuidV7Schema.optional(),
+  /** Defaults to the office currency. */
+  currency: Iso4217CurrencyCodeSchema.optional(),
   reference: z.string().trim().min(1).max(120).optional(),
   note: z.string().trim().min(1).max(500).optional(),
 });
@@ -93,6 +102,8 @@ export const AdjustLedgerRequestSchema = z.strictObject({
     .max(MAX_LEDGER_AMOUNT_MINOR)
     .refine((amount) => amount !== 0, 'Amount cannot be 0'),
   reason: ReasonSchema,
+  /** Defaults to the office currency. */
+  currency: Iso4217CurrencyCodeSchema.optional(),
   /** Statement date, not in the future (office time). Defaults to today. */
   occurredOn: z.iso.date().optional(),
 });
@@ -103,6 +114,8 @@ export const LedgerStatementQuerySchema = PaginationQuerySchema.extend({
   from: z.iso.date().optional(),
   /** Inclusive last date of the statement. */
   to: z.iso.date().optional(),
+  /** Which currency's statement; the office currency by default. */
+  currency: Iso4217CurrencyCodeSchema.optional(),
 }).refine((query) => !(query.from && query.to) || query.from <= query.to, {
   message: '`from` cannot be after `to`',
   path: ['from'],
@@ -119,19 +132,31 @@ export const LedgerEntryDtoSchema = z.object({
   occurredOn: z.iso.date(),
   reason: z.string().nullable(),
   paymentId: UuidV7Schema.nullable(),
+  currency: z.string().length(3),
   /** What posted a charge, for example `invoice`; `null` for entries made here. */
   sourceType: z.string().nullable(),
   sourceId: UuidV7Schema.nullable(),
   /** Tenant membership id of whoever made the entry. */
   createdBy: UuidV7Schema.nullable(),
   createdAt: z.string(),
-  /** The balance once this entry is counted, in statement order. */
+  /** The balance of this entry's currency once it is counted, in statement order. */
   balanceAfterMinor: z.number().int(),
 });
 export type LedgerEntryDto = z.infer<typeof LedgerEntryDtoSchema>;
 
+export const CurrencyBalanceDtoSchema = z.object({
+  currency: z.string().length(3),
+  balanceMinor: z.number().int(),
+  availableCreditMinor: z.number().int().nonnegative(),
+});
+export type CurrencyBalanceDto = z.infer<typeof CurrencyBalanceDtoSchema>;
+
 export const LedgerStatementDtoSchema = createPaginatedResponseSchema(LedgerEntryDtoSchema).extend({
   clientId: UuidV7Schema,
+  /** The currency of the statement and of every amount below but `balances`. */
+  currency: z.string().length(3),
+  /** Every currency the client has entries in, the office currency always among them. */
+  balances: z.array(CurrencyBalanceDtoSchema),
   /** The balance brought forward: every entry dated before `from` (all of them without `from`). */
   openingBalanceMinor: z.number().int(),
   /** The balance after every entry dated up to `to`. */
@@ -150,6 +175,7 @@ export const PaymentDtoSchema = z.object({
   number: z.string(),
   fileId: UuidV7Schema.nullable(),
   amountMinor: z.number().int().positive(),
+  currency: z.string().length(3),
   paidOn: z.iso.date(),
   methodId: UuidV7Schema,
   /** The method's name when the payment was recorded. */
@@ -178,7 +204,10 @@ export type BalanceFilter = z.infer<typeof BalanceFilterSchema>;
 export const ListBalancesQuerySchema = PaginationQuerySchema.extend({
   /** Matches the client name. */
   search: z.string().trim().min(1).max(100).optional(),
+  /** Without `currency`, `filter` matches a client with such a balance in any currency. */
   filter: BalanceFilterSchema.optional(),
+  /** Filter, sort and report `balanceMinor` in this currency. */
+  currency: Iso4217CurrencyCodeSchema.optional(),
   sort: z.enum(['balance', 'name']).default('balance'),
   order: z.enum(['asc', 'desc']).optional(),
 });
@@ -189,6 +218,8 @@ export const ClientBalanceDtoSchema = z.object({
   clientName: z.string(),
   balanceMinor: z.number().int(),
   availableCreditMinor: z.number().int().nonnegative(),
+  /** The currencies with a balance that is not zero. */
+  balances: z.array(CurrencyBalanceDtoSchema),
   lastPaymentOn: z.iso.date().nullable(),
 });
 export type ClientBalanceDto = z.infer<typeof ClientBalanceDtoSchema>;
@@ -204,6 +235,7 @@ export const ListPaymentsQuerySchema = PaginationQuerySchema.extend({
   clientId: UuidV7Schema.optional(),
   fileId: UuidV7Schema.optional(),
   status: PaymentStatusSchema.optional(),
+  currency: Iso4217CurrencyCodeSchema.optional(),
 }).refine((query) => !(query.from && query.to) || query.from <= query.to, {
   message: '`from` cannot be after `to`',
   path: ['from'],
@@ -213,6 +245,9 @@ export type ListPaymentsQuery = z.infer<typeof ListPaymentsQuerySchema>;
 export const PaymentListDtoSchema = createPaginatedResponseSchema(PaymentDtoSchema).extend({
   /** Sum of the recorded (not voided) payments in the filtered set. */
   totalMinor: z.number().int().nonnegative(),
+  totals: z.array(
+    z.object({ currency: z.string().length(3), totalMinor: z.number().int().nonnegative() }),
+  ),
 });
 export type PaymentListDto = z.infer<typeof PaymentListDtoSchema>;
 
@@ -221,5 +256,14 @@ export const FinanceSummaryDtoSchema = z.object({
   totalCreditMinor: z.number().int().nonnegative(),
   /** Recorded payments with `paidOn` in the current month, office time. */
   collectedThisMonthMinor: z.number().int().nonnegative(),
+  /** The same three totals for every currency in use, the office currency first. */
+  byCurrency: z.array(
+    z.object({
+      currency: z.string().length(3),
+      totalOwedMinor: z.number().int().nonnegative(),
+      totalCreditMinor: z.number().int().nonnegative(),
+      collectedThisMonthMinor: z.number().int().nonnegative(),
+    }),
+  ),
 });
 export type FinanceSummaryDto = z.infer<typeof FinanceSummaryDtoSchema>;

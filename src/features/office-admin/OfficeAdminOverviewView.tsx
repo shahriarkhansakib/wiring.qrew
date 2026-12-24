@@ -216,7 +216,7 @@ export function OfficeAdminOverviewView({
                 <StatCard
                   label={`Assigned ${t.Members}`}
                   value={activeMembers}
-                  hint={`Active staff assignments in this ${t.office}`}
+                  hint={`Active ${t.members} in this ${t.office}`}
                   icon={<QrewIcon name="users" size={16} />}
                 />
               </Link>
@@ -224,7 +224,7 @@ export function OfficeAdminOverviewView({
               <StatCard
                 label={`Assigned ${t.Members}`}
                 value={activeMembers}
-                hint={`Active staff assignments in this ${t.office}`}
+                hint={`Active ${t.members} in this ${t.office}`}
                 icon={<QrewIcon name="users" size={16} />}
               />
             )

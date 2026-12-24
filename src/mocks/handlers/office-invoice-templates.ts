@@ -36,6 +36,7 @@ import {
   type InvoiceTemplateMockState,
   type MockInvoiceTemplate,
 } from "../invoice-template-state";
+import { storedCurrency } from "../finances-state";
 import { resolveTenantAndOffice } from "../office-role-mappers";
 import { newUuidV7, nowIso, parseJsonBody } from "../office-state";
 
@@ -111,7 +112,7 @@ export const officeInvoiceTemplateHandlers = [
     const resolved = resolveState(params);
     if ("response" in resolved) return resolved.response;
     const templates = currentMockControls().empty ? [] : resolved.state.templates;
-    return HttpResponse.json({ items: templates.map(toTemplateListItem) });
+    return HttpResponse.json({ items: templates.map((t) => toTemplateListItem(resolved.state, t)) });
   }),
 
   http.post(BASE, async ({ params, request }) => {
@@ -154,6 +155,11 @@ export const officeInvoiceTemplateHandlers = [
       description: body.description ?? source?.description ?? "",
       status: "active",
       isDefault: false,
+      documentType: body.documentType ?? source?.documentType ?? "bill",
+      currency: body.currency
+        ? storedCurrency(body.currency, state.officeCurrency())
+        : (source?.currency ?? null),
+      numberSeriesId: null,
       latestVersionNo: 0,
       lockVersion: 0,
       createdAt: now,
@@ -165,13 +171,13 @@ export const officeInvoiceTemplateHandlers = [
     };
     state.templates.push(created);
     notifyMockDbChanged();
-    return HttpResponse.json(toTemplateDto(created), { status: 201 });
+    return HttpResponse.json(toTemplateDto(state, created), { status: 201 });
   }),
 
   http.get(ITEM, ({ params }) => {
     const resolved = resolveTemplate(params);
     if ("response" in resolved) return resolved.response;
-    return HttpResponse.json(toTemplateDto(resolved.template));
+    return HttpResponse.json(toTemplateDto(resolved.state, resolved.template));
   }),
 
   http.patch(ITEM, async ({ params, request }) => {
@@ -204,14 +210,29 @@ export const officeInvoiceTemplateHandlers = [
     }
     if (body.isDefault) {
       for (const other of state.templates) {
-        if (other.kind === template.kind && other.id !== template.id) other.isDefault = false;
+        const sameUse = other.kind === template.kind && other.documentType === template.documentType;
+        if (sameUse && other.id !== template.id) other.isDefault = false;
       }
     }
-    const patch = Object.fromEntries(
-      Object.entries(body).filter(([, value]) => value !== undefined),
-    );
+    const currency =
+      body.currency === undefined
+        ? template.currency
+        : storedCurrency(body.currency, state.officeCurrency());
+    const retyped = body.documentType !== undefined && body.documentType !== template.documentType;
+    if ((retyped || currency !== template.currency) && state.usedTemplateIds.has(template.id)) {
+      const what = retyped ? "type (bill or estimate)" : "currency";
+      return errorResponse(
+        409,
+        "TEMPLATE_HAS_INVOICES",
+        `The ${what} cannot change: this template already has invoices`,
+      );
+    }
+    const patch = {
+      ...Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined)),
+      currency,
+    };
     save(template, patch);
-    return HttpResponse.json(toTemplateDto(template));
+    return HttpResponse.json(toTemplateDto(resolved.state, template));
   }),
 
   http.put(`${ITEM}/draft`, async ({ params, request }) => {
@@ -230,7 +251,7 @@ export const officeInvoiceTemplateHandlers = [
     if (JSON.stringify(parsed.data.document) !== JSON.stringify(template.document)) {
       save(template, { document: parsed.data.document, lockVersion: template.lockVersion + 1 });
     }
-    return HttpResponse.json(toTemplateDto(template));
+    return HttpResponse.json(toTemplateDto(resolved.state, template));
   }),
 
   http.post(`${ITEM}/publish`, async ({ params, request }) => {
@@ -269,7 +290,9 @@ export const officeInvoiceTemplateHandlers = [
       document: structuredClone(template.document),
     };
     state.versions.push(version);
-    const hasDefault = state.templates.some((t) => t.kind === template.kind && t.isDefault);
+    const hasDefault = state.templates.some(
+      (t) => t.kind === template.kind && t.documentType === template.documentType && t.isDefault,
+    );
     save(template, {
       latestVersionNo: version.versionNo,
       ...(hasDefault ? {} : { isDefault: true }),
@@ -332,7 +355,7 @@ export const officeInvoiceTemplateHandlers = [
     });
     if (conflict) return conflict;
     save(template, { numbering: parsed.data });
-    return HttpResponse.json(toTemplateDto(template));
+    return HttpResponse.json(toTemplateDto(resolved.state, template));
   }),
 
   // The mock issues no invoices, so the next sequence is always 1. Nothing is consumed.
@@ -365,7 +388,7 @@ export const officeInvoiceTemplateHandlers = [
       if (template.status !== status) {
         save(template, { status, ...(status === "archived" ? { isDefault: false } : {}) });
       }
-      return HttpResponse.json(toTemplateDto(template));
+      return HttpResponse.json(toTemplateDto(resolved.state, template));
     }),
   ),
 ];

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { isApiError, useDownloadInvoicePdf } from "@/api";
 import { Alert, Button, Modal, Stack } from "@/components/ui";
 import { triggerBlobDownload } from "./invoice-helpers";
@@ -29,6 +29,8 @@ export function PdfExportAction({
 }: PdfExportActionProps) {
   const download = useDownloadInvoicePdf(tenantId, officeId, invoiceId);
   const [warningOpen, setWarningOpen] = useState(false);
+  /** Print waits until the dialog has gone, or it would be on the paper. */
+  const printNext = useRef(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const runDownload = async () => {
@@ -91,6 +93,11 @@ export function PdfExportAction({
       <Modal
         open={warningOpen}
         onClose={() => setWarningOpen(false)}
+        onClosed={() => {
+          if (!printNext.current) return;
+          printNext.current = false;
+          onPrint?.();
+        }}
         title="Some characters cannot appear in the PDF"
         description="The server PDF font prints unsupported characters (such as Bangla script) as '?'. Browser Print renders them correctly."
       >
@@ -113,8 +120,8 @@ export function PdfExportAction({
                 type="button"
                 variant="secondary"
                 onClick={() => {
+                  printNext.current = true;
                   setWarningOpen(false);
-                  onPrint();
                 }}
               >
                 Print instead

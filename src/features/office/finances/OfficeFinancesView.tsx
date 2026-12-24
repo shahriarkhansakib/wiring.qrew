@@ -2,20 +2,23 @@
 
 import React, { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useCommerceOfficeSettings, useFinanceBalances, useFinanceSummary } from "@/api";
+import { useCommerceOfficeSettings, useFinanceBalances } from "@/api";
 import { useCan } from "@/components/providers/AccessProvider";
 import {
-  Alert, Badge, Button, DataTable, EmptyState, Grid, Input, PageHeader,
-  SegmentedPills, Select, Skeleton, Stack, StatCard, Tabs, type DataTableColumn,
+  Alert, Button, DataTable, EmptyState, Input, PageHeader,
+  SegmentedPills, Select, Skeleton, Stack, Tabs,
 } from "@/components/ui";
-import type { BalanceFilter, ClientBalanceDto, PaymentDto } from "@/contracts";
+import type { BalanceFilter, CurrencyCode, PaymentDto } from "@/contracts";
 import { useEffectiveLabels, useTerms } from "@/lib/terms";
 import { OfficeQueryErrorAlert } from "../office-ui-helpers";
 import { ClientLedgerView } from "./ClientLedgerView";
 import { FinancesPaymentsTab } from "./FinancesPaymentsTab";
-import { formatAmountInOfficeCurrency, formatSignedBalance } from "./finances-helpers";
+import { FinanceSummaryCards } from "./FinanceSummaryCards";
+import { clientBalanceColumns } from "./client-balance-columns";
+import { knownCurrency, ledgerCurrency } from "./finances-helpers";
 import styles from "./OfficeFinancesView.module.css";
 import { RecordPaymentModal } from "./RecordPaymentModal";
+import { useCurrenciesInUse } from "./useCurrenciesInUse";
 import { VoidPaymentModal } from "./VoidPaymentModal";
 
 const PAGE_SIZE = 20;
@@ -43,24 +46,35 @@ export function OfficeFinancesView({ tenantId, officeId }: OfficeFinancesViewPro
   const [selectedClient, setSelectedClient] = useState<{
     id: string;
     name: string;
+    currency: string | null;
   } | null>(
-    initialClientId ? { id: initialClientId, name: initialClientName || "Client" } : null,
+    initialClientId ? {
+          id: initialClientId,
+          name: initialClientName || "Client",
+          currency: knownCurrency(searchParams.get("currency")),
+        }
+      : null,
   );
   const [activeTab, setActiveTab] = useState<"balances" | "payments">("balances");
 
   const [search, setSearch] = useState("");
   const [balanceFilter, setBalanceFilter] = useState<"all" | BalanceFilter>("all");
+  const [balanceCurrency, setBalanceCurrency] = useState("");
   const [sortBy, setSortBy] = useState<"balance" | "name">("balance");
   const [balancesPage, setBalancesPage] = useState(1);
 
   const [recordOpen, setRecordOpen] = useState(false);
-  const [recordClient, setRecordClient] = useState<{ id: string; name: string } | null>(null);
+  const [recordClient, setRecordClient] = useState<{
+    id: string;
+    name: string;
+    currency: string;
+  } | null>(null);
   const [voidTarget, setVoidTarget] = useState<PaymentDto | null>(null);
 
   const settingsQuery = useCommerceOfficeSettings(tenantId, officeId);
   const currencyCode = settingsQuery.data?.currency ?? null;
 
-  const summaryQuery = useFinanceSummary(tenantId, officeId, { enabled: canRead });
+  const currencies = useCurrenciesInUse(tenantId, officeId, currencyCode);
   const balancesQuery = useFinanceBalances(
     tenantId,
     officeId,
@@ -71,6 +85,7 @@ export function OfficeFinancesView({ tenantId, officeId }: OfficeFinancesViewPro
       order: sortBy === "name" ? "asc" : "desc",
       ...(search.trim() ? { search: search.trim() } : {}),
       ...(balanceFilter !== "all" ? { filter: balanceFilter } : {}),
+      ...(balanceCurrency ? { currency: balanceCurrency as CurrencyCode } : {}),
     },
     { enabled: canRead && !selectedClient }
   );
@@ -114,76 +129,34 @@ export function OfficeFinancesView({ tenantId, officeId }: OfficeFinancesViewPro
         officeId={officeId}
         clientId={selectedClient.id}
         clientName={selectedClient.name}
-        currencyCode={currencyCode}
+        officeCurrency={currencyCode}
+        currencies={currencies}
+        initialCurrency={selectedClient.currency}
         onBack={() => setSelectedClient(null)}
       />
     );
   }
 
-  const balanceColumns: DataTableColumn<ClientBalanceDto>[] = [
-    {
-      key: "clientName",
-      header: "Client",
-      render: (row) => <strong>{row.clientName}</strong>,
-    },
-    {
-      key: "balanceMinor",
-      header: "Balance",
-      align: "right",
-      render: (row) => {
-        const bal = formatSignedBalance(row.balanceMinor, currencyCode);
-        return (
-          <div className={styles.balanceWrap}>
-            <span className={styles.amountCell}>{bal.display}</span>
-            <Badge variant={bal.badgeVariant}>{bal.badgeLabel}</Badge>
-          </div>
-        );
-      },
-    },
-    {
-      key: "availableCreditMinor",
-      header: "Available credit",
-      align: "right",
-      render: (row) => (
-        <span className={styles.amountCell}>
-          {formatAmountInOfficeCurrency(row.availableCreditMinor, currencyCode)}
-        </span>
-      ),
-    },
-    {
-      key: "lastPaymentOn",
-      header: "Last payment",
-      render: (row) => <span className={styles.mono}>{row.lastPaymentOn ?? "—"}</span>,
-    },
-    {
-      key: "actions",
-      header: "",
-      align: "right",
-      render: (row) => (
-        <div className={styles.actionsRow}>
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => setSelectedClient({ id: row.clientId, name: row.clientName })}
-          >
-            View ledger
-          </Button>
-          {canRecord ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                setRecordClient({ id: row.clientId, name: row.clientName });
-                setRecordOpen(true);
-              }}
-            >
-              Record payment
-            </Button>
-          ) : null}
-        </div>
-      ),
-    },
-  ];
+  const shownCurrency = balanceCurrency || currencyCode;
+  const balanceColumns = clientBalanceColumns({
+    onlyCurrency: balanceCurrency || null,
+    onOpenLedger: (row) =>
+      setSelectedClient({
+        id: row.clientId,
+        name: row.clientName,
+        currency: ledgerCurrency(row, shownCurrency),
+      }),
+    onRecordPayment: canRecord
+      ? (row) => {
+          setRecordClient({
+            id: row.clientId,
+            name: row.clientName,
+            currency: ledgerCurrency(row, shownCurrency),
+          });
+          setRecordOpen(true);
+        }
+      : null,
+  });
 
   return (
     <Stack gap="5" className={styles.page}>
@@ -206,40 +179,7 @@ export function OfficeFinancesView({ tenantId, officeId }: OfficeFinancesViewPro
         }
       />
 
-      {summaryQuery.isLoading ? (
-        <Grid columns={{ base: 1, sm: 3 }} gap="4" className={styles.summaryGrid}>
-          <Skeleton height="96px" />
-          <Skeleton height="96px" />
-          <Skeleton height="96px" />
-        </Grid>
-      ) : summaryQuery.error ? (
-        <OfficeQueryErrorAlert
-          error={summaryQuery.error}
-          title="Could not load finance summary"
-          onRetry={() => void summaryQuery.refetch()}
-        />
-      ) : summaryQuery.data ? (
-        <Grid columns={{ base: 1, sm: 3 }} gap="4" className={styles.summaryGrid}>
-          <StatCard
-            label="Total owed"
-            value={formatAmountInOfficeCurrency(summaryQuery.data.totalOwedMinor, currencyCode)}
-            hint="Sum of positive client balances"
-          />
-          <StatCard
-            label="Total credit"
-            value={formatAmountInOfficeCurrency(summaryQuery.data.totalCreditMinor, currencyCode)}
-            hint="Client credit held on account"
-          />
-          <StatCard
-            label="Collected this month"
-            value={formatAmountInOfficeCurrency(
-              summaryQuery.data.collectedThisMonthMinor,
-              currencyCode
-            )}
-            hint="Recorded payments this month"
-          />
-        </Grid>
-      ) : null}
+      <FinanceSummaryCards tenantId={tenantId} officeId={officeId} />
 
       <Tabs
         ariaLabel="Finances sections"
@@ -280,12 +220,31 @@ export function OfficeFinancesView({ tenantId, officeId }: OfficeFinancesViewPro
               />
             </div>
 
+            {currencies.length > 1 ? (
+              <div className={styles.selectField}>
+                <Select
+                  label="Currency"
+                  value={balanceCurrency}
+                  options={[
+                    { value: "", label: "All currencies" },
+                    ...currencies.map((code) => ({ value: code, label: code })),
+                  ]}
+                  onChange={(e) => {
+                    setBalanceCurrency(e.target.value);
+                    setBalancesPage(1);
+                  }}
+                />
+              </div>
+            ) : null}
             <div className={styles.selectField}>
               <Select
                 label="Sort by"
                 value={sortBy}
                 options={[
-                  { value: "balance", label: "Highest balance" },
+                  {
+                    value: "balance",
+                    label: currencies.length > 1 ? `Highest (${shownCurrency})` : "Highest balance",
+                  },
                   { value: "name", label: "Client name (A–Z)" },
                 ]}
                 onChange={(e) => {
@@ -309,7 +268,7 @@ export function OfficeFinancesView({ tenantId, officeId }: OfficeFinancesViewPro
               icon="dollar"
               title="No non-zero client balances"
               description={
-                search || balanceFilter !== "all"
+                search || balanceFilter !== "all" || balanceCurrency
                   ? "No clients match the current filters."
                   : "Client balances appear here once charges or payments are posted."
               }
@@ -357,7 +316,7 @@ export function OfficeFinancesView({ tenantId, officeId }: OfficeFinancesViewPro
         <FinancesPaymentsTab
           tenantId={tenantId}
           officeId={officeId}
-          currencyCode={currencyCode}
+          currencies={currencies}
           canRead={canRead}
           canVoid={canVoid}
           onVoidPayment={setVoidTarget}
@@ -368,7 +327,8 @@ export function OfficeFinancesView({ tenantId, officeId }: OfficeFinancesViewPro
         open={recordOpen}
         tenantId={tenantId}
         officeId={officeId}
-        currencyCode={currencyCode}
+        currencyCode={recordClient?.currency ?? currencyCode}
+        currencies={currencies}
         fixedClient={recordClient}
         onClose={() => {
           setRecordOpen(false);
@@ -380,7 +340,6 @@ export function OfficeFinancesView({ tenantId, officeId }: OfficeFinancesViewPro
         payment={voidTarget}
         tenantId={tenantId}
         officeId={officeId}
-        currencyCode={currencyCode}
         onClose={() => setVoidTarget(null)}
       />
     </Stack>

@@ -35,6 +35,10 @@ export function CreateAdminOfficeRoleModalContent({
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ name?: string; key?: string }>({});
 
+  // Made from the name; shown only when that fails (a name without Latin letters, a refused key).
+  const needsKey =
+    keyTouched || Boolean(fieldErrors.key) || (name.trim() !== "" && !slugifyAdminRoleKey(name));
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setFormError(null);
@@ -79,21 +83,23 @@ export function CreateAdminOfficeRoleModalContent({
           placeholder="e.g. Packer"
         />
 
-        <Input
-          label="Role Key"
-          type="text"
-          required
-          minLength={2}
-          maxLength={63}
-          value={key}
-          error={fieldErrors.key}
-          hint="Lowercase letters, numbers, hyphens, or underscores. Cannot be changed later."
-          onChange={(e) => {
-            setKeyTouched(true);
-            setKey(e.target.value);
-          }}
-          placeholder="e.g. packer"
-        />
+        {needsKey ? (
+          <Input
+            label="Short name in English letters"
+            type="text"
+            required
+            minLength={2}
+            maxLength={63}
+            value={key}
+            error={fieldErrors.key}
+            hint="Lowercase letters, numbers, hyphens, or underscores. Cannot be changed later."
+            onChange={(e) => {
+              setKeyTouched(true);
+              setKey(e.target.value);
+            }}
+            placeholder="e.g. packer"
+          />
+        ) : null}
 
         <Select
           label="Start from Permissions"

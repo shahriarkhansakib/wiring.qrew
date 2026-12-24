@@ -324,6 +324,12 @@ export function deleteReservedRow(doc: InvoiceDocument, rowId: TokenId): Invoice
   };
 }
 
+/** Takes a row out wherever it is; the same document when it is not there. */
+export function withoutRow(doc: InvoiceDocument, rowId: TokenId): InvoiceDocument {
+  const section = doc.sections.find((s) => s.rows.some((r) => r.id === rowId));
+  return section ? deleteRow(doc, section.id, rowId) : doc;
+}
+
 export function insertReservedRowIntoSection(
   doc: InvoiceDocument,
   reservedRowId: TokenId,

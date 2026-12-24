@@ -1,5 +1,6 @@
 import type {
   AuditLogQuery,
+  CommerceAnalyticsQuery,
   CustomFieldEntity,
   ExpenseTotalsQuery,
   LedgerStatementQuery,
@@ -204,6 +205,11 @@ export const queryKeys = {
   },
   commerce: {
     all: (tenantId: string, officeId: string) => ["commerce", tenantId, officeId] as const,
+    analytics: (
+      tenantId: string,
+      officeId: string,
+      query: Partial<CommerceAnalyticsQuery> = {}
+    ) => ["commerce", tenantId, officeId, "analytics", query] as const,
     fieldDefinitions: (tenantId: string, officeId: string, entity?: CustomFieldEntity) =>
       ["commerce", tenantId, officeId, "field-definitions", entity ?? "all"] as const,
     products: (tenantId: string, officeId: string, query: Partial<ListProductsQuery> = {}) =>

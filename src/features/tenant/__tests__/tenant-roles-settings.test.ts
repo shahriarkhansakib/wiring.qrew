@@ -117,6 +117,18 @@ describe("Tenant Roles & Settings helpers", () => {
       });
     });
 
+    it("puts a refused short name on its field, as Qrew sends it: a 409 without details", () => {
+      for (const [code, message] of [
+        ["ROLE_KEY_EXISTS", /already used/],
+        ["RESERVED_ROLE_KEY", /built-in role/],
+      ] as const) {
+        const error = new ApiError({ status: 409, code, message: "Role key 'packer' ..." });
+        const mapped = mapTenantRoleMutationError(error, "Fallback");
+        expect(mapped.formError).toBeNull();
+        expect(mapped.fieldErrors.key).toMatch(message);
+      }
+    });
+
     it("denies tenant.role.create when the access snapshot lacks that permission", () => {
       const tenantId = "0195a1b2-3c4d-7e8f-9a0b-000000000002";
       const snapshot: AccessSnapshotDto = {

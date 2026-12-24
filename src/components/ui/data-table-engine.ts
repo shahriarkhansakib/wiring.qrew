@@ -223,3 +223,16 @@ export function splitHighlightSegments(
       match: valid.some((q) => q.toLowerCase() === part.toLowerCase()),
     }));
 }
+
+/** The count beside the search box: "1 record", "Showing 2 of 25", "25 records on this page". */
+export function formatDataTableCount(
+  visible: number,
+  total: number,
+  isFiltered: boolean,
+  pageOnly: boolean
+): string {
+  const count = isFiltered
+    ? `Showing ${visible} of ${total}`
+    : `${total} ${total === 1 ? "record" : "records"}`;
+  return pageOnly ? `${count} on this page` : count;
+}

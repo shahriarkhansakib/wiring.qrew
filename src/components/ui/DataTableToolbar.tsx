@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Badge } from "./badge";
 import { Button } from "./button";
 import { Checkbox } from "./checkbox";
-import type { DataTableSortState } from "./data-table-engine";
+import { formatDataTableCount, type DataTableSortState } from "./data-table-engine";
 import { Input } from "./input";
 import { Toolbar } from "./toolbar";
 import styles from "./DataTable.module.css";
@@ -31,6 +31,7 @@ interface DataTableToolbarProps {
   sort: DataTableSortState | null;
   onSelectSort: (next: DataTableSortState | null) => void;
   toolbarActions?: React.ReactNode;
+  pageOnly: boolean;
 }
 
 export function DataTableToolbar({
@@ -48,6 +49,7 @@ export function DataTableToolbar({
   sort,
   onSelectSort,
   toolbarActions,
+  pageOnly,
 }: DataTableToolbarProps) {
   const [sortOpen, setSortOpen] = useState(false);
   const [colsOpen, setColsOpen] = useState(false);
@@ -98,7 +100,7 @@ export function DataTableToolbar({
               />
             </div>
             <Badge variant="neutral">
-              {hasAnyFilter ? `Showing ${visibleCount} of ${totalCount}` : `${totalCount} records`}
+              {formatDataTableCount(visibleCount, totalCount, hasAnyFilter, pageOnly)}
             </Badge>
             {hasAnyFilter ? (
               <Button size="sm" variant="secondary" onClick={onResetFilters}>
@@ -122,7 +124,7 @@ export function DataTableToolbar({
                     setSortOpen((v) => !v);
                   }}
                 >
-                  Sort: {sortLabel}
+                  {pageOnly ? "Sort this page" : "Sort"}: {sortLabel}
                 </Button>
                 {sortOpen ? (
                   <div className={styles.popoverMenu} role="menu" aria-label="Sort options">

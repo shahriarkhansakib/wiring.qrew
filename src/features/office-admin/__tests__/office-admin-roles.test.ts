@@ -25,6 +25,18 @@ describe("Office Admin Roles view helpers", () => {
   });
 
   describe("error cases", () => {
+    it("puts a refused short name on its field, as Qrew sends it: a 409 without details", () => {
+      for (const [code, message] of [
+        ["ROLE_KEY_EXISTS", /already used/],
+        ["RESERVED_ROLE_KEY", /built-in role/],
+      ] as const) {
+        const error = new ApiError({ status: 409, code, message: "Role key 'packer' ..." });
+        const mapped = mapOfficeAdminRoleError(error, "Fallback");
+        expect(mapped.formError).toBeNull();
+        expect(mapped.fieldErrors.key).toMatch(message);
+      }
+    });
+
     it("shows the server message at form level when no field is named", () => {
       const error = new ApiError({ status: 403, code: "FORBIDDEN", message: "Not allowed." });
       expect(mapOfficeAdminRoleError(error, "Fallback")).toEqual({

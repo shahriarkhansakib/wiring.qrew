@@ -1,5 +1,6 @@
 import type { DocumentError, InvoiceFields, InvoiceKind, TokenId } from "@/lib/formula";
 import type { InvoiceDocument } from "@/lib/invoice-file-values";
+import type { TemplateRows } from "@/lib/invoice-template-rows";
 
 export interface InvoiceDocumentCapabilities {
   headerFields: boolean;
@@ -97,11 +98,28 @@ export interface InvoiceDocumentValues {
   currency?: string;
   kind?: InvoiceKind;
   resolveExpenseCategory?: (tokenId: string) => string | undefined;
+  /** Invoices only: rows of the template, which count as 0 once removed. */
+  templateRows?: TemplateRows;
+}
+
+export interface EditHistoryControls {
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
+  readonly undo: () => unknown;
+  readonly redo: () => unknown;
+  /**
+   * For a screen that saves every edit: changes all steps at once. A deleted row that Qrew would
+   * not take back leaves the history this way, after a question.
+   */
+  readonly rewriteDocument?: (update: (document: InvoiceDocument) => InvoiceDocument) => void;
 }
 
 export interface InvoiceDocumentEditorProps {
   document: InvoiceDocument;
-  onChange: (next: InvoiceDocument) => void;
+  /** `group` names the place being typed in, for one undo step per place. */
+  onChange: (next: InvoiceDocument, group?: string) => void;
+  /** Undo kept by the screen; without it the editor keeps its own, for the document only. */
+  history?: EditHistoryControls;
   documentKey?: string;
   values?: InvoiceDocumentValues;
   onChangeValues?: (next: InvoiceDocumentValues) => void;
