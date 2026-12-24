@@ -88,6 +88,14 @@ export function RevisionReviewModal({
             />
           )}
 
+          {preview && preview.formulaWarnings.length > 0 ? (
+            <Alert
+              variant="warning"
+              title="Check this before you save"
+              description={[...new Set(preview.formulaWarnings.map((w) => `${w.message}.`))].join(" ")}
+            />
+          ) : null}
+
           {preview && preview.differences.length > 0 ? (
             <ul className={styles.differences}>
               {preview.differences.map((diff, index) => {

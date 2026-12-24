@@ -165,7 +165,7 @@ export function createInvoiceLifecycleHandlers(deps: InvoiceLifecycleDeps) {
         occurredOn: issueDate,
       });
       notifyMockDbChanged();
-      return HttpResponse.json(toInvoiceDto(context, invoice));
+      return HttpResponse.json({ ...toInvoiceDto(context, invoice), formulaWarnings: finalResult.formulaWarnings });
     }),
 
     http.post(`${INVOICE}/void`, async ({ params, request }) => {
@@ -311,7 +311,7 @@ export function createInvoiceLifecycleHandlers(deps: InvoiceLifecycleDeps) {
         });
       }
       notifyMockDbChanged();
-      return HttpResponse.json(toInvoiceDto(context, invoice), { status: 201 });
+      return HttpResponse.json({ ...toInvoiceDto(context, invoice), formulaWarnings: result.formulaWarnings }, { status: 201 });
     }),
 
     http.get(`${INVOICE}/revisions`, ({ params }) => {

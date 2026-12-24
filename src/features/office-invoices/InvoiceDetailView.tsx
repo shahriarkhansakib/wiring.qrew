@@ -15,6 +15,7 @@ import { Alert, Badge, Button, EmptyState, PageHeader, Skeleton, Stack, Tabs } f
 import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import { invoiceNumber, safePdfFilename, STATUS_LABELS, STATUS_VARIANTS } from "./invoice-helpers";
+import { invoiceWarnings } from "./invoice-warnings";
 import { InvoiceDraftEditor } from "./InvoiceDraftEditor";
 import { InvoiceRevisionEditor } from "./InvoiceRevisionEditor";
 import { InvoiceRevisionHistory } from "./InvoiceRevisionHistory";
@@ -293,6 +294,7 @@ export function InvoiceDetailView({
             currency={invoice.currency}
             computed={invoice.computed}
             problems={invoice.problems}
+            warnings={invoiceWarnings(invoice)}
             onIssued={() => void reload()}
             onReload={() => void reload()}
           />

@@ -75,3 +75,12 @@ export function redoHistory<T>(state: HistoryState<T>): HistoryState<T> {
     future: state.future.slice(1),
   };
 }
+
+/** Changes every step, so that neither undo nor redo can bring back what `update` takes out. */
+export function rewriteHistory<T>(state: HistoryState<T>, update: (value: T) => T): HistoryState<T> {
+  return {
+    past: state.past.map(update),
+    present: update(state.present),
+    future: state.future.map(update),
+  };
+}

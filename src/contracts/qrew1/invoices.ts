@@ -1,6 +1,6 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/invoices.ts
-// Commit: e21d79e1ed93dadcac0b638e3f6241246330da35 (Qrew#181)
+// Commit: 1c6a7015af9587f79fd8740dbdc4e5a734408a1b (Qrew#180)
 // Whole file copied verbatim. The one change from the source: relative imports drop
 // the .js suffix.
 import { z } from 'zod';
@@ -53,9 +53,14 @@ export type InvoiceStatus = z.infer<typeof InvoiceStatusSchema>;
 export const InvoiceTemplateStatusSchema = z.enum(['active', 'archived']);
 export type InvoiceTemplateStatus = z.infer<typeof InvoiceTemplateStatusSchema>;
 
-/** A plain decimal string: no exponent, no grouping. */
+/** `.5` as `0.5` and `12.` as `12`. */
+const plainDecimal = (value: string) =>
+  value.replace(/^(-?)\.(?=\d)/, (_, sign: string) => `${sign}0.`).replace(/^(-?\d+)\.$/, '$1');
+
+/** A plain decimal string: no exponent, no grouping. `.5` and `12.` are accepted and made plain. */
 export const DecimalStringSchema = z
   .string()
+  .overwrite(plainDecimal)
   /* An exact quotient has 50 significant digits; the cap must never reject a computed value. */
   .max(100)
   .regex(/^-?\d+(\.\d+)?$/, 'Expected a plain decimal number');
@@ -406,6 +411,18 @@ export const InvoiceProblemSchema = z.object({
 });
 export type InvoiceProblem = z.infer<typeof InvoiceProblemSchema>;
 
+/**
+ * Something to tell the user that stops nothing: never blocks a save or an issue. `location` is the
+ * formula. `ROW_NOT_ON_INVOICE`: it names a line of the template that was removed, which counts as 0;
+ * the message says which line.
+ */
+export const InvoiceFormulaWarningSchema = z.object({
+  code: z.enum(['ROW_NOT_ON_INVOICE']),
+  message: z.string(),
+  location: InvoiceProblemLocationSchema,
+});
+export type InvoiceFormulaWarning = z.infer<typeof InvoiceFormulaWarningSchema>;
+
 /** One thing a template upgrade or a revision would change. */
 export const InvoiceDifferenceSchema = z.object({
   kind: z.enum(['added', 'removed', 'changed']),
@@ -669,6 +686,8 @@ export const InvoiceDtoSchema = InvoiceListItemDtoSchema.extend({
   /** `null` while formula errors stop the computation. */
   computed: ComputedInvoiceSchema.nullable(),
   problems: z.array(InvoiceProblemSchema),
+  /** Of a draft, and of the issue or revision just made; empty when reading an issued invoice. */
+  formulaWarnings: z.array(InvoiceFormulaWarningSchema),
   paymentTerms: z.string().nullable(),
   exchangeRate: DecimalStringSchema.nullable(),
   lockVersion: LockVersionSchema,
@@ -768,6 +787,7 @@ export type UpdateInvoiceRequest = z.infer<typeof UpdateInvoiceRequestSchema>;
 export const InvoicePreviewDtoSchema = z.object({
   computed: ComputedInvoiceSchema.nullable(),
   problems: z.array(InvoiceProblemSchema),
+  formulaWarnings: z.array(InvoiceFormulaWarningSchema),
 });
 export type InvoicePreviewDto = z.infer<typeof InvoicePreviewDtoSchema>;
 
@@ -777,6 +797,7 @@ export const InvoiceTemplateUpgradeDtoSchema = z.object({
   document: InvoiceDocumentSchema,
   computed: ComputedInvoiceSchema.nullable(),
   problems: z.array(InvoiceProblemSchema),
+  formulaWarnings: z.array(InvoiceFormulaWarningSchema),
   differences: z.array(InvoiceDifferenceSchema),
 });
 export type InvoiceTemplateUpgradeDto = z.infer<typeof InvoiceTemplateUpgradeDtoSchema>;
@@ -832,6 +853,7 @@ export type CreateInvoiceRevisionRequest = z.infer<typeof CreateInvoiceRevisionR
 export const InvoiceRevisionPreviewDtoSchema = z.object({
   computed: ComputedInvoiceSchema.nullable(),
   problems: z.array(InvoiceProblemSchema),
+  formulaWarnings: z.array(InvoiceFormulaWarningSchema),
   differences: z.array(InvoiceDifferenceSchema),
 });
 export type InvoiceRevisionPreviewDto = z.infer<typeof InvoiceRevisionPreviewDtoSchema>;

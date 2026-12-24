@@ -7,6 +7,7 @@ import { Alert, Button, DescriptionList, Input, Modal, Stack } from "@/component
 import type { ComputedInvoice, InvoiceDto, InvoiceProblem } from "@/contracts/qrew1/invoices";
 import { formatMoney } from "@/lib/money";
 import { blockingProblems, problemLocationSummary, staleInvoiceTitle, todayIsoDate } from "./invoice-helpers";
+import { InvoiceWarnings } from "./InvoiceWarnings";
 import styles from "./OfficeInvoices.module.css";
 
 interface IssueInvoiceModalProps {
@@ -21,6 +22,8 @@ interface IssueInvoiceModalProps {
   readonly currency: string;
   readonly computed: ComputedInvoice | null;
   readonly problems: readonly InvoiceProblem[];
+  /** What to look at first; the person may issue anyway. */
+  readonly warnings: readonly string[];
   readonly onIssued: (issued: InvoiceDto) => void;
   readonly onJumpToProblem?: (problem: InvoiceProblem) => void;
   readonly onReload?: () => void;
@@ -38,6 +41,7 @@ export function IssueInvoiceModal({
   currency,
   computed,
   problems,
+  warnings,
   onIssued,
   onJumpToProblem,
   onReload,
@@ -116,9 +120,7 @@ export function IssueInvoiceModal({
             ]}
           />
 
-          {!hasFormulaBlockers && problems.length > 0 ? (
-            <Alert variant="warning" title={problems.map((p) => p.message).join(" · ")} />
-          ) : null}
+          {hasFormulaBlockers ? null : <InvoiceWarnings warnings={warnings} />}
           {hasFormulaBlockers && (
             <Stack gap="2">
               <Alert
@@ -217,7 +219,7 @@ export function IssueInvoiceModal({
               disabled={hasFormulaBlockers || isNegative || issue.isPending}
               loading={issue.isPending}
             >
-              Issue invoice
+              {warnings.length > 0 ? "Issue anyway" : "Issue invoice"}
             </Button>
           </div>
         </Stack>
