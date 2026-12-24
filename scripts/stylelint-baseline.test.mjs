@@ -153,6 +153,7 @@ describe("stylelint-baseline", () => {
           "b { border: 1px solid color-mix(in oklab, var(--border-subtle) 50%, transparent); }",
           "i { border: calc(var(--space-1) / 2) solid var(--border-subtle); }",
           "u { border-radius: var(--radius-sm); border-style: solid; }",
+          "@media (forced-colors: active) { a { outline: 2px solid Highlight; } }",
           "",
         ].join("\n"),
       );

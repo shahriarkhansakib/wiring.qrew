@@ -107,10 +107,14 @@ const BORDER_PROPS = /^(?:border(?:-(?:top|right|bottom|left|block|inline)(?:-(?
 const BORDER_PART = /[^\s()]+(?:\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))?/g;
 const BORDER_WORDS =
   /^(?:none|hidden|solid|dashed|dotted|double|groove|ridge|inset|outset|auto|thin|medium|thick|currentcolor|transparent|inherit|initial|unset|revert|revert-layer)$/i;
+/** System colours, which `@media (forced-colors: active)` needs instead of tokens. */
+const SYSTEM_COLORS =
+  /^(?:highlight|highlighttext|canvas|canvastext|buttonface|buttontext|buttonborder|field|fieldtext|graytext|linktext|visitedtext|activetext|selecteditem|selecteditemtext|mark|marktext)$/i;
 const isBorderPartAllowed = (part) =>
   /^(?:[-+.\d]|var\(|(?:calc|min|max|clamp)\()/i.test(part) ||
   /^color-mix\(.*(?:var\(--|currentcolor)/i.test(part) ||
   BORDER_WORDS.test(part) ||
+  SYSTEM_COLORS.test(part) ||
   // `color-no-hex` already reports these; reporting them here would count them twice.
   part.startsWith("#");
 const borderColors = rule(BORDER, borderMessages, (root, report) => {
