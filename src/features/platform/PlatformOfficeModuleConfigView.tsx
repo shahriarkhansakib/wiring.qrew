@@ -135,16 +135,7 @@ export function PlatformOfficeModuleConfigView({
           parsedModule.data === "invoice_templates"
             ? {
                 label: "Templates",
-                content: (
-                  <Stack gap="4">
-                    <Alert
-                      variant="info"
-                      title="Preview amounts are in USD"
-                      description={`Invoices of this ${t.office} use its own currency.`}
-                    />
-                    <InvoiceTemplatesView tenantId={tenant.id} officeId={office.id} />
-                  </Stack>
-                ),
+                content: <InvoiceTemplatesView tenantId={tenant.id} officeId={office.id} />,
               }
             : undefined
         }

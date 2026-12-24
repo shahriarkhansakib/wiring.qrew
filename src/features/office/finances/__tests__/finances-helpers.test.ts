@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/api";
 import {
+  currencyChoices,
+  currencyOptions,
   formatLedgerKind,
   formatPaymentStatus,
   formatSignedBalance,
   formatSignedEntryAmount,
+  knownCurrency,
+  ledgerCurrency,
   mapFinancesApiError,
   parseAdjustmentAmountInput,
   parsePaymentAmountInput,
@@ -13,6 +17,27 @@ import {
 
 describe("finances-helpers", () => {
   describe("happy paths", () => {
+    it("lists each currency once, the office's first", () => {
+      const usd = { currency: "USD" };
+      expect(currencyChoices("BDT", [usd, { currency: "BDT" }], [usd, { currency: "AED" }])).toEqual(
+        ["BDT", "AED", "USD"],
+      );
+      expect(currencyChoices(null, [])).toEqual([]);
+    });
+
+    it("always offers the currency a form starts in", () => {
+      const codes = (starting: string) => currencyOptions(["BDT", "EUR"], starting).map((o) => o.value);
+      expect(codes("BDT")).toEqual(["BDT", "EUR"]);
+      expect(codes("USD")).toEqual(["BDT", "EUR", "USD"]);
+    });
+
+    it("opens a ledger where the client has a balance", () => {
+      const balances = [{ currency: "USD", balanceMinor: 5, availableCreditMinor: 0 }];
+      expect(ledgerCurrency({ balanceMinor: 0, balances }, "BDT")).toBe("USD");
+      expect(ledgerCurrency({ balanceMinor: 9, balances }, "BDT")).toBe("BDT");
+      expect(ledgerCurrency({ balanceMinor: 0, balances: [] }, "BDT")).toBe("BDT");
+    });
+
     it("formats owed, credit, and settled balances in the office currency", () => {
       const owed = formatSignedBalance(12500, "USD");
       expect(owed.tone).toBe("owed");
@@ -62,6 +87,12 @@ describe("finances-helpers", () => {
   });
 
   describe("error cases", () => {
+    it("ignores a currency in the address that does not exist", () => {
+      expect(knownCurrency("USD")).toBe("USD");
+      expect(knownCurrency("XX1")).toBeNull();
+      expect(knownCurrency(null)).toBeNull();
+    });
+
     it("rejects zero or negative payment/adjustment inputs and inverted date ranges", () => {
       expect(parsePaymentAmountInput("0", "USD").ok).toBe(false);
       expect(parseAdjustmentAmountInput("0", "credit", "USD").ok).toBe(false);

@@ -156,6 +156,8 @@ export function createInvoiceLifecycleHandlers(deps: InvoiceLifecycleDeps) {
         createdAt: now,
       });
       postInvoiceToLedger(context, {
+        currency: invoice.currency,
+        documentType: invoice.documentType,
         kind: "charge",
         clientId: invoice.clientId,
         invoiceId: invoice.id,
@@ -195,6 +197,8 @@ export function createInvoiceLifecycleHandlers(deps: InvoiceLifecycleDeps) {
       });
       if (wasIssued) {
         postInvoiceToLedger(context, {
+        currency: invoice.currency,
+        documentType: invoice.documentType,
           kind: "charge_reversal",
           clientId: invoice.clientId,
           invoiceId: invoice.id,
@@ -286,6 +290,8 @@ export function createInvoiceLifecycleHandlers(deps: InvoiceLifecycleDeps) {
       if (result.computed.totalMinor !== previousTotalMinor) {
         const occurredOn = todayDateString();
         postInvoiceToLedger(context, {
+        currency: invoice.currency,
+        documentType: invoice.documentType,
           kind: "charge_reversal",
           clientId: invoice.clientId,
           invoiceId: invoice.id,
@@ -294,6 +300,8 @@ export function createInvoiceLifecycleHandlers(deps: InvoiceLifecycleDeps) {
           reason: body.data.reason,
         });
         postInvoiceToLedger(context, {
+        currency: invoice.currency,
+        documentType: invoice.documentType,
           kind: "charge",
           clientId: invoice.clientId,
           invoiceId: invoice.id,

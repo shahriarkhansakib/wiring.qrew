@@ -123,7 +123,7 @@ export function InvoiceDetailView({
 
   const ledgerHref =
     invoice.clientId && access.readLedger
-      ? `${routes.office(tenantSlug as TenantSlug, officeSlug as OfficeSlug, "finances")}?clientId=${encodeURIComponent(invoice.clientId)}${invoice.billedTo ? `&clientName=${encodeURIComponent(invoice.billedTo)}` : ""}`
+      ? `${routes.office(tenantSlug as TenantSlug, officeSlug as OfficeSlug, "finances")}?clientId=${encodeURIComponent(invoice.clientId)}&currency=${invoice.currency}${invoice.billedTo ? `&clientName=${encodeURIComponent(invoice.billedTo)}` : ""}`
       : null;
 
   const isDraftEditor = invoice.status === "draft" && access.update;

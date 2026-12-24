@@ -3,10 +3,8 @@
 import React, { useMemo, useRef, useState } from "react";
 import {
   isApiError,
-  useCommerceOfficeSettings,
   useSaveInvoiceTemplateDraft,
   useSetupFieldDefinitions,
-  useSetupScope,
 } from "@/api";
 import {
   completeDocumentNumbers,
@@ -97,11 +95,8 @@ export function TemplateDraftSession({
     },
   });
 
-  // Qrew has no platform route for the office's settings, so its currency is unknown there.
-  const platform = useSetupScope() === "platform";
-  const settings = useCommerceOfficeSettings(platform ? "" : tenantId, platform ? "" : officeId);
   const clientDefinitions = useSetupFieldDefinitions(tenantId, officeId, "customer");
-  const currency = settings.data?.currency ?? "USD";
+  const { currency } = template;
   const clientFields = useMemo<ClientFieldOption[]>(
     () => [
       { key: "name", label: "Name" },
@@ -180,6 +175,7 @@ export function TemplateDraftSession({
           <h1 className={styles.heading}>{template.name}</h1>
           <Badge variant="mono">{template.code}</Badge>
           <Badge variant="info">{KIND_LABELS[template.kind]}</Badge>
+          <Badge variant="mono">{currency}</Badge>
           <Badge variant="neutral">
             {template.latestVersionNo > 0 ? `v${template.latestVersionNo}` : "Not published"}
           </Badge>
