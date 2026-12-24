@@ -9,7 +9,7 @@ import {
   CONFIGURABLE_FEATURE_MODULES,
   MODULE_CONFIG_VIEW_BY_KEY,
 } from "./module-labels";
-import { getRoutePolicy, OFFICE_DASHBOARD_NAV_POLICY, type RouteAccessPolicy } from "./route-policies";
+import { getRoutePolicy, type RouteAccessPolicy } from "./route-policies";
 import { DEFAULT_CONTEXT_IDS, DEFAULT_CONTEXT_SLUGS, parseRouteFromPathname, routes } from "./routes";
 import { terms, type TermsDictionary } from "./terms-core";
 import {
@@ -709,7 +709,6 @@ function buildSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
     const rawOfficeItems = [
       officeItem(pageOn("dashboard"), pages.dashboard.sidebarLabel, "dashboard", "overview", {
         active: view === "dashboard" || view === "overview",
-        policy: OFFICE_DASHBOARD_NAV_POLICY,
       }),
       officeItem(
         pageOn("customers"),

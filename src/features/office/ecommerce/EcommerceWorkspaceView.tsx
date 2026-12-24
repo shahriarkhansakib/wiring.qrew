@@ -31,7 +31,6 @@ export function EcommerceWorkspaceView({
   switch (view) {
     case "dashboard":
     case "overview":
-      if (isStandard) return <BlankTitledPage title="Dashboard" />;
       return (
         <OfficeDashboardView
           key={officeId}

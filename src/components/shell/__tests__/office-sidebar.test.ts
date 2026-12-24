@@ -38,6 +38,7 @@ describe("office sidebar", () => {
   describe("happy paths", () => {
     it("shows exactly Files and Invoices to a member who reads only those", () => {
       expect(labels("office", ["office.ops.file.read", "office.invoice.read"])).toEqual([
+        "Dashboard",
         "Files",
         "Invoices",
       ]);
@@ -52,12 +53,14 @@ describe("office sidebar", () => {
     it("hides a page whose module is off, however much the role holds", () => {
       const modules = ACTIVE_OFFICE_MODULE_KEYS.filter((key) => key !== "ops_files");
       expect(labels("office", ["office.ops.file.read", "office.invoice.read"], modules)).toEqual([
+        "Dashboard",
         "Invoices",
       ]);
     });
 
     it("ignores a module key it does not know", () => {
       expect(labels("office", ["office.invoice.read"], ["invoices", "future_module"])).toEqual([
+        "Dashboard",
         "Invoices",
       ]);
     });
