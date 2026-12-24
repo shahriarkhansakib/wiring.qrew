@@ -99,14 +99,14 @@ describe("Office Settings MSW contract", () => {
       );
 
       const updated = CommerceOfficeSettingsDtoSchema.parse(
-        await api.office.settings.updatePlatformCurrency(tenantId, officeId, { currency: "USD" })
+        await api.office.settings.updatePlatformCurrency(tenantId, officeId, { currency: "EUR" })
       );
-      expect(updated).toEqual({ currency: "USD", minorUnits: 2 });
+      expect(updated).toEqual({ currency: "EUR", minorUnits: 2 });
 
-      expect(resolved.state.staffs[0].currency).toBe("USD");
-      expect(resolved.state.ecommerce.products[0].currency).toBe("USD");
-      expect(resolved.state.files[0].currency).toBe("USD");
-      expect(resolved.state.files[0].invoices[0].currency).toBe("USD");
+      expect(resolved.state.staffs[0].currency).toBe("EUR");
+      expect(resolved.state.ecommerce.products[0].currency).toBe("EUR");
+      expect(resolved.state.files[0].currency).toBe("EUR");
+      expect(resolved.state.files[0].invoices[0].currency).toBe("EUR");
       expect(resolved.state.files[0].invoices[1].currency).toBe("BDT");
     });
 

@@ -2,17 +2,18 @@
  * The file of a `file` invoice (Qrew#166): which file can be billed, whom it is billed to and
  * the values the document reads from it.
  */
-import type { FileDto } from "@/contracts";
+import { convertToInvoiceCurrency, type FileDto } from "@/contracts";
 import type { InvoiceDocument, InvoiceProblem } from "@/contracts/qrew1/invoices";
 import {
   fillFileCells,
   minorToDecimal,
   type InvoiceFileValues,
 } from "@/lib/invoice-file-values";
+import { currencyExponent } from "@/lib/money";
 import { errorResponse } from "./http";
 import { getOpsFilesOfficeState } from "./ops-files-state";
 import { resolveOffice } from "./office-state";
-import { findClient, type InvoiceContext, type StoredInvoice } from "./invoices-state";
+import { findClient, officeCurrency, type InvoiceContext, type StoredInvoice } from "./invoices-state";
 
 export function findInvoiceFile(
   { db, tenantId, officeId }: InvoiceContext,
@@ -82,22 +83,32 @@ export function readFileValues(
  */
 export function fileInputs(
   context: InvoiceContext,
-  invoice: Pick<StoredInvoice, "fileId"> & { document: InvoiceDocument },
-  currency: string,
+  invoice: Pick<StoredInvoice, "fileId" | "currency" | "exchangeRate"> & {
+    document: InvoiceDocument;
+  },
   headerValues: Record<string, string>,
   frozen?: { cells: Readonly<Record<string, string>>; expenses: Readonly<Record<string, string>> },
 ): {
   blocked: boolean;
   problems: InvoiceProblem[];
+  /** In the invoice's currency; `undefined` when its exchange rate is missing. */
   expenseOf: (token: string) => string | undefined;
+  officeExpenses: Readonly<Record<string, string>>;
 } {
   const file = invoiceFile(context, invoice);
-  const values = file && readFileValues(context, file, currency);
+  const values = file && readFileValues(context, file, officeCurrency(context));
   const cells = fillFileCells(invoice.document, headerValues, values, frozen?.cells);
   const expenses: Record<string, string> = { ...values?.expenses, ...frozen?.expenses };
   return {
     ...cells,
-    expenseOf: (token) => (Object.hasOwn(expenses, token) ? expenses[token] : undefined),
+    officeExpenses: expenses,
+    expenseOf: (token) => {
+      if (!Object.hasOwn(expenses, token)) return undefined;
+      const value = expenses[token]!;
+      if (!invoice.currency) return value;
+      if (!invoice.exchangeRate) return undefined;
+      return convertToInvoiceCurrency(value, invoice.exchangeRate, currencyExponent(invoice.currency));
+    },
   };
 }
 

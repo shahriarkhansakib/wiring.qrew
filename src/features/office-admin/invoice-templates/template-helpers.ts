@@ -3,11 +3,13 @@ import {
   type InvoiceDocumentCapabilities,
 } from "@/components/invoice-document";
 import {
+  CURRENCY_CODES,
   DEFAULT_INVOICE_NUMBERING,
   type InvoiceDocument,
   type InvoiceNumbering,
   type InvoiceProblemLocation,
 } from "@/contracts";
+import { currencyName } from "@/lib/money";
 import { canonicalJson, sameData } from "@/lib/same-data";
 export {
   applyPreviewOverrides,
@@ -311,10 +313,20 @@ export function numberingDetailErrors(
   return result;
 }
 
+/** Every currency by code and name, the office's own first. */
+export function templateCurrencyOptions(officeCurrency: string | null, officeWord: string) {
+  const option = (code: string) => ({ value: code, label: `${code} — ${currencyName(code)}` });
+  const rest = CURRENCY_CODES.filter((code) => code !== officeCurrency).map(option);
+  if (!officeCurrency) return [{ value: "", label: `The ${officeWord}'s currency` }, ...rest];
+  const own = option(officeCurrency);
+  return [{ ...own, label: `${own.label} (${officeWord} currency)` }, ...rest];
+}
+
 export interface TemplateFieldErrors {
   name?: string;
   code?: string;
   description?: string;
+  currency?: string;
   form?: string;
 }
 
@@ -327,9 +339,16 @@ export function templateFieldErrors(error: {
   if (error.code === "TEMPLATE_CODE_TAKEN" || error.code === "INVOICE_NUMBER_FORMAT_CONFLICT") {
     return { code: error.message };
   }
+  // Someone made its first invoice while the form was open.
+  if (error.code === "TEMPLATE_HAS_INVOICES") return { currency: error.message };
   const result: TemplateFieldErrors = {};
   for (const detail of error.details ?? []) {
-    if (detail.field === "name" || detail.field === "code" || detail.field === "description") {
+    if (
+      detail.field === "name" ||
+      detail.field === "code" ||
+      detail.field === "description" ||
+      detail.field === "currency"
+    ) {
       result[detail.field] ??= detail.message;
     }
   }
