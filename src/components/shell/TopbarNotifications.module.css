@@ -80,7 +80,7 @@
   color: var(--text-muted);
 }
 
-@media (max-width: 480px) {
+@media (max-width: 639px) {
   .notificationsPopover {
     right: var(--space-1);
     width: min(300px, calc(100vw - var(--space-3)));
