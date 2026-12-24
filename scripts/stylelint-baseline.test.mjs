@@ -48,6 +48,26 @@ afterEach(() => {
 
 describe("stylelint-baseline", () => {
   describe("happy paths", () => {
+    it("allows the six shared breakpoints and token borders", async () => {
+      const queries = ["max-width: 639px", "max-width: 1023px", "max-width: 1439px"].concat(
+        ["min-width: 640px", "min-width: 1024px", "min-width: 1440px"],
+        ["min-width: 640px) and (max-width: 1023px"],
+      );
+      write(
+        "src/styles/shared.css",
+        [
+          ...queries.map((q) => `@media (${q}) { a { margin: 0; } }`),
+          "a { border: 1px solid var(--border-subtle); outline: none; border-top: 0; }",
+          "",
+        ].join("\n"),
+      );
+      write("stylelint-baseline.json", formatBaseline({}));
+
+      const res = await runOnTemp();
+      expect(res.message).toContain("baseline OK");
+      expect(res.totals.total).toBe(0);
+    });
+
     it("allows design-system tokens, currentColor, 0, and 1px borders", async () => {
       write(
         "src/styles/clean.css",
@@ -100,6 +120,47 @@ describe("stylelint-baseline", () => {
   });
 
   describe("edge cases", () => {
+    it("leaves media queries that are not about width alone", async () => {
+      const queries = [
+        "(prefers-reduced-motion: reduce)",
+        "print",
+        "(pointer: coarse)",
+        "(forced-colors: active)",
+      ];
+      write("src/styles/queries.css", queries.map((q) => `@media ${q} { a { margin: 0; } }\n`).join(""));
+      write("stylelint-baseline.json", formatBaseline({}));
+
+      expect((await runOnTemp()).totals.total).toBe(0);
+    });
+
+    it("fails on breakpoints that are off by one", async () => {
+      write(
+        "src/styles/off-by-one.css",
+        ["max-width: 640px", "max-width: 1024px", "min-width: 639px"]
+          .map((q) => `@media (${q}) { a { margin: 0; } }\n`)
+          .join(""),
+      );
+      expect((await runOnTemp({ update: true })).counts["src/styles/off-by-one.css"]).toEqual({
+        "media-feature-name-value-allowed-list": 3,
+      });
+    });
+
+    it("counts a hex border once, and accepts mixes and widths built on tokens", async () => {
+      write(
+        "src/styles/borders.css",
+        [
+          "a { border: 1px solid #ccc; }",
+          "b { border: 1px solid color-mix(in oklab, var(--border-subtle) 50%, transparent); }",
+          "i { border: calc(var(--space-1) / 2) solid var(--border-subtle); }",
+          "u { border-radius: var(--radius-sm); border-style: solid; }",
+          "",
+        ].join("\n"),
+      );
+      expect((await runOnTemp({ update: true })).counts["src/styles/borders.css"]).toEqual({
+        "color-no-hex": 1,
+      });
+    });
+
     it("allows calc() expressions that reference design tokens", async () => {
       write(
         "src/styles/calc.css",
@@ -162,6 +223,49 @@ describe("stylelint-baseline", () => {
   });
 
   describe("error cases", () => {
+    it("fails on any other breakpoint in a CSS Module and lists the allowed ones", async () => {
+      write("src/features/demo/Demo.module.css", "@media (max-width: 900px) { .a { margin: 0; } }\n");
+      write("stylelint-baseline.json", formatBaseline({}));
+
+      const res = await runOnTemp();
+      expect(res.ok).toBe(false);
+      for (const width of ["639px", "1023px", "1439px", "640px", "1024px", "1440px"]) {
+        expect(res.message).toContain(width);
+      }
+    });
+
+    it("fails on range syntax, which would get round the breakpoint list", async () => {
+      write(
+        "src/styles/range.css",
+        "@media (width < 700px) { a { margin: 0; } }\n@media (400px <= width <= 700px) { a { margin: 0; } }\n",
+      );
+      write("stylelint-baseline.json", formatBaseline({}));
+
+      const res = await runOnTemp();
+      expect(res.ok).toBe(false);
+      expect(res.counts["src/styles/range.css"]["media-feature-range-notation"]).toBeGreaterThanOrEqual(2);
+    });
+
+    it("fails on literal colours in border and outline shorthands, also behind a disable comment", async () => {
+      const values = [
+        "border: 1px solid rgb(0 0 0 / 20%)",
+        "border-top: 1px solid rgba(0, 0, 0, 0.2)",
+        "border-inline-start: 1px solid hsl(0 0% 80%)",
+        "border: 1px solid white",
+        "outline: 2px solid red",
+        "border: 1px solid color-mix(in oklab, red, white)",
+      ];
+      write(
+        "src/features/demo/Border.module.css",
+        `/* stylelint-disable */\n${values.map((v) => `.a { ${v}; }`).join("\n")}\n`,
+      );
+      write("stylelint-baseline.json", formatBaseline({}));
+
+      const res = await runOnTemp();
+      expect(res.ok).toBe(false);
+      expect(res.counts["src/features/demo/Border.module.css"]["qrew/border-colors"]).toBe(values.length);
+    });
+
     it("applies the token rules to CSS Modules next to a feature", async () => {
       write("src/features/demo/Foo.module.css", ".foo {\n  padding: 12px;\n}\n");
       write("stylelint-baseline.json", formatBaseline({}));

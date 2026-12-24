@@ -9,6 +9,11 @@ const TOKEN_COLOR_FUNC_PATTERN =
 const COLOR_KEYWORDS = ["currentColor", "transparent", "inherit", "none"];
 const SCALE_LITERALS = ["0", "1px", "auto", "100%", "inherit", "initial", "unset"];
 
+// The only widths a layout may change at (src/lib/breakpoints.ts: 640, 1024 and 1440).
+const MAX_WIDTHS = ["639px", "1023px", "1439px"];
+const MIN_WIDTHS = ["640px", "1024px", "1440px"];
+const BREAKPOINT_MESSAGE = `Use the shared breakpoints only: max-width ${MAX_WIDTHS.join(", ")} or min-width ${MIN_WIDTHS.join(", ")}.`;
+
 /** @type {import("stylelint").Config} */
 const stylelintConfig = {
   ignoreFiles: ["src/theme/**", ".next/**", "out/**", "build/**", "node_modules/**"],
@@ -20,6 +25,18 @@ const stylelintConfig = {
   rules: {
     "qrew/no-ad-hoc-tokens": true,
     "qrew/known-tokens": true,
+    "qrew/border-colors": true,
+    "media-feature-name-value-allowed-list": [
+      { "max-width": MAX_WIDTHS, "min-width": MIN_WIDTHS },
+      {
+        message: (name, value) => `Unexpected breakpoint "${name}: ${value}". ${BREAKPOINT_MESSAGE}`,
+      },
+    ],
+    // `(width < 700px)` would get round the list above.
+    "media-feature-range-notation": [
+      "prefix",
+      { message: `Unexpected range syntax in a media query. ${BREAKPOINT_MESSAGE}` },
+    ],
     "color-no-hex": [
       true,
       {

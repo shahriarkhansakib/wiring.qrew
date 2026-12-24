@@ -4,6 +4,86 @@
       "count": 1
     }
   },
+  "src/components/chatbot/ChatbotPanel.tsx": {
+    "qrew-ui/use-shared-components": {
+      "count": 1
+    }
+  },
+  "src/components/shell/TopbarMockControls.tsx": {
+    "qrew-ui/use-shared-components": {
+      "count": 2
+    }
+  },
+  "src/components/shell/WorkspaceSwitcherPills.tsx": {
+    "qrew-ui/use-shared-components": {
+      "count": 1
+    }
+  },
+  "src/components/theme/ThemeCustomizer.tsx": {
+    "qrew-ui/use-shared-components": {
+      "count": 1
+    }
+  },
+  "src/features/landing/TenantLandingView.tsx": {
+    "qrew-ui/use-shared-components": {
+      "count": 3
+    }
+  },
+  "src/features/office-config/OfficeSectionFieldsEditor.tsx": {
+    "qrew-ui/use-shared-components": {
+      "count": 1
+    }
+  },
+  "src/features/platform/PlanTenantsPanel.tsx": {
+    "qrew-ui/use-shared-components": {
+      "count": 1
+    }
+  },
+  "src/features/platform/PlatformBuildCoverageView.tsx": {
+    "qrew-ui/use-shared-components": {
+      "count": 1
+    }
+  },
+  "src/features/platform/PlatformDomainCard.tsx": {
+    "qrew-ui/use-shared-components": {
+      "count": 1
+    }
+  },
+  "src/features/platform/PlatformEmailSenderSection.tsx": {
+    "qrew-ui/use-shared-components": {
+      "count": 1
+    }
+  },
+  "src/features/qrewflow/components/CanvasContextMenus.tsx": {
+    "qrew-ui/use-shared-components": {
+      "count": 2
+    }
+  },
+  "src/features/qrewflow/components/FileExplorer.tsx": {
+    "qrew-ui/use-shared-components": {
+      "count": 1
+    }
+  },
+  "src/features/qrewflow/components/WorkflowPreviewModal.tsx": {
+    "qrew-ui/use-shared-components": {
+      "count": 1
+    }
+  },
+  "src/features/qrewflow/components/WorkflowsTableView.tsx": {
+    "qrew-ui/use-shared-components": {
+      "count": 1
+    }
+  },
+  "src/features/tenant/TenantInvitationsSection.tsx": {
+    "qrew-ui/use-shared-components": {
+      "count": 1
+    }
+  },
+  "src/features/tenant/TenantMembersView.tsx": {
+    "qrew-ui/use-shared-components": {
+      "count": 1
+    }
+  },
   "src/lib/__tests__/modal-and-confirm-dialog.test.ts": {
     "qrew/import-boundaries": {
       "count": 2

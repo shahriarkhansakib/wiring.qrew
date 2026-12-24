@@ -80,11 +80,15 @@ are visible.
 ## UI (`.agents/rules/ui-design-standards.md`)
 
 - A new component that duplicates a primitive (`src/components/ui/`) or a layout primitive is a
-  **should-fix**. Lint cannot detect this.
+  **should-fix**. Lint catches only hand-made tables, dialogs, tab lists, menus and switches.
+- Does this add a third copy of a pattern, or rebuild something `src/components/ui` already has?
+  That is a **should-fix**: the third copy moves to `src/components/ui` and all three use it.
+- A shared component gains an option that only one screen uses: **should-fix**.
 - Tier 2 semantic tokens only (`--bg-*`, `--text-*`, `--border-*`, `--accent-*`, `--status-*`,
   `--radius-*`, `--shadow-*`, `--focus-ring`); no hard-coded colours and no legacy `--color-*` or
   `--panel-accent*` variables. Dark mode targets `html[data-mode="dark"]`.
-- Light and dark themes both work; layouts hold from 360px to wide desktop.
+- Light and dark themes both work; layouts hold at 360, 768, 1366, 1440 and 1920px
+  (`ui-design-standards.md`, section 1, says what each width must reach).
 - Every interactive element is keyboard-reachable, has an accessible name and a visible focus
   state; text contrast meets WCAG 2.2 AA.
 - `calc()` / `min()` / `max()` / `clamp()` only combine tokens and plain numbers, never raw `px`.
