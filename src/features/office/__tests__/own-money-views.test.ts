@@ -10,7 +10,7 @@ import { WalletStatementTable } from "../financials/OfficeWalletStatementDrawer"
 import { ApproveRequisitionModal } from "../requisitions/OfficeRequisitionModals";
 import { OfficeRequisitionsView } from "../requisitions/OfficeRequisitionsView";
 import { requisitionFlags } from "../requisitions/RequisitionFlags";
-import { needsAboveRequestConfirm } from "../requisitions/useApproveRequisition";
+import { nextApprovalStep } from "../requisitions/useApproveRequisition";
 
 const denied = new Set<string>();
 
@@ -161,14 +161,19 @@ describe("own money views", () => {
       expect(html(null)).toContain("Confirm Approve");
     });
 
-    it("asks once per amount above the request, and never at or below it", () => {
-      const ask = (minor: number | undefined, confirmed: number | null) =>
-        needsAboveRequestConfirm(requisition, minor, confirmed);
-      expect(ask(15000, null)).toBe(true);
-      expect(ask(15000, 15000)).toBe(false);
-      expect(ask(16000, 15000)).toBe(true);
-      expect(ask(10000, null)).toBe(false);
-      expect(ask(undefined, null)).toBe(false);
+    it("asks once per amount above the request, then sends it", () => {
+      const press = (amountInput: string, asked: string | null, waited = 5000) => {
+        const now = 1_000_000;
+        const question = asked === null ? null : { minor: Number(asked) * 100, askedAt: now - waited };
+        return nextApprovalStep({ target: requisition, amountInput, currency: "BDT", question, now });
+      };
+      expect(press("150", null)).toMatchObject({ step: "ask", question: { minor: 15000 } });
+      expect(press("150", "150")).toEqual({ step: "send", approvedAmountMinor: 15000 });
+      expect(press("160", "150")).toMatchObject({ step: "ask", question: { minor: 16000 } });
+      expect(press("150", "150", 200)).toMatchObject({ step: "ask" });
+      expect(press("100", null)).toEqual({ step: "send", approvedAmountMinor: 10000 });
+      expect(press("", null)).toEqual({ step: "send", approvedAmountMinor: undefined });
+      expect(press("0", null)).toMatchObject({ step: "error" });
     });
   });
 

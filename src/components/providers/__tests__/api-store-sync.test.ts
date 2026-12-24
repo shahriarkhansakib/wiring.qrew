@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, describe, expect, it } from "vitest";
-import { queryKeys } from "@/api";
+import { officeKeys, queryKeys } from "@/api";
 import { bindQueryCacheToDataStore } from "../api-store-sync";
 import { notifyDataStoreChanged } from "../StoreProvider";
 
@@ -38,6 +38,24 @@ describe("bindQueryCacheToDataStore", () => {
   });
 
   describe("edge cases", () => {
+    it("drops what the previous persona saw of an office, and only on a switch", () => {
+      const queryClient = new QueryClient();
+      const wallets = officeKeys.wallets.list("t1", "o1", { page: 1, pageSize: 25 });
+      queryClient.setQueryData(wallets, { items: ["a colleague's wallet"] });
+      let userId = "supervisor";
+      unbind = bindQueryCacheToDataStore(queryClient, {
+        mode: "mock",
+        currentUserId: () => userId,
+      });
+
+      notifyDataStoreChanged();
+      expect(queryClient.getQueryData(wallets)).toBeDefined();
+
+      userId = "staff";
+      notifyDataStoreChanged();
+      expect(queryClient.getQueryData(wallets)).toBeUndefined();
+    });
+
     it("leaves queries outside platform and account alone", () => {
       const queryClient = clientWithCachedQueries();
       unbind = bindQueryCacheToDataStore(queryClient, { mode: "mock" });

@@ -182,13 +182,11 @@ export function ApproveRequisitionModal({
           <Alert variant="danger" title="Approval failed" description={err.formError} />
         ) : null}
         {target && aboveRequestMinor !== null ? (
-          <div role="alert">
-            <Alert
-              variant="warning"
-              title="More than was requested"
-              description={`You are approving ${formatMoneyOrNeutral(aboveRequestMinor, officeCurrency)}, but ${formatMoneyOrNeutral(target.requestedAmountMinor, officeCurrency)} was requested. Press the button again to go ahead.`}
-            />
-          </div>
+          <Alert
+            variant="warning"
+            title="More than was requested"
+            description={`You are approving ${formatMoneyOrNeutral(aboveRequestMinor, officeCurrency)}, but ${formatMoneyOrNeutral(target.requestedAmountMinor, officeCurrency)} was requested. Press the button again to go ahead.`}
+          />
         ) : null}
         {target ? (
           <p className={styles.muted}>

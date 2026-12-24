@@ -129,6 +129,29 @@ describe("who sees whose money in the mock", () => {
       expect(approved).not.toHaveProperty("approvedAboveRequest");
     });
 
+    it("gives someone who joined the office later no colleague's wallet", async () => {
+      await spend("jack");
+      const store = getStore();
+      const newcomer = SEED_IDS.user.fahim;
+      const [assignment] = store.data.officeStaff;
+      store.data.officeStaff.push({
+        ...assignment!,
+        id: "019a0000-0000-7000-8000-00000000beef",
+        userId: newcomer,
+        tenantId: TENANT,
+        officeId: OFFICE,
+        officeRole: "Office Staff",
+      });
+      store.setCurrentUser(newcomer);
+      expect(await counts()).toEqual([0, 0, 0]);
+      const asked = await office.requisitions.create(TENANT, OFFICE, {
+        purpose: "First",
+        amountMinor: 100,
+      });
+      expect(asked.requestedBy).toBe(newcomer);
+      expect(await counts()).toEqual([1, 0, 1]);
+    });
+
     it("keeps the switches when a save leaves them out", async () => {
       await setControls({ ownMoneyOnly: true });
       for (const path of [`/platform${CONFIG}`, CONFIG]) {

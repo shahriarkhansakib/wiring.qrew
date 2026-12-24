@@ -51,7 +51,7 @@ describe("money rules on the Wallets configure page", () => {
       const config = buildConfigPayload(
         "wallets",
         { ...draft, moneyRules: { ...draft.moneyRules, ownMoneyOnly: true } },
-        { byPlatform: true }
+        { platformBaseline: walletsConfig({}) }
       );
       expect(WalletsModuleConfigSchema.parse(config).controls).toEqual({
         ownMoneyOnly: true,
@@ -70,10 +70,25 @@ describe("money rules on the Wallets configure page", () => {
     });
 
     it("sends no switches for another module", () => {
-      const draft = buildDraftFromConfig({ ...walletsConfig({}), moduleKey: "expenses" });
-      expect(buildConfigPayload("expenses", draft, { byPlatform: true })).not.toHaveProperty(
-        "controls"
-      );
+      const expenses = { ...walletsConfig({}), moduleKey: "expenses" as const };
+      const draft = buildDraftFromConfig(expenses);
+      const rules = { ...draft.moneyRules, ownMoneyOnly: true };
+      expect(
+        buildConfigPayload("expenses", { ...draft, moneyRules: rules }, { platformBaseline: expenses })
+      ).not.toHaveProperty("controls");
+    });
+
+    it("sends the switches only when one changed, including back to off", () => {
+      const stored = walletsConfig({ controls: { ownMoneyOnly: true } });
+      const draft = buildDraftFromConfig(stored);
+      const renamed = { ...draft, navLabel: "Cash" };
+      expect(buildConfigPayload("wallets", renamed, { platformBaseline: stored })).toEqual({
+        labels: { nav: "Cash" },
+      });
+      const off = { ...draft, moneyRules: { ...draft.moneyRules, ownMoneyOnly: false } };
+      expect(buildConfigPayload("wallets", off, { platformBaseline: stored })).toMatchObject({
+        controls: { ownMoneyOnly: false },
+      });
     });
   });
 

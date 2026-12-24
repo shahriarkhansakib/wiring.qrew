@@ -381,9 +381,13 @@ export function resolveActor(
     const match = state.staffs.find((s) => s.userId.toLowerCase() === headerId.toLowerCase());
     return match ? { userId: match.userId, name: match.name } : { userId: headerId, name: "Actor" };
   }
-  const currentId = getMockDb().getCurrentUser().id.toLowerCase();
-  const current = state.staffs.find((s) => s.userId.toLowerCase() === currentId);
-  if (current) return { userId: current.userId, name: current.name };
+  const db = getMockDb();
+  const me = db.getCurrentUser();
+  // `staffs` holds only the first few people, so membership is read from the store.
+  const worksHere = db.data.officeStaff.some(
+    (s) => s.officeId === state.officeId && s.userId === me.id && s.status === "Active"
+  );
+  if (worksHere) return { userId: me.id, name: me.name };
   const fallback = state.staffs[1] ?? state.staffs[0];
   return { userId: fallback.userId, name: fallback.name };
 }

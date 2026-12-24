@@ -14,7 +14,7 @@ import {
   MODULE_NUMBERING_DEFAULTS,
   ORDER_STATUS_KEYS,
 } from "@/lib/module-labels";
-import { diffMoneyRules, readMoneyRules, type MoneyRulesDraft } from "./money-rules";
+import { diffMoneyRules, moneyRulesChanged, readMoneyRules, type MoneyRulesDraft } from "./money-rules";
 
 export interface ModuleConfigFormDraft {
   readonly navLabel: string;
@@ -130,8 +130,8 @@ export function buildConfigPayload(
     readonly lowStockThreshold?: number;
     /** `config.numbering` as loaded: the page edits only `prefix`, so the rest is sent back. */
     readonly storedNumbering?: unknown;
-    /** Only the platform may send the money switches; left out, Qrew keeps the stored ones. */
-    readonly byPlatform?: boolean;
+    /** On the platform page: the config as loaded. The money switches are sent only when changed. */
+    readonly platformBaseline?: OfficeModuleConfigDto;
   }
 ): Record<string, unknown> {
   const labels: Record<string, string> = {};
@@ -188,7 +188,8 @@ export function buildConfigPayload(
     }
   }
 
-  if (moduleKey === "wallets" && extra?.byPlatform) {
+  const baseline = extra?.platformBaseline;
+  if (moduleKey === "wallets" && baseline && moneyRulesChanged(draft.moneyRules, baseline)) {
     config.controls = { ...draft.moneyRules };
   }
 

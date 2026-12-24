@@ -18,6 +18,14 @@ export function readMoneyRules(dto: OfficeModuleConfigDto): MoneyRulesDraft {
   };
 }
 
+/** Left out of a save, Qrew keeps the stored switches, so only a real change is sent. */
+export function moneyRulesChanged(draft: MoneyRulesDraft, baseline: OfficeModuleConfigDto): boolean {
+  const saved = readMoneyRules(baseline);
+  return (Object.keys(MONEY_RULE_LABELS) as (keyof MoneyRulesDraft)[]).some(
+    (key) => draft[key] !== saved[key]
+  );
+}
+
 /** The switches another session changed, for the conflict message. */
 export function diffMoneyRules(baseline: OfficeModuleConfigDto, latest: OfficeModuleConfigDto) {
   const previous = readMoneyRules(baseline);
