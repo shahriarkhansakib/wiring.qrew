@@ -2,9 +2,11 @@
 
 import React, { useState } from "react";
 import { isApiError, useApplyTemplateUpgrade, useInvoiceTemplateUpgrade } from "@/api";
+import { buildTokenLabels } from "@/components/invoice-document";
 import { Alert, Button, Modal } from "@/components/ui";
 import type { InvoiceDifference, InvoiceDto } from "@/contracts/qrew1/invoices";
 import { formatMoney } from "@/lib/money";
+import { describeDifference } from "./invoice-helpers";
 import styles from "./OfficeInvoices.module.css";
 
 interface TemplateUpgradeNoticeProps {
@@ -22,12 +24,15 @@ const KIND_LABELS: Record<InvoiceDifference["kind"], string> = {
   changed: "Changed",
 };
 
-function describe(difference: InvoiceDifference): string | null {
-  if (difference.kind === "removed") {
-    return difference.before ? `Lost: ${difference.before}` : null;
-  }
-  if (difference.kind === "added") return difference.after;
-  return `${difference.before ?? "empty"} → ${difference.after ?? "empty"}`;
+function describe(
+  difference: InvoiceDifference,
+  labels: Readonly<Record<string, string>>,
+): string | null {
+  const { before, after, note } = describeDifference(difference, labels);
+  if (note) return note;
+  if (difference.kind === "removed") return before ? `Lost: ${before}` : null;
+  if (difference.kind === "added") return after;
+  return `${before ?? "empty"} → ${after ?? "empty"}`;
 }
 
 export function TemplateUpgradeNotice({
@@ -48,6 +53,9 @@ export function TemplateUpgradeNotice({
   }
   const data = upgrade.data;
   if (!data || data.versionNo <= invoice.templateVersionNo) return null;
+
+  // What was removed is named only by the old document.
+  const labels = { ...buildTokenLabels(invoice.document), ...buildTokenLabels(data.document) };
 
   return (
     <>
@@ -99,7 +107,7 @@ export function TemplateUpgradeNotice({
           ) : null}
           <ul className={styles.differences}>
             {data.differences.map((difference, index) => {
-              const detail = describe(difference);
+              const detail = describe(difference, labels);
               return (
                 <li key={`${difference.target}-${difference.id}-${index}`} className={styles.difference}>
                   <strong>

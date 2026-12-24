@@ -10,7 +10,7 @@ import {
   type InvoiceDocumentValues,
 } from "@/components/invoice-document";
 import { Button, Checkbox, PageHeader, SegmentedPills } from "@/components/ui";
-import type { InvoiceDocument } from "@/lib/formula";
+import type { InvoiceDocument } from "@/lib/invoice-file-values";
 import {
   createSampleInvoiceDocument,
   createStressTestDocument,

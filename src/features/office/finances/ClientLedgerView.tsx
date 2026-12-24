@@ -95,8 +95,6 @@ export function ClientLedgerView({
     return map;
   }, [paymentsQuery.data]);
 
-  const effectiveCurrency = currencyCode ?? "USD";
-
   const columns: DataTableColumn<LedgerEntryDto>[] = [
     {
       key: "occurredOn",
@@ -197,12 +195,12 @@ export function ClientLedgerView({
               <QrewIcon name="chevronLeft" size={14} />
               Back to balances
             </Button>
-            {canAdjust ? (
+            {canAdjust && currencyCode ? (
               <Button size="sm" variant="secondary" onClick={() => setAdjustOpen(true)}>
                 Manual adjustment
               </Button>
             ) : null}
-            {canRecord ? (
+            {canRecord && currencyCode ? (
               <Button size="sm" variant="primary" onClick={() => setRecordOpen(true)}>
                 Record payment
               </Button>
@@ -350,24 +348,28 @@ export function ClientLedgerView({
         </>
       ) : null}
 
-      <RecordPaymentModal
-        open={recordOpen}
-        tenantId={tenantId}
-        officeId={officeId}
-        currencyCode={effectiveCurrency}
-        fixedClient={{ id: clientId, name: clientName }}
-        onClose={() => setRecordOpen(false)}
-      />
+      {currencyCode ? (
+        <RecordPaymentModal
+          open={recordOpen}
+          tenantId={tenantId}
+          officeId={officeId}
+          currencyCode={currencyCode}
+          fixedClient={{ id: clientId, name: clientName }}
+          onClose={() => setRecordOpen(false)}
+        />
+      ) : null}
 
-      <AdjustLedgerModal
-        open={adjustOpen}
-        tenantId={tenantId}
-        officeId={officeId}
-        clientId={clientId}
-        clientName={clientName}
-        currencyCode={effectiveCurrency}
-        onClose={() => setAdjustOpen(false)}
-      />
+      {currencyCode ? (
+        <AdjustLedgerModal
+          open={adjustOpen}
+          tenantId={tenantId}
+          officeId={officeId}
+          clientId={clientId}
+          clientName={clientName}
+          currencyCode={currencyCode}
+          onClose={() => setAdjustOpen(false)}
+        />
+      ) : null}
 
       <VoidPaymentModal
         payment={voidTarget}

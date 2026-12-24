@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { engineDocumentFor } from "@/lib/invoice-file-values";
 import { InvoiceDocumentSchema } from "@/contracts/qrew1/invoices";
 import {
   createSampleInvoiceDocument,
@@ -53,7 +54,7 @@ describe("invoice document ops & history", () => {
       doc = vatRes.document;
 
       expect(InvoiceDocumentSchema.safeParse(doc).success).toBe(true);
-      const computed = computeDocument(doc, { minorDigits: 2 });
+      const computed = computeDocument(engineDocumentFor(doc), { minorDigits: 2 });
       expect(computed.ok).toBe(true);
       if (computed.ok) {
         expect(computed.value.sections[1]!.base).toBe("220.00");
@@ -94,7 +95,7 @@ describe("invoice document ops & history", () => {
 
       const start = performance.now();
       const updated = updateRowCell(doc, secId, rowId, descCol.id, "Updated line 151");
-      const computed = computeDocument(updated, { minorDigits: 2 });
+      const computed = computeDocument(engineDocumentFor(updated), { minorDigits: 2 });
       const elapsed = performance.now() - start;
 
       expect(computed.ok).toBe(true);

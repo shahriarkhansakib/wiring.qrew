@@ -131,7 +131,12 @@ export function upgradeInvoiceDocument(
   const constantItems = (doc: InvoiceDocument): Item[] =>
     doc.constants.map((c) => ({ id: c.id, label: c.label, value: c.value }));
   const headerItems = (doc: InvoiceDocument): Item[] =>
-    doc.header.cells.map((c) => ({ id: c.id, label: c.label, value: c.source.kind }));
+    doc.header.cells.map((c) => ({
+      id: c.id,
+      label: c.label,
+      // Repointing a client or file cell at another field is a change too.
+      value: "field" in c.source ? `${c.source.kind}: ${c.source.field}` : c.source.kind,
+    }));
   const totalItems = (doc: InvoiceDocument): Item[] => [
     { id: doc.grandTotal.id, label: doc.grandTotal.label, value: doc.grandTotal.formula },
   ];

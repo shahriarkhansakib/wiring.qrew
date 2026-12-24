@@ -2,7 +2,11 @@
 
 import React, { useState } from "react";
 import { isApiError, useInvoiceTemplateVersion, usePublishInvoiceTemplate } from "@/api";
-import { buildTokenLabels, type AutosaveStatus } from "@/components/invoice-document";
+import {
+  buildTokenLabels,
+  type AutosaveStatus,
+  type ExpenseCategoryOption,
+} from "@/components/invoice-document";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, Modal, Skeleton, Stack, Textarea } from "@/components/ui";
 import type { InvoiceDocument, InvoiceProblem, InvoiceTemplateDto } from "@/contracts";
@@ -10,6 +14,7 @@ import { describeProblemPlace, diffTemplateDocuments, problemMessage } from "./t
 import styles from "./InvoiceTemplates.module.css";
 
 interface PublishDialogProps {
+  expenseCategories?: readonly ExpenseCategoryOption[];
   tenantId: string;
   officeId: string;
   template: InvoiceTemplateDto;
@@ -37,6 +42,7 @@ export function PublishDialog({
   onJump,
   onClose,
   onStale,
+  expenseCategories,
 }: PublishDialogProps) {
   const { showToast } = useUiFeedback();
   const publish = usePublishInvoiceTemplate(tenantId, officeId);
@@ -50,7 +56,7 @@ export function PublishDialog({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const labels = buildTokenLabels(document);
+  const labels = buildTokenLabels(document, expenseCategories);
   const changes = latest.data ? diffTemplateDocuments(latest.data.document, document) : [];
   const comparing = template.latestVersionNo > 0 && latest.isPending;
   const unchanged = Boolean(latest.data) && changes.length === 0;

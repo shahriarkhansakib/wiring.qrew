@@ -26,6 +26,7 @@ import type { InvoiceTemplateListItemDto } from "@/contracts";
 import { useTerms } from "@/lib/terms";
 import { TemplateFormModal, type TemplateFormMode } from "./TemplateFormModal";
 import { UnpublishedChanges } from "./UnpublishedChanges";
+import { KIND_LABELS } from "./template-helpers";
 import type { TemplatePermissions } from "./useTemplatePermissions";
 import styles from "./InvoiceTemplates.module.css";
 
@@ -127,6 +128,13 @@ export function TemplateList({ tenantId, officeId, permissions, onOpen }: Templa
       sortValue: (row) => row.code,
       filterValue: (row) => row.code,
       render: (row) => <Badge variant="mono">{row.code}</Badge>,
+    },
+    {
+      key: "kind",
+      header: "Kind",
+      sortable: true,
+      sortValue: (row) => row.kind,
+      render: (row) => <Badge variant="neutral">{KIND_LABELS[row.kind]}</Badge>,
     },
     {
       key: "version",

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { engineDocumentFor } from "@/lib/invoice-file-values";
 import { createSampleInvoiceDocument } from "@/features/ui-components/invoice-document/sample-invoice-document";
 import { computeDocument, validateDocument } from "@/lib/formula";
 import { updateCharge, updateColumn } from "../ops/document-ops";
@@ -73,13 +74,13 @@ describe("invoice document formula-helpers", () => {
       const cyclicDoc = updateCharge(doc, sec.id, charge.id, {
         formula: `{{$tok:${charge.id}}} + 1`,
       });
-      const validationErrors = validateDocument(cyclicDoc, { kind: "general" });
+      const validationErrors = validateDocument(engineDocumentFor(cyclicDoc), { kind: "general" });
       expect(validationErrors.some((e) => e.code === "CYCLE")).toBe(true);
       const cycleMsg = formatDocumentError(validationErrors[0]!, buildTokenLabels(cyclicDoc));
       expect(cycleMsg).toContain("Circular reference:");
 
       const divZeroDoc = updateCharge(doc, sec.id, charge.id, { formula: "100 / 0" });
-      const divRes = computeDocument(divZeroDoc, { minorDigits: 2 });
+      const divRes = computeDocument(engineDocumentFor(divZeroDoc), { minorDigits: 2 });
       expect(divRes.ok).toBe(false);
       if (!divRes.ok) {
         expect(divRes.error.code).toBe("DIVISION_BY_ZERO");

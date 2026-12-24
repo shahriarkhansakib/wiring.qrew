@@ -11,7 +11,7 @@
     - **Draft and versions:** the draft autosaves with `lockVersion` (`409 STALE_LOCK_VERSION` offers a reload, never overwrites). It may hold formula errors; publishing lists every one (`422`) and jumps to it. An unchanged draft cannot be published (`409 NOTHING_TO_PUBLISH`). Versions never change; existing invoices keep theirs.
     - **Default:** only a published, active template (`409 TEMPLATE_NOT_PUBLISHED`); the first published one becomes it; archiving clears it.
     - **Archived templates** are read-only (`409 RECORD_ARCHIVED`).
-    - **Code and numbers:** unique per office (`409 TEMPLATE_CODE_TAKEN`); two templates whose formats could print the same number conflict (`409 INVOICE_NUMBER_FORMAT_CONFLICT`). `{FILE_NO}` is refused. Numbering applies at once and is not versioned.
+    - **Code and numbers:** unique per office (`409 TEMPLATE_CODE_TAKEN`); two templates whose formats could print the same number conflict (`409 INVOICE_NUMBER_FORMAT_CONFLICT`). `{FILE_NO}` is refused. Numbering applies at once and is not versioned. "Next number" is Qrew's preview of the saved format; an edited format shows an example. Leaving with unsaved formats asks first.
     - **Who may edit:** `office.invoice_template.read` / `create` / `publish` / `numbering` / `archive`; a draft save needs a key per changed part: header table `header_fields`; rows, charges and every formula `rows`; reserved rows `reserved_items`; columns, sections, constants and total label `layout` (not enforced in mock mode, #3).
     - **Unpublished changes** in the list is computed in the browser (draft against latest version): the list DTO has no such field.
 
@@ -25,6 +25,7 @@
 - Other `/office-admin/[tenantSlug]/[officeSlug]/[view]` routes fall back to `BlankTitledPage`.
 
 ## How
+- **Template kind:** "New template" asks General or File; the kind shows in the list and never changes, and a copy keeps it. A `file` draft also offers the header source "File field" (number, title, stage, client, file custom fields) and an `EXP_<token>` token per expense category (listed with `office.expense_category.read`); the preview fills them with sample values, and its number format may use `{FILE_NO}`.
 - **Invoice Templates (`/office-admin/[tenantSlug]/[officeSlug]/invoice-templates`):** In `invoice-templates/`: `InvoiceTemplatesView.tsx` switches between `TemplateList.tsx` (with `TemplateFormModal.tsx`, `UnpublishedChanges.tsx`) and `TemplateBuilder.tsx` → `TemplateDraftSession.tsx` (tabs: the shared `InvoiceDocumentEditor`, interactive `TemplatePaper.tsx` preview with ephemeral local sample values, `VersionsPanel.tsx`, `NumberingPanel.tsx`; `PublishDialog.tsx`; `SaveStatus.tsx`). Pure helpers in `template-helpers.ts`, permission keys in `useTemplatePermissions.ts`, tested in `__tests__/invoice-templates.test.ts`.
 - `OfficeAdminRouteView.tsx` resolves `{ tenantSlug, officeSlug }` to `{ tenantId, officeId }` via `useRouteResolution`.
 - `OfficeAdminOverviewView.tsx`, `OfficeAdminStaffView.tsx`, `OfficeAdminRolesView.tsx`, `OfficeDeliverySettingsView.tsx`, and `OfficePaymentSettingsView.tsx` gate actions with `useCan()` and provide loading, empty, and error states.

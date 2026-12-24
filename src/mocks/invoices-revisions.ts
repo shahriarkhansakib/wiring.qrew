@@ -13,24 +13,29 @@ import type { MockInvoiceTemplate } from "./invoice-template-state";
 import { nowIso } from "./office-state";
 import { uuidV7 } from "@/lib/uuid-v7";
 
-export interface FrozenClient {
+export interface FrozenValues {
   readonly billedTo: string | null;
+  /** Header cell id to the printed value of a `client` or `file` cell. */
   readonly cells: Readonly<Record<string, string>>;
+  /** `EXP_<TOKEN>` to the total the formulas read. */
+  readonly expenses: Readonly<Record<string, string>>;
 }
 
 /**
- * Mirrors Qrew's `domain/compute.ts` `frozenClient`: keeps the printed `billedTo` and
- * `client` header cell values for cells that still point to the same client field.
+ * Mirrors Qrew's `domain/compute.ts` `frozenValues`: keeps the printed `billedTo`, expense
+ * totals, and `client` and `file` header cells that still point to the same field.
  */
-export function frozenClient(
+export function frozenValues(
   stored: InvoiceDocument,
   next: InvoiceDocument,
   printed: ComputedInvoice,
-): FrozenClient {
+): FrozenValues {
   const fieldOf = (doc: InvoiceDocument) =>
     new Map(
       doc.header.cells.flatMap((cell) =>
-        cell.source.kind === "client" ? [[cell.id, cell.source.field] as const] : [],
+        cell.source.kind === "client" || cell.source.kind === "file"
+          ? [[cell.id, `${cell.source.kind}:${cell.source.field}`] as const]
+          : [],
       ),
     );
   const before = fieldOf(stored);
@@ -42,6 +47,7 @@ export function frozenClient(
         .filter((cell) => before.has(cell.id) && before.get(cell.id) === after.get(cell.id))
         .map((cell) => [cell.id, cell.value]),
     ),
+    expenses: printed.expenseValues ?? {},
   };
 }
 
@@ -236,6 +242,14 @@ export function describeRevisionDifferences(
       if (printed[field] !== afterVal) {
         diffs.push({ kind: "changed", target: "field", id: null, label, before: printed[field], after: afterVal });
       }
+    }
+  }
+  // The expense totals that would change; a cell or a row shows the rest.
+  const totalsBefore = printed?.expenseValues ?? {};
+  for (const [token, after] of Object.entries(afterSide.computed?.expenseValues ?? {})) {
+    const before = totalsBefore[token];
+    if (before !== undefined && before !== after) {
+      diffs.push({ kind: "changed", target: "field", id: null, label: token, before, after });
     }
   }
   return diffs;

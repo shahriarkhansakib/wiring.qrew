@@ -19,6 +19,8 @@ import { RouteNotFound } from "./RouteNotFound";
 import { AdminCustomerAccessDenied } from "./AdminCustomerAccessDenied";
 import { ShellError } from "./ShellError";
 import { RouteSuspenseFallback } from "./RouteSuspenseFallback";
+import { useClientHost } from "@/api";
+import { applyClientBrand } from "./client-brand-config";
 import { useShellData } from "./useShellData";
 import type { WorkspaceId } from "@/lib/types";
 import {
@@ -332,7 +334,11 @@ function AppShellFrame({
     }),
     [baseCtx, dictionary, moduleLabels, effectiveLabelsDto]
   );
-  const sidebarConfig = useMemo(() => getSidebarConfig(ctx), [ctx]);
+  const host = useClientHost();
+  const sidebarConfig = useMemo(
+    () => applyClientBrand(getSidebarConfig(ctx), host),
+    [ctx, host],
+  );
 
   return (
     <RouteGuard

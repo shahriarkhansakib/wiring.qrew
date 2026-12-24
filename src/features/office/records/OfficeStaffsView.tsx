@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import {
+  useCommerceOfficeSettings,
   useOfficeConfig,
   useOfficeSettings,
   useOfficeStaffs,
@@ -32,7 +33,13 @@ import {
 import styles from "../office-views.module.css";
 import { useTerms } from "@/lib/terms";
 
-export function OfficeStaffsView({ officeId }: { officeId: string }) {
+export function OfficeStaffsView({
+  officeId,
+  tenantId,
+}: {
+  officeId: string;
+  tenantId?: string;
+}) {
   const terms = useTerms();
   const [statusFilter, setStatusFilter] = useState<"all" | WalletStaffStatus>("all");
   const [search, setSearch] = useState("");
@@ -42,7 +49,9 @@ export function OfficeStaffsView({ officeId }: { officeId: string }) {
   const [fields, setFields] = useState<OfficeConfiguredFields>({});
 
   const configQuery = useOfficeConfig(officeId);
-  const settingsQuery = useOfficeSettings(officeId);
+  const commerceSettingsQuery = useCommerceOfficeSettings(tenantId ?? "", tenantId ? officeId : "");
+  const legacySettingsQuery = useOfficeSettings(tenantId ? "" : officeId);
+  const settingsQuery = tenantId ? commerceSettingsQuery : legacySettingsQuery;
   const staffsQuery = useOfficeStaffs(officeId, {
     ...(statusFilter !== "all" ? { staffStatus: statusFilter } : {}),
     ...(search.trim() ? { search: search.trim() } : {}),
@@ -224,6 +233,12 @@ export function OfficeStaffsView({ officeId }: { officeId: string }) {
           error={configQuery.error}
           onRetry={() => configQuery.refetch()}
         />
+      ) : settingsQuery.isError ? (
+        <OfficeQueryErrorAlert
+          title={`Failed to load ${terms.office} settings`}
+          error={settingsQuery.error}
+          onRetry={() => settingsQuery.refetch()}
+        />
       ) : staffsQuery.isError ? (
         <OfficeQueryErrorAlert error={staffsQuery.error} onRetry={() => staffsQuery.refetch()} />
       ) : (
@@ -237,7 +252,7 @@ export function OfficeStaffsView({ officeId }: { officeId: string }) {
           columns={columns}
           rows={staffsQuery.data?.items ?? []}
           rowKey={(row) => row.id}
-          isLoading={staffsQuery.isPending || configQuery.isPending}
+          isLoading={staffsQuery.isPending || configQuery.isPending || settingsQuery.isPending}
           emptyTitle={`No staff ${terms.members}`}
           emptyDescription={`Assign staff ${terms.members} to this ${terms.office} to manage roles and wallets.`}
         />

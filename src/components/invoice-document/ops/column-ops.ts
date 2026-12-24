@@ -2,7 +2,8 @@ import {
   MAX_INVOICE_COLUMNS,
   MAX_INVOICE_CONSTANTS,
 } from "@/contracts/qrew1/invoices";
-import type { Column, InvoiceDocument, Row, TokenId } from "@/lib/formula";
+import type { Column, Row, TokenId } from "@/lib/formula";
+import type { InvoiceDocument } from "@/lib/invoice-file-values";
 import { DecimalStringSchema } from "@/contracts/qrew1/invoices";
 import { uuidV7 } from "@/lib/uuid-v7";
 

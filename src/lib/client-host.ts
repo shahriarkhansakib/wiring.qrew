@@ -2,11 +2,22 @@
  * Client addresses (ADR-0012 sections 1 and 2): which hosts are Qrew's own, and which paths a
  * client's address serves. Pure: `src/proxy.ts` enforces it.
  */
+import type { TenantBrandDto } from "@/contracts/qrew1/client-domains";
 
 /** Tells the app which tenant's address it is on. Only chooses a sign-in page, never access. */
 export const CLIENT_TENANT_COOKIE = "qrew_client_tenant";
 /** Set by the proxy for the root metadata; an incoming value is always dropped. */
 export const CLIENT_BRAND_HEADER = "x-qrew-client-brand";
+
+/**
+ * What the browser knows about the address it is on. Only `qrew` may show the Qrew brand:
+ * `pending` (not looked up yet) and `unknown` (the lookup refused it) show no brand at all.
+ */
+export type ClientHost =
+  | { kind: "qrew" }
+  | { kind: "pending" }
+  | { kind: "unknown" }
+  | { kind: "client"; tenantSlug: string; brand: TenantBrandDto };
 
 export interface ClientBrand {
   readonly name: string;
@@ -22,14 +33,18 @@ export function normalizeHost(raw: string): string {
     .replace(/\.$/, "");
 }
 
-/** Qrew's own addresses, which serve the whole app. */
+const DEPLOYMENT_SUFFIXES = [".vercel.app", ".github.io"];
+const IPV4_RE = /^\d{1,3}(?:\.\d{1,3}){3}$/;
+
+/**
+ * Qrew's own addresses, which serve the whole app: its deployments and local development. A client
+ * address is always a dotted host name (never an IP address), and `app.acme.localhost` counts as
+ * one. Used by the proxy and the browser; takes a lowercase host name without a port.
+ */
 export function isQrewHost(host: string): boolean {
-  return (
-    host === "localhost" ||
-    host === "127.0.0.1" ||
-    host === "[::1]" ||
-    host.endsWith(".vercel.app")
-  );
+  if (!host) return false;
+  if (!host.includes(".") || host.startsWith("[") || IPV4_RE.test(host)) return true;
+  return DEPLOYMENT_SUFFIXES.some((suffix) => host.endsWith(suffix));
 }
 
 /** Path roots whose next segment is a tenant slug. */

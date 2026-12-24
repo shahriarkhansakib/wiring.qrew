@@ -95,6 +95,22 @@ describe("money helpers", () => {
       expect(parseMajorInput("10000000000.01", "USD").ok).toBe(false);
     });
 
+    it("uses 'amount' wording when noun='amount' and keeps 'price' by default", () => {
+      expect(parseMajorInput("", "USD")).toEqual({ ok: false, message: "Enter a price" });
+      expect(parseMajorInput("", "USD", { noun: "amount" })).toEqual({
+        ok: false,
+        message: "Enter an amount",
+      });
+      expect(parseMajorInput("10000000000.01", "USD")).toEqual({
+        ok: false,
+        message: "This price is too large",
+      });
+      expect(parseMajorInput("10000000000.01", "USD", { noun: "amount" })).toEqual({
+        ok: false,
+        message: "This amount is too large",
+      });
+    });
+
     it("rejects unknown and withdrawn currency codes", () => {
       for (const code of ["XYZ", "ANG", "HRK", "usd", "US"]) {
         expect(CurrencyCodeSchema.safeParse(code).success).toBe(false);

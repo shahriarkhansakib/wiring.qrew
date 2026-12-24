@@ -15,7 +15,7 @@ import {
   type OfficeWorkspaceConfigDto,
   type PublishOfficeConfigResponse,
 } from "@/contracts";
-import { DEFAULT_PLAN_CURRENCY } from "@/lib/data-store";
+import { DEFAULT_OFFICE_CURRENCY } from "../office-state";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
 import {
@@ -296,7 +296,7 @@ export const officeConfigHandlers = [
       scope === "page" ? pageId : undefined
     );
     if (scope === "all") {
-      const defaultCurrency = CurrencyCodeSchema.parse(DEFAULT_PLAN_CURRENCY);
+      const defaultCurrency = CurrencyCodeSchema.parse(DEFAULT_OFFICE_CURRENCY);
       if (!hasOfficeMoneyRecords(resolved.state) && resolved.state.currency !== defaultCurrency) {
         syncOfficeCurrency(resolved.state, defaultCurrency, timestamp);
       }

@@ -11,7 +11,7 @@ import {
   OfficeSettingsDtoSchema,
   PublishOfficeConfigResponseSchema,
 } from "@/contracts";
-import { DEFAULT_PLAN_CURRENCY } from "@/lib/data-store";
+import { DEFAULT_OFFICE_CURRENCY } from "../office-state";
 import { resolveOffice } from "../office-state";
 import { rawRequest, setupMockApi } from "./helpers";
 
@@ -208,7 +208,7 @@ describe("Office Config MSW contract", () => {
 
       // Draft alone must not mutate /settings currency before publish
       const settingsBefore = OfficeSettingsDtoSchema.parse(await api.office.settings.get(officeId));
-      expect(settingsBefore.currency).toBe(DEFAULT_PLAN_CURRENCY);
+      expect(settingsBefore.currency).toBe(DEFAULT_OFFICE_CURRENCY);
 
       const published = PublishOfficeConfigResponseSchema.parse(
         await api.office.config.publish(officeId, { expectedVersion: drafted.version })
@@ -223,12 +223,12 @@ describe("Office Config MSW contract", () => {
       const afterReset = OfficeConfigWorkspaceDtoSchema.parse(
         await api.office.config.reset(officeId, { scope: "all" })
       );
-      expect(afterReset.published.currencyCode).toBe(DEFAULT_PLAN_CURRENCY);
+      expect(afterReset.published.currencyCode).toBe(DEFAULT_OFFICE_CURRENCY);
 
       const settingsAfterReset = OfficeSettingsDtoSchema.parse(
         await api.office.settings.get(officeId)
       );
-      expect(settingsAfterReset.currency).toBe(DEFAULT_PLAN_CURRENCY);
+      expect(settingsAfterReset.currency).toBe(DEFAULT_OFFICE_CURRENCY);
     });
 
     it("resets draft, single page, and full workspace config", async () => {

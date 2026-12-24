@@ -1,16 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  computeDocument,
-  validateDocument,
-  type Column,
-  type DocumentError,
-  type HeaderCell,
-  type InvoiceDocument,
-  type Row,
-  type TokenId,
-} from "@/lib/formula";
+import { computeDocument, validateDocument, type Column, type DocumentError, type Row, type TokenId } from "@/lib/formula";
+import { engineDocumentFor } from "@/lib/invoice-file-values";
+import type { HeaderCell, InvoiceDocument } from "@/lib/invoice-file-values";
 import { setSkipDeleteConfirm, shouldSkipDeleteConfirm } from "./ops/delete-prefs";
 import {
   deleteCharge,
@@ -36,12 +29,15 @@ import {
   canRedo,
   canUndo,
   createHistory,
+  DEFAULT_HISTORY_LIMIT,
   pushHistory,
   redoHistory,
   syncExternalHistory,
   undoHistory,
 } from "./ops/history";
+import { completeDocumentNumbers, completeHeaderNumbers } from "./ops/numeric-input";
 import type {
+  EditHistoryControls,
   FormulaTarget,
   FormulaUsage,
   InvoiceDocumentCapabilities,
@@ -60,11 +56,12 @@ export type PendingDelete =
 
 export function useInvoiceDocumentState(
   document: InvoiceDocument,
-  onChange: (next: InvoiceDocument) => void,
+  onChange: (next: InvoiceDocument, group?: string) => void,
   values: InvoiceDocumentValues | undefined,
   externalErrors: readonly DocumentError[] | undefined,
   caps: InvoiceDocumentCapabilities,
   documentKey?: string,
+  external?: EditHistoryControls,
 ) {
   const [history, setHistory] = useState(() => createHistory(document));
 
@@ -73,27 +70,35 @@ export function useInvoiceDocumentState(
   }
 
   const commitDoc = useCallback(
-    (next: InvoiceDocument) => {
+    (next: InvoiceDocument, group?: string) => {
       if (Object.is(next, document)) return;
-      setHistory((prev) => pushHistory(prev, next));
-      onChange(next);
+      setHistory((prev) => pushHistory(prev, next, DEFAULT_HISTORY_LIMIT, group));
+      onChange(next, group);
     },
     [document, onChange],
   );
 
   const handleUndo = useCallback(() => {
+    if (external) {
+      external.undo();
+      return;
+    }
     if (!canUndo(history)) return;
     const next = undoHistory(history);
     setHistory(next);
     onChange(next.present);
-  }, [history, onChange]);
+  }, [external, history, onChange]);
 
   const handleRedo = useCallback(() => {
+    if (external) {
+      external.redo();
+      return;
+    }
     if (!canRedo(history)) return;
     const next = redoHistory(history);
     setHistory(next);
     onChange(next.present);
-  }, [history, onChange]);
+  }, [external, history, onChange]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -131,14 +136,21 @@ export function useInvoiceDocumentState(
   });
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
 
-  const labels = useMemo(() => buildTokenLabels(document), [document]);
+  const expenseCategories = values?.expenseCategories;
+  const labels = useMemo(
+    () => buildTokenLabels(document, expenseCategories),
+    [document, expenseCategories],
+  );
 
   const { computed, engineErrors } = useMemo(() => {
     const minorDigits = values?.minorDigits ?? 2;
     const kind = values?.kind ?? "general";
-    const validationErrors = validateDocument(document, { kind });
-    const computeRes = computeDocument(document, {
-      headerValues: values?.headerValues,
+    const headerValues =
+      values?.headerValues && completeHeaderNumbers(document, values.headerValues);
+    const engineDocument = engineDocumentFor(completeDocumentNumbers(document), headerValues);
+    const validationErrors = validateDocument(engineDocument, { kind });
+    const computeRes = computeDocument(engineDocument, {
+      headerValues,
       invoiceFields: values?.invoiceFields,
       minorDigits,
       resolveExpenseCategory: values?.resolveExpenseCategory,
@@ -267,8 +279,8 @@ export function useInvoiceDocumentState(
   );
 
   return {
-    canUndo: canUndo(history),
-    canRedo: canRedo(history),
+    canUndo: external ? external.canUndo : canUndo(history),
+    canRedo: external ? external.canRedo : canRedo(history),
     commitDoc,
     handleUndo,
     handleRedo,

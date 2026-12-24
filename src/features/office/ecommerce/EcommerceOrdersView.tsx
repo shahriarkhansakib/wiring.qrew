@@ -17,6 +17,7 @@ import {
 } from "@/components/ui";
 import type { OrderDto, OrderStatus } from "@/contracts";
 import { formatMoney } from "@/lib/money";
+import { useTerms } from "@/lib/terms";
 import { OfficeQueryErrorAlert } from "../office-ui-helpers";
 import {
   buildDateRangeBounds,
@@ -41,6 +42,7 @@ export function EcommerceOrdersView({
   readonly tenantId: string;
   readonly officeId: string;
 }) {
+  const terms = useTerms();
   const officeScope = useMemo(
     () => ({ type: "office" as const, tenantId, officeId }),
     [tenantId, officeId]
@@ -68,11 +70,11 @@ export function EcommerceOrdersView({
   });
 
   const orders = useMemo(() => ordersQuery.data?.items ?? [], [ordersQuery.data?.items]);
-  const currency = settingsQuery.data?.currency ?? orders[0]?.currency ?? null;
+  const currency = settingsQuery.data?.currency ?? null;
   const orderIds = useMemo(() => orders.map((o) => o.id), [orders]);
   const detailMap = useCommerceOrderDetails(tenantId, officeId, orderIds);
 
-  if (ordersQuery.isPending) return <EcommercePageSkeleton />;
+  if (ordersQuery.isPending || settingsQuery.isPending) return <EcommercePageSkeleton />;
   if (ordersQuery.error) {
     return (
       <Stack gap="4">
@@ -81,6 +83,18 @@ export function EcommerceOrdersView({
           error={ordersQuery.error}
           title="Could not load orders"
           onRetry={() => void ordersQuery.refetch()}
+        />
+      </Stack>
+    );
+  }
+  if (settingsQuery.error) {
+    return (
+      <Stack gap="4">
+        <PageHeader title="Orders" />
+        <OfficeQueryErrorAlert
+          error={settingsQuery.error}
+          title={`Could not load ${terms.office} currency`}
+          onRetry={() => void settingsQuery.refetch()}
         />
       </Stack>
     );

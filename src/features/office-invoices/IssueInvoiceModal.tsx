@@ -6,7 +6,7 @@ import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, DescriptionList, Input, Modal, Stack } from "@/components/ui";
 import type { ComputedInvoice, InvoiceDto, InvoiceProblem } from "@/contracts/qrew1/invoices";
 import { formatMoney } from "@/lib/money";
-import { problemLocationSummary, todayIsoDate } from "./invoice-helpers";
+import { blockingProblems, problemLocationSummary, staleInvoiceTitle, todayIsoDate } from "./invoice-helpers";
 import styles from "./OfficeInvoices.module.css";
 
 interface IssueInvoiceModalProps {
@@ -60,7 +60,7 @@ export function IssueInvoiceModal({
     onClose();
   };
 
-  const hasFormulaBlockers = problems.length > 0 || !computed;
+  const hasFormulaBlockers = !computed || blockingProblems(problems).length > 0;
   const isNegative = computed ? computed.totalMinor < 0 : false;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -116,6 +116,9 @@ export function IssueInvoiceModal({
             ]}
           />
 
+          {!hasFormulaBlockers && problems.length > 0 ? (
+            <Alert variant="warning" title={problems.map((p) => p.message).join(" · ")} />
+          ) : null}
           {hasFormulaBlockers && (
             <Stack gap="2">
               <Alert
@@ -162,9 +165,9 @@ export function IssueInvoiceModal({
             <Stack gap="2">
               <Alert
                 variant="danger"
-                title={submitError.message}
+                title={staleInvoiceTitle(submitError.code) ?? submitError.message}
                 action={
-                  submitError.code === "INVOICE_VERSION_CONFLICT" && onReload ? (
+                  staleInvoiceTitle(submitError.code) && onReload ? (
                     <Button
                       type="button"
                       size="sm"

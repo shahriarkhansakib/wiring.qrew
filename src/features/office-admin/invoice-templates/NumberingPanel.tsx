@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { isApiError, useInvoiceNumberPreview, useSaveInvoiceNumbering } from "@/api";
 import { NumberFormatField, type NumberFormatErrors } from "@/components/number-format";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
@@ -17,6 +17,7 @@ import {
   toNumberingRequest,
   type NumberSeries,
 } from "./template-helpers";
+import { sameData } from "@/lib/same-data";
 import styles from "./InvoiceTemplates.module.css";
 
 interface NumberingPanelProps {
@@ -25,6 +26,8 @@ interface NumberingPanelProps {
   template: InvoiceTemplateDto;
   readOnly: boolean;
   canPreview: boolean;
+  /** There are format changes that are not saved. */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 const SERIES: { key: NumberSeries; title: string; description: string }[] = [
@@ -38,6 +41,7 @@ export function NumberingPanel({
   template,
   readOnly,
   canPreview,
+  onDirtyChange,
 }: NumberingPanelProps) {
   const { showToast } = useUiFeedback();
   const save = useSaveInvoiceNumbering(tenantId, officeId);
@@ -46,6 +50,11 @@ export function NumberingPanel({
   const [numbering, setNumbering] = useState<InvoiceNumbering>(template.numbering);
   const [errors, setErrors] = useState<Partial<Record<NumberSeries, NumberFormatErrors>>>({});
   const [formError, setFormError] = useState<string | null>(null);
+
+  const dirty = !sameData(numbering, saved);
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
 
   async function submit() {
     setErrors({});
@@ -86,16 +95,17 @@ export function NumberingPanel({
               value={{ ...numbering[key], prefix: template.code }}
               defaultFormat={DEFAULT_INVOICE_NUMBERING[key].format}
               hidePrefix
+              allowFileNo={template.kind === "file"}
               disabled={readOnly}
               errors={errors[key]}
+              nextNumber={
+                sameData(numbering[key], saved[key]) ? preview.data?.[key] : undefined
+              }
               onChange={({ format, resetPeriod }) => {
                 setErrors((current) => ({ ...current, [key]: undefined }));
                 setNumbering((current) => ({ ...current, [key]: { format, resetPeriod } }));
               }}
             />
-            {preview.data ? (
-              <p className={styles.muted}>Next number with the saved format: {preview.data[key]}</p>
-            ) : null}
           </Stack>
         </Section>
       ))}

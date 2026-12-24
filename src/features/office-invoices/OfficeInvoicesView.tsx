@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
-import { isApiError, useInvoices, useInvoiceTemplates } from "@/api";
+import { isApiError, useInvoices, useInvoiceTemplates, useOpsFiles } from "@/api";
 import {
   Alert,
   Badge,
@@ -22,6 +22,7 @@ import { formatMoney } from "@/lib/money";
 import { routes } from "@/lib/routes";
 import { useEffectiveLabels } from "@/lib/terms";
 import { CreateInvoiceModal } from "./CreateInvoiceModal";
+import { DraftTotal } from "./DraftTotal";
 import { invoiceNumber, STATUS_LABELS, STATUS_VARIANTS } from "./invoice-helpers";
 import styles from "./OfficeInvoices.module.css";
 import { useInvoiceAccess } from "./useInvoiceAccess";
@@ -55,6 +56,7 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
   const [order, setOrder] = useState<ListInvoicesQuery["order"]>("desc");
   const [page, setPage] = useState(1);
   const [templateId, setTemplateId] = useState("");
+  const [fileId, setFileId] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [creating, setCreating] = useState(false);
@@ -70,13 +72,16 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
       ...(search.trim() ? { search: search.trim() } : {}),
       ...(status ? { status } : {}),
       ...(templateId ? { templateId } : {}),
+      ...(fileId ? { fileId } : {}),
       ...(from ? { from } : {}),
       ...(to ? { to } : {}),
     },
     { enabled: access.read },
   );
-  // Names only: the list carries template ids, and listing templates needs the create key.
-  const templates = useInvoiceTemplates(access.create ? tenantId : "", officeId);
+  // Names only: the list carries template ids.
+  const canCreateAny = access.create || access.file.create;
+  const templates = useInvoiceTemplates(canCreateAny || access.readTemplates ? tenantId : "", officeId);
+  const files = useOpsFiles(tenantId, officeId, { pageSize: 100 }, { enabled: access.readFiles });
   const templateName = (id: string) => templates.data?.items.find((t) => t.id === id)?.name ?? "—";
 
   const forbidden = !access.read || (isApiError(invoices.error) && invoices.error.status === 403);
@@ -104,6 +109,16 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
       ),
     },
     { key: "billedTo", header: "Recipient", render: (row) => row.billedTo ?? "—" },
+    {
+      key: "kind",
+      header: "Kind",
+      render: (row) =>
+        row.kind === "file" ? (
+          <Badge variant="info">{row.fileNumber ? `File ${row.fileNumber}` : "File"}</Badge>
+        ) : (
+          "General"
+        ),
+    },
     { key: "templateId", header: "Template", render: (row) => templateName(row.templateId) },
     { key: "issueDate", header: "Issue date", render: (row) => row.issueDate ?? "—" },
     { key: "dueDate", header: "Due date", render: (row) => row.dueDate ?? "—" },
@@ -111,7 +126,12 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
       key: "totalMinor",
       header: "Total",
       align: "right",
-      render: (row) => <span className={styles.mono}>{formatMoney(row.totalMinor, row.currency)}</span>,
+      render: (row) =>
+        row.status === "draft" && row.totalMinor === 0 ? (
+          <DraftTotal tenantId={tenantId} officeId={officeId} invoice={row} />
+        ) : (
+          <span className={styles.mono}>{formatMoney(row.totalMinor, row.currency)}</span>
+        ),
     },
     {
       key: "status",
@@ -121,7 +141,7 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
   ];
 
   const meta = invoices.data?.meta;
-  const filtered = Boolean(search.trim() || status || templateId || from || to);
+  const filtered = Boolean(search.trim() || status || templateId || fileId || from || to);
 
   return (
     <Stack gap="5" className={styles.page}>
@@ -171,6 +191,20 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
             ]}
             onChange={(e) => {
               setTemplateId(e.target.value);
+              setPage(1);
+            }}
+          />
+        ) : null}
+        {files.data ? (
+          <Select
+            label="File"
+            value={fileId}
+            options={[
+              { value: "", label: "All" },
+              ...files.data.items.map((f) => ({ value: f.id, label: `${f.displayNumber} · ${f.title}` })),
+            ]}
+            onChange={(e) => {
+              setFileId(e.target.value);
               setPage(1);
             }}
           />

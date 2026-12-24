@@ -2,13 +2,14 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useTenantForgotPassword } from "@/api";
+import { useClientHost, useTenantForgotPassword } from "@/api";
 import { useShellLayout } from "@/components/providers/ShellLayoutProvider";
 import { Alert, Button, Card, CardContent, Input, QrewIcon, Stack } from "@/components/ui";
 import { routes } from "@/lib/routes";
 import { extractAuthApiErrors, validateEmailField } from "./auth-helpers";
 import styles from "./Auth.module.css";
 import { AuthNavbar } from "./AuthNavbar";
+import { portalEyebrow, PortalName } from "./portal-identity";
 import { terms } from "@/lib/terms";
 
 const DEFAULT_NEUTRAL_MESSAGE =
@@ -21,6 +22,7 @@ export interface TenantForgotPasswordViewProps {
 export function TenantForgotPasswordView({ tenantSlug }: TenantForgotPasswordViewProps) {
   const { setShellFlags } = useShellLayout();
   const forgotMutation = useTenantForgotPassword(tenantSlug);
+  const host = useClientHost();
 
   const [email, setEmail] = useState("");
   const [blurError, setBlurError] = useState<string | undefined>();
@@ -64,10 +66,12 @@ export function TenantForgotPasswordView({ tenantSlug }: TenantForgotPasswordVie
           <CardContent className={styles.authCardBody}>
             <Stack gap="5">
               <Stack gap="1-5">
-                <span className={styles.eyebrow}>STAFF PORTAL · /t/{tenantSlug}</span>
-                <h1 className={styles.title}>Reset staff password</h1>
+                <span className={styles.eyebrow}>
+                  {portalEyebrow("COMPANY PORTAL", tenantSlug, host)}
+                </span>
+                <h1 className={styles.title}>Reset password</h1>
                 <p className={styles.subtitle}>
-                  Enter your staff email for <code className={styles.inlineCode}>{tenantSlug}</code>{" "}
+                  Enter your email for <PortalName tenantSlug={tenantSlug} host={host} />{" "}
                   and we&apos;ll send a reset link if your account is eligible.
                 </p>
               </Stack>
@@ -115,7 +119,7 @@ export function TenantForgotPasswordView({ tenantSlug }: TenantForgotPasswordVie
                         id="tenant-forgot-password-email"
                         name="email"
                         type="email"
-                        label="Staff email"
+                        label="Email"
                         hint="Format: name@company.com"
                         error={emailError}
                         autoComplete="username"
@@ -123,7 +127,7 @@ export function TenantForgotPasswordView({ tenantSlug }: TenantForgotPasswordVie
                         required
                         enterKeyHint="done"
                         size="lg"
-                        placeholder="staff@company.com"
+                        placeholder="you@company.com"
                         value={email}
                         disabled={forgotMutation.isPending}
                         onChange={(e) => {
@@ -152,7 +156,7 @@ export function TenantForgotPasswordView({ tenantSlug }: TenantForgotPasswordVie
               <p className={styles.footerSwitch}>
                 Remember your password?{" "}
                 <Link href={routes.tenantSignIn(tenantSlug)} className={styles.authLink}>
-                  Back to staff sign in
+                  Back to sign in
                 </Link>
               </p>
             </Stack>

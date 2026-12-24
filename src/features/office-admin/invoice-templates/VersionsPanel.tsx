@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { isApiError, useInvoiceTemplateVersion, useInvoiceTemplateVersions } from "@/api";
-import type { ClientFieldOption } from "@/components/invoice-document";
+import type { ClientFieldOption, FileFieldOption } from "@/components/invoice-document";
 import { Alert, Button, EmptyState, Skeleton, Stack } from "@/components/ui";
 import type { InvoiceTemplateDto } from "@/contracts";
 import { TemplatePaper } from "./TemplatePaper";
@@ -14,9 +14,11 @@ interface VersionsPanelProps {
   template: InvoiceTemplateDto;
   currency: string;
   clientFields: readonly ClientFieldOption[];
+  fileFields?: readonly FileFieldOption[];
 }
 
 export function VersionsPanel({
+  fileFields,
   tenantId,
   officeId,
   template,
@@ -82,6 +84,7 @@ export function VersionsPanel({
           tenantId={tenantId}
           officeId={officeId}
           templateName={`${template.name} · version ${version.data.versionNo}`}
+          fileFields={fileFields}
           document={version.data.document}
           currency={currency}
           clientFields={clientFields}

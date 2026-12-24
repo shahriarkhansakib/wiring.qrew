@@ -1,22 +1,29 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { isApiError, useCreateInvoiceRevision, usePreviewInvoiceRevision } from "@/api";
-import { InvoiceDocumentEditor } from "@/components/invoice-document";
+import { isApiError, useCreateInvoiceRevision, usePreviewInvoiceRevision, useOpsFile } from "@/api";
+import {
+  buildTokenLabels,
+  completeDocumentNumbers,
+  completeHeaderNumbers,
+  FileSourcesAlert,
+  InvoiceDocumentEditor,
+  sanitizeTransientNumeric,
+  saveErrorReasons,
+  useEditHistory,
+  useFileSources,
+} from "@/components/invoice-document";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
   Alert,
-  Badge,
   Button,
   Checkbox,
+  ConfirmDialog,
   DescriptionList,
   Input,
-  Modal,
   Stack,
-  Textarea,
 } from "@/components/ui";
 import type {
-  InvoiceDifference,
   InvoiceDocument,
   InvoiceDto,
   InvoiceHeaderValues,
@@ -24,11 +31,28 @@ import type {
   PreviewInvoiceRevisionRequest,
 } from "@/contracts/qrew1/invoices";
 import { computeDocument } from "@/lib/formula";
+import { engineDocumentFor } from "@/lib/invoice-file-values";
 import { currencyExponent, formatMoney } from "@/lib/money";
-import { typedHeaderValues } from "./draft-state";
-import { invoiceNumber, toRevisionCapabilities } from "./invoice-helpers";
+import { sameData } from "@/lib/same-data";
+import { headerGroup, resolvedHeaderValues, typedHeaderValues } from "./draft-state";
+import {
+  invoiceNumber,
+  staleInvoiceTitle,
+  toRevisionCapabilities,
+} from "./invoice-helpers";
+import { RevisionReviewModal } from "./RevisionReviewModal";
+import { useLeaveGuard } from "./useLeaveGuard";
 import styles from "./OfficeInvoices.module.css";
 import type { useInvoiceAccess } from "./useInvoiceAccess";
+
+interface RevisionDraft {
+  readonly document: InvoiceDocument;
+  readonly headerValues: InvoiceHeaderValues;
+  readonly recipientName: string;
+  readonly dueDate: string;
+  readonly paymentTerms: string;
+  readonly exchangeRate: string;
+}
 
 interface InvoiceRevisionEditorProps {
   readonly tenantId: string;
@@ -40,40 +64,38 @@ interface InvoiceRevisionEditorProps {
   readonly onReload: () => Promise<boolean>;
 }
 
-const DIFF_LABELS: Record<InvoiceDifference["kind"], string> = {
-  added: "Added",
-  removed: "Removed",
-  changed: "Changed",
-};
-
-const DIFF_VARIANTS = {
-  added: "success",
-  removed: "danger",
-  changed: "info",
-} as const;
-
 export function InvoiceRevisionEditor({
   tenantId,
   officeId,
-  invoice,
+  invoice: latest,
   access,
   onSaved,
   onCancel,
   onReload,
 }: InvoiceRevisionEditorProps) {
   const { showToast } = useUiFeedback();
+  // The version these edits started from: a newer one fetched meanwhile must end in a conflict,
+  // not in saving over it or in dropping the edits.
+  const [invoice] = useState(latest);
   const previewMutation = usePreviewInvoiceRevision(tenantId, officeId, invoice.id);
   const createMutation = useCreateInvoiceRevision(tenantId, officeId, invoice.id);
 
-  const [document, setDocument] = useState<InvoiceDocument>(invoice.document);
-  const [headerValues, setHeaderValues] = useState<InvoiceHeaderValues>(invoice.headerValues);
-  const [recipientName, setRecipientName] = useState<string>(
-    invoice.clientId ? "" : (invoice.recipientName ?? ""),
-  );
-  const [dueDate, setDueDate] = useState<string>(invoice.dueDate ?? "");
-  const [paymentTerms, setPaymentTerms] = useState<string>(invoice.paymentTerms ?? "");
-  const [exchangeRate, setExchangeRate] = useState<string>(invoice.exchangeRate ?? "");
+  const [original] = useState<RevisionDraft>(() => ({
+    document: invoice.document,
+    headerValues: invoice.headerValues,
+    recipientName: invoice.clientId ? "" : (invoice.recipientName ?? ""),
+    dueDate: invoice.dueDate ?? "",
+    paymentTerms: invoice.paymentTerms ?? "",
+    exchangeRate: invoice.exchangeRate ?? "",
+  }));
+  const history = useEditHistory<RevisionDraft>(() => original);
+  const { document, headerValues, recipientName, dueDate, paymentTerms, exchangeRate } = history.value;
+  const change = (patch: Partial<RevisionDraft>, group?: string) =>
+    history.push({ ...history.value, ...patch }, group);
   const [refreshHeader, setRefreshHeader] = useState(false);
+  const dirty = refreshHeader || !sameData(history.value, original);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const leave = useLeaveGuard(dirty, onCancel);
 
   const [preview, setPreview] = useState<InvoiceRevisionPreviewDto | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -87,47 +109,62 @@ export function InvoiceRevisionEditor({
 
   const capabilities = useMemo(() => toRevisionCapabilities(access), [access]);
 
+  const { sources: fileSources, status: sourcesStatus } = useFileSources(
+    tenantId,
+    officeId,
+    invoice.kind === "file",
+  );
+  const file = useOpsFile(tenantId, officeId, access.readFiles ? (invoice.fileId ?? "") : "").data;
   const editorValues = useMemo(() => {
-    const resolved: Record<string, string> = { ...headerValues };
-    for (const cell of document.header.cells) {
-      if (cell.source.kind !== "client") continue;
-      resolved[cell.id] = invoice.computed?.header.cells.find((c) => c.id === cell.id)?.value ?? "";
-    }
+    const resolved = resolvedHeaderValues(
+      document,
+      completeHeaderNumbers(document, headerValues),
+      invoice.computed,
+      file,
+    );
+    const rate = sanitizeTransientNumeric(exchangeRate);
+    const expenses = invoice.computed?.expenseValues ?? {};
     return {
+      ...fileSources,
       headerValues: resolved,
+      resolveExpenseCategory: (id: string) => expenses[id],
       invoiceFields: {
         number: invoiceNumber(invoice),
         issue_date: invoice.issueDate ?? "",
         due_date: dueDate,
         payment_terms: paymentTerms,
-        ...(exchangeRate ? { exchange_rate: exchangeRate } : {}),
+        ...(rate ? { exchange_rate: rate } : {}),
       },
       minorDigits: currencyExponent(invoice.currency),
       currency: invoice.currency,
-      kind: "general" as const,
+      kind: invoice.kind,
     };
-  }, [document.header.cells, dueDate, exchangeRate, headerValues, invoice, paymentTerms]);
+  }, [document, dueDate, exchangeRate, file, fileSources, headerValues, invoice, paymentTerms]);
 
   const liveTotal = useMemo(() => {
-    const result = computeDocument(document, {
-      headerValues: editorValues.headerValues,
-      invoiceFields: editorValues.invoiceFields,
-      minorDigits: currencyExponent(invoice.currency),
-    });
+    const result = computeDocument(
+      engineDocumentFor(completeDocumentNumbers(document), editorValues.headerValues),
+      {
+        headerValues: editorValues.headerValues,
+        resolveExpenseCategory: editorValues.resolveExpenseCategory,
+        invoiceFields: editorValues.invoiceFields,
+        minorDigits: currencyExponent(invoice.currency),
+      },
+    );
     return result.ok ? result.value.totalMinor : null;
-  }, [document, editorValues.headerValues, editorValues.invoiceFields, invoice.currency]);
+  }, [document, editorValues, invoice.currency]);
 
   const buildRequest = (): PreviewInvoiceRevisionRequest => {
     const text = (v: string) => v.trim() || null;
     return {
       lockVersion: invoice.lockVersion,
       refreshHeader,
-      document,
-      headerValues,
+      document: completeDocumentNumbers(document),
+      headerValues: completeHeaderNumbers(document, headerValues),
       recipientName: invoice.clientId ? null : text(recipientName),
       dueDate: text(dueDate),
       paymentTerms: text(paymentTerms),
-      exchangeRate: text(exchangeRate),
+      exchangeRate: text(sanitizeTransientNumeric(exchangeRate)),
     };
   };
 
@@ -167,13 +204,15 @@ export function InvoiceRevisionEditor({
       showToast(`Saved Revision ${updated.revisionNo}`, "success");
       onSaved(updated);
     } catch (err) {
-      if (isApiError(err) && err.code === "INVOICE_VERSION_CONFLICT") {
+      if (isApiError(err) && staleInvoiceTitle(err.code)) {
         setReviewOpen(false);
       }
       handleApiError(err);
     }
   };
 
+  const staleTitle = staleInvoiceTitle(errorState?.code);
+  const labels = { ...buildTokenLabels(invoice.document), ...buildTokenLabels(document) };
   const fieldError = (name: string) => errorState?.details.find((d) => d.field === name)?.message;
 
   return (
@@ -182,19 +221,18 @@ export function InvoiceRevisionEditor({
         <Alert
           variant="danger"
           title={
-            errorState.code === "INVOICE_VERSION_CONFLICT"
-              ? "Someone else changed this invoice"
-              : errorState.message
+            staleTitle ??
+            (errorState.details.length > 0 ? "Could not check this revision" : errorState.message)
           }
           description={
-            errorState.code === "INVOICE_VERSION_CONFLICT"
+            staleTitle
               ? "Your edits are still here. Reload to fetch the latest version (reloading discards unsaved edits)."
               : errorState.details.length > 0
-                ? errorState.details.map((d) => (d.field ? `${d.field}: ${d.message}` : d.message)).join(" · ")
+                ? saveErrorReasons(errorState.details, document).join(" · ")
                 : undefined
           }
           action={
-            errorState.code === "INVOICE_VERSION_CONFLICT" ? (
+            staleTitle ? (
               <Button size="sm" variant="secondary" onClick={() => void onReload()}>
                 Reload
               </Button>
@@ -228,7 +266,7 @@ export function InvoiceRevisionEditor({
               value={recipientName}
               maxLength={200}
               error={fieldError("recipientName")}
-              onChange={(e) => setRecipientName(e.target.value)}
+              onChange={(e) => change({ recipientName: e.target.value }, "recipient")}
             />
           )}
           <Input
@@ -236,43 +274,58 @@ export function InvoiceRevisionEditor({
             label="Due date"
             value={dueDate}
             error={fieldError("dueDate")}
-            onChange={(e) => setDueDate(e.target.value)}
+            onChange={(e) => change({ dueDate: e.target.value }, "dueDate")}
           />
           <Input
             label="Payment terms"
             value={paymentTerms}
             maxLength={500}
             error={fieldError("paymentTerms")}
-            onChange={(e) => setPaymentTerms(e.target.value)}
+            onChange={(e) => change({ paymentTerms: e.target.value }, "paymentTerms")}
           />
           <Input
             label="Exchange rate"
             value={exchangeRate}
             inputMode="decimal"
             error={fieldError("exchangeRate")}
-            onChange={(e) => setExchangeRate(e.target.value)}
+            onChange={(e) => change({ exchangeRate: e.target.value }, "exchangeRate")}
+            onBlur={() => {
+              const complete = sanitizeTransientNumeric(exchangeRate);
+              if (complete !== exchangeRate) change({ exchangeRate: complete }, "exchangeRate");
+            }}
           />
         </div>
 
         <Checkbox
-          label="Refresh client and header details"
+          label={invoice.kind === "file" ? "Refresh file values" : "Refresh client and header details"}
+          description={
+            invoice.kind === "file"
+              ? "Also takes the client details and expense totals as they are now. The differences show before you save."
+              : undefined
+          }
           checked={refreshHeader}
           onChange={(e) => setRefreshHeader(e.target.checked)}
         />
       </Stack>
 
+      {invoice.kind === "file" ? <FileSourcesAlert {...sourcesStatus} /> : null}
       <InvoiceDocumentEditor
         document={document}
-        onChange={setDocument}
+        documentKey={invoice.id}
+        history={history}
+        onChange={(next, group) => change({ document: next }, group)}
         values={editorValues}
         onChangeValues={(next) =>
-          setHeaderValues(typedHeaderValues(document, next.headerValues ?? {}))
+          change(
+            { headerValues: typedHeaderValues(document, next.headerValues ?? {}) },
+            headerGroup(editorValues.headerValues, next.headerValues),
+          )
         }
         capabilities={capabilities}
       />
 
       <div className={styles.modalActions}>
-        <Button type="button" variant="secondary" onClick={onCancel} disabled={previewMutation.isPending}>
+        <Button type="button" variant="secondary" onClick={() => (dirty ? setConfirmCancel(true) : onCancel())} disabled={previewMutation.isPending}>
           Cancel
         </Button>
         <Button
@@ -284,102 +337,37 @@ export function InvoiceRevisionEditor({
         </Button>
       </div>
 
-      <Modal
+      <ConfirmDialog
+        open={confirmCancel || leave.asking}
+        onClose={() => {
+          setConfirmCancel(false);
+          leave.stay();
+        }}
+        onConfirm={() => (leave.asking ? leave.go() : onCancel())}
+        title="Discard this revision?"
+        description="Your changes to this invoice are not saved and will be lost."
+        confirmLabel="Discard"
+        cancelLabel="Keep editing"
+        variant="danger"
+      />
+
+      <RevisionReviewModal
         open={reviewOpen}
         onClose={() => setReviewOpen(false)}
-        title="Review revision"
-        description="Confirm the changes and enter a reason before saving."
-        size="lg"
-      >
-        <form onSubmit={(e) => void handleSave(e)}>
-          <Stack gap="4">
-            <DescriptionList
-              items={[
-                { label: "Previous total", value: formatMoney(invoice.totalMinor, invoice.currency) },
-                {
-                  label: "New total",
-                  value: preview?.computed
-                    ? formatMoney(preview.computed.totalMinor, invoice.currency)
-                    : "Unavailable",
-                },
-              ]}
-            />
-
-            {preview && preview.problems.length > 0 && (
-              <Alert
-                variant="danger"
-                title="Fix formula errors before saving"
-                description={preview.problems.map((p) => p.message).join(" · ")}
-              />
-            )}
-
-            {preview && preview.differences.length > 0 ? (
-              <ul className={styles.differences}>
-                {preview.differences.map((diff, index) => (
-                  <li key={`${diff.target}-${diff.id ?? index}`} className={styles.difference}>
-                    <div className={styles.diffHeader}>
-                      <Badge variant={DIFF_VARIANTS[diff.kind]}>{DIFF_LABELS[diff.kind]}</Badge>
-                      <strong>{diff.label}</strong>
-                    </div>
-                    {diff.before !== null && (
-                      <span className={styles.lost}>Before: {diff.before}</span>
-                    )}
-                    {diff.after !== null && <span>After: {diff.after}</span>}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <Alert
-                variant="info"
-                title="No differences detected"
-                description="Make at least one change before saving a revision."
-              />
-            )}
-
-            {errorState && reviewOpen && (
-              <Alert variant="danger" title={errorState.message} />
-            )}
-
-            <Textarea
-              label="Reason"
-              value={reason}
-              maxLength={500}
-              rows={3}
-              placeholder="Why is this revision needed?"
-              error={reasonError ?? undefined}
-              onChange={(e) => {
-                setReason(e.target.value);
-                setReasonError(null);
-              }}
-              required
-            />
-
-            <div className={styles.modalActions}>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setReviewOpen(false)}
-                disabled={createMutation.isPending}
-              >
-                Back to editing
-              </Button>
-              <Button
-                type="submit"
-                disabled={
-                  !preview?.computed ||
-                  preview.problems.length > 0 ||
-                  preview.computed.totalMinor < 0 ||
-                  preview.differences.length === 0 ||
-                  createMutation.isPending
-                }
-                loading={createMutation.isPending}
-              >
-                Save revision
-              </Button>
-            </div>
-          </Stack>
-        </form>
-      </Modal>
+        preview={preview}
+        previousTotalMinor={invoice.totalMinor}
+        currency={invoice.currency}
+        labels={labels}
+        reason={reason}
+        reasonError={reasonError}
+        onReasonChange={(next) => {
+          setReason(next);
+          setReasonError(null);
+        }}
+        error={errorState?.message ?? null}
+        saving={createMutation.isPending}
+        onSubmit={(e) => void handleSave(e)}
+      />
     </Stack>
   );
 }

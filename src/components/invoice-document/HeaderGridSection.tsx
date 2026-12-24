@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import { Badge, Button, DropdownMenu, Input, QrewIcon, type DropdownMenuEntry } from "@/components/ui";
-import type { DocumentError, HeaderCell, InvoiceDocument, TokenId } from "@/lib/formula";
+import type { DocumentError, TokenId } from "@/lib/formula";
+import type { HeaderCell, InvoiceDocument } from "@/lib/invoice-file-values";
 import {
   clearHeaderCell,
   getHeaderCellCapabilities,
@@ -13,7 +14,7 @@ import {
   splitHeaderCell,
   swapHeaderCells,
 } from "./ops/header-ops";
-import { isValidNumericInput } from "./ops/numeric-input";
+import { isValidNumericInput, sanitizeTransientNumeric } from "./ops/numeric-input";
 import type { InvoiceDocumentCapabilities, InvoiceDocumentValues } from "./types";
 import styles from "./HeaderGridSection.module.css";
 
@@ -40,6 +41,10 @@ function sourceSummary(cell: HeaderCell, values?: InvoiceDocumentValues): { text
     case "input": {
       const val = values?.headerValues?.[cell.id] ?? source.defaultValue;
       return { text: val || `Input (${source.type})`, isPlaceholder: !val };
+    }
+    case "file": {
+      const val = values?.headerValues?.[cell.id];
+      return { text: val || `File.${source.field}`, isPlaceholder: !val };
     }
     case "client": {
       const val = values?.headerValues?.[cell.id];
@@ -226,6 +231,18 @@ export function HeaderGridSection({
                                 ...(values?.headerValues ?? {}),
                                 [cell.id]: nextVal,
                               },
+                            });
+                          }}
+                          onBlur={() => {
+                            const raw = values?.headerValues?.[cell.id];
+                            if (raw === undefined || cell.source.kind !== "input" || cell.source.type !== "number") {
+                              return;
+                            }
+                            const complete = sanitizeTransientNumeric(raw);
+                            if (complete === raw) return;
+                            onChangeValues?.({
+                              ...values,
+                              headerValues: { ...values?.headerValues, [cell.id]: complete },
                             });
                           }}
                         />

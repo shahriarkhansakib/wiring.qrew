@@ -1,10 +1,5 @@
-import type {
-  DocumentError,
-  InvoiceDocument,
-  InvoiceFields,
-  InvoiceKind,
-  TokenId,
-} from "@/lib/formula";
+import type { DocumentError, InvoiceFields, InvoiceKind, TokenId } from "@/lib/formula";
+import type { InvoiceDocument } from "@/lib/invoice-file-values";
 
 export interface InvoiceDocumentCapabilities {
   headerFields: boolean;
@@ -78,7 +73,23 @@ export interface ClientFieldOption {
   label: string;
 }
 
+/** A file custom field a header cell can read; a numeric one is offered to formulas. */
+export interface FileFieldOption {
+  key: string;
+  label: string;
+  numeric: boolean;
+}
+
+export interface ExpenseCategoryOption {
+  /** The category's token: formulas name it as `EXP_<token>`. */
+  token: string;
+  name: string;
+}
+
 export interface InvoiceDocumentValues {
+  /** File documents only. */
+  fileFields?: readonly FileFieldOption[];
+  expenseCategories?: readonly ExpenseCategoryOption[];
   headerValues?: Record<TokenId, string>;
   invoiceFields?: InvoiceFields;
   clientFields?: readonly ClientFieldOption[];
@@ -88,9 +99,19 @@ export interface InvoiceDocumentValues {
   resolveExpenseCategory?: (tokenId: string) => string | undefined;
 }
 
+export interface EditHistoryControls {
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
+  readonly undo: () => unknown;
+  readonly redo: () => unknown;
+}
+
 export interface InvoiceDocumentEditorProps {
   document: InvoiceDocument;
-  onChange: (next: InvoiceDocument) => void;
+  /** `group` names the place being typed in, for one undo step per place. */
+  onChange: (next: InvoiceDocument, group?: string) => void;
+  /** Undo kept by the screen; without it the editor keeps its own, for the document only. */
+  history?: EditHistoryControls;
   documentKey?: string;
   values?: InvoiceDocumentValues;
   onChangeValues?: (next: InvoiceDocumentValues) => void;

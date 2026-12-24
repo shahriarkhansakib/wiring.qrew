@@ -158,6 +158,7 @@ export const queryKeys = {
     accessContext: () => ["auth", "access-context"] as const,
     tenantAccessContext: (tenantSlug: string) => ["auth", "t", tenantSlug, "access-context"] as const,
     tenantAccess: (tenantSlug: string) => ["auth", "t", tenantSlug, "me", "access"] as const,
+    publicHost: (hostname: string) => ["auth", "public-host", hostname] as const,
     invitationPreview: (tenantSlug: string, token: string) =>
       ["auth", "t", tenantSlug, "invitations", "preview", token] as const,
   },
@@ -186,6 +187,8 @@ export const queryKeys = {
       domains: (tenantId: string) => ["platform", "tenants", tenantId, "domains"] as const,
       officeModules: (tenantId: string, officeId: string) =>
         ["platform", "tenants", tenantId, "offices", officeId, "modules"] as const,
+      officeCurrency: (tenantId: string, officeId: string) =>
+        ["platform", "tenants", tenantId, "offices", officeId, "currency"] as const,
       officeModuleConfig: (tenantId: string, officeId: string, moduleKey: string) =>
         ["platform", "tenants", tenantId, "offices", officeId, "modules", moduleKey, "config"] as const,
       officeFieldDefinitions: (tenantId: string, officeId: string, entity?: CustomFieldEntity) =>

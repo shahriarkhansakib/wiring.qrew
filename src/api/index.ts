@@ -44,6 +44,7 @@ export {
   useTenantResetPassword,
   useTenantSignIn,
   useTenantSignOut,
+  useTenantVerifyTwoFactor,
   useVerifySignInTwoFactor,
   type UniversalSignInResult,
   type VerifySignInTwoFactorInput,
@@ -91,11 +92,7 @@ export {
   useUpdateOfficeClient,
   useUpdateOfficeStaff,
 } from "./hooks/office-records";
-export {
-  useCommerceOfficeSettings,
-  useOfficeSettings,
-  useUpdateOfficeSettings,
-} from "./hooks/office-settings";
+export { useCommerceOfficeSettings, useOfficeSettings, usePlatformOfficeCurrency, useUpdateOfficeSettings, useUpdatePlatformOfficeCurrency } from "./hooks/office-settings";
 export {
   useOfficeDeliverySettings,
   useOfficePaymentSettings,
@@ -309,6 +306,7 @@ export {
   useMemberWorkspace,
   useUpdateMemberTaskStatus,
 } from "./hooks/member";
+export { useClientHost } from "./hooks/client-host";
 export { usePlatformLanding, useTenantLanding } from "./hooks/landing";
 export {
   useChangePassword,

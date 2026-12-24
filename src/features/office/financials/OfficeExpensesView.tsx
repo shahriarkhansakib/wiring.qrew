@@ -148,9 +148,13 @@ export function OfficeExpensesView({
     setSpentOnError(null);
     if (!currencyReady || !officeCurrency) return;
 
-    const parsed = parseMajorInput(amountInput, officeCurrency);
-    if (!parsed.ok || parsed.minor <= 0) {
-      setAmountError("Enter a valid positive amount.");
+    const parsed = parseMajorInput(amountInput, officeCurrency, { noun: "amount" });
+    if (!parsed.ok) {
+      setAmountError(parsed.message);
+      return;
+    }
+    if (parsed.minor <= 0) {
+      setAmountError("Amount must be greater than 0");
       return;
     }
     if (spentOn > todayCalendarDate()) {

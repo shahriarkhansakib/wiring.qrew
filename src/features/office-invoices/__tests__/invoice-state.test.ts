@@ -85,7 +85,7 @@ const saved = {
 } as unknown as InvoiceDto;
 
 const template = (name: string, latestVersionNo: number, isDefault: boolean, status = "active") =>
-  ({ name, latestVersionNo, isDefault, status }) as Parameters<typeof creatableTemplates>[0][number];
+  ({ kind: "general", name, latestVersionNo, isDefault, status }) as Parameters<typeof creatableTemplates>[0][number];
 
 describe("invoice editor state", () => {
   describe("happy paths", () => {
@@ -166,13 +166,14 @@ describe("invoice editor state", () => {
             { field: "rows.abc", message: "This row is locked" },
           ],
         }),
+        document(),
       );
       expect(view.fields.exchangeRate).toBe("Exchange rate must be above 0");
       expect(view.lockedRowIds).toEqual(["abc"]);
     });
 
     it("titles a 403 as a change you cannot make", () => {
-      const view = toSaveError(new ApiError({ status: 403, code: "FORBIDDEN", message: "You need a key" }));
+      const view = toSaveError(new ApiError({ status: 403, code: "FORBIDDEN", message: "You need a key" }), document());
       expect(view.title).toBe("You cannot make this change");
       expect(view.description).toBe("You need a key");
     });

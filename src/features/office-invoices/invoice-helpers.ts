@@ -1,7 +1,9 @@
 import { isApiError } from "@/api";
-import type { InvoiceDocumentCapabilities } from "@/components/invoice-document";
+import { saveErrorReasons, type InvoiceDocumentCapabilities } from "@/components/invoice-document";
 import type { OfficeAssignmentDto } from "@/contracts";
 import type {
+  InvoiceDifference,
+  InvoiceDocument,
   InvoiceDto,
   InvoiceListItemDto,
   InvoiceProblem,
@@ -147,22 +149,79 @@ export interface SaveErrorView {
 
 const FIELD_NAMES = ["dueDate", "paymentTerms", "exchangeRate", "recipientName", "clientId"] as const;
 
-export function toSaveError(error: unknown): SaveErrorView {
+export type DraftFieldErrors = SaveErrorView["fields"];
+
+/** The fields a refused save names, when they are all it names; `null` otherwise. */
+export function refusedFields(error: unknown): DraftFieldErrors | null {
+  if (!isApiError(error) || error.status !== 422 || error.details.length === 0) return null;
+  const fields: DraftFieldErrors = {};
+  for (const detail of error.details) {
+    const field = FIELD_NAMES.find((name) => name === detail.field);
+    if (!field) return null;
+    fields[field] = detail.message;
+  }
+  return fields;
+}
+
+const STALE_TITLES: Readonly<Record<string, string>> = {
+  INVOICE_VERSION_CONFLICT: "Someone else changed this invoice",
+  INVOICE_NOT_DRAFT: "This invoice is no longer a draft",
+  INVOICE_NOT_ISSUED: "This invoice is no longer issued",
+  INVOICE_ALREADY_VOID: "This invoice was already voided",
+  RECORD_ARCHIVED: "The client or file of this invoice was archived",
+};
+
+/** What happened, when trying again can never succeed and only a reload helps; else `null`. */
+export function staleInvoiceTitle(code: string | undefined): string | null {
+  return (code && STALE_TITLES[code]) || null;
+}
+
+const TOKEN_REF = /\{\{\$tok:([A-Za-z0-9_-]+)\}\}/g;
+
+export interface DifferenceText {
+  before: string | null;
+  after: string | null;
+  /** Said instead of two texts that read the same. */
+  note: string | null;
+}
+
+/** A difference as people read it: names instead of tokens. */
+export function describeDifference(
+  difference: Pick<InvoiceDifference, "kind" | "before" | "after">,
+  labels: Readonly<Record<string, string>>,
+): DifferenceText {
+  const text = (value: string | null) =>
+    value?.replace(TOKEN_REF, (_match, id: string) => `[${labels[id] ?? "deleted item"}]`) ?? null;
+  const before = text(difference.before);
+  const after = text(difference.after);
+  if (difference.kind === "changed" && before === after) {
+    return { before: null, after: null, note: "Only the width, order or settings changed" };
+  }
+  return { before, after, note: null };
+}
+
+export function toSaveError(error: unknown, document: InvoiceDocument): SaveErrorView {
   if (!isApiError(error)) {
     return { title: "Could not save", description: "Try again.", fields: {}, lockedRowIds: [] };
   }
   const fields: SaveErrorView["fields"] = {};
   const lockedRowIds: string[] = [];
-  const rest: string[] = [];
+  const rest: { field?: string; message: string }[] = [];
   for (const detail of error.details) {
     const field = FIELD_NAMES.find((name) => name === detail.field);
     if (field) fields[field] = detail.message;
     else if (detail.field?.startsWith("rows.")) lockedRowIds.push(detail.field.slice(5));
-    else rest.push(detail.field ? `${detail.field}: ${detail.message}` : detail.message);
+    else rest.push(detail);
   }
   return {
     title: error.status === 403 ? "You cannot make this change" : "Could not save",
-    description: [error.message, ...rest].join(" · "),
+    // The general message says nothing once the fields and their reasons are listed.
+    description: error.details.length > 0
+      ? saveErrorReasons(
+          error.details.filter((d) => !d.field?.startsWith("rows.") || rest.includes(d)),
+          document,
+        ).join(" · ") || error.message
+      : error.message,
     fields,
     lockedRowIds,
   };
@@ -184,11 +243,20 @@ export const STATUS_VARIANTS = {
   void: "danger",
 } as const;
 
-/** Only active, published templates can start an invoice; the default comes first. */
+/**
+ * The problems that stop issuing or revising. A file value that no formula reads is reported
+ * while the invoice still computes, and the server accepts it.
+ */
+export function blockingProblems<T extends { code: string }>(problems: readonly T[]): T[] {
+  return problems.filter((p) => !p.code.startsWith("FILE_VALUE_"));
+}
+
+/** Only active, published templates of the kind can start an invoice; the default comes first. */
 export function creatableTemplates(
   items: readonly InvoiceTemplateListItemDto[],
+  kind: "general" | "file" = "general",
 ): InvoiceTemplateListItemDto[] {
   return items
-    .filter((t) => t.status === "active" && t.latestVersionNo > 0)
+    .filter((t) => t.kind === kind && t.status === "active" && t.latestVersionNo > 0)
     .sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || a.name.localeCompare(b.name));
 }

@@ -14,6 +14,7 @@ import {
 } from "@/api";
 import { useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
+import { FileInvoicesSection } from "@/features/office-invoices";
 import {
   Alert,
   Badge,
@@ -340,6 +341,14 @@ export function OfficeFileDetailView({
       </Section>
 
       <OfficeFileLinkedRecords tenantId={tenantId} officeId={officeId} fileId={file.id} />
+
+      <FileInvoicesSection
+        tenantId={tenantId}
+        officeId={officeId}
+        tenantSlug={tenantSlug}
+        officeSlug={officeSlug}
+        file={file}
+      />
 
       <OfficeFileFormModal
         key={editOpen ? file.id : "closed"}

@@ -164,8 +164,8 @@ describe("Commerce customers helpers", () => {
         )
       );
 
-      expect(html).toContain("Archived customer");
-      expect(html).not.toContain("Save customer");
+      expect(html).toContain("Archived client");
+      expect(html).not.toContain("Save client");
       expect(html).toContain("disabled");
     });
   });
