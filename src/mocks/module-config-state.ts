@@ -4,6 +4,7 @@ import {
   resolveEffectiveOfficeLabels,
   resolveStructureTerms,
   resolveTenantLabels,
+  WalletsControlsSchema,
   type EffectiveOfficeLabelsDto,
   type OfficeModuleConfigDto,
   type OfficeModuleKey,
@@ -13,6 +14,8 @@ import {
   type TenantTerms,
   type UpdateOfficeModuleConfigRequest,
   type UpdateTenantLabelsRequest,
+  type WalletsControls,
+  type WalletsModuleConfig,
 } from "@/contracts";
 import type { DataStore } from "@/lib/data-store";
 
@@ -100,8 +103,8 @@ export type ModuleConfigMutationResult<T> =
   | { ok: true; data: T }
   | {
       ok: false;
-      status: 409 | 422;
-      code: "CONFIG_VERSION_CONFLICT" | "VALIDATION_ERROR";
+      status: 403 | 409 | 422;
+      code: "CONFIG_VERSION_CONFLICT" | "SETTING_PLATFORM_ONLY" | "VALIDATION_ERROR";
       message: string;
       details: Array<{ field: string; message: string }>;
     };
@@ -186,7 +189,8 @@ export function updateOfficeModuleConfigState(
   officeId: string,
   moduleKey: OfficeModuleKey,
   body: UpdateOfficeModuleConfigRequest,
-  actorUserId: string
+  actorUserId: string,
+  byPlatform: boolean
 ): ModuleConfigMutationResult<OfficeModuleConfigDto> {
   const parsed = MODULE_CONFIG_SCHEMAS[moduleKey].safeParse(body.config);
   if (!parsed.success) {
@@ -213,8 +217,29 @@ export function updateOfficeModuleConfigState(
     };
   }
 
+  // The money switches belong to the platform: left out they stay, changed by a client they refuse.
+  const next = stripEmptyStrings(parsed.data as Record<string, unknown>);
+  if (moduleKey === "wallets") {
+    const stored = (record.config.controls ?? {}) as WalletsControls;
+    const sent = (parsed.data as WalletsModuleConfig).controls;
+    const changed = Object.keys(WalletsControlsSchema.shape).some((key) => {
+      const name = key as keyof WalletsControls;
+      return (sent?.[name] ?? false) !== (stored[name] ?? false);
+    });
+    if (sent && changed && !byPlatform) {
+      return {
+        ok: false,
+        status: 403,
+        code: "SETTING_PLATFORM_ONLY",
+        message: "Only the Qrew team can change this setting",
+        details: [],
+      };
+    }
+    if (!sent && record.config.controls) next.controls = record.config.controls;
+  }
+
   record.version += 1;
-  record.config = stripEmptyStrings(parsed.data as Record<string, unknown>);
+  record.config = next;
   record.updatedAt = new Date().toISOString();
   record.updatedBy = actorUserId;
 

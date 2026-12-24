@@ -7,7 +7,7 @@ import { OWNER_ONLY_PERMISSION_KEYS } from "@/lib/built-in-roles";
 import qrewPermissions from "./qrew-permissions.json";
 
 /** Qrew's `PERMISSION_CATALOG_VERSION`. */
-export const PERMISSION_CATALOG_VERSION = "5.0.0";
+export const PERMISSION_CATALOG_VERSION = "5.2.0";
 
 type ProposedKey = (typeof PROPOSED_PERMISSION_KEYS)[number];
 
@@ -16,7 +16,7 @@ const PROPOSED_DETAILS: Record<string, readonly [moduleKey: string, description:
 
 /**
  * What `GET /api/v1/permissions` serves: Qrew's active catalog entries (copied into
- * `qrew-permissions.json` from Qrew `f84fbf0`; never add keys there by hand) followed by any
+ * `qrew-permissions.json` from Qrew#197 `4448702`; never add keys there by hand) followed by any
  * proposed keys, so mock role studios can assign screens Qrew does not cover yet.
  */
 export const MOCK_PERMISSIONS: readonly PermissionCatalogItemDto[] = PermissionCatalogItemDtoSchema.array().parse([

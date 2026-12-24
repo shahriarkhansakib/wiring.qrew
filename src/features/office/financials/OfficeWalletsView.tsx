@@ -29,7 +29,8 @@ import {
   CreateWalletModal,
   SettleWalletModal,
 } from "./OfficeWalletModals";
-import { OfficeWalletStatementDrawer } from "./OfficeWalletStatementDrawer";
+import { MyWalletSection } from "./MyWalletSection";
+import { OfficeWalletStatementDrawer, WalletStatementTable } from "./OfficeWalletStatementDrawer";
 
 const PAGE_SIZE = 25;
 
@@ -44,6 +45,7 @@ export function OfficeWalletsView({
   const scope = useMemo(() => ({ type: "office" as const, tenantId, officeId }), [tenantId, officeId]);
 
   const canRead = useCan("office.wallet.read", scope).allowed;
+  const canSeeEveryone = useCan("office.wallet.read_all", scope).allowed;
   const canCreate = useCan("office.wallet.create", scope).allowed;
   const canSettle = useCan("office.wallet.settle", scope).allowed;
   const canAdjust = useCan("office.wallet.adjust", scope).allowed;
@@ -75,12 +77,15 @@ export function OfficeWalletsView({
     { enabled: canRead }
   );
   const membersQuery = useOfficeMembers(tenantId, officeId);
+  // Without the "everyone" permission the list holds the person's own wallet, or nothing.
+  const myWallet = canSeeEveryone ? null : (walletsQuery.data?.items[0] ?? null);
+  const statementWallet = canSeeEveryone ? selectedWallet : myWallet;
   const statementQuery = useOfficeWalletStatement(
     tenantId,
     officeId,
-    selectedWallet?.id ?? "",
+    statementWallet?.id ?? "",
     { page: statementPage, pageSize: PAGE_SIZE },
-    { enabled: canRead && Boolean(selectedWallet) }
+    { enabled: canRead && Boolean(statementWallet) }
   );
 
   const createMutation = useCreateOfficeWallet(tenantId, officeId);
@@ -180,6 +185,21 @@ export function OfficeWalletsView({
     }
   };
 
+  const openSettle = (row: WalletDto) => {
+    setSettleTarget(row);
+    setSettleKind("return");
+    setSettleAmountInput("");
+    setSettleNote("");
+    setSettleAmountError(null);
+  };
+  const openAdjust = (row: WalletDto) => {
+    setAdjustTarget(row);
+    setAdjustDirection("credit");
+    setAdjustAmountInput("");
+    setAdjustReason("");
+    setAdjustAmountError(null);
+  };
+
   const walletColumns: DataTableColumn<WalletDto>[] = buildWalletColumns({
     officeCurrency,
     currencyReady,
@@ -190,20 +210,8 @@ export function OfficeWalletsView({
       setSelectedWallet(row);
       setStatementPage(1);
     },
-    onOpenSettle: (row) => {
-      setSettleTarget(row);
-      setSettleKind("return");
-      setSettleAmountInput("");
-      setSettleNote("");
-      setSettleAmountError(null);
-    },
-    onOpenAdjust: (row) => {
-      setAdjustTarget(row);
-      setAdjustDirection("credit");
-      setAdjustAmountInput("");
-      setAdjustReason("");
-      setAdjustAmountError(null);
-    },
+    onOpenSettle: openSettle,
+    onOpenAdjust: openAdjust,
   });
 
   if (!canRead) {
@@ -218,19 +226,31 @@ export function OfficeWalletsView({
     );
   }
 
-  const drawerBalance = statementQuery.data?.balanceMinor ?? selectedWallet?.balanceMinor ?? 0;
+  const balanceMinor = statementQuery.data?.balanceMinor ?? statementWallet?.balanceMinor ?? 0;
+  const statement = {
+    officeCurrency,
+    items: statementQuery.data?.items ?? [],
+    meta: statementQuery.data?.meta,
+    page: statementPage,
+    onPageChange: setStatementPage,
+    isPending: statementQuery.isPending,
+    isError: statementQuery.isError,
+    error: statementQuery.error,
+    onRetry: () => void statementQuery.refetch(),
+  };
 
   return (
     <div className={styles.page}>
       <div className={styles.header}>
         <div className={styles.titleGroup}>
           <div className={styles.actionsRow}>
-            <h1 className={styles.title}>Staff Wallets</h1>
+            <h1 className={styles.title}>{canSeeEveryone ? "Staff Wallets" : "My Wallet"}</h1>
             {officeCurrency ? <Badge variant="mono">{officeCurrency}</Badge> : null}
           </div>
           <p className={styles.subtitle}>
-            Track wallet balances, settlements, and immutable ledger entries. Negative balances
-            indicate expenses exceeding disbursements.
+            {canSeeEveryone
+              ? "Track wallet balances, settlements, and immutable ledger entries. Negative balances indicate expenses exceeding disbursements."
+              : "What you were given, spent and returned."}
           </p>
         </div>
         {canCreate ? (
@@ -250,6 +270,20 @@ export function OfficeWalletsView({
 
       {walletsQuery.isError ? (
         <OfficeQueryErrorAlert error={walletsQuery.error} onRetry={() => walletsQuery.refetch()} />
+      ) : !canSeeEveryone ? (
+        <MyWalletSection
+          wallet={myWallet}
+          isPending={walletsQuery.isPending}
+          officeCurrency={officeCurrency}
+          currencyReady={currencyReady}
+          balanceMinor={balanceMinor}
+          canSettle={canSettle}
+          canAdjust={canAdjust}
+          onOpenSettle={openSettle}
+          onOpenAdjust={openAdjust}
+        >
+          <WalletStatementTable {...statement} />
+        </MyWalletSection>
       ) : (
         <>
           <DataTable
@@ -274,17 +308,9 @@ export function OfficeWalletsView({
       )}
 
       <OfficeWalletStatementDrawer
-        selectedWallet={selectedWallet}
-        officeCurrency={officeCurrency}
-        balanceMinor={drawerBalance}
-        items={statementQuery.data?.items ?? []}
-        meta={statementQuery.data?.meta}
-        page={statementPage}
-        onPageChange={setStatementPage}
-        isPending={statementQuery.isPending}
-        isError={statementQuery.isError}
-        error={statementQuery.error}
-        onRetry={() => statementQuery.refetch()}
+        {...statement}
+        selectedWallet={canSeeEveryone ? selectedWallet : null}
+        balanceMinor={balanceMinor}
         onClose={() => setSelectedWallet(null)}
       />
 

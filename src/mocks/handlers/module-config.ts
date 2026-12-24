@@ -121,7 +121,8 @@ async function handleModuleConfigPut(
     resolved.officeRecord.id,
     mod.moduleKey,
     parsed.data,
-    db.getCurrentUser().id
+    db.getCurrentUser().id,
+    isPlatform
   );
   if (!result.ok) return errorResponse(result.status, result.code, result.message, result.details);
   notifyMockDbChanged();
