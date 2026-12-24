@@ -6,6 +6,7 @@ export {
   sanitizeTransientNumeric,
 } from "./ops/numeric-input";
 export { describeFieldPath, saveErrorReasons } from "./ops/field-path";
+export { InvoiceDocumentFill } from "./fill/InvoiceDocumentFill";
 export { useEditHistory } from "./useEditHistory";
 export {
   ALL_CAPABILITIES,

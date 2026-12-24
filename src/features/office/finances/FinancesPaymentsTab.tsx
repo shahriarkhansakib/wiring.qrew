@@ -15,10 +15,10 @@ import {
   Stack,
   type DataTableColumn,
 } from "@/components/ui";
-import type { PaymentDto, PaymentStatus } from "@/contracts";
+import type { CurrencyCode, PaymentDto, PaymentStatus } from "@/contracts";
+import { formatMoney } from "@/lib/money";
 import { OfficeQueryErrorAlert } from "../office-ui-helpers";
 import {
-  formatAmountInOfficeCurrency,
   formatPaymentStatus,
   validateDateRange,
 } from "./finances-helpers";
@@ -29,7 +29,7 @@ const PAGE_SIZE = 20;
 interface FinancesPaymentsTabProps {
   readonly tenantId: string;
   readonly officeId: string;
-  readonly currencyCode: string | null;
+  readonly currencies: readonly string[];
   readonly canRead: boolean;
   readonly canVoid: boolean;
   readonly onVoidPayment: (payment: PaymentDto) => void;
@@ -38,7 +38,7 @@ interface FinancesPaymentsTabProps {
 export function FinancesPaymentsTab({
   tenantId,
   officeId,
-  currencyCode,
+  currencies,
   canRead,
   canVoid,
   onVoidPayment,
@@ -47,6 +47,7 @@ export function FinancesPaymentsTab({
   const [payTo, setPayTo] = useState("");
   const [payStatus, setPayStatus] = useState<"all" | PaymentStatus>("all");
   const [payMethodId, setPayMethodId] = useState("");
+  const [payCurrency, setPayCurrency] = useState("");
   const [paymentsPage, setPaymentsPage] = useState(1);
 
   const methodsQuery = usePaymentMethods(tenantId, officeId, { enabled: canRead });
@@ -61,6 +62,7 @@ export function FinancesPaymentsTab({
       ...(payTo && !payRangeError ? { to: payTo } : {}),
       ...(payStatus !== "all" ? { status: payStatus } : {}),
       ...(payMethodId ? { methodId: payMethodId } : {}),
+      ...(payCurrency ? { currency: payCurrency as CurrencyCode } : {}),
     },
     { enabled: canRead && !payRangeError }
   );
@@ -100,7 +102,7 @@ export function FinancesPaymentsTab({
       align: "right",
       render: (row) => (
         <span className={styles.amountCell}>
-          {formatAmountInOfficeCurrency(row.amountMinor, currencyCode)}
+          {formatMoney(row.amountMinor, row.currency)}
         </span>
       ),
     },
@@ -162,6 +164,22 @@ export function FinancesPaymentsTab({
               }}
             />
           </div>
+          {currencies.length > 1 ? (
+            <div className={styles.selectField}>
+              <Select
+                label="Currency"
+                value={payCurrency}
+                options={[
+                  { value: "", label: "All currencies" },
+                  ...currencies.map((code) => ({ value: code, label: code })),
+                ]}
+                onChange={(e) => {
+                  setPayCurrency(e.target.value);
+                  setPaymentsPage(1);
+                }}
+              />
+            </div>
+          ) : null}
           <SegmentedPills
             activeId={payStatus}
             onChange={(val) => {
@@ -197,9 +215,13 @@ export function FinancesPaymentsTab({
         <>
           <div className={styles.summaryBanner}>
             <span>Total recorded payments in view</span>
-            <span className={styles.summaryBannerValue}>
-              {formatAmountInOfficeCurrency(paymentsQuery.data.totalMinor, currencyCode)}
-            </span>
+            <Stack gap="1" align="end">
+              {paymentsQuery.data.totals.map(({ currency, totalMinor }) => (
+                <span key={currency} className={styles.summaryBannerValue}>
+                  {formatMoney(totalMinor, currency)}
+                </span>
+              ))}
+            </Stack>
           </div>
           <div className={styles.tableWrap}>
             <DataTable

@@ -10,9 +10,11 @@ import {
   type ComputedInvoice,
   type InvoiceDocument,
   type InvoiceDto,
+  type InvoiceFormulaWarning,
 } from "@/contracts/qrew1/invoices";
 import { computeDocument } from "@/lib/formula";
 import { engineDocumentFor, fileFieldText } from "@/lib/invoice-file-values";
+import type { TemplateRows } from "@/lib/invoice-template-rows";
 import { currencyExponent } from "@/lib/money";
 import { invoiceNumber, type DraftFieldErrors, type InvoiceDraft } from "./invoice-helpers";
 
@@ -160,26 +162,31 @@ export function typedHeaderValues(
   return Object.fromEntries(Object.entries(values).filter(([id]) => inputs.has(id)));
 }
 
-/**
- * The server's totals while it has every edit; otherwise the same engine run locally. `null`
- * while a formula error stops the computation.
- */
-export function currentComputed(
+export interface CurrentResult {
+  /** `null` while a formula error stops the computation. */
+  readonly computed: ComputedInvoice | null;
+  readonly formulaWarnings: readonly InvoiceFormulaWarning[];
+}
+
+/** The server's result while it has every edit; otherwise the same engine run locally. */
+export function currentResult(
   draft: InvoiceDraft,
   saved: InvoiceDto,
   hasUnsavedEdits: boolean,
-): ComputedInvoice | null {
-  if (!hasUnsavedEdits) return saved.computed;
+  templateRows: TemplateRows,
+): CurrentResult {
+  if (!hasUnsavedEdits) return saved;
   const complete = toPayload(draft);
   const values = toEditorValues(complete, saved);
   const result = computeDocument(engineDocumentFor(complete.document, values.headerValues), {
+    templateRows,
     headerValues: values.headerValues,
     resolveExpenseCategory: values.resolveExpenseCategory,
     invoiceFields: values.invoiceFields,
     minorDigits: currencyExponent(saved.currency),
   });
-  if (!result.ok) return null;
-  return {
+  if (!result.ok) return { computed: null, formulaWarnings: [] };
+  const computed: ComputedInvoice = {
     ...result.value,
     currency: saved.currency,
     billedTo: draft.recipientName ?? saved.billedTo,
@@ -188,6 +195,7 @@ export function currentComputed(
     paymentTerms: draft.paymentTerms,
     exchangeRate: complete.exchangeRate,
   };
+  return { computed, formulaWarnings: result.warnings };
 }
 
 /** The undo step for typing in one header cell. */

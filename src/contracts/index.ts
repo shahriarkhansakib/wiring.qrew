@@ -3,6 +3,7 @@ export * from "./qrew1/auth";
 export * from "./qrew1/authz";
 export * from "./qrew1/client-domains";
 export * from "./qrew1/commerce";
+export * from "./qrew1/commerce-analytics";
 export * from "./qrew1/currency";
 export * from "./qrew1/module-config";
 export * from "./qrew1/modules";

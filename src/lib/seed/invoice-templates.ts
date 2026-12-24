@@ -42,6 +42,7 @@ function documentOf(
   header: [label: string, value: string][],
   constants: [id: string, label: string, value: string][],
   sections: SectionSeed[],
+  reserved: RowSeed[] = [],
 ): InvoiceDocument {
   const id = idsOf(template);
   const description = id("column:description");
@@ -114,8 +115,8 @@ function documentOf(
       },
     ],
     sections: sections.map(section),
-    reservedRows: [],
     grandTotal: { id: id("total"), label: "TOTAL", formula: null },
+    reservedRows: reserved.map((seed) => ({ ...row("reserved", seed), origin: "reserved" })),
   };
 }
 
@@ -177,6 +178,11 @@ export const INVOICE_TEMPLATES_SEED: InvoiceTemplateSeed[] = [
             ["private_vat", "Vat", "vat_rate"],
           ],
         },
+      ],
+      [
+        ["night", "Night navigation charge", ""],
+        ["water", "Fresh water supply", "120"],
+        ["garbage", "Garbage collection", "45"],
       ],
     ),
   },

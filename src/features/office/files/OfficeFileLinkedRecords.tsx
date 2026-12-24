@@ -20,7 +20,7 @@ import {
   type DataTableColumn,
 } from "@/components/ui";
 import type { ExpenseDto, PaymentDto, RequisitionDto } from "@/contracts";
-import { formatMoneyOrNeutral } from "@/lib/money";
+import { formatMoney, formatMoneyOrNeutral } from "@/lib/money";
 import styles from "./OfficeFiles.module.css";
 import { formatLinkedRecordCountNote } from "./ops-files-helpers";
 
@@ -29,6 +29,24 @@ interface OfficeFileLinkedRecordsProps {
   readonly officeId: string;
   readonly fileId: string;
 }
+
+/** A payment keeps its own currency, which may not be the office's. */
+export const paymentColumns: DataTableColumn<PaymentDto>[] = [
+  { key: "number", header: "Receipt", render: (r) => <span className={styles.mono}>{r.number}</span> },
+  { key: "method", header: "Method", render: (r) => r.methodName },
+  { key: "paidOn", header: "Date", render: (r) => r.paidOn },
+  {
+    key: "amount",
+    header: "Amount",
+    align: "right",
+    render: (r) => formatMoney(r.amountMinor, r.currency),
+  },
+  {
+    key: "status",
+    header: "Status",
+    render: (r) => <Badge variant={r.status === "recorded" ? "success" : "neutral"}>{r.status}</Badge>,
+  },
+];
 
 export function OfficeFileLinkedRecords({
   tenantId,
@@ -110,23 +128,6 @@ export function OfficeFileLinkedRecords({
           {r.status}
         </Badge>
       ),
-    },
-  ];
-
-  const paymentColumns: DataTableColumn<PaymentDto>[] = [
-    { key: "number", header: "Receipt", render: (r) => <span className={styles.mono}>{r.number}</span> },
-    { key: "method", header: "Method", render: (r) => r.methodName },
-    { key: "paidOn", header: "Date", render: (r) => r.paidOn },
-    {
-      key: "amount",
-      header: "Amount",
-      align: "right",
-      render: (r) => formatMoneyOrNeutral(r.amountMinor, currency),
-    },
-    {
-      key: "status",
-      header: "Status",
-      render: (r) => <Badge variant={r.status === "recorded" ? "success" : "neutral"}>{r.status}</Badge>,
     },
   ];
 

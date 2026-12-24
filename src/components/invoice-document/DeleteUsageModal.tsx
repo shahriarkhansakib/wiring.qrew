@@ -10,6 +10,10 @@ interface DeleteUsageModalProps {
   itemName: string;
   usages: readonly FormulaUsage[];
   canSkipConfirm?: boolean;
+  /** A line of the template on an invoice: the formulas go on without it. */
+  countsAsZero?: boolean;
+  /** Undo cannot bring it back: that needs a permission the person does not have. */
+  permanent?: boolean;
   onCancel: () => void;
   onConfirm: (dontAskAgain: boolean) => void;
 }
@@ -18,6 +22,8 @@ function DeleteUsageModalBody({
   itemName,
   usages,
   canSkipConfirm,
+  countsAsZero,
+  permanent,
   onCancel,
   onConfirm,
 }: Omit<DeleteUsageModalProps, "open">) {
@@ -40,12 +46,23 @@ function DeleteUsageModalBody({
         </>
       }
     >
+      {permanent ? (
+        <Alert
+          variant="warning"
+          title="You cannot undo this"
+          description="Bringing it back needs a permission you do not have."
+        />
+      ) : null}
       {usages.length > 0 ? (
         <div>
           <Alert
             variant="warning"
             title={`Used by ${usages.length} formula${usages.length === 1 ? "" : "s"}`}
-            description="Deleting this item will break the formulas below until they are updated."
+            description={
+              countsAsZero
+                ? "Once deleted, it counts as 0 in the formulas below."
+                : "Deleting this item will break the formulas below until they are updated."
+            }
           />
           <ul className={styles.usageList}>
             {usages.map((u, idx) => (
@@ -55,8 +72,11 @@ function DeleteUsageModalBody({
         </div>
       ) : (
         <div className={styles.cellWrap}>
-          <p>Remove &ldquo;{itemName}&rdquo; from this document? You can undo this action.</p>
-          {canSkipConfirm ? (
+          <p>
+            Remove &ldquo;{itemName}&rdquo; from this document?
+            {permanent ? null : " You can undo this action."}
+          </p>
+          {canSkipConfirm && !permanent ? (
             <Checkbox
               label="Don't ask again in this document"
               checked={dontAskAgain}
@@ -74,6 +94,8 @@ export function DeleteUsageModal({
   itemName,
   usages,
   canSkipConfirm,
+  countsAsZero,
+  permanent,
   onCancel,
   onConfirm,
 }: DeleteUsageModalProps) {
@@ -84,6 +106,8 @@ export function DeleteUsageModal({
       itemName={itemName}
       usages={usages}
       canSkipConfirm={canSkipConfirm}
+      countsAsZero={countsAsZero}
+      permanent={permanent}
       onCancel={onCancel}
       onConfirm={onConfirm}
     />

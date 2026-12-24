@@ -15,6 +15,7 @@ import { Alert, Badge, Button, EmptyState, PageHeader, Skeleton, Stack, Tabs } f
 import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import { invoiceNumber, safePdfFilename, STATUS_LABELS, STATUS_VARIANTS } from "./invoice-helpers";
+import { invoiceWarnings } from "./invoice-warnings";
 import { InvoiceDraftEditor } from "./InvoiceDraftEditor";
 import { InvoiceRevisionEditor } from "./InvoiceRevisionEditor";
 import { InvoiceRevisionHistory } from "./InvoiceRevisionHistory";
@@ -123,7 +124,7 @@ export function InvoiceDetailView({
 
   const ledgerHref =
     invoice.clientId && access.readLedger
-      ? `${routes.office(tenantSlug as TenantSlug, officeSlug as OfficeSlug, "finances")}?clientId=${encodeURIComponent(invoice.clientId)}${invoice.billedTo ? `&clientName=${encodeURIComponent(invoice.billedTo)}` : ""}`
+      ? `${routes.office(tenantSlug as TenantSlug, officeSlug as OfficeSlug, "finances")}?clientId=${encodeURIComponent(invoice.clientId)}&currency=${invoice.currency}${invoice.billedTo ? `&clientName=${encodeURIComponent(invoice.billedTo)}` : ""}`
       : null;
 
   const isDraftEditor = invoice.status === "draft" && access.update;
@@ -293,6 +294,7 @@ export function InvoiceDetailView({
             currency={invoice.currency}
             computed={invoice.computed}
             problems={invoice.problems}
+            warnings={invoiceWarnings(invoice)}
             onIssued={() => void reload()}
             onReload={() => void reload()}
           />

@@ -39,6 +39,7 @@ import {
   RejectRequisitionModal,
 } from "./OfficeRequisitionModals";
 import { useApproveRequisition } from "./useApproveRequisition";
+import { useSeesEveryRequisition } from "./useSeesEveryRequisition";
 
 const PAGE_SIZE = 25;
 
@@ -57,9 +58,7 @@ export function OfficeRequisitionsView({
   const canApprove = useCan("office.requisition.approve", scope).allowed;
   const canReject = useCan("office.requisition.reject", scope).allowed;
   const canDisburse = useCan("office.requisition.disburse", scope).allowed;
-  // Deciding on requests needs them all, so approvers see everyone's too (as Qrew does).
-  const canReadAll = useCan("office.requisition.read_all", scope).allowed;
-  const seesEveryone = canReadAll || canApprove || canReject || canDisburse;
+  const seesEveryone = useSeesEveryRequisition(scope);
   const canReadFiles = useCan("office.ops.file.read", scope).allowed;
 
   const [statusFilter, setStatusFilter] = useState<"all" | RequisitionStatus>("all");

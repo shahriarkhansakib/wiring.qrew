@@ -2,6 +2,7 @@ import type {
   ComputedInvoice,
   InvoiceDifference,
   InvoiceDocument,
+  InvoiceDocumentType,
   InvoiceHeaderValues,
   InvoiceProblem,
   PreviewInvoiceRevisionRequest,
@@ -47,7 +48,7 @@ export function frozenValues(
         .filter((cell) => before.has(cell.id) && before.get(cell.id) === after.get(cell.id))
         .map((cell) => [cell.id, cell.value]),
     ),
-    expenses: printed.expenseValues ?? {},
+    expenses: printed.officeExpenseValues ?? printed.expenseValues ?? {},
   };
 }
 
@@ -321,10 +322,15 @@ export function postInvoiceToLedger(
     readonly clientId: string | null;
     readonly invoiceId: string;
     readonly totalMinor: number;
+    /** `null` is the office currency. */
+    readonly currency: string | null;
+    readonly documentType: InvoiceDocumentType;
     readonly occurredOn: string;
     readonly reason?: string | null;
   },
 ): void {
+  // An estimate is a document only: it never touches the ledger.
+  if (entry.documentType === "estimate") return;
   if (!entry.clientId || entry.totalMinor === 0) return;
   const finances = getFinancesOfficeState(context.db, context.tenantId, context.officeId);
   finances.entries.push({
@@ -332,6 +338,7 @@ export function postInvoiceToLedger(
     clientId: entry.clientId,
     kind: entry.kind,
     amountMinor: entry.kind === "charge" ? entry.totalMinor : -entry.totalMinor,
+    currency: entry.currency,
     occurredOn: entry.occurredOn,
     reason: entry.reason ?? null,
     paymentId: null,

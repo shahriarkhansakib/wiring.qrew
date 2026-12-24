@@ -32,6 +32,7 @@ import {
 import { formatTokenReference } from "./ops/formula-editing";
 import { findFormulaUsages } from "./ops/formula-helpers";
 import { deleteHeaderCol, deleteHeaderRow, updateHeaderCell } from "./ops/header-ops";
+import { isPermanentDelete } from "./ops/row-permissions";
 import { ReservedRowModal } from "./ReservedRowModal";
 import { TokenSidebar } from "./TokenSidebar";
 import { resolveCapabilities, type InvoiceDocumentEditorProps } from "./types";
@@ -231,6 +232,7 @@ export function InvoiceDocumentEditor({
                 rowId,
                 name: state.labels[rowId] ?? "Row",
                 usages: findFormulaUsages(document, [rowId]),
+                permanent: isPermanentDelete(document, rowId, caps, history),
               })
             }
             onUpdateChargeLabel={(secId, chargeId, label) =>
@@ -370,6 +372,11 @@ export function InvoiceDocumentEditor({
         itemName={state.pendingDelete?.name ?? ""}
         usages={state.pendingDelete?.usages ?? []}
         canSkipConfirm={Boolean(documentKey)}
+        countsAsZero={
+          state.pendingDelete?.kind === "row" &&
+          Object.hasOwn(values?.templateRows ?? {}, state.pendingDelete.rowId)
+        }
+        permanent={state.pendingDelete?.kind === "row" && state.pendingDelete.permanent}
         onCancel={() => state.setPendingDelete(null)}
         onConfirm={state.handleConfirmDelete}
       />
