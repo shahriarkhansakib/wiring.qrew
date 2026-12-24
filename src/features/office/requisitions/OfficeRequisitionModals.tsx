@@ -125,6 +125,8 @@ interface ApproveRequisitionModalProps {
   currencyReady: boolean;
   approvedAmountInput: string;
   onApprovedAmountChange: (val: string) => void;
+  /** The amount above the request the person was just asked about, or null. */
+  aboveRequestMinor: number | null;
   note: string;
   onNoteChange: (val: string) => void;
   amountError: string | null;
@@ -140,6 +142,7 @@ export function ApproveRequisitionModal({
   currencyReady,
   approvedAmountInput,
   onApprovedAmountChange,
+  aboveRequestMinor,
   note,
   onNoteChange,
   amountError,
@@ -167,7 +170,9 @@ export function ApproveRequisitionModal({
             disabled={!currencyReady}
             loading={isPending}
           >
-            Confirm Approve
+            {aboveRequestMinor !== null
+              ? `Approve ${formatMoneyOrNeutral(aboveRequestMinor, officeCurrency)}`
+              : "Confirm Approve"}
           </Button>
         </div>
       }
@@ -175,6 +180,15 @@ export function ApproveRequisitionModal({
       <form id="approve-requisition-form" className={styles.formGrid} onSubmit={onSubmit}>
         {err.formError ? (
           <Alert variant="danger" title="Approval failed" description={err.formError} />
+        ) : null}
+        {target && aboveRequestMinor !== null ? (
+          <div role="alert">
+            <Alert
+              variant="warning"
+              title="More than was requested"
+              description={`You are approving ${formatMoneyOrNeutral(aboveRequestMinor, officeCurrency)}, but ${formatMoneyOrNeutral(target.requestedAmountMinor, officeCurrency)} was requested. Press the button again to go ahead.`}
+            />
+          </div>
         ) : null}
         {target ? (
           <p className={styles.muted}>

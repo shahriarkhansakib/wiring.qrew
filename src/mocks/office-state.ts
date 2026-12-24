@@ -20,6 +20,7 @@ import { type DataStore } from "@/lib/data-store";
 import type { OfficePageId, OfficeWorkspaceConfig } from "@/lib/office-sections-config";
 import { getDefaultPublishedWorkflowVersion } from "@/lib/store/workflows";
 import type { WorkflowVersionRecord } from "@/lib/types";
+import { getMockDb } from "./db";
 import { errorResponse, validationErrorResponse } from "./http";
 import { seedOfficeEcommerceState } from "./office-ecommerce-seed";
 import type { OfficeEcommerceMockState } from "./office-ecommerce-state";
@@ -370,6 +371,7 @@ export function hasOfficeMoneyRecords(state: OfficeMockState): boolean {
   );
 }
 
+/** Who acts: the `x-mock-actor-user-id` header, else the signed-in persona, else a seeded one. */
 export function resolveActor(
   request: Request,
   state: OfficeMockState
@@ -379,6 +381,9 @@ export function resolveActor(
     const match = state.staffs.find((s) => s.userId.toLowerCase() === headerId.toLowerCase());
     return match ? { userId: match.userId, name: match.name } : { userId: headerId, name: "Actor" };
   }
+  const currentId = getMockDb().getCurrentUser().id.toLowerCase();
+  const current = state.staffs.find((s) => s.userId.toLowerCase() === currentId);
+  if (current) return { userId: current.userId, name: current.name };
   const fallback = state.staffs[1] ?? state.staffs[0];
   return { userId: fallback.userId, name: fallback.name };
 }

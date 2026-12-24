@@ -53,6 +53,7 @@ export function OfficeExpensesView({
   const scope = useMemo(() => ({ type: "office" as const, tenantId, officeId }), [tenantId, officeId]);
 
   const canRead = useCan("office.expense.read", scope).allowed;
+  const canSeeEveryone = useCan("office.expense.read_all", scope).allowed;
   const canCreate = useCan("office.expense.create", scope).allowed;
   const canVoid = useCan("office.expense.void", scope).allowed;
   const canReadCategories = useCan("office.expense_category.read", scope).allowed;
@@ -239,11 +240,13 @@ export function OfficeExpensesView({
       <div className={styles.header}>
         <div className={styles.titleGroup}>
           <div className={styles.actionsRow}>
-            <h1 className={styles.title}>Expenses</h1>
+            <h1 className={styles.title}>{canSeeEveryone ? "Expenses" : "My Expenses"}</h1>
             {officeCurrency ? <Badge variant="mono">{officeCurrency}</Badge> : null}
           </div>
           <p className={styles.subtitle}>
-            Record categorized expenses and debit staff wallets automatically.
+            {canSeeEveryone
+              ? "Record categorized expenses and debit staff wallets automatically."
+              : "What you paid from your wallet."}
           </p>
         </div>
         {canCreate ? (
@@ -291,7 +294,11 @@ export function OfficeExpensesView({
             rowKey={(row) => row.id}
             isLoading={expensesQuery.isPending}
             emptyTitle="No expenses"
-            emptyDescription="Recorded expenses will debit the spender's wallet."
+            emptyDescription={
+              canSeeEveryone
+                ? "Recorded expenses will debit the spender's wallet."
+                : "Record an expense to pay it from your wallet."
+            }
           />
           <ServerPaginationBar
             meta={expensesQuery.data?.meta}

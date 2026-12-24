@@ -38,6 +38,12 @@ export function OfficeFileLinkedRecords({
   const scope = { type: "office" as const, tenantId, officeId };
   const canExpenses = useCan("office.expense.read", scope).allowed;
   const canRequisitions = useCan("office.requisition.read", scope).allowed;
+  const canSeeAllExpenses = useCan("office.expense.read_all", scope).allowed;
+  const canReadAllRequisitions = useCan("office.requisition.read_all", scope).allowed;
+  const canApprove = useCan("office.requisition.approve", scope).allowed;
+  const canReject = useCan("office.requisition.reject", scope).allowed;
+  const canDisburse = useCan("office.requisition.disburse", scope).allowed;
+  const canSeeAllRequisitions = canReadAllRequisitions || canApprove || canReject || canDisburse;
   const canPayments = useCan("office.finance.ledger.read", scope).allowed;
 
   const settingsQuery = useCommerceOfficeSettings(tenantId, officeId);
@@ -149,7 +155,10 @@ export function OfficeFileLinkedRecords({
   return (
     <Stack direction="vertical" gap="4">
       {canExpenses ? (
-        <Section title="Linked Expenses">
+        <Section
+          title="Linked Expenses"
+          description={canSeeAllExpenses ? undefined : "Only your own expenses are listed."}
+        >
           {expensesQuery.isLoading ? (
             <Skeleton height="80px" />
           ) : expensesQuery.isError ? (
@@ -181,7 +190,10 @@ export function OfficeFileLinkedRecords({
       ) : null}
 
       {canRequisitions ? (
-        <Section title="Linked Requisitions">
+        <Section
+          title="Linked Requisitions"
+          description={canSeeAllRequisitions ? undefined : "Only your own requisitions are listed."}
+        >
           {requisitionsQuery.isLoading ? (
             <Skeleton height="80px" />
           ) : requisitionsQuery.isError ? (

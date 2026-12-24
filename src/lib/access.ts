@@ -128,10 +128,12 @@ const OFFICE_MODULE_PERMISSIONS: Readonly<Partial<Record<AnyOfficeModuleKey, rea
   dashboard_config: ["office.dashboard_config.read", "office.dashboard_config.update"],
   wallets: [
     "office.wallet.read",
+    "office.wallet.read_all",
     "office.wallet.create",
     "office.wallet.settle",
     "office.wallet.adjust",
     "office.requisition.read",
+    "office.requisition.read_all",
     "office.requisition.create",
     "office.requisition.approve",
     "office.requisition.reject",
@@ -139,6 +141,7 @@ const OFFICE_MODULE_PERMISSIONS: Readonly<Partial<Record<AnyOfficeModuleKey, rea
   ],
   expenses: [
     "office.expense.read",
+    "office.expense.read_all",
     "office.expense.create",
     "office.expense.void",
     "office.expense.receipt.upload",
@@ -169,6 +172,7 @@ const OFFICE_MODULE_PERMISSIONS: Readonly<Partial<Record<AnyOfficeModuleKey, rea
     "office.invoice.file.void",
     "office.invoice.read",
     "office.invoice.export",
+    "office.invoice.number.type",
     "office.invoice.rows.reserved",
     "office.invoice.rows.custom",
     "office.invoice.rows.arrange",

@@ -14,6 +14,7 @@ import {
   MODULE_NUMBERING_DEFAULTS,
   ORDER_STATUS_KEYS,
 } from "@/lib/module-labels";
+import { diffMoneyRules, readMoneyRules, type MoneyRulesDraft } from "./money-rules";
 
 export interface ModuleConfigFormDraft {
   readonly navLabel: string;
@@ -26,6 +27,7 @@ export interface ModuleConfigFormDraft {
   readonly numberingResetPeriod: NumberResetPeriod;
   readonly defaultDeliveryFeeInput: string;
   readonly defaultLowStockThreshold: string;
+  readonly moneyRules: MoneyRulesDraft;
 }
 
 export interface ModuleConfigDiffItem {
@@ -116,6 +118,7 @@ export function buildDraftFromConfig(
     numberingResetPeriod: numbering.resetPeriod,
     defaultDeliveryFeeInput: feeMajor,
     defaultLowStockThreshold: String(rawThreshold),
+    moneyRules: readMoneyRules(dto),
   };
 }
 
@@ -127,6 +130,8 @@ export function buildConfigPayload(
     readonly lowStockThreshold?: number;
     /** `config.numbering` as loaded: the page edits only `prefix`, so the rest is sent back. */
     readonly storedNumbering?: unknown;
+    /** Only the platform may send the money switches; left out, Qrew keeps the stored ones. */
+    readonly byPlatform?: boolean;
   }
 ): Record<string, unknown> {
   const labels: Record<string, string> = {};
@@ -181,6 +186,10 @@ export function buildConfigPayload(
     if (extra?.lowStockThreshold !== undefined) {
       config.defaultLowStockThreshold = extra.lowStockThreshold;
     }
+  }
+
+  if (moduleKey === "wallets" && extra?.byPlatform) {
+    config.controls = { ...draft.moneyRules };
   }
 
   return config;
@@ -255,6 +264,8 @@ export function diffModuleConfig(
       ),
     });
   }
+
+  if (latest.moduleKey === "wallets") diffs.push(...diffMoneyRules(baseline, latest));
 
   const numberingMeta = MODULE_NUMBERING_DEFAULTS[latest.moduleKey];
   if (numberingMeta) {

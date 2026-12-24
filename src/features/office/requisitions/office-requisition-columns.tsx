@@ -5,6 +5,7 @@ import { Badge, Button, type BadgeVariant, type DataTableColumn } from "@/compon
 import type { CurrencyCode, RequisitionDto, RequisitionStatus } from "@/contracts";
 import { formatMoneyOrNeutral } from "@/lib/money";
 import styles from "../office-views.module.css";
+import { RequisitionFlags, requisitionFlags } from "./RequisitionFlags";
 
 const STATUS_BADGE: Record<RequisitionStatus, BadgeVariant> = {
   pending: "warning",
@@ -19,6 +20,7 @@ function shortId(id: string | null): string {
 
 export function buildRequisitionColumns({
   officeCurrency,
+  showRequester,
   memberNameById,
   fileLabelById,
   canApprove,
@@ -30,6 +32,8 @@ export function buildRequisitionColumns({
   onReject,
 }: {
   officeCurrency: CurrencyCode | undefined;
+  /** Off when the list holds only the viewer's own requests. */
+  showRequester: boolean;
   memberNameById: ReadonlyMap<string, string>;
   fileLabelById: ReadonlyMap<string, string>;
   canApprove: boolean;
@@ -40,7 +44,7 @@ export function buildRequisitionColumns({
   onDisburse: (row: RequisitionDto) => void;
   onReject: (row: RequisitionDto) => void;
 }): DataTableColumn<RequisitionDto>[] {
-  return [
+  const columns: DataTableColumn<RequisitionDto>[] = [
     {
       key: "number",
       header: "Number",
@@ -140,9 +144,14 @@ export function buildRequisitionColumns({
       header: "Status",
       sortable: true,
       filterable: true,
-      filterValue: (row) => row.status,
+      filterValue: (row) => [row.status, ...requisitionFlags(row)].join(" "),
       sortValue: (row) => row.status,
-      render: (row) => <Badge variant={STATUS_BADGE[row.status]}>{row.status}</Badge>,
+      render: (row) => (
+        <div className={styles.actionsRow}>
+          <Badge variant={STATUS_BADGE[row.status]}>{row.status}</Badge>
+          <RequisitionFlags row={row} />
+        </div>
+      ),
     },
     {
       key: "actions",
@@ -185,4 +194,5 @@ export function buildRequisitionColumns({
       ),
     },
   ];
+  return showRequester ? columns : columns.filter((column) => column.key !== "requestedBy");
 }
