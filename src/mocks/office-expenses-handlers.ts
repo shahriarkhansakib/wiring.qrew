@@ -10,6 +10,7 @@ import {
   type ExpenseDto,
   type WalletDto,
 } from "@/contracts";
+import { formatDhakaDate } from "@/lib/summary-format";
 import { notifyMockDbChanged } from "./db";
 import { errorResponse, validationErrorResponse } from "./http";
 import { currentMockControls } from "./inject";
@@ -31,7 +32,7 @@ import {
 const BASE = "*/api/v1/tenants/:tenantId/offices/:officeId";
 
 function todayCalendarDate(): string {
-  return new Date().toISOString().slice(0, 10);
+  return formatDhakaDate(new Date().toISOString());
 }
 
 export const officeExpenseHandlers = [
