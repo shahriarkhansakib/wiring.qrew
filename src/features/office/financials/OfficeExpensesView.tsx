@@ -22,6 +22,7 @@ import {
 import type { CurrencyCode, ExpenseDto } from "@/contracts";
 import { parseMajorInput } from "@/lib/money";
 import { useTerms } from "@/lib/terms";
+import { formatDhakaDate } from "@/lib/summary-format";
 import {
   OfficeQueryErrorAlert,
   ServerPaginationBar,
@@ -39,7 +40,7 @@ const PAGE_SIZE = 25;
 type ExpenseStatusFilter = "all" | "recorded" | "voided";
 
 function todayCalendarDate(): string {
-  return new Date().toISOString().slice(0, 10);
+  return formatDhakaDate(new Date().toISOString());
 }
 
 export function OfficeExpensesView({

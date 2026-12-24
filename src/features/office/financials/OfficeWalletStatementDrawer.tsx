@@ -9,6 +9,7 @@ import type {
   WalletTransactionKind,
 } from "@/contracts";
 import { formatMoneyOrNeutral } from "@/lib/money";
+import { formatDhakaDate } from "@/lib/summary-format";
 import { OfficeQueryErrorAlert, ServerPaginationBar } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
 
@@ -63,10 +64,10 @@ export function OfficeWalletStatementDrawer({
       header: "Date",
       sortable: true,
       filterable: true,
-      filterValue: (row) => row.createdAt.slice(0, 10),
+      filterValue: (row) => formatDhakaDate(row.createdAt),
       sortValue: (row) => row.createdAt,
       render: (row, ctx) => (
-        <span className={styles.mono}>{ctx.highlight(row.createdAt.slice(0, 10))}</span>
+        <span className={styles.mono}>{ctx.highlight(formatDhakaDate(row.createdAt))}</span>
       ),
     },
     {
