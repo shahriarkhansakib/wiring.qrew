@@ -3,7 +3,16 @@
 import React, { useMemo } from "react";
 import Link from "next/link";
 import { isApiError, usePlanTenants, type PlanTenantsState } from "@/api";
-import { Alert, Badge, Button, Select, Skeleton } from "@/components/ui";
+import {
+  Alert,
+  Badge,
+  Button,
+  DataTable,
+  type DataTableColumn,
+  EmptyState,
+  Select,
+  Skeleton,
+} from "@/components/ui";
 import { StatusBadge } from "@/components/ui/Badges";
 import { QrewIcon } from "@/components/ui/Icons";
 import type { PlatformTenantListItemDto, SubscriptionPlanDto } from "@/contracts";
@@ -24,36 +33,50 @@ function quota(value: number, unlimitedFrom: number): string {
 
 function PlanTenantRows({ tenants }: { readonly tenants: readonly PlatformTenantListItemDto[] }) {
   const terms = useTerms();
+  const columns: DataTableColumn<PlatformTenantListItemDto>[] = [
+    {
+      key: "name",
+      header: `${terms.Tenant} Organization`,
+      render: (tenant) => (
+        <>
+          <div className={styles.name}>{tenant.name}</div>
+          <div className={styles.owner}>{tenant.ownerName || "Owner not assigned"}</div>
+        </>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      render: (tenant) => (
+        <StatusBadge status={statusLabel(tenant.lifecycleStatus ?? tenant.status)} />
+      ),
+    },
+    {
+      key: "officeCount",
+      header: terms.Offices,
+      align: "right",
+      render: (tenant) => tenant.officeCount,
+    },
+    {
+      key: "memberCount",
+      header: terms.Members,
+      align: "right",
+      render: (tenant) => tenant.memberCount,
+    },
+    {
+      key: "createdAt",
+      header: "Since",
+      noWrap: true,
+      render: (tenant) => <span className={styles.date}>{tenant.createdAt.slice(0, 10)}</span>,
+    },
+  ];
   return (
-    <div className={styles.tableWrap}>
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            <th scope="col">{terms.Tenant} Organization</th>
-            <th scope="col">Status</th>
-            <th scope="col">{terms.Offices}</th>
-            <th scope="col">{terms.Members}</th>
-            <th scope="col">Since</th>
-          </tr>
-        </thead>
-        <tbody>
-          {tenants.map((tenant) => (
-            <tr key={tenant.id}>
-              <td>
-                <div className={styles.link}>{tenant.name}</div>
-                <div className={styles.owner}>{tenant.ownerName || "Owner not assigned"}</div>
-              </td>
-              <td>
-                <StatusBadge status={statusLabel(tenant.lifecycleStatus ?? tenant.status)} />
-              </td>
-              <td className={styles.num}>{tenant.officeCount}</td>
-              <td className={styles.num}>{tenant.memberCount}</td>
-              <td className={styles.date}>{tenant.createdAt.slice(0, 10)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      columns={columns}
+      rows={tenants}
+      rowKey={(tenant) => tenant.id}
+      ariaLabel={`${terms.Tenants} on this plan`}
+    />
   );
 }
 
@@ -93,7 +116,13 @@ function PlanTenantsBody({ state }: { readonly state: PlanTenantsState | undefin
   }
   const page = state.data;
   if (!page || page.items.length === 0) {
-    return <p className={styles.empty}>No {terms.tenants} are on this plan.</p>;
+    return (
+      <EmptyState
+        size="sm"
+        title={`No ${terms.tenants} are on this plan`}
+        description={`${terms.Tenants} appear here once they are moved to it.`}
+      />
+    );
   }
   return (
     <>
@@ -189,7 +218,9 @@ export function PlanTenantsPanel({
               </Button>
             </div>
           </div>
-          <PlanTenantsBody state={tenantsByPlan[plan.id]} />
+          <div className={styles.groupBody}>
+            <PlanTenantsBody state={tenantsByPlan[plan.id]} />
+          </div>
         </article>
       ))}
     </section>

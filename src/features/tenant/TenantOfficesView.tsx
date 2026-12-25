@@ -15,7 +15,8 @@ import {
   Alert,
   Badge,
   Button,
-  DropdownMenu,
+  DataTable,
+  type DataTableColumn,
   EmptyState,
   Input,
   PageHeader,
@@ -26,13 +27,13 @@ import {
   StatusBadge,
   Toolbar,
 } from "@/components/ui";
-import type { OfficeDto } from "@/contracts";
+import type { OfficeDto, OfficeWithOwnerDto } from "@/contracts";
 import { hasOfficeAccess } from "@/lib/access";
-import { evaluateRoutePolicy, getRoutePolicy } from "@/lib/route-policies";
 import { routes } from "@/lib/routes";
 import type { OfficeSlug, TenantSlug } from "@/lib/slugs";
 import { formatTermCount, useTerms } from "@/lib/terms";
-import { OfficeListHeader, OfficeOwnerCell } from "./OfficeOwnerCell";
+import { OfficeOwnerCell } from "./OfficeOwnerCell";
+import { OfficeRowMenu } from "./OfficeRowMenu";
 import { CreateOfficeModalContent, EditOfficeModalContent } from "./TenantWorkspaceModals";
 import { TenantNotFoundCard } from "./TenantNotFoundCard";
 import { formatIsoDate, formatLifecycleLabel } from "./tenant-workspace-utils";
@@ -54,7 +55,6 @@ export function TenantOfficesView({
   const canAssignOwner = useCan("tenant.office.assign_owner", tenantScope).allowed;
   // Archive and restore are Tenant Owner only: a key no other role can hold.
   const canArchiveOffice = useCan("tenant.owner.manage", tenantScope).allowed;
-  const officeConfigPolicy = useMemo(() => getRoutePolicy("office-config", "overview"), []);
 
   const officesQuery = useTenantWorkspaceOffices(tenantId);
   const portalQuery = useTenantPortalSummary(tenantSlug);
@@ -182,6 +182,86 @@ export function TenantOfficesView({
     });
   };
 
+  const columns: DataTableColumn<OfficeWithOwnerDto>[] = [
+    {
+      key: "name",
+      header: t.Office,
+      render: (off) => (
+        <div className={styles.colIdentity}>
+          <div className={styles.officeIconWrap} aria-hidden="true">
+            <QrewIcon name="building2" />
+          </div>
+          {/* Office pages open for the people assigned there, never for a tenant role alone. */}
+          {hasOfficeAccess(snapshot, off.id) ? (
+            <Link
+              href={routes.office(brandedTenantSlug, off.slug as OfficeSlug)}
+              className={styles.officeName}
+              title={`Open ${t.Office}`}
+            >
+              {off.name}
+            </Link>
+          ) : (
+            <span
+              className={styles.officeName}
+              title={`You are not assigned to this ${t.office}`}
+            >
+              {off.name}
+            </span>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "owner",
+      header: "Owner",
+      render: (off) => (
+        <OfficeOwnerCell tenantId={tenantId} office={off} canAssign={canAssignOwner} />
+      ),
+    },
+    { key: "slug", header: "Slug", render: (off) => off.slug },
+    {
+      key: "createdAt",
+      header: "Created",
+      noWrap: true,
+      render: (off) => formatIsoDate(off.createdAt),
+    },
+    {
+      key: "status",
+      header: "Status",
+      noWrap: true,
+      render: (off) => <StatusBadge status={formatLifecycleLabel(off.status)} />,
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      align: "right",
+      render: (off) => (
+        <div className={styles.colActions}>
+          {canUpdateOffice ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              title={`Edit ${t.Office} Details`}
+              aria-label={`Edit ${off.name}`}
+              onClick={() => handleOpenEdit(off)}
+            >
+              <QrewIcon name="edit" />
+            </Button>
+          ) : null}
+          <OfficeRowMenu
+            office={off}
+            tenantId={tenantId}
+            tenantSlug={brandedTenantSlug}
+            onOpenAdmin={handleSwitchToOfficeAdmin}
+            onEdit={canUpdateOffice ? handleOpenEdit : undefined}
+            onToggleStatus={canArchiveOffice ? handleToggleStatus : undefined}
+          />
+        </div>
+      ),
+    },
+  ];
+
   return (
     <Stack direction="vertical" gap="5">
       <PageHeader
@@ -245,147 +325,12 @@ export function TenantOfficesView({
                 }
               />
             ) : (
-              <Stack direction="vertical" gap="2-5">
-                <OfficeListHeader />
-
-                {filteredOffices.map((off) => {
-                  const officeSlug = off.slug as OfficeSlug;
-                  const canConfigureOffice = evaluateRoutePolicy(officeConfigPolicy, snapshot, {
-                    tenantId,
-                    officeId: off.id,
-                  }).allowed;
-                  // Office pages open for the people assigned there, never for a tenant role alone.
-                  const belongs = hasOfficeAccess(snapshot, off.id);
-                  const menuItems = [
-                    ...(belongs
-                      ? [
-                          {
-                            id: "open-hub",
-                            label: `Open ${t.Office} Hub`,
-                            icon: <QrewIcon name="building" />,
-                            onSelect: () =>
-                              router.push(routes.office(brandedTenantSlug, officeSlug)),
-                          },
-                          {
-                            id: "office-admin",
-                            label: `${t.Office} Admin`,
-                            icon: <QrewIcon name="shield" />,
-                            onSelect: () => handleSwitchToOfficeAdmin(officeSlug),
-                          },
-                        ]
-                      : []),
-                    ...(canConfigureOffice
-                      ? [
-                          {
-                            id: "configure",
-                            label: `Configure ${t.Office}`,
-                            icon: <QrewIcon name="settings" />,
-                            onSelect: () =>
-                              router.push(
-                                routes.officeConfig(brandedTenantSlug, officeSlug, "overview")
-                              ),
-                          },
-                        ]
-                      : []),
-                    ...(canUpdateOffice
-                      ? [
-                          {
-                            id: "edit",
-                            label: `Edit ${t.Office} Details`,
-                            icon: <QrewIcon name="edit" />,
-                            onSelect: () => handleOpenEdit(off),
-                          },
-                        ]
-                      : []),
-                    ...(canArchiveOffice
-                      ? [
-                          {
-                            id: "toggle-status",
-                            label:
-                              off.status === "active"
-                                ? `Archive ${t.Office}`
-                                : `Activate ${t.Office}`,
-                            icon: <QrewIcon name="power" />,
-                            onSelect: () => handleToggleStatus(off),
-                          },
-                        ]
-                      : []),
-                  ];
-
-                  return (
-                    <div className={styles.officeRow} key={off.id}>
-                      <div className={styles.colIdentity}>
-                        <div className={styles.officeIconWrap} aria-hidden="true">
-                          <QrewIcon name="building2" />
-                        </div>
-                        <div className={styles.titleWrap}>
-                          {belongs ? (
-                            <Link
-                              href={routes.office(brandedTenantSlug, officeSlug)}
-                              className={styles.officeNameLink}
-                              title={`Open ${t.Office}`}
-                            >
-                              {off.name}
-                            </Link>
-                          ) : (
-                            <span
-                              className={styles.officeNameLink}
-                              title={`You are not assigned to this ${t.office}`}
-                            >
-                              {off.name}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <OfficeOwnerCell tenantId={tenantId} office={off} canAssign={canAssignOwner} />
-
-                      <div className={styles.colMeta}>
-                        <span className={styles.metaText}>{off.slug}</span>
-                      </div>
-
-                      <div className={styles.colMeta}>
-                        <span>{formatIsoDate(off.createdAt)}</span>
-                      </div>
-
-                      <div className={styles.colStatus}>
-                        <StatusBadge status={formatLifecycleLabel(off.status)} />
-                      </div>
-
-                      <div className={styles.colActions}>
-                        {canUpdateOffice ? (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            iconOnly
-                            title={`Edit ${t.Office} Details`}
-                            aria-label={`Edit ${off.name}`}
-                            onClick={() => handleOpenEdit(off)}
-                          >
-                            <QrewIcon name="edit" />
-                          </Button>
-                        ) : null}
-
-                        <DropdownMenu
-                          align="right"
-                          trigger={
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              iconOnly
-                              title={`More ${t.Office} Actions`}
-                              aria-label={`More actions for ${off.name}`}
-                            >
-                              <QrewIcon name="moreHorizontal" />
-                            </Button>
-                          }
-                          items={menuItems}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </Stack>
+              <DataTable
+                columns={columns}
+                rows={filteredOffices}
+                rowKey={(off) => off.id}
+                ariaLabel={t.Offices}
+              />
             )}
           </div>
         </Stack>

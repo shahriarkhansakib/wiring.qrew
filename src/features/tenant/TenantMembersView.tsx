@@ -18,6 +18,8 @@ import {
   Alert,
   Badge,
   Button,
+  DataTable,
+  type DataTableColumn,
   EmptyState,
   PageHeader,
   QrewIcon,
@@ -212,6 +214,95 @@ export function TenantMembersView({
     });
   };
 
+  const columns: DataTableColumn<TenantMemberDto>[] = [
+    {
+      key: "name",
+      header: terms.Member,
+      render: (m) => (
+        <Stack direction="vertical" gap="0-5">
+          <strong>{m.name}</strong>
+          <Badge variant={m.accountType === "universal" ? "info" : "neutral"}>
+            {m.accountType === "universal" ? "Universal" : `${terms.Tenant} Staff`}
+          </Badge>
+        </Stack>
+      ),
+    },
+    {
+      key: "email",
+      header: "Email",
+      render: (m) => <span className={styles.email}>{m.email}</span>,
+    },
+    {
+      key: "roleName",
+      header: `${terms.Tenant} Role`,
+      noWrap: true,
+      render: (m) => <RoleBadge roleName={m.roleName} level="tenant" />,
+    },
+    {
+      key: "officeAssignments",
+      header: `${terms.Office} Roles`,
+      render: (m) => {
+        const active = m.officeAssignments.filter((a) => a.status === "active");
+        if (active.length === 0) return <Badge variant="neutral">None</Badge>;
+        return (
+          <Stack direction="vertical" gap="1-5">
+            {active.map((a) => (
+              <div key={a.id}>
+                {a.officeName}
+                <div className={styles.officeRole}>{a.roleName ?? "No role"}</div>
+              </div>
+            ))}
+          </Stack>
+        );
+      },
+    },
+    {
+      key: "status",
+      header: "Status",
+      noWrap: true,
+      render: (m) => <StatusBadge status={formatLifecycleLabel(m.status)} />,
+    },
+    {
+      key: "createdAt",
+      header: "Joined",
+      noWrap: true,
+      render: (m) => formatIsoDate(m.createdAt),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      render: (m) => (
+        <div className={styles.actionsCell}>
+          {canAssignRole ? (
+            <Button variant="secondary" size="sm" onClick={() => handleOpenChangeRole(m)}>
+              Role
+            </Button>
+          ) : null}
+          <Button variant="secondary" size="sm" onClick={() => handleOpenOfficeAssignments(m)}>
+            {terms.Offices}
+          </Button>
+          {canRemove ? (
+            <>
+              <Button variant="secondary" size="sm" onClick={() => handleToggleSuspend(m)}>
+                {m.status === "active" ? "Suspend" : "Activate"}
+              </Button>
+              <Button
+                variant="danger-soft"
+                size="sm"
+                iconOnly
+                title={`Remove ${terms.Member}`}
+                aria-label={`Remove ${m.name}`}
+                onClick={() => handleRemoveMember(m)}
+              >
+                <QrewIcon name="trash" />
+              </Button>
+            </>
+          ) : null}
+        </div>
+      ),
+    },
+  ];
+
   return (
     <Stack direction="vertical" gap="5">
       <PageHeader
@@ -264,100 +355,12 @@ export function TenantMembersView({
             }
           />
         ) : (
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th scope="col">{terms.Member}</th>
-                  <th scope="col">Email</th>
-                  <th scope="col">{terms.Tenant} Role</th>
-                  <th scope="col">{terms.Office} Roles</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Joined</th>
-                  <th scope="col">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {members.map((m) => {
-                  const activeOffices = m.officeAssignments.filter((a) => a.status === "active");
-                  return (
-                    <tr key={m.id}>
-                      <td>
-                        <Stack direction="vertical" gap="0-5">
-                          <strong>{m.name}</strong>
-                          <Badge variant={m.accountType === "universal" ? "info" : "neutral"}>
-                            {m.accountType === "universal" ? "Universal" : `${terms.Tenant} Staff`}
-                          </Badge>
-                        </Stack>
-                      </td>
-                      <td>{m.email}</td>
-                      <td>
-                        <RoleBadge roleName={m.roleName} level="tenant" />
-                      </td>
-                      <td>
-                        {activeOffices.length === 0 ? (
-                          <Badge variant="neutral">None</Badge>
-                        ) : (
-                          <Stack direction="horizontal" gap="1" wrap>
-                            {activeOffices.map((a) => (
-                              <Badge key={a.id} variant="accent">
-                                {a.officeName}: {a.roleName ?? "No role"}
-                              </Badge>
-                            ))}
-                          </Stack>
-                        )}
-                      </td>
-                      <td>
-                        <StatusBadge status={formatLifecycleLabel(m.status)} />
-                      </td>
-                      <td>{formatIsoDate(m.createdAt)}</td>
-                      <td>
-                        <div className={styles.actionsCell}>
-                          {canAssignRole ? (
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => handleOpenChangeRole(m)}
-                            >
-                              Role
-                            </Button>
-                          ) : null}
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => handleOpenOfficeAssignments(m)}
-                          >
-                            {terms.Offices}
-                          </Button>
-                          {canRemove ? (
-                            <>
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                onClick={() => handleToggleSuspend(m)}
-                              >
-                                {m.status === "active" ? "Suspend" : "Activate"}
-                              </Button>
-                              <Button
-                                variant="danger-soft"
-                                size="sm"
-                                iconOnly
-                                title={`Remove ${terms.Member}`}
-                                aria-label={`Remove ${m.name}`}
-                                onClick={() => handleRemoveMember(m)}
-                              >
-                                <QrewIcon name="trash" />
-                              </Button>
-                            </>
-                          ) : null}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            columns={columns}
+            rows={members}
+            rowKey={(m) => m.id}
+            ariaLabel={`${terms.Tenant} ${terms.Members}`}
+          />
         )}
       </Section>
 

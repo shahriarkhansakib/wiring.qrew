@@ -195,6 +195,10 @@
   text-align: right;
 }
 
+.tdNoWrap {
+  white-space: nowrap;
+}
+
 .emptyCell {
   padding: var(--space-6) var(--space-4);
 }
