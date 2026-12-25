@@ -13,6 +13,12 @@ import {
 import { formatDhakaDate } from "@/lib/summary-format";
 import { notifyMockDbChanged } from "./db";
 import { errorResponse, validationErrorResponse } from "./http";
+import {
+  buildIdempotencyHash,
+  matchIdempotencyEntry,
+  parseOptionalIdempotencyKey,
+  recordIdempotencyEntry,
+} from "./idempotency";
 import { currentMockControls } from "./inject";
 import { visibleMoney } from "./money-visibility";
 import {
@@ -198,6 +204,9 @@ export const officeExpenseHandlers = [
     const resolved = resolveTenantOfficeState(params);
     if ("response" in resolved) return resolved.response;
 
+    const parsedKey = parseOptionalIdempotencyKey(request);
+    if ("response" in parsedKey) return parsedKey.response;
+
     const json = await parseJsonBody(request);
     if ("response" in json) return json.response;
 
@@ -205,6 +214,9 @@ export const officeExpenseHandlers = [
     if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
 
     const { state } = resolved;
+    const requestHash = buildIdempotencyHash("expenses.create", parsedBody.data);
+    const replay = matchIdempotencyEntry(state, parsedKey.key, requestHash);
+    if (replay) return replay;
     const today = todayCalendarDate();
     const spentOn = parsedBody.data.spentOn ?? today;
     if (spentOn > today) {
@@ -296,6 +308,7 @@ export const officeExpenseHandlers = [
       }
     }
 
+    recordIdempotencyEntry(state, parsedKey.key, requestHash, 201, expense, now);
     notifyMockDbChanged();
     return HttpResponse.json(expense, { status: 201 });
   }),

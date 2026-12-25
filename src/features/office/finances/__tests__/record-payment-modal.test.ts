@@ -4,7 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { UiFeedbackProvider } from "@/components/providers/UiFeedbackProvider";
 import { SEED_IDS } from "@/lib/seed-ids";
 import { buildLinkedFileOptions, resolveSelectedFileOption } from "../../office-ui-helpers";
-import { parseAdjustmentAmountInput, parsePaymentAmountInput } from "../finances-helpers";
+import {
+  parseAdjustmentAmountInput,
+  parsePaymentAmountInput,
+  todayIsoDate,
+} from "../finances-helpers";
 import { RecordPaymentModal } from "../RecordPaymentModal";
 
 const mockCan = vi.fn();
@@ -95,6 +99,11 @@ describe("RecordPaymentModal & payment amount parsing", () => {
   });
 
   describe("edge cases", () => {
+    it("takes today in Bangladesh, also between midnight and 6:00", () => {
+      expect(todayIsoDate(new Date("2026-06-15T20:00:00.000Z"))).toBe("2026-06-16");
+      expect(todayIsoDate(new Date("2026-06-15T17:59:00.000Z"))).toBe("2026-06-15");
+    });
+
     it("hides the file picker when the user lacks office.ops.file.read", () => {
       mockCan.mockImplementation((perm: string) => perm !== "office.ops.file.read");
       const html = renderModal();
@@ -140,6 +149,8 @@ describe("RecordPaymentModal & payment amount parsing", () => {
       expect(html).toContain("Could not load files");
       expect(html).toContain("You can still record this payment without linking a file.");
       expect(html).toContain("Record payment");
+      expect(html).toContain('type="date"');
+      expect(html).toContain("max=");
     });
   });
 });

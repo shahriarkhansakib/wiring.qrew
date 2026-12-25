@@ -10,6 +10,12 @@ import {
 } from "@/contracts";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { errorResponse, validationErrorResponse } from "../http";
+import {
+  buildIdempotencyHash,
+  matchIdempotencyEntry,
+  parseOptionalIdempotencyKey,
+  recordIdempotencyEntry,
+} from "../idempotency";
 import { currentMockControls } from "../inject";
 import { resolveTenantAndOffice } from "../office-role-mappers";
 import {
@@ -78,6 +84,9 @@ export const officeRequisitionHandlers = [
     const resolved = resolveState(params);
     if ("response" in resolved) return resolved.response;
 
+    const parsedKey = parseOptionalIdempotencyKey(request);
+    if ("response" in parsedKey) return parsedKey.response;
+
     const json = await parseJsonBody(request);
     if ("response" in json) return json.response;
 
@@ -85,6 +94,9 @@ export const officeRequisitionHandlers = [
     if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
 
     const { state } = resolved;
+    const requestHash = buildIdempotencyHash("requisitions.create", parsedBody.data);
+    const replay = matchIdempotencyEntry(state, parsedKey.key, requestHash);
+    if (replay) return replay;
     if (parsedBody.data.fileId) {
       const file = state.files.find(
         (f) => f.id.toLowerCase() === parsedBody.data.fileId!.toLowerCase()
@@ -129,6 +141,7 @@ export const officeRequisitionHandlers = [
     };
 
     state.requisitions.unshift(created);
+    recordIdempotencyEntry(state, parsedKey.key, requestHash, 201, created, now);
     notifyMockDbChanged();
     return HttpResponse.json(flagRequisition(created, controlsOf(resolved)), { status: 201 });
   }),

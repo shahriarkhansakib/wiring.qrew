@@ -19,9 +19,15 @@ import {
   SegmentedPills,
   type DataTableColumn,
 } from "@/components/ui";
-import type { CurrencyCode, RequisitionDto, RequisitionStatus } from "@/contracts";
+import type {
+  CreateRequisitionRequest,
+  CurrencyCode,
+  RequisitionDto,
+  RequisitionStatus,
+} from "@/contracts";
 import { formatMoneyOrNeutral, parseMajorInput } from "@/lib/money";
 import { useTerms } from "@/lib/terms";
+import { useSubmitOnce } from "@/lib/use-submit-once";
 import {
   MoneyActionConfirmDialog,
   OfficeQueryErrorAlert,
@@ -72,6 +78,7 @@ export function OfficeRequisitionsView({
   const [amountInput, setAmountInput] = useState("");
   const [selectedFile, setSelectedFile] = useState<SelectedFileOption | null>(null);
   const [amountError, setAmountError] = useState<string | null>(null);
+  const submitOnce = useSubmitOnce(createOpen);
 
   const [rejectionReason, setRejectionReason] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
@@ -134,12 +141,14 @@ export function OfficeRequisitionsView({
     setSelectedFile((prev) => resolveSelectedFileOption(nextId, filesQuery.data?.items ?? [], prev));
 
   const handleCloseCreate = () => {
+    if (createMutation.isPending) return;
     setCreateOpen(false);
     setFileSearch("");
   };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (createMutation.isPending) return;
     setAmountError(null);
     if (!currencyReady || !officeCurrency) return;
     const parsed = parseMajorInput(amountInput, officeCurrency, { noun: "amount" });
@@ -147,12 +156,16 @@ export function OfficeRequisitionsView({
       setAmountError(!parsed.ok ? parsed.message : "Amount must be greater than 0");
       return;
     }
+    const body: CreateRequisitionRequest = {
+      purpose: purpose.trim(),
+      amountMinor: parsed.minor,
+      ...(selectedFile?.id ? { fileId: selectedFile.id } : {}),
+    };
     try {
-      await createMutation.mutateAsync({
-        purpose: purpose.trim(),
-        amountMinor: parsed.minor,
-        ...(selectedFile?.id ? { fileId: selectedFile.id } : {}),
-      });
+      const created = await submitOnce(body, (idempotencyKey) =>
+        createMutation.mutateAsync({ idempotencyKey, body })
+      );
+      if (!created) return;
       setPurpose("");
       setAmountInput("");
       setSelectedFile(null);

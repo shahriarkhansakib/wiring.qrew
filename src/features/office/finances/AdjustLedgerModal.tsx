@@ -14,7 +14,8 @@ import {
   Stack,
   Textarea,
 } from "@/components/ui";
-import type { CurrencyCode } from "@/contracts";
+import type { AdjustLedgerRequest, CurrencyCode } from "@/contracts";
+import { useSubmitOnce } from "@/lib/use-submit-once";
 import {
   currencyOptions,
   mapFinancesApiError,
@@ -59,6 +60,7 @@ export function AdjustLedgerModal({
   const [reason, setReason] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const submitOnce = useSubmitOnce(open);
 
   function resetForm() {
     setDirection("charge");
@@ -78,6 +80,7 @@ export function AdjustLedgerModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (adjustMutation.isPending) return;
     setFormError(null);
     const errors: Record<string, string> = {};
 
@@ -98,16 +101,17 @@ export function AdjustLedgerModal({
       return;
     }
 
+    const body: AdjustLedgerRequest = {
+      amountMinor: parsedAmount.minor,
+      currency: currency as CurrencyCode,
+      reason: trimmedReason,
+      ...(occurredOn ? { occurredOn } : {}),
+    };
     try {
-      await adjustMutation.mutateAsync({
-        clientId,
-        body: {
-          amountMinor: parsedAmount.minor,
-          currency: currency as CurrencyCode,
-          reason: trimmedReason,
-          ...(occurredOn ? { occurredOn } : {}),
-        },
-      });
+      const result = await submitOnce({ clientId, body }, (idempotencyKey) =>
+        adjustMutation.mutateAsync({ clientId, idempotencyKey, body })
+      );
+      if (!result) return;
       showToast(`Posted adjustment for ${clientName}`, "success");
       resetForm();
       onSuccess?.();
@@ -157,7 +161,9 @@ export function AdjustLedgerModal({
 
           <SegmentedPills
             activeId={direction}
-            onChange={(val) => setDirection(val === "credit" ? "credit" : "charge")}
+            onChange={(val) => {
+              if (!adjustMutation.isPending) setDirection(val === "credit" ? "credit" : "charge");
+            }}
             options={[
               { id: "charge", label: "Increase balance owed" },
               { id: "credit", label: "Credit / reduce owed" },

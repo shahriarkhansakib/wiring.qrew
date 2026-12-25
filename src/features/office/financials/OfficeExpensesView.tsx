@@ -19,10 +19,11 @@ import {
   SegmentedPills,
   type DataTableColumn,
 } from "@/components/ui";
-import type { CurrencyCode, ExpenseDto } from "@/contracts";
+import type { CreateExpenseRequest, CurrencyCode, ExpenseDto } from "@/contracts";
 import { parseMajorInput } from "@/lib/money";
 import { useTerms } from "@/lib/terms";
 import { formatDhakaDate } from "@/lib/summary-format";
+import { useSubmitOnce } from "@/lib/use-submit-once";
 import {
   OfficeQueryErrorAlert,
   ServerPaginationBar,
@@ -85,6 +86,7 @@ export function OfficeExpensesView({
   const [amountError, setAmountError] = useState<string | null>(null);
   const [spentOnError, setSpentOnError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const submitOnce = useSubmitOnce(createOpen);
 
   const expensesQuery = useOfficeExpenses(
     tenantId,
@@ -140,12 +142,14 @@ export function OfficeExpensesView({
     setSelectedFile((prev) => resolveSelectedFileOption(nextId, filesQuery.data?.items ?? [], prev));
 
   const handleCloseCreate = () => {
+    if (createMutation.isPending) return;
     setCreateOpen(false);
     setFileSearch("");
   };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (createMutation.isPending) return;
     setAmountError(null);
     setSpentOnError(null);
     if (!currencyReady || !officeCurrency) return;
@@ -164,15 +168,19 @@ export function OfficeExpensesView({
       return;
     }
 
+    const body: CreateExpenseRequest = {
+      categoryId,
+      amountMinor: parsed.minor,
+      description: description.trim(),
+      spentOn,
+      ...(selectedFile?.id ? { fileId: selectedFile.id } : {}),
+      ...(clientId ? { clientId } : {}),
+    };
     try {
-      const created = await createMutation.mutateAsync({
-        categoryId,
-        amountMinor: parsed.minor,
-        description: description.trim(),
-        spentOn,
-        ...(selectedFile?.id ? { fileId: selectedFile.id } : {}),
-        ...(clientId ? { clientId } : {}),
-      });
+      const created = await submitOnce(body, (idempotencyKey) =>
+        createMutation.mutateAsync({ idempotencyKey, body })
+      );
+      if (!created) return;
       setCategoryId("");
       setDescription("");
       setAmountInput("");

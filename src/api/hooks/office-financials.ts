@@ -95,8 +95,15 @@ export function useOfficeWalletStatement(
 export function useSettleOfficeWallet(tenantId: string, officeId: string) {
   const invalidate = useInvalidateFinancials(tenantId, officeId);
   return useMutation({
-    mutationFn: ({ walletId, body }: { walletId: string; body: SettleWalletRequest }) =>
-      api.office.wallets.settle(tenantId, officeId, walletId, body),
+    mutationFn: ({
+      walletId,
+      body,
+      idempotencyKey,
+    }: {
+      walletId: string;
+      body: SettleWalletRequest;
+      idempotencyKey?: string;
+    }) => api.office.wallets.settle(tenantId, officeId, walletId, body, idempotencyKey),
     onSettled: invalidate,
   });
 }
@@ -104,8 +111,15 @@ export function useSettleOfficeWallet(tenantId: string, officeId: string) {
 export function useAdjustOfficeWallet(tenantId: string, officeId: string) {
   const invalidate = useInvalidateFinancials(tenantId, officeId);
   return useMutation({
-    mutationFn: ({ walletId, body }: { walletId: string; body: AdjustWalletRequest }) =>
-      api.office.wallets.adjust(tenantId, officeId, walletId, body),
+    mutationFn: ({
+      walletId,
+      body,
+      idempotencyKey,
+    }: {
+      walletId: string;
+      body: AdjustWalletRequest;
+      idempotencyKey?: string;
+    }) => api.office.wallets.adjust(tenantId, officeId, walletId, body, idempotencyKey),
     onSettled: invalidate,
   });
 }
@@ -128,8 +142,13 @@ export function useOfficeRequisitions(
 export function useCreateOfficeRequisition(tenantId: string, officeId: string) {
   const invalidate = useInvalidateFinancials(tenantId, officeId);
   return useMutation({
-    mutationFn: (body: CreateRequisitionRequest) =>
-      api.office.requisitions.create(tenantId, officeId, body),
+    mutationFn: ({
+      body,
+      idempotencyKey,
+    }: {
+      body: CreateRequisitionRequest;
+      idempotencyKey?: string;
+    }) => api.office.requisitions.create(tenantId, officeId, body, idempotencyKey),
     onSettled: invalidate,
   });
 }
@@ -257,8 +276,13 @@ export function useOfficeExpenses(
 export function useCreateOfficeExpense(tenantId: string, officeId: string) {
   const invalidate = useInvalidateFinancials(tenantId, officeId);
   return useMutation({
-    mutationFn: (body: CreateExpenseRequest) =>
-      api.office.expenses.create(tenantId, officeId, body),
+    mutationFn: ({
+      body,
+      idempotencyKey,
+    }: {
+      body: CreateExpenseRequest;
+      idempotencyKey?: string;
+    }) => api.office.expenses.create(tenantId, officeId, body, idempotencyKey),
     onSettled: invalidate,
   });
 }

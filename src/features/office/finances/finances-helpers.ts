@@ -3,6 +3,7 @@ import type { BadgeVariant } from "@/components/ui";
 import { isCurrencyCode } from "@/contracts";
 import type { ClientBalanceDto, LedgerEntryKind, PaymentStatus } from "@/contracts";
 import { formatMoney, formatMoneyOrNeutral, parseMajorInput } from "@/lib/money";
+import { formatDhakaDate } from "@/lib/summary-format";
 
 export interface FormattedBalance {
   readonly display: string;
@@ -177,10 +178,7 @@ export function mapFinancesApiError(
   };
 }
 
-export function todayIsoDate(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+/** Today in Bangladesh, the day Qrew checks a payment date against. */
+export function todayIsoDate(now: Date = new Date()): string {
+  return formatDhakaDate(now.toISOString());
 }

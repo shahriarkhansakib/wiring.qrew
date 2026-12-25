@@ -87,17 +87,18 @@ export function CreateExpenseModal({
     <Modal
       open={open}
       onClose={onClose}
+      closeDisabled={isPending}
       title="Record Expense"
       footer={
         <div className={styles.modalFooter}>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose} disabled={isPending}>
             Cancel
           </Button>
           <Button
             type="submit"
             form="create-expense-form"
             variant="primary"
-            disabled={!currencyReady || activeCategories.length === 0}
+            disabled={!currencyReady || activeCategories.length === 0 || isPending}
             loading={isPending}
           >
             Save Expense
@@ -119,6 +120,7 @@ export function CreateExpenseModal({
         <Select
           label="Category"
           required
+          disabled={isPending}
           value={categoryId}
           error={err.fieldErrors.categoryId}
           options={[
@@ -133,7 +135,7 @@ export function CreateExpenseModal({
         <Input
           label={officeCurrency ? `Amount (${officeCurrency})` : "Amount"}
           required
-          disabled={!currencyReady}
+          disabled={!currencyReady || isPending}
           value={amountInput}
           error={amountError ?? err.fieldErrors.amountMinor}
           onChange={(e) => onAmountInputChange(e.target.value)}
@@ -142,6 +144,7 @@ export function CreateExpenseModal({
         <Input
           label="Description"
           required
+          disabled={isPending}
           value={description}
           error={err.fieldErrors.description}
           onChange={(e) => onDescriptionChange(e.target.value)}
@@ -152,6 +155,7 @@ export function CreateExpenseModal({
           type="date"
           required
           max={todayIso}
+          disabled={isPending}
           value={spentOn}
           error={spentOnError ?? err.fieldErrors.spentOn}
           onChange={(e) => onSpentOnChange(e.target.value)}
@@ -160,12 +164,14 @@ export function CreateExpenseModal({
           <>
             <Input
               label="Search Files (Optional)"
+              disabled={isPending}
               value={fileSearch}
               onChange={(e) => onFileSearchChange(e.target.value)}
               placeholder="Search by file number or title"
             />
             <Select
               label="Linked File (Optional)"
+              disabled={isPending}
               value={selectedFile?.id ?? ""}
               error={err.fieldErrors.fileId}
               options={buildLinkedFileOptions(files, selectedFile)}
@@ -176,6 +182,7 @@ export function CreateExpenseModal({
         {canReadClients ? (
           <Select
             label="Client (Optional)"
+            disabled={isPending}
             value={clientId}
             error={err.fieldErrors.clientId}
             options={[

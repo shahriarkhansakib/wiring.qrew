@@ -58,17 +58,18 @@ export function CreateRequisitionModal({
     <Modal
       open={open}
       onClose={onClose}
+      closeDisabled={isPending}
       title="New Requisition"
       footer={
         <div className={styles.modalFooter}>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose} disabled={isPending}>
             Cancel
           </Button>
           <Button
             type="submit"
             form="create-requisition-form"
             variant="primary"
-            disabled={!currencyReady}
+            disabled={!currencyReady || isPending}
             loading={isPending}
           >
             Submit
@@ -83,6 +84,7 @@ export function CreateRequisitionModal({
         <Input
           label="Purpose"
           required
+          disabled={isPending}
           value={purpose}
           error={createErr.fieldErrors.purpose}
           onChange={(e) => onPurposeChange(e.target.value)}
@@ -91,7 +93,7 @@ export function CreateRequisitionModal({
         <Input
           label={officeCurrency ? `Amount (${officeCurrency})` : "Amount"}
           required
-          disabled={!currencyReady}
+          disabled={!currencyReady || isPending}
           value={amountInput}
           error={amountError ?? createErr.fieldErrors.amountMinor}
           onChange={(e) => onAmountInputChange(e.target.value)}
@@ -101,12 +103,14 @@ export function CreateRequisitionModal({
           <>
             <Input
               label="Search Files (Optional)"
+              disabled={isPending}
               value={fileSearch}
               onChange={(e) => onFileSearchChange(e.target.value)}
               placeholder="Search by file number or title"
             />
             <Select
               label="Linked File (Optional)"
+              disabled={isPending}
               value={selectedFile?.id ?? ""}
               error={createErr.fieldErrors.fileId}
               options={buildLinkedFileOptions(files, selectedFile)}

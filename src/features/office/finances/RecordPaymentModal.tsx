@@ -10,7 +10,8 @@ import {
 import { useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, Grid, Input, Modal, Select, Stack, Textarea } from "@/components/ui";
-import type { CurrencyCode } from "@/contracts";
+import type { CurrencyCode, RecordPaymentRequest } from "@/contracts";
+import { useSubmitOnce } from "@/lib/use-submit-once";
 import {
   buildLinkedFileOptions,
   resolveSelectedFileOption,
@@ -56,6 +57,8 @@ export function RecordPaymentModal({
   const [fileSearch, setFileSearch] = useState("");
   const [selectedFile, setSelectedFile] = useState<SelectedFileOption | null>(null);
 
+  const officeToday = todayIsoDate();
+
   const methodsQuery = usePaymentMethods(tenantId, officeId, { enabled: open });
   const customersQuery = useCommerceCustomers(tenantId, officeId, {
     page: 1,
@@ -83,7 +86,7 @@ export function RecordPaymentModal({
   const currency = pickedCurrency ?? defaultCurrency;
   const currencyChoice = currencyOptions(currencies, defaultCurrency);
   const [amountInput, setAmountInput] = useState("");
-  const [paidOn, setPaidOn] = useState(todayIsoDate());
+  const [paidOn, setPaidOn] = useState(officeToday);
   const [methodId, setMethodId] = useState("");
   const [reference, setReference] = useState("");
   const [note, setNote] = useState("");
@@ -92,12 +95,13 @@ export function RecordPaymentModal({
 
   const effectiveClientId = fixedClient?.id ?? clientId;
   const effectiveMethodId = methodId || activeMethods[0]?.id || "";
+  const submitOnce = useSubmitOnce(open);
 
   function resetForm() {
     setClientId(fixedClient?.id ?? "");
     setPickedCurrency(null);
     setAmountInput("");
-    setPaidOn(todayIsoDate());
+    setPaidOn(officeToday);
     setMethodId("");
     setFileSearch("");
     setSelectedFile(null);
@@ -122,6 +126,7 @@ export function RecordPaymentModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (recordMutation.isPending) return;
     setFormError(null);
     const errors: Record<string, string> = {};
 
@@ -134,6 +139,8 @@ export function RecordPaymentModal({
     }
     if (!paidOn) {
       errors.paidOn = "Enter the payment date";
+    } else if (paidOn > officeToday) {
+      errors.paidOn = "Payment date cannot be in the future";
     }
     if (!effectiveMethodId) {
       errors.methodId = "Select an active payment method";
@@ -144,19 +151,20 @@ export function RecordPaymentModal({
       return;
     }
 
+    const body: RecordPaymentRequest = {
+      amountMinor: parsedAmount.minor,
+      currency: currency as CurrencyCode,
+      paidOn,
+      methodId: effectiveMethodId,
+      ...(selectedFile?.id ? { fileId: selectedFile.id } : {}),
+      ...(reference.trim() ? { reference: reference.trim() } : {}),
+      ...(note.trim() ? { note: note.trim() } : {}),
+    };
     try {
-      const result = await recordMutation.mutateAsync({
-        clientId: effectiveClientId,
-        body: {
-          amountMinor: parsedAmount.minor,
-          currency: currency as CurrencyCode,
-          paidOn,
-          methodId: effectiveMethodId,
-          ...(selectedFile?.id ? { fileId: selectedFile.id } : {}),
-          ...(reference.trim() ? { reference: reference.trim() } : {}),
-          ...(note.trim() ? { note: note.trim() } : {}),
-        },
-      });
+      const result = await submitOnce({ clientId: effectiveClientId, body }, (idempotencyKey) =>
+        recordMutation.mutateAsync({ clientId: effectiveClientId, idempotencyKey, body })
+      );
+      if (!result) return;
       showToast(`Recorded payment ${result.payment.number}`, "success");
       resetForm();
       onSuccess?.();
@@ -268,6 +276,7 @@ export function RecordPaymentModal({
             <Input
               label="Paid on"
               type="date"
+              max={officeToday}
               value={paidOn}
               disabled={recordMutation.isPending}
               error={fieldErrors.paidOn}

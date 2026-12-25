@@ -5,11 +5,9 @@ import {
   ListBalancesQuerySchema,
   ListPaymentsQuerySchema,
   RecordPaymentRequestSchema,
-  UuidV7Schema,
   VoidPaymentRequestSchema,
 } from "@/contracts";
 import { uuidV7 } from "@/lib/uuid-v7";
-import { getCommerceOfficeState } from "../commerce-products-state";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { paymentMethodHandlers } from "../finances-payment-methods";
 import {
@@ -19,6 +17,7 @@ import {
   toEntryDto,
 } from "../finances-ledger";
 import {
+  clientExistsInOffice,
   financeOfficeCurrency,
   formatMoneyReceiptNumber,
   getFinancesOfficeState,
@@ -29,33 +28,18 @@ import {
   type StoredPayment,
 } from "../finances-state";
 import { errorResponse, validationErrorResponse } from "../http";
+import {
+  buildIdempotencyHash,
+  matchIdempotencyEntry,
+  parseOptionalIdempotencyKey,
+  recordIdempotencyEntry,
+} from "../idempotency";
+import { parseUuidParam } from "../office-financials-helpers";
 import { currentMockControls } from "../inject";
 import { resolveTenantAndOffice } from "../office-role-mappers";
 import { nowIso, paginate, parseJsonBody, searchParams } from "../office-state";
 
 const FINANCES_BASE = "*/api/v1/tenants/:tenantId/offices/:officeId/finances";
-
-function parseUuidParam(raw: unknown, field: string, label: string) {
-  const parsed = UuidV7Schema.safeParse(raw);
-  if (!parsed.success) {
-    return {
-      response: errorResponse(422, "VALIDATION_ERROR", `Invalid ${label}`, [
-        { field, message: `Expected a UUIDv7 ${label}` },
-      ]),
-    };
-  }
-  return { id: parsed.data };
-}
-
-function clientExistsInOffice(
-  db: ReturnType<typeof getMockDb>,
-  tenantId: string,
-  officeId: string,
-  clientId: string
-): boolean {
-  const commerce = getCommerceOfficeState(db, tenantId, officeId);
-  return commerce.customers.some((c) => c.id.toLowerCase() === clientId.toLowerCase());
-}
 
 export const financesHandlers = [
   http.get(`${FINANCES_BASE}/summary`, ({ params }) => {
@@ -117,7 +101,7 @@ export const financesHandlers = [
     const resolved = resolveTenantAndOffice(db, params);
     if ("response" in resolved) return resolved.response;
 
-    const parsedClient = parseUuidParam(params.clientId, "clientId", "client id");
+    const parsedClient = parseUuidParam(params.clientId, "clientId");
     if ("response" in parsedClient) return parsedClient.response;
 
     const { tenantId, officeRecord } = resolved;
@@ -198,7 +182,7 @@ export const financesHandlers = [
     const resolved = resolveTenantAndOffice(db, params);
     if ("response" in resolved) return resolved.response;
 
-    const parsedClient = parseUuidParam(params.clientId, "clientId", "client id");
+    const parsedClient = parseUuidParam(params.clientId, "clientId");
     if ("response" in parsedClient) return parsedClient.response;
 
     const { tenantId, officeRecord } = resolved;
@@ -207,6 +191,9 @@ export const financesHandlers = [
       return errorResponse(404, "CLIENT_NOT_FOUND", "Client not found");
     }
 
+    const parsedKey = parseOptionalIdempotencyKey(request);
+    if ("response" in parsedKey) return parsedKey.response;
+
     const json = await parseJsonBody(request);
     if ("response" in json) return json.response;
 
@@ -214,6 +201,23 @@ export const financesHandlers = [
     if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
 
     const state = getFinancesOfficeState(db, tenantId, officeId);
+    const requestHash = buildIdempotencyHash("finances.recordPayment", {
+      clientId: parsedClient.id.toLowerCase(),
+      body: parsedBody.data,
+    });
+    const replay = matchIdempotencyEntry(state, parsedKey.key, requestHash);
+    if (replay) return replay;
+
+    if (parsedBody.data.paidOn > todayDateString()) {
+      return errorResponse(422, "VALIDATION_ERROR", "Payment date cannot be in the future", [
+        {
+          field: "paidOn",
+          message: "The date cannot be in the future",
+          code: "date_in_future",
+        },
+      ]);
+    }
+
     const method = state.paymentMethods.find(
       (m) => m.id.toLowerCase() === parsedBody.data.methodId.toLowerCase()
     );
@@ -268,12 +272,11 @@ export const financesHandlers = [
     state.entries.push(storedEntry);
 
     const entry = toEntryDto(state.entries, storedEntry, officeCurrency);
+    const responseBody = { payment: toPaymentDto(payment, officeCurrency), entry };
 
+    recordIdempotencyEntry(state, parsedKey.key, requestHash, 201, responseBody, now);
     notifyMockDbChanged();
-    return HttpResponse.json(
-      { payment: toPaymentDto(payment, officeCurrency), entry },
-      { status: 201 },
-    );
+    return HttpResponse.json(responseBody, { status: 201 });
   }),
 
   http.post(`${FINANCES_BASE}/payments/:paymentId/void`, async ({ params, request }) => {
@@ -281,7 +284,7 @@ export const financesHandlers = [
     const resolved = resolveTenantAndOffice(db, params);
     if ("response" in resolved) return resolved.response;
 
-    const parsedPayment = parseUuidParam(params.paymentId, "paymentId", "payment id");
+    const parsedPayment = parseUuidParam(params.paymentId, "paymentId");
     if ("response" in parsedPayment) return parsedPayment.response;
 
     const json = await parseJsonBody(request);
@@ -336,7 +339,7 @@ export const financesHandlers = [
     const resolved = resolveTenantAndOffice(db, params);
     if ("response" in resolved) return resolved.response;
 
-    const parsedClient = parseUuidParam(params.clientId, "clientId", "client id");
+    const parsedClient = parseUuidParam(params.clientId, "clientId");
     if ("response" in parsedClient) return parsedClient.response;
 
     const { tenantId, officeRecord } = resolved;
@@ -345,21 +348,26 @@ export const financesHandlers = [
       return errorResponse(404, "CLIENT_NOT_FOUND", "Client not found");
     }
 
+    const parsedKey = parseOptionalIdempotencyKey(request);
+    if ("response" in parsedKey) return parsedKey.response;
+
     const json = await parseJsonBody(request);
     if ("response" in json) return json.response;
 
     const parsedBody = AdjustLedgerRequestSchema.safeParse(json.body);
     if (!parsedBody.success) return validationErrorResponse(parsedBody.error);
 
+    const state = getFinancesOfficeState(db, tenantId, officeId);
+    const requestHash = buildIdempotencyHash("finances.adjustLedger", { clientId: parsedClient.id.toLowerCase(), body: parsedBody.data });
+    const replay = matchIdempotencyEntry(state, parsedKey.key, requestHash);
+    if (replay) return replay;
+
     const today = todayDateString();
     const occurredOn = parsedBody.data.occurredOn ?? today;
     if (occurredOn > today) {
-      return errorResponse(422, "VALIDATION_ERROR", "Statement date cannot be in the future", [
-        { field: "occurredOn", message: "Statement date cannot be in the future" },
-      ]);
+      return errorResponse(422, "VALIDATION_ERROR", "Statement date cannot be in the future", [{ field: "occurredOn", message: "Statement date cannot be in the future" }]);
     }
 
-    const state = getFinancesOfficeState(db, tenantId, officeId);
     const now = nowIso();
     const officeCurrency = financeOfficeCurrency(db, officeId);
     const storedEntry: StoredLedgerEntry = {
@@ -377,9 +385,8 @@ export const financesHandlers = [
       createdAt: now,
     };
     state.entries.push(storedEntry);
-
     const entry = toEntryDto(state.entries, storedEntry, officeCurrency);
-
+    recordIdempotencyEntry(state, parsedKey.key, requestHash, 201, entry, now);
     notifyMockDbChanged();
     return HttpResponse.json(entry, { status: 201 });
   }),

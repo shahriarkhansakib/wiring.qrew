@@ -153,5 +153,92 @@ describe("finances mock contracts", () => {
         })
       ).rejects.toMatchObject({ status: 409 });
     });
+
+    it("enforces Idempotency-Key replay, 409 reuse, and future payment date 422", async () => {
+      const balances = await api.finances.listBalances(TENANT_ID, OFFICE_ID);
+      const methods = await api.finances.listPaymentMethods(TENANT_ID, OFFICE_ID);
+      const clientId = balances.items[0]!.clientId;
+      const activeMethod = methods.items[0]!;
+
+      // Future payment date -> 422 with paidOn field detail
+      await expect(
+        api.finances.recordPayment(TENANT_ID, OFFICE_ID, clientId, {
+          amountMinor: 1_000,
+          paidOn: "2099-01-01",
+          methodId: activeMethod.id,
+        })
+      ).rejects.toMatchObject({
+        status: 422,
+        details: [expect.objectContaining({ field: "paidOn" })],
+      });
+
+      // Record payment with Idempotency-Key -> replay returns exact same payment, no duplicate
+      const payKey = "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5b01";
+      const firstPay = await api.finances.recordPayment(
+        TENANT_ID,
+        OFFICE_ID,
+        clientId,
+        { amountMinor: 2_500, paidOn: "2026-01-15", methodId: activeMethod.id },
+        payKey
+      );
+      const replayPay = await api.finances.recordPayment(
+        TENANT_ID,
+        OFFICE_ID,
+        clientId,
+        { amountMinor: 2_500, paidOn: "2026-01-15", methodId: activeMethod.id },
+        payKey
+      );
+      expect(replayPay.payment.id).toBe(firstPay.payment.id);
+      expect(replayPay.payment.number).toBe(firstPay.payment.number);
+
+      // Same key with different payload -> 409 IDEMPOTENCY_KEY_REUSED
+      await expect(
+        api.finances.recordPayment(
+          TENANT_ID,
+          OFFICE_ID,
+          clientId,
+          { amountMinor: 3_000, paidOn: "2026-01-15", methodId: activeMethod.id },
+          payKey
+        )
+      ).rejects.toMatchObject({ status: 409, code: "IDEMPOTENCY_KEY_REUSED" });
+
+      // Two different keys with same payload -> two separate payments
+      const secondPay = await api.finances.recordPayment(
+        TENANT_ID,
+        OFFICE_ID,
+        clientId,
+        { amountMinor: 2_500, paidOn: "2026-01-15", methodId: activeMethod.id },
+        "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5b02"
+      );
+      expect(secondPay.payment.id).not.toBe(firstPay.payment.id);
+
+      // Adjust ledger with Idempotency-Key -> replay & 409 reuse
+      const adjKey = "0195a1b2-3c4d-7e8f-9a0b-1c2d3e4f5b03";
+      const firstAdj = await api.finances.adjustLedger(
+        TENANT_ID,
+        OFFICE_ID,
+        clientId,
+        { amountMinor: 1_500, reason: "Idempotent charge" },
+        adjKey
+      );
+      const replayAdj = await api.finances.adjustLedger(
+        TENANT_ID,
+        OFFICE_ID,
+        clientId,
+        { amountMinor: 1_500, reason: "Idempotent charge" },
+        adjKey
+      );
+      expect(replayAdj.id).toBe(firstAdj.id);
+
+      await expect(
+        api.finances.adjustLedger(
+          TENANT_ID,
+          OFFICE_ID,
+          clientId,
+          { amountMinor: 2_000, reason: "Idempotent charge" },
+          adjKey
+        )
+      ).rejects.toMatchObject({ status: 409, code: "IDEMPOTENCY_KEY_REUSED" });
+    });
   });
 });
