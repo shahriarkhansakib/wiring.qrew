@@ -28,12 +28,14 @@ export function Topbar({
   ctx,
   isProfile,
   profileTab,
+  mobileMenuOpen,
   onOpenMobileMenu,
 }: {
   sidebarConfig: SidebarConfig;
   ctx: WorkspaceRuntimeContext;
   isProfile: boolean;
   profileTab?: string;
+  mobileMenuOpen: boolean;
   onOpenMobileMenu: () => void;
 }) {
   const router = useRouter();
@@ -121,6 +123,8 @@ export function Topbar({
           className={styles.mobileMenuBtn}
           id="mobile-menu-btn"
           aria-label="Open sidebar menu"
+          aria-controls="sidebar"
+          aria-expanded={mobileMenuOpen}
           onClick={(e) => {
             e.stopPropagation();
             onOpenMobileMenu();

@@ -561,21 +561,23 @@
   to { opacity: 1; transform: translate(0, -50%); }
 }
 
-@media (max-width: 768px) {
-  .sidebar {
+@media (max-width: 1023px) {
+  :is(.sidebar, .sidebar.collapsed, :global(html[data-sidebar-collapsed="true"]) .sidebar) {
     transform: translateX(-100%);
+    /* Closed, its links must not be reachable with Tab; it hides once it has slid out. */
+    visibility: hidden;
+    transition: transform var(--motion-duration-slow) var(--motion-ease-emphasized), visibility var(--motion-duration-slow);
     width: min(280px, calc(100vw - var(--space-10)));
-    z-index: var(--z-drawer);
     box-shadow: var(--shadow-lg);
   }
 
-  .sidebar.mobileOpen { transform: translateX(0); }
-  .sidebarResizer { display: none; }
-
-  .sidebar.collapsed,
-  :global(html[data-sidebar-collapsed="true"]) .sidebar {
-    width: min(280px, calc(100vw - var(--space-10)));
+  :is(.sidebar, :global(html[data-sidebar-collapsed="true"]) .sidebar).mobileOpen {
+    transform: translateX(0);
+    visibility: visible;
+    transition: transform var(--motion-duration-slow) var(--motion-ease-emphasized);
   }
+
+  .sidebarResizer { display: none; }
 
   :is(.sidebar.collapsed, :global(html[data-sidebar-collapsed="true"]) .sidebar) :is(.brandInfo, .sidebarToggleBtn, .navLabel, .navBadge, .navUnderConstructionBadge, .footerActionLabel, .sidebarUserMeta) {
     opacity: 1;
@@ -584,10 +586,8 @@
 
   .sidebarCollapsedTooltip { display: none; }
 
-  :is(.sidebar.collapsed, :global(html[data-sidebar-collapsed="true"]) .sidebar) .sidebarHeader {
-    justify-content: flex-start;
-    padding: 0 var(--space-3) 0 calc((var(--sidebar-collapsed-width) - var(--control-h-md)) / 2);
-  }
+  :is(.sidebar.collapsed, :global(html[data-sidebar-collapsed="true"]) .sidebar) .navGroupLabel { display: block; }
+  :is(.sidebar.collapsed, :global(html[data-sidebar-collapsed="true"]) .sidebar) .navDivider { width: auto; margin: var(--space-1-5) var(--space-1); }
 }
 
 @media (prefers-reduced-motion: reduce) {

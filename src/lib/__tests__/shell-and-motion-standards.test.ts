@@ -108,9 +108,9 @@ describe("App Shell, border uniformity, and primitive size motion standards", ()
     it("hides collapsed tooltips inside mobile drawer media queries and disables floating tooltip animation under reduced motion", () => {
       const sidebarCss = readCss("src/components/shell/Sidebar.module.css");
       const panelsCss = readCss("src/components/shell/SidebarPanels.module.css");
-      const sidebarMobile = sidebarCss.slice(sidebarCss.indexOf("@media (max-width: 768px)"));
+      const sidebarMobile = sidebarCss.slice(sidebarCss.indexOf("@media (max-width: 1023px)"));
       const sidebarReduced = sidebarCss.slice(sidebarCss.indexOf("@media (prefers-reduced-motion: reduce)"));
-      const panelsMobile = panelsCss.slice(panelsCss.indexOf("@media (max-width: 768px)"));
+      const panelsMobile = panelsCss.slice(panelsCss.indexOf("@media (max-width: 1023px)"));
       const panelsReduced = panelsCss.slice(panelsCss.indexOf("@media (prefers-reduced-motion: reduce)"));
 
       expect(sidebarMobile).toContain(".sidebarCollapsedTooltip");

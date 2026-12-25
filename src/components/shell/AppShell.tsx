@@ -30,6 +30,7 @@ import {
 } from "@/lib/workspace-config";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
+import { useSidebarDrawer } from "./useSidebarDrawer";
 import { UnderConstructionBanner } from "./UnderConstructionBanner";
 import styles from "./AppShell.module.css";
 
@@ -108,14 +109,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/";
   const { setShellFlags } = useShellLayout();
 
-  const [mobileOpenedPath, setMobileOpenedPath] = useState<string | null>(null);
+  const { open: mobileOpen, close: closeMobile, toggle: toggleMobile } = useSidebarDrawer(pathname);
   const [studioMode, setStudioMode] = useState(false);
   const [profileQuery, setProfileQuery] = useState<ProfileQueryState>({
     ws: null,
     tab: null,
   });
-
-  const mobileOpen = mobileOpenedPath === pathname;
 
   const fallbackWs = useSyncExternalStore(
     subscribeNoop,
@@ -259,12 +258,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     [studioMode]
   );
 
-  const closeMobile = useCallback(() => setMobileOpenedPath(null), []);
-  const toggleMobile = useCallback(
-    () => setMobileOpenedPath((prev) => (prev === pathname ? null : pathname)),
-    [pathname]
-  );
-
   // No shell around these: its sidebar would show some other organization.
   if (state.status === "error") return <ShellError error={state.error} onRetry={state.retry} />;
   if (state.status === "admin-denied") return <AdminCustomerAccessDenied />;
@@ -371,12 +364,14 @@ function AppShellFrame({
             onClick={closeMobile}
           />
 
-          <div className={styles.mainWrapper}>
+          {/* While the drawer is open, the page behind it can't be clicked or tabbed to. */}
+          <div className={styles.mainWrapper} inert={mobileOpen}>
             <Topbar
               sidebarConfig={sidebarConfig}
               ctx={ctx}
               isProfile={parsed.isProfile}
               profileTab={parsed.profileTab}
+              mobileMenuOpen={mobileOpen}
               onOpenMobileMenu={toggleMobile}
             />
 
