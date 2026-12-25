@@ -17,6 +17,7 @@ import { landingHandlers } from "./landing";
 import { memberHandlers } from "./member";
 import { moduleConfigHandlers } from "./module-config";
 import { notFoundHandlers } from "./not-found";
+import { officeInvitationHandlers } from "./office-invitations";
 import { officeMembershipHandlers } from "./office-membership";
 import { officeConfigHandlers } from "./office-config";
 import { officeEcommerceHandlers } from "./office-ecommerce";
@@ -102,6 +103,7 @@ export const handlers = [
   ...profileHandlers,
   ...tenantOfficeHandlers,
   ...officeOwnershipHandlers,
+  ...officeInvitationHandlers,
   ...tenantMemberHandlers,
   ...tenantRoleHandlers,
   ...tenantSettingsHandlers,

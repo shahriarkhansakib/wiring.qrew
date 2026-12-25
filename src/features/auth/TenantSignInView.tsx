@@ -23,11 +23,31 @@ import { TwoFactorVerifyStep } from "./TwoFactorVerifyStep";
 
 const subscribeNoop = () => () => {};
 
-function getTenantSignInStatusNotice(): "reset" | "session_expired" | null {
+const STATUS_NOTICES = {
+  reset: {
+    variant: "success",
+    title: "Password updated",
+    description: "Your password has been updated. Sign in with your new password.",
+  },
+  session_expired: {
+    variant: "warning",
+    title: "Session ended",
+    description: "Your session ended, sign in again.",
+  },
+  existing_account: {
+    variant: "success",
+    title: "Invitation accepted",
+    description:
+      "You already have an account here, so nothing about it changed. Sign in with your existing password.",
+  },
+} as const;
+
+function getTenantSignInStatusNotice(): keyof typeof STATUS_NOTICES | null {
   if (typeof window === "undefined") return null;
   const params = new URLSearchParams(window.location.search);
   if (params.get("reset") === "1") return "reset";
-  if (params.get("reason") === "session_expired") return "session_expired";
+  const reason = params.get("reason");
+  if (reason === "session_expired" || reason === "existing_account") return reason;
   return null;
 }
 
@@ -154,13 +174,9 @@ export function TenantSignInView({ tenantSlug }: TenantSignInViewProps) {
                 <>
                 {statusNotice && !apiErrors.formError ? (
                   <Alert
-                    variant={statusNotice === "session_expired" ? "warning" : "success"}
-                    title={statusNotice === "session_expired" ? "Session ended" : "Password updated"}
-                    description={
-                      statusNotice === "session_expired"
-                        ? "Your session ended, sign in again."
-                        : "Your password has been updated. Sign in with your new password."
-                    }
+                    variant={STATUS_NOTICES[statusNotice].variant}
+                    title={STATUS_NOTICES[statusNotice].title}
+                    description={STATUS_NOTICES[statusNotice].description}
                   />
                 ) : null}
 

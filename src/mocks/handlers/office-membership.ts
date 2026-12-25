@@ -45,6 +45,7 @@ const ROUTE_MODULES: ReadonlyArray<readonly [RegExp, OfficeModuleKey]> = [
 const WRITE_ROUTE_MODULES: ReadonlyArray<readonly [RegExp, OfficeModuleKey]> = [
   [/\/roles(\/|$)/, "roles"],
   [/\/members(\/|$)/, "members"],
+  [/\/invitations(\/|$)/, "members"],
 ];
 
 /** `403 MODULE_DISABLED` when the office may not use the module behind the route. */

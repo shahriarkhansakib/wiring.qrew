@@ -13,8 +13,6 @@ import {
   type BetterAuthChangePasswordResponse,
   type BetterAuthUpdateUserResponse,
   type DemoAuthPresetListResponse,
-  type InvitationPreviewDto,
-  type InvitationStatus,
 } from "@/contracts";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { MOCK_DEMO_AUTH_ACCOUNTS, toDemoAuthPresetDto } from "../demo-credentials";
@@ -26,9 +24,7 @@ import {
   getCredentialsMap,
   getPendingChallengeEmail,
   getTwoFactorState,
-  MOCK_ACCEPTED_INVITATION_TOKEN,
   MOCK_EXPIRED_INVITATION_TOKEN,
-  MOCK_REVOKED_INVITATION_TOKEN,
   MOCK_VALID_INVITATION_TOKEN,
   readJsonBody,
   readMockMfaFlag,
@@ -49,6 +45,11 @@ import {
   companySignInRefusal,
   companyTwoFactorFailure,
 } from "./company-sign-in";
+import { findInvitationByToken } from "../invitations-state";
+import {
+  handleDynamicInvitationAccept,
+  handleInvitationPreview,
+} from "./invitation-accept";
 import { lookupMockHost } from "./public-host";
 
 const MOCK_INVITATION_ID = "01900000-0000-7000-8000-000000000201";
@@ -293,41 +294,8 @@ export const authHandlers = [
       return errorResponse(404, "TENANT_NOT_FOUND", `Tenant "${tenantSlug}" was not found.`);
     }
 
-    const url = new URL(request.url);
-    const token = url.searchParams.get("token")?.trim() ?? "";
-    if (!token) {
-      return errorResponse(422, "VALIDATION_ERROR", "Invitation token is required.");
-    }
-    const previewStatusByToken: Record<string, InvitationStatus> = {
-      [MOCK_VALID_INVITATION_TOKEN]: "pending",
-      [MOCK_ACCEPTED_INVITATION_TOKEN]: "accepted",
-      [MOCK_EXPIRED_INVITATION_TOKEN]: "expired",
-      [MOCK_REVOKED_INVITATION_TOKEN]: "revoked",
-    };
-    const status = previewStatusByToken[token];
-    if (!status) {
-      return errorResponse(
-        404,
-        AUTH_ERROR_CODES.invitationInvalid,
-        "This invitation link is invalid or has already been used.",
-      );
-    }
-
-    const offices = db.data.offices.filter((office) => office.tenantId === tenant.id);
-    const preview: InvitationPreviewDto = {
-      tenantId: tenant.id,
-      tenantName: tenant.name,
-      tenantSlug: tenant.slug,
-      email: "invited.staff@qrew.demo",
-      roleName: "Operations Specialist",
-      officeName: offices[0]?.name ?? null,
-      status,
-      expiresAt:
-        status === "expired"
-          ? new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
-          : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-    };
-    return HttpResponse.json(preview);
+    const token = new URL(request.url).searchParams.get("token")?.trim() ?? "";
+    return handleInvitationPreview({ db, tenant, token });
   }),
 
   http.post("*/api/v1/t/:tenantSlug/invitations/accept", async ({ params, request }) => {
@@ -342,6 +310,11 @@ export const authHandlers = [
     if ("response" in bodyResult) return bodyResult.response;
 
     const { token, name, password } = bodyResult.data;
+    const dynamicRecord = findInvitationByToken(db, tenant.id, token);
+    if (dynamicRecord) {
+      return handleDynamicInvitationAccept({ db, tenant, record: dynamicRecord, name, password });
+    }
+
     if (token === MOCK_EXPIRED_INVITATION_TOKEN) {
       return errorResponse(410, AUTH_ERROR_CODES.invitationExpired, "This invitation has expired.");
     }
@@ -354,6 +327,13 @@ export const authHandlers = [
     }
 
     const email = "invited.staff@qrew.demo";
+    if (!name || !password) {
+      return errorResponse(
+        422,
+        "VALIDATION_ERROR",
+        "Name and password are required to create a new account",
+      );
+    }
     getCredentialsMap(db).set(email, password);
     getAcceptedInvitesMap(db).set(email, { name, email, tenantId: tenant.id });
 

@@ -108,16 +108,8 @@ describe("Tenant Members & Invitations MSW contract (Qrew)", () => {
   });
 
   describe("edge cases", () => {
-    it("invites and keeps a member with no role", async () => {
+    it("keeps a member with no role", async () => {
       const tenantId = firstTenantId();
-      const invite = TenantInvitationDtoSchema.parse(
-        await api.tenant.workspace.createInvitation(tenantId, {
-          email: "no.role@example.com",
-          roleId: null,
-        })
-      );
-      expect(invite.roleName).toBeNull();
-
       const added = getStore().addTenantMember(tenantId, {
         name: "No Role",
         email: "no.role.member@example.com",

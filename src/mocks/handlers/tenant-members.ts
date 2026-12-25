@@ -24,25 +24,16 @@ import {
   ownerProtectionRefusal,
   ownerRoleAssignmentRefusal,
 } from "../office-role-mappers";
+import {
+  addInvitationRecord,
+  findInvitationById,
+  findPendingTenantInvitationByEmail,
+  isInvitationExpired,
+  listTenantInvitationRecords,
+  revokeInvitationRecord,
+} from "../invitations-state";
 import { officeOwnerProtectedRefusal, ownsAnyOffice } from "../office-ownership";
 import { parseJsonBody } from "../office-state";
-
-/** Per-DataStore in-memory invitation list (test-isolated). */
-const storeInvitations = new WeakMap<DataStore, Map<string, TenantInvitationDto[]>>();
-
-function getTenantInvitations(db: DataStore, tenantId: string): TenantInvitationDto[] {
-  let byTenant = storeInvitations.get(db);
-  if (!byTenant) {
-    byTenant = new Map();
-    storeInvitations.set(db, byTenant);
-  }
-  let list = byTenant.get(tenantId);
-  if (!list) {
-    list = [];
-    byTenant.set(tenantId, list);
-  }
-  return list;
-}
 
 function parseUuidParam(rawValue: unknown, field: "tenantId" | "membershipId" | "invitationId", label: string) {
   const parsed = UuidV7Schema.safeParse(rawValue);
@@ -148,7 +139,7 @@ export const tenantMemberHandlers = [
       return HttpResponse.json([] satisfies TenantInvitationDto[]);
     }
 
-    return HttpResponse.json(getTenantInvitations(db, tenant.id));
+    return HttpResponse.json(listTenantInvitationRecords(db, tenant.id).map((r) => r.dto));
   }),
 
   http.post("*/api/v1/tenants/:tenantId/invitations", async ({ params, request }) => {
@@ -184,26 +175,25 @@ export const tenantMemberHandlers = [
       );
     }
 
-    const invitations = getTenantInvitations(db, tenant.id);
-    if (
-      invitations.some(
-        (inv) => inv.status === "pending" && inv.email.trim().toLowerCase() === normalizedEmail
-      )
-    ) {
-      return errorResponse(
-        409,
-        "INVITATION_ALREADY_PENDING",
-        `A pending invitation already exists for ${email}.`
-      );
+    const pending = findPendingTenantInvitationByEmail(db, tenant.id, normalizedEmail);
+    if (pending) {
+      if (!isInvitationExpired(pending.dto)) {
+        return errorResponse(
+          409,
+          "INVITATION_ALREADY_PENDING",
+          `A pending invitation already exists for ${email}.`
+        );
+      }
+      revokeInvitationRecord(pending);
     }
 
-    const tenantRole = roleId
-      ? db.getTenantStudioRoles(tenant.id).find((r) => r.id === roleId && r.scopeType === "tenant")
-      : null;
-    if (tenantRole === undefined) {
+    const tenantRole = db
+      .getTenantStudioRoles(tenant.id)
+      .find((r) => r.id === roleId && r.scopeType === "tenant");
+    if (!tenantRole) {
       return errorResponse(404, "ROLE_NOT_FOUND", "Tenant role not found");
     }
-    if (isOwnerRole(tenantRole ?? undefined)) {
+    if (isOwnerRole(tenantRole)) {
       return errorResponse(
         403,
         "OWNER_INVITE_FORBIDDEN",
@@ -213,6 +203,7 @@ export const tenantMemberHandlers = [
 
     let officeName: string | null = null;
     let resolvedOfficeRoleKey: string | null = null;
+    let resolvedOfficeRoleName: string | null = null;
     if (officeId) {
       const office = db.getOfficesByTenant(tenant.id).find((o) => o.id === officeId);
       if (!office) {
@@ -227,6 +218,7 @@ export const tenantMemberHandlers = [
         if (isOwnerRole(officeRole)) return ownerRoleAssignmentRefusal();
         resolvedOfficeRoleKey =
           officeRole.key ?? officeRole.name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+        resolvedOfficeRoleName = officeRole.name;
       }
     }
 
@@ -250,7 +242,7 @@ export const tenantMemberHandlers = [
       createdAt: now.toISOString(),
     };
 
-    invitations.unshift(created);
+    addInvitationRecord(db, created, { officeRoleName: resolvedOfficeRoleName });
     notifyMockDbChanged();
     return HttpResponse.json(created, { status: 201 });
   }),
@@ -264,28 +256,22 @@ export const tenantMemberHandlers = [
       const parsedInv = parseUuidParam(params.invitationId, "invitationId", "invitation id");
       if (!parsedInv.ok) return parsedInv.response;
 
-      const invitations = getTenantInvitations(db, tenant.id);
-      const index = invitations.findIndex((inv) => inv.id === parsedInv.value);
-      if (index === -1) {
+      const record = findInvitationById(db, tenant.id, parsedInv.value);
+      if (!record) {
         return errorResponse(404, "INVITATION_NOT_FOUND", "Invitation not found");
       }
 
-      const existing = invitations[index];
-      if (existing.status !== "pending") {
+      if (record.dto.status !== "pending") {
         return errorResponse(
           409,
           "INVITATION_NOT_PENDING",
-          `Cannot revoke an invitation with status "${existing.status}".`
+          `Cannot revoke an invitation with status "${record.dto.status}".`
         );
       }
 
-      invitations[index] = {
-        ...existing,
-        status: "revoked",
-        revokedAt: new Date().toISOString(),
-      };
+      revokeInvitationRecord(record);
       notifyMockDbChanged();
-      return HttpResponse.json({ id: existing.id, status: "revoked" as const });
+      return HttpResponse.json({ id: record.dto.id, status: "revoked" as const });
     }
   ),
 
