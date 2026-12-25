@@ -304,8 +304,14 @@ export function useInvitationPreview(tenantSlug: string, token: string) {
 
 /** Accepts a staff invitation via `POST /api/v1/t/{tenantSlug}/invitations/accept`. */
 export function useAcceptInvitation(tenantSlug: string) {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: AcceptTenantInvitationRequest) => api.auth.acceptInvitation(tenantSlug, body),
+    onSuccess: () => {
+      invalidateTenantSession(queryClient, tenantSlug);
+      void queryClient.invalidateQueries({ queryKey: ["tenants"] });
+      void queryClient.invalidateQueries({ queryKey: ["offices"] });
+    },
   });
 }
 

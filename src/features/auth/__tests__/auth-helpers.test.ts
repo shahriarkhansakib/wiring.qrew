@@ -575,6 +575,12 @@ describe("Auth helpers & redirect rules", () => {
       expect(getInvitationStatusNotice("accepted")?.variant).toBe("info");
       expect(getInvitationStatusNotice("expired")?.variant).toBe("warning");
       expect(getInvitationStatusNotice("revoked")?.variant).toBe("danger");
+      expect(getInvitationStatusNotice("expired", "Chittagong Store")?.description).toContain(
+        "Chittagong Store",
+      );
+      expect(getInvitationStatusNotice("revoked", "Chittagong Store")?.description).toContain(
+        "send a new invitation",
+      );
     });
 
     it("error cases: maps 404 to invalid-link message and rejects legacy valid-only shape", () => {

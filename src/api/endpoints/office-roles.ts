@@ -4,10 +4,12 @@ import {
   OfficeAssignmentDtoSchema,
   PermissionCatalogItemDtoSchema,
   RoleDtoSchema,
+  TenantInvitationDtoSchema,
   UuidV7Schema,
   type AssignCustomRoleRequest,
   type AssignOfficeMemberRequest,
   type CreateOfficeCustomRoleRequest,
+  type CreateOfficeInvitationRequest,
   type UpdateCustomRoleRequest,
   type UpdateOfficeAssignmentRequest,
 } from "@/contracts";
@@ -15,6 +17,10 @@ import { apiFetch } from "../client";
 import { officeSetupPath, type SetupScope } from "../office-path";
 
 const DeletedRoleResponseSchema = z.object({ deleted: z.literal(true) });
+const RevokeInvitationResponseSchema = z.object({
+  id: UuidV7Schema,
+  status: z.literal("revoked"),
+});
 const OfficeAssignmentCustomRolesResponseSchema = z.object({
   assignmentId: UuidV7Schema,
   customRoles: z.array(AttachedRoleDtoSchema),
@@ -127,6 +133,28 @@ export const officeRolesApi = {
       {
         method: "DELETE",
         schema: OfficeAssignmentCustomRolesResponseSchema,
+      }
+    );
+  },
+  listInvitations(tenantId: string, officeId: string, signal?: AbortSignal) {
+    return apiFetch(`${officeBase(tenantId, officeId)}/invitations`, {
+      schema: z.array(TenantInvitationDtoSchema),
+      signal,
+    });
+  },
+  createInvitation(tenantId: string, officeId: string, body: CreateOfficeInvitationRequest) {
+    return apiFetch(`${officeBase(tenantId, officeId)}/invitations`, {
+      method: "POST",
+      body,
+      schema: TenantInvitationDtoSchema,
+    });
+  },
+  revokeInvitation(tenantId: string, officeId: string, invitationId: string) {
+    return apiFetch(
+      `${officeBase(tenantId, officeId)}/invitations/${encodeURIComponent(invitationId)}`,
+      {
+        method: "DELETE",
+        schema: RevokeInvitationResponseSchema,
       }
     );
   },

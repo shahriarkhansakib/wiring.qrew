@@ -129,6 +129,7 @@ export interface InvitationStatusNotice {
  */
 export function getInvitationStatusNotice(
   status: InvitationStatus,
+  officeName?: string | null,
 ): InvitationStatusNotice | null {
   switch (status) {
     case "pending":
@@ -144,15 +145,17 @@ export function getInvitationStatusNotice(
       return {
         variant: "warning",
         title: "Invitation expired",
-        description:
-          `This invitation link has expired. Ask your ${terms.tenant} administrator to send a new invitation.`,
+        description: officeName
+          ? `This invitation link has expired. Ask the ${terms.office} owner or administrator to send a new invitation to ${officeName}.`
+          : `This invitation link has expired. Ask your ${terms.tenant} administrator to send a new invitation.`,
       };
     case "revoked":
       return {
         variant: "danger",
         title: "Invitation revoked",
-        description:
-          `This invitation has been revoked by your ${terms.tenant} administrator and can no longer be used.`,
+        description: officeName
+          ? `This invitation has been revoked and can no longer be used. Ask the ${terms.office} owner or administrator to send a new invitation if you still need access to ${officeName}.`
+          : `This invitation has been revoked by your ${terms.tenant} administrator and can no longer be used. Ask them to send a new invitation if you still need access.`,
       };
   }
 }

@@ -21,6 +21,7 @@ them, and the mock backend (`src/mocks/`) validates every request with them.
 - **Separate access re-sync (#270):** `tenancy.ts` was copied from Qrew `main` `f579fb28d8be93456441cfdd3160939f2168b2d2` (Qrew#138, PR Qrew#151): a member's role may be `null`, invitations, assignments and role changes accept no role, and `TenantSummaryDto` lost `todayOrders`. The mock's permission catalog is `4.1.0` (`office.module.*` are office-scoped; new owner-only keys).
 - **Module stages re-sync (#226):** `modules.ts`, `module-config.ts`, `commerce.ts` and the new `currency.ts` were copied from the Qrew#163 branch head `0fc1dab75b2facc3ab9c086e9eb3c7c81e190e05` (`feat/84-module-stages`, not merged when copied; re-sync against Qrew `main` before this merges): no `custom_fields` module, no `allowModuleToggle` or `officeAdminRoleManagement`, a platform office update sends both `granted` and `enabled`, and commerce settings carry `minorUnits`. `tenancy.ts` and `wallets.ts` differ upstream for other issues and were not re-synced.
 - **Office ownership re-sync (#271):** `tenancy.ts` was copied from Qrew `main` `52b94c0137f4f5fd972961c808432dd23ddc4027` (Qrew#158, #162): office `owner` on the tenant office list, assign and transfer ownership, assignable roles and add-to-office.
+- **Office invitations re-sync (#271):** `tenancy.ts` was copied from Qrew `main` `460c9526c0ab03341bc30c0ef699205ec064af62` (Qrew#140, PR Qrew#204): `CreateOfficeInvitationRequestSchema` and optional `name`/`password` on `AcceptTenantInvitationRequestSchema`.
 - **Expense receipts re-sync (#292):** `wallets.ts` was copied from Qrew `main` `995c1e0f6d6625d4cb54af2bbd0378bfc3916ac7` (Qrew#114, PR Qrew#155): receipt schemas and limits. The mock's permission catalog gained the three `office.expense.receipt.*` keys (`4.2.0`).
 - **Own-only money re-sync (#308):** `wallets.ts` and `module-config.ts` were copied from the Qrew#197 branch head `4448702a461a573f1d934a15cccb233d7dd97af9` (`feat/188-own-only-money`, not merged when copied; re-sync if the branch moves before merge): `WalletsControlsSchema` and the optional `decidedByRequester` and `approvedAboveRequest` on a requisition. The mock's permission catalog is `5.2.0` (`read_all` keys).
 - **Client addresses (#274):** the proxy reads the public host lookup (`GET /api/v1/public/hosts/{hostname}`, `PublicHostDtoSchema` in `client-domains.ts`) on the server, through `src/api/server/public-host.ts`.
@@ -141,6 +142,16 @@ All under `/api/v1/tenants/{tenantId}/offices`. A previous owner stays an office
 | `POST /{officeId}/ownership/transfer` | 200 `OfficeOwnershipResponseDto` | 403 `OWNER_TRANSFER_FORBIDDEN`, 404 `OFFICE_ASSIGNMENT_NOT_FOUND`, 422 | `tenant.office.assign_owner`, or `office.owner.transfer` as the current owner |
 | `GET /{officeId}/assignable-roles` | 200 `AssignableOfficeRoleDto[]` (never Office Owner) | 403, 404 (archived too), 422 | `tenant.office.member.assign` |
 | `POST /{officeId}/tenant-members` | **201** `OfficeAssignmentDto` | 403 `OWNER_ROLE_ASSIGNMENT_FORBIDDEN` / `TENANT_MEMBERSHIP_INACTIVE`, 404 `OFFICE_NOT_FOUND` / `ROLE_NOT_FOUND` / `MEMBERSHIP_NOT_FOUND`, 409 `OFFICE_MEMBER_ALREADY_EXISTS`, 422 | `tenant.office.member.assign` |
+
+### Office invitations (`qrew1`, Qrew#140)
+
+All under `/api/v1/tenants/{tenantId}/offices/{officeId}/invitations`. Accepting an office invitation keeps an existing active tenant member's tenant role and credentials unchanged (no new session cookie minted). Brand-new office-only invitees receive a `tenant_memberships` row with `roleId: null`, an `office_assignments` row for that office, and redirect to `/t/{tenantSlug}/offices/{officeId}`.
+
+| Endpoint | Success | Errors | Permission |
+| :--- | :--- | :--- | :--- |
+| `GET /` | 200 `TenantInvitationDto[]` | 401, 403, 404 | `office.member.read` |
+| `POST /` | **201** `TenantInvitationDto` | 403 `MODULE_DISABLED` / `OWNER_ROLE_ASSIGNMENT_FORBIDDEN` / `CROSS_OFFICE_ROLE_DENIED` / `TENANT_MEMBERSHIP_INACTIVE`, 404 `OFFICE_NOT_FOUND` / `ROLE_NOT_FOUND`, 409 `TENANT_ARCHIVED` / `OFFICE_MEMBER_ALREADY_EXISTS` / `INVITATION_ALREADY_PENDING`, 422, 502 `INVITATION_EMAIL_FAILED` | `office.member.add` (`members` module) |
+| `DELETE /{invitationId}` | 200 `{ id, status: "revoked" }` | 403 `MODULE_DISABLED`, 404 `INVITATION_NOT_FOUND`, 409 `INVITATION_NOT_PENDING`, 422 | `office.member.add` (`members` module) |
 
 ### Account Hub & Tenant Portal (Issue #82)
 

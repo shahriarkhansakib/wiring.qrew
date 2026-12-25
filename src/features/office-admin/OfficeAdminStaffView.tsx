@@ -30,6 +30,7 @@ import { OFFICE_OWNER_ROLE } from "@/lib/built-in-roles";
 import { NO_ROLE_LABEL, roleSelectState } from "@/lib/role-options";
 import { useTerms } from "@/lib/terms";
 import styles from "./OfficeAdminStaffView.module.css";
+import { OfficeInvitationsSection } from "./OfficeInvitationsSection";
 import { TransferOwnershipButton } from "./TransferOfficeOwnershipModal";
 
 export function OfficeAdminStaffView({
@@ -392,6 +393,8 @@ export function OfficeAdminStaffView({
           </div>
         )}
       </Section>
+
+      <OfficeInvitationsSection tenantId={tenantId} officeId={officeId} roles={roles} canAddMember={canAddMember} />
     </Stack>
   );
 }

@@ -14,7 +14,7 @@ Migrated to `@/api` hooks (`useDemoAuthPresets`, `useSignIn`, `useVerifySignInTw
   - `POST /api/auth/sign-out` → `204` (universal sign-out).
   - `POST /api/v1/t/{tenantSlug}/auth/login` → `200 TenantPortalAccessContextDto` or `{ twoFactorRequired: true }` (then `POST .../auth/two-factor` `{ code, method }`), `POST /api/v1/t/{tenantSlug}/auth/logout` → `204`, `GET /api/v1/t/{tenantSlug}/me/access` → `200 AccessSnapshotDto`.
   - `POST /api/v1/t/{tenantSlug}/auth/forgot-password` → `200 { accepted: true, message }` (neutral anti-enumeration response); `POST /api/v1/t/{tenantSlug}/auth/reset-password` → `200 { reset: true }` (clears query cache; Qrew revokes member sessions and clears the member session cookie).
-  - `GET /api/v1/t/{tenantSlug}/invitations/preview?token=` → `200 InvitationPreviewDto` (renders form for `status: "pending"`, clear status alerts for `accepted`/`expired`/`revoked`, and `"This invitation link is not valid."` on 404); `POST /api/v1/t/{tenantSlug}/invitations/accept` → `200 AcceptInvitationResponseDto` (redirects via `defaultRedirectPath`).
+  - `GET /api/v1/t/{tenantSlug}/invitations/preview?token=` → `200 InvitationPreviewDto` (renders form for `status: "pending"`, clear status alerts with next steps for `accepted`/`expired`/`revoked`, and `"This invitation link is not valid."` on 404); `POST /api/v1/t/{tenantSlug}/invitations/accept` → `200 AcceptInvitationResponseDto` (redirects via `defaultRedirectPath`; office invitations offer an "I already have an account here" option that submits `{ token }` and keeps the existing tenant role and password unchanged).
   - `GET /api/v1/auth/demo-presets` → `200 DemoAuthPresetDto[]` (mock mode only). `SignInView` hides the Demo Credentials section when `API_MODE !== "mock"`.
 
 ## What
