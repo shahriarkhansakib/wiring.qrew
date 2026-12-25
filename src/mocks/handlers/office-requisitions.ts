@@ -27,6 +27,7 @@ import {
   resolveOffice,
   searchParams,
 } from "../office-state";
+import { flagRequisition, getWalletsControls, visibleMoney } from "../money-visibility";
 import { ensureOwnWallet, postWalletEntry } from "../office-financials-helpers";
 
 const BASE = "*/api/v1/tenants/:tenantId/offices/:officeId";
@@ -38,6 +39,10 @@ function resolveState(params: Record<string, unknown>) {
   const officeResolved = resolveOffice(db, { officeId: resolved.officeRecord.id });
   if ("response" in officeResolved) return officeResolved;
   return { ...resolved, state: officeResolved.state };
+}
+
+function controlsOf(resolved: { tenantId: string; officeRecord: { id: string } }) {
+  return getWalletsControls(getMockDb(), resolved.tenantId, resolved.officeRecord.id);
 }
 
 function parseRequisitionId(raw: unknown) {
@@ -61,12 +66,18 @@ export const officeRequisitionHandlers = [
     if (!parsedQuery.success) return validationErrorResponse(parsedQuery.error);
 
     const { walletId, fileId, status, page, pageSize } = parsedQuery.data;
-    let items = currentMockControls().empty ? [] : [...resolved.state.requisitions];
+    let items = currentMockControls().empty ? [] : visibleMoney(request, resolved).requisitions();
     if (walletId) items = items.filter((r) => r.walletId.toLowerCase() === walletId.toLowerCase());
     if (fileId) items = items.filter((r) => r.fileId?.toLowerCase() === fileId.toLowerCase());
     if (status) items = items.filter((r) => r.status === status);
 
-    return HttpResponse.json(paginate(items, { page, pageSize }));
+    const controls = controlsOf(resolved);
+    return HttpResponse.json(
+      paginate(
+        items.map((r) => flagRequisition(r, controls)),
+        { page, pageSize }
+      )
+    );
   }),
 
   http.post(`${BASE}/requisitions`, async ({ params, request }) => {
@@ -97,7 +108,7 @@ export const officeRequisitionHandlers = [
     const now = nowIso();
     let wallet: WalletDto;
     if (parsedBody.data.walletId) {
-      const found = state.wallets.find(
+      const found = visibleMoney(request, resolved).wallets().find(
         (w) => w.id.toLowerCase() === parsedBody.data.walletId!.toLowerCase()
       );
       if (!found) return errorResponse(404, "WALLET_NOT_FOUND", "Wallet not found");
@@ -132,7 +143,7 @@ export const officeRequisitionHandlers = [
     state.requisitions.unshift(created);
     recordIdempotencyEntry(state, parsedKey.key, requestHash, 201, created, now);
     notifyMockDbChanged();
-    return HttpResponse.json(created, { status: 201 });
+    return HttpResponse.json(flagRequisition(created, controlsOf(resolved)), { status: 201 });
   }),
 
   http.post(`${BASE}/requisitions/:requisitionId/approve`, async ({ params, request }) => {
@@ -173,7 +184,7 @@ export const officeRequisitionHandlers = [
     });
 
     notifyMockDbChanged();
-    return HttpResponse.json(req);
+    return HttpResponse.json(flagRequisition(req, controlsOf(resolved)));
   }),
 
   http.post(`${BASE}/requisitions/:requisitionId/reject`, async ({ params, request }) => {
@@ -213,7 +224,7 @@ export const officeRequisitionHandlers = [
     });
 
     notifyMockDbChanged();
-    return HttpResponse.json(req);
+    return HttpResponse.json(flagRequisition(req, controlsOf(resolved)));
   }),
 
   http.post(`${BASE}/requisitions/:requisitionId/disburse`, ({ params, request }) => {
@@ -257,6 +268,6 @@ export const officeRequisitionHandlers = [
     req.disbursedAt = now;
 
     notifyMockDbChanged();
-    return HttpResponse.json(req);
+    return HttpResponse.json(flagRequisition(req, controlsOf(resolved)));
   }),
 ];

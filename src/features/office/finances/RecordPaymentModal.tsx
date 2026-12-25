@@ -1,9 +1,8 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   useCommerceCustomers,
-  useOfficeSummary,
   usePaymentMethods,
   useQrewOfficeFiles,
   useRecordPayment,
@@ -11,9 +10,8 @@ import {
 import { useCan } from "@/components/providers/AccessProvider";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Button, Grid, Input, Modal, Select, Stack, Textarea } from "@/components/ui";
-import type { CurrencyCode } from "@/contracts";
-import { todayIsoDateInTimeZone } from "@/lib/summary-format";
-import { useIdempotencyKey } from "@/lib/use-idempotency-key";
+import type { CurrencyCode, RecordPaymentRequest } from "@/contracts";
+import { useSubmitOnce } from "@/lib/use-submit-once";
 import {
   buildLinkedFileOptions,
   resolveSelectedFileOption,
@@ -55,19 +53,11 @@ export function RecordPaymentModal({
     [tenantId, officeId]
   );
   const canReadFiles = useCan("office.ops.file.read", officeScope).allowed;
-  const canReadOffice = useCan("office.read", officeScope).allowed;
-  const canReadProfile = useCan("office.profile.read", officeScope).allowed;
-  const canReadOrders = useCan("office.commerce.order.read", officeScope).allowed;
-  const canReadStock = useCan("office.commerce.stock.read", officeScope).allowed;
-  const canReadSummary = canReadOffice || canReadProfile || canReadOrders || canReadStock;
 
   const [fileSearch, setFileSearch] = useState("");
   const [selectedFile, setSelectedFile] = useState<SelectedFileOption | null>(null);
 
-  const summaryQuery = useOfficeSummary(tenantId, officeId, {
-    enabled: open && canReadSummary,
-  });
-  const officeToday = todayIsoDateInTimeZone(summaryQuery.data?.timeZone);
+  const officeToday = todayIsoDate();
 
   const methodsQuery = usePaymentMethods(tenantId, officeId, { enabled: open });
   const customersQuery = useCommerceCustomers(tenantId, officeId, {
@@ -96,7 +86,7 @@ export function RecordPaymentModal({
   const currency = pickedCurrency ?? defaultCurrency;
   const currencyChoice = currencyOptions(currencies, defaultCurrency);
   const [amountInput, setAmountInput] = useState("");
-  const [paidOn, setPaidOn] = useState(todayIsoDate());
+  const [paidOn, setPaidOn] = useState(officeToday);
   const [methodId, setMethodId] = useState("");
   const [reference, setReference] = useState("");
   const [note, setNote] = useState("");
@@ -105,17 +95,7 @@ export function RecordPaymentModal({
 
   const effectiveClientId = fixedClient?.id ?? clientId;
   const effectiveMethodId = methodId || activeMethods[0]?.id || "";
-  const idempotency = useIdempotencyKey(open, {
-    clientId: effectiveClientId,
-    currency,
-    amountInput,
-    paidOn,
-    methodId: effectiveMethodId,
-    fileId: selectedFile?.id ?? "",
-    reference,
-    note,
-  });
-  const submittingRef = useRef(false);
+  const submitOnce = useSubmitOnce(open);
 
   function resetForm() {
     setClientId(fixedClient?.id ?? "");
@@ -146,7 +126,7 @@ export function RecordPaymentModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (recordMutation.isPending || submittingRef.current) return;
+    if (recordMutation.isPending) return;
     setFormError(null);
     const errors: Record<string, string> = {};
 
@@ -171,33 +151,28 @@ export function RecordPaymentModal({
       return;
     }
 
-    submittingRef.current = true;
+    const body: RecordPaymentRequest = {
+      amountMinor: parsedAmount.minor,
+      currency: currency as CurrencyCode,
+      paidOn,
+      methodId: effectiveMethodId,
+      ...(selectedFile?.id ? { fileId: selectedFile.id } : {}),
+      ...(reference.trim() ? { reference: reference.trim() } : {}),
+      ...(note.trim() ? { note: note.trim() } : {}),
+    };
     try {
-      const result = await recordMutation.mutateAsync({
-        clientId: effectiveClientId,
-        idempotencyKey: idempotency.key,
-        body: {
-          amountMinor: parsedAmount.minor,
-          currency: currency as CurrencyCode,
-          paidOn,
-          methodId: effectiveMethodId,
-          ...(selectedFile?.id ? { fileId: selectedFile.id } : {}),
-          ...(reference.trim() ? { reference: reference.trim() } : {}),
-          ...(note.trim() ? { note: note.trim() } : {}),
-        },
-      });
-      idempotency.reset();
+      const result = await submitOnce({ clientId: effectiveClientId, body }, (idempotencyKey) =>
+        recordMutation.mutateAsync({ clientId: effectiveClientId, idempotencyKey, body })
+      );
+      if (!result) return;
       showToast(`Recorded payment ${result.payment.number}`, "success");
       resetForm();
       onSuccess?.();
       onClose();
     } catch (err) {
-      idempotency.markError();
       const mapped = mapFinancesApiError(err, "Failed to record payment.");
       setFormError(mapped.formError);
       setFieldErrors(mapped.fieldErrors);
-    } finally {
-      submittingRef.current = false;
     }
   }
 

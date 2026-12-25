@@ -135,13 +135,21 @@ describe("Expense receipts contract", () => {
     it("lets someone who can only upload attach, and refuses them the list", async () => {
       const target = await recordExpense();
       const { t, o, path } = target;
-      restrictTo(o, t, ["office.expense.receipt.upload"]);
+      // The expense is a colleague's, so reaching it needs `read_all` too.
+      restrictTo(o, t, ["office.expense.receipt.upload", "office.expense.read_all"]);
       await expect(attach(target, PDF())).resolves.toBeDefined();
       await expectError(path, {}, 403, "FORBIDDEN");
     });
   });
 
   describe("error cases", () => {
+    it("hides a colleague's expense from an uploader who sees only their own", async () => {
+      const { t, o, path } = await recordExpense();
+      restrictTo(o, t, ["office.expense.receipt.upload"]);
+      const ask = askUpload("application/pdf", 10);
+      await expectError(`${path}/upload-url`, ask, 404, "EXPENSE_NOT_FOUND");
+    });
+
     it("refuses a wrong type, a file over the limit and an eleventh receipt", async () => {
       const target = await recordExpense();
       const url = `${target.path}/upload-url`;

@@ -148,11 +148,6 @@ export function TenantOverviewView({
           variant="bordered"
           columns={{ base: 1, sm: 2, lg: 3 }}
           items={[
-            {
-              id: "tenant-id",
-              label: `${t.Tenant} ID`,
-              value: <span className={styles.idBadge}>{tenant.id}</span>,
-            },
             { id: "tenant-slug", label: "Portal Slug", value: `/t/${tenant.slug}` },
             { id: "summary-tz", label: "Summary Time Zone", value: summary.timeZone },
           ]}

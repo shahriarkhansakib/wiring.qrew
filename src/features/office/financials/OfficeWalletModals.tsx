@@ -139,6 +139,7 @@ export function SettleWalletModal({
     <Modal
       open={Boolean(target)}
       onClose={onClose}
+      closeDisabled={isPending}
       title={`Settle Wallet — ${target?.name ?? ""}`}
       footer={
         <div className={styles.modalFooter}>
@@ -169,6 +170,7 @@ export function SettleWalletModal({
         <Select
           label="Settlement Type"
           required
+          disabled={isPending}
           value={kind}
           error={err.fieldErrors.kind}
           options={[
@@ -183,7 +185,7 @@ export function SettleWalletModal({
         <Input
           label={officeCurrency ? `Amount (${officeCurrency})` : "Amount"}
           required
-          disabled={!currencyReady}
+          disabled={!currencyReady || isPending}
           value={amountInput}
           error={amountError ?? err.fieldErrors.amountMinor}
           onChange={(e) => onAmountChange(e.target.value)}
@@ -191,6 +193,7 @@ export function SettleWalletModal({
         />
         <Textarea
           label="Note (Optional)"
+          disabled={isPending}
           value={note}
           error={err.fieldErrors.note}
           onChange={(e) => onNoteChange(e.target.value)}
@@ -240,6 +243,7 @@ export function AdjustWalletModal({
     <Modal
       open={Boolean(target)}
       onClose={onClose}
+      closeDisabled={isPending}
       title={`Adjust Wallet — ${target?.name ?? ""}`}
       footer={
         <div className={styles.modalFooter}>
@@ -265,6 +269,7 @@ export function AdjustWalletModal({
         <Select
           label="Adjustment Direction"
           required
+          disabled={isPending}
           value={direction}
           options={[
             { value: "credit", label: "Credit (+)" },
@@ -275,7 +280,7 @@ export function AdjustWalletModal({
         <Input
           label={officeCurrency ? `Amount (${officeCurrency})` : "Amount"}
           required
-          disabled={!currencyReady}
+          disabled={!currencyReady || isPending}
           value={amountInput}
           error={amountError ?? err.fieldErrors.amountMinor}
           onChange={(e) => onAmountChange(e.target.value)}
@@ -284,6 +289,7 @@ export function AdjustWalletModal({
         <Textarea
           label="Reason"
           required
+          disabled={isPending}
           value={reason}
           error={err.fieldErrors.reason}
           onChange={(e) => onReasonChange(e.target.value)}

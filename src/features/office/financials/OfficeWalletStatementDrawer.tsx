@@ -9,6 +9,7 @@ import type {
   WalletTransactionKind,
 } from "@/contracts";
 import { formatMoneyOrNeutral } from "@/lib/money";
+import { formatDhakaDate } from "@/lib/summary-format";
 import { OfficeQueryErrorAlert, ServerPaginationBar } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
 
@@ -30,23 +31,8 @@ const KIND_LABEL: Record<WalletTransactionKind, string> = {
   adjustment: "Adjustment",
 };
 
-export function OfficeWalletStatementDrawer({
-  selectedWallet,
-  officeCurrency,
-  balanceMinor,
-  items,
-  meta,
-  page,
-  onPageChange,
-  isPending,
-  isError,
-  error,
-  onRetry,
-  onClose,
-}: {
-  selectedWallet: WalletDto | null;
+interface WalletStatementProps {
   officeCurrency: CurrencyCode | undefined;
-  balanceMinor: number;
   items: readonly WalletTransactionDto[];
   meta: { page: number; totalPages: number; totalItems: number } | undefined;
   page: number;
@@ -55,9 +41,32 @@ export function OfficeWalletStatementDrawer({
   isError: boolean;
   error: unknown;
   onRetry: () => void;
-  onClose: () => void;
-}) {
+}
+
+/** The ledger entries of one wallet, in the drawer and on the "my wallet" page. */
+export function WalletStatementTable({
+  officeCurrency,
+  items,
+  meta,
+  page,
+  onPageChange,
+  isPending,
+  isError,
+  error,
+  onRetry,
+}: WalletStatementProps) {
   const txnColumns: DataTableColumn<WalletTransactionDto>[] = [
+    {
+      key: "createdAt",
+      header: "Date",
+      sortable: true,
+      filterable: true,
+      filterValue: (row) => formatDhakaDate(row.createdAt),
+      sortValue: (row) => row.createdAt,
+      render: (row, ctx) => (
+        <span className={styles.mono}>{ctx.highlight(formatDhakaDate(row.createdAt))}</span>
+      ),
+    },
     {
       key: "kind",
       header: "Kind",
@@ -112,40 +121,55 @@ export function OfficeWalletStatementDrawer({
     },
   ];
 
+  if (isError) return <OfficeQueryErrorAlert error={error} onRetry={onRetry} />;
+
+  return (
+    <>
+      <DataTable
+        ariaLabel="Wallet statement transactions"
+        enableToolbar
+        pageOnly={(meta?.totalPages ?? 1) > 1}
+        searchPlaceholder={(meta?.totalPages ?? 1) > 1 ? "Search this page..." : "Search..."}
+        columns={txnColumns}
+        rows={[...items]}
+        rowKey={(row) => row.id}
+        isLoading={isPending}
+        emptyTitle="No ledger entries"
+        emptyDescription="Disbursements, expenses, settlements, and adjustments will appear here."
+      />
+      <ServerPaginationBar
+        meta={meta}
+        page={page}
+        onPageChange={onPageChange}
+        itemLabel="entries"
+      />
+    </>
+  );
+}
+
+export function OfficeWalletStatementDrawer({
+  selectedWallet,
+  balanceMinor,
+  onClose,
+  ...statement
+}: WalletStatementProps & {
+  selectedWallet: WalletDto | null;
+  balanceMinor: number;
+  onClose: () => void;
+}) {
   return (
     <Drawer
+      size="lg"
       open={Boolean(selectedWallet)}
       onClose={onClose}
       title={selectedWallet ? `${selectedWallet.name} — Statement` : "Wallet Statement"}
       description={
         selectedWallet
-          ? `Current balance: ${formatMoneyOrNeutral(balanceMinor, officeCurrency)}${balanceMinor < 0 ? " (Negative)" : ""}`
+          ? `Current balance: ${formatMoneyOrNeutral(balanceMinor, statement.officeCurrency)}${balanceMinor < 0 ? " (Negative)" : ""}`
           : undefined
       }
     >
-      {isError ? (
-        <OfficeQueryErrorAlert error={error} onRetry={onRetry} />
-      ) : (
-        <>
-          <DataTable
-            ariaLabel="Wallet statement transactions"
-            enableToolbar
-            searchPlaceholder="Search this page..."
-            columns={txnColumns}
-            rows={[...items]}
-            rowKey={(row) => row.id}
-            isLoading={isPending}
-            emptyTitle="No ledger entries"
-            emptyDescription="Disbursements, expenses, settlements, and adjustments will appear here."
-          />
-          <ServerPaginationBar
-            meta={meta}
-            page={page}
-            onPageChange={onPageChange}
-            itemLabel="entries"
-          />
-        </>
-      )}
+      <WalletStatementTable {...statement} />
     </Drawer>
   );
 }

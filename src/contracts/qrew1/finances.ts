@@ -1,6 +1,6 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/finances.ts
-// Commit: e21d79e1ed93dadcac0b638e3f6241246330da35 (Qrew#181)
+// Commit: 24bd83fc65c147c022a2f810ef34cfd8d2e15509 (Qrew#181)
 // Whole file copied verbatim. The one change from the source: relative imports drop
 // the .js suffix.
 import { z } from 'zod';
@@ -77,7 +77,10 @@ const ReasonSchema = z.string().trim().min(1).max(500);
 
 export const RecordPaymentRequestSchema = z.strictObject({
   amountMinor: PositiveAmountSchema,
-  /** Calendar date the money was received (`YYYY-MM-DD`). */
+  /**
+   * Calendar date the money was received (`YYYY-MM-DD`). Not after today in office time
+   * (`Asia/Dhaka`): that answers `422` with `date_in_future`.
+   */
   paidOn: z.iso.date(),
   /** An active payment method of the office. */
   methodId: UuidV7Schema,

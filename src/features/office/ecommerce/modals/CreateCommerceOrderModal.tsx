@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   useCommerceCustomers,
   useCommerceProductDetails,
@@ -19,9 +19,9 @@ import {
   Stack,
   Textarea,
 } from "@/components/ui";
-import type { OrderDetailDto } from "@/contracts";
+import type { CreateOrderRequest, OrderDetailDto } from "@/contracts";
 import { formatMoney, formatMoneyOrNeutral, parseMajorInput } from "@/lib/money";
-import { useIdempotencyKey } from "@/lib/use-idempotency-key";
+import { useSubmitOnce } from "@/lib/use-submit-once";
 import {
   computeOrderEstimate,
   extractInsufficientStockMessages,
@@ -90,15 +90,7 @@ export function CreateCommerceOrderModal({
   const customers = useMemo(() => customersQuery.data?.items ?? [], [customersQuery.data?.items]);
   const selectedCustomerId = customerId || customers[0]?.id || "";
 
-  const idempotency = useIdempotencyKey(open, {
-    selectedCustomerId,
-    lines,
-    discountInput,
-    deliveryFeeInput,
-    shippingAddress,
-    note,
-  });
-  const submittingRef = useRef(false);
+  const submitOnce = useSubmitOnce(open);
 
   const availableVariants = useMemo(() => {
     const q = variantSearch.trim().toLowerCase();
@@ -188,7 +180,7 @@ export function CreateCommerceOrderModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (createOrderMutation.isPending || submittingRef.current) return;
+    if (createOrderMutation.isPending) return;
     if (!selectedCustomerId) {
       setLocalError("Select or create a customer.");
       return;
@@ -211,33 +203,26 @@ export function CreateCommerceOrderModal({
     }
 
     setLocalError(null);
-    submittingRef.current = true;
+    const body: CreateOrderRequest = {
+      customerId: selectedCustomerId,
+      items: lines.map((line) => ({ variantId: line.variantId, quantity: line.quantity })),
+      shippingAddress: shippingAddress.trim() || null,
+      note: note.trim() || null,
+      discountMinor: parsedDiscount.minor,
+      ...(usesDefaultDeliveryFee ? {} : { deliveryFeeMinor: parsedDeliveryFee.minor }),
+    };
     try {
-      const created = await createOrderMutation.mutateAsync({
-        idempotencyKey: idempotency.key,
-        body: {
-          customerId: selectedCustomerId,
-          items: lines.map((line) => ({
-            variantId: line.variantId,
-            quantity: line.quantity,
-          })),
-          shippingAddress: shippingAddress.trim() || null,
-          note: note.trim() || null,
-          discountMinor: parsedDiscount.minor,
-          ...(usesDefaultDeliveryFee ? {} : { deliveryFeeMinor: parsedDeliveryFee.minor }),
-        },
-      });
-      idempotency.reset();
+      const created = await submitOnce(body, (idempotencyKey) =>
+        createOrderMutation.mutateAsync({ idempotencyKey, body })
+      );
+      if (!created) return;
       showToast(
         `Order ${formatOrderNumber(created.number)} created (${formatMoney(created.totalMinor, created.currency)}).`,
         "success"
       );
       onCreated(created);
     } catch {
-      idempotency.markError();
       // surfaced via stockErrorInfo / mappedOrderErrors
-    } finally {
-      submittingRef.current = false;
     }
   }
 
@@ -245,6 +230,7 @@ export function CreateCommerceOrderModal({
     <Modal
       open={open}
       onClose={onClose}
+      closeDisabled={createOrderMutation.isPending}
       title="Create order"
       size="lg"
       footer={

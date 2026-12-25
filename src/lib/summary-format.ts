@@ -24,25 +24,18 @@ export function formatIsoDateShort(iso: string): string {
   return iso.length >= 10 ? iso.slice(0, 10) : iso;
 }
 
+const DHAKA_DATE = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Dhaka",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
 /**
- * Returns `YYYY-MM-DD` for "today" in the given IANA time zone (falling back to the
- * local calendar date if omitted or invalid).
+ * The calendar day of a timestamp in Bangladesh, as `YYYY-MM-DD`. Cutting the text instead gives
+ * the UTC day, which is the day before from midnight to 6:00.
  */
-export function todayIsoDateInTimeZone(timeZone?: string, now: Date = new Date()): string {
-  if (timeZone) {
-    try {
-      return new Intl.DateTimeFormat("en-CA", {
-        timeZone,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).format(now);
-    } catch {
-      // fall through to local date
-    }
-  }
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+export function formatDhakaDate(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? "—" : DHAKA_DATE.format(date);
 }

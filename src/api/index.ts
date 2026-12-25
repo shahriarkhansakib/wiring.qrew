@@ -102,11 +102,14 @@ export {
 export {
   useAssignOfficeMember,
   useAttachOfficeCustomRole,
+  useCreateOfficeInvitation,
   useCreateOfficeRole,
   useDeleteOfficeRole,
   useDetachOfficeCustomRole,
+  useOfficeInvitations,
   useOfficeMembers,
   useOfficeRoles,
+  useRevokeOfficeInvitation,
   useUpdateOfficeAssignment,
   useUpdateOfficeRole,
 } from "./hooks/office-roles";

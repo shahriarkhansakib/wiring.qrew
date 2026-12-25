@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   useAdjustOfficeWallet,
   useCommerceOfficeSettings,
@@ -18,10 +18,16 @@ import {
   DataTable,
   type DataTableColumn,
 } from "@/components/ui";
-import type { CurrencyCode, SettlementKind, WalletDto } from "@/contracts";
+import type {
+  AdjustWalletRequest,
+  CurrencyCode,
+  SettleWalletRequest,
+  SettlementKind,
+  WalletDto,
+} from "@/contracts";
 import { parseMajorInput } from "@/lib/money";
 import { useTerms } from "@/lib/terms";
-import { useIdempotencyKey } from "@/lib/use-idempotency-key";
+import { useSubmitOnce } from "@/lib/use-submit-once";
 import { OfficeQueryErrorAlert, ServerPaginationBar } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
 import { buildWalletColumns } from "./office-wallet-columns";
@@ -30,7 +36,8 @@ import {
   CreateWalletModal,
   SettleWalletModal,
 } from "./OfficeWalletModals";
-import { OfficeWalletStatementDrawer } from "./OfficeWalletStatementDrawer";
+import { MyWalletSection } from "./MyWalletSection";
+import { OfficeWalletStatementDrawer, WalletStatementTable } from "./OfficeWalletStatementDrawer";
 
 const PAGE_SIZE = 25;
 
@@ -45,6 +52,7 @@ export function OfficeWalletsView({
   const scope = useMemo(() => ({ type: "office" as const, tenantId, officeId }), [tenantId, officeId]);
 
   const canRead = useCan("office.wallet.read", scope).allowed;
+  const canSeeEveryone = useCan("office.wallet.read_all", scope).allowed;
   const canCreate = useCan("office.wallet.create", scope).allowed;
   const canSettle = useCan("office.wallet.settle", scope).allowed;
   const canAdjust = useCan("office.wallet.adjust", scope).allowed;
@@ -68,20 +76,8 @@ export function OfficeWalletsView({
   const [adjustReason, setAdjustReason] = useState("");
   const [adjustAmountError, setAdjustAmountError] = useState<string | null>(null);
 
-  const settleIdempotency = useIdempotencyKey(Boolean(settleTarget), {
-    walletId: settleTarget?.id ?? "",
-    kind: settleKind,
-    amountInput: settleAmountInput,
-    note: settleNote,
-  });
-  const adjustIdempotency = useIdempotencyKey(Boolean(adjustTarget), {
-    walletId: adjustTarget?.id ?? "",
-    direction: adjustDirection,
-    amountInput: adjustAmountInput,
-    reason: adjustReason,
-  });
-  const settleSubmittingRef = useRef(false);
-  const adjustSubmittingRef = useRef(false);
+  const settleOnce = useSubmitOnce(Boolean(settleTarget));
+  const adjustOnce = useSubmitOnce(Boolean(adjustTarget));
 
   const settingsQuery = useCommerceOfficeSettings(tenantId, officeId);
   const walletsQuery = useOfficeWallets(
@@ -91,12 +87,15 @@ export function OfficeWalletsView({
     { enabled: canRead }
   );
   const membersQuery = useOfficeMembers(tenantId, officeId);
+  // Without the "everyone" permission the list holds the person's own wallet, or nothing.
+  const myWallet = canSeeEveryone ? null : (walletsQuery.data?.items[0] ?? null);
+  const statementWallet = canSeeEveryone ? selectedWallet : myWallet;
   const statementQuery = useOfficeWalletStatement(
     tenantId,
     officeId,
-    selectedWallet?.id ?? "",
+    statementWallet?.id ?? "",
     { page: statementPage, pageSize: PAGE_SIZE },
-    { enabled: canRead && Boolean(selectedWallet) }
+    { enabled: canRead && Boolean(statementWallet) }
   );
 
   const createMutation = useCreateOfficeWallet(tenantId, officeId);
@@ -138,7 +137,7 @@ export function OfficeWalletsView({
 
   const handleSettle = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (settleMutation.isPending || settleSubmittingRef.current) return;
+    if (settleMutation.isPending) return;
     if (!settleTarget || !currencyReady || !officeCurrency) return;
     setSettleAmountError(null);
     const parsed = parseMajorInput(settleAmountInput, officeCurrency, { noun: "amount" });
@@ -150,32 +149,28 @@ export function OfficeWalletsView({
       setSettleAmountError("Amount must be greater than 0");
       return;
     }
-    settleSubmittingRef.current = true;
+    const walletId = settleTarget.id;
+    const body: SettleWalletRequest = {
+      kind: settleKind,
+      amountMinor: parsed.minor,
+      ...(settleNote.trim() ? { note: settleNote.trim() } : {}),
+    };
     try {
-      await settleMutation.mutateAsync({
-        walletId: settleTarget.id,
-        idempotencyKey: settleIdempotency.key,
-        body: {
-          kind: settleKind,
-          amountMinor: parsed.minor,
-          ...(settleNote.trim() ? { note: settleNote.trim() } : {}),
-        },
-      });
-      settleIdempotency.reset();
+      const settled = await settleOnce({ walletId, body }, (idempotencyKey) =>
+        settleMutation.mutateAsync({ walletId, idempotencyKey, body })
+      );
+      if (!settled) return;
       setSettleTarget(null);
       setSettleAmountInput("");
       setSettleNote("");
     } catch {
-      settleIdempotency.markError();
       // surfaced via settleMutation.error
-    } finally {
-      settleSubmittingRef.current = false;
     }
   };
 
   const handleAdjust = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (adjustMutation.isPending || adjustSubmittingRef.current) return;
+    if (adjustMutation.isPending) return;
     if (!adjustTarget || !currencyReady || !officeCurrency) return;
     setAdjustAmountError(null);
     const parsed = parseMajorInput(adjustAmountInput, officeCurrency, { noun: "amount" });
@@ -187,27 +182,37 @@ export function OfficeWalletsView({
       setAdjustAmountError("Amount must be greater than 0");
       return;
     }
-    const signedMinor = adjustDirection === "debit" ? -parsed.minor : parsed.minor;
-    adjustSubmittingRef.current = true;
+    const walletId = adjustTarget.id;
+    const body: AdjustWalletRequest = {
+      amountMinor: adjustDirection === "debit" ? -parsed.minor : parsed.minor,
+      reason: adjustReason.trim(),
+    };
     try {
-      await adjustMutation.mutateAsync({
-        walletId: adjustTarget.id,
-        idempotencyKey: adjustIdempotency.key,
-        body: {
-          amountMinor: signedMinor,
-          reason: adjustReason.trim(),
-        },
-      });
-      adjustIdempotency.reset();
+      const adjusted = await adjustOnce({ walletId, body }, (idempotencyKey) =>
+        adjustMutation.mutateAsync({ walletId, idempotencyKey, body })
+      );
+      if (!adjusted) return;
       setAdjustTarget(null);
       setAdjustAmountInput("");
       setAdjustReason("");
     } catch {
-      adjustIdempotency.markError();
       // surfaced via adjustMutation.error
-    } finally {
-      adjustSubmittingRef.current = false;
     }
+  };
+
+  const openSettle = (row: WalletDto) => {
+    setSettleTarget(row);
+    setSettleKind("return");
+    setSettleAmountInput("");
+    setSettleNote("");
+    setSettleAmountError(null);
+  };
+  const openAdjust = (row: WalletDto) => {
+    setAdjustTarget(row);
+    setAdjustDirection("credit");
+    setAdjustAmountInput("");
+    setAdjustReason("");
+    setAdjustAmountError(null);
   };
 
   const walletColumns: DataTableColumn<WalletDto>[] = buildWalletColumns({
@@ -220,20 +225,8 @@ export function OfficeWalletsView({
       setSelectedWallet(row);
       setStatementPage(1);
     },
-    onOpenSettle: (row) => {
-      setSettleTarget(row);
-      setSettleKind("return");
-      setSettleAmountInput("");
-      setSettleNote("");
-      setSettleAmountError(null);
-    },
-    onOpenAdjust: (row) => {
-      setAdjustTarget(row);
-      setAdjustDirection("credit");
-      setAdjustAmountInput("");
-      setAdjustReason("");
-      setAdjustAmountError(null);
-    },
+    onOpenSettle: openSettle,
+    onOpenAdjust: openAdjust,
   });
 
   if (!canRead) {
@@ -248,19 +241,31 @@ export function OfficeWalletsView({
     );
   }
 
-  const drawerBalance = statementQuery.data?.balanceMinor ?? selectedWallet?.balanceMinor ?? 0;
+  const balanceMinor = statementQuery.data?.balanceMinor ?? statementWallet?.balanceMinor ?? 0;
+  const statement = {
+    officeCurrency,
+    items: statementQuery.data?.items ?? [],
+    meta: statementQuery.data?.meta,
+    page: statementPage,
+    onPageChange: setStatementPage,
+    isPending: statementQuery.isPending,
+    isError: statementQuery.isError,
+    error: statementQuery.error,
+    onRetry: () => void statementQuery.refetch(),
+  };
 
   return (
     <div className={styles.page}>
       <div className={styles.header}>
         <div className={styles.titleGroup}>
           <div className={styles.actionsRow}>
-            <h1 className={styles.title}>Staff Wallets</h1>
+            <h1 className={styles.title}>{canSeeEveryone ? "Staff Wallets" : "My Wallet"}</h1>
             {officeCurrency ? <Badge variant="mono">{officeCurrency}</Badge> : null}
           </div>
           <p className={styles.subtitle}>
-            Track wallet balances, settlements, and immutable ledger entries. Negative balances
-            indicate expenses exceeding disbursements.
+            {canSeeEveryone
+              ? "Track wallet balances, settlements, and immutable ledger entries. Negative balances indicate expenses exceeding disbursements."
+              : "What you were given, spent and returned."}
           </p>
         </div>
         {canCreate ? (
@@ -280,12 +285,27 @@ export function OfficeWalletsView({
 
       {walletsQuery.isError ? (
         <OfficeQueryErrorAlert error={walletsQuery.error} onRetry={() => walletsQuery.refetch()} />
+      ) : !canSeeEveryone ? (
+        <MyWalletSection
+          wallet={myWallet}
+          isPending={walletsQuery.isPending}
+          officeCurrency={officeCurrency}
+          currencyReady={currencyReady}
+          balanceMinor={balanceMinor}
+          canSettle={canSettle}
+          canAdjust={canAdjust}
+          onOpenSettle={openSettle}
+          onOpenAdjust={openAdjust}
+        >
+          <WalletStatementTable {...statement} />
+        </MyWalletSection>
       ) : (
         <>
           <DataTable
             ariaLabel={`${terms.Office} wallets`}
             enableToolbar
-            searchPlaceholder="Search this page..."
+            pageOnly={(walletsQuery.data?.meta.totalPages ?? 1) > 1}
+            searchPlaceholder={(walletsQuery.data?.meta.totalPages ?? 1) > 1 ? "Search this page..." : "Search..."}
             columns={walletColumns}
             rows={walletsQuery.data?.items ?? []}
             rowKey={(row) => row.id}
@@ -303,17 +323,9 @@ export function OfficeWalletsView({
       )}
 
       <OfficeWalletStatementDrawer
-        selectedWallet={selectedWallet}
-        officeCurrency={officeCurrency}
-        balanceMinor={drawerBalance}
-        items={statementQuery.data?.items ?? []}
-        meta={statementQuery.data?.meta}
-        page={statementPage}
-        onPageChange={setStatementPage}
-        isPending={statementQuery.isPending}
-        isError={statementQuery.isError}
-        error={statementQuery.error}
-        onRetry={() => statementQuery.refetch()}
+        {...statement}
+        selectedWallet={canSeeEveryone ? selectedWallet : null}
+        balanceMinor={balanceMinor}
         onClose={() => setSelectedWallet(null)}
       />
 

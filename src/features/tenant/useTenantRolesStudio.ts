@@ -27,7 +27,6 @@ import {
   roleColor,
   sameSet,
   slugifyRoleKey,
-  triggerCatalogJsonDownload,
   type EditorTab,
   type RoleDraft,
   type RoleScope,
@@ -360,11 +359,6 @@ export function useTenantRolesStudio(tenantId: string) {
     }
   }
 
-  function handleExportCatalogJson() {
-    triggerCatalogJsonDownload(catalogItems);
-    showToast(`Exported ${catalogItems.length} catalog permissions.`, "success");
-  }
-
   const headerName = isCreating
     ? effectiveDraft.name.trim() || "New role"
     : selectedRole?.name ?? "Select a role";
@@ -384,6 +378,5 @@ export function useTenantRolesStudio(tenantId: string) {
     resetDraft, handleDraftChange, setRolePermissions, togglePermission, setGroup,
     toggleGroupCollapsed, handleCreateRole, handleSaveEdit, handleDeleteRole,
     handleUpdateMemberBaseRole, handleAttachCustomRole, handleDetachCustomRole,
-    handleExportCatalogJson,
   };
 }

@@ -14,7 +14,18 @@
   - No repetitive card-grid clutter when compact tables, trees, or structured lists communicate better.
   - Every badge, icon, border, and surface tint must serve an explicit functional purpose.
   - **No colored/highlighted left borders** (`border-left: 3px solid ...`) on nav items, cards, toasts, tabs, or rows anywhere in the UI; use uniform borders (`1px solid var(--border-*)` / `--accent-border`) and clean surface tints instead.
-- **Pre-Flight Check**: Before creating or updating any UI, identify the target persona/workspace, prioritize ergonomics and keyboard/touch clarity, and verify layout behavior from `360px` mobile to ultra-wide desktop (`>= 1440px`).
+- **Pre-Flight Check**: Before creating or updating any UI, identify the target persona/workspace, prioritize ergonomics and keyboard/touch clarity, and check the layout at these widths. Laptops and desktop monitors come first:
+
+  | Checked width | Device | Daily screens | Builder and setup screens |
+  |---|---|---|---|
+  | `360px` | phone | usable | open and read without breaking; editing not promised |
+  | `768px` | tablet | usable | same as phone |
+  | `1366px`, `1440px`, `1920px` | laptop, monitor | full quality | full quality (supported from `1024px` up) |
+
+- **What Blocks a Launch**:
+  - At `1366px`, `1440px` and `1920px`: anything **broken** (a task can't be finished, a value is wrong or cut off, text can't be read) or **unprofessional** (visibly broken styling, such as browser-default buttons).
+  - At `360px` and `768px`: only broken things. Swiping a list table sideways is not broken.
+  - Light and dark both count. Small spacing differences never block.
 
 ---
 
@@ -69,6 +80,7 @@ Colour, radius, and shadow tokens come dynamically from `src/theme`. All structu
   - Easing: `--motion-ease-standard` (`cubic-bezier(0.2, 0, 0, 1)`), `--motion-ease-emphasized` (`cubic-bezier(0.16, 1, 0.3, 1)`), with `--motion-ease-overlay` bridged to `--motion-ease-emphasized`.
 - **Breakpoints**:
   - CSS variables cannot be used inside `@media`, so JS/TS consumers import `BREAKPOINTS` (`sm: 640`, `md: 1024`, `lg: 1440`) and `MEDIA_QUERIES` from `src/lib/breakpoints.ts`, matching Section 5 below.
+  - In CSS, only `max-width: 639px | 1023px | 1439px` and `min-width: 640px | 1024px | 1440px` are allowed (`pnpm lint:css` fails on any other value and on range syntax such as `width < 700px`).
 
 ---
 
@@ -85,12 +97,30 @@ Colour, radius, and shadow tokens come dynamically from `src/theme`. All structu
 
 ## 5. Universal Responsiveness
 
-Every page, table, modal, drawer, and control bar must adapt cleanly across viewports:
-- **Breakpoints**: Mobile (`< 640px`), Tablet (`640px – 1023px`), Desktop (`1024px – 1439px`), Wide (`>= 1440px`).
+Every page, table, modal, drawer, and control bar must hold at the widths checked in Section 1:
+- **Breakpoints**: Mobile (`< 640px`), Tablet (`640px – 1023px`), Desktop (`1024px – 1439px`), Wide (`>= 1440px`). No others.
+- **Sidebar**: a drawer below `1024px`, fixed from there up.
 - **Fluid Containers**: Never lock layout containers to rigid pixel widths that overflow narrow screens; use `width: 100%`, `max-width`, percentages, and `flex-wrap`. Enforce `box-sizing: border-box`.
-- **Tables & Wide Canvases**: Wrap wide data tables and studio grids in horizontal scroll containers (`overflow-x: auto; -webkit-overflow-scrolling: touch;`) so the viewport never scrolls horizontally.
+- **List Tables on Phones** (below `640px`): each row becomes a stacked card, with the first column as its title, the other columns as label and value, and row actions always visible; a column can be marked hidden on phones. This is built once in `DataTable`, never per screen. **`DataTable` does not do this yet**: it is planned after launch, and until then lists scroll sideways in their own container.
+- **Wide Canvases**: Line-item grids, ledgers and statements, and the template builder keep horizontal scrolling inside their own container (`overflow-x: auto`), at every width. The page itself never scrolls sideways.
 - **Modals & Overlays**: Keep dialogs bounded to `width: 90vw` (with appropriate `max-width`), `max-height: 90vh`, and `overflow-y: auto`, stacking multi-column form rows cleanly on mobile.
 - **Touch Targets**: Keep interactive controls (`button`, toggles, selects) at least `36px–44px` on mobile / coarse-pointer devices.
+
+---
+
+### Standard list page
+
+In this order: `PageHeader` (title, description, main button), optional number cards, optional tabs, one filter row, table.
+- **Filter row**: search on the left (about `320px`), filters beside it, Sort and Columns on the right. It wraps on narrow screens.
+- Build it with the existing `PageHeader` and `Toolbar`; there is no separate page component.
+- The shell alone sets page width and outer padding. A screen doesn't set its own `max-width` or page padding.
+
+### Sharing components
+
+- If `src/components/ui` already covers it, use it from the first time. `pnpm lint` fails on a hand-made table, dialog, tab list, menu or switch outside that folder. Every list uses the one `DataTable`.
+- Two copies of any other pattern are fine. Whoever needs a third moves it to `src/components/ui` and switches all three in the same PR.
+- A shared component gets a new option only when two real screens need it now.
+- Old copies are replaced when their screen is touched, not in a sweep.
 
 ---
 

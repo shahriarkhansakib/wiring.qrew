@@ -10,6 +10,7 @@ import {
   type ExpenseDto,
   type WalletDto,
 } from "@/contracts";
+import { formatDhakaDate } from "@/lib/summary-format";
 import { notifyMockDbChanged } from "./db";
 import { errorResponse, validationErrorResponse } from "./http";
 import {
@@ -19,6 +20,7 @@ import {
   recordIdempotencyEntry,
 } from "./idempotency";
 import { currentMockControls } from "./inject";
+import { visibleMoney } from "./money-visibility";
 import {
   ensureOwnWallet,
   parseUuidParam,
@@ -37,7 +39,7 @@ import {
 const BASE = "*/api/v1/tenants/:tenantId/offices/:officeId";
 
 function todayCalendarDate(): string {
-  return new Date().toISOString().slice(0, 10);
+  return formatDhakaDate(new Date().toISOString());
 }
 
 export const officeExpenseHandlers = [
@@ -144,7 +146,7 @@ export const officeExpenseHandlers = [
 
     const { walletId, fileId, clientId, categoryId, status, from, to, page, pageSize } =
       parsedQuery.data;
-    let items = currentMockControls().empty ? [] : [...resolved.state.expenses];
+    let items = currentMockControls().empty ? [] : visibleMoney(request, resolved).expenses();
     if (walletId) items = items.filter((e) => e.walletId.toLowerCase() === walletId.toLowerCase());
     if (fileId) items = items.filter((e) => e.fileId?.toLowerCase() === fileId.toLowerCase());
     if (clientId) items = items.filter((e) => e.clientId?.toLowerCase() === clientId.toLowerCase());
@@ -257,7 +259,7 @@ export const officeExpenseHandlers = [
     const now = nowIso();
     let wallet: WalletDto;
     if (parsedBody.data.walletId) {
-      const found = state.wallets.find(
+      const found = visibleMoney(request, resolved).wallets().find(
         (w) => w.id.toLowerCase() === parsedBody.data.walletId!.toLowerCase()
       );
       if (!found) return errorResponse(404, "WALLET_NOT_FOUND", "Wallet not found");
@@ -318,7 +320,7 @@ export const officeExpenseHandlers = [
     const parsedId = parseUuidParam(params.expenseId, "expenseId");
     if ("response" in parsedId) return parsedId.response;
 
-    const expense = resolved.state.expenses.find(
+    const expense = visibleMoney(request, resolved).expenses().find(
       (e) => e.id.toLowerCase() === parsedId.id.toLowerCase()
     );
     if (!expense) return errorResponse(404, "EXPENSE_NOT_FOUND", "Expense not found");

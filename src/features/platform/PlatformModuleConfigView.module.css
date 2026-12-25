@@ -82,7 +82,8 @@
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
-  flex: 1;
+  /* Too narrow for both: the switches move below the text. */
+  flex: 1 1 min(280px, 100%);
 }
 
 .moduleTitleRow {

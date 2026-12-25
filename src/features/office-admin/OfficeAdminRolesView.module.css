@@ -5,9 +5,9 @@
   align-items: start;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1023px) {
   .split {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -204,9 +204,9 @@
   padding: var(--space-3);
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1023px) {
   .permGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -221,9 +221,16 @@
   background: var(--bg-canvas);
 }
 
+/* The switch keeps its size; only the text gives way. */
+.permCard > :last-child {
+  flex: none;
+}
+
 .permCardText {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--space-1);
   min-width: 0;
 }
@@ -233,13 +240,7 @@
   line-height: var(--type-table-lh);
   font-weight: var(--weight-semibold);
   color: var(--text-primary);
-}
-
-.permKey {
-  font-family: var(--font-mono);
-  font-size: var(--type-mono-size);
-  line-height: var(--type-mono-lh);
-  color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .modalActions {

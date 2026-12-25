@@ -1,6 +1,6 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/wallets.ts
-// Commit: 995c1e0f6d6625d4cb54af2bbd0378bfc3916ac7
+// Commit: 4448702a461a573f1d934a15cccb233d7dd97af9 (feat/188-own-only-money, Qrew#197)
 // Whole file copied verbatim. The one change from the source: relative imports drop
 // the .js suffix.
 import { z } from 'zod';
@@ -158,6 +158,10 @@ export const RequisitionDtoSchema = z.object({
   disbursedBy: UuidV7Schema.nullable(),
   disbursedAt: IsoTimestampSchema.nullable(),
   createdAt: IsoTimestampSchema,
+  /** The requester approved or paid out this themselves. Only with `controls.flagSelfApproval` on. */
+  decidedByRequester: z.boolean().optional(),
+  /** More was approved than asked. Only with `controls.flagApprovalAboveRequest` on. */
+  approvedAboveRequest: z.boolean().optional(),
 });
 export type RequisitionDto = z.infer<typeof RequisitionDtoSchema>;
 

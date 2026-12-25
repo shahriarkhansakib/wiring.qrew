@@ -1,6 +1,6 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/tenancy.ts
-// Commit: 52b94c0137f4f5fd972961c808432dd23ddc4027
+// Commit: 24bd83fc65c147c022a2f810ef34cfd8d2e15509
 // Whole file copied verbatim. The one change from the source: relative imports drop
 // the .js suffix (./common.js -> ./common).
 import { z } from 'zod';
@@ -184,7 +184,8 @@ export type OfficeDetailDto = z.infer<typeof OfficeDetailDtoSchema>;
 export const CreateInvitationRequestSchema = z
   .object({
     email: z.string().trim().email(),
-    roleId: UuidV7Schema.nullable().optional(),
+    /** Required: only an office's own invitation comes without a tenant role. */
+    roleId: UuidV7Schema,
     officeId: UuidV7Schema.optional(),
     officeRoleId: UuidV7Schema.nullable().optional(),
   })
@@ -194,6 +195,13 @@ export const CreateInvitationRequestSchema = z
   });
 
 export type CreateInvitationRequest = z.infer<typeof CreateInvitationRequestSchema>;
+
+export const CreateOfficeInvitationRequestSchema = z.object({
+  email: z.string().trim().email(),
+  roleId: UuidV7Schema.nullable().optional(),
+});
+
+export type CreateOfficeInvitationRequest = z.infer<typeof CreateOfficeInvitationRequestSchema>;
 
 export const TenantInvitationDtoSchema = z.object({
   id: UuidV7Schema,
@@ -239,8 +247,8 @@ export type InvitationPreviewDto = z.infer<typeof InvitationPreviewDtoSchema>;
 
 export const AcceptTenantInvitationRequestSchema = z.object({
   token: z.string().trim().min(16).max(512),
-  name: z.string().trim().min(2).max(120),
-  password: z.string().min(8).max(128),
+  name: z.string().trim().min(2).max(120).optional(),
+  password: z.string().min(8).max(128).optional(),
 });
 
 export type AcceptTenantInvitationRequest = z.infer<typeof AcceptTenantInvitationRequestSchema>;

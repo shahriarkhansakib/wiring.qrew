@@ -16,6 +16,7 @@ import {
   OwedByClientsTile,
   PendingRequisitionsTile,
 } from "./OfficeWorkTiles";
+import { useSeesEveryRequisition } from "./requisitions/useSeesEveryRequisition";
 import styles from "./OfficeDashboardView.module.css";
 
 export interface OfficeDashboardViewProps {
@@ -33,13 +34,15 @@ export function OfficeDashboardView(props: OfficeDashboardViewProps) {
   const canReadFiles = useCan("office.ops.file.read", scope).allowed;
   const canReadLedger = useCan("office.finance.ledger.read", scope).allowed;
   const canReadRequisitions = useCan("office.requisition.read", scope).allowed;
+  // Someone who sees only their own requests has nothing to decide.
+  const decidesRequisitions = useSeesEveryRequisition(scope) && canReadRequisitions;
   const canReadInvoices = useCan("office.invoice.read", scope).allowed;
   const canReadOrders = useCan("office.commerce.order.read", scope).allowed;
   const canReadStock = useCan("office.commerce.stock.read", scope).allowed;
 
   const hrefTo = (view: string) =>
     routes.office(tenantSlug as TenantSlug, officeSlug as OfficeSlug, view);
-  const hasWorkTiles = canReadFiles || canReadLedger || canReadRequisitions || canReadInvoices;
+  const hasWorkTiles = canReadFiles || canReadLedger || decidesRequisitions || canReadInvoices;
   const hasShopTiles = canReadOrders || canReadStock;
   const tile = { tenantId, officeId };
 
@@ -53,7 +56,7 @@ export function OfficeDashboardView(props: OfficeDashboardViewProps) {
         <Grid columns={{ base: 1, sm: 2, lg: 4 }} gap="4">
           {canReadFiles ? <OpenFilesTile {...tile} href={hrefTo("files")} /> : null}
           {canReadLedger ? <OwedByClientsTile {...tile} href={hrefTo("finances")} /> : null}
-          {canReadRequisitions ? (
+          {decidesRequisitions ? (
             <PendingRequisitionsTile {...tile} href={hrefTo("requisitions")} />
           ) : null}
           {canReadInvoices ? <DraftInvoicesTile {...tile} href={hrefTo("invoices")} /> : null}
@@ -94,6 +97,11 @@ function WelcomeLinks({
       view: "expenses",
       label: useModuleLabel("expenses").nav,
       allowed: useCan("office.expense.read", scope).allowed,
+    },
+    {
+      view: "requisitions",
+      label: "My Requisitions",
+      allowed: useCan("office.requisition.read", scope).allowed,
     },
   ].filter((page) => page.allowed);
 

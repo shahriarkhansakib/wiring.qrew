@@ -17,6 +17,7 @@ import {
   recordIdempotencyEntry,
 } from "../idempotency";
 import { currentMockControls } from "../inject";
+import { visibleMoney } from "../money-visibility";
 import { officeExpenseHandlers } from "../office-expenses-handlers";
 import {
   parseUuidParam,
@@ -76,18 +77,18 @@ export const officeFinancialHandlers = [
     const parsedQuery = PaginationQuerySchema.safeParse(searchParams(request));
     if (!parsedQuery.success) return validationErrorResponse(parsedQuery.error);
 
-    const items = currentMockControls().empty ? [] : [...resolved.state.wallets];
+    const items = currentMockControls().empty ? [] : visibleMoney(request, resolved).wallets();
     return HttpResponse.json(paginate(items, parsedQuery.data));
   }),
 
-  http.get(`${BASE}/wallets/:walletId`, ({ params }) => {
+  http.get(`${BASE}/wallets/:walletId`, ({ params, request }) => {
     const resolved = resolveTenantOfficeState(params);
     if ("response" in resolved) return resolved.response;
 
     const parsedId = parseUuidParam(params.walletId, "walletId");
     if ("response" in parsedId) return parsedId.response;
 
-    const wallet = resolved.state.wallets.find(
+    const wallet = visibleMoney(request, resolved).wallets().find(
       (w) => w.id.toLowerCase() === parsedId.id.toLowerCase()
     );
     if (!wallet) return errorResponse(404, "WALLET_NOT_FOUND", "Wallet not found");
@@ -101,7 +102,7 @@ export const officeFinancialHandlers = [
     const parsedId = parseUuidParam(params.walletId, "walletId");
     if ("response" in parsedId) return parsedId.response;
 
-    const wallet = resolved.state.wallets.find(
+    const wallet = visibleMoney(request, resolved).wallets().find(
       (w) => w.id.toLowerCase() === parsedId.id.toLowerCase()
     );
     if (!wallet) return errorResponse(404, "WALLET_NOT_FOUND", "Wallet not found");
@@ -127,7 +128,7 @@ export const officeFinancialHandlers = [
     const parsedId = parseUuidParam(params.walletId, "walletId");
     if ("response" in parsedId) return parsedId.response;
 
-    const wallet = resolved.state.wallets.find(
+    const wallet = visibleMoney(request, resolved).wallets().find(
       (w) => w.id.toLowerCase() === parsedId.id.toLowerCase()
     );
     if (!wallet) return errorResponse(404, "WALLET_NOT_FOUND", "Wallet not found");
@@ -174,7 +175,7 @@ export const officeFinancialHandlers = [
     const parsedId = parseUuidParam(params.walletId, "walletId");
     if ("response" in parsedId) return parsedId.response;
 
-    const wallet = resolved.state.wallets.find(
+    const wallet = visibleMoney(request, resolved).wallets().find(
       (w) => w.id.toLowerCase() === parsedId.id.toLowerCase()
     );
     if (!wallet) return errorResponse(404, "WALLET_NOT_FOUND", "Wallet not found");

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   useCommerceCustomers,
   useCommerceOfficeSettings,
@@ -19,10 +19,11 @@ import {
   SegmentedPills,
   type DataTableColumn,
 } from "@/components/ui";
-import type { CurrencyCode, ExpenseDto } from "@/contracts";
+import type { CreateExpenseRequest, CurrencyCode, ExpenseDto } from "@/contracts";
 import { parseMajorInput } from "@/lib/money";
 import { useTerms } from "@/lib/terms";
-import { useIdempotencyKey } from "@/lib/use-idempotency-key";
+import { formatDhakaDate } from "@/lib/summary-format";
+import { useSubmitOnce } from "@/lib/use-submit-once";
 import {
   OfficeQueryErrorAlert,
   ServerPaginationBar,
@@ -40,7 +41,7 @@ const PAGE_SIZE = 25;
 type ExpenseStatusFilter = "all" | "recorded" | "voided";
 
 function todayCalendarDate(): string {
-  return new Date().toISOString().slice(0, 10);
+  return formatDhakaDate(new Date().toISOString());
 }
 
 export function OfficeExpensesView({
@@ -54,6 +55,7 @@ export function OfficeExpensesView({
   const scope = useMemo(() => ({ type: "office" as const, tenantId, officeId }), [tenantId, officeId]);
 
   const canRead = useCan("office.expense.read", scope).allowed;
+  const canSeeEveryone = useCan("office.expense.read_all", scope).allowed;
   const canCreate = useCan("office.expense.create", scope).allowed;
   const canVoid = useCan("office.expense.void", scope).allowed;
   const canReadCategories = useCan("office.expense_category.read", scope).allowed;
@@ -84,15 +86,7 @@ export function OfficeExpensesView({
   const [amountError, setAmountError] = useState<string | null>(null);
   const [spentOnError, setSpentOnError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const createIdempotency = useIdempotencyKey(createOpen, {
-    categoryId,
-    description,
-    amountInput,
-    spentOn,
-    fileId: selectedFile?.id ?? "",
-    clientId,
-  });
-  const createSubmittingRef = useRef(false);
+  const submitOnce = useSubmitOnce(createOpen);
 
   const expensesQuery = useOfficeExpenses(
     tenantId,
@@ -155,7 +149,7 @@ export function OfficeExpensesView({
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (createMutation.isPending || createSubmittingRef.current) return;
+    if (createMutation.isPending) return;
     setAmountError(null);
     setSpentOnError(null);
     if (!currencyReady || !officeCurrency) return;
@@ -174,20 +168,19 @@ export function OfficeExpensesView({
       return;
     }
 
-    createSubmittingRef.current = true;
+    const body: CreateExpenseRequest = {
+      categoryId,
+      amountMinor: parsed.minor,
+      description: description.trim(),
+      spentOn,
+      ...(selectedFile?.id ? { fileId: selectedFile.id } : {}),
+      ...(clientId ? { clientId } : {}),
+    };
     try {
-      const created = await createMutation.mutateAsync({
-        idempotencyKey: createIdempotency.key,
-        body: {
-          categoryId,
-          amountMinor: parsed.minor,
-          description: description.trim(),
-          spentOn,
-          ...(selectedFile?.id ? { fileId: selectedFile.id } : {}),
-          ...(clientId ? { clientId } : {}),
-        },
-      });
-      createIdempotency.reset();
+      const created = await submitOnce(body, (idempotencyKey) =>
+        createMutation.mutateAsync({ idempotencyKey, body })
+      );
+      if (!created) return;
       setCategoryId("");
       setDescription("");
       setAmountInput("");
@@ -198,10 +191,7 @@ export function OfficeExpensesView({
       setCreateOpen(false);
       if (canUploadReceipts) setReceiptsTarget({ expense: created, justRecorded: true });
     } catch {
-      createIdempotency.markError();
       // surfaced via createMutation.error
-    } finally {
-      createSubmittingRef.current = false;
     }
   };
 
@@ -259,11 +249,13 @@ export function OfficeExpensesView({
       <div className={styles.header}>
         <div className={styles.titleGroup}>
           <div className={styles.actionsRow}>
-            <h1 className={styles.title}>Expenses</h1>
+            <h1 className={styles.title}>{canSeeEveryone ? "Expenses" : "My Expenses"}</h1>
             {officeCurrency ? <Badge variant="mono">{officeCurrency}</Badge> : null}
           </div>
           <p className={styles.subtitle}>
-            Record categorized expenses and debit staff wallets automatically.
+            {canSeeEveryone
+              ? "Record categorized expenses and debit staff wallets automatically."
+              : "What you paid from your wallet."}
           </p>
         </div>
         {canCreate ? (
@@ -305,13 +297,18 @@ export function OfficeExpensesView({
           <DataTable
             ariaLabel={`${terms.Office} expenses`}
             enableToolbar
-            searchPlaceholder="Search this page..."
+            pageOnly={(expensesQuery.data?.meta.totalPages ?? 1) > 1}
+            searchPlaceholder={(expensesQuery.data?.meta.totalPages ?? 1) > 1 ? "Search this page..." : "Search..."}
             columns={columns}
             rows={expensesQuery.data?.items ?? []}
             rowKey={(row) => row.id}
             isLoading={expensesQuery.isPending}
             emptyTitle="No expenses"
-            emptyDescription="Recorded expenses will debit the spender's wallet."
+            emptyDescription={
+              canSeeEveryone
+                ? "Recorded expenses will debit the spender's wallet."
+                : "Record an expense to pay it from your wallet."
+            }
           />
           <ServerPaginationBar
             meta={expensesQuery.data?.meta}

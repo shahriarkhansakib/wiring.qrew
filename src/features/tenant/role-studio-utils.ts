@@ -3,6 +3,7 @@ import { isApiError, type PermissionCatalog } from "@/api";
 import type { PermissionCatalogItemDto, RoleDto } from "@/contracts";
 import { isSensitivePermissionKey } from "@/lib/permission-sensitivity";
 import { ROLE_COLOR_PALETTE, roleColorFromKey } from "@/lib/role-colors";
+import { roleKeyError } from "@/lib/role-key-error";
 
 export type RoleScope = "tenant" | "office";
 export type EditorTab = "display" | "permissions" | "members";
@@ -127,18 +128,6 @@ export function groupPermissionsByCategory(
     .filter((group) => group.items.length > 0);
 }
 
-export function triggerCatalogJsonDownload(catalogItems: readonly PermissionCatalogItemDto[]): void {
-  const blob = new Blob([JSON.stringify(catalogItems, null, 2) + "\n"], {
-    type: "application/json",
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "permission-catalog.json";
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
 export interface TenantRoleFieldErrors {
   readonly name?: string;
   readonly key?: string;
@@ -172,6 +161,7 @@ export function mapTenantRoleMutationError(
       fieldErrors.permissions = detail.message;
     }
   }
+  fieldErrors.key ??= roleKeyError(error.code);
   const hasFieldError = Boolean(
     fieldErrors.name || fieldErrors.key || fieldErrors.officeId || fieldErrors.permissions
   );

@@ -8,6 +8,7 @@ import type { DataStore } from "@/lib/data-store";
 import { uuidV7 } from "@/lib/uuid-v7";
 import { getCommerceOfficeState } from "./commerce-products-state";
 import { resolveOffice } from "./office-state";
+import { formatDhakaDate } from "@/lib/summary-format";
 
 export interface StoredLedgerEntry {
   id: string;
@@ -46,10 +47,7 @@ function getStoreMap(db: DataStore): Map<string, OfficeFinancesState> {
 }
 
 export function todayDateString(now: Date = new Date()): string {
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return formatDhakaDate(now.toISOString());
 }
 
 function offsetDateString(daysAgo: number): string {

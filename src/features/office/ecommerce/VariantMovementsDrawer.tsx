@@ -100,6 +100,7 @@ export function VariantMovementsDrawer({
           : undefined
       }
       side="right"
+      size="lg"
       footer={
         <Button variant="secondary" onClick={onClose}>
           Close

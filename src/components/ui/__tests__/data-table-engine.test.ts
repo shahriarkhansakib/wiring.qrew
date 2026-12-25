@@ -177,8 +177,7 @@ describe("DataTable engine & component", () => {
       expect(populated).toContain("Meghna");
       expect(populated).toContain('tabindex="0"');
       expect(populated).toContain('role="button"');
-      expect(populated).toContain('aria-label="Search Name"');
-      expect(populated).toContain('aria-label="Filter empty Name"');
+      expect(populated).toMatch(/aria-label="Name column tools(, filter active)?"/);
       expect(populated).toContain("Reset Filters");
       expect(populated).toContain("↑");
 

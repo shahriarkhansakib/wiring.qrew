@@ -13,6 +13,7 @@ import type { SidebarConfig, WorkspaceRuntimeContext } from "@/lib/workspace-con
 import { filterSidebarConfig } from "./sidebar-authz";
 import { sidebarCollapsedController } from "./sidebar-collapsed-store";
 import { SidebarFooterSection, SidebarNavSection } from "./SidebarNavSection";
+import { isSidebarDrawer } from "./useSidebarDrawer";
 import { SidebarContextPicker, SidebarIdentityCard } from "./SidebarPanels";
 import styles from "./Sidebar.module.css";
 import { useTerms } from "@/lib/terms";
@@ -48,9 +49,7 @@ export function Sidebar({
   );
   const isCollapsedRail = collapsed && !mobileOpen;
 
-  const clearCollapsedTooltip = useCallback(() => {
-    setCollapsedTooltip(null);
-  }, []);
+  const clearCollapsedTooltip = useCallback(() => setCollapsedTooltip(null), []);
 
   const showCollapsedTooltip = useCallback(
     (e: React.MouseEvent<HTMLElement> | React.FocusEvent<HTMLElement>, text: string) => {
@@ -76,7 +75,7 @@ export function Sidebar({
     } catch {}
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b" && !isSidebarDrawer()) {
         e.preventDefault();
         toggleSidebar();
       }
@@ -241,7 +240,11 @@ export function Sidebar({
     }
   };
 
-  const toggleLabel = isCollapsedRail ? "Expand sidebar (Ctrl+B)" : "Collapse sidebar (Ctrl+B)";
+  const toggleLabel = mobileOpen
+    ? "Close menu"
+    : isCollapsedRail 
+      ? "Expand sidebar (Ctrl+B)"
+      : "Collapse sidebar (Ctrl+B)";
 
   const {
     items: authorizedItems,
@@ -309,7 +312,9 @@ export function Sidebar({
           tabIndex={isCollapsedRail ? -1 : 0}
           onClick={(e) => {
             e.stopPropagation();
-            toggleSidebar();
+            // In the drawer it only closes the menu; the saved desktop choice stays.
+            if (mobileOpen) onCloseMobile();
+            else toggleSidebar();
           }}
         >
           <svg

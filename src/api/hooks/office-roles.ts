@@ -5,6 +5,7 @@ import type {
   AssignCustomRoleRequest,
   AssignOfficeMemberRequest,
   CreateOfficeCustomRoleRequest,
+  CreateOfficeInvitationRequest,
   UpdateCustomRoleRequest,
   UpdateOfficeAssignmentRequest,
 } from "@/contracts";
@@ -135,6 +136,43 @@ export function useDetachOfficeCustomRole(tenantId: string, officeId: string) {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: officeKeys.roles.all(officeId) });
       void qc.invalidateQueries({ queryKey: queryKeys.account.access() });
+    },
+  });
+}
+
+export function useOfficeInvitations(
+  tenantId: string,
+  officeId: string,
+  options?: { enabled?: boolean }
+) {
+  return useQuery({
+    queryKey: officeKeys.roles.invitations(officeId),
+    queryFn: ({ signal }) => api.office.roles.listInvitations(tenantId, officeId, signal),
+    enabled: Boolean(tenantId && officeId) && (options?.enabled ?? true),
+  });
+}
+
+export function useCreateOfficeInvitation(tenantId: string, officeId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateOfficeInvitationRequest) =>
+      api.office.roles.createInvitation(tenantId, officeId, body),
+    // Also after a failure: after a `502` the invitation can still be pending and needs revoking.
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: officeKeys.roles.all(officeId) });
+      void qc.invalidateQueries({ queryKey: queryKeys.tenant.invitations.all(tenantId) });
+    },
+  });
+}
+
+export function useRevokeOfficeInvitation(tenantId: string, officeId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (invitationId: string) =>
+      api.office.roles.revokeInvitation(tenantId, officeId, invitationId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: officeKeys.roles.all(officeId) });
+      void qc.invalidateQueries({ queryKey: queryKeys.tenant.invitations.all(tenantId) });
     },
   });
 }

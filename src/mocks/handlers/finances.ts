@@ -1,14 +1,12 @@
 import { HttpResponse, http } from "msw";
 import {
   AdjustLedgerRequestSchema,
-  DEFAULT_SUMMARY_TIMEZONE,
   LedgerStatementQuerySchema,
   ListBalancesQuerySchema,
   ListPaymentsQuerySchema,
   RecordPaymentRequestSchema,
   VoidPaymentRequestSchema,
 } from "@/contracts";
-import { todayIsoDateInTimeZone } from "@/lib/summary-format";
 import { uuidV7 } from "@/lib/uuid-v7";
 import { getMockDb, notifyMockDbChanged } from "../db";
 import { paymentMethodHandlers } from "../finances-payment-methods";
@@ -210,10 +208,13 @@ export const financesHandlers = [
     const replay = matchIdempotencyEntry(state, parsedKey.key, requestHash);
     if (replay) return replay;
 
-    const officeToday = todayIsoDateInTimeZone(DEFAULT_SUMMARY_TIMEZONE);
-    if (parsedBody.data.paidOn > officeToday) {
+    if (parsedBody.data.paidOn > todayDateString()) {
       return errorResponse(422, "VALIDATION_ERROR", "Payment date cannot be in the future", [
-        { field: "paidOn", message: "Payment date cannot be in the future" },
+        {
+          field: "paidOn",
+          message: "The date cannot be in the future",
+          code: "date_in_future",
+        },
       ]);
     }
 

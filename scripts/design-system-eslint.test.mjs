@@ -262,6 +262,74 @@ describe("design-system eslint rules", () => {
   });
 });
 
+describe("shared component rule", () => {
+  const RULE = "qrew-ui/use-shared-components";
+  const FEATURE = "src/features/demo/DemoView.tsx";
+  async function lintJsx(jsx, file = FEATURE) {
+    const messages = await lintText(`export const Demo = () => ${jsx};\n`, file);
+    return messages.filter((m) => m.ruleId === RULE);
+  }
+
+  describe("happy paths", () => {
+    it("allows the shared components and roles they do not cover", async () => {
+      for (const jsx of ["<DataTable />", "<Modal />", "<Tabs />", '<div role="group" />', "<div role={role} />"]) {
+        expect(await lintJsx(jsx)).toEqual([]);
+      }
+    });
+  });
+
+  describe("edge cases", () => {
+    it("exempts the shared components, print documents, matrices and the gallery", async () => {
+      for (const file of [
+        "src/components/ui/DataTable.tsx",
+        "src/components/invoice-document/DocumentTable.tsx",
+        "src/components/invoice-paper/InvoicePaper.tsx",
+        "src/features/office-config/FileTransitionsMatrix.tsx",
+        "src/features/platform/PlanEntitlementMatrix.tsx",
+        "src/features/ui-components/UiComponentsTableView.tsx",
+      ]) {
+        expect(await lintJsx("<table />", file)).toEqual([]);
+      }
+    });
+
+    it("finds a role inside an expression, and reports an element once", async () => {
+      expect(await lintJsx('<div role={open ? "tablist" : "group"} />')).toHaveLength(1);
+      expect(await lintJsx("<div role={`menu`} />")).toHaveLength(1);
+      expect(await lintJsx('<dialog role="dialog" />')).toHaveLength(1);
+    });
+  });
+
+  describe("error cases", () => {
+    it("fails on hand-made versions and names the component to use", async () => {
+      for (const [jsx, component] of [
+        ["<table />", "DataTable"],
+        ["<dialog />", "Modal"],
+        ['<div role="dialog" />', "Drawer"],
+        ['<div role="alertdialog" />', "ConfirmDialog"],
+        ['<div role="tablist" />', "SegmentedPills"],
+        ['<ul role="menu" />', "DropdownMenu"],
+        ['<span role="switch" />', "Switch"],
+      ]) {
+        const messages = await lintJsx(jsx);
+        expect(messages).toHaveLength(1);
+        expect(messages[0].message).toContain(component);
+      }
+    });
+
+    it("forbids disabling the rule, also outside features", async () => {
+      for (const file of [FEATURE, "src/lib/demo.tsx"]) {
+        const messages = await lintText(
+          `// eslint-disable-next-line ${RULE}\nexport const Demo = () => <table />;\n`,
+          file,
+        );
+        expect(messages.map((m) => m.ruleId)).toContain(
+          "@eslint-community/eslint-comments/no-restricted-disable",
+        );
+      }
+    });
+  });
+});
+
 describe("data-layer import rule", () => {
   describe("happy paths", () => {
     it("allows @/api hooks and @/lib/types in features", async () => {

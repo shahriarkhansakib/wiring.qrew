@@ -1,6 +1,6 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/module-config.ts
-// Commit: 0fc1dab75b2facc3ab9c086e9eb3c7c81e190e05 (feat/84-module-stages, Qrew#163)
+// Commit: 4448702a461a573f1d934a15cccb233d7dd97af9 (feat/188-own-only-money, Qrew#197)
 // Whole file copied verbatim. The one change from the source: relative imports drop
 // the .js suffix.
 import { z } from 'zod';
@@ -245,11 +245,27 @@ export type OpsFilesModuleConfig = z.infer<typeof OpsFilesModuleConfigSchema>;
 export const WorkspaceTasksModuleConfigSchema = z.strictObject({
   labels: WorkspaceTasksLabelsSchema.optional(),
 });
+/**
+ * Money switches of an office, each off when missing. Only the platform configure route changes
+ * them; the client-side one answers `403 SETTING_PLATFORM_ONLY`.
+ */
+export const WalletsControlsSchema = z.strictObject({
+  /** Only the Office Owner sees other people's wallets and expenses. */
+  ownMoneyOnly: z.boolean().optional(),
+  /** Requisitions say whether the requester approved or paid out their own request. */
+  flagSelfApproval: z.boolean().optional(),
+  /** Requisitions say whether more was approved than asked. */
+  flagApprovalAboveRequest: z.boolean().optional(),
+});
+export type WalletsControls = z.infer<typeof WalletsControlsSchema>;
+
 /** `numbering` formats requisition numbers (default `REQ-{SEQ:4}`). */
 export const WalletsModuleConfigSchema = z.strictObject({
   labels: WalletsLabelsSchema.optional(),
   numbering: ModuleNumberingConfigSchema.optional(),
+  controls: WalletsControlsSchema.optional(),
 });
+export type WalletsModuleConfig = z.infer<typeof WalletsModuleConfigSchema>;
 /** `numbering` formats expense numbers (default `EXP-{SEQ:4}`). */
 export const ExpensesModuleConfigSchema = z.strictObject({
   labels: ExpensesLabelsSchema.optional(),

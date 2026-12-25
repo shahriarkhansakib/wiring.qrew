@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 import { useAdjustLedger } from "@/api";
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import {
@@ -14,8 +14,8 @@ import {
   Stack,
   Textarea,
 } from "@/components/ui";
-import type { CurrencyCode } from "@/contracts";
-import { useIdempotencyKey } from "@/lib/use-idempotency-key";
+import type { AdjustLedgerRequest, CurrencyCode } from "@/contracts";
+import { useSubmitOnce } from "@/lib/use-submit-once";
 import {
   currencyOptions,
   mapFinancesApiError,
@@ -60,15 +60,7 @@ export function AdjustLedgerModal({
   const [reason, setReason] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const idempotency = useIdempotencyKey(open, {
-    clientId,
-    direction,
-    currency,
-    amountInput,
-    occurredOn,
-    reason,
-  });
-  const submittingRef = useRef(false);
+  const submitOnce = useSubmitOnce(open);
 
   function resetForm() {
     setDirection("charge");
@@ -88,7 +80,7 @@ export function AdjustLedgerModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (adjustMutation.isPending || submittingRef.current) return;
+    if (adjustMutation.isPending) return;
     setFormError(null);
     const errors: Record<string, string> = {};
 
@@ -109,30 +101,25 @@ export function AdjustLedgerModal({
       return;
     }
 
-    submittingRef.current = true;
+    const body: AdjustLedgerRequest = {
+      amountMinor: parsedAmount.minor,
+      currency: currency as CurrencyCode,
+      reason: trimmedReason,
+      ...(occurredOn ? { occurredOn } : {}),
+    };
     try {
-      await adjustMutation.mutateAsync({
-        clientId,
-        idempotencyKey: idempotency.key,
-        body: {
-          amountMinor: parsedAmount.minor,
-          currency: currency as CurrencyCode,
-          reason: trimmedReason,
-          ...(occurredOn ? { occurredOn } : {}),
-        },
-      });
-      idempotency.reset();
+      const result = await submitOnce({ clientId, body }, (idempotencyKey) =>
+        adjustMutation.mutateAsync({ clientId, idempotencyKey, body })
+      );
+      if (!result) return;
       showToast(`Posted adjustment for ${clientName}`, "success");
       resetForm();
       onSuccess?.();
       onClose();
     } catch (err) {
-      idempotency.markError();
       const mapped = mapFinancesApiError(err, "Failed to post adjustment.");
       setFormError(mapped.formError);
       setFieldErrors(mapped.fieldErrors);
-    } finally {
-      submittingRef.current = false;
     }
   }
 
@@ -174,7 +161,9 @@ export function AdjustLedgerModal({
 
           <SegmentedPills
             activeId={direction}
-            onChange={(val) => setDirection(val === "credit" ? "credit" : "charge")}
+            onChange={(val) => {
+              if (!adjustMutation.isPending) setDirection(val === "credit" ? "credit" : "charge");
+            }}
             options={[
               { id: "charge", label: "Increase balance owed" },
               { id: "credit", label: "Credit / reduce owed" },
