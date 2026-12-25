@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useCommerceOfficeSettings, useCommerceOrderDetails, useCommerceOrders } from "@/api";
 import { Can } from "@/components/providers/AccessProvider";
 import {
@@ -15,7 +16,7 @@ import {
   Toolbar,
   type DataTableColumn,
 } from "@/components/ui";
-import type { OrderDto, OrderStatus } from "@/contracts";
+import type { OrderDto, OrderSource, OrderStatus } from "@/contracts";
 import { formatMoney } from "@/lib/money";
 import { useTerms } from "@/lib/terms";
 import { OfficeQueryErrorAlert } from "../office-ui-helpers";
@@ -26,6 +27,7 @@ import {
   ORDER_STATUS_BADGE_VARIANT,
   ORDER_STATUS_LABELS,
   ORDER_STATUS_LIST,
+  readOrderFilters,
 } from "./commerce-orders-helpers";
 import { CommerceOrderDetailDrawer } from "./CommerceOrderDetailDrawer";
 import { formatIsoDate } from "./ecommerce-helpers";
@@ -48,7 +50,9 @@ export function EcommerceOrdersView({
     [tenantId, officeId]
   );
 
-  const [statusFilter, setStatusFilter] = useState("");
+  const linked = readOrderFilters(useSearchParams());
+  const [statusFilter, setStatusFilter] = useState<string>(linked.status);
+  const [sourceFilter, setSourceFilter] = useState<string>(linked.source);
   const [search, setSearch] = useState("");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
@@ -65,6 +69,7 @@ export function EcommerceOrdersView({
     page,
     pageSize: PAGE_SIZE,
     ...(statusFilter ? { status: statusFilter as OrderStatus } : {}),
+    ...(sourceFilter ? { source: sourceFilter as OrderSource } : {}),
     ...(search.trim() ? { search: search.trim() } : {}),
     ...dateBounds,
   });
@@ -106,7 +111,7 @@ export function EcommerceOrdersView({
     totalItems: orders.length,
     totalPages: 1,
   };
-  const hasFilters = Boolean(statusFilter || search.trim() || fromDate || toDate);
+  const hasFilters = Boolean(statusFilter || sourceFilter || search.trim() || fromDate || toDate);
 
   const columns: DataTableColumn<OrderDto>[] = [
     {
@@ -227,6 +232,19 @@ export function EcommerceOrdersView({
             setPage(1);
           }}
         />
+        <Select
+          aria-label="Filter by order source"
+          value={sourceFilter}
+          options={[
+            { value: "", label: "All sources" },
+            { value: "web", label: "Web orders" },
+            { value: "admin", label: "Staff orders" },
+          ]}
+          onChange={(e) => {
+            setSourceFilter(e.target.value);
+            setPage(1);
+          }}
+        />
         <Input
           type="date"
           aria-label="From date"
@@ -251,6 +269,7 @@ export function EcommerceOrdersView({
             size="sm"
             onClick={() => {
               setStatusFilter("");
+              setSourceFilter("");
               setSearch("");
               setFromDate("");
               setToDate("");

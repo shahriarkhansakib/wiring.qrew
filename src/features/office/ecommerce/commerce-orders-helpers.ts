@@ -1,6 +1,6 @@
 import { isApiError } from "@/api";
 import type { BadgeVariant } from "@/components/ui";
-import type { OrderDto, OrderStatus } from "@/contracts";
+import { OrderSourceSchema, OrderStatusSchema, type OrderDto, type OrderStatus } from "@/contracts";
 
 export const ORDER_STATUS_LIST: readonly OrderStatus[] = [
   "pending",
@@ -155,6 +155,16 @@ export function computeOrderEstimate(params: {
     discountExceedsSubtotal,
     totalMinor,
   };
+}
+
+/** The filters a dashboard link sets with `?status=` and `?source=`. Unknown values are ignored. */
+export function readOrderFilters(params: { get(name: string): string | null } | null): {
+  readonly status: OrderStatus | "";
+  readonly source: OrderDto["source"] | "";
+} {
+  const status = OrderStatusSchema.safeParse(params?.get("status"));
+  const source = OrderSourceSchema.safeParse(params?.get("source"));
+  return { status: status.success ? status.data : "", source: source.success ? source.data : "" };
 }
 
 export function buildDateRangeBounds(

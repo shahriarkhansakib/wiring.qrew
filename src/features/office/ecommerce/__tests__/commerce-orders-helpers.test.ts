@@ -17,6 +17,7 @@ import {
   getOrderSourceBadge,
   getOrderSourceLabel,
   mergeOrderDraftLines,
+  readOrderFilters,
   type OrderDraftLine,
 } from "../commerce-orders-helpers";
 import { CommerceOrderDetailDrawer } from "../CommerceOrderDetailDrawer";
@@ -89,6 +90,17 @@ function makeLine(overrides: Partial<OrderDraftLine> = {}): OrderDraftLine {
 
 describe("commerce-orders-helpers", () => {
   describe("happy paths", () => {
+    it("reads the filters a dashboard link sets", () => {
+      expect(readOrderFilters(new URLSearchParams("status=cancelled"))).toEqual({
+        status: "cancelled",
+        source: "",
+      });
+      expect(readOrderFilters(new URLSearchParams("source=web"))).toEqual({
+        status: "",
+        source: "web",
+      });
+    });
+
     it("formats order numbers and resolves next status progression", () => {
       expect(formatOrderNumber(1001)).toBe("#1001");
       expect(getNextOrderStatus("pending")).toBe("confirmed");
@@ -266,6 +278,14 @@ describe("commerce-orders-helpers", () => {
   });
 
   describe("error cases", () => {
+    it("ignores unknown filters in the address instead of sending them", () => {
+      expect(readOrderFilters(new URLSearchParams("status=open&source=shop"))).toEqual({
+        status: "",
+        source: "",
+      });
+      expect(readOrderFilters(null)).toEqual({ status: "", source: "" });
+    });
+
     it("flags discount exceeding subtotal and hides actions when permissions are denied", () => {
       const estimate = computeOrderEstimate({
         lines: [makeLine({ unitPriceMinor: 500, quantity: 1 })],
