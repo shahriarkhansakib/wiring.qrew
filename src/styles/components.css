@@ -47,206 +47,10 @@
   border-color: var(--border-strong);
 }
 
-.btn-outline {
-  background: transparent;
-  color: var(--text-primary);
-  border-color: var(--border-default);
-}
-
-.btn-outline:hover:not(:disabled) {
-  background-color: var(--bg-subtle);
-  border-color: var(--border-strong);
-}
-
-.btn-danger {
-  background-color: var(--status-danger);
-  color: #FFFFFF;
-  border-color: var(--status-danger);
-}
-
-.btn-danger:hover:not(:disabled) {
-  background-color: #802626;
-}
-
-.btn-danger-light {
-  background-color: var(--status-danger-bg);
-  color: var(--status-danger);
-  border-color: var(--status-danger-border);
-}
-
-.btn-danger-light:hover:not(:disabled) {
-  background-color: var(--status-danger-border);
-  color: var(--status-danger);
-}
-
-html[data-mode="dark"] .btn-danger-light:hover:not(:disabled) {
-  background-color: rgba(239, 68, 68, 0.28);
-  border-color: rgba(239, 68, 68, 0.45);
-}
-
 .btn-sm {
   padding: 6px 10px;
   font-size: 12px;
   gap: 6px;
-}
-
-/* =========================================
-   Component: Cards & Containers
-   ========================================= */
-.card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-xs);
-  overflow: hidden;
-}
-
-.card-header {
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border-subtle);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.card-title {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.card-subtitle {
-  font-size: 12.5px;
-  color: var(--text-muted);
-}
-
-.card-body {
-  padding: 20px;
-}
-
-/* =========================================
-   Metrics / Stats Grid (Overview)
-   ========================================= */
-.metrics-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
-  margin-bottom: 24px;
-}
-
-.metric-card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  padding: 18px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  box-shadow: var(--shadow-xs);
-}
-
-.metric-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.metric-label {
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.metric-icon-wrap {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
-  background-color: var(--bg-subtle);
-  color: var(--text-primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.metric-value-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-}
-
-.metric-value {
-  font-size: 28px;
-  font-weight: 700;
-  color: var(--text-primary);
-  line-height: 1;
-  letter-spacing: -0.5px;
-}
-
-.metric-subtext {
-  font-size: 11.5px;
-  color: var(--text-muted);
-}
-
-/* =========================================
-   Component: Tables & Data Presentation
-   ========================================= */
-.table-wrapper {
-  overflow-x: auto;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  background-color: var(--bg-surface);
-  box-shadow: var(--shadow-xs);
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-size: 13px;
-}
-
-.data-table th {
-  background-color: var(--bg-subtle);
-  color: var(--text-muted);
-  font-weight: 600;
-  font-size: 11.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--border-default);
-  white-space: nowrap;
-}
-
-.data-table td {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--border-subtle);
-  color: var(--text-primary);
-  vertical-align: middle;
-}
-
-.data-table tbody tr {
-  transition: var(--transition-fast);
-}
-
-.data-table tbody tr:hover {
-  background-color: var(--bg-surface-hover);
-}
-
-.data-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.id-badge {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-muted);
-  background-color: var(--bg-subtle);
-  padding: 2px 6px;
-  border-radius: var(--radius-xs);
-  border: 1px solid var(--border-subtle);
 }
 
 /* =========================================
@@ -300,47 +104,42 @@ html[data-mode="dark"] .btn-danger-light:hover:not(:disabled) {
 }
 
 .badge-role.platform {
-  background-color: #EFF6FF;
-  color: #1D4ED8;
-  border-color: #BFDBFE;
+  background-color: color-mix(in oklab, var(--brand-blue) 10%, var(--bg-surface));
+  color: color-mix(in oklab, var(--brand-blue) 60%, var(--text-primary));
+  border-color: color-mix(in oklab, var(--brand-blue) 30%, var(--bg-surface));
 }
 
 .badge-role.tenant {
-  background-color: #F5F3FF;
-  color: #6D28D9;
-  border-color: #DDD6FE;
+  background-color: color-mix(in oklab, var(--brand-purple) 10%, var(--bg-surface));
+  color: color-mix(in oklab, var(--brand-purple) 60%, var(--text-primary));
+  border-color: color-mix(in oklab, var(--brand-purple) 30%, var(--bg-surface));
 }
 
 .badge-role.office {
-  background-color: #F0FDFA;
-  color: #0F766E;
-  border-color: #99F6E4;
+  background-color: color-mix(in oklab, var(--brand-teal) 10%, var(--bg-surface));
+  color: color-mix(in oklab, var(--brand-teal) 60%, var(--text-primary));
+  border-color: color-mix(in oklab, var(--brand-teal) 30%, var(--bg-surface));
 }
 
 html[data-mode="dark"] .badge-role.platform {
-  background-color: rgba(37, 99, 235, 0.2);
-  color: #93C5FD;
-  border-color: rgba(37, 99, 235, 0.4);
+  background-color: color-mix(in oklab, var(--brand-blue) 25%, var(--bg-surface));
+  color: color-mix(in oklab, var(--brand-blue) 35%, var(--text-primary));
+  border-color: color-mix(in oklab, var(--brand-blue) 55%, var(--bg-surface));
 }
 
 html[data-mode="dark"] .badge-role.tenant {
-  background-color: rgba(124, 58, 237, 0.2);
-  color: #C4B5FD;
-  border-color: rgba(124, 58, 237, 0.4);
+  background-color: color-mix(in oklab, var(--brand-purple) 25%, var(--bg-surface));
+  color: color-mix(in oklab, var(--brand-purple) 35%, var(--text-primary));
+  border-color: color-mix(in oklab, var(--brand-purple) 55%, var(--bg-surface));
 }
 
 html[data-mode="dark"] .badge-role.office {
-  background-color: rgba(13, 148, 136, 0.2);
-  color: #5EEAD4;
-  border-color: rgba(13, 148, 136, 0.4);
+  background-color: color-mix(in oklab, var(--brand-teal) 25%, var(--bg-surface));
+  color: color-mix(in oklab, var(--brand-teal) 35%, var(--text-primary));
+  border-color: color-mix(in oklab, var(--brand-teal) 55%, var(--bg-surface));
 }
 
-/* Table Action Buttons */
-.table-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
+/* Row action buttons */
 
 .action-icon-btn {
   background: transparent;
@@ -362,32 +161,13 @@ html[data-mode="dark"] .badge-role.office {
   border-color: var(--border-default);
 }
 
-.action-icon-btn.danger:hover {
-  background-color: var(--status-danger-bg);
-  color: var(--status-danger);
-  border-color: var(--status-danger-border);
-}
-
-.action-icon-btn.warning:hover {
-  background-color: rgba(249, 115, 22, 0.12);
-  color: var(--brand-orange);
-  border-color: rgba(249, 115, 22, 0.3);
-}
-
-.action-icon-btn.primary:hover {
-  background-color: rgba(13, 148, 136, 0.12);
-  color: var(--brand-teal);
-  border-color: rgba(13, 148, 136, 0.3);
-}
-
 .action-icon-btn.edit-tenant-btn:hover {
-  background-color: rgba(37, 99, 235, 0.12);
+  background-color: color-mix(in oklab, var(--brand-blue) 12%, transparent);
   color: var(--brand-blue);
-  border-color: rgba(37, 99, 235, 0.3);
+  border-color: color-mix(in oklab, var(--brand-blue) 30%, transparent);
 }
 
-.btn:disabled,
-.btn.disabled {
+.btn:disabled {
   opacity: 0.45 !important;
   cursor: not-allowed !important;
   pointer-events: none !important;
@@ -416,50 +196,6 @@ html[data-mode="dark"] .badge-role.office {
   border-bottom-right-radius: var(--radius-lg);
 }
 
-/* Form Styles */
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.form-label {
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--text-primary);
-}
-
-.form-label .required {
-  color: var(--status-danger);
-  margin-left: 2px;
-}
-
-.form-input,
-.form-select,
-.form-textarea {
-  width: 100%;
-  padding: 8px 12px;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
-  background-color: var(--bg-surface);
-  color: var(--text-primary);
-  font-size: 13px;
-  transition: var(--transition-fast);
-}
-
-.form-input:focus,
-.form-select:focus,
-.form-textarea:focus {
-  outline: none;
-  border-color: var(--accent-default);
-  box-shadow: 0 0 0 2px var(--accent-subtle);
-}
-
-.form-hint {
-  font-size: 11.5px;
-  color: var(--text-muted);
-}
-
 /* =========================================
    Component: Toasts & Notifications
    ========================================= */
@@ -477,7 +213,8 @@ html[data-mode="dark"] .badge-role.office {
 .toast {
   pointer-events: auto;
   background-color: var(--brand-dark);
-  color: #FFFFFF;
+  /* Toasts are dark in both modes: this is the lightest value of each. */
+  color: var(--bg-surface);
   border-radius: var(--radius-md);
   padding: 12px 16px;
   display: flex;
@@ -492,13 +229,17 @@ html[data-mode="dark"] .badge-role.office {
   transition: opacity 0.2s, transform 0.2s;
 }
 
+html[data-mode="dark"] .toast {
+  color: var(--text-primary);
+}
+
 .toast.toast-success {
-  background-color: #1A3E2D;
+  background-color: color-mix(in oklab, var(--status-success) 30%, var(--brand-dark));
   border: 1px solid var(--status-success-border);
 }
 
 .toast.toast-danger {
-  background-color: #4A1A1A;
+  background-color: color-mix(in oklab, var(--status-danger) 30%, var(--brand-dark));
   border: 1px solid var(--status-danger-border);
 }
 
@@ -510,31 +251,6 @@ html[data-mode="dark"] .badge-role.office {
 @keyframes toastIn {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
-}
-
-/* =========================================
-   Empty States & Utility
-   ========================================= */
-.empty-state {
-  padding: 48px 24px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-}
-
-.empty-title {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.empty-desc {
-  font-size: 13px;
-  color: var(--text-muted);
-  max-width: 360px;
 }
 
 /* =========================================
@@ -560,42 +276,6 @@ html[data-mode="dark"] .badge-role.office {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-}
-
-.tree-search-wrap {
-  position: relative;
-  flex: 1;
-  max-width: 360px;
-  min-width: 220px;
-}
-
-.tree-search-icon {
-  position: absolute;
-  left: 11px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-muted);
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-}
-
-.tree-search-input {
-  width: 100%;
-  padding: 7px 12px 7px 32px;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
-  background-color: var(--bg-surface);
-  color: var(--text-primary);
-  font-size: 13px;
-  font-family: inherit;
-  transition: all var(--transition-fast);
-}
-
-.tree-search-input:focus {
-  outline: none;
-  border-color: var(--accent-default);
-  box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.2);
 }
 
 .tree-toolbar-actions {
@@ -808,18 +488,18 @@ html[data-mode="dark"] .badge-role.office {
 
 .tree-tenant-row.expanded .tree-folder-icon {
   background-color: var(--accent-default);
-  color: #FFFFFF;
+  color: var(--text-on-accent);
 }
 
 .tree-id-badge {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 500;
-  background-color: rgba(122, 115, 107, 0.08);
+  background-color: var(--bg-subtle);
   color: var(--text-muted);
   padding: 1px 6px;
   border-radius: var(--radius-xs);
-  border: 1px solid rgba(227, 221, 211, 0.8);
+  border: 1px solid var(--border-default);
   display: inline-block;
   width: fit-content;
   /* UUIDv7 ids are 36 characters: truncate instead of spilling into the next column. */
@@ -896,7 +576,7 @@ html[data-mode="dark"] .badge-role.office {
   border-radius: var(--radius-md);
   margin-bottom: 12px;
   overflow: visible;
-  box-shadow: 0 1px 3px rgba(31, 29, 26, 0.04);
+  box-shadow: var(--shadow-xs);
   transition: all var(--transition-fast);
 }
 
@@ -945,7 +625,7 @@ html[data-mode="dark"] .badge-role.office {
 
 .tree-folder-toggle-btn:hover .tree-folder-icon {
   transform: scale(1.08);
-  box-shadow: 0 2px 6px rgba(13, 148, 136, 0.25);
+  box-shadow: var(--shadow-sm);
 }
 
 .tree-folder-toggle-btn:hover .tree-chevron {
@@ -1269,12 +949,6 @@ html[data-mode="dark"] .badge-role.office {
   flex-shrink: 0;
 }
 
-.action-icon-btn.office-config-btn:hover {
-  background-color: var(--bg-subtle);
-  color: var(--text-link);
-  border-color: var(--border-default);
-}
-
 /* Responsiveness */
 @media (max-width: 1100px) {
   .tree-col-date {
@@ -1334,9 +1008,6 @@ html[data-mode="dark"] .badge-role.office {
   .tree-toolbar-left {
     max-width: 100% !important;
   }
-  .tree-search-wrap {
-    max-width: 100%;
-  }
 }
 
 /* =========================================
@@ -1349,21 +1020,6 @@ html[data-mode="dark"] .badge-role.office {
     align-items: stretch;
     gap: 10px;
     padding: 14px 16px;
-  }
-}
-
-@media (max-width: 640px) {
-  .card {
-    padding: 16px;
-  }
-  .data-table th,
-  .data-table td {
-    padding: 8px 10px;
-    font-size: 12px;
-  }
-  .form-row-2col {
-    grid-template-columns: 1fr !important;
-    gap: 10px;
   }
 }
 
@@ -1428,11 +1084,6 @@ html[data-mode="dark"] .badge-role.office {
   line-height: var(--type-h1-lh);
 }
 
-.page-subtitle {
-  font-size: var(--type-table-size);
-  color: var(--text-muted);
-}
-
 .page-actions {
   display: flex;
   align-items: center;
@@ -1489,83 +1140,10 @@ html[data-mode="dark"] .theme-toggle-icon-moon {
   display: none;
 }
 
-/* Interface Density Preferences for legacy tables, forms, and buttons */
-body.density-compact .data-table th,
-body.density-compact .data-table td {
-  padding: var(--space-1-5) var(--space-3);
-}
-
-body.density-compact .form-input,
-body.density-compact .form-select {
-  padding: var(--space-1-5) var(--space-2-5);
-  font-size: var(--type-table-size);
-  min-height: var(--control-h-md);
-}
+/* Interface Density Preferences for legacy buttons */
 
 body.density-compact .btn {
   padding: var(--space-1-5) var(--space-3);
-}
-
-/* Shared legacy avatar & divider & icon-btn used by unmigrated screens */
-.user-avatar {
-  width: var(--control-h-md);
-  height: var(--control-h-md);
-  border-radius: var(--radius-sm);
-  background-color: var(--local-user-avatar-bg, var(--brand-dark));
-  color: var(--text-on-accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--type-sm-size);
-  font-weight: var(--weight-semibold);
-  overflow: hidden;
-  transition: box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
-}
-
-.nav-divider {
-  height: 1px;
-  background-color: var(--border-default);
-  margin: var(--space-1-5) var(--space-1);
-  border: none;
-  flex-shrink: 0;
-}
-
-.icon-btn {
-  background-color: transparent;
-  border: 1px solid transparent;
-  color: var(--text-muted);
-  width: var(--control-h-md);
-  height: var(--control-h-md);
-  padding: 0;
-  border-radius: var(--radius-sm);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  position: relative;
-  transition:
-    background-color var(--motion-duration-fast) var(--motion-ease-standard),
-    color var(--motion-duration-fast) var(--motion-ease-standard),
-    border-color var(--motion-duration-fast) var(--motion-ease-standard);
-}
-
-.icon-btn:hover:not(:disabled) {
-  background-color: var(--bg-subtle);
-  color: var(--text-primary);
-  border-color: var(--border-default);
-}
-
-@media (max-width: 375px) {
-  .icon-btn {
-    width: var(--control-h-sm);
-    height: var(--control-h-sm);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .icon-btn {
-    transition: none;
-  }
 }
 
 /* Workspace Context Tabs (shared with WorkspaceSwitcherPills, landing, and auth) */

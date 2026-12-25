@@ -1,17 +1,14 @@
 {
   "src/components/chatbot/QrewChatbot.module.css": {
     "media-feature-name-value-allowed-list": 1,
-    "qrew/known-tokens": 17,
     "scale-unlimited/declaration-strict-value": 4
   },
   "src/components/theme/ThemeBuilder.module.css": {
     "media-feature-name-value-allowed-list": 1,
-    "qrew/known-tokens": 14,
     "scale-unlimited/declaration-strict-value": 1
   },
   "src/components/theme/ThemeCustomizer.module.css": {
     "media-feature-name-value-allowed-list": 1,
-    "qrew/known-tokens": 21,
     "scale-unlimited/declaration-strict-value": 1
   },
   "src/features/member/Member.module.css": {
@@ -35,12 +32,6 @@
   "src/features/platform/PlansEntitlementsView.module.css": {
     "media-feature-name-value-allowed-list": 6
   },
-  "src/features/platform/PlatformArchiveView.module.css": {
-    "qrew/known-tokens": 2
-  },
-  "src/features/platform/PlatformModals.module.css": {
-    "qrew/known-tokens": 1
-  },
   "src/features/profile/ProfileView.module.css": {
     "media-feature-name-value-allowed-list": 1
   },
@@ -52,9 +43,6 @@
   },
   "src/features/super-admin/SuperAdminPermissionCatalogView.module.css": {
     "media-feature-name-value-allowed-list": 1
-  },
-  "src/features/super-admin/SuperAdminThemeSettingsView.module.css": {
-    "qrew/known-tokens": 2
   },
   "src/features/tenant/TenantRolesView.module.css": {
     "media-feature-name-value-allowed-list": 2
@@ -81,11 +69,9 @@
     "media-feature-name-value-allowed-list": 2
   },
   "src/styles/components.css": {
-    "color-no-hex": 18,
     "declaration-property-value-disallowed-list": 4,
-    "media-feature-name-value-allowed-list": 10,
-    "qrew/border-colors": 1,
-    "scale-unlimited/declaration-strict-value": 166
+    "media-feature-name-value-allowed-list": 8,
+    "scale-unlimited/declaration-strict-value": 88
   },
   "src/styles/ui-primitives.css": {
     "declaration-property-value-disallowed-list": 2
