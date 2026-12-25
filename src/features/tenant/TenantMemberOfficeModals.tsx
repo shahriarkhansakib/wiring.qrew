@@ -40,6 +40,8 @@ export function InviteTenantMemberModalContent({
     () => (rolesQuery.data ?? []).filter((r) => r.scopeType === "tenant"),
     [rolesQuery.data]
   );
+  // Never Tenant Owner. Only an office's own invitation may come without a tenant role.
+  const invitableRoles = tenantRoles.filter((r) => !r.isSystem);
   const activeOffices = useMemo(
     () => (officesQuery.data ?? []).filter((o) => o.status === "active"),
     [officesQuery.data]
@@ -66,12 +68,16 @@ export function InviteTenantMemberModalContent({
       setFieldErrors({ email: "Email address is required." });
       return;
     }
+    if (!roleId) {
+      setFieldErrors({ roleId: `Choose a ${terms.tenant} role.` });
+      return;
+    }
     setFieldErrors({});
     setFormError(null);
     try {
       await inviteMutation.mutateAsync({
         email: cleanEmail,
-        roleId: roleId || null,
+        roleId,
         ...(officeId ? { officeId } : {}),
         ...(officeId && officeRoleId ? { officeRoleId } : {}),
       });
@@ -131,13 +137,23 @@ export function InviteTenantMemberModalContent({
 
             <Select
               label={`${terms.Tenant} Role`}
+              required
               value={roleId}
+              disabled={invitableRoles.length === 0}
+              hint={
+                invitableRoles.length === 0 && rolesQuery.isSuccess
+                  ? `Create a ${terms.tenant} role first. An ${terms.office} can invite its own people without one.`
+                  : undefined
+              }
               onChange={(e) => {
                 setRoleId(e.target.value);
                 setFieldErrors((prev) => ({ ...prev, roleId: "" }));
               }}
-              options={roleSelectState(tenantRoles).options}
-              error={fieldErrors.roleId}
+              options={[
+                { value: "", label: "Choose a role" },
+                ...invitableRoles.map((r) => ({ value: r.id, label: r.name })),
+              ]}
+              error={fieldErrors.roleId || (rolesQuery.isError ? "Could not load the roles." : undefined)}
             />
 
             <Select

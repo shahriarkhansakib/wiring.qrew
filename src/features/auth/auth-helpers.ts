@@ -1,13 +1,11 @@
 import { api, API_MODE, isApiError } from "@/api";
 import type { WorkspaceSwitcherItem } from "@/components/shell/WorkspaceSwitcherPills";
 import {
-  AcceptTenantInvitationRequestSchema,
   AUTH_ERROR_CODES,
   SignInRequestSchema,
   TenantMemberForgotPasswordRequestSchema,
   type AccessContextDto,
   type DemoAuthPresetDto,
-  type InvitationStatus,
   type TenantPortalAccessContextDto,
 } from "@/contracts";
 export {
@@ -18,7 +16,6 @@ export {
 } from "./two-factor-helpers";
 import {
   parseDefaultRedirectPath,
-  parseInvitationSignInPath,
   resolveSessionHome,
   sanitizeReturnPath,
   type RedirectFallbackOptions,
@@ -27,7 +24,6 @@ import { landingHref, resolveLanding, type LandingOfficeItem } from "@/lib/landi
 import { canOpenTenantOverview, officeHomePath, openableOffices } from "@/lib/member-landing";
 import { routes } from "@/lib/routes";
 import type { TenantSlug } from "@/lib/slugs";
-import { terms } from "@/lib/terms";
 
 const INVALID_RESET_TOKEN_CODES = new Set([
   "INVALID_TOKEN",
@@ -106,66 +102,6 @@ export function validateSignInField(
 ): string | undefined {
   const result = SignInRequestSchema.shape[field].safeParse(value);
   return result.success ? undefined : result.error.issues[0]?.message;
-}
-
-/** Validates a single Invitation Accept field against `AcceptTenantInvitationRequestSchema`. */
-export function validateInvitationAcceptField(
-  field: "name" | "password",
-  value: string,
-): string | undefined {
-  const result = AcceptTenantInvitationRequestSchema.shape[field].safeParse(value);
-  return result.success ? undefined : result.error.issues[0]?.message;
-}
-
-export interface InvitationStatusNotice {
-  readonly variant: "info" | "warning" | "danger";
-  readonly title: string;
-  readonly description: string;
-}
-
-/**
- * Returns the UI notice for non-pending invitation statuses (`accepted`, `expired`, `revoked`),
- * or `null` when the invitation is `pending` and ready to be accepted.
- */
-export function getInvitationStatusNotice(
-  status: InvitationStatus,
-  officeName?: string | null,
-): InvitationStatusNotice | null {
-  switch (status) {
-    case "pending":
-      return null;
-    case "accepted":
-      return {
-        variant: "info",
-        title: "Invitation already accepted",
-        description:
-          "This invitation has already been accepted. Sign in with your staff account to continue.",
-      };
-    case "expired":
-      return {
-        variant: "warning",
-        title: "Invitation expired",
-        description: officeName
-          ? `This invitation link has expired. Ask the ${terms.office} owner or administrator to send a new invitation to ${officeName}.`
-          : `This invitation link has expired. Ask your ${terms.tenant} administrator to send a new invitation.`,
-      };
-    case "revoked":
-      return {
-        variant: "danger",
-        title: "Invitation revoked",
-        description: officeName
-          ? `This invitation has been revoked and can no longer be used. Ask the ${terms.office} owner or administrator to send a new invitation if you still need access to ${officeName}.`
-          : `This invitation has been revoked by your ${terms.tenant} administrator and can no longer be used. Ask them to send a new invitation if you still need access.`,
-      };
-  }
-}
-
-/** Maps invitation preview errors (including Qrew 404 for unknown tokens) to user-facing copy. */
-export function getInvitationPreviewErrorMessage(error: unknown): string {
-  if (isApiError(error) && error.status === 404) {
-    return "This invitation link is not valid.";
-  }
-  return error instanceof Error ? error.message : "Could not verify this invitation link.";
 }
 
 /** Validates an email address for password recovery forms. */
@@ -340,27 +276,6 @@ export async function resolvePostSignInDestination(
     sanitizeReturnPath(nextParam) ??
     (await resolveDefaultDestination(defaultRedirectPath, options, lookup));
   return guardTenantOverview(destination, Boolean(options?.tenantSlug), lookup);
-}
-
-/**
- * Resolves the destination after accepting a staff invitation, mapping Qrew's `defaultRedirectPath`
- * (sign-in route or office landing path) onto a valid wiring route.
- */
-export async function resolvePostInvitationAcceptDestination(
-  defaultRedirectPath: string | null | undefined,
-  tenantSlug: string,
-  lookup: RedirectSlugLookup = defaultRedirectSlugLookup,
-): Promise<string> {
-  const fallbackSignIn = routes.tenantSignIn(tenantSlug);
-  const parsedSignIn = parseInvitationSignInPath(defaultRedirectPath);
-  if (parsedSignIn) return parsedSignIn;
-
-  return resolvePostSignInDestination(
-    null,
-    defaultRedirectPath,
-    { tenantSlug, sessionHome: fallbackSignIn },
-    lookup,
-  );
 }
 
 export type DemoSwitcherPresetItem = DemoAuthPresetDto & WorkspaceSwitcherItem;

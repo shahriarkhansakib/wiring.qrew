@@ -19,20 +19,24 @@ import { defaultOfficeView } from "@/lib/http-route-availability";
 import {
   extractAuthApiErrors,
   extractTwoFactorApiErrors,
-  getInvitationPreviewErrorMessage,
-  getInvitationStatusNotice,
-  resolvePostInvitationAcceptDestination,
   resolvePostSignInDestination,
   resolveTenantPostSignInDestination,
   resolveUniversalPostSignInDestination,
   toDemoSwitcherItems,
   validateEmailField,
-  validateInvitationAcceptField,
   validatePasswordConfirmation,
   validateSignInField,
   validateTwoFactorCode,
   type RedirectSlugLookup,
 } from "../auth-helpers";
+import {
+  getInvitationAcceptFormError,
+  getInvitationPreviewErrorMessage,
+  getInvitationStatusNotice,
+  resolveAcceptedInvitationDestination,
+  resolvePostInvitationAcceptDestination,
+  validateInvitationAcceptField,
+} from "../invitation-helpers";
 
 const SAMPLE_PRESETS: DemoAuthPresetDto[] = [
   {
@@ -600,6 +604,70 @@ describe("Auth helpers & redirect rules", () => {
         expiresAt: "2026-12-31T00:00:00.000Z",
       });
       expect(legacyResult.success).toBe(false);
+    });
+  });
+
+  describe("after accepting an invitation", () => {
+    const EMAIL = "staff@qrew.demo";
+    const EXISTING = "/t/sst/sign-in?reason=existing_account";
+    const toOffice = { defaultRedirectPath: `/t/sst/offices/${SAMPLE_OFFICE_ID}` };
+    const sessionOf = (email: string) =>
+      vi.fn().mockResolvedValue({ membership: { email } } as TenantPortalAccessContextDto);
+    const failing = (status: number) =>
+      vi.fn().mockRejectedValue(new ApiError({ status, code: "ERROR", message: "No" }));
+
+    it("happy paths: a new account, signed in by Qrew, opens its office", async () => {
+      await expect(
+        resolveAcceptedInvitationDestination(
+          toOffice,
+          "sst",
+          EMAIL,
+          sessionOf("Staff@Qrew.demo"),
+          createLookupStub(),
+        ),
+      ).resolves.toBe(`/office/sst/chittagong-store/${defaultOfficeView()}`);
+    });
+
+    it("edge cases: no session, or someone else's, means the account already existed", async () => {
+      for (const session of [failing(401), sessionOf("colleague@qrew.demo")]) {
+        await expect(
+          resolveAcceptedInvitationDestination(toOffice, "sst", EMAIL, session, createLookupStub()),
+        ).resolves.toBe(EXISTING);
+      }
+      const unread = sessionOf(EMAIL);
+      await expect(
+        resolveAcceptedInvitationDestination(
+          { defaultRedirectPath: "/t/sst/sign-in" },
+          "sst",
+          EMAIL,
+          unread,
+          createLookupStub(),
+        ),
+      ).resolves.toBe("/t/sst/sign-in");
+      expect(unread).not.toHaveBeenCalled();
+    });
+
+    it("error cases: a server error doesn't claim an existing account, and a wrong tick says what to do", async () => {
+      await expect(
+        resolveAcceptedInvitationDestination(
+          toOffice,
+          "sst",
+          EMAIL,
+          failing(503),
+          createLookupStub(),
+        ),
+      ).resolves.not.toBe(EXISTING);
+
+      const missing = new ApiError({
+        status: 422,
+        code: "VALIDATION_ERROR",
+        message: "Name and password are required to create a new account",
+      });
+      expect(getInvitationAcceptFormError(missing, true)).toContain("Untick");
+      expect(getInvitationAcceptFormError(missing, false)).toBe(missing.message);
+      const expired = new ApiError({ status: 409, code: "INVITATION_EXPIRED", message: "Expired" });
+      expect(getInvitationAcceptFormError(expired, true)).toBe("Expired");
+      expect(getInvitationAcceptFormError(null, true)).toBeNull();
     });
   });
 

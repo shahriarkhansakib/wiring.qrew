@@ -22,15 +22,16 @@ import {
 import { parseInvitationSignInPath } from "@/lib/auth-redirect";
 import { routes } from "@/lib/routes";
 import { useTerms } from "@/lib/terms";
-import {
-  extractAuthApiErrors,
-  getInvitationPreviewErrorMessage,
-  getInvitationStatusNotice,
-  resolvePostInvitationAcceptDestination,
-  validateInvitationAcceptField,
-} from "./auth-helpers";
+import { extractAuthApiErrors } from "./auth-helpers";
 import styles from "./Auth.module.css";
 import { AuthNavbar } from "./AuthNavbar";
+import {
+  getInvitationAcceptFormError,
+  getInvitationPreviewErrorMessage,
+  getInvitationStatusNotice,
+  resolveAcceptedInvitationDestination,
+  validateInvitationAcceptField,
+} from "./invitation-helpers";
 import { portalEyebrow } from "./portal-identity";
 
 export interface InvitationAcceptViewProps {
@@ -64,6 +65,7 @@ export function InvitationAcceptView({ tenantSlug }: InvitationAcceptViewProps) 
   const host = useClientHost();
 
   const apiErrors = extractAuthApiErrors(acceptMutation.error);
+  const formError = getInvitationAcceptFormError(acceptMutation.error, hasExistingAccount);
   const nameError = apiErrors.fieldErrors.name ?? blurErrors.name;
   const passwordError = apiErrors.fieldErrors.password ?? blurErrors.password;
   const isSubmitting = acceptMutation.isPending || isRedirecting;
@@ -78,9 +80,10 @@ export function InvitationAcceptView({ tenantSlug }: InvitationAcceptViewProps) 
           ? { token }
           : { token, name: name.trim(), password };
       const result = await acceptMutation.mutateAsync(payload);
-      const destination = await resolvePostInvitationAcceptDestination(
-        result.defaultRedirectPath,
+      const destination = await resolveAcceptedInvitationDestination(
+        result,
         tenantSlug,
+        previewQuery.data?.email ?? "",
       );
       const goesToSignIn = Boolean(parseInvitationSignInPath(destination));
       showToast(
@@ -164,11 +167,11 @@ export function InvitationAcceptView({ tenantSlug }: InvitationAcceptViewProps) 
                         ) : null}
                       </Stack>
 
-                      {apiErrors.formError ? (
+                      {formError ? (
                         <Alert
                           variant="danger"
                           title="Could not accept invitation"
-                          description={apiErrors.formError}
+                          description={formError}
                         />
                       ) : null}
 

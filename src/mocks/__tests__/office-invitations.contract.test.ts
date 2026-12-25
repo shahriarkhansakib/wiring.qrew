@@ -190,6 +190,59 @@ describe("Office invitations MSW contract (Qrew #140)", () => {
   });
 
   describe("error cases", () => {
+    it("keeps a tenant invitation that names the office with the tenant: not listed, revoked or accepted as the office's own", async () => {
+      signInAs(TENANT_OWNER);
+      const store = getStore();
+      const tenantRole = store
+        .getTenantStudioRoles(TENANT)
+        .find((r) => r.scopeType === "tenant" && !r.isSystem)!;
+      const email = "from.tenant@qrew.demo";
+      const invite = await api.tenant.workspace.createInvitation(TENANT, {
+        email,
+        roleId: tenantRole.id,
+        officeId: OFFICE,
+      });
+
+      const listed = await api.office.roles.listInvitations(TENANT, OFFICE);
+      expect(listed.map((i) => i.id)).not.toContain(invite.id);
+      expect(await refusal(api.office.roles.revokeInvitation(TENANT, OFFICE, invite.id))).toEqual([
+        404,
+        "INVITATION_NOT_FOUND",
+      ]);
+
+      // The person joins another way first: the tenant role must not be dropped silently.
+      store.addTenantMember(TENANT, { name: "Already Here", email, tenantRole: "" });
+      expect(
+        await refusal(api.auth.acceptInvitation(TENANT_SLUG, { token: inviteToken(invite.id) }))
+      ).toEqual([409, "MEMBER_ALREADY_EXISTS"]);
+      expect(findInvitationById(store, TENANT, invite.id)?.dto.status).toBe("pending");
+    });
+
+    it("refuses a tenant invitation without a tenant role", async () => {
+      signInAs(TENANT_OWNER);
+      for (const roleId of [null, undefined]) {
+        const body = { email: "no.role@qrew.demo", roleId } as unknown as Parameters<
+          typeof api.tenant.workspace.createInvitation
+        >[1];
+        expect(await refusal(api.tenant.workspace.createInvitation(TENANT, body))).toEqual([
+          422,
+          "VALIDATION_ERROR",
+        ]);
+      }
+    });
+
+    it("names no fields when a new person sends no name and password, as Qrew does", async () => {
+      signInAs(TENANT_OWNER);
+      const invite = await api.office.roles.createInvitation(TENANT, OFFICE, {
+        email: "ticked.by.mistake@qrew.demo",
+      });
+      const error = await api.auth
+        .acceptInvitation(TENANT_SLUG, { token: inviteToken(invite.id) })
+        .catch((e: unknown) => e);
+      expect(isApiError(error) && error.status).toBe(422);
+      expect(isApiError(error) && (error.details ?? [])).toEqual([]);
+    });
+
     it("refuses office invitations when caller lacks office.member.add or members module is disabled", async () => {
       signInAs(TENANT_OWNER);
       const store = getStore();

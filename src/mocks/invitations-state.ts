@@ -28,12 +28,17 @@ export function listTenantInvitationRecords(db: DataStore, tenantId: string): Mo
   return getTenantBucket(db, tenantId);
 }
 
+/** Sent by the office itself: a tenant's own invitation always carries a tenant role. */
+export function isOfficeInvitation(record: MockInvitationRecord, officeId: string): boolean {
+  return record.dto.officeId === officeId && record.dto.roleId === null;
+}
+
 export function listOfficeInvitationRecords(
   db: DataStore,
   tenantId: string,
   officeId: string
 ): MockInvitationRecord[] {
-  return getTenantBucket(db, tenantId).filter((r) => r.dto.officeId === officeId);
+  return getTenantBucket(db, tenantId).filter((r) => isOfficeInvitation(r, officeId));
 }
 
 export function findInvitationById(
@@ -74,8 +79,7 @@ export function findPendingOfficeInvitationByEmail(
   return getTenantBucket(db, tenantId).find(
     (r) =>
       r.dto.status === "pending" &&
-      r.dto.officeId === officeId &&
-      r.dto.roleId === null &&
+      isOfficeInvitation(r, officeId) &&
       r.dto.email.trim().toLowerCase() === normalizedEmail
   );
 }

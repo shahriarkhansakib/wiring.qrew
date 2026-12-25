@@ -16,6 +16,7 @@ import {
   findInvitationById,
   findPendingOfficeInvitationByEmail,
   isInvitationExpired,
+  isOfficeInvitation,
   listOfficeInvitationRecords,
   revokeInvitationRecord,
 } from "../invitations-state";
@@ -200,7 +201,7 @@ export const officeInvitationHandlers = [
     }
 
     const record = findInvitationById(db, tenantId, parsedInv.data);
-    if (!record || record.dto.officeId !== officeRecord.id) {
+    if (!record || !isOfficeInvitation(record, officeRecord.id)) {
       return errorResponse(404, "INVITATION_NOT_FOUND", "Invitation not found");
     }
     if (record.dto.status !== "pending") {

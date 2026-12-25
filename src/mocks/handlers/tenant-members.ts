@@ -187,13 +187,13 @@ export const tenantMemberHandlers = [
       revokeInvitationRecord(pending);
     }
 
-    const tenantRole = roleId
-      ? db.getTenantStudioRoles(tenant.id).find((r) => r.id === roleId && r.scopeType === "tenant")
-      : null;
-    if (tenantRole === undefined) {
+    const tenantRole = db
+      .getTenantStudioRoles(tenant.id)
+      .find((r) => r.id === roleId && r.scopeType === "tenant");
+    if (!tenantRole) {
       return errorResponse(404, "ROLE_NOT_FOUND", "Tenant role not found");
     }
-    if (isOwnerRole(tenantRole ?? undefined)) {
+    if (isOwnerRole(tenantRole)) {
       return errorResponse(
         403,
         "OWNER_INVITE_FORBIDDEN",

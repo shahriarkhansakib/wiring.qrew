@@ -113,7 +113,7 @@ export function handleDynamicInvitationAccept(params: {
     .find((m) => m.user.email.trim().toLowerCase() === normalizedEmail);
 
   if (existingMember) {
-    if (!record.dto.officeId) {
+    if (!record.dto.officeId || record.dto.roleId) {
       return errorResponse(
         409,
         "MEMBER_ALREADY_EXISTS",
@@ -187,21 +187,11 @@ export function handleDynamicInvitationAccept(params: {
 
   const trimmedName = name?.trim() ?? "";
   if (trimmedName.length < 2 || !password) {
-    const details: Array<{ field: string; message: string }> = [];
-    if (trimmedName.length < 2) {
-      details.push({ field: "name", message: "Name is required to create a new account" });
-    }
-    if (!password) {
-      details.push({
-        field: "password",
-        message: "Password is required to create a new account",
-      });
-    }
+    // Qrew names no fields here, so the page can't rely on `details`.
     return errorResponse(
       422,
       "VALIDATION_ERROR",
-      "Name and password are required to create a new account",
-      details
+      "Name and password are required to create a new account"
     );
   }
 

@@ -1,6 +1,6 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/tenancy.ts
-// Commit: 460c9526c0ab03341bc30c0ef699205ec064af62
+// Commit: 24bd83fc65c147c022a2f810ef34cfd8d2e15509
 // Whole file copied verbatim. The one change from the source: relative imports drop
 // the .js suffix (./common.js -> ./common).
 import { z } from 'zod';
@@ -184,7 +184,8 @@ export type OfficeDetailDto = z.infer<typeof OfficeDetailDtoSchema>;
 export const CreateInvitationRequestSchema = z
   .object({
     email: z.string().trim().email(),
-    roleId: UuidV7Schema.nullable().optional(),
+    /** Required: only an office's own invitation comes without a tenant role. */
+    roleId: UuidV7Schema,
     officeId: UuidV7Schema.optional(),
     officeRoleId: UuidV7Schema.nullable().optional(),
   })

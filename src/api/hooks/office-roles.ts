@@ -157,7 +157,8 @@ export function useCreateOfficeInvitation(tenantId: string, officeId: string) {
   return useMutation({
     mutationFn: (body: CreateOfficeInvitationRequest) =>
       api.office.roles.createInvitation(tenantId, officeId, body),
-    onSuccess: () => {
+    // Also after a failure: after a `502` the invitation can still be pending and needs revoking.
+    onSettled: () => {
       void qc.invalidateQueries({ queryKey: officeKeys.roles.all(officeId) });
       void qc.invalidateQueries({ queryKey: queryKeys.tenant.invitations.all(tenantId) });
     },
