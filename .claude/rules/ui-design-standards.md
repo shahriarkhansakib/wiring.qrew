@@ -99,7 +99,7 @@ Colour, radius, and shadow tokens come dynamically from `src/theme`. All structu
 
 Every page, table, modal, drawer, and control bar must hold at the widths checked in Section 1:
 - **Breakpoints**: Mobile (`< 640px`), Tablet (`640px – 1023px`), Desktop (`1024px – 1439px`), Wide (`>= 1440px`). No others.
-- **Sidebar**: a drawer below `1024px`. The shell still switches at `768px`; that change comes separately.
+- **Sidebar**: a drawer below `1024px`, fixed from there up.
 - **Fluid Containers**: Never lock layout containers to rigid pixel widths that overflow narrow screens; use `width: 100%`, `max-width`, percentages, and `flex-wrap`. Enforce `box-sizing: border-box`.
 - **List Tables on Phones** (below `640px`): each row becomes a stacked card, with the first column as its title, the other columns as label and value, and row actions always visible; a column can be marked hidden on phones. This is built once in `DataTable`, never per screen. **`DataTable` does not do this yet**: it is planned after launch, and until then lists scroll sideways in their own container.
 - **Wide Canvases**: Line-item grids, ledgers and statements, and the template builder keep horizontal scrolling inside their own container (`overflow-x: auto`), at every width. The page itself never scrolls sideways.

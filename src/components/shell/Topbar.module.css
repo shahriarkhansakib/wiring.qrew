@@ -102,6 +102,9 @@
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: var(--type-label-tracking);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .topbarPlatformBtn {
@@ -146,13 +149,10 @@
 }
 
 .topbarCenter {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  min-width: 0;
+  overflow: hidden;
   display: flex;
   align-items: center;
-  justify-content: center;
-  pointer-events: auto;
 }
 
 .topbarDomainBadge {
@@ -185,6 +185,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  flex-shrink: 0;
 }
 
 .topbarActions {
@@ -292,19 +293,7 @@
   background-color: var(--accent-default);
 }
 
-@media (max-width: 1024px) {
-  .topbar {
-    padding: 0 var(--space-4);
-  }
-}
-
-@media (max-width: 960px) {
-  .topbarCenter {
-    display: none;
-  }
-}
-
-@media (max-width: 768px) {
+@media (max-width: 1023px) {
   .mobileMenuBtn,
   .mobileMenuBtn:global(.qrew-ui-btn) {
     display: inline-flex;
@@ -313,12 +302,15 @@
   }
 
   .topbar {
-    padding: 0 var(--space-3);
-    height: calc(var(--topbar-height) - var(--space-1));
+    padding: 0 var(--space-4);
+  }
+
+  .topbarCenter {
+    display: none;
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 639px) {
   .topbar {
     padding: 0 var(--space-2-5);
     height: calc(var(--topbar-height) - var(--space-2));
@@ -335,18 +327,9 @@
     font-size: var(--type-label-size);
     gap: var(--space-1);
   }
-}
 
-@media (max-width: 375px) {
-  .topbarPlatformBtn span,
-  .topbarProfileBrand span {
+  .topbarPlatformBtn span {
     display: none;
-  }
-
-  .iconBtn,
-  .iconBtn:global(.qrew-ui-btn) {
-    width: var(--control-h-sm);
-    height: var(--control-h-sm);
   }
 }
 

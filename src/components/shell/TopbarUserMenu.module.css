@@ -184,13 +184,13 @@
   color: var(--status-danger-text);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1023px) {
   .userMeta {
     display: none;
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 639px) {
   .dropdownMenu {
     right: var(--space-1);
     width: min(230px, calc(100vw - var(--space-3)));
