@@ -51,6 +51,23 @@ export function formatSignedBalance(
   };
 }
 
+/**
+ * What clients owe, one line per currency that is owed; zero in the office currency when nothing is.
+ * `rows` starts with the office currency. Any other amount names its currency, as `$` alone could be
+ * several.
+ */
+export function owedLines(
+  rows: readonly { readonly currency: string; readonly totalOwedMinor: number }[]
+): string[] {
+  const owed = rows.filter((row) => row.totalOwedMinor > 0);
+  const officeCurrency = rows[0]?.currency;
+  return (owed.length > 0 ? owed : rows.slice(0, 1)).map(({ currency, totalOwedMinor }) => {
+    const amount = formatMoney(totalOwedMinor, currency);
+    const named = currency === officeCurrency || amount.includes(currency);
+    return named ? amount : `${amount} ${currency}`;
+  });
+}
+
 /** Each currency once: the office's first, then the others by code. */
 export function currencyChoices(
   officeCurrency: string | null,
