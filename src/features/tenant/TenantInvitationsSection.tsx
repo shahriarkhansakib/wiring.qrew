@@ -7,7 +7,8 @@ import {
   Badge,
   type BadgeVariant,
   Button,
-  EmptyState,
+  DataTable,
+  type DataTableColumn,
   RoleBadge,
   Section,
   Skeleton,
@@ -40,6 +41,53 @@ export function TenantInvitationsSection({
   onRevokeInvitation: (inv: TenantInvitationDto) => void;
 }) {
   const terms = useTerms();
+  const columns: DataTableColumn<TenantInvitationDto>[] = [
+    {
+      key: "email",
+      header: "Email",
+      render: (inv) => <span className={styles.email}>{inv.email}</span>,
+    },
+    {
+      key: "roleName",
+      header: `${terms.Tenant} Role`,
+      noWrap: true,
+      render: (inv) => <RoleBadge roleName={inv.roleName} level="tenant" />,
+    },
+    {
+      key: "officeName",
+      header: terms.Office,
+      render: (inv) =>
+        inv.officeName
+          ? `${inv.officeName}${inv.officeRoleKey ? ` (${inv.officeRoleKey})` : ""}`
+          : "—",
+    },
+    {
+      key: "status",
+      header: "Status",
+      noWrap: true,
+      render: (inv) => (
+        <Badge variant={INVITATION_STATUS_VARIANT[inv.status]} dot>
+          {formatLifecycleLabel(inv.status)}
+        </Badge>
+      ),
+    },
+    {
+      key: "expiresAt",
+      header: "Expires",
+      noWrap: true,
+      render: (inv) => formatIsoDate(inv.expiresAt),
+    },
+    {
+      key: "actions",
+      header: "Actions",
+      render: (inv) =>
+        inv.status === "pending" && canRevokeInvite ? (
+          <Button variant="danger-soft" size="sm" onClick={() => onRevokeInvitation(inv)}>
+            Revoke
+          </Button>
+        ) : null,
+    },
+  ];
   return (
     <Section variant="surface" title="Invitations">
       {isLoading ? (
@@ -50,59 +98,15 @@ export function TenantInvitationsSection({
           title="Unable to load invitations"
           description={isApiError(error) ? error.message : "Failed to load invitations."}
         />
-      ) : invitations.length === 0 ? (
-        <EmptyState
-          size="sm"
-          title="No invitations"
-          description="Pending and past staff invitations appear here."
-        />
       ) : (
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th scope="col">Email</th>
-                <th scope="col">{terms.Tenant} Role</th>
-                <th scope="col">{terms.Office}</th>
-                <th scope="col">Status</th>
-                <th scope="col">Expires</th>
-                <th scope="col">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {invitations.map((inv) => (
-                <tr key={inv.id}>
-                  <td>{inv.email}</td>
-                  <td>
-                    <RoleBadge roleName={inv.roleName} level="tenant" />
-                  </td>
-                  <td>
-                    {inv.officeName
-                      ? `${inv.officeName}${inv.officeRoleKey ? ` (${inv.officeRoleKey})` : ""}`
-                      : "—"}
-                  </td>
-                  <td>
-                    <Badge variant={INVITATION_STATUS_VARIANT[inv.status]} dot>
-                      {formatLifecycleLabel(inv.status)}
-                    </Badge>
-                  </td>
-                  <td>{formatIsoDate(inv.expiresAt)}</td>
-                  <td>
-                    {inv.status === "pending" && canRevokeInvite ? (
-                      <Button
-                        variant="danger-soft"
-                        size="sm"
-                        onClick={() => onRevokeInvitation(inv)}
-                      >
-                        Revoke
-                      </Button>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable
+          columns={columns}
+          rows={invitations}
+          rowKey={(inv) => inv.id}
+          ariaLabel="Invitations"
+          emptyTitle="No invitations"
+          emptyDescription="Pending and past staff invitations appear here."
+        />
       )}
     </Section>
   );
