@@ -45,42 +45,6 @@
   color: var(--text-muted);
 }
 
-.recordsWrap {
-  width: 100%;
-  overflow-x: auto;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-}
-
-.recordsTable {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--type-table-size);
-  line-height: var(--type-table-lh);
-}
-
-.recordsTable th,
-.recordsTable td {
-  padding: var(--space-2) var(--space-3);
-  text-align: left;
-  border-bottom: 1px solid var(--border-subtle);
-  vertical-align: middle;
-}
-
-.recordsTable th {
-  font-size: var(--type-label-size);
-  line-height: var(--type-label-lh);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--type-label-tracking);
-  text-transform: uppercase;
-  color: var(--text-muted);
-  background-color: var(--bg-subtle);
-}
-
-.recordsTable tr:last-child td {
-  border-bottom: 0;
-}
-
 .monoValue {
   font-family: var(--font-mono);
   font-size: var(--type-mono-size);

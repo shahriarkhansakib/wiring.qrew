@@ -24,6 +24,8 @@ export interface DataTableRenderContext {
 
 export interface DataTableColumn<T> extends DataTableEngineColumn<T> {
   align?: "left" | "right";
+  /** Keeps the cell on one line, for dates and short codes. */
+  noWrap?: boolean;
   render: (row: T, context: DataTableRenderContext) => React.ReactNode;
 }
 
@@ -297,7 +299,11 @@ export function DataTable<T>({
                     onKeyDown={onRowClick ? (e) => handleRowKeyDown(e, row) : undefined}
                   >
                     {visibleColumns.map((col) => {
-                      const tdClass = [styles.td, col.align === "right" ? styles.tdRight : ""]
+                      const tdClass = [
+                        styles.td,
+                        col.align === "right" ? styles.tdRight : "",
+                        col.noWrap ? styles.tdNoWrap : "",
+                      ]
                         .filter(Boolean)
                         .join(" ");
                       const queries = [effectiveSearch, filters.columnFilters[col.key] ?? ""];

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useAccess } from "@/components/providers/AccessProvider";
 import {
   Badge,
-  EmptyState,
+  DataTable,
+  type DataTableColumn,
   Grid,
   Input,
   PageHeader,
@@ -23,6 +24,48 @@ import {
 } from "@/lib/build-coverage";
 import { useTerms } from "@/lib/terms";
 import styles from "./PlatformBuildCoverageView.module.css";
+
+const COLUMNS: DataTableColumn<BuildCoverageEntry>[] = [
+  {
+    key: "workspaceLabel",
+    header: "Workspace",
+    noWrap: true,
+    render: (entry) => <span className={styles.workspaceCell}>{entry.workspaceLabel}</span>,
+  },
+  {
+    key: "viewLabel",
+    header: "View",
+    render: (entry) => <span className={styles.viewCell}>{entry.viewLabel}</span>,
+  },
+  {
+    key: "route",
+    header: "Route",
+    noWrap: true,
+    render: (entry) =>
+      entry.concreteHref ? (
+        <Link href={entry.concreteHref} className={styles.routeLink}>
+          {entry.route}
+        </Link>
+      ) : (
+        <code className={styles.routeCode}>{entry.route}</code>
+      ),
+  },
+  {
+    key: "status",
+    header: "Status",
+    noWrap: true,
+    render: (entry) =>
+      entry.status === "live" ? (
+        <Badge variant="success" dot>
+          Live
+        </Badge>
+      ) : (
+        <Badge variant="warning" dot>
+          Under construction
+        </Badge>
+      ),
+  },
+];
 
 type StatusFilter = "all" | ViewBuildStatus;
 
@@ -158,55 +201,14 @@ export function PlatformBuildCoverageView({
             </div>
           </Toolbar>
 
-          {filtered.length === 0 ? (
-            <EmptyState
-              size="sm"
-              icon="layers"
-              title="No matching views"
-              description="Try clearing the search query or changing the workspace or status filter."
-            />
-          ) : (
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th scope="col">Workspace</th>
-                    <th scope="col">View</th>
-                    <th scope="col">Route</th>
-                    <th scope="col">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((entry) => (
-                    <tr key={entry.id}>
-                      <td className={styles.workspaceCell}>{entry.workspaceLabel}</td>
-                      <td className={styles.viewCell}>{entry.viewLabel}</td>
-                      <td>
-                        {entry.concreteHref ? (
-                          <Link href={entry.concreteHref} className={styles.routeLink}>
-                            {entry.route}
-                          </Link>
-                        ) : (
-                          <code className={styles.routeCode}>{entry.route}</code>
-                        )}
-                      </td>
-                      <td className={styles.statusCell}>
-                        {entry.status === "live" ? (
-                          <Badge variant="success" dot>
-                            Live
-                          </Badge>
-                        ) : (
-                          <Badge variant="warning" dot>
-                            Under construction
-                          </Badge>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <DataTable
+            columns={COLUMNS}
+            rows={filtered}
+            rowKey={(entry) => entry.id}
+            ariaLabel="Screens and their status"
+            emptyTitle="No matching views"
+            emptyDescription="Try clearing the search query or changing the workspace or status filter."
+          />
         </Stack>
       </Section>
     </Stack>

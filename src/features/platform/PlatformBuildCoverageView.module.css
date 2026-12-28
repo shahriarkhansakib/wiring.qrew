@@ -21,56 +21,9 @@
   min-width: 170px;
 }
 
-.tableWrap {
-  width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background-color: var(--bg-surface);
-}
-
-.table {
-  width: 100%;
-  min-width: 560px;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-.table th {
-  padding: var(--space-3) var(--space-4);
-  font-size: var(--type-label-size);
-  line-height: var(--type-label-lh);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--type-label-tracking);
-  text-transform: uppercase;
-  color: var(--text-muted);
-  background-color: var(--bg-subtle);
-  border-bottom: 1px solid var(--border-default);
-  white-space: nowrap;
-}
-
-.table td {
-  padding: var(--space-3) var(--space-4);
-  font-size: var(--type-table-size);
-  line-height: var(--type-table-lh);
-  color: var(--text-primary);
-  border-bottom: 1px solid var(--border-subtle);
-  vertical-align: middle;
-}
-
-.table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-.table tbody tr:hover {
-  background-color: var(--bg-surface-hover);
-}
-
 .workspaceCell {
   font-weight: var(--weight-medium);
   color: var(--text-secondary);
-  white-space: nowrap;
 }
 
 .viewCell {
@@ -84,7 +37,6 @@
   line-height: var(--type-mono-lh);
   color: var(--text-link);
   text-decoration: none;
-  white-space: nowrap;
 }
 
 .routeLink:hover {
@@ -102,9 +54,4 @@
   font-size: var(--type-mono-size);
   line-height: var(--type-mono-lh);
   color: var(--text-secondary);
-  white-space: nowrap;
-}
-
-.statusCell {
-  white-space: nowrap;
 }

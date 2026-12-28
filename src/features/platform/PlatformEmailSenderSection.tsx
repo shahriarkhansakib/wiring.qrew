@@ -9,6 +9,7 @@ import {
 import { useUiFeedback } from "@/components/providers/UiFeedbackProvider";
 import { Alert, Badge, Button, Input, Section, Stack, type BadgeVariant } from "@/components/ui";
 import type { EmailSenderStatus, PlatformEmailSenderDto } from "@/contracts";
+import { DnsRecordsTable } from "./DnsRecordsTable";
 import styles from "./PlatformTenantDomainsTab.module.css";
 
 interface PlatformEmailSenderSectionProps {
@@ -32,7 +33,6 @@ export function PlatformEmailSenderSection({
   const { showToast } = useUiFeedback();
   const [domainInput, setDomainInput] = useState(emailSender.domain ?? "");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const configureMutation = useConfigurePlatformEmailSender(tenantId);
   const checkMutation = useCheckPlatformEmailSender(tenantId);
@@ -67,16 +67,6 @@ export function PlatformEmailSenderSection({
       );
     } catch (err) {
       setErrorMessage(isApiError(err) ? err.message : "Could not check email sender.");
-    }
-  }
-
-  async function handleCopy(recordId: string, value: string) {
-    try {
-      await navigator.clipboard?.writeText(value);
-      setCopiedId(recordId);
-      setTimeout(() => setCopiedId((prev) => (prev === recordId ? null : prev)), 2000);
-    } catch {
-      // Clipboard may be unavailable.
     }
   }
 
@@ -129,58 +119,7 @@ export function PlatformEmailSenderSection({
         </form>
 
         {emailSender.records.length > 0 ? (
-          <div className={styles.recordsWrap}>
-            <table className={styles.recordsTable}>
-              <thead>
-                <tr>
-                  <th scope="col">Check</th>
-                  <th scope="col">Type</th>
-                  <th scope="col">Host</th>
-                  <th scope="col">Value</th>
-                  <th scope="col">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {emailSender.records.map((rec) => (
-                  <tr key={rec.id}>
-                    <td>Email</td>
-                    <td>
-                      <span className={styles.monoValue}>{rec.recordType}</span>
-                    </td>
-                    <td>
-                      <span className={styles.monoValue}>{rec.host}</span>
-                    </td>
-                    <td>
-                      <div className={styles.recordValueCell}>
-                        <span className={styles.monoValue}>{rec.value}</span>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          aria-label={`Copy ${rec.recordType} value for ${rec.host}`}
-                          onClick={() => void handleCopy(rec.id, rec.value)}
-                        >
-                          {copiedId === rec.id ? "Copied" : "Copy"}
-                        </Button>
-                      </div>
-                    </td>
-                    <td>
-                      <Badge
-                        variant={
-                          rec.status === "verified"
-                            ? "success"
-                            : rec.status === "failing"
-                              ? "danger"
-                              : "warning"
-                        }
-                      >
-                        {rec.status}
-                      </Badge>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DnsRecordsTable records={emailSender.records} ariaLabel="DNS records for the email sender" />
         ) : null}
       </Stack>
     </Section>

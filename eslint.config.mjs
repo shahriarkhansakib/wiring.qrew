@@ -155,6 +155,7 @@ const eslintConfig = defineConfig([
       "src/components/invoice-paper/**",
       // Grids where every cell is a control, not lists.
       "src/features/office-config/FileTransitionsMatrix.tsx",
+      "src/features/office-config/OfficeSectionFieldsEditor.tsx",
       "src/features/platform/PlanEntitlementMatrix.tsx",
       // The component gallery.
       "src/features/ui-components/**",

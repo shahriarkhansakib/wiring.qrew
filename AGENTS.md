@@ -58,7 +58,7 @@ CI enforces the design system on all new and changed UI code while ratcheting do
 
 - **ESLint (`pnpm lint`)** checks every `.ts`/`.tsx` file under `src/` except `src/components/ui/**` and `src/theme/**`:
   - No raw `<button>`, `<input>`, `<select>`, or `<textarea>` elements (use `@/components/ui` primitives).
-  - No hand-made `<table>`, `<dialog>` or `role="dialog"` / `"alertdialog"` / `"tablist"` / `"menu"` / `"switch"` (`qrew-ui/use-shared-components`; the message names the shared component). Exempt by path in `eslint.config.mjs`: the invoice document and paper, the two matrices and the component gallery.
+  - No hand-made `<table>`, `<dialog>` or `role="dialog"` / `"alertdialog"` / `"tablist"` / `"menu"` / `"switch"` (`qrew-ui/use-shared-components`; the message names the shared component). Exempt by path in `eslint.config.mjs`: the invoice document and paper, the two matrices, the field editor grid and the component gallery.
   - No inline `style` props (move styles into a CSS class with design tokens; setting CSS custom properties only via `style={{ "--local-name": value }}` is allowed).
   - No hard-coded hex colour string literals (use Tier 2 semantic CSS variables; `src/lib/**` and `**/__tests__/**` are exempt from the hex literal check).
   - No `@/lib/data-store`, `StoreProvider` or `@/lib/seed-data` imports in `src/features/**` (`no-restricted-imports`; use the `@/api` hooks, see "Data layer" below).

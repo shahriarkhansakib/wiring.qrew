@@ -1,38 +1,14 @@
-.tableWrap {
-  width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+/* A long address breaks anywhere, so it never pushes the actions out of view. */
+.email {
+  display: block;
+  min-width: 112px;
+  overflow-wrap: anywhere;
 }
 
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--type-table-size);
-  line-height: var(--type-table-lh);
-}
-
-.table th {
-  text-align: left;
-  padding: var(--space-2-5) var(--space-3);
-  font-size: var(--type-label-size);
-  line-height: var(--type-label-lh);
-  font-weight: var(--type-label-weight);
-  letter-spacing: var(--type-label-tracking);
-  text-transform: uppercase;
+.officeRole {
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
   color: var(--text-muted);
-  border-bottom: 1px solid var(--border-subtle);
-  white-space: nowrap;
-}
-
-.table td {
-  padding: var(--space-3);
-  border-bottom: 1px solid var(--border-subtle);
-  color: var(--text-primary);
-  vertical-align: middle;
-}
-
-.table tbody tr:last-child td {
-  border-bottom: none;
 }
 
 .actionsCell {
