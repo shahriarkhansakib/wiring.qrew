@@ -1,6 +1,6 @@
 // COPIED FROM qrew1 — do not edit here. Re-sync instead (see src/contracts/AGENTS.md).
 // Source: shahriarkhansakib/Qrew packages/contracts/src/commerce-orders.ts
-// Commit: 109f29e0945502a6d3ebe1f865b168d39d5fb74b (refactor/95-clients-module, Qrew#99)
+// Commit: a1f924037baeb3e4cea49f01a46968727263f714 (fix/312-order-source-and-permission-text, Qrew#207)
 // Whole file copied verbatim. The one change from the source: relative imports drop
 // the .js suffix.
 import { z } from 'zod';
@@ -20,7 +20,13 @@ export type OrderStatus = z.infer<typeof OrderStatusSchema>;
 export const OrderSourceSchema = z.enum(['admin', 'web']);
 export type OrderSource = z.infer<typeof OrderSourceSchema>;
 
-/** The `Idempotency-Key` header: 1 to 255 visible ASCII characters. */
+/**
+ * The `Idempotency-Key` header: 1 to 255 visible ASCII characters. Orders and checkout require it.
+ * Client payments, client ledger adjustments, expenses, requisitions, wallet settlements and wallet
+ * adjustments accept it, and clients should always send it: one new key per opened form, the same
+ * key when the same request is sent again. A repeat answers the first `201`; the same key with
+ * another request answers `409 IDEMPOTENCY_KEY_REUSED`.
+ */
 export const IdempotencyKeySchema = z
   .string()
   .max(255)
@@ -57,6 +63,8 @@ export type CancelOrderRequest = z.infer<typeof CancelOrderRequestSchema>;
 
 export const ListOrdersQuerySchema = PaginationQuerySchema.extend({
   status: OrderStatusSchema.optional(),
+  /** `web` for orders from a website, `admin` for orders staff made. */
+  source: OrderSourceSchema.optional(),
   customerId: UuidV7Schema.optional(),
   /** Created at or after this time. */
   from: z.iso.datetime({ offset: true }).optional(),

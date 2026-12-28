@@ -18,7 +18,7 @@
   border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
   font-family: var(--font-mono, monospace);
-  font-size: var(--type-sm);
+  font-size: var(--type-table-size);
   font-weight: var(--weight-semibold);
   color: var(--text-primary);
   user-select: all;

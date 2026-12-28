@@ -29,6 +29,17 @@ function secondOfficeForTenant(tenantId: string): string | null {
 
 describe("Commerce Orders MSW contract", () => {
   describe("happy paths", () => {
+    it("filters the list by source", async () => {
+      const { tenantId, officeId } = firstTenantAndOffice();
+      const all = await api.commerce.listOrders(tenantId, officeId, { pageSize: 100 });
+      for (const source of ["web", "admin"] as const) {
+        const list = await api.commerce.listOrders(tenantId, officeId, { source, pageSize: 100 });
+        expect(list.items.map((o) => o.id)).toEqual(
+          all.items.filter((o) => o.source === source).map((o) => o.id)
+        );
+      }
+    });
+
     it("creates a 2-item order for a new customer, confirms, ships, and delivers", async () => {
       const { tenantId, officeId } = firstTenantAndOffice();
 

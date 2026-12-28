@@ -61,6 +61,7 @@ export const commerceOrderHandlers = [
       page: url.searchParams.get("page") ?? undefined,
       pageSize: url.searchParams.get("pageSize") ?? undefined,
       status: url.searchParams.get("status") ?? undefined,
+      source: url.searchParams.get("source") ?? undefined,
       customerId: url.searchParams.get("customerId") ?? undefined,
       from: url.searchParams.get("from") ?? undefined,
       to: url.searchParams.get("to") ?? undefined,
@@ -68,7 +69,7 @@ export const commerceOrderHandlers = [
     });
     if (!parsedQuery.success) return validationErrorResponse(parsedQuery.error);
 
-    const { page, pageSize, status, customerId, from, to, search } = parsedQuery.data;
+    const { page, pageSize, status, source, customerId, from, to, search } = parsedQuery.data;
     if (currentMockControls().empty) {
       return HttpResponse.json({
         items: [],
@@ -82,6 +83,7 @@ export const commerceOrderHandlers = [
     const state = getCommerceOfficeState(db, resolved.tenantId, resolved.officeRecord.id);
     const filtered = state.orders.filter((order) => {
       if (status && order.status !== status) return false;
+      if (source && order.source !== source) return false;
       if (customerId && order.customerId !== customerId) return false;
       const createdMs = Date.parse(order.createdAt);
       if (fromMs !== null && createdMs < fromMs) return false;
