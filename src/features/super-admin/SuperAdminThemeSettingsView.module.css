@@ -12,14 +12,14 @@
 
 .title {
   margin: 0;
-  font-size: var(--type-xl);
+  font-size: var(--type-h1-size);
   font-weight: var(--weight-semibold);
   color: var(--text-primary);
 }
 
 .subtitle {
   margin: 0;
-  font-size: var(--type-sm);
+  font-size: var(--type-table-size);
   color: var(--text-muted);
 }
 

@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/api";
 import type { OfficeSummaryDto } from "@/contracts";
+import { formatMoney } from "@/lib/money";
 import { SEED_IDS } from "@/lib/seed-ids";
 import { OfficeDashboardView } from "../OfficeDashboardView";
 
@@ -73,6 +74,10 @@ const failed = (status: number, message: string) => ({
   isError: true,
   error: new ApiError({ status, code: status === 403 ? "FORBIDDEN" : "INTERNAL_ERROR", message }),
 });
+/** A finance summary with what is owed in each currency, as Qrew orders them. */
+const owed = (...rows: [currency: string, totalOwedMinor: number][]) => ({
+  byCurrency: rows.map(([currency, totalOwedMinor]) => ({ currency, totalOwedMinor })),
+});
 const count = (totalItems: number) => ok({ data: [], meta: { totalItems } });
 
 function renderDashboard(): string {
@@ -102,7 +107,7 @@ describe("OfficeDashboardView", () => {
     mockFiles.mockReset().mockReturnValue(count(7));
     mockRequisitions.mockReset().mockReturnValue(count(2));
     mockInvoices.mockReset().mockReturnValue(count(0));
-    mockFinance.mockReset().mockReturnValue(ok({ totalOwedMinor: 85000 }));
+    mockFinance.mockReset().mockReturnValue(ok(owed(["BDT", 85000])));
     mockSettings.mockReset().mockReturnValue(ok({ currency: "BDT" }));
   });
 
@@ -112,7 +117,7 @@ describe("OfficeDashboardView", () => {
       const html = renderDashboard();
       expect(html).toMatch(/Open Files.*>7</);
       expect(html).toMatch(/Owed by Clients.*850/);
-      expect(html).toContain("Balances in BDT");
+      expect(html).not.toContain("Balances in");
       expect(html).toMatch(/Requisitions waiting.*>2</);
       for (const view of ["files", "finances", "requisitions", "invoices"]) {
         expect(html).toContain(`href="/office/sst/chittagong-store/${view}"`);
@@ -178,6 +183,30 @@ describe("OfficeDashboardView", () => {
       expect(html).not.toContain("Web Orders Today");
     });
 
+    it("lists every currency that is owed, the office's first, and never adds them up", () => {
+      allow("office.finance.ledger.read");
+      mockFinance.mockReturnValue(ok(owed(["BDT", 5000000], ["EUR", 0], ["USD", 120000])));
+      const value = /qrew-ui-stat-value">([^<]*)</.exec(renderDashboard())?.[1];
+      expect(value?.split("\n")).toEqual([
+        formatMoney(5000000, "BDT"),
+        `${formatMoney(120000, "USD")} USD`,
+      ]);
+    });
+
+    it("shows only the other currency when nothing is owed in the office's", () => {
+      allow("office.finance.ledger.read");
+      mockFinance.mockReturnValue(ok(owed(["BDT", 0], ["USD", 120000])));
+      const value = /qrew-ui-stat-value">([^<]*)</.exec(renderDashboard())?.[1];
+      expect(value).toBe(`${formatMoney(120000, "USD")} USD`);
+    });
+
+    it("shows zero in the office currency when nobody owes anything", () => {
+      allow("office.finance.ledger.read");
+      mockFinance.mockReturnValue(ok(owed(["BDT", 0], ["USD", 0])));
+      const value = /qrew-ui-stat-value">([^<]*)</.exec(renderDashboard())?.[1];
+      expect(value).toBe(formatMoney(0, "BDT"));
+    });
+
     it("shows zero as 0", () => {
       allow("office.invoice.read");
       expect(renderDashboard()).toMatch(/Draft Invoices.*>0</);
@@ -188,7 +217,7 @@ describe("OfficeDashboardView", () => {
       const html = renderDashboard();
       expect(html).toContain("Requisitions waiting");
       expect(html).not.toContain("Open Files");
-      for (const hook of [mockFiles, mockInvoices, mockFinance, mockSettings, mockOfficeSummary]) {
+      for (const hook of [mockFiles, mockInvoices, mockFinance, mockOfficeSummary]) {
         expect(hook).not.toHaveBeenCalled();
       }
     });
@@ -245,12 +274,20 @@ describe("OfficeDashboardView", () => {
       expect(html).toContain("Draft Invoices");
     });
 
-    it("never shows an amount when the currency could not be loaded", () => {
+    it("shows the server's message instead of an amount when the summary fails", () => {
       allow("office.finance.ledger.read");
-      mockSettings.mockReturnValue(failed(500, "Settings down"));
+      mockFinance.mockReturnValue(failed(500, "Summary of money down"));
       const html = renderDashboard();
-      expect(html).toContain("Settings down");
-      expect(html).not.toContain("850");
+      expect(html).toContain("Summary of money down");
+      expect(html).not.toContain("qrew-ui-stat-value");
+    });
+
+    it("shows the code of a currency it does not know", () => {
+      allow("office.finance.ledger.read");
+      mockFinance.mockReturnValue(ok(owed(["BDT", 0], ["XXQ", 1200])));
+      const value = /qrew-ui-stat-value">([^<]*)</.exec(renderDashboard())?.[1];
+      expect(value).toMatch(/XXQ/);
+      expect(value?.match(/XXQ/g)).toHaveLength(1);
     });
 
     it("renders inline alert with Retry on server error", () => {
