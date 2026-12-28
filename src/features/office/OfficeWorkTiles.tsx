@@ -4,7 +4,6 @@ import React from "react";
 import Link from "next/link";
 import {
   isApiError,
-  useCommerceOfficeSettings,
   useFinanceSummary,
   useInvoices,
   useOfficeRequisitions,
@@ -12,7 +11,7 @@ import {
 } from "@/api";
 import { useModuleLabel } from "@/components/providers/TermsProvider";
 import { Alert, Button, QrewIcon, Skeleton, StatCard } from "@/components/ui";
-import { formatAmountInOfficeCurrency } from "./finances/finances-helpers";
+import { owedLines } from "./finances/finances-helpers";
 import styles from "./OfficeDashboardView.module.css";
 
 /**
@@ -79,7 +78,13 @@ function WorkTile({
   }
   return (
     <Link href={href} className={styles.tileLink}>
-      <StatCard label={label} value={value} hint={hint} icon={<QrewIcon name={icon} size={16} />} />
+      <StatCard
+        className={String(value).includes("\n") ? styles.tileLines : undefined}
+        label={label}
+        value={value}
+        hint={hint}
+        icon={<QrewIcon name={icon} size={16} />}
+      />
     </Link>
   );
 }
@@ -101,22 +106,14 @@ export function OpenFilesTile({ tenantId, officeId, href }: WorkTileProps) {
 
 export function OwedByClientsTile({ tenantId, officeId, href }: WorkTileProps) {
   const clients = useModuleLabel("clients");
-  const settings = useCommerceOfficeSettings(tenantId, officeId);
-  const summary = useFinanceSummary(tenantId, officeId);
-  // An amount without its currency would be a guess, so the tile waits for both.
-  const query = settings.isPending || settings.isError ? settings : summary;
-  const currency = settings.data?.currency;
+  const query = useFinanceSummary(tenantId, officeId);
   return (
     <WorkTile
       query={query}
       href={href}
       label={`Owed by ${clients.plural}`}
-      value={
-        summary.data && settings.data
-          ? formatAmountInOfficeCurrency(summary.data.totalOwedMinor, currency)
-          : undefined
-      }
-      hint={currency ? `Balances in ${currency}` : "No currency set yet"}
+      value={query.data && owedLines(query.data.byCurrency).join("\n")}
+      hint="Not paid yet"
       icon="dollar"
     />
   );
