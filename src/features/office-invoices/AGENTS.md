@@ -1,7 +1,7 @@
 # Invoices (`src/features/office-invoices/`)
 
 ## What
-- `/office/[tenantSlug]/[officeSlug]/invoices`: `OfficeInvoicesView` lists invoices (search, status filter, sort and paging by the server) and `CreateInvoiceModal` starts a draft from a published template, for a client or a typed recipient.
+- `/office/[tenantSlug]/[officeSlug]/invoices`: `OfficeInvoicesView` lists invoices (search, sort from the column headers, filters and paging by the server through `useServerTable` and `INVOICE_LIST`; clicking a cell's filter button and the selects above share one state) and `CreateInvoiceModal` starts a draft from a published template, for a client or a typed recipient.
 - `.../invoices/[invoiceId]`: `InvoiceDetailView` shows the draft editor (`InvoiceDraftEditor`) to someone with `office.invoice.general.update`, otherwise the stored snapshot in `InvoicePaper`, plus issue (`IssueInvoiceModal`), void (`VoidInvoiceModal`), revise (`InvoiceRevisionEditor`), revision history (`InvoiceRevisionHistory`), browser print, server PDF download (`PdfExportAction`), and a link to the client's ledger when `finances` is enabled.
 
 ## How

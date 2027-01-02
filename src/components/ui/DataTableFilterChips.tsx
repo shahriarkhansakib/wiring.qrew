@@ -22,6 +22,7 @@ export function DataTableFilterChips({
           <button
             type="button"
             className={styles.chipRemove}
+            data-filter-key={chip.key}
             aria-label={`Remove filter ${chip.text}`}
             title="Remove filter"
             onClick={() => onRemove(chip)}

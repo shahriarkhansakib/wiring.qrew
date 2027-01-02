@@ -238,11 +238,8 @@ export function OfficeFinancesView({ tenantId, officeId }: OfficeFinancesViewPro
             rowKey={(row) => row.clientId}
             isLoading={balancesQuery.isPending}
             emptyTitle="No non-zero client balances"
-            emptyDescription={
-              balanceFilter !== "all" || balanceCurrency
-                ? "No clients match the current filters."
-                : "Client balances appear here once charges or payments are posted."
-            }
+            emptyDescription="Client balances appear here once charges or payments are posted."
+            hasOtherFilters={balanceFilter !== "all" || balanceCurrency !== ""}
             error={
               balancesQuery.error ? (
                 <OfficeQueryErrorAlert

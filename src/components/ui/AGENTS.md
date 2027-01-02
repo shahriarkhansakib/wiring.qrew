@@ -60,6 +60,7 @@ Shared, presentation-first UI primitives reused across Qrew workspaces and refer
 
 - **`useServerTable(spec)`** holds page, search, sort and filters, and returns to page 1 on any change. Send `list.query` to the endpoint. The `spec` maps a column key to the endpoint's sort key and to its query parameters; a column that is missing there offers no tool, whatever `sortable` or `filterable` says. Keep the spec next to the columns and outside the component (or in `useMemo`).
 - A control outside the table that filters the same thing (status pills, a select) shares the state through `list.filterValue(key)` and `list.setFilter(key, ...)`, so it always agrees with the chip.
+- Filters that live only outside the table (dates, a currency): pass `hasOtherFilters` and reset them in `onResetFilters`, so "no match" offers "Clear all".
 - Pass a failed request as `error`, and keep the table mounted while loading: search text and chips must survive both.
 - **`cellFilter(row)`** makes a cell filterable: `{ value, label }`, or `null` when it is empty. Use it for values that repeat, never for numbers or names that are unique to a row. One cell has one value: split a column that shows two.
 - Clicking the text filters, and clicking the same value again clears it. Links, buttons, badges and clickable rows keep their own click; the small button at the cell's edge filters there and with the keyboard. Selecting text never filters.

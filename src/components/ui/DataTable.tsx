@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { EmptyState } from "./Badges";
 import { Button } from "./button";
 import {
@@ -54,7 +54,10 @@ export interface DataTableProps<T> {
   searchPlaceholder?: string;
   searchAriaLabel?: string;
   toolbarActions?: React.ReactNode;
+  /** Also resets filters that live outside the table. */
   onResetFilters?: () => void;
+  /** A filter outside the table (dates, a currency) is on, so "no match" offers "Clear all". */
+  hasOtherFilters?: boolean;
   ariaLabel?: string;
   /**
    * The rows are one page of a longer list whose endpoint can't sort or filter. The tools then
@@ -91,6 +94,7 @@ export function DataTable<T>({
   searchAriaLabel = "Search table",
   toolbarActions,
   onResetFilters,
+  hasOtherFilters = false,
   ariaLabel,
   pageOnly = false,
   server,
@@ -98,7 +102,7 @@ export function DataTable<T>({
   error,
 }: DataTableProps<T>) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const returnFocusRef = useRef(false);
+  const returnFocusRef = useRef<string | null>(null);
   const [filters, setFilters] = useState<DataTableFilterState>(createEmptyFilterState);
   const [internalSort, setInternalSort] = useState<DataTableSortState | null>(defaultSort);
   const [columnVisibility, setColumnVisibility] = useState<Record<string, boolean>>(() => {
@@ -133,7 +137,7 @@ export function DataTable<T>({
     ? rows
     : processDataTableRows(rows, columns, effectiveFilters, activeSort, rowKey);
 
-  const hasAnyFilter = hasActiveDataTableFilters(effectiveFilters);
+  const hasAnyFilter = hasOtherFilters || hasActiveDataTableFilters(effectiveFilters);
 
   const handleSelectSort = server ? server.onSort : setInternalSort;
   const handleSortClick = (key: string) =>
@@ -147,7 +151,7 @@ export function DataTable<T>({
   };
 
   const handleToggleFilter = (key: string, filter: DataTableCellFilter, byKeyboard: boolean) => {
-    returnFocusRef.current = byKeyboard;
+    returnFocusRef.current = byKeyboard ? key : null;
     if (server) server.onFilter(key, filter);
     else {
       setFilters((prev) => ({
@@ -158,19 +162,31 @@ export function DataTable<T>({
   };
 
   const handleRemoveChip = (chip: DataTableFilterChip) => {
-    returnFocusRef.current = true;
+    returnFocusRef.current = chip.key;
     if (server) server.onFilter(chip.key, null);
     else setFilters((prev) => removeFilterChip(prev, chip));
   };
 
-  // The button that had the focus may be gone with its row or chip: start again from the table.
+  // The focused button may be gone with its row or chip. Go on at the chip it made, another chip or
+  // the search, so the focus stays visible and named.
   useEffect(() => {
-    if (!returnFocusRef.current) return;
-    returnFocusRef.current = false;
-    if (!containerRef.current?.contains(document.activeElement)) {
-      containerRef.current?.focus({ preventScroll: true });
-    }
-  }, [effectiveFilters.exactFilters, filters]);
+    const key = returnFocusRef.current;
+    const container = containerRef.current;
+    returnFocusRef.current = null;
+    if (key === null || !container || container.contains(document.activeElement)) return;
+    const removers = [...container.querySelectorAll<HTMLElement>("[data-filter-key]")];
+    const target =
+      removers.find((button) => button.dataset.filterKey === key) ??
+      removers[0] ??
+      container.querySelector<HTMLElement>("input, button");
+    target?.focus({ preventScroll: true });
+  });
+
+  const isPastEnd = Boolean(server && !isLoading && !error && totalItems && rows.length === 0);
+  useEffect(() => {
+    if (isPastEnd) server?.onPastEnd();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `server` is new on every render
+  }, [isPastEnd]);
 
   const handleToggleColumn = (key: string) => {
     setColumnVisibility((prev) => ({
@@ -180,7 +196,7 @@ export function DataTable<T>({
   };
 
   return (
-    <div ref={containerRef} className={styles.container} tabIndex={-1}>
+    <div ref={containerRef} className={styles.container}>
       {hasEngineFeatures ? (
         <DataTableToolbar
           searchQuery={effectiveSearch}

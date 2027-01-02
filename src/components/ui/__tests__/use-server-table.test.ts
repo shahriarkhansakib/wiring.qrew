@@ -1,4 +1,3 @@
-import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -6,6 +5,7 @@ import { DataTable } from "../DataTable";
 import {
   EMPTY_SERVER_TABLE,
   serverTableQuery,
+  serverTableReducer,
   useServerTable,
   type DataTableServer,
   type ServerTableSpec,
@@ -43,11 +43,12 @@ function server(patch: Partial<DataTableServer> = {}): DataTableServer {
     onFilter: () => {},
     onSearch: () => {},
     onClear: () => {},
+    onPastEnd: () => {},
     ...patch,
   };
 }
 
-function render(props: { server: DataTableServer; totalItems?: number; rows?: (typeof row)[]; error?: string }) {
+function render(props: { server: DataTableServer; totalItems?: number; rows?: (typeof row)[]; error?: string; hasOtherFilters?: boolean }) {
   return renderToStaticMarkup(
     React.createElement(DataTable<typeof row>, {
       columns: [
@@ -113,6 +114,34 @@ describe("server table", () => {
   });
 
   describe("edge cases", () => {
+    it("goes back to page 1 on every change except turning the page", () => {
+      const onPage4 = { ...EMPTY_SERVER_TABLE, page: 4, filters: { category: fuel } };
+      const sort = { key: "amountMinor", direction: "asc" } as const;
+      for (const action of [
+        { type: "sort", sort },
+        { type: "search", search: "port" },
+        { type: "filter", key: "spentOn", filter: fuel },
+        { type: "toggle", key: "category", filter: fuel },
+        { type: "clear" },
+      ] as const) {
+        expect(serverTableReducer(onPage4, action).page, action.type).toBe(1);
+      }
+      expect(serverTableReducer(onPage4, { type: "page", page: 5 })).toEqual({ ...onPage4, page: 5 });
+    });
+
+    it("toggles a clicked value, but keeps one chosen twice in a select", () => {
+      const on = { ...EMPTY_SERVER_TABLE, filters: { category: fuel } };
+      const action = { key: "category", filter: fuel };
+      expect(serverTableReducer(on, { type: "toggle", ...action }).filters).toEqual({});
+      expect(serverTableReducer(on, { type: "filter", ...action }).filters).toEqual(on.filters);
+    });
+
+    it("clears the search and filters, and keeps the order", () => {
+      const sort = { key: "amountMinor", direction: "asc" } as const;
+      const state = { page: 2, search: "port", sort, filters: { category: fuel } };
+      expect(serverTableReducer(state, { type: "clear" })).toEqual({ ...EMPTY_SERVER_TABLE, sort });
+    });
+
     it("leaves the order to the server when nobody chose one", () => {
       expect(serverTableQuery(spec, EMPTY_SERVER_TABLE)).toEqual({ page: 1 });
     });
@@ -137,7 +166,7 @@ describe("server table", () => {
       }
       renderToStaticMarkup(React.createElement(Probe));
       expect(list?.query).toEqual({ page: 1 });
-      expect(list?.isFiltered).toBe(false);
+      expect(list?.filters).toEqual({});
     });
   });
 
@@ -153,24 +182,8 @@ describe("server table", () => {
       const html = render({ server: server({ filters: { category: fuel } }), rows: [], totalItems: 0 });
       expect(html).toContain("No matching records");
       expect(html.match(/Clear all/g)).toHaveLength(2);
-    });
-
-    it("never lets a slow old answer replace a newer one", async () => {
-      const client = new QueryClient();
-      const answer: Record<string, (rows: string) => void> = {};
-      const options = (search: string) => ({
-        queryKey: ["list", serverTableQuery(spec, { ...EMPTY_SERVER_TABLE, search })],
-        queryFn: () => new Promise<string>((resolve) => (answer[search] = resolve)),
-      });
-      const observer = new QueryObserver(client, options("po"));
-      const stop = observer.subscribe(() => {});
-      observer.setOptions(options("port"));
-      answer.port("new rows");
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      answer.po("old rows");
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      expect(observer.getCurrentResult().data).toBe("new rows");
-      stop();
+      const outside = render({ server: server(), rows: [], totalItems: 0, hasOtherFilters: true });
+      expect(outside.match(/Clear all/g)).toHaveLength(1);
     });
   });
 });

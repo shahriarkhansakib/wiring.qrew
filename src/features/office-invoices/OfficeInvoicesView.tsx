@@ -72,8 +72,17 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
   const canCreateAny = access.create || access.file.create;
   const templates = useInvoiceTemplates(canCreateAny || access.readTemplates ? tenantId : "", officeId);
   const files = useOpsFiles(tenantId, officeId, { pageSize: 100 }, { enabled: access.readFiles });
-  const byId = (id: string, label: string | undefined) => (id ? { value: id, label: label ?? "—" } : null);
-  const templateName = (id: string) => templates.data?.items.find((t) => t.id === id)?.name ?? "—";
+  const byId = (id: string, label: string | undefined) => (id && label ? { value: id, label } : null);
+  const templateName = (id: string) => templates.data?.items.find((t) => t.id === id)?.name;
+  /** Also lists the file a cell filters by when it is not among the newest files loaded here. */
+  const fileOptions = (files.data?.items ?? []).map((f) => ({
+    value: f.id,
+    label: `${f.displayNumber} · ${f.title}`,
+  }));
+  const clickedFile = list.filters.kind;
+  if (clickedFile && !fileOptions.some((option) => option.value === clickedFile.value)) {
+    fileOptions.push(clickedFile);
+  }
 
   const forbidden = !access.read || (isApiError(invoices.error) && invoices.error.status === 403);
   if (forbidden) {
@@ -118,7 +127,7 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
       key: "templateId",
       header: "Template",
       cellFilter: (row) => byId(row.templateId, templateName(row.templateId)),
-      render: (row) => templateName(row.templateId),
+      render: (row) => templateName(row.templateId) ?? "—",
     },
     { key: "issueDate", header: "Issue date", render: (row) => row.issueDate ?? "—" },
     { key: "dueDate", header: "Due date", render: (row) => row.dueDate ?? "—" },
@@ -190,7 +199,7 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
             value={list.filterValue("kind")}
             options={[
               { value: "", label: "All" },
-              ...files.data.items.map((f) => ({ value: f.id, label: `${f.displayNumber} · ${f.title}` })),
+              ...fileOptions,
             ]}
             onChange={(e) => {
               const file = files.data?.items.find((f) => f.id === e.target.value);
@@ -236,9 +245,8 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
         isLoading={invoices.isPending}
         onRowClick={(row) => router.push(routes.officeInvoice(tenantSlug, officeSlug, row.id))}
         emptyTitle="No invoices"
-        emptyDescription={
-          from || to ? "No invoice was issued in these dates." : "Created invoices appear here."
-        }
+        emptyDescription="Created invoices appear here."
+        hasOtherFilters={Boolean(from || to)}
         error={
           invoices.error ? (
             <Alert

@@ -113,7 +113,7 @@ export function buildRequisitionColumns({
       key: "approvedAmountMinor",
       header: "Approved",
       align: "right",
-      render: (row, ctx) =>
+      render: (row) =>
         row.approvedAmountMinor !== null
           ? formatMoneyOrNeutral(row.approvedAmountMinor, officeCurrency)
           : "—",

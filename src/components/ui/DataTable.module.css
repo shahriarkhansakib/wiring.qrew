@@ -5,11 +5,6 @@
   width: 100%;
 }
 
-/* Focused only by script, after a filter button went away with its row. */
-.container:focus {
-  outline: none;
-}
-
 .toolbarWrap {
   position: relative;
 }
@@ -251,7 +246,14 @@
 }
 
 @media (hover: none) {
+  .tdFilter {
+    padding-right: var(--space-10);
+  }
+
   .cellFilterBtn {
+    top: calc(50% - var(--control-h-md) / 2);
+    width: var(--space-10);
+    height: var(--control-h-md);
     opacity: 1;
   }
 }

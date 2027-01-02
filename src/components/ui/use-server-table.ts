@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useReducer, useState } from "react";
 import {
   toggleExactFilter,
   type DataTableCellFilter,
@@ -51,6 +51,42 @@ export function serverTableQuery<Query extends { sort: string }>(
   return query as Partial<Query>;
 }
 
+export type ServerTableAction =
+  | { type: "page"; page: number }
+  | { type: "sort"; sort: DataTableSortState | null }
+  | { type: "search"; search: string }
+  /** Sets or clears a filter. */
+  | { type: "filter"; key: string; filter: DataTableCellFilter | null }
+  /** As `filter`, but the value it already has clears it. */
+  | { type: "toggle"; key: string; filter: DataTableCellFilter | null }
+  | { type: "clear" };
+
+/** Everything but turning the page goes back to page 1. */
+export function serverTableReducer(
+  state: ServerTableState,
+  action: ServerTableAction
+): ServerTableState {
+  switch (action.type) {
+    case "page":
+      return { ...state, page: action.page };
+    case "sort":
+      return { ...state, page: 1, sort: action.sort };
+    case "search":
+      return { ...state, page: 1, search: action.search };
+    case "filter": {
+      const cleared = toggleExactFilter(state.filters, action.key, null);
+      const filters = action.filter ? { ...cleared, [action.key]: action.filter } : cleared;
+      return { ...state, page: 1, filters };
+    }
+    case "toggle": {
+      const filters = toggleExactFilter(state.filters, action.key, action.filter);
+      return { ...state, page: 1, filters };
+    }
+    case "clear":
+      return { ...state, page: 1, search: "", filters: {} };
+  }
+}
+
 /** What `DataTable` needs to sort, search and filter through the server. */
 export interface DataTableServer {
   readonly sort: DataTableSortState | null;
@@ -64,6 +100,8 @@ export interface DataTableServer {
   readonly onFilter: (key: string, filter: DataTableCellFilter | null) => void;
   readonly onSearch: (text: string) => void;
   readonly onClear: () => void;
+  /** The page shown no longer exists, for example after its last row was approved away. */
+  readonly onPastEnd: () => void;
 }
 
 /**
@@ -71,30 +109,17 @@ export interface DataTableServer {
  * give `server` to `DataTable`. Any change goes back to page 1.
  */
 export function useServerTable<Query extends { sort: string }>(spec: ServerTableSpec<Query>) {
-  const [state, setState] = useState(EMPTY_SERVER_TABLE);
+  const [state, dispatch] = useReducer(serverTableReducer, EMPTY_SERVER_TABLE);
   const [searchText, setSearchText] = useState("");
-  const change = (patch: Partial<ServerTableState>) =>
-    setState((prev) => ({ ...prev, page: 1, ...patch }));
 
   useEffect(() => {
     const search = searchText.trim();
     if (search === state.search) return;
-    const timer = setTimeout(
-      () => setState((prev) => ({ ...prev, page: 1, search })),
-      SEARCH_DELAY_MS
-    );
+    const timer = setTimeout(() => dispatch({ type: "search", search }), SEARCH_DELAY_MS);
     return () => clearTimeout(timer);
   }, [searchText, state.search]);
 
   const query = useMemo(() => serverTableQuery(spec, state), [spec, state]);
-
-  const setFilter = (key: string, filter: DataTableCellFilter | null) =>
-    setState((prev) => {
-      const filters = { ...prev.filters };
-      if (filter) filters[key] = filter;
-      else delete filters[key];
-      return { ...prev, page: 1, filters };
-    });
 
   const server: DataTableServer = {
     sort: state.sort && spec.sort[state.sort.key] ? state.sort : (spec.defaultSort ?? null),
@@ -103,28 +128,25 @@ export function useServerTable<Query extends { sort: string }>(spec: ServerTable
     search: searchText,
     canSort: (key) => Boolean(spec.sort[key]),
     canFilter: (key) => Boolean(spec.filters?.[key]),
-    onSort: (sort) => change({ sort }),
-    onFilter: (key, filter) =>
-      setState((prev) => ({
-        ...prev,
-        page: 1,
-        filters: toggleExactFilter(prev.filters, key, filter),
-      })),
+    onSort: (sort) => dispatch({ type: "sort", sort }),
+    onFilter: (key, filter) => dispatch({ type: "toggle", key, filter }),
     onSearch: (text) => setSearchText(text.slice(0, MAX_SEARCH)),
     onClear: () => {
       setSearchText("");
-      change({ search: "", filters: {} });
+      dispatch({ type: "clear" });
     },
+    onPastEnd: () => dispatch({ type: "page", page: 1 }),
   };
 
   return {
     query,
     server,
     page: state.page,
-    setPage: (page: number) => setState((prev) => ({ ...prev, page })),
-    /** The value a column is filtered by, for a control outside the table that shares it. */
+    setPage: (page: number) => dispatch({ type: "page", page }),
+    /** What a column is filtered by, for a control outside the table that shares it. */
+    filters: state.filters,
     filterValue: (key: string) => state.filters[key]?.value ?? "",
-    setFilter,
-    isFiltered: Boolean(state.search) || Object.keys(state.filters).length > 0,
+    setFilter: (key: string, filter: DataTableCellFilter | null) =>
+      dispatch({ type: "filter", key, filter }),
   };
 }

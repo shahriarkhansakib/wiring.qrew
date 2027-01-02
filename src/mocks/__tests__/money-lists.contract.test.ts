@@ -53,6 +53,20 @@ describe("money lists sort, search and filter over the whole list", () => {
   });
 
   describe("edge cases", () => {
+    it("sorts payments by amount or client and finds them by client name", async () => {
+      const list = (query: object) => api.finances.listPayments(TENANT, OFFICE, query);
+      const byAmount = (await list({ sort: "amount", order: "asc" })).items;
+      expect(byAmount.length).toBeGreaterThan(1);
+      const amounts = byAmount.map((p) => p.amountMinor);
+      expect(amounts).toEqual([...amounts].sort((a, b) => a - b));
+
+      const { items } = await api.finances.listBalances(TENANT, OFFICE);
+      const payer = items.find((c) => byAmount.some((p) => p.clientId === c.clientId))!;
+      const found = await list({ search: payer.clientName.toUpperCase() });
+      expect(found.items.length).toBeGreaterThan(0);
+      expect(found.items.every((p) => p.clientId === payer.clientId)).toBe(true);
+    });
+
     it("never repeats or skips an expense between pages when amounts are equal", async () => {
       await seedExpenses();
       const page = (n: number) =>

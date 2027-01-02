@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { useFinancePayments, usePaymentMethods } from "@/api";
+import { useFinancePayments, useFinanceSummary, usePaymentMethods } from "@/api";
 import {
   Alert,
   Badge,
@@ -61,7 +61,9 @@ export function FinancesPaymentsTab({
   const [payFrom, setPayFrom] = useState("");
   const [payTo, setPayTo] = useState("");
   const [payCurrency, setPayCurrency] = useState("");
-  const oneCurrency = currencies.length <= 1 || payCurrency !== "";
+  // `currencies` is only the office's until the summary tells which others have money.
+  const summaryQuery = useFinanceSummary(tenantId, officeId, { enabled: canRead });
+  const oneCurrency = payCurrency !== "" || (summaryQuery.isSuccess && currencies.length <= 1);
   const list = useServerTable(useMemo(() => paymentList(oneCurrency), [oneCurrency]));
 
   const methodsQuery = usePaymentMethods(tenantId, officeId, { enabled: canRead });
@@ -249,11 +251,8 @@ export function FinancesPaymentsTab({
             rowKey={(row) => row.id}
             isLoading={paymentsQuery.isPending}
             emptyTitle="No payments found"
-            emptyDescription={
-              payFrom || payTo || payCurrency
-                ? "No payment matches these dates or this currency."
-                : "Recorded payments appear here."
-            }
+            emptyDescription="Recorded payments appear here."
+            hasOtherFilters={Boolean(payFrom || payTo || payCurrency)}
             error={
               paymentsQuery.error ? (
                 <OfficeQueryErrorAlert
