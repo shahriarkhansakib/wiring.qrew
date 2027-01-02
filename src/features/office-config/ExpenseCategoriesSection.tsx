@@ -175,6 +175,7 @@ export function ExpenseCategoriesSection({
       sortable: true,
       filterable: true,
       filterValue: (row) => row.status,
+      cellFilter: (row) => ({ value: row.status, label: row.status }),
       sortValue: (row) => row.status,
       render: (row) => (
         <Badge variant={row.status === "active" ? "success" : "neutral"}>{row.status}</Badge>

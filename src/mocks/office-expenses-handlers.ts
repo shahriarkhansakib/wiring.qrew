@@ -11,7 +11,7 @@ import {
   type WalletDto,
 } from "@/contracts";
 import { formatDhakaDate } from "@/lib/summary-format";
-import { notifyMockDbChanged } from "./db";
+import { getMockDb, notifyMockDbChanged } from "./db";
 import { errorResponse, validationErrorResponse } from "./http";
 import {
   buildIdempotencyHash,
@@ -20,6 +20,7 @@ import {
   recordIdempotencyEntry,
 } from "./idempotency";
 import { currentMockControls } from "./inject";
+import { applyMoneyListQuery, clientNamesOf, walletNameOf } from "./money-list";
 import { visibleMoney } from "./money-visibility";
 import {
   ensureOwnWallet,
@@ -156,6 +157,23 @@ export const officeExpenseHandlers = [
     if (status) items = items.filter((e) => e.status === status);
     if (from) items = items.filter((e) => e.spentOn >= from);
     if (to) items = items.filter((e) => e.spentOn <= to);
+    const clientNames = clientNamesOf(getMockDb(), resolved.tenantId, resolved.officeRecord.id);
+    items = applyMoneyListQuery(items, parsedQuery.data, {
+      amount: (e) => e.amountMinor,
+      searchIn: (e) => [
+        e.number,
+        e.description,
+        e.clientId ? clientNames.get(e.clientId.toLowerCase()) : null,
+        walletNameOf(resolved.state, e.walletId),
+      ],
+      sortBy: {
+        number: (e) => e.number,
+        spentOn: (e) => e.spentOn,
+        amount: (e) => e.amountMinor,
+        category: (e) => e.categoryName,
+        status: (e) => e.status,
+      },
+    });
 
     return HttpResponse.json(paginate(items, { page, pageSize }));
   }),

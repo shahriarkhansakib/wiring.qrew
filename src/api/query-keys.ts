@@ -19,6 +19,7 @@ import type {
   ListOrdersQuery,
   ListProductsQuery,
   ListRequisitionsQuery,
+  ListWalletsQuery,
   ListEcommerceStockMovementsQuery,
   ListStockMovementsQuery,
   PaginationQuery,
@@ -117,7 +118,7 @@ export const officeKeys = {
   wallets: {
     all: (tenantId: string, officeId: string) =>
       ["tenants", tenantId, "offices", officeId, "wallets"] as const,
-    list: (tenantId: string, officeId: string, query: Partial<PaginationQuery> = {}) =>
+    list: (tenantId: string, officeId: string, query: Partial<ListWalletsQuery> = {}) =>
       ["tenants", tenantId, "offices", officeId, "wallets", "list", query] as const,
     detail: (tenantId: string, officeId: string, walletId: string) =>
       ["tenants", tenantId, "offices", officeId, "wallets", "detail", walletId] as const,

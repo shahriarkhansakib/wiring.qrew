@@ -71,21 +71,24 @@ describe("Office financials review regressions", () => {
       );
       expect(reqHtml).toContain("Page 1 of 2 (27 requisitions)");
       expect(reqHtml).toContain(">Next<");
-      expect(reqHtml).toContain("Search this page...");
+      expect(reqHtml).toContain("27 records");
+      expect(reqHtml).not.toContain("this page");
 
       const expHtml = renderWithQueryClient(
         qc,
         React.createElement(OfficeExpensesView, { tenantId: TENANT_ID, officeId: OFFICE_ID })
       );
       expect(expHtml).toContain("Page 1 of 2 (27 expenses)");
-      expect(expHtml).toContain("Search this page...");
+      expect(expHtml).toContain("27 records");
+      expect(expHtml).not.toContain("this page");
 
       const walletHtml = renderWithQueryClient(
         qc,
         React.createElement(OfficeWalletsView, { tenantId: TENANT_ID, officeId: OFFICE_ID })
       );
       expect(walletHtml).toContain("Page 1 of 2 (27 wallets)");
-      expect(walletHtml).toContain("Search this page...");
+      expect(walletHtml).toContain("27 records");
+      expect(walletHtml).not.toContain("this page");
     });
   });
 

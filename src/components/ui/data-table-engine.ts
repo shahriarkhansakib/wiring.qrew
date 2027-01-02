@@ -5,9 +5,16 @@ export interface DataTableSortState {
   direction: DataTableSortDirection;
 }
 
+/** What clicking a cell filters by: rows with the same `value`. `label` is how people read it. */
+export interface DataTableCellFilter {
+  value: string;
+  label: string;
+}
+
 export interface DataTableFilterState {
   searchQuery: string;
-  exactFilters?: Record<string, string | null>;
+  /** By column key. */
+  exactFilters?: Readonly<Record<string, DataTableCellFilter>>;
   columnFilters: Record<string, string>;
   excludeFilters: Record<string, string>;
   emptyFilters: Record<string, boolean>;
@@ -24,6 +31,11 @@ export interface DataTableEngineColumn<T> {
   sortType?: "string" | "number" | "date";
   filterValue?: (row: T) => string | number | boolean | null | undefined;
   sortValue?: (row: T) => string | number | Date | null | undefined;
+  /**
+   * Lets people click the cell to see only rows with its value; `null` for an empty cell. For
+   * values that repeat (a status, a category), not for ones that are unique to a row.
+   */
+  cellFilter?: (row: T) => DataTableCellFilter | null;
 }
 
 export interface HighlightSegment {
@@ -70,9 +82,7 @@ export function createEmptyFilterState(): DataTableFilterState {
 
 export function hasActiveDataTableFilters(filters: DataTableFilterState): boolean {
   if (filters.searchQuery.trim().length > 0) return true;
-  if (Object.values(filters.exactFilters ?? {}).some((v) => typeof v === "string" && v.length > 0)) {
-    return true;
-  }
+  if (Object.keys(filters.exactFilters ?? {}).length > 0) return true;
   if (Object.values(filters.columnFilters).some((v) => v.trim().length > 0)) return true;
   if (Object.values(filters.excludeFilters).some((v) => v.trim().length > 0)) return true;
   if (Object.values(filters.emptyFilters).some(Boolean)) return true;
@@ -92,10 +102,12 @@ export function filterDataTableRows<T>(
 
   return rows.filter((row) => {
     for (const col of columns) {
-      const exactTarget = filters.exactFilters?.[col.key];
-      if (exactTarget) {
-        const rawVal = getRawColumnValue(row, col);
-        if (String(rawVal ?? "") !== exactTarget) return false;
+      const exact = filters.exactFilters?.[col.key];
+      if (exact) {
+        const value = col.cellFilter
+          ? col.cellFilter(row)?.value
+          : String(getRawColumnValue(row, col) ?? "");
+        if (value !== exact.value) return false;
       }
 
       if (filters.emptyFilters[col.key]) {
@@ -235,4 +247,82 @@ export function formatDataTableCount(
     ? `Showing ${visible} of ${total}`
     : `${total} ${total === 1 ? "record" : "records"}`;
   return pageOnly ? `${count} on this page` : count;
+}
+
+/** The next order when a header is clicked: ascending, descending, then back to the default. */
+export function nextDataTableSort(
+  current: DataTableSortState | null,
+  key: string,
+  defaultSort: DataTableSortState | null = null
+): DataTableSortState | null {
+  if (current?.key !== key) return { key, direction: "asc" };
+  const flipped = { key, direction: current.direction === "asc" ? "desc" : "asc" } as const;
+  // Back to the default would change nothing here, so the click turns the order around.
+  if (defaultSort?.key === key) return flipped;
+  return current.direction === "asc" ? flipped : defaultSort;
+}
+
+export interface DataTableFilterChip {
+  key: string;
+  kind: "exact" | "include" | "exclude" | "empty";
+  text: string;
+}
+
+/** One removable chip per active column filter, also for a column that is hidden or gone. */
+export function listFilterChips(
+  filters: DataTableFilterState,
+  columns: readonly { key: string; header: string }[]
+): DataTableFilterChip[] {
+  const header = (key: string) => columns.find((col) => col.key === key)?.header ?? "Filter";
+  const typed = (values: Record<string, string>) =>
+    Object.entries(values).filter(([, value]) => value.trim().length > 0);
+  return [
+    ...Object.entries(filters.exactFilters ?? {}).map(([key, { label }]) => ({
+      key,
+      kind: "exact" as const,
+      text: `${header(key)}: ${label}`,
+    })),
+    ...typed(filters.columnFilters).map(([key, value]) => ({
+      key,
+      kind: "include" as const,
+      text: `${header(key)} contains “${value.trim()}”`,
+    })),
+    ...typed(filters.excludeFilters).map(([key, value]) => ({
+      key,
+      kind: "exclude" as const,
+      text: `${header(key)} without “${value.trim()}”`,
+    })),
+    ...Object.entries(filters.emptyFilters)
+      .filter(([, active]) => active)
+      .map(([key]) => ({ key, kind: "empty" as const, text: `${header(key)} is empty` })),
+  ];
+}
+
+/** Sets an exact filter, or clears it when it is `null` or the same value again. */
+export function toggleExactFilter(
+  filters: Readonly<Record<string, DataTableCellFilter>>,
+  key: string,
+  filter: DataTableCellFilter | null
+): Record<string, DataTableCellFilter> {
+  const next = { ...filters };
+  if (!filter || next[key]?.value === filter.value) delete next[key];
+  else next[key] = filter;
+  return next;
+}
+
+/** Takes one chip's filter away and keeps the others. */
+export function removeFilterChip(
+  filters: DataTableFilterState,
+  { key, kind }: Pick<DataTableFilterChip, "key" | "kind">
+): DataTableFilterState {
+  switch (kind) {
+    case "exact":
+      return { ...filters, exactFilters: toggleExactFilter(filters.exactFilters ?? {}, key, null) };
+    case "include":
+      return { ...filters, columnFilters: { ...filters.columnFilters, [key]: "" } };
+    case "exclude":
+      return { ...filters, excludeFilters: { ...filters.excludeFilters, [key]: "" } };
+    case "empty":
+      return { ...filters, emptyFilters: { ...filters.emptyFilters, [key]: false } };
+  }
 }

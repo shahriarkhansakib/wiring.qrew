@@ -1,11 +1,11 @@
 "use client";
 
 import React from "react";
-import { Badge, Button, type BadgeVariant, type DataTableColumn } from "@/components/ui";
-import type { CurrencyCode, RequisitionDto, RequisitionStatus } from "@/contracts";
+import { Badge, Button, type BadgeVariant, type DataTableColumn, type ServerTableSpec } from "@/components/ui";
+import type { CurrencyCode, ListRequisitionsQuery, RequisitionDto, RequisitionStatus } from "@/contracts";
 import { formatMoneyOrNeutral } from "@/lib/money";
 import styles from "../office-views.module.css";
-import { RequisitionFlags, requisitionFlags } from "./RequisitionFlags";
+import { RequisitionFlags } from "./RequisitionFlags";
 
 const STATUS_BADGE: Record<RequisitionStatus, BadgeVariant> = {
   pending: "warning",
@@ -14,9 +14,22 @@ const STATUS_BADGE: Record<RequisitionStatus, BadgeVariant> = {
   rejected: "danger",
 };
 
-function shortId(id: string | null): string {
-  return id ? id.slice(0, 8) : "—";
-}
+const shortId = (id: string) => id.slice(0, 8);
+
+/** What `GET /requisitions` sorts and filters by, per column. */
+export const REQUISITION_LIST: ServerTableSpec<ListRequisitionsQuery> = {
+  sort: { number: "number", requestedAmountMinor: "amount", status: "status" },
+  filters: {
+    // A person has one wallet per office, and it is always the requester's.
+    requestedBy: (walletId) => ({ walletId }),
+    fileId: (fileId) => ({ fileId }),
+    requestedAmountMinor: (amount) => ({
+      minAmountMinor: Number(amount),
+      maxAmountMinor: Number(amount),
+    }),
+    status: (status) => ({ status: status as RequisitionStatus }),
+  },
+};
 
 export function buildRequisitionColumns({
   officeCurrency,
@@ -44,57 +57,32 @@ export function buildRequisitionColumns({
   onDisburse: (row: RequisitionDto) => void;
   onReject: (row: RequisitionDto) => void;
 }): DataTableColumn<RequisitionDto>[] {
+  const memberName = (id: string) => memberNameById.get(id.toLowerCase()) ?? shortId(id);
+  const fileName = (id: string) => fileLabelById.get(id.toLowerCase()) ?? shortId(id);
+
   const columns: DataTableColumn<RequisitionDto>[] = [
     {
       key: "number",
       header: "Number",
-      sortable: true,
-      filterable: true,
-      filterValue: (row) => row.number,
-      sortValue: (row) => row.number,
+      noWrap: true,
       render: (row, ctx) => <span className={styles.mono}>{ctx.highlight(row.number)}</span>,
     },
     {
       key: "requestedBy",
       header: "Requester",
-      sortable: true,
-      filterable: true,
-      filterValue: (row) =>
-        row.requestedBy
-          ? (memberNameById.get(row.requestedBy.toLowerCase()) ?? row.requestedBy)
-          : "",
-      sortValue: (row) =>
-        row.requestedBy
-          ? (memberNameById.get(row.requestedBy.toLowerCase()) ?? row.requestedBy)
-          : "",
-      render: (row, ctx) => {
-        const name = row.requestedBy
-          ? (memberNameById.get(row.requestedBy.toLowerCase()) ?? shortId(row.requestedBy))
-          : "—";
-        return ctx.highlight(name);
-      },
+      cellFilter: (row) =>
+        row.requestedBy ? { value: row.walletId, label: memberName(row.requestedBy) } : null,
+      render: (row, ctx) => (row.requestedBy ? ctx.highlight(memberName(row.requestedBy)) : "—"),
     },
     {
       key: "fileId",
       header: "File",
-      sortable: true,
-      filterable: true,
-      filterValue: (row) =>
-        row.fileId ? (fileLabelById.get(row.fileId.toLowerCase()) ?? row.fileId) : "",
-      sortValue: (row) =>
-        row.fileId ? (fileLabelById.get(row.fileId.toLowerCase()) ?? row.fileId) : "",
-      render: (row, ctx) =>
-        row.fileId
-          ? ctx.highlight(fileLabelById.get(row.fileId.toLowerCase()) ?? shortId(row.fileId))
-          : "—",
+      cellFilter: (row) => (row.fileId ? { value: row.fileId, label: fileName(row.fileId) } : null),
+      render: (row) => (row.fileId ? fileName(row.fileId) : "—"),
     },
     {
       key: "purpose",
       header: "Purpose",
-      sortable: true,
-      filterable: true,
-      filterValue: (row) => row.purpose,
-      sortValue: (row) => row.purpose,
       render: (row, ctx) => {
         const latestDecision = row.decisions[row.decisions.length - 1];
         return (
@@ -114,38 +102,26 @@ export function buildRequisitionColumns({
       key: "requestedAmountMinor",
       header: "Requested",
       align: "right",
-      sortable: true,
-      filterable: true,
-      sortType: "number",
-      filterValue: (row) => formatMoneyOrNeutral(row.requestedAmountMinor, officeCurrency),
-      sortValue: (row) => row.requestedAmountMinor,
-      render: (row, ctx) =>
-        ctx.highlight(formatMoneyOrNeutral(row.requestedAmountMinor, officeCurrency)),
+      noWrap: true,
+      cellFilter: (row) => ({
+        value: String(row.requestedAmountMinor),
+        label: formatMoneyOrNeutral(row.requestedAmountMinor, officeCurrency),
+      }),
+      render: (row) => formatMoneyOrNeutral(row.requestedAmountMinor, officeCurrency),
     },
     {
       key: "approvedAmountMinor",
       header: "Approved",
       align: "right",
-      sortable: true,
-      filterable: true,
-      sortType: "number",
-      filterValue: (row) =>
-        row.approvedAmountMinor !== null
-          ? formatMoneyOrNeutral(row.approvedAmountMinor, officeCurrency)
-          : "",
-      sortValue: (row) => row.approvedAmountMinor ?? -1,
       render: (row, ctx) =>
         row.approvedAmountMinor !== null
-          ? ctx.highlight(formatMoneyOrNeutral(row.approvedAmountMinor, officeCurrency))
+          ? formatMoneyOrNeutral(row.approvedAmountMinor, officeCurrency)
           : "—",
     },
     {
       key: "status",
       header: "Status",
-      sortable: true,
-      filterable: true,
-      filterValue: (row) => [row.status, ...requisitionFlags(row)].join(" "),
-      sortValue: (row) => row.status,
+      cellFilter: (row) => ({ value: row.status, label: row.status }),
       render: (row) => (
         <div className={styles.actionsRow}>
           <Badge variant={STATUS_BADGE[row.status]}>{row.status}</Badge>

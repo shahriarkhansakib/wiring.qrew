@@ -5,16 +5,16 @@ import { useSearchParams } from "next/navigation";
 import { useCommerceOfficeSettings, useFinanceBalances } from "@/api";
 import { useCan } from "@/components/providers/AccessProvider";
 import {
-  Alert, Button, DataTable, EmptyState, Input, PageHeader,
-  SegmentedPills, Select, Skeleton, Stack, Tabs,
+  Alert, Button, DataTable, PageHeader,
+  SegmentedPills, Select, Skeleton, Stack, Tabs, useServerTable,
 } from "@/components/ui";
 import type { BalanceFilter, CurrencyCode, PaymentDto } from "@/contracts";
 import { useEffectiveLabels, useTerms } from "@/lib/terms";
-import { OfficeQueryErrorAlert } from "../office-ui-helpers";
+import { OfficeQueryErrorAlert, ServerPaginationBar } from "../office-ui-helpers";
 import { ClientLedgerView } from "./ClientLedgerView";
 import { FinancesPaymentsTab } from "./FinancesPaymentsTab";
 import { FinanceSummaryCards } from "./FinanceSummaryCards";
-import { clientBalanceColumns } from "./client-balance-columns";
+import { BALANCE_LIST, clientBalanceColumns } from "./client-balance-columns";
 import { knownCurrency, ledgerCurrency } from "./finances-helpers";
 import styles from "./OfficeFinancesView.module.css";
 import { RecordPaymentModal } from "./RecordPaymentModal";
@@ -57,11 +57,9 @@ export function OfficeFinancesView({ tenantId, officeId }: OfficeFinancesViewPro
   );
   const [activeTab, setActiveTab] = useState<"balances" | "payments">("balances");
 
-  const [search, setSearch] = useState("");
+  const list = useServerTable(BALANCE_LIST);
   const [balanceFilter, setBalanceFilter] = useState<"all" | BalanceFilter>("all");
   const [balanceCurrency, setBalanceCurrency] = useState("");
-  const [sortBy, setSortBy] = useState<"balance" | "name">("balance");
-  const [balancesPage, setBalancesPage] = useState(1);
 
   const [recordOpen, setRecordOpen] = useState(false);
   const [recordClient, setRecordClient] = useState<{
@@ -79,11 +77,8 @@ export function OfficeFinancesView({ tenantId, officeId }: OfficeFinancesViewPro
     tenantId,
     officeId,
     {
-      page: balancesPage,
+      ...list.query,
       pageSize: PAGE_SIZE,
-      sort: sortBy,
-      order: sortBy === "name" ? "asc" : "desc",
-      ...(search.trim() ? { search: search.trim() } : {}),
       ...(balanceFilter !== "all" ? { filter: balanceFilter } : {}),
       ...(balanceCurrency ? { currency: balanceCurrency as CurrencyCode } : {}),
     },
@@ -140,6 +135,7 @@ export function OfficeFinancesView({ tenantId, officeId }: OfficeFinancesViewPro
   const shownCurrency = balanceCurrency || currencyCode;
   const balanceColumns = clientBalanceColumns({
     onlyCurrency: balanceCurrency || null,
+    sortCurrency: currencies.length > 1 && !balanceCurrency ? shownCurrency : null,
     onOpenLedger: (row) =>
       setSelectedClient({
         id: row.clientId,
@@ -195,22 +191,11 @@ export function OfficeFinancesView({ tenantId, officeId }: OfficeFinancesViewPro
         <Stack gap="4">
           <div className={styles.toolbarRow}>
             <div className={styles.filterGroup}>
-              <div className={styles.searchField}>
-                <Input
-                  label="Search client"
-                  value={search}
-                  placeholder="Filter by client name"
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setBalancesPage(1);
-                  }}
-                />
-              </div>
               <SegmentedPills
                 activeId={balanceFilter}
                 onChange={(val) => {
                   setBalanceFilter(val === "owed" || val === "credit" ? val : "all");
-                  setBalancesPage(1);
+                  list.setPage(1);
                 }}
                 options={[
                   { id: "all", label: "All" },
@@ -231,86 +216,49 @@ export function OfficeFinancesView({ tenantId, officeId }: OfficeFinancesViewPro
                   ]}
                   onChange={(e) => {
                     setBalanceCurrency(e.target.value);
-                    setBalancesPage(1);
+                    list.setPage(1);
                   }}
                 />
               </div>
             ) : null}
-            <div className={styles.selectField}>
-              <Select
-                label="Sort by"
-                value={sortBy}
-                options={[
-                  {
-                    value: "balance",
-                    label: currencies.length > 1 ? `Highest (${shownCurrency})` : "Highest balance",
-                  },
-                  { value: "name", label: "Client name (A–Z)" },
-                ]}
-                onChange={(e) => {
-                  setSortBy(e.target.value === "name" ? "name" : "balance");
-                  setBalancesPage(1);
-                }}
-              />
-            </div>
           </div>
 
-          {balancesQuery.isLoading ? (
-            <Skeleton height="220px" />
-          ) : balancesQuery.error ? (
-            <OfficeQueryErrorAlert
-              error={balancesQuery.error}
-              title="Could not load client balances"
-              onRetry={() => void balancesQuery.refetch()}
-            />
-          ) : !balancesQuery.data || balancesQuery.data.items.length === 0 ? (
-            <EmptyState
-              icon="dollar"
-              title="No non-zero client balances"
-              description={
-                search || balanceFilter !== "all" || balanceCurrency
-                  ? "No clients match the current filters."
-                  : "Client balances appear here once charges or payments are posted."
-              }
-            />
-          ) : (
-            <>
-              <div className={styles.tableWrap}>
-                <DataTable
-                  columns={balanceColumns}
-                  rows={balancesQuery.data.items}
-                  rowKey={(row) => row.clientId}
-                  ariaLabel="Client balances"
+          <DataTable
+            ariaLabel="Client balances"
+            enableToolbar
+            server={list.server}
+            totalItems={balancesQuery.data?.meta.totalItems}
+            onResetFilters={() => {
+              setBalanceFilter("all");
+              setBalanceCurrency("");
+            }}
+            searchPlaceholder="Search client name"
+            columns={balanceColumns}
+            rows={balancesQuery.data?.items ?? []}
+            rowKey={(row) => row.clientId}
+            isLoading={balancesQuery.isPending}
+            emptyTitle="No non-zero client balances"
+            emptyDescription={
+              balanceFilter !== "all" || balanceCurrency
+                ? "No clients match the current filters."
+                : "Client balances appear here once charges or payments are posted."
+            }
+            error={
+              balancesQuery.error ? (
+                <OfficeQueryErrorAlert
+                  error={balancesQuery.error}
+                  title="Could not load client balances"
+                  onRetry={() => void balancesQuery.refetch()}
                 />
-              </div>
-              {balancesQuery.data.meta.totalPages > 1 ? (
-                <div className={styles.paginationBar}>
-                  <span>
-                    Page {balancesQuery.data.meta.page} of {balancesQuery.data.meta.totalPages} (
-                    {balancesQuery.data.meta.totalItems} clients)
-                  </span>
-                  <div className={styles.actionsRow}>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={balancesPage <= 1}
-                      onClick={() => setBalancesPage((p) => Math.max(1, p - 1))}
-                    >
-                      Previous
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={balancesPage >= balancesQuery.data.meta.totalPages}
-                      onClick={() => setBalancesPage((p) => p + 1)}
-                    >
-                      Next
-                    </Button>
-                  </div>
-                </div>
-              ) : null}
-            </>
-          )}
+              ) : undefined
+            }
+          />
+          <ServerPaginationBar
+            meta={balancesQuery.data?.meta}
+            page={list.page}
+            onPageChange={list.setPage}
+            itemLabel="clients"
+          />
         </Stack>
       ) : (
         <FinancesPaymentsTab

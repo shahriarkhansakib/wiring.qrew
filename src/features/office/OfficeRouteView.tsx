@@ -36,11 +36,11 @@ export function OfficeRouteView({
         />
       );
     case "requisitions":
-      return <OfficeRequisitionsView tenantId={tenantId!} officeId={officeId!} />;
+      return <OfficeRequisitionsView key={officeId} tenantId={tenantId!} officeId={officeId!} />;
     case "expenses":
-      return <OfficeExpensesView tenantId={tenantId!} officeId={officeId!} />;
+      return <OfficeExpensesView key={officeId} tenantId={tenantId!} officeId={officeId!} />;
     case "wallets":
-      return <OfficeWalletsView tenantId={tenantId!} officeId={officeId!} />;
+      return <OfficeWalletsView key={officeId} tenantId={tenantId!} officeId={officeId!} />;
     case "financials":
       return <OfficeFinancialsView tenantId={tenantId!} officeId={officeId!} />;
     case "finances":

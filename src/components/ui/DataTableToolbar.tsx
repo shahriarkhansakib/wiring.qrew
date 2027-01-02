@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Badge } from "./badge";
 import { Button } from "./button";
 import { Checkbox } from "./checkbox";
-import { formatDataTableCount, type DataTableSortState } from "./data-table-engine";
+import type { DataTableSortState } from "./data-table-engine";
 import { Input } from "./input";
 import { Toolbar } from "./toolbar";
 import styles from "./DataTable.module.css";
@@ -21,10 +21,8 @@ interface DataTableToolbarProps {
   onSearchChange: (value: string) => void;
   searchPlaceholder: string;
   searchAriaLabel: string;
-  totalCount: number;
-  visibleCount: number;
-  hasAnyFilter: boolean;
-  onResetFilters: () => void;
+  /** In words; `null` while it is not known. */
+  count: string | null;
   columns: readonly DataTableToolbarColumnMeta[];
   columnVisibility: Record<string, boolean>;
   onToggleColumn: (key: string) => void;
@@ -39,10 +37,7 @@ export function DataTableToolbar({
   onSearchChange,
   searchPlaceholder,
   searchAriaLabel,
-  totalCount,
-  visibleCount,
-  hasAnyFilter,
-  onResetFilters,
+  count,
   columns,
   columnVisibility,
   onToggleColumn,
@@ -99,14 +94,8 @@ export function DataTableToolbar({
                 onChange={(e) => onSearchChange(e.target.value)}
               />
             </div>
-            <Badge variant="neutral">
-              {formatDataTableCount(visibleCount, totalCount, hasAnyFilter, pageOnly)}
-            </Badge>
-            {hasAnyFilter ? (
-              <Button size="sm" variant="secondary" onClick={onResetFilters}>
-                Reset Filters
-              </Button>
-            ) : null}
+            {/* Always there, so a screen reader hears each new count. */}
+            <span role="status">{count ? <Badge variant="neutral">{count}</Badge> : null}</span>
           </div>
         }
         end={

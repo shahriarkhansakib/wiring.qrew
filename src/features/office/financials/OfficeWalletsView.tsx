@@ -16,6 +16,7 @@ import {
   Badge,
   Button,
   DataTable,
+  useServerTable,
   type DataTableColumn,
 } from "@/components/ui";
 import type {
@@ -30,7 +31,7 @@ import { useTerms } from "@/lib/terms";
 import { useSubmitOnce } from "@/lib/use-submit-once";
 import { OfficeQueryErrorAlert, ServerPaginationBar } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
-import { buildWalletColumns } from "./office-wallet-columns";
+import { buildWalletColumns, WALLET_LIST } from "./office-wallet-columns";
 import {
   AdjustWalletModal,
   CreateWalletModal,
@@ -57,7 +58,7 @@ export function OfficeWalletsView({
   const canSettle = useCan("office.wallet.settle", scope).allowed;
   const canAdjust = useCan("office.wallet.adjust", scope).allowed;
 
-  const [page, setPage] = useState(1);
+  const list = useServerTable(WALLET_LIST);
   const [statementPage, setStatementPage] = useState(1);
   const [selectedWallet, setSelectedWallet] = useState<WalletDto | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -83,8 +84,15 @@ export function OfficeWalletsView({
   const walletsQuery = useOfficeWallets(
     tenantId,
     officeId,
-    { page, pageSize: PAGE_SIZE },
+    { ...list.query, pageSize: PAGE_SIZE },
     { enabled: canRead }
+  );
+  // Not the list above: a search there hides people who already have a wallet.
+  const ownersQuery = useOfficeWallets(
+    tenantId,
+    officeId,
+    { pageSize: 100 },
+    { enabled: canCreate && createOpen }
   );
   const membersQuery = useOfficeMembers(tenantId, officeId);
   // Without the "everyone" permission the list holds the person's own wallet, or nothing.
@@ -115,8 +123,8 @@ export function OfficeWalletsView({
   }, [membersQuery.data]);
 
   const existingOwnerIds = useMemo(
-    () => new Set((walletsQuery.data?.items ?? []).map((w) => w.ownerMembershipId.toLowerCase())),
-    [walletsQuery.data]
+    () => new Set((ownersQuery.data?.items ?? []).map((w) => w.ownerMembershipId.toLowerCase())),
+    [ownersQuery.data]
   );
 
   const handleCreateWallet = async (e: React.FormEvent) => {
@@ -283,7 +291,7 @@ export function OfficeWalletsView({
         />
       ) : null}
 
-      {walletsQuery.isError ? (
+      {walletsQuery.isError && !canSeeEveryone ? (
         <OfficeQueryErrorAlert error={walletsQuery.error} onRetry={() => walletsQuery.refetch()} />
       ) : !canSeeEveryone ? (
         <MyWalletSection
@@ -304,8 +312,17 @@ export function OfficeWalletsView({
           <DataTable
             ariaLabel={`${terms.Office} wallets`}
             enableToolbar
-            pageOnly={(walletsQuery.data?.meta.totalPages ?? 1) > 1}
-            searchPlaceholder={(walletsQuery.data?.meta.totalPages ?? 1) > 1 ? "Search this page..." : "Search..."}
+            server={list.server}
+            totalItems={walletsQuery.data?.meta.totalItems}
+            error={
+              walletsQuery.isError ? (
+                <OfficeQueryErrorAlert
+                  error={walletsQuery.error}
+                  onRetry={() => walletsQuery.refetch()}
+                />
+              ) : undefined
+            }
+            searchPlaceholder="Search wallet name"
             columns={walletColumns}
             rows={walletsQuery.data?.items ?? []}
             rowKey={(row) => row.id}
@@ -315,8 +332,8 @@ export function OfficeWalletsView({
           />
           <ServerPaginationBar
             meta={walletsQuery.data?.meta}
-            page={page}
-            onPageChange={setPage}
+            page={list.page}
+            onPageChange={list.setPage}
             itemLabel="wallets"
           />
         </>

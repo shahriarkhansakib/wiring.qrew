@@ -73,7 +73,7 @@ describe("DataTable header tools", () => {
     it("offers a reset when a search matches nothing", () => {
       const html = render({ searchQuery: "nothing like this" });
       expect(html).toContain("No matching records");
-      expect(html).toContain("Reset Filters");
+      expect(html).toContain("Clear all");
     });
 
     it("counts zero as zero records", () => {

@@ -30,6 +30,8 @@
 ## How
 - Shared `@/components/ui` `DataTable` + `office-ui-helpers.tsx` (`ConfiguredFieldsInputs`, `buildConfiguredFieldColumns`, `OfficeQueryErrorAlert`, `extractApiErrors`) power all office views, with screen CSS in `office-views.module.css` and `ecommerce/ecommerce.module.css`.
 
+- **Whole-list sorting and filters (#313):** expenses, requisitions, wallets, payments and client balances use `useServerTable` with a spec beside their columns (`EXPENSE_LIST`, `REQUISITION_LIST`, `WALLET_LIST`, `paymentList()`, `BALANCE_LIST`), so search, sorting and cell filters run on the server. Filtering by requester sends the requester's `walletId` (Qrew only lets people ask for money into their own wallet). Payments sort by amount only when the list is in one currency, because amounts of two currencies don't compare.
+
 ## Why
 Day-to-day office work: files, financials, requisitions, clients, staff, and e-commerce operations.
 

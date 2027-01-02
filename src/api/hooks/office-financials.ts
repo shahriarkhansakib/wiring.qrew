@@ -13,6 +13,7 @@ import type {
   ListExpensesQuery,
   ListFilesQuery,
   ListRequisitionsQuery,
+  ListWalletsQuery,
   PaginationQuery,
   RejectRequisitionRequest,
   SettleWalletRequest,
@@ -46,7 +47,7 @@ function useInvalidateFinancials(tenantId: string, officeId: string) {
 export function useOfficeWallets(
   tenantId: string,
   officeId: string,
-  query: Partial<PaginationQuery> = {},
+  query: Partial<ListWalletsQuery> = {},
   options: { enabled?: boolean } = {}
 ) {
   return useQuery({

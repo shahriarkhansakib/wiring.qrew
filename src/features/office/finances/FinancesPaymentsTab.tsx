@@ -1,23 +1,23 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useFinancePayments, usePaymentMethods } from "@/api";
 import {
   Alert,
   Badge,
   Button,
   DataTable,
-  EmptyState,
   Input,
   SegmentedPills,
   Select,
-  Skeleton,
   Stack,
+  useServerTable,
   type DataTableColumn,
+  type ServerTableSpec,
 } from "@/components/ui";
-import type { CurrencyCode, PaymentDto, PaymentStatus } from "@/contracts";
+import type { CurrencyCode, ListPaymentsQuery, PaymentDto } from "@/contracts";
 import { formatMoney } from "@/lib/money";
-import { OfficeQueryErrorAlert } from "../office-ui-helpers";
+import { OfficeQueryErrorAlert, ServerPaginationBar } from "../office-ui-helpers";
 import {
   formatPaymentStatus,
   validateDateRange,
@@ -25,6 +25,21 @@ import {
 import styles from "./OfficeFinancesView.module.css";
 
 const PAGE_SIZE = 20;
+
+/**
+ * What `GET /finances/payments` sorts and filters by, per column. Amounts of two currencies don't
+ * compare, so sorting by amount needs a list in one currency.
+ */
+export function paymentList(oneCurrency: boolean): ServerTableSpec<ListPaymentsQuery> {
+  return {
+    sort: { paidOn: "paidOn", ...(oneCurrency ? { amountMinor: "amount" } : {}) },
+    defaultSort: { key: "paidOn", direction: "desc" },
+    filters: {
+      methodName: (methodId) => ({ methodId }),
+      status: (status) => ({ status: status as PaymentDto["status"] }),
+    },
+  };
+}
 
 interface FinancesPaymentsTabProps {
   readonly tenantId: string;
@@ -45,10 +60,9 @@ export function FinancesPaymentsTab({
 }: FinancesPaymentsTabProps) {
   const [payFrom, setPayFrom] = useState("");
   const [payTo, setPayTo] = useState("");
-  const [payStatus, setPayStatus] = useState<"all" | PaymentStatus>("all");
-  const [payMethodId, setPayMethodId] = useState("");
   const [payCurrency, setPayCurrency] = useState("");
-  const [paymentsPage, setPaymentsPage] = useState(1);
+  const oneCurrency = currencies.length <= 1 || payCurrency !== "";
+  const list = useServerTable(useMemo(() => paymentList(oneCurrency), [oneCurrency]));
 
   const methodsQuery = usePaymentMethods(tenantId, officeId, { enabled: canRead });
   const payRangeError = validateDateRange(payFrom, payTo);
@@ -56,12 +70,10 @@ export function FinancesPaymentsTab({
     tenantId,
     officeId,
     {
-      page: paymentsPage,
+      ...list.query,
       pageSize: PAGE_SIZE,
       ...(payFrom && !payRangeError ? { from: payFrom } : {}),
       ...(payTo && !payRangeError ? { to: payTo } : {}),
-      ...(payStatus !== "all" ? { status: payStatus } : {}),
-      ...(payMethodId ? { methodId: payMethodId } : {}),
       ...(payCurrency ? { currency: payCurrency as CurrencyCode } : {}),
     },
     { enabled: canRead && !payRangeError }
@@ -71,26 +83,31 @@ export function FinancesPaymentsTab({
     {
       key: "number",
       header: "MR #",
-      render: (row) => <strong className={styles.mono}>{row.number}</strong>,
+      render: (row, ctx) => <strong className={styles.mono}>{ctx.highlight(row.number)}</strong>,
     },
     {
       key: "paidOn",
       header: "Paid on",
+      noWrap: true,
       render: (row) => <span className={styles.mono}>{row.paidOn}</span>,
     },
     {
       key: "methodName",
       header: "Method",
+      cellFilter: (row) => ({ value: row.methodId, label: row.methodName }),
       render: (row) => <span>{row.methodName}</span>,
     },
     {
       key: "reference",
       header: "Reference",
-      render: (row) => <span className={styles.detailSub}>{row.reference ?? "—"}</span>,
+      render: (row, ctx) => (
+        <span className={styles.detailSub}>{row.reference ? ctx.highlight(row.reference) : "—"}</span>
+      ),
     },
     {
       key: "status",
       header: "Status",
+      cellFilter: (row) => ({ value: row.status, label: formatPaymentStatus(row.status).label }),
       render: (row) => {
         const st = formatPaymentStatus(row.status);
         return <Badge variant={st.variant}>{st.label}</Badge>;
@@ -108,7 +125,8 @@ export function FinancesPaymentsTab({
     },
     {
       key: "actions",
-      header: "",
+      header: "Actions",
+      hideable: false,
       align: "right",
       render: (row) =>
         canVoid && row.status === "recorded" ? (
@@ -138,7 +156,7 @@ export function FinancesPaymentsTab({
               value={payFrom}
               onChange={(e) => {
                 setPayFrom(e.target.value);
-                setPaymentsPage(1);
+                list.setPage(1);
               }}
             />
           </div>
@@ -149,18 +167,18 @@ export function FinancesPaymentsTab({
               value={payTo}
               onChange={(e) => {
                 setPayTo(e.target.value);
-                setPaymentsPage(1);
+                list.setPage(1);
               }}
             />
           </div>
           <div className={styles.selectField}>
             <Select
               label="Method"
-              value={payMethodId}
+              value={list.filterValue("methodName")}
               options={methodOptions}
               onChange={(e) => {
-                setPayMethodId(e.target.value);
-                setPaymentsPage(1);
+                const option = methodOptions.find((o) => o.value === e.target.value);
+                list.setFilter("methodName", option?.value ? option : null);
               }}
             />
           </div>
@@ -175,16 +193,20 @@ export function FinancesPaymentsTab({
                 ]}
                 onChange={(e) => {
                   setPayCurrency(e.target.value);
-                  setPaymentsPage(1);
+                  list.setPage(1);
                 }}
               />
             </div>
           ) : null}
           <SegmentedPills
-            activeId={payStatus}
+            activeId={list.filterValue("status") || "all"}
             onChange={(val) => {
-              setPayStatus(val === "recorded" || val === "voided" ? val : "all");
-              setPaymentsPage(1);
+              list.setFilter(
+                "status",
+                val === "recorded" || val === "voided"
+                  ? { value: val, label: formatPaymentStatus(val).label }
+                  : null
+              );
             }}
             options={[
               { id: "all", label: "All" },
@@ -197,66 +219,57 @@ export function FinancesPaymentsTab({
 
       {payRangeError ? (
         <Alert variant="warning" title="Invalid date range" description={payRangeError} />
-      ) : paymentsQuery.isLoading ? (
-        <Skeleton height="220px" />
-      ) : paymentsQuery.error ? (
-        <OfficeQueryErrorAlert
-          error={paymentsQuery.error}
-          title="Could not load payments"
-          onRetry={() => void paymentsQuery.refetch()}
-        />
-      ) : !paymentsQuery.data || paymentsQuery.data.items.length === 0 ? (
-        <EmptyState
-          icon="invoice"
-          title="No payments found"
-          description="No recorded or voided payments match the selected filters."
-        />
       ) : (
         <>
-          <div className={styles.summaryBanner}>
-            <span>Total recorded payments in view</span>
-            <Stack gap="1" align="end">
-              {paymentsQuery.data.totals.map(({ currency, totalMinor }) => (
-                <span key={currency} className={styles.summaryBannerValue}>
-                  {formatMoney(totalMinor, currency)}
-                </span>
-              ))}
-            </Stack>
-          </div>
-          <div className={styles.tableWrap}>
-            <DataTable
-              columns={paymentColumns}
-              rows={paymentsQuery.data.items}
-              rowKey={(row) => row.id}
-              ariaLabel="Payments list"
-            />
-          </div>
-          {paymentsQuery.data.meta.totalPages > 1 ? (
-            <div className={styles.paginationBar}>
-              <span>
-                Page {paymentsQuery.data.meta.page} of {paymentsQuery.data.meta.totalPages} (
-                {paymentsQuery.data.meta.totalItems} payments)
-              </span>
-              <div className={styles.actionsRow}>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={paymentsPage <= 1}
-                  onClick={() => setPaymentsPage((p) => Math.max(1, p - 1))}
-                >
-                  Previous
-                </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={paymentsPage >= paymentsQuery.data.meta.totalPages}
-                  onClick={() => setPaymentsPage((p) => p + 1)}
-                >
-                  Next
-                </Button>
-              </div>
+          {paymentsQuery.data && paymentsQuery.data.items.length > 0 ? (
+            <div className={styles.summaryBanner}>
+              <span>Total recorded payments in view</span>
+              <Stack gap="1" align="end">
+                {paymentsQuery.data.totals.map(({ currency, totalMinor }) => (
+                  <span key={currency} className={styles.summaryBannerValue}>
+                    {formatMoney(totalMinor, currency)}
+                  </span>
+                ))}
+              </Stack>
             </div>
           ) : null}
+          <DataTable
+            ariaLabel="Payments list"
+            enableToolbar
+            server={list.server}
+            totalItems={paymentsQuery.data?.meta.totalItems}
+            onResetFilters={() => {
+              setPayFrom("");
+              setPayTo("");
+              setPayCurrency("");
+            }}
+            searchPlaceholder="Search number, reference, note or client"
+            columns={paymentColumns}
+            rows={paymentsQuery.data?.items ?? []}
+            rowKey={(row) => row.id}
+            isLoading={paymentsQuery.isPending}
+            emptyTitle="No payments found"
+            emptyDescription={
+              payFrom || payTo || payCurrency
+                ? "No payment matches these dates or this currency."
+                : "Recorded payments appear here."
+            }
+            error={
+              paymentsQuery.error ? (
+                <OfficeQueryErrorAlert
+                  error={paymentsQuery.error}
+                  title="Could not load payments"
+                  onRetry={() => void paymentsQuery.refetch()}
+                />
+              ) : undefined
+            }
+          />
+          <ServerPaginationBar
+            meta={paymentsQuery.data?.meta}
+            page={list.page}
+            onPageChange={list.setPage}
+            itemLabel="payments"
+          />
         </>
       )}
     </Stack>

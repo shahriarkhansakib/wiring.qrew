@@ -27,6 +27,7 @@ import {
   resolveOffice,
   searchParams,
 } from "../office-state";
+import { applyMoneyListQuery, walletNameOf } from "../money-list";
 import { flagRequisition, getWalletsControls, visibleMoney } from "../money-visibility";
 import { ensureOwnWallet, postWalletEntry } from "../office-financials-helpers";
 
@@ -70,6 +71,16 @@ export const officeRequisitionHandlers = [
     if (walletId) items = items.filter((r) => r.walletId.toLowerCase() === walletId.toLowerCase());
     if (fileId) items = items.filter((r) => r.fileId?.toLowerCase() === fileId.toLowerCase());
     if (status) items = items.filter((r) => r.status === status);
+
+    items = applyMoneyListQuery(items, parsedQuery.data, {
+      amount: (r) => r.requestedAmountMinor,
+      searchIn: (r) => [r.number, r.purpose, walletNameOf(resolved.state, r.walletId)],
+      sortBy: {
+        number: (r) => r.number,
+        amount: (r) => r.requestedAmountMinor,
+        status: (r) => r.status,
+      },
+    });
 
     const controls = controlsOf(resolved);
     return HttpResponse.json(

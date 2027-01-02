@@ -84,6 +84,7 @@ export function PlatformAccessTableSection({
         sortable: true,
         sortValue: (row) => row.platformRole,
         filterValue: (row) => row.platformRole,
+        cellFilter: (row) => ({ value: row.platformRole, label: row.platformRole }),
         render: (row) => <RoleBadge roleName={row.platformRole} level="platform" />,
       },
       {
@@ -102,6 +103,7 @@ export function PlatformAccessTableSection({
         sortable: true,
         sortValue: (row) => row.status,
         filterValue: (row) => row.status,
+        cellFilter: (row) => ({ value: row.status, label: row.status }),
         render: (row) => (
           <StatusBadge status={row.status === "active" ? "Active" : "Suspended"} />
         ),

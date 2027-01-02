@@ -27,6 +27,7 @@ import {
   type ListExpensesQuery,
   type ListFilesQuery,
   type ListRequisitionsQuery,
+  type ListWalletsQuery,
   type PaginationQuery,
   type RejectRequisitionRequest,
   type RequisitionDto,
@@ -116,7 +117,7 @@ export const officeFinancialsApi = {
     list(
       tenantId: string,
       officeId: string,
-      query: Partial<PaginationQuery> = {},
+      query: Partial<ListWalletsQuery> = {},
       signal?: AbortSignal
     ): Promise<WalletListDto> {
       return apiFetch(`${officeBase(tenantId, officeId)}/wallets`, {

@@ -26,7 +26,7 @@ Shared, presentation-first UI primitives reused across Qrew workspaces and refer
 | `Checkbox` | [checkbox.tsx](checkbox.tsx) | Accessible binary form selection with label and optional helper description. |
 | `ConfirmDialog` | [confirm-dialog.tsx](confirm-dialog.tsx) | Confirmation dialog built on `Modal` with default/danger variants, safe Cancel focus, async loading, and optional `"Don't ask again"` toggle. |
 | `DescriptionList` | [description-list.tsx](description-list.tsx) | Responsive `<dl>` key-value metadata grid (`columns` or `minItemWidth`, `plain`/`bordered`). |
-| `DataTable` | [DataTable.tsx](DataTable.tsx) | The one list table: search, sorting, column show/hide, and per-column tools behind one header button (`DataTableHeaderMenu`). Pass `pageOnly` when the rows are one page of a longer server list, so sorting and counts say they cover this page only. A column takes `align: "right"` for numbers and `noWrap` for dates and short codes. |
+| `DataTable` | [DataTable.tsx](DataTable.tsx) | The one list table: search, sorting, column show/hide, per-column tools, and filtering by clicking a cell. Rules below. A column takes `align: "right"` for numbers and `noWrap` for dates and short codes. |
 | `Drawer` | [drawer.tsx](drawer.tsx) | Slide-over side panel (`left` or `right`) with Escape dismissal, backdrop click close, and entry/exit transitions. `size="lg"` for content with a table. |
 | `DropdownMenu` | [dropdown-menu.tsx](dropdown-menu.tsx) | Keyboard-accessible contextual action menu portaled to `document.body` with viewport collision positioning, separators, and destructive items. |
 | `EmptyState` | [empty-state.tsx](empty-state.tsx) | Centered empty-list state with configurable `icon`, `title`, `description`, `action`, `variant` (`plain`/`dashed`/`card`), and `size`. |
@@ -49,6 +49,20 @@ Shared, presentation-first UI primitives reused across Qrew workspaces and refer
 | `Tooltip` | [tooltip.tsx](tooltip.tsx) | Hover/focus contextual tooltip positioned cleanly on `top` or `bottom`. |
 
 > **Page container:** There is no separate `PageContent` primitive because `AppShell` ([AppShell.module.css](../shell/AppShell.module.css)) already owns the outer `--content-max-width` and responsive padding for all workspace routes; screens compose vertical page rhythm inside it with `<Stack gap="6">`.
+
+## DataTable: who sorts and filters
+
+| The list | Use | What the tools cover |
+| :--- | :--- | :--- |
+| All rows are loaded | nothing extra; `sortable`, `filterable` on the column | every row, in the browser, with no request |
+| Paged, and the endpoint sorts or filters | `server={list.server}` with [`useServerTable`](use-server-table.ts) | the whole list |
+| Paged, and the endpoint can't | `pageOnly` | this page, and the table says so |
+
+- **`useServerTable(spec)`** holds page, search, sort and filters, and returns to page 1 on any change. Send `list.query` to the endpoint. The `spec` maps a column key to the endpoint's sort key and to its query parameters; a column that is missing there offers no tool, whatever `sortable` or `filterable` says. Keep the spec next to the columns and outside the component (or in `useMemo`).
+- A control outside the table that filters the same thing (status pills, a select) shares the state through `list.filterValue(key)` and `list.setFilter(key, ...)`, so it always agrees with the chip.
+- Pass a failed request as `error`, and keep the table mounted while loading: search text and chips must survive both.
+- **`cellFilter(row)`** makes a cell filterable: `{ value, label }`, or `null` when it is empty. Use it for values that repeat, never for numbers or names that are unique to a row. One cell has one value: split a column that shows two.
+- Clicking the text filters, and clicking the same value again clears it. Links, buttons, badges and clickable rows keep their own click; the small button at the cell's edge filters there and with the keyboard. Selecting text never filters.
 
 ## Adding New Primitives
 

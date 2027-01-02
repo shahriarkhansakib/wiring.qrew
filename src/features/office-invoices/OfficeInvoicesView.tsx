@@ -9,13 +9,13 @@ import {
   Badge,
   Button,
   DataTable,
-  EmptyState,
   Input,
   PageHeader,
   Select,
-  Skeleton,
   Stack,
+  useServerTable,
   type DataTableColumn,
+  type ServerTableSpec,
 } from "@/components/ui";
 import type { InvoiceListItemDto, ListInvoicesQuery } from "@/contracts/qrew1/invoices";
 import { formatMoney } from "@/lib/money";
@@ -29,13 +29,15 @@ import { useInvoiceAccess } from "./useInvoiceAccess";
 
 const PAGE_SIZE = 20;
 
-const SORTS = [
-  { value: "created", label: "Created" },
-  { value: "number", label: "Number" },
-  { value: "issueDate", label: "Issue date" },
-  { value: "dueDate", label: "Due date" },
-  { value: "total", label: "Total" },
-];
+/** What `GET /invoices` sorts and filters by, per column. */
+export const INVOICE_LIST: ServerTableSpec<ListInvoicesQuery> = {
+  sort: { number: "number", issueDate: "issueDate", dueDate: "dueDate", totalMinor: "total" },
+  filters: {
+    kind: (fileId) => ({ fileId }),
+    templateId: (templateId) => ({ templateId }),
+    status: (status) => ({ status: status as InvoiceListItemDto["status"] }),
+  },
+};
 
 interface OfficeInvoicesViewProps {
   readonly tenantId: string;
@@ -50,13 +52,7 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
   const { moduleLabels } = useEffectiveLabels();
   const title = moduleLabels?.invoices?.nav ?? "Invoices";
 
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<"" | NonNullable<ListInvoicesQuery["status"]>>("");
-  const [sort, setSort] = useState<ListInvoicesQuery["sort"]>("created");
-  const [order, setOrder] = useState<ListInvoicesQuery["order"]>("desc");
-  const [page, setPage] = useState(1);
-  const [templateId, setTemplateId] = useState("");
-  const [fileId, setFileId] = useState("");
+  const list = useServerTable(INVOICE_LIST);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [creating, setCreating] = useState(false);
@@ -65,14 +61,8 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
     tenantId,
     officeId,
     {
-      page,
+      ...list.query,
       pageSize: PAGE_SIZE,
-      sort,
-      order,
-      ...(search.trim() ? { search: search.trim() } : {}),
-      ...(status ? { status } : {}),
-      ...(templateId ? { templateId } : {}),
-      ...(fileId ? { fileId } : {}),
       ...(from ? { from } : {}),
       ...(to ? { to } : {}),
     },
@@ -82,6 +72,7 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
   const canCreateAny = access.create || access.file.create;
   const templates = useInvoiceTemplates(canCreateAny || access.readTemplates ? tenantId : "", officeId);
   const files = useOpsFiles(tenantId, officeId, { pageSize: 100 }, { enabled: access.readFiles });
+  const byId = (id: string, label: string | undefined) => (id ? { value: id, label: label ?? "—" } : null);
   const templateName = (id: string) => templates.data?.items.find((t) => t.id === id)?.name ?? "—";
 
   const forbidden = !access.read || (isApiError(invoices.error) && invoices.error.status === 403);
@@ -112,6 +103,10 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
     {
       key: "kind",
       header: "Kind",
+      cellFilter: (row) =>
+        row.kind === "file" && row.fileId
+          ? { value: row.fileId, label: row.fileNumber ? `File ${row.fileNumber}` : "File" }
+          : null,
       render: (row) =>
         row.kind === "file" ? (
           <Badge variant="info">{row.fileNumber ? `File ${row.fileNumber}` : "File"}</Badge>
@@ -119,7 +114,12 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
           "General"
         ),
     },
-    { key: "templateId", header: "Template", render: (row) => templateName(row.templateId) },
+    {
+      key: "templateId",
+      header: "Template",
+      cellFilter: (row) => byId(row.templateId, templateName(row.templateId)),
+      render: (row) => templateName(row.templateId),
+    },
     { key: "issueDate", header: "Issue date", render: (row) => row.issueDate ?? "—" },
     { key: "dueDate", header: "Due date", render: (row) => row.dueDate ?? "—" },
     {
@@ -136,12 +136,12 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
     {
       key: "status",
       header: "Status",
+      cellFilter: (row) => ({ value: row.status, label: STATUS_LABELS[row.status] }),
       render: (row) => <Badge variant={STATUS_VARIANTS[row.status]}>{STATUS_LABELS[row.status]}</Badge>,
     },
   ];
 
   const meta = invoices.data?.meta;
-  const filtered = Boolean(search.trim() || status || templateId || fileId || from || to);
 
   return (
     <Stack gap="5" className={styles.page}>
@@ -157,19 +157,9 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
       />
 
       <div className={styles.toolbar}>
-        <Input
-          label="Search"
-          value={search}
-          maxLength={100}
-          placeholder="Number or recipient"
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
-        />
         <Select
           label="Status"
-          value={status}
+          value={list.filterValue("status")}
           options={[
             { value: "", label: "All" },
             { value: "draft", label: STATUS_LABELS.draft },
@@ -177,35 +167,34 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
             { value: "void", label: STATUS_LABELS.void },
           ]}
           onChange={(e) => {
-            setStatus(e.target.value as typeof status);
-            setPage(1);
+            const status = e.target.value as InvoiceListItemDto["status"] | "";
+            list.setFilter("status", status ? { value: status, label: STATUS_LABELS[status] } : null);
           }}
         />
         {templates.data ? (
           <Select
             label="Template"
-            value={templateId}
+            value={list.filterValue("templateId")}
             options={[
               { value: "", label: "All" },
               ...templates.data.items.map((t) => ({ value: t.id, label: t.name })),
             ]}
-            onChange={(e) => {
-              setTemplateId(e.target.value);
-              setPage(1);
-            }}
+            onChange={(e) =>
+              list.setFilter("templateId", byId(e.target.value, templateName(e.target.value)))
+            }
           />
         ) : null}
         {files.data ? (
           <Select
             label="File"
-            value={fileId}
+            value={list.filterValue("kind")}
             options={[
               { value: "", label: "All" },
               ...files.data.items.map((f) => ({ value: f.id, label: `${f.displayNumber} · ${f.title}` })),
             ]}
             onChange={(e) => {
-              setFileId(e.target.value);
-              setPage(1);
+              const file = files.data?.items.find((f) => f.id === e.target.value);
+              list.setFilter("kind", byId(e.target.value, file && `File ${file.displayNumber}`));
             }}
           />
         ) : null}
@@ -216,7 +205,7 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
           max={to || undefined}
           onChange={(e) => {
             setFrom(e.target.value);
-            setPage(1);
+            list.setPage(1);
           }}
         />
         <Input
@@ -226,76 +215,59 @@ export function OfficeInvoicesView({ tenantId, officeId, tenantSlug, officeSlug 
           min={from || undefined}
           onChange={(e) => {
             setTo(e.target.value);
-            setPage(1);
-          }}
-        />
-        <Select
-          label="Sort by"
-          value={sort}
-          options={SORTS}
-          onChange={(e) => {
-            setSort(e.target.value as ListInvoicesQuery["sort"]);
-            setPage(1);
-          }}
-        />
-        <Select
-          label="Order"
-          value={order}
-          options={[
-            { value: "desc", label: "Descending" },
-            { value: "asc", label: "Ascending" },
-          ]}
-          onChange={(e) => {
-            setOrder(e.target.value === "asc" ? "asc" : "desc");
-            setPage(1);
+            list.setPage(1);
           }}
         />
       </div>
 
-      {invoices.isLoading ? (
-        <Skeleton height="220px" />
-      ) : invoices.error ? (
-        <Alert
-          variant="danger"
-          title="Could not load invoices"
-          description={invoices.error.message}
-          action={
-            <Button size="sm" variant="secondary" onClick={() => void invoices.refetch()}>
-              Retry
-            </Button>
-          }
-        />
-      ) : !invoices.data || invoices.data.items.length === 0 ? (
-        <EmptyState
-          icon="invoice"
-          title="No invoices"
-          description={filtered ? "No invoice matches these filters." : "Created invoices appear here."}
-        />
-      ) : (
-        <div className={styles.tableWrap}>
-          <DataTable
-            columns={columns}
-            rows={invoices.data.items}
-            rowKey={(row) => row.id}
-            onRowClick={(row) => router.push(routes.officeInvoice(tenantSlug, officeSlug, row.id))}
-            ariaLabel={title}
-          />
-        </div>
-      )}
+      <DataTable
+        ariaLabel={title}
+        enableToolbar
+        server={list.server}
+        totalItems={meta?.totalItems}
+        onResetFilters={() => {
+          setFrom("");
+          setTo("");
+        }}
+        searchPlaceholder="Search number or recipient"
+        columns={columns}
+        rows={invoices.data?.items ?? []}
+        rowKey={(row) => row.id}
+        isLoading={invoices.isPending}
+        onRowClick={(row) => router.push(routes.officeInvoice(tenantSlug, officeSlug, row.id))}
+        emptyTitle="No invoices"
+        emptyDescription={
+          from || to ? "No invoice was issued in these dates." : "Created invoices appear here."
+        }
+        error={
+          invoices.error ? (
+            <Alert
+              variant="danger"
+              title="Could not load invoices"
+              description={invoices.error.message}
+              action={
+                <Button size="sm" variant="secondary" onClick={() => void invoices.refetch()}>
+                  Retry
+                </Button>
+              }
+            />
+          ) : undefined
+        }
+      />
 
       {meta && meta.totalPages > 1 ? (
         <div className={styles.pagination}>
           <span>
             Page {meta.page} of {meta.totalPages} ({meta.totalItems} invoices)
           </span>
-          <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+          <Button size="sm" variant="secondary" disabled={list.page <= 1} onClick={() => list.setPage(list.page - 1)}>
             Previous
           </Button>
           <Button
             size="sm"
             variant="secondary"
-            disabled={page >= meta.totalPages}
-            onClick={() => setPage(page + 1)}
+            disabled={list.page >= meta.totalPages}
+            onClick={() => list.setPage(list.page + 1)}
           >
             Next
           </Button>

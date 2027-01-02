@@ -116,7 +116,7 @@ describe("DataTable engine & component", () => {
       expect(
         hasActiveDataTableFilters({
           ...createEmptyFilterState(),
-          exactFilters: { code: "EXP-001" },
+          exactFilters: { code: { value: "EXP-001", label: "EXP-001" } },
         })
       ).toBe(true);
 
@@ -128,7 +128,7 @@ describe("DataTable engine & component", () => {
         SAMPLE_ENGINE_COLS,
         {
           ...createEmptyFilterState(),
-          exactFilters: { code: "EXP-001" },
+          exactFilters: { code: { value: "EXP-001", label: "EXP-001" } },
         }
       );
       expect(exactMatched.map((r) => r.id)).toEqual(["1"]);
@@ -168,9 +168,7 @@ describe("DataTable engine & component", () => {
           searchQuery: "Meghna",
           onSearchChange: () => {},
           onRowClick: () => {},
-          sortKey: "name",
-          sortDirection: "asc",
-          onSort: () => {},
+          defaultSort: { key: "name", direction: "asc" },
         })
       );
       expect(populated).toContain("<mark");
@@ -178,7 +176,6 @@ describe("DataTable engine & component", () => {
       expect(populated).toContain('tabindex="0"');
       expect(populated).toContain('role="button"');
       expect(populated).toMatch(/aria-label="Name column tools(, filter active)?"/);
-      expect(populated).toContain("Reset Filters");
       expect(populated).toContain("↑");
 
       const loading = renderToStaticMarkup(

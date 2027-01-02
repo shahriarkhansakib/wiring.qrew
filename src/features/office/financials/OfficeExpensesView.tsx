@@ -17,6 +17,7 @@ import {
   Button,
   DataTable,
   SegmentedPills,
+  useServerTable,
   type DataTableColumn,
 } from "@/components/ui";
 import type { CreateExpenseRequest, CurrencyCode, ExpenseDto } from "@/contracts";
@@ -33,12 +34,10 @@ import {
 } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
 import { ExpenseReceiptsModal } from "./ExpenseReceiptsModal";
-import { buildExpenseColumns } from "./office-expense-columns";
+import { buildExpenseColumns, EXPENSE_LIST } from "./office-expense-columns";
 import { CreateExpenseModal, VoidExpenseModal } from "./OfficeExpenseModals";
 
 const PAGE_SIZE = 25;
-
-type ExpenseStatusFilter = "all" | "recorded" | "voided";
 
 function todayCalendarDate(): string {
   return formatDhakaDate(new Date().toISOString());
@@ -66,8 +65,7 @@ export function OfficeExpensesView({
   const canDeleteReceipts = useCan("office.expense.receipt.delete", scope).allowed;
 
   const todayIso = todayCalendarDate();
-  const [statusFilter, setStatusFilter] = useState<ExpenseStatusFilter>("all");
-  const [page, setPage] = useState(1);
+  const list = useServerTable(EXPENSE_LIST);
   const [fileSearch, setFileSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [voidTarget, setVoidTarget] = useState<ExpenseDto | null>(null);
@@ -91,11 +89,7 @@ export function OfficeExpensesView({
   const expensesQuery = useOfficeExpenses(
     tenantId,
     officeId,
-    {
-      page,
-      pageSize: PAGE_SIZE,
-      ...(statusFilter === "all" ? {} : { status: statusFilter }),
-    },
+    { ...list.query, pageSize: PAGE_SIZE },
     { enabled: canRead }
   );
   const settingsQuery = useCommerceOfficeSettings(tenantId, officeId);
@@ -275,11 +269,8 @@ export function OfficeExpensesView({
 
       <div className={styles.toolbar}>
         <SegmentedPills
-          activeId={statusFilter}
-          onChange={(v) => {
-            setStatusFilter(v as ExpenseStatusFilter);
-            setPage(1);
-          }}
+          activeId={list.filterValue("status") || "all"}
+          onChange={(v) => list.setFilter("status", v === "all" ? null : { value: v, label: v })}
           options={[
             { id: "all", label: "All" },
             { id: "recorded", label: "Recorded" },
@@ -290,15 +281,17 @@ export function OfficeExpensesView({
 
       {actionError ? <Alert variant="danger" title="Action failed" description={actionError} /> : null}
 
-      {expensesQuery.isError ? (
-        <OfficeQueryErrorAlert error={expensesQuery.error} onRetry={() => expensesQuery.refetch()} />
-      ) : (
-        <>
           <DataTable
             ariaLabel={`${terms.Office} expenses`}
             enableToolbar
-            pageOnly={(expensesQuery.data?.meta.totalPages ?? 1) > 1}
-            searchPlaceholder={(expensesQuery.data?.meta.totalPages ?? 1) > 1 ? "Search this page..." : "Search..."}
+            server={list.server}
+            totalItems={expensesQuery.data?.meta.totalItems}
+            error={
+              expensesQuery.isError ? (
+                <OfficeQueryErrorAlert error={expensesQuery.error} onRetry={() => expensesQuery.refetch()} />
+              ) : undefined
+            }
+            searchPlaceholder="Search number, description, client or wallet"
             columns={columns}
             rows={expensesQuery.data?.items ?? []}
             rowKey={(row) => row.id}
@@ -312,12 +305,10 @@ export function OfficeExpensesView({
           />
           <ServerPaginationBar
             meta={expensesQuery.data?.meta}
-            page={page}
-            onPageChange={setPage}
+            page={list.page}
+            onPageChange={list.setPage}
             itemLabel="expenses"
           />
-        </>
-      )}
 
       {canCreate ? (
         <CreateExpenseModal

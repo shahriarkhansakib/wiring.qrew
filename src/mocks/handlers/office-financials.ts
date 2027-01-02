@@ -3,6 +3,7 @@ import {
   AdjustWalletRequestSchema,
   CreateWalletRequestSchema,
   ListFilesQuerySchema,
+  ListWalletsQuerySchema,
   PaginationQuerySchema,
   SettleWalletRequestSchema,
   type FileDto,
@@ -17,6 +18,7 @@ import {
   recordIdempotencyEntry,
 } from "../idempotency";
 import { currentMockControls } from "../inject";
+import { applyMoneyListQuery } from "../money-list";
 import { visibleMoney } from "../money-visibility";
 import { officeExpenseHandlers } from "../office-expenses-handlers";
 import {
@@ -74,10 +76,15 @@ export const officeFinancialHandlers = [
     const resolved = resolveTenantOfficeState(params);
     if ("response" in resolved) return resolved.response;
 
-    const parsedQuery = PaginationQuerySchema.safeParse(searchParams(request));
+    const parsedQuery = ListWalletsQuerySchema.safeParse(searchParams(request));
     if (!parsedQuery.success) return validationErrorResponse(parsedQuery.error);
 
-    const items = currentMockControls().empty ? [] : visibleMoney(request, resolved).wallets();
+    const visible = currentMockControls().empty ? [] : visibleMoney(request, resolved).wallets();
+    const items = applyMoneyListQuery(visible, parsedQuery.data, {
+      amount: (w) => w.balanceMinor,
+      searchIn: (w) => [w.name],
+      sortBy: { name: (w) => w.name, balance: (w) => w.balanceMinor },
+    });
     return HttpResponse.json(paginate(items, parsedQuery.data));
   }),
 
