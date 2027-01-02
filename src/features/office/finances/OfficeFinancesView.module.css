@@ -25,11 +25,6 @@
   min-width: 0;
 }
 
-.searchField {
-  min-width: 0;
-  width: 220px;
-}
-
 .dateField {
   min-width: 0;
   width: 160px;
@@ -135,7 +130,6 @@
 }
 
 @media (max-width: 639px) {
-  .searchField,
   .dateField,
   .selectField {
     width: 100%;

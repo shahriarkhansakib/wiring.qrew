@@ -36,6 +36,7 @@ import {
 } from "../idempotency";
 import { parseUuidParam } from "../office-financials-helpers";
 import { currentMockControls } from "../inject";
+import { applyMoneyListQuery, clientNamesOf } from "../money-list";
 import { resolveTenantAndOffice } from "../office-role-mappers";
 import { nowIso, paginate, parseJsonBody, searchParams } from "../office-state";
 
@@ -156,9 +157,12 @@ export const financesHandlers = [
     if (fileId) items = items.filter((p) => p.fileId?.toLowerCase() === fileId.toLowerCase());
     if (status) items = items.filter((p) => p.status === status);
 
-    items.sort((a, b) => {
-      if (a.paidOn !== b.paidOn) return b.paidOn.localeCompare(a.paidOn);
-      return b.createdAt.localeCompare(a.createdAt);
+    const clientNames = clientNamesOf(db, tenantId, officeId);
+    const clientName = (p: { clientId: string }) => clientNames.get(p.clientId.toLowerCase()) ?? "";
+    items = applyMoneyListQuery(items, parsedQuery.data, {
+      amount: (p) => p.amountMinor,
+      searchIn: (p) => [p.number, p.reference, p.note, clientName(p)],
+      sortBy: { paidOn: (p) => p.paidOn, amount: (p) => p.amountMinor, client: clientName },
     });
 
     const recorded = items.filter((p) => p.status === "recorded");

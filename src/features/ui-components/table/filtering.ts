@@ -87,7 +87,11 @@ export const EXPENSE_ENGINE_COLUMNS: readonly DataTableEngineColumn<ExpenseRecor
 export function filterRecords(rows: ExpenseRecord[], criteria: TableFilterCriteria): ExpenseRecord[] {
   return filterDataTableRows(rows, EXPENSE_ENGINE_COLUMNS, {
     ...createEmptyFilterState(),
-    exactFilters: criteria.activeCellFilters,
+    exactFilters: Object.fromEntries(
+      Object.entries(criteria.activeCellFilters).flatMap(([key, value]) =>
+        value ? [[key, { value, label: value }]] : []
+      )
+    ),
     columnFilters: criteria.columnFilters,
     emptyFilters: criteria.emptyFilters,
     searchQuery: criteria.searchQuery,

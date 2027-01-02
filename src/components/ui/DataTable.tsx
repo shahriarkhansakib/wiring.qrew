@@ -1,21 +1,28 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { EmptyState } from "./Badges";
 import { Button } from "./button";
 import {
   createEmptyFilterState,
+  formatDataTableCount,
   hasActiveDataTableFilters,
+  listFilterChips,
+  nextDataTableSort,
   processDataTableRows,
-  splitHighlightSegments,
+  removeFilterChip,
+  toggleExactFilter,
+  type DataTableCellFilter,
   type DataTableEngineColumn,
+  type DataTableFilterChip,
   type DataTableFilterState,
-  type DataTableSortDirection,
   type DataTableSortState,
 } from "./data-table-engine";
+import { DataTableRows, DataTableSkeletonRows } from "./DataTableBody";
+import { DataTableFilterChips } from "./DataTableFilterChips";
 import { DataTableHeaderCell } from "./DataTableHeaderCell";
 import { DataTableToolbar } from "./DataTableToolbar";
-import { Skeleton } from "./skeleton";
+import type { DataTableServer } from "./use-server-table";
 import styles from "./DataTable.module.css";
 
 export interface DataTableRenderContext {
@@ -40,9 +47,6 @@ export interface DataTableProps<T> {
   emptyFilterTitle?: string;
   emptyFilterDescription?: string;
   onRowClick?: (row: T) => void;
-  sortKey?: string;
-  sortDirection?: DataTableSortDirection;
-  onSort?: (key: string) => void;
   defaultSort?: DataTableSortState | null;
   enableToolbar?: boolean;
   searchQuery?: string;
@@ -50,41 +54,29 @@ export interface DataTableProps<T> {
   searchPlaceholder?: string;
   searchAriaLabel?: string;
   toolbarActions?: React.ReactNode;
+  /** Also resets filters that live outside the table. */
   onResetFilters?: () => void;
+  /** A filter outside the table (dates, a currency) is on, so "no match" offers "Clear all". */
+  hasOtherFilters?: boolean;
   ariaLabel?: string;
   /**
-   * The rows are one page of a longer list on the server. Search, filters and sorting then cover
-   * this page only, and the table says so.
+   * The rows are one page of a longer list whose endpoint can't sort or filter. The tools then
+   * cover this page only, and the table says so. Prefer `server`.
    */
   pageOnly?: boolean;
-}
-
-function HighlightedText({
-  text,
-  queries,
-}: {
-  text: string;
-  queries: readonly string[];
-}) {
-  const segments = splitHighlightSegments(text, queries);
-  if (segments.length === 0) return null;
-  return (
-    <>
-      {segments.map((seg, idx) =>
-        seg.match ? (
-          <mark key={idx} className={styles.highlight}>
-            {seg.text}
-          </mark>
-        ) : (
-          <React.Fragment key={idx}>{seg.text}</React.Fragment>
-        )
-      )}
-    </>
-  );
+  /**
+   * From `useServerTable`: the server sorts, searches and filters the whole list, and `rows` are
+   * shown as they come. Columns offer only what the endpoint supports.
+   */
+  server?: DataTableServer;
+  /** Every row that matches on the server, across pages. */
+  totalItems?: number;
+  /** Replaces the rows, and keeps the search and the active filters in place. */
+  error?: React.ReactNode;
 }
 
 export function DataTable<T>({
-  columns,
+  columns: givenColumns,
   rows,
   rowKey,
   isLoading = false,
@@ -94,9 +86,6 @@ export function DataTable<T>({
   emptyFilterTitle = "No matching records",
   emptyFilterDescription = "Try adjusting or resetting your search and column filters.",
   onRowClick,
-  sortKey,
-  sortDirection = "asc",
-  onSort,
   defaultSort = null,
   enableToolbar = false,
   searchQuery: controlledSearch,
@@ -105,69 +94,99 @@ export function DataTable<T>({
   searchAriaLabel = "Search table",
   toolbarActions,
   onResetFilters,
+  hasOtherFilters = false,
   ariaLabel,
   pageOnly = false,
+  server,
+  totalItems,
+  error,
 }: DataTableProps<T>) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const returnFocusRef = useRef<string | null>(null);
   const [filters, setFilters] = useState<DataTableFilterState>(createEmptyFilterState);
   const [internalSort, setInternalSort] = useState<DataTableSortState | null>(defaultSort);
   const [columnVisibility, setColumnVisibility] = useState<Record<string, boolean>>(() => {
     const init: Record<string, boolean> = {};
-    for (const col of columns) init[col.key] = col.defaultVisible !== false;
+    for (const col of givenColumns) init[col.key] = col.defaultVisible !== false;
     return init;
   });
 
-  const effectiveSearch = controlledSearch ?? filters.searchQuery;
-  const effectiveFilters: DataTableFilterState = useMemo(
-    () => ({ ...filters, searchQuery: effectiveSearch }),
-    [filters, effectiveSearch]
-  );
+  const columns = server
+    ? givenColumns.map((col) => ({
+        ...col,
+        sortable: server.canSort(col.key),
+        filterable: false,
+        cellFilter: server.canFilter(col.key) ? col.cellFilter : undefined,
+      }))
+    : givenColumns;
 
-  const isControlledSort = Boolean(onSort);
-  const activeSort: DataTableSortState | null = useMemo(() => {
-    if (!isControlledSort) return internalSort;
-    return sortKey ? { key: sortKey, direction: sortDirection } : null;
-  }, [isControlledSort, sortKey, sortDirection, internalSort]);
+  const effectiveSearch = server?.search ?? controlledSearch ?? filters.searchQuery;
+  const effectiveFilters: DataTableFilterState = server
+    ? { ...createEmptyFilterState(), searchQuery: effectiveSearch, exactFilters: server.filters }
+    : { ...filters, searchQuery: effectiveSearch };
+  const exactFilters = effectiveFilters.exactFilters ?? {};
+  const activeSort = server ? server.sort : internalSort;
 
-  const visibleColumns = useMemo(
-    () => columns.filter((col) => columnVisibility[col.key] !== false),
-    [columns, columnVisibility]
-  );
+  const visibleColumns = columns.filter((col) => columnVisibility[col.key] !== false);
 
   const hasEngineFeatures =
     enableToolbar ||
     columns.some((col) => col.filterable || col.sortable || col.hideable === true);
 
-  const processedRows = useMemo(() => {
-    if (isControlledSort) {
-      return processDataTableRows(rows, columns, effectiveFilters, null, rowKey);
-    }
-    return processDataTableRows(rows, columns, effectiveFilters, activeSort, rowKey);
-  }, [rows, columns, effectiveFilters, activeSort, isControlledSort, rowKey]);
+  const processedRows = server
+    ? rows
+    : processDataTableRows(rows, columns, effectiveFilters, activeSort, rowKey);
 
-  const hasAnyFilter = hasActiveDataTableFilters(effectiveFilters);
+  const hasAnyFilter = hasOtherFilters || hasActiveDataTableFilters(effectiveFilters);
 
-  const handleSortClick = (key: string) => {
-    if (onSort) {
-      onSort(key);
-      return;
-    }
-    setInternalSort((prev) => {
-      if (!prev || prev.key !== key) return { key, direction: "asc" };
-      if (prev.direction === "asc") return { key, direction: "desc" };
-      return null;
-    });
-  };
-
-  const handleSelectSort = (next: DataTableSortState | null) => {
-    if (onSort && next) onSort(next.key);
-    else setInternalSort(next);
-  };
+  const handleSelectSort = server ? server.onSort : setInternalSort;
+  const handleSortClick = (key: string) =>
+    handleSelectSort(nextDataTableSort(activeSort, key, server?.defaultSort));
 
   const handleReset = () => {
-    setFilters(createEmptyFilterState());
+    if (server) server.onClear();
+    else setFilters(createEmptyFilterState());
     onSearchChange?.("");
     onResetFilters?.();
   };
+
+  const handleToggleFilter = (key: string, filter: DataTableCellFilter, byKeyboard: boolean) => {
+    returnFocusRef.current = byKeyboard ? key : null;
+    if (server) server.onFilter(key, filter);
+    else {
+      setFilters((prev) => ({
+        ...prev,
+        exactFilters: toggleExactFilter(prev.exactFilters ?? {}, key, filter),
+      }));
+    }
+  };
+
+  const handleRemoveChip = (chip: DataTableFilterChip) => {
+    returnFocusRef.current = chip.key;
+    if (server) server.onFilter(chip.key, null);
+    else setFilters((prev) => removeFilterChip(prev, chip));
+  };
+
+  // The focused button may be gone with its row or chip. Go on at the chip it made, another chip or
+  // the search, so the focus stays visible and named.
+  useEffect(() => {
+    const key = returnFocusRef.current;
+    const container = containerRef.current;
+    returnFocusRef.current = null;
+    if (key === null || !container || container.contains(document.activeElement)) return;
+    const removers = [...container.querySelectorAll<HTMLElement>("[data-filter-key]")];
+    const target =
+      removers.find((button) => button.dataset.filterKey === key) ??
+      removers[0] ??
+      container.querySelector<HTMLElement>("input, button");
+    target?.focus({ preventScroll: true });
+  });
+
+  const isPastEnd = Boolean(server && !isLoading && !error && totalItems && rows.length === 0);
+  useEffect(() => {
+    if (isPastEnd) server?.onPastEnd();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `server` is new on every render
+  }, [isPastEnd]);
 
   const handleToggleColumn = (key: string) => {
     setColumnVisibility((prev) => ({
@@ -176,32 +195,25 @@ export function DataTable<T>({
     }));
   };
 
-  const handleRowKeyDown = (e: React.KeyboardEvent<HTMLTableRowElement>, row: T) => {
-    if (!onRowClick) return;
-    if (e.key !== "Enter" && e.key !== " ") return;
-    const target = e.target as HTMLElement | null;
-    if (target && target !== e.currentTarget && target.closest("button, a, input, select, textarea")) {
-      return;
-    }
-    e.preventDefault();
-    onRowClick(row);
-  };
-
   return (
-    <div className={styles.container}>
+    <div ref={containerRef} className={styles.container}>
       {hasEngineFeatures ? (
         <DataTableToolbar
           searchQuery={effectiveSearch}
           onSearchChange={(val) => {
-            if (onSearchChange) onSearchChange(val);
+            if (server) server.onSearch(val);
+            else if (onSearchChange) onSearchChange(val);
             else setFilters((prev) => ({ ...prev, searchQuery: val }));
           }}
           searchPlaceholder={searchPlaceholder}
           searchAriaLabel={searchAriaLabel}
-          totalCount={rows.length}
-          visibleCount={processedRows.length}
-          hasAnyFilter={hasAnyFilter}
-          onResetFilters={handleReset}
+          count={
+            server
+              ? totalItems === undefined
+                ? null
+                : formatDataTableCount(totalItems, totalItems, false, false)
+              : formatDataTableCount(processedRows.length, rows.length, hasAnyFilter, pageOnly)
+          }
           columns={columns}
           columnVisibility={columnVisibility}
           onToggleColumn={handleToggleColumn}
@@ -212,6 +224,13 @@ export function DataTable<T>({
         />
       ) : null}
 
+      <DataTableFilterChips
+        chips={listFilterChips(effectiveFilters, columns)}
+        onRemove={handleRemoveChip}
+        onClearAll={handleReset}
+      />
+
+      {error ?? (
       <div className={styles.wrapper}>
         <table className={styles.table} aria-label={ariaLabel}>
           <thead>
@@ -221,7 +240,7 @@ export function DataTable<T>({
                   key={col.key}
                   header={col.header}
                   align={col.align}
-                  sortable={Boolean(col.sortable && (onSort || !isControlledSort))}
+                  sortable={Boolean(col.sortable)}
                   filterable={Boolean(col.filterable)}
                   sortDirection={activeSort?.key === col.key ? activeSort.direction : undefined}
                   onSort={() => handleSortClick(col.key)}
@@ -259,15 +278,10 @@ export function DataTable<T>({
           </thead>
           <tbody>
             {isLoading ? (
-              Array.from({ length: skeletonRows }, (_, rowIndex) => (
-                <tr key={`skeleton-${rowIndex}`} className={styles.row} aria-hidden="true">
-                  {visibleColumns.map((col) => (
-                    <td key={col.key} className={styles.td}>
-                      <Skeleton height="16px" width="80%" />
-                    </td>
-                  ))}
-                </tr>
-              ))
+              <DataTableSkeletonRows
+                columnKeys={visibleColumns.map((col) => col.key)}
+                count={skeletonRows}
+              />
             ) : processedRows.length === 0 ? (
               <tr>
                 <td colSpan={Math.max(1, visibleColumns.length)} className={styles.emptyCell}>
@@ -277,7 +291,7 @@ export function DataTable<T>({
                     action={
                       hasAnyFilter ? (
                         <Button size="sm" variant="secondary" onClick={handleReset}>
-                          Reset Filters
+                          Clear all
                         </Button>
                       ) : undefined
                     }
@@ -285,46 +299,21 @@ export function DataTable<T>({
                 </td>
               </tr>
             ) : (
-              processedRows.map((row) => {
-                const rowClass = [styles.row, onRowClick ? styles.rowClickable : ""]
-                  .filter(Boolean)
-                  .join(" ");
-                return (
-                  <tr
-                    key={rowKey(row)}
-                    className={rowClass}
-                    tabIndex={onRowClick ? 0 : undefined}
-                    role={onRowClick ? "button" : undefined}
-                    onClick={onRowClick ? () => onRowClick(row) : undefined}
-                    onKeyDown={onRowClick ? (e) => handleRowKeyDown(e, row) : undefined}
-                  >
-                    {visibleColumns.map((col) => {
-                      const tdClass = [
-                        styles.td,
-                        col.align === "right" ? styles.tdRight : "",
-                        col.noWrap ? styles.tdNoWrap : "",
-                      ]
-                        .filter(Boolean)
-                        .join(" ");
-                      const queries = [effectiveSearch, filters.columnFilters[col.key] ?? ""];
-                      const context: DataTableRenderContext = {
-                        highlight: (text: string) => (
-                          <HighlightedText text={text} queries={queries} />
-                        ),
-                      };
-                      return (
-                        <td key={col.key} className={tdClass}>
-                          {col.render(row, context)}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                );
-              })
+              <DataTableRows
+                columns={visibleColumns}
+                rows={processedRows}
+                rowKey={rowKey}
+                onRowClick={onRowClick}
+                searchQuery={effectiveSearch}
+                columnFilters={effectiveFilters.columnFilters}
+                exactFilters={exactFilters}
+                onToggleFilter={handleToggleFilter}
+              />
             )}
           </tbody>
         </table>
       </div>
+      )}
     </div>
   );
 }

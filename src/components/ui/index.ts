@@ -20,6 +20,11 @@ export {
   type ConfirmDialogVariant,
 } from "./confirm-dialog";
 export {
+  useServerTable,
+  type DataTableServer,
+  type ServerTableSpec,
+} from "./use-server-table";
+export {
   DataTable,
   type DataTableColumn,
   type DataTableProps,
@@ -34,6 +39,7 @@ export {
   processDataTableRows,
   sortDataTableRows,
   splitHighlightSegments,
+  type DataTableCellFilter,
   type DataTableEngineColumn,
   type DataTableFilterState,
   type DataTableSortDirection,

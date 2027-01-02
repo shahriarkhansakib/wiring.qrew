@@ -17,9 +17,8 @@
 }
 
 .searchInputWrap {
-  min-width: 220px;
-  max-width: 320px;
-  width: 100%;
+  width: 320px;
+  max-width: 100%;
 }
 
 .popoverWrap {
@@ -197,6 +196,119 @@
 
 .tdNoWrap {
   white-space: nowrap;
+}
+
+/* The filter button sits in the cell's right padding, so it takes no width. */
+.tdFilter {
+  position: relative;
+}
+
+.tdFilterClick {
+  cursor: pointer;
+}
+
+.tdFilterClick:hover {
+  background-color: var(--bg-surface-hover);
+}
+
+.cellFilterBtn {
+  position: absolute;
+  top: calc(50% - var(--space-3));
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-4);
+  height: var(--space-6);
+  padding: var(--space-0);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.tdFilter:hover .cellFilterBtn,
+.cellFilterBtn:focus-visible,
+.cellFilterBtnActive {
+  opacity: 1;
+}
+
+.cellFilterBtn:hover,
+.cellFilterBtnActive {
+  color: var(--text-link);
+}
+
+.cellFilterBtn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+@media (hover: none) {
+  .tdFilter {
+    padding-right: var(--space-10);
+  }
+
+  .cellFilterBtn {
+    top: calc(50% - var(--control-h-md) / 2);
+    width: var(--space-10);
+    height: var(--control-h-md);
+    opacity: 1;
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  padding-left: var(--space-2-5);
+  font-size: var(--type-sm-size);
+  line-height: var(--type-sm-lh);
+  color: var(--text-primary);
+  background-color: var(--accent-subtle);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-full);
+}
+
+.chipText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chipRemove {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  padding: var(--space-0);
+  font: inherit;
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.chipRemove:hover {
+  color: var(--text-primary);
+}
+
+.chipRemove:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
 }
 
 .emptyCell {

@@ -1,11 +1,16 @@
 "use client";
 
 import React from "react";
-import { Button, type DataTableColumn } from "@/components/ui";
-import type { CurrencyCode, WalletDto } from "@/contracts";
+import { Button, type DataTableColumn, type ServerTableSpec } from "@/components/ui";
+import type { CurrencyCode, ListWalletsQuery, WalletDto } from "@/contracts";
 import { formatMoneyOrNeutral } from "@/lib/money";
 import { formatDhakaDate } from "@/lib/summary-format";
 import styles from "../office-views.module.css";
+
+/** What `GET /wallets` sorts by, per column. Every value is one wallet's own, so none is a filter. */
+export const WALLET_LIST: ServerTableSpec<ListWalletsQuery> = {
+  sort: { name: "name", balanceMinor: "balance", createdAt: "created" },
+};
 
 export function buildWalletColumns({
   officeCurrency,
@@ -30,18 +35,13 @@ export function buildWalletColumns({
     {
       key: "name",
       header: "Wallet",
-      sortable: true,
-      filterable: true,
-      filterValue: (row) =>
-        `${row.name} ${memberNameById.get(row.ownerMembershipId.toLowerCase()) ?? ""}`,
-      sortValue: (row) => row.name,
       render: (row, ctx) => {
         const ownerName = memberNameById.get(row.ownerMembershipId.toLowerCase());
         return (
           <div>
             <div>{ctx.highlight(row.name)}</div>
             {ownerName && ownerName !== row.name ? (
-              <div className={styles.muted}>{ctx.highlight(ownerName)}</div>
+              <div className={styles.muted}>{ownerName}</div>
             ) : null}
           </div>
         );
@@ -51,22 +51,15 @@ export function buildWalletColumns({
       key: "balanceMinor",
       header: "Balance",
       align: "right",
-      sortable: true,
-      filterable: true,
-      sortType: "number",
-      filterValue: (row) => formatMoneyOrNeutral(row.balanceMinor, officeCurrency),
-      sortValue: (row) => row.balanceMinor,
-      render: (row, ctx) => (
+      render: (row) => (
         <span className={row.balanceMinor < 0 ? styles.negativeAmount : styles.positiveAmount}>
-          {ctx.highlight(formatMoneyOrNeutral(row.balanceMinor, officeCurrency))}
+          {formatMoneyOrNeutral(row.balanceMinor, officeCurrency)}
         </span>
       ),
     },
     {
       key: "createdAt",
       header: "Created",
-      sortable: true,
-      sortValue: (row) => row.createdAt,
       render: (row) => <span className={styles.mono}>{formatDhakaDate(row.createdAt)}</span>,
     },
     {

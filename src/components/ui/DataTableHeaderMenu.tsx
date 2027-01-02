@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Button } from "./button";
 import { Checkbox } from "./checkbox";
 import type { DataTableSortDirection } from "./data-table-engine";
+import { FilterIcon } from "./DataTableCell";
 import { computeDropdownPosition } from "./dropdown-menu";
 import { Input } from "./input";
 import styles from "./DataTable.module.css";
@@ -53,19 +54,7 @@ export function DataTableHeaderMenu(props: DataTableHeaderMenuProps) {
         title={isFiltered ? `${header} is filtered` : `Sort or filter ${header}`}
         onClick={() => setOpen((prev) => !prev)}
       >
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 24 24"
-          fill={isFiltered ? "currentColor" : "none"}
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M3 5h18l-7 8.5V19l-4 2v-7.5z" />
-        </svg>
+        <FilterIcon filled={isFiltered} />
       </button>
       {open
         ? createPortal(

@@ -134,6 +134,7 @@ export function TemplateList({ tenantId, officeId, permissions, onOpen }: Templa
       header: "Kind",
       sortable: true,
       sortValue: (row) => row.kind,
+      cellFilter: (row) => ({ value: row.kind, label: KIND_LABELS[row.kind] }),
       render: (row) => <Badge variant="neutral">{KIND_LABELS[row.kind]}</Badge>,
     },
     {
@@ -141,6 +142,7 @@ export function TemplateList({ tenantId, officeId, permissions, onOpen }: Templa
       header: "Currency",
       sortable: true,
       sortValue: (row) => row.currency,
+      cellFilter: (row) => ({ value: row.currency, label: row.currency }),
       render: (row) => <Badge variant="mono">{row.currency}</Badge>,
     },
     {
@@ -160,6 +162,10 @@ export function TemplateList({ tenantId, officeId, permissions, onOpen }: Templa
       header: "Status",
       sortable: true,
       sortValue: (row) => row.status,
+      cellFilter: (row) => ({
+        value: row.status,
+        label: row.status === "active" ? "Active" : "Archived",
+      }),
       render: (row) => (
         <Badge variant={row.status === "active" ? "success" : "neutral"}>
           {row.status === "active" ? "Active" : "Archived"}

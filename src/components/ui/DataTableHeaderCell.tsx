@@ -41,7 +41,7 @@ export function DataTableHeaderCell({ align = "left", onSort, ...menu }: DataTab
         ) : (
           <span className={styles.thLabel}>{header}</span>
         )}
-        {filterable || sortable ? <DataTableHeaderMenu {...menu} /> : null}
+        {filterable ? <DataTableHeaderMenu {...menu} /> : null}
       </div>
     </th>
   );

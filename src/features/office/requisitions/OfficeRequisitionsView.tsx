@@ -17,13 +17,13 @@ import {
   Button,
   DataTable,
   SegmentedPills,
+  useServerTable,
   type DataTableColumn,
 } from "@/components/ui";
 import type {
   CreateRequisitionRequest,
   CurrencyCode,
   RequisitionDto,
-  RequisitionStatus,
 } from "@/contracts";
 import { formatMoneyOrNeutral, parseMajorInput } from "@/lib/money";
 import { useTerms } from "@/lib/terms";
@@ -38,7 +38,7 @@ import {
   type SelectedFileOption,
 } from "../office-ui-helpers";
 import styles from "../office-views.module.css";
-import { buildRequisitionColumns } from "./office-requisition-columns";
+import { buildRequisitionColumns, REQUISITION_LIST } from "./office-requisition-columns";
 import {
   ApproveRequisitionModal,
   CreateRequisitionModal,
@@ -67,8 +67,7 @@ export function OfficeRequisitionsView({
   const seesEveryone = useSeesEveryRequisition(scope);
   const canReadFiles = useCan("office.ops.file.read", scope).allowed;
 
-  const [statusFilter, setStatusFilter] = useState<"all" | RequisitionStatus>("all");
-  const [page, setPage] = useState(1);
+  const list = useServerTable(REQUISITION_LIST);
   const [fileSearch, setFileSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [rejectTarget, setRejectTarget] = useState<RequisitionDto | null>(null);
@@ -86,11 +85,7 @@ export function OfficeRequisitionsView({
   const reqQuery = useOfficeRequisitions(
     tenantId,
     officeId,
-    {
-      page,
-      pageSize: PAGE_SIZE,
-      ...(statusFilter === "all" ? {} : { status: statusFilter }),
-    },
+    { ...list.query, pageSize: PAGE_SIZE },
     { enabled: canRead }
   );
   const settingsQuery = useCommerceOfficeSettings(tenantId, officeId);
@@ -277,11 +272,8 @@ export function OfficeRequisitionsView({
 
       <div className={styles.toolbar}>
         <SegmentedPills
-          activeId={statusFilter}
-          onChange={(v) => {
-            setStatusFilter(v as "all" | RequisitionStatus);
-            setPage(1);
-          }}
+          activeId={list.filterValue("status") || "all"}
+          onChange={(v) => list.setFilter("status", v === "all" ? null : { value: v, label: v })}
           options={[
             { id: "all", label: "All" },
             { id: "pending", label: "Pending" },
@@ -294,15 +286,17 @@ export function OfficeRequisitionsView({
 
       {actionError ? <Alert variant="danger" title="Action blocked" description={actionError} /> : null}
 
-      {reqQuery.isError ? (
-        <OfficeQueryErrorAlert error={reqQuery.error} onRetry={() => reqQuery.refetch()} />
-      ) : (
-        <>
           <DataTable
             ariaLabel={`${terms.Office} requisitions`}
             enableToolbar
-            pageOnly={(reqQuery.data?.meta.totalPages ?? 1) > 1}
-            searchPlaceholder={(reqQuery.data?.meta.totalPages ?? 1) > 1 ? "Search this page..." : "Search..."}
+            server={list.server}
+            totalItems={reqQuery.data?.meta.totalItems}
+            error={
+              reqQuery.isError ? (
+                <OfficeQueryErrorAlert error={reqQuery.error} onRetry={() => reqQuery.refetch()} />
+              ) : undefined
+            }
+            searchPlaceholder="Search number, purpose or wallet"
             columns={columns}
             rows={reqQuery.data?.items ?? []}
             rowKey={(row) => row.id}
@@ -312,12 +306,10 @@ export function OfficeRequisitionsView({
           />
           <ServerPaginationBar
             meta={reqQuery.data?.meta}
-            page={page}
-            onPageChange={setPage}
+            page={list.page}
+            onPageChange={list.setPage}
             itemLabel="requisitions"
           />
-        </>
-      )}
 
       {canCreate ? (
         <CreateRequisitionModal

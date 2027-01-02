@@ -1,14 +1,31 @@
 "use client";
 
 import React from "react";
-import { Badge, Button, type DataTableColumn } from "@/components/ui";
-import type { CurrencyCode, ExpenseDto } from "@/contracts";
+import { Badge, Button, type DataTableColumn, type ServerTableSpec } from "@/components/ui";
+import type { CurrencyCode, ExpenseDto, ListExpensesQuery } from "@/contracts";
 import { formatMoneyOrNeutral } from "@/lib/money";
 import styles from "../office-views.module.css";
 
-function shortId(id: string | null): string {
-  return id ? id.slice(0, 8) : "—";
-}
+const shortId = (id: string) => id.slice(0, 8);
+
+/** What `GET /expenses` sorts and filters by, per column. */
+export const EXPENSE_LIST: ServerTableSpec<ListExpensesQuery> = {
+  sort: {
+    number: "number",
+    categoryName: "category",
+    spentOn: "spentOn",
+    amountMinor: "amount",
+    status: "status",
+  },
+  filters: {
+    categoryName: (categoryId) => ({ categoryId }),
+    spentOn: (day) => ({ from: day, to: day }),
+    fileId: (fileId) => ({ fileId }),
+    clientId: (clientId) => ({ clientId }),
+    amountMinor: (amount) => ({ minAmountMinor: Number(amount), maxAmountMinor: Number(amount) }),
+    status: (status) => ({ status: status as ExpenseDto["status"] }),
+  },
+};
 
 export function buildExpenseColumns({
   officeCurrency,
@@ -30,26 +47,23 @@ export function buildExpenseColumns({
   onReceipts?: (row: ExpenseDto) => void;
   canReadReceipts: boolean;
 }): DataTableColumn<ExpenseDto>[] {
+  const fileName = (id: string) => fileLabelById.get(id.toLowerCase()) ?? shortId(id);
+  const clientName = (id: string) => clientNameById.get(id.toLowerCase()) ?? shortId(id);
+
   return [
     {
       key: "number",
       header: "Number",
-      sortable: true,
-      filterable: true,
-      filterValue: (row) => row.number,
-      sortValue: (row) => row.number,
+      noWrap: true,
       render: (row, ctx) => <span className={styles.mono}>{ctx.highlight(row.number)}</span>,
     },
     {
       key: "categoryName",
       header: "Category",
-      sortable: true,
-      filterable: true,
-      filterValue: (row) => `${row.categoryName} EXP_${row.categoryToken}`,
-      sortValue: (row) => row.categoryName,
-      render: (row, ctx) => (
-        <div className={styles.actionsRow}>
-          <span>{ctx.highlight(row.categoryName)}</span>
+      cellFilter: (row) => ({ value: row.categoryId, label: row.categoryName }),
+      render: (row) => (
+        <div>
+          <div>{row.categoryName}</div>
           <Badge variant="mono">{`EXP_${row.categoryToken}`}</Badge>
         </div>
       ),
@@ -57,19 +71,13 @@ export function buildExpenseColumns({
     {
       key: "spentOn",
       header: "Spent On",
-      sortable: true,
-      filterable: true,
-      filterValue: (row) => row.spentOn,
-      sortValue: (row) => row.spentOn,
-      render: (row, ctx) => <span className={styles.mono}>{ctx.highlight(row.spentOn)}</span>,
+      noWrap: true,
+      cellFilter: (row) => ({ value: row.spentOn, label: row.spentOn }),
+      render: (row) => <span className={styles.mono}>{row.spentOn}</span>,
     },
     {
       key: "description",
       header: "Description",
-      sortable: true,
-      filterable: true,
-      filterValue: (row) => row.description,
-      sortValue: (row) => row.description,
       render: (row, ctx) => (
         <div>
           <div>{ctx.highlight(row.description)}</div>
@@ -81,49 +89,32 @@ export function buildExpenseColumns({
     },
     {
       key: "fileId",
-      header: "File / Client",
-      sortable: true,
-      filterable: true,
-      filterValue: (row) =>
-        [
-          row.fileId ? (fileLabelById.get(row.fileId.toLowerCase()) ?? row.fileId) : "",
-          row.clientId ? (clientNameById.get(row.clientId.toLowerCase()) ?? row.clientId) : "",
-        ].join(" "),
-      sortValue: (row) => row.fileId ?? row.clientId ?? "",
-      render: (row, ctx) => {
-        const fileText = row.fileId
-          ? (fileLabelById.get(row.fileId.toLowerCase()) ?? shortId(row.fileId))
-          : null;
-        const clientText = row.clientId
-          ? (clientNameById.get(row.clientId.toLowerCase()) ?? shortId(row.clientId))
-          : null;
-        if (!fileText && !clientText) return "—";
-        return (
-          <div>
-            {fileText ? <div>{ctx.highlight(fileText)}</div> : null}
-            {clientText ? <div className={styles.muted}>{ctx.highlight(clientText)}</div> : null}
-          </div>
-        );
-      },
+      header: "File",
+      cellFilter: (row) => (row.fileId ? { value: row.fileId, label: fileName(row.fileId) } : null),
+      render: (row) => (row.fileId ? fileName(row.fileId) : "—"),
+    },
+    {
+      key: "clientId",
+      header: "Client",
+      cellFilter: (row) =>
+        row.clientId ? { value: row.clientId, label: clientName(row.clientId) } : null,
+      render: (row, ctx) => (row.clientId ? ctx.highlight(clientName(row.clientId)) : "—"),
     },
     {
       key: "amountMinor",
       header: "Amount",
       align: "right",
-      sortable: true,
-      filterable: true,
-      sortType: "number",
-      filterValue: (row) => formatMoneyOrNeutral(row.amountMinor, officeCurrency),
-      sortValue: (row) => row.amountMinor,
-      render: (row, ctx) => ctx.highlight(formatMoneyOrNeutral(row.amountMinor, officeCurrency)),
+      noWrap: true,
+      cellFilter: (row) => ({
+        value: String(row.amountMinor),
+        label: formatMoneyOrNeutral(row.amountMinor, officeCurrency),
+      }),
+      render: (row) => formatMoneyOrNeutral(row.amountMinor, officeCurrency),
     },
     {
       key: "status",
       header: "Status",
-      sortable: true,
-      filterable: true,
-      filterValue: (row) => row.status,
-      sortValue: (row) => row.status,
+      cellFilter: (row) => ({ value: row.status, label: row.status }),
       render: (row) => (
         <Badge variant={row.status === "recorded" ? "success" : "neutral"}>{row.status}</Badge>
       ),
